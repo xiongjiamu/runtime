@@ -176,7 +176,6 @@
         <file value="platform_info.h" install_mod="440" entity="true"/>
         <file value="platform_info_def.h" install_mod="440" entity="true"/>
         <file value="platform_infos_def.h" install_mod="440" entity="true"/>
-        <file value="platform_infos_lite_def.h" install_mod="440" entity="true"/>
         <file value="soc_spec.h" install_mod="440" entity="true"/>
     </file_info>
     <file_info copy_type="source" src_path="" dst_path="include/mmpa" install_path="$(TARGET_ENV)/include/mmpa" install_type="all">
