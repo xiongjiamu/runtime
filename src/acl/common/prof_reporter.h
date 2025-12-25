@@ -270,6 +270,7 @@ namespace acl {
         AclrtMemGetAllocationPropertiesFromHandle,
         AclrtStreamGetPriority,
         AclrtStreamGetFlags,
+        AclrtHostMemMapCapabilities,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

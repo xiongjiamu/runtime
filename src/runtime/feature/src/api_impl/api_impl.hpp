@@ -183,6 +183,7 @@ public:
     rtError_t FreeHostSharedMemory(rtFreeHostSharedMemoryIn * const in) override;
     rtError_t HostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr) override;
     rtError_t HostUnregister(void *ptr) override;
+    rtError_t HostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities) override;
     rtError_t ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t ManagedMemFree(const void * const ptr) override;

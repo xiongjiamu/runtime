@@ -336,6 +336,7 @@ public:
     virtual rtError_t rtsPointerGetAttributes(const void *ptr, rtPtrAttributes_t *attributes);
     virtual rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr);
     virtual rtError_t rtsHostUnregister(void *ptr);
+    virtual rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities);
     virtual rtError_t rtsGetThreadLastTaskId(uint32_t *taskId);
     virtual rtError_t rtsStreamGetId(rtStream_t stm, int32_t *streamId);
 
@@ -784,6 +785,7 @@ public:
     MOCK_METHOD2(rtsPointerGetAttributes, rtError_t(const void *ptr, rtPtrAttributes_t *attributes));
     MOCK_METHOD4(rtsHostRegister, rtError_t(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr));
     MOCK_METHOD1(rtsHostUnregister, rtError_t(void *ptr));
+    MOCK_METHOD3(rtHostMemMapCapabilities, rtError_t(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities));
     MOCK_METHOD1(rtsGetThreadLastTaskId, rtError_t(uint32_t *taskId));
     MOCK_METHOD2(rtsStreamGetId, rtError_t(rtStream_t stm, int32_t *streamId));
 
