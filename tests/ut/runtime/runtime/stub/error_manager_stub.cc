@@ -7,7 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "rt_utest_stub.h"
+#include "error_manager.h"
+using ErrorItem = error_message::ErrorItem;
+
 namespace {
     std::string STAGES_STR = "[TEST][TEST]";
 }
@@ -52,4 +54,38 @@ int ErrorManager::ReportInterErrMessage(std::string error_code, const std::strin
 int error_message::FormatErrorMessage(char *str_dst, size_t dst_max, const char *format, ...)
 {
     return 1;
+}
+
+void error_message::ReportInnerError(const char_t *file_name, const char_t *func, uint32_t line, const std::string error_code,
+                      const char_t *format, ...) {
+  (void)file_name;
+  (void)func;
+  (void)line;
+  (void)error_code;
+  (void)format;
+  return;
+}
+
+std::vector<ErrorItem> ErrorManager::GetRawErrorMessages()
+{
+    std::vector<ErrorItem> item{};
+    return item;
+}
+
+int32_t ErrorManager::SetRawErrorMessages(const std::vector<ErrorItem>& items)
+{
+    (void)items;
+    return 0;
+}
+
+error_message::Context &ErrorManager::GetErrorManagerContext()
+{
+    error_message::Context ctx;
+    return ctx;
+}
+
+void ErrorManager::SetErrorContext(error_message::Context error_context)
+{
+    (void)error_context;
+    return;
 }

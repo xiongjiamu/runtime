@@ -241,6 +241,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_creator.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_creator_c.cc
+    ${TOP_DIR}/tests/ut/runtime/runtime/stub/error_manager_stub.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
 )
@@ -257,7 +258,6 @@ target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runti
 set(runtimeut_910b_stub_list
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/atrace_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/awatch_dog_stub.cc
-    ${TOP_DIR}/tests/ut/runtime/runtime/stub/error_manager_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/log_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/prof_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/platform_stub.cc
@@ -275,7 +275,6 @@ target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
     FEATURE_NOTIFY
     FEATURE_PCTRACE
     FEATURE_DEBUG
-    CFG_DEV_PLATFORM_PC
     STATIC_RT_LIB
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
@@ -353,6 +352,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/src/inc/runtime/rts
     ${TOP_DIR}/src/inc/runtime
+    ${TOP_DIR}/tests/ut/runtime/runtime/stub
     ${C_SEC_INCLUDE}
 )
 

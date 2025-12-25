@@ -18,9 +18,7 @@
 #include "dvpp_grp.hpp"
 #include "task_info.hpp"
 #include "engine.hpp"
-#ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
-#endif
 
 namespace cce {
 namespace runtime {
@@ -151,9 +149,7 @@ private:
     std::mutex printMtx_;
     mmSem_t recycleThreadSem_;
 
-#ifndef CFG_DEV_PLATFORM_PC
     error_message::Context errorContext_ = {0UL, "", "", ""};
-#endif
 };
 }  // namespace runtime
 }  // namespace cce
