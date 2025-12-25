@@ -26,9 +26,7 @@
 #include "atrace_api.h"
 #include "spec/base_info.hpp"
 #include "common/internal_error_define.hpp"
-#if (!defined(CFG_DEV_PLATFORM_PC))
 #include "error_manager.h"
-#endif
 #include "args/args_inner.h"
 #include "rt_log.h"
 #include "config_define.hpp"
@@ -60,55 +58,7 @@ namespace runtime {
 #define F_DESC(x)            1
 #endif
 
-#if (defined CFG_DEV_PLATFORM_PC)
-
-#define RT_LOG(level, format, ...) RT_LOG_##level(format, ##__VA_ARGS__)
-#define RT_EVENT_LOG_MASK (static_cast<uint32_t>(RUNTIME) | static_cast<uint32_t>(RUN_LOG_MASK))
-#define RT_LOG_RT_LOG_EVENT(format, ...)                                                 \
-    do {                                                                                 \
-        dlog_info(static_cast<int32_t>(RT_EVENT_LOG_MASK), " %d %s: " format "\n", mmGetTid(), &__func__[0], ##__VA_ARGS__); \
-    } while (false)
-
-#define RT_LOG_RT_LOG_WARNING_EVENT(format, ...)                                                  \
-    do {                                                                                  \
-        dlog_warn(static_cast<int32_t>(RT_EVENT_LOG_MASK), " %d %s: " format "\n", mmGetTid(), &__func__[0], ##__VA_ARGS__); \
-    } while (false)
-
-#define RT_LOG_RT_LOG_ERROR(format, ...)                                                            \
-    do {                                                                                            \
-        cce::runtime::RecordErrorLog(__FILE__, __LINE__, &__func__[0], format "\n", ##__VA_ARGS__); \
-    } while (false)
-
-#define RT_LOG_RT_LOG_WARNING(format, ...)                                               \
-    do {                                                                                 \
-        dlog_warn(static_cast<int32_t>(RUNTIME), " %d %s: " format "\n", mmGetTid(), &__func__[0], ##__VA_ARGS__);  \
-    } while (false)
-
-#define RT_LOG_RT_LOG_INFO(format, ...)                                                  \
-    do {                                                                                 \
-        dlog_info(static_cast<int32_t>(RUNTIME), " %d %s: " format "\n", mmGetTid(), &__func__[0], ##__VA_ARGS__); \
-    } while (false)
-
-#define RT_LOG_RT_LOG_DEBUG(format, ...)                                                                       \
-    do {                                                                                                       \
-        if (CheckLogLevel(static_cast<int32_t>(RUNTIME), DLOG_DEBUG) == 1) {                                   \
-            cce::runtime::RecordLog(DLOG_DEBUG, __FILE__, __LINE__, &__func__[0], format "\n", ##__VA_ARGS__); \
-        }                                                                                                      \
-    } while (false)
-
-#ifndef REPORT_INNER_ERROR
-#define REPORT_INNER_ERROR(level, format, ...)
-#endif
-#define RT_LOG_INNER_MSG(level, format, ...) \
-        RT_LOG(level, format, ##__VA_ARGS__);
-#define RT_LOG_CALL_MSG(model_type, format, ...) \
-        RT_LOG(RT_LOG_ERROR, format, ##__VA_ARGS__);
-#define RT_LOG_OUTER_MSG(error_code, format, ...) \
-        RT_LOG(RT_LOG_ERROR, format, ##__VA_ARGS__);
-#define RT_LOG_FLUSH()
-#define REPORT_INPUT_ERROR(error_code, key, value)
-
-#elif (defined CFG_VECTOR_CAST)
+#if defined(CFG_VECTOR_CAST)
 #define RT_LOG(level, format, ...)
 #define RT_LOG_STDOUT(level, format, ...)
 #define RT_LOG_INNER_MSG(level, format, ...)
@@ -387,7 +337,7 @@ static inline long long GetThreadNs()
                count);                                                                                          \
     } while (false)
 #else
-#define TIMESTAMP_DUMP(VAR) 
+#define TIMESTAMP_DUMP(VAR)
 #endif
 
 #define TIMESTAMP_NAME(VAR)

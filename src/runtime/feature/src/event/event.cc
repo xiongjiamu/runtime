@@ -54,10 +54,8 @@ Event::~Event() noexcept
         device_->FreeEventIdFromDrv(eventId_, eventFlag_, GetDestroySync());
     }
     if (!IsEventTaskEmpty()) {
-#ifndef CFG_DEV_PLATFORM_PC
         RT_LOG(RT_LOG_ERROR, "device_id=%u, Event task not empty, recordSize=%d, waitSize=%d, idSize=%d",
                device_->Id_(), recordResetMap_.size(), waitTaskMap_.size(), idMap_.size());
-#endif
     }
     if (device_ != nullptr) {
         RT_LOG(RT_LOG_INFO, "event destructor, device_id=%u, recordSize=%u, waitSize=%u, idSize=%u",
@@ -108,11 +106,9 @@ void Event::EventIdCountSub(const int32_t id, bool isFreeId)
 bool Event::TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDestroy)
 {
     const std::lock_guard<std::mutex> lock(idMapMutex_);
-#ifndef CFG_DEV_PLATFORM_PC
     if (device_ == nullptr) {
         return false;
     }
-#endif
     if (isNeedDestroy) { // call from EventDestroy
         SetIsNeedDestroy(isNeedDestroy_.Value() || isNeedDestroy);
         return idMap_.empty();
@@ -289,7 +285,7 @@ rtError_t Event::CreateEventNotifier(Notifier* &notifier)
     return RT_ERROR_NONE;
 }
 
-rtError_t Event::AllocEventIdResource(const Stream * const stm, int32_t &newEventId) const 
+rtError_t Event::AllocEventIdResource(const Stream * const stm, int32_t &newEventId) const
 {
     rtError_t error = RT_ERROR_NONE;
     rtError_t errorAbort = RT_ERROR_NONE;
@@ -683,7 +679,7 @@ rtError_t Event::Reset(Stream * const stm)
     COND_PROC_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                      EventIdCountSub(eventId),
                                      "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
-    
+
     SetHasReset(true);
     (void)EventResetTaskInit(tsk, this, isNotify_, eventId);
     error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
@@ -801,7 +797,7 @@ rtError_t Event::QueryEventTask(rtEventStatus_t * const status)
                 stm->TaskReclaim();
             }
         }
-        RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d, status=%d, stream_id=%u, record task_id=%hu", 
+        RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d, status=%d, stream_id=%u, record task_id=%hu",
             device_->Id_(), eventId_, *status, streamId, taskId);
     } else {
         uint32_t lastTaskId = 0U;
@@ -935,7 +931,7 @@ rtError_t Event::RecordForNotify(Stream * const stm)
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
- 
+
     error = EventRecordTaskInit(tsk, this, true, EventId_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to init record task, retCode=%#x.",
                          static_cast<uint32_t>(error));
@@ -1034,9 +1030,7 @@ rtError_t Event::Synchronize(int32_t timeout)
             int32_t spendTime = static_cast<int32_t>(count);
             remainTime = timeout > spendTime ? (timeout - spendTime) : 0;
             if (count >= static_cast<uint64_t>(timeout)) {
-#ifndef CFG_DEV_PLATFORM_PC
                 RT_LOG(RT_LOG_ERROR, "event sync timeout, time=%lums, timeout=%dms", count, timeout);
-#endif
                 SetEventSyncTimeoutFlag(true);
                 error = RT_ERROR_EVENT_SYNC_TIMEOUT;
                 break;

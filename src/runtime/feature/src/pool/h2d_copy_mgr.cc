@@ -104,7 +104,7 @@ void H2DCopyMgr::Init(Device * const dev, const uint32_t size)
     if (policy_ == COPY_POLICY_ASYNC_PCIE_DMA) {
         Runtime * const rtInstance = Runtime::Instance();
         if ((drv_->GetRunMode() != RT_RUN_MODE_ONLINE) || !rtInstance->GetDisableThread() ||
-            (&halMemcpySumbit == nullptr) || rtInstance->isRK3588HostCpu() || 
+            (&halMemcpySumbit == nullptr) || rtInstance->isRK3588HostCpu() ||
             (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_H2D_MANAGER_POLICY_SYNC_FORCE))) {
             policy_ = COPY_POLICY_SYNC;
         }
@@ -113,9 +113,6 @@ void H2DCopyMgr::Init(Device * const dev, const uint32_t size)
     if (size >= DMA_COPY_MAX_SIZE) {
         policy_ = COPY_POLICY_SYNC;
     }
-#ifdef CFG_DEV_PLATFORM_PC
-    policy_ = COPY_POLICY_SYNC;
-#endif
     return;
 }
 
@@ -380,7 +377,7 @@ void *H2DCopyMgr::MallocPcieBarBuffer(size_t size, void *para)
 {
     void *addr = nullptr;
     void *outAddr = nullptr;
-    const bool isLogError = (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), 
+    const bool isLogError = (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(),
         RtOptionalFeatureType::RT_FEATURE_DFX_ARGS_DOT_ALLOC_ERROR_LOG));
     Device * const dev = static_cast<Device *>(para);
     rtError_t ret = dev->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(size), RT_MEMORY_P2P_HBM, dev->Id_(),
