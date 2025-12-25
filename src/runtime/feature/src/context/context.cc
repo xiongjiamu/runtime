@@ -378,7 +378,7 @@ rtError_t Context::Setup()
 
     // set overflow addr
     if (overflowAddr_ == nullptr) {
-        const rtMemType_t memType = (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TS_MEM_4G_SPACE_FOR_OVERFLOW)) ? 
+        const rtMemType_t memType = (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TS_MEM_4G_SPACE_FOR_OVERFLOW)) ?
             RT_MEMORY_TS_4G : RT_MEMORY_DEFAULT;
         error = device_->Driver_()->DevMemAlloc(&overflowAddr_, OVERFLOW_ADDR_MAX_SIZE,
             memType, device_->Id_());
@@ -578,7 +578,7 @@ rtError_t Context::TaskReclaimforSyncDevice(uint64_t startTime, int32_t timeout)
             syncStream->isDeviceSyncFlag = false;
             const rtError_t ctxStatus = CheckStatus(syncStream);
             COND_RETURN_ERROR(ctxStatus != RT_ERROR_NONE, ctxStatus, "context is abort, status=%#x.", static_cast<uint32_t>(ctxStatus));
-           
+
             COND_RETURN_ERROR_MSG_INNER(IsSyncTimeout(timeout, startTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
                 "Sync stream timeout=%dms, stream_id=%d.", timeout, syncStream->Id_());
 
@@ -1053,12 +1053,12 @@ ERROR_RECYCLE:
 rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm) const
 {
     if (updateTask->stream->GetSqBaseAddr() == 0ULL) {
-        /* 
+        /*
          * normal capture mode场景：SqBaseAddr在CaptureModel::SendSqe()函数中申请，即在CaptureModel执行前申请SqMem
          * 但存在update task在capture mode执行前下发的场景，需要提前申请SqMem
          * 预留的CAPTURE_TASK_RESERVED_NUM(32)个SQE用于CaptureModel执行时申请的LoadComplete等SQE
          */
-        const rtError_t ret = updateTask->stream->AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM); 
+        const rtError_t ret = updateTask->stream->AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
             "retCode=%#x,", device_->Id_(), updateTask->stream->Id_(), ret);
     }
@@ -2540,7 +2540,7 @@ rtError_t Context::ReduceAsyncV2(void * const dst, const void * const src, const
     error = CheckMemAlign(dst, type);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    error = device_->SubmitTask(rtReduceAsyncV2Task);    
+    error = device_->SubmitTask(rtReduceAsyncV2Task);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtReduceAsyncV2Task, stm->AllocTaskStreamId());
@@ -4785,7 +4785,7 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
         return error;
     }
 
-    if ((stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE)) && 
+    if ((stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE)) &&
         (stm->Device_()->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE)) &&
         (NpuDriver::CheckIsSupportFeature(device_->Id_(), FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND))) {
         CaptureModel *captureModelTmp = dynamic_cast<CaptureModel *>(captureModel);
@@ -5392,7 +5392,7 @@ rtError_t Context::CreateContextCallBackThread()
     RT_LOG(RT_LOG_INFO, "Start callback thread success, thread_id=%llu!", callBackThreadId_);
     return RT_ERROR_NONE;
 }
- 
+
 void Context::DestroyContextCallBackThread(void)
 {
     if (hostFuncCallBackThread_ != nullptr) {
@@ -5406,17 +5406,14 @@ void Context::DestroyContextCallBackThread(void)
 }
 void Context::PushContextErrMsg()
 {
-#ifndef CFG_DEV_PLATFORM_PC
     const std::vector<error_message::ErrorItem> &buf = ErrorManager::GetInstance().GetRawErrorMessages();
     errMsgLock_.lock();
     (void)errMsg_.insert(errMsg_.end(), buf.begin(), buf.end());
     errMsgLock_.unlock();
     RT_LOG(RT_LOG_INFO, "Push error msg");
-#endif
 }
 void Context::PopContextErrMsg()
 {
-#ifndef CFG_DEV_PLATFORM_PC
     errMsgLock_.lock();
     if (errMsg_.empty()) {
         errMsgLock_.unlock();
@@ -5427,9 +5424,8 @@ void Context::PopContextErrMsg()
     errMsgLock_.unlock();
     (void)ErrorManager::GetInstance().SetRawErrorMessages(buf);
     RT_LOG(RT_LOG_INFO, "Pop error msg");
-#endif
 }
- 
+
 void ContextCallBack::Run(const void * const param)
 {
     UNUSED(param);
