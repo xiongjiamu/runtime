@@ -1921,6 +1921,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpy2dAsyncTest)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy2dAsync(_, _, _, _, _, _, _, _))
         .WillOnce(Return(1))
         .WillOnce(Return(0))
+        .WillOnce(Return(0))
         .WillOnce(Return(0));
     ret = aclrtMemcpy2dAsync(dst, dpitch, src, spitch, width, height, kind, stream);
     EXPECT_EQ(ret, 1);
@@ -1934,6 +1935,12 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpy2dAsyncTest)
     width = 1;
     height = 2;
     kind = ACL_MEMCPY_HOST_TO_DEVICE;
+    ret = aclrtMemcpy2dAsync(dst, dpitch, src, spitch, width, height, kind, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    width = 1;
+    height = 2;
+    kind = ACL_MEMCPY_DEVICE_TO_DEVICE;
     ret = aclrtMemcpy2dAsync(dst, dpitch, src, spitch, width, height, kind, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
