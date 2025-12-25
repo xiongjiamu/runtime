@@ -14,9 +14,7 @@
 #include "osal.hpp"
 #include "driver.hpp"
 #include "dvpp_grp.hpp"
-#ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
-#endif
 
 #ifndef REPORT_HASH_KEY
 #define REPORT_HASH_KEY(taskId, streamId, taskType)               \
@@ -328,9 +326,7 @@ protected:
 
     bool stmEmptyFlag_;
     bool isSubmitTaskFail_;
-#ifndef CFG_DEV_PLATFORM_PC
     error_message::Context errorContext_ = {0UL, "", "", ""};
-#endif
 
 private:
     DevRunningState runningState_;

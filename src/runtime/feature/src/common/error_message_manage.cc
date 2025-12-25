@@ -14,9 +14,7 @@
 #include "runtime.hpp"
 #include "tsch_defines.h"
 #include "ttlv.hpp"
-#if (!defined CFG_DEV_PLATFORM_PC)
 #include "error_manager.h"
-#endif
 
 namespace cce {
 namespace runtime {
@@ -27,9 +25,7 @@ void ErrorMessageUtils::RuntimeErrorMessage(const int32_t errCode,
     UNUSED(errCode);
     UNUSED(errMsgKey);
     UNUSED(errMsgValue);
-#if (!defined CFG_DEV_PLATFORM_PC)
     REPORT_ENV_ERROR(GetViewErrorCodeStr(errCode), errMsgKey, errMsgValue);
-#endif
 }
 
 void ErrorMessageUtils::RuntimeErrorMessage(const std::string &errCode,
@@ -39,9 +35,7 @@ void ErrorMessageUtils::RuntimeErrorMessage(const std::string &errCode,
     UNUSED(errCode);
     UNUSED(errMsgKey);
     UNUSED(errMsgValue);
-#if (!defined CFG_DEV_PLATFORM_PC)
     REPORT_ENV_ERROR(errCode, errMsgKey, errMsgValue);
-#endif
 }
 
 void ErrorMessageUtils::FuncErrorReason(const RtInnerErrcodeType rtErrCode, const char_t * const funcName)

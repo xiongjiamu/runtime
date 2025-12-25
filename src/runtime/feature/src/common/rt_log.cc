@@ -11,9 +11,7 @@
 #include "rt_log.h"
 #include "dlog_pub.h"
 #include "securec.h"
-#if (!defined(CFG_DEV_PLATFORM_PC))
 #include "error_manager.h"
-#endif
 #include "mmpa/mmpa_api.h"
 namespace cce {
 namespace runtime {
@@ -23,11 +21,8 @@ void RecordErrorLog(const char *file, const int32_t line, const char *fun, const
         return;
     }
     char buf[RT_MAX_LOG_BUF_SIZE] = {0};
-#if (!defined(CFG_DEV_PLATFORM_PC))
     std::string err = ErrorManager::GetInstance().GetLogHeader();
-#else
-    std::string err = " ";
-#endif
+
     va_list arg;
     va_start(arg, fmt);
     int ret = vsnprintf_truncated_s(buf, RT_MAX_LOG_BUF_SIZE, fmt, arg);
@@ -58,14 +53,9 @@ void RecordLog(int32_t level, const char *file, const int32_t line, const char *
 
 void ReportErrMsg(std::string errorCode, const std::vector<char> &valueString)
 {
-#if (!defined(CFG_DEV_PLATFORM_PC))
     const std::string valueStr(valueString.data());
     ErrorManager::GetInstance().ATCReportErrMessage((errorCode), std::vector<std::string>({"extend_info"}),
         std::vector<std::string>({valueStr}));
-#else
-    (void)errorCode;
-    (void)valueString;
-#endif
 }
 
 }  // namespace runtime
