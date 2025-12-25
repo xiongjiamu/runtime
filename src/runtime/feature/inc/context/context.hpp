@@ -25,9 +25,7 @@
 #include "label.hpp"
 #include "rw_lock.h"
 #include "error_message_manage.hpp"
-#ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
-#endif
 #include "profiler_struct.hpp"
 #include "task_to_sqe.hpp"
 #include "context_manage.hpp"
@@ -196,7 +194,7 @@ public:
 
     rtError_t StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
         Model ** const captureMdl);
-    
+
     rtError_t StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const;
 
     rtError_t StreamEndTaskUpdate(Stream * const stm) const;
@@ -204,7 +202,7 @@ public:
     rtError_t ModelGetNodes(const Model * const mdl, uint32_t * const num);
 
     rtError_t ModelDebugDotPrint(const Model * const mdl);
-    
+
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags);
 
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl);
@@ -224,7 +222,7 @@ public:
     void FreeCascadeCaptureStream(Stream * const cascadeCaptureStm);
 
     rtError_t CreateNotify(Notify **notify, uint32_t flag);
- 
+
     rtError_t AddNotifyToAddedCaptureStream(Stream * const oriSingleStm, CaptureModel * const captureMdl);
 
     rtError_t SetNotifyForExeModel(CaptureModel* const captureMdl);
@@ -487,7 +485,7 @@ public:
 	rtError_t CheckMemAlign(const void * const addr, const rtDataType_t type) const;
     bool IsStreamInContext(Stream * const stm);
     rtError_t ResourceReset(void);
- 
+
     rtError_t GetContextLastErr()
     {
         const rtError_t error = lastErr_.Value();
@@ -645,9 +643,7 @@ private:
     uint64_t callBackThreadId_;
     TsStreamFailureMode ctxMode_ = CONTINUE_ON_FAILURE;
     std::mutex errMsgLock_;
-#ifndef CFG_DEV_PLATFORM_PC
     std::vector<error_message::ErrorItem> errMsg_;
-#endif
 public:
     std::mutex streamLock_;
 };

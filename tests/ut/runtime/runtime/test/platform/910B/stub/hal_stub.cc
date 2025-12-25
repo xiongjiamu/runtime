@@ -22,7 +22,7 @@
 #include "toolchain/prof_api.h"
 #include "task.hpp"
 #include "rt_utest_encap.h"
-#include "rt_utest_stub.h"
+#include "error_manager.h"
 #include "task_info.hpp"
 #include "stars_base.hpp"
 #include "config_define.hpp"

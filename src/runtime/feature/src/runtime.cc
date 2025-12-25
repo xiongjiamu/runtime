@@ -229,7 +229,6 @@ void Runtime::MacroInit(const rtChipType_t chipTypeValue)
 
 void Runtime::TsdClientInit()
 {
-#if (!defined CFG_DEV_PLATFORM_PC)
     // unsupport in lhisi & nezha
     if (!isHaveDevice_ ||
         !IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_DEVICE_HAS_TS_DEAMON)) {
@@ -340,7 +339,6 @@ void Runtime::TsdClientInit()
     tsdOpenAicpuSd_ = openAicpuSdFunc;
     tsdOpenNetService_ = openNetServiceFunc;
     tsdCloseNetService_ = closeNetServiceFunc;
-#endif
 }
 
 void Runtime::LoadFunction(void * const handlePtr, const char_t * const libSoName)
@@ -405,9 +403,7 @@ void Runtime::CheckVirtualMachineMode(uint32_t &aicoreNum, int64_t &vmAicoreNum)
 {
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_DEVICE_VIRTUAL_MODE_CHECK) &&
         (aicoreNum != static_cast<uint32_t>(vmAicoreNum))) {
-#ifndef CFG_DEV_PLATFORM_PC
         isVirtualMode_ = true;
-#endif
         virAicoreNum_ = static_cast<uint32_t>(vmAicoreNum);
         RT_LOG(RT_LOG_INFO, "Check virtual machine mode, vir aicore num=%" PRId64 ", phyc aicore num=%u.",
                vmAicoreNum, aicoreNum);
@@ -720,10 +716,6 @@ void Runtime::TryToRecyclePool() const
 
 rtError_t Runtime::InitProgramAllocator()
 {
-#if (defined CFG_DEV_PLATFORM_PC)
-    maxProgramNum_ = 480000U;
-    RT_LOG(RT_LOG_DEBUG, "max program num %u", maxProgramNum_);
-#else
     if (!isHaveDevice_) {
         maxProgramNum_ = 480000U;
         RT_LOG(RT_LOG_DEBUG, "max program num %u", maxProgramNum_);
@@ -742,7 +734,6 @@ rtError_t Runtime::InitProgramAllocator()
         RT_LOG(RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.",
                runMode, maxProgramNum_, macroValue_.rtsqDepth);
     }
-#endif
 
     programAllocator_ = new (std::nothrow) ObjAllocator<RefObject<Program *>>(DEFAULT_PROGRAM_NUMBER,
         Runtime::maxProgramNum_);
@@ -1274,7 +1265,7 @@ rtError_t Runtime::JudgeOffsetByMixType(Program * const prog, const void * const
         info1->offset = aicInfo.offset;
         info2->offset = aivInfo.offset;
         info1->length = aicInfo.length;
-        info2->length = aivInfo.length; 
+        info2->length = aivInfo.length;
         mixType = static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC);
     }
     return RT_ERROR_NONE;
@@ -1839,7 +1830,7 @@ rtError_t Runtime::AllKernelRegisterV2(Program * const prog, const bool isHostAp
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
     const rtChipType_t chipType = GetChipType();
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, 
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE,
         (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2)),
         RT_ERROR_FEATURE_NOT_SUPPORT, "Kernel register failed, chip type(%d) does not support.", chipType);
 
@@ -1972,9 +1963,9 @@ rtError_t Runtime::CheckMixKernelType(const RtKernel * const kernel) const
     DevProperties prop;
     rtError_t ret = GET_DEV_PROPERTIES(chipType_, prop);
     COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
-    if ((funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) || 
-        (funcType >= static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MAX)) || 
-        ((prop.kernelFuncType == KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE) && (funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_AICORE))) || 
+    if ((funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) ||
+        (funcType >= static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MAX)) ||
+        ((prop.kernelFuncType == KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE) && (funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_AICORE))) ||
         ((prop.kernelFuncType == KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE) && (funcType != static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_AICORE)))) {
         RT_LOG(RT_LOG_ERROR, "kernel function type is invalid, kerneName=%s, funcType=%u.",
             kernel->name, funcType);
@@ -2291,7 +2282,6 @@ rtError_t Runtime::GetTsdQos(const uint32_t devId, uint16_t &qos) const
     return RT_ERROR_NONE;
 }
 
-#if (!defined CFG_DEV_PLATFORM_PC)
 static void PrintfTsdError(const uint32_t devId, const TDT_StatusType tdtStatus)
 {
     switch (tdtStatus) {
@@ -2327,7 +2317,6 @@ static void PrintfTsdError(const uint32_t devId, const TDT_StatusType tdtStatus)
     }
     return;
 }
-#endif
 
 // runtime on host,  whether to start aicpu depends on envFlags
 // runtime on device, always start aicpu
@@ -2350,7 +2339,6 @@ rtError_t Runtime::startAicpuExecutor(const uint32_t devId, const uint32_t tsId)
         return error;
     }
 
-#if (!defined CFG_DEV_PLATFORM_PC)
     TDT_StatusType tdtStatus;
     uint32_t userDevId = 0U;
     error = GetUserDevIdByDeviceId(devId, &userDevId, true);
@@ -2376,7 +2364,6 @@ rtError_t Runtime::startAicpuExecutor(const uint32_t devId, const uint32_t tsId)
         return RT_ERROR_DRV_OPEN_TSD;
     }
     RT_LOG(RT_LOG_INFO, "TsdOpen success, devId=%u, ret=%u", devId, error);
-#endif
     return error;
 }
 
@@ -2389,7 +2376,7 @@ rtError_t Runtime::OpenNetService(const rtNetServiceOpenArgs *args) const
     NULL_PTR_RETURN_MSG(ctx, RT_ERROR_CONTEXT_NULL);
     uint32_t userDeviceId = 0U;
     error = GetUserDevIdByDeviceId(ctx->Device_()->Id_(), &userDeviceId, true);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get userDeviceId failed. error=%#x, devId=%u", 
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get userDeviceId failed. error=%#x, devId=%u",
         static_cast<uint32_t>(error), ctx->Device_()->Id_());
     const TDT_StatusType tdtStatus = tsdOpenNetService_(userDeviceId, RtPtrToPtr<const NetServiceOpenArgs *>(args));
     if (tdtStatus != TSD_OK) {
@@ -2408,7 +2395,7 @@ rtError_t Runtime::CloseNetService() const
     NULL_PTR_RETURN_MSG(ctx, RT_ERROR_CONTEXT_NULL);
     uint32_t userDeviceId = 0U;
     error = GetUserDevIdByDeviceId(ctx->Device_()->Id_(), &userDeviceId, true);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get userDeviceId failed. error=%#x, devId=%u", 
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get userDeviceId failed. error=%#x, devId=%u",
         static_cast<uint32_t>(error), ctx->Device_()->Id_());
     const TDT_StatusType tdtStatus = tsdCloseNetService_(userDeviceId);
     if (tdtStatus != TSD_OK) {
@@ -2422,9 +2409,8 @@ rtError_t Runtime::CloseNetService() const
 rtError_t Runtime::StartAicpuSd(Device * const device) const
 {
     rtError_t error = InitDrvEventThread(device->Id_());
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Init drv event thread failed, error=%#x, devId=%u", 
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Init drv event thread failed, error=%#x, devId=%u",
         static_cast<uint32_t>(error), device->Id_());
-#if (!defined CFG_DEV_PLATFORM_PC)
     RT_LOG(RT_LOG_DEBUG, "OpenAicpuSd, devId=%u, chipType=%d, isAicpuSchStart=%u", device->Id_(), chipType_,
         device->IsAiCpuSdStarted());
 
@@ -2467,7 +2453,6 @@ rtError_t Runtime::StartAicpuSd(Device * const device) const
     RT_LOG(RT_LOG_INFO, "TsdOpenAicpuSd success, userDeviceId=%u, devId=%u", userDeviceId, device->Id_());
     device->SetIsAiCpuSdStarted(true);
     aicpuSchSdLock->Unlock();
-#endif
     return RT_ERROR_NONE;
 }
 
@@ -2489,7 +2474,7 @@ rtError_t Runtime::StopAicpuExecutor(const uint32_t devId, const uint32_t tsId, 
         RT_LOG(RT_LOG_INFO, "don't need TsdClient close, devId=%u", devId);
         return error;
     }
-#if (!defined CFG_DEV_PLATFORM_PC)
+
     if (tsdClose_ == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "TsdClose is null.");
         return RT_ERROR_DRV_SYM_TSD;
@@ -2504,15 +2489,12 @@ rtError_t Runtime::StopAicpuExecutor(const uint32_t devId, const uint32_t tsId, 
     } else {
         tdtStatus = tsdClose_(userDeviceId);
     }
-    
+
     if (tdtStatus != TSD_OK) {
         RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "TsdClose failed. devId=%u, tdt error=%u", devId, tdtStatus);
         return RT_ERROR_DRV_CLOSE_TSD;
     }
     RT_LOG(RT_LOG_INFO, "TsdClose success, userDeviceId=%u, devId=%u, tdt status=%d", userDeviceId, devId, error);
-#else
-    UNUSED(isQuickClose);
-#endif
     return error;
 }
 
@@ -2543,7 +2525,6 @@ rtError_t Runtime::InitAicpuFlowGw(const uint32_t devId, const rtInitFlowGwInfo_
     if (initInfo != nullptr) {
         info = {initInfo->groupName, initInfo->schedPolicy, initInfo->reschedInterval, {}};
     }
-#if (!defined CFG_DEV_PLATFORM_PC)
     if (tsdInitFlowGw_ == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_WARNING, "TsdInitFlowGw is null.");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -2558,13 +2539,11 @@ rtError_t Runtime::InitAicpuFlowGw(const uint32_t devId, const rtInitFlowGwInfo_
         return RT_ERROR_DRV_CLOSE_TSD;
     }
     RT_LOG(RT_LOG_INFO, "tsdInitFlowGw success, userDeviceId=%u, drv devId=%u, tdt status=%u", userDeviceId, devId, tdtStatus);
-#endif
     return RT_ERROR_NONE;
 }
 
 rtError_t Runtime::GetHdcConctStatus(const uint32_t devId, int32_t &hdcSessStat)
 {
-#if (!defined CFG_DEV_PLATFORM_PC)
     if (tsdGetHdcConctStatus_ == nullptr) {
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
@@ -2579,11 +2558,6 @@ rtError_t Runtime::GetHdcConctStatus(const uint32_t devId, int32_t &hdcSessStat)
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
     return RT_ERROR_NONE;
-#else
-    UNUSED(devId);
-    UNUSED(hdcSessStat);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-#endif
 }
 
 // isStart : 0:stop aicpu profiling 1:start aicpu profiling
@@ -2625,21 +2599,19 @@ rtError_t Runtime::HandleAiCpuProfiling(
     profSwitch |= ((profSwitchHi >> 32ULL) & 0xFFFF0000ULL);  // 32是因为profSwitch是uint32，且只需要profSwitchHi的高16位
 
     RT_LOG(RT_LOG_INFO, "Handle aicpu profiling, profSwitch=%#" PRIx64, profSwitch);
-#if (!defined CFG_DEV_PLATFORM_PC)
 
-        COND_RETURN_WARN(tsdHandleAicpuProfiling_ == nullptr, RT_ERROR_DRV_SYM_TSD,
-            "handle is null, maybe can not find symbol UpdateProfilingMode in libtsd_client.so.");
+    COND_RETURN_WARN(tsdHandleAicpuProfiling_ == nullptr, RT_ERROR_DRV_SYM_TSD,
+        "handle is null, maybe can not find symbol UpdateProfilingMode in libtsd_client.so.");
 
-        uint32_t userDeviceId;
-        const rtError_t err = GetUserDevIdByDeviceId(devId, &userDeviceId, true);
-        COND_RETURN_ERROR_MSG_INNER(err != RT_ERROR_NONE, err, "Get userDeviceId failed. error=%#x, devId=%u", static_cast<uint32_t>(err), devId);
-        const TDT_StatusType tdtStatus = tsdHandleAicpuProfiling_(userDeviceId, profSwitch);
-        if (tdtStatus != TSD_OK) {
-            error = RT_ERROR_DRV_TSD_ERR;
-            RT_LOG(RT_LOG_WARNING, "tsdHandleAicpuProfiling failed. devId=%u, tdt status=%u", devId, tdtStatus);
-        }
-        RT_LOG(RT_LOG_INFO, "tsdHandleAicpuProfiling success, userDeviceId=%u, devId=%u, tdt status=%u", userDeviceId, devId, tdtStatus);
-#endif
+    uint32_t userDeviceId;
+    const rtError_t err = GetUserDevIdByDeviceId(devId, &userDeviceId, true);
+    COND_RETURN_ERROR_MSG_INNER(err != RT_ERROR_NONE, err, "Get userDeviceId failed. error=%#x, devId=%u", static_cast<uint32_t>(err), devId);
+    const TDT_StatusType tdtStatus = tsdHandleAicpuProfiling_(userDeviceId, profSwitch);
+    if (tdtStatus != TSD_OK) {
+        error = RT_ERROR_DRV_TSD_ERR;
+        RT_LOG(RT_LOG_WARNING, "tsdHandleAicpuProfiling failed. devId=%u, tdt status=%u", devId, tdtStatus);
+    }
+    RT_LOG(RT_LOG_INFO, "tsdHandleAicpuProfiling success, userDeviceId=%u, devId=%u, tdt status=%u", userDeviceId, devId, tdtStatus);
     return error;
 }
 
@@ -2647,7 +2619,6 @@ rtError_t Runtime::SetTsdProfCallback(const MsprofReporterCallback profReporterC
 {
     UNUSED(profReporterCallback);
 
-#if (!defined CFG_DEV_PLATFORM_PC)
     if (!IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_DEVICE_HAS_TS_DEAMON) && (tsdSetProfCallback_ == nullptr)) {
         return RT_ERROR_NONE;
     }
@@ -2663,7 +2634,6 @@ rtError_t Runtime::SetTsdProfCallback(const MsprofReporterCallback profReporterC
             "Set MsprofReporterCallback for tsdclient failed. tdt error=%u", tdtStatus);
         return RT_ERROR_DRV_TSD_ERR;
     }
-#endif
     return RT_ERROR_NONE;
 }
 
@@ -4326,7 +4296,7 @@ rtError_t Runtime::TaskAbortCallBack(int32_t devId, rtTaskAbortStage_t stage, ui
             rtDeviceTaskAbortStage newStage = RT_DEVICE_TASK_ABORT_PRE;
             if (stage == RT_DEVICE_ABORT_POST) {
                 newStage = RT_DEVICE_TASK_ABORT_POST;
-            } 
+            }
             auto callback = info.second.callbackV2;
             error = callback(userDeviceId, newStage, timeout, args);
             ERROR_RETURN(error, "regName:%s retCode=%#x", info.first.c_str(), error);
@@ -4545,7 +4515,6 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
         (void)mmSleep(1U);
     }
     cnt++;
-#ifndef CFG_DEV_PLATFORM_PC
     for (auto &refObj : devices_) {
         for (size_t i = 0UL; i < tsNum_; i++) {
             if (refObj[i].GetRef() == 0ULL) {
@@ -4567,7 +4536,6 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
             ERROR_RETURN_MSG_INNER(error, "Failed to exe SetTimeoutConfigTaskSubmit, retCode=%#x.", error);
         }
     }
-#endif
     timeoutConfig_.mtx.lock();
     if (type == RT_TIMEOUT_TYPE_OP_WAIT) {
         timeoutConfig_.isCfgOpWaitTaskTimeout = true;
@@ -5539,7 +5507,7 @@ void Runtime::ProcPageFault(Device * const device, const uint32_t value)
     RT_LOG(RT_LOG_ERROR, "ProcPageFault start, drv devId=%u, get WatchDogDevStatus, ret=%u.", devId, deviceStatus);
     if (error == RT_ERROR_NONE && deviceStatus == RT_DEVICE_STATUS_NORMAL) {
         device->SetDevicePageFault(true);
-        RT_LOG(RT_LOG_ERROR, "PageFault occurred, drv devId=%u, current page fault count=%u.", devId, value); 
+        RT_LOG(RT_LOG_ERROR, "PageFault occurred, drv devId=%u, current page fault count=%u.", devId, value);
     }
     pageFaultSupportFlag_ = false;
 }
@@ -5603,7 +5571,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
         COND_PROC(iter.first == nullptr, break);
 
         Context* const dereferenceCtx = iter.second;
-        Module* const module = dereferenceCtx->GetModuleWithoutCreate(prog);                
+        Module* const module = dereferenceCtx->GetModuleWithoutCreate(prog);
         COND_PROC(module == nullptr, break);
 
         Driver* curDrv = dereferenceCtx->Device_()->Driver_();
@@ -5633,20 +5601,20 @@ rtError_t Runtime::SaveModule(void)
     Runtime * const rt = Runtime::Instance();
     ObjAllocator<RefObject<Program *>> *programAllocator = rt->GetProgramAllocator();
     NULL_PTR_RETURN_MSG_OUTER(programAllocator, RT_ERROR_PROGRAM_BASE);
- 
+
     COND_PROC(moduleBackupList_.empty() == false, (void)DeleteModuleBackupPoint());
 
     RefObject<Program *> **progPool = programAllocator->GetObjAllocatorPool();
     NULL_PTR_RETURN(progPool, RT_ERROR_PROGRAM_BASE);
- 
+
     std::mutex *progMtx = programAllocator->GetObjAllocatorMutex();
     NULL_PTR_RETURN(progMtx, RT_ERROR_PROGRAM_BASE);
- 
+
     const uint32_t poolNum = Runtime::maxProgramNum_ / DEFAULT_PROGRAM_NUMBER;
- 
+
     for (uint32_t i = 0; i < poolNum; i++) {
         COND_PROC(progPool[i] == nullptr, continue);
- 
+
         std::function<void()> const errRecycle = [ret, this]() {
             if (ret != RT_ERROR_NONE) {
                 this->moduleBackupList_.clear();
@@ -5654,18 +5622,18 @@ rtError_t Runtime::SaveModule(void)
         };
         ScopeGuard tskErrRecycle(errRecycle);
         const std::lock_guard<std::mutex> lk(progMtx[i]);
-        
+
         const uint32_t baseId = programAllocator->AccumulatePoolCount(i);
         for (uint32_t index = baseId; index < baseId + DEFAULT_PROGRAM_NUMBER; index++) {
             RefObject<Program *> * const refObj = programAllocator->GetDataToItemApplied(index);
             COND_PROC(refObj == nullptr, continue);
- 
+
             const uint64_t refObjValue = refObj->GetRef();
             COND_PROC(refObjValue == 0, continue);
- 
+
             Program *prog = refObj->GetVal(false);
             COND_PROC(prog == nullptr, continue);
-            
+
             RT_LOG(RT_LOG_DEBUG, "prog ctx cnt=%u, prog id=%u",   prog->GetCtxMap().size(), prog->Id_());
             ret = SaveModelDataInfoToList(prog);
             COND_PROC(ret != RT_ERROR_NONE, return ret);
@@ -5675,7 +5643,7 @@ rtError_t Runtime::SaveModule(void)
     ret = SaveModelAllDataToHost();
     return ret;
 }
- 
+
 rtError_t Runtime::RestoreModule(void) const
 {
     rtError_t ret = RT_ERROR_NONE;
@@ -5692,10 +5660,10 @@ rtError_t Runtime::RestoreModule(void) const
             "device=%u MemCopySync fail! src=%p, dest=%p, len=%u", node->devId, hostAddr, devAddr, memSize);
         RT_LOG(RT_LOG_DEBUG,"baseAddr=0x%llx, hostMem=0x%llx.", devAddr, hostAddr);
     }
-    RT_LOG(RT_LOG_DEBUG, "backup work finish");    
+    RT_LOG(RT_LOG_DEBUG, "backup work finish");
     return ret;
 }
- 
+
 rtError_t Runtime::DeleteModuleBackupPoint(void)
 {
     rtError_t ret = RT_ERROR_NONE;

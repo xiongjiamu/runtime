@@ -37,12 +37,7 @@ uint32_t GetCurrentTid(void)
 
 void *AlignedMalloc(const size_t aligned, const size_t size)
 {
-    UNUSED(aligned);
-#ifdef CFG_DEV_PLATFORM_PC
-    return malloc(size);
-#else
     return aligned_alloc(aligned, size);
-#endif
 }
 
 void AlignedFree(void * const addr)
