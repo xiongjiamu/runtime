@@ -151,7 +151,7 @@ rtError_t RawDevice::SetCurGroupInfo(void)
     Context *ctx = nullptr;
     COND_RETURN_ERROR((GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR,
         "deviceId=%u is down", Id_());
- 
+
     if (deviceErrorProc_ != nullptr) {
         error = deviceErrorProc_->SendTaskToStopUseRingBuffer();
         ERROR_RETURN(error, "Send stop ringbuffer task failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -532,13 +532,13 @@ rtError_t RawDevice::Init()
 
     if (GetDevProperties().starsBaseMethod == StarsBaseMethod::STARS_BASE_CALCULATE_BY_DRIVER) {
         error = driver_->GetStarsInfo(deviceId_, tsId_, starsRegBaseAddr_);
-        RT_LOG(RT_LOG_INFO, "starsRegBaseAddr_=0x%llx.", starsRegBaseAddr_);       
+        RT_LOG(RT_LOG_INFO, "starsRegBaseAddr_=0x%llx.", starsRegBaseAddr_);
         ERROR_RETURN_MSG_INNER(error, "Failed to get stars info, retCode=%#x, deviceId=%u.",
                                static_cast<uint32_t>(error), deviceId_);
         int64_t dieNum = 0;
         error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM, &dieNum);
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Get Ddie_die_num failed!, device_id=%u, module type=%d, info type=%d.", 
+            RT_LOG(RT_LOG_ERROR, "Get Ddie_die_num failed!, device_id=%u, module type=%d, info type=%d.",
                 deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM);
         }
         starsv2DieNum_ = static_cast<uint8_t>(dieNum);
@@ -547,7 +547,7 @@ rtError_t RawDevice::Init()
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
     SetRunMode(runMode);
-    
+
     int64_t hardwareVersion = 0;
     error = GetHardVerBySocVer(deviceId_, hardwareVersion);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to get device info, device id=%u.", deviceId_);
@@ -878,7 +878,7 @@ rtError_t RawDevice::AllocCustomerStackPhyBase()
         totalCoreNum,
         customerStackSize,
         stackPhySize);
- 
+
     RT_LOG(RT_LOG_INFO,
         "device_id=%u, customerStackPhyBase_=%p, stackPhySize=%#" PRIx64 ".",
         Id_(),
@@ -966,7 +966,6 @@ rtError_t RawDevice::Start()
 
     InitResource();
 
-#ifndef CFG_DEV_PLATFORM_PC
     if (GetDevProperties().ringbufSize != 0) {
         deviceErrorProc_ = new (std::nothrow) DeviceErrorProc(this, GetDevProperties().ringbufSize);
         COND_PROC_GOTO_MSG_CALL(ERR_MODULE_SYSTEM, deviceErrorProc_ == nullptr, ERROR_STOP,
@@ -996,10 +995,6 @@ rtError_t RawDevice::Start()
         error = TschStreamAllocDsaAddr();
     }
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "alloc dsa addr failed, retCode=%#x.", static_cast<uint32_t>(error));
-#else
-    Runtime::Instance()->RtTimeoutConfigInit();
-#endif
-
     return RT_ERROR_NONE;
 
 ERROR_STOP:
@@ -1138,7 +1133,6 @@ rtError_t RawDevice::Stop()
 
 rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo * const taskPtr)
 {
-#ifndef CFG_DEV_PLATFORM_PC
     if (deviceErrorProc_ != nullptr) {
         // call function one time, it means has an error in device;
         deviceErrorProc_->ProduceProcNum();
@@ -1147,8 +1141,6 @@ rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo * const taskPtr)
         }
         return deviceErrorProc_->ProcErrorInfo(taskPtr);
     }
-#endif
-    UNUSED(taskPtr);
     return RT_ERROR_DEVICE_RINGBUFFER_NOT_INIT;
 }
 
@@ -1237,7 +1229,7 @@ rtError_t RawDevice::UpdateTimeoutConfig()
         if ((props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_NEED_RESET)) {
             opExcTaskTimeout = timeoutConfig.opExcTaskTimeout;
         }
-        TimeoutSetTaskUpdate(timeoutTask, RT_TIMEOUT_TYPE_OP_EXECUTE, 
+        TimeoutSetTaskUpdate(timeoutTask, RT_TIMEOUT_TYPE_OP_EXECUTE,
             opExcTaskTimeout / RT_TIMEOUT_S_TO_MS);
     }
 
@@ -1771,19 +1763,15 @@ void RawDevice::SetTschVersion(const uint32_t tschVersion)
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_STARS_VERSION)) {
         return;
     }
-#ifdef CFG_DEV_PLATFORM_PC
-    SetTschVersionForCmodel();
-#else
+
     if (tschVersion_ < static_cast<uint32_t>(TS_VERSION_EXPAND_STREAM_TASK)) {
         RT_LOG(RT_LOG_ERROR, "current tsch version [%u] is old version, not match current runtime version.",
             tschVersion_);
     }
-#endif
 }
 
 rtError_t RawDevice::GetStarsVersion()
 {
-#ifndef CFG_DEV_PLATFORM_PC
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_STARS_VERSION)) {
         return RT_ERROR_NONE;
     }
@@ -1804,9 +1792,6 @@ rtError_t RawDevice::GetStarsVersion()
     }
     RT_LOG(RT_LOG_INFO, "send alloc get stars version task, stream_id=%d, retCode:%d", primaryStream_->Id_(), error);
     return error;
-#else
-    return RT_ERROR_NONE;
-#endif
 }
 
 rtError_t RawDevice::AddAddrKernelNameMapTable(rtAddrKernelName_t &mapInfo)
@@ -2088,9 +2073,9 @@ rtError_t RawDevice::StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureMo
 
     captureModelExeInfoLock_.unlock();
 
-    RT_LOG(RT_LOG_INFO, "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
+    RT_LOG(RT_LOG_INFO, "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.",
         exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
-    return RT_ERROR_NONE;    
+    return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos)
@@ -2121,7 +2106,7 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureM
 
     captureModelExeInfoLock_.unlock();
 
-    RT_LOG(RT_LOG_INFO, "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
+    RT_LOG(RT_LOG_INFO, "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.",
         exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;
 }
@@ -2134,7 +2119,7 @@ rtError_t RawDevice::ClearEndGraphNotifyInfoByModel(Model* captureModel)
         Stream* exeStream;
         Model* model;
         std::tie(exeStream, model) = it->first;
-        
+
         if (model == captureModel) {
             it = captureModelExeInfoMap_.erase(it);
         } else {
@@ -2180,12 +2165,12 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
     uint16_t sqHead = 0U;
     const uint32_t sqId = exeStream->GetSqId();
     const uint32_t tsId = DevGetTsId();
-    
+
     for (auto it = sqePosList.begin(); it != sqePosList.end();) {
         // update head and tail timingly
         const uint16_t sqTail = exeStream->GetTaskPosTail();
         const rtError_t error = this->Driver_()->GetSqHead(this->Id_(), tsId, sqId, sqHead);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, false, 
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, false,
             "Query sq head failed in JudgeIsEndGraphNotifyWaitExecuted, retCode=%#x", static_cast<uint32_t>(error));
 
         if (JudgeIsExecuted(sqHead, sqTail, *it)) {
@@ -2200,7 +2185,7 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
     }
 
     // if all sqePos in sqePosList have been executed, then it is considered as executed
-    return (sqePosList.size() == 0);    
+    return (sqePosList.size() == 0);
 }
 
 void RawDevice::PollEndGraphNotifyInfo()
@@ -2211,7 +2196,7 @@ void RawDevice::PollEndGraphNotifyInfo()
         Stream* exeStream;
         Model* model;
         std::tie(exeStream, model) = it->first;
-        
+
         std::list<uint32_t>& sqePosList = it->second;
         bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream, model, sqePosList);
         if (isAlreadyExecuted) {
