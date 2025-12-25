@@ -127,6 +127,18 @@ rtError_t aclStub::rtStreamQuery(rtStream_t stream)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtStreamGetPriority(rtStream_t stream, uint32_t *priority)
+{
+    *priority = 0;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtStreamGetFlags(rtStream_t stream, uint32_t *flags)
+{
+    *flags = 0;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtStreamWaitEvent(rtStream_t stream, rtEvent_t event)
 {
     return RT_ERROR_NONE;
