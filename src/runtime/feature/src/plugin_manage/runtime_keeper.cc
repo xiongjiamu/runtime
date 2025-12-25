@@ -11,9 +11,7 @@
 #include "runtime.hpp"
 #include "errcode_manage.hpp"
 #include "error_message_manage.hpp"
-#ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
-#endif
 #include "context_data_manage.h"
 #include "task_fail_callback_data_manager.h"
 #include "prof_ctrl_callback_manager.hpp"
@@ -182,9 +180,7 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 
 #endif
 
-#ifndef CFG_DEV_PLATFORM_PC
 ErrorManager& RuntimeKeeper::errManager_ = ErrorManager::GetInstance();
-#endif
 
 RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 {
@@ -194,9 +190,7 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 #endif
     (void)GlobalStateManager::GetInstance();
     (void)ErrorcodeManage::Instance();
-#ifndef CFG_DEV_PLATFORM_PC
     (void)ErrorManager::GetInstance();
-#endif
     (void)ProfCtrlCallbackManager::Instance();
     (void)TaskFailCallBackManager::Instance();
     (void)ContextDataManage::Instance();

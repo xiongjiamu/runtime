@@ -26,9 +26,7 @@ public:
     Runtime *BootRuntime();
 
 private:
-#ifndef CFG_DEV_PLATFORM_PC
     static ErrorManager &errManager_;
-#endif
     Runtime *runtime_;
     Atomic<uint32_t> bootStage_{BOOT_INIT};
     void* soHandle_{nullptr};

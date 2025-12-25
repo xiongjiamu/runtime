@@ -90,9 +90,7 @@ void StarsEngine::Run(const void * const param)
 rtError_t StarsEngine::CreateMonitorThread()
 {
     // Transfer the subthread context to the main thread too report an exception.
-#ifndef CFG_DEV_PLATFORM_PC
     errorContext_ = ErrorManager::GetInstance().GetErrorManagerContext();
-#endif
     void * const monitor = RtValueToPtr<void *>(THREAD_MONITOR);
     const char_t * const threadName = (GetDevice()->DevGetTsId() == static_cast<uint32_t>(RT_TSC_ID)) ?
                                        "MONITOR_0" : "MONITOR_1";
@@ -890,7 +888,7 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
         } else {
             const auto ret = memcpy_s(RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * workTask->pos),
                                       sendSqeNum * sizeof(rtStarsSqe_t),
-                                      RtPtrToPtr<void *, rtStarsSqe_t *>(cmdLocal.cmdBuf.u.starsSqe), 
+                                      RtPtrToPtr<void *, rtStarsSqe_t *>(cmdLocal.cmdBuf.u.starsSqe),
                                       sendSqeNum * sizeof(rtStarsSqe_t));
             if (ret != EOK) {
                 RT_LOG(RT_LOG_ERROR, "memcpy_s failed, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u,"
@@ -1199,10 +1197,10 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
                           RT_ERROR_DEVICE_ABORT_SYNC_TASK_FAIL,
                           "device task abort, device_id=%u, stream_id=%d",
                           stm->Device_()->Id_(),
-                          stm->Id_()); 
+                          stm->Id_());
         Context * const ctx = stm->Context_();
         const bool isReturnNoError = (status != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE);
-        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<int32_t>(status));  
+        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<int32_t>(status));
         ERROR_RETURN(status, "context is abort, status=%#x.", static_cast<int32_t>(status));
 
         // default = RT_REPORT_STARS_TIMEOUT_TIME(ms)
@@ -1790,7 +1788,7 @@ rtError_t StarsEngine::CreatePrintfThread(void)
     if (printfThread_ != nullptr) {
         return RT_ERROR_NONE;
     }
- 
+
     void * const printf = ValueToPtr(THREAD_PRINTF);
     constexpr const char_t* threadName = "PRINTF";
     printfThread_.reset(OsalFactory::CreateThread(threadName, this, printf));
@@ -1827,9 +1825,7 @@ void StarsEngine::MonitoringRun()
     Device * const dev = GetDevice();
     NULL_PTR_RETURN_DIRECTLY(dev);
     const uint32_t tsId = dev->DevGetTsId();
-#ifndef CFG_DEV_PLATFORM_PC
     ErrorManager::GetInstance().SetErrorContext(errorContext_);
-#endif
     RT_LOG(RT_LOG_INFO, "Stars Monitor thread has entered, ts_id=%u", tsId);
     rtError_t ret = RT_ERROR_NONE;
     constexpr uint32_t sliceNum = 50U;

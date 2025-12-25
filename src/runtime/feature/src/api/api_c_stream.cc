@@ -181,11 +181,7 @@ rtError_t rtStreamSynchronizeWithTimeout(rtStream_t stm, int32_t timeout)
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_SOCKET_CLOSE, ACL_ERROR_RT_SOCKET_CLOSE); // special state
 
     TIMESTAMP_END(rtStreamSynchronizeWithTimeout);
-#ifndef CFG_DEV_PLATFORM_PC
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-#else
-    return GetRtExtErrCodeAndSetGlobalErr(error);
-#endif
     return ACL_RT_SUCCESS;
 }
 
