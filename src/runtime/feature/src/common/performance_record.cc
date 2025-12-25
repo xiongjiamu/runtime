@@ -32,6 +32,7 @@ TIMESTAMP_DEFINE(rtsMemFlushCache);
 TIMESTAMP_DEFINE(rtsMemInvalidCache);
 TIMESTAMP_DEFINE(rtsHostRegister);
 TIMESTAMP_DEFINE(rtsHostUnregister);
+TIMESTAMP_DEFINE(rtHostMemMapCapabilities);
 TIMESTAMP_DEFINE(rtsPointerGetAttributes);
 TIMESTAMP_DEFINE(rtsMemcpy);
 TIMESTAMP_DEFINE(rtsMemcpyBatch);

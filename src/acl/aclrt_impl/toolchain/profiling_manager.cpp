@@ -264,6 +264,7 @@ namespace acl {
         {AclProfType::AclrtIpcOpenEventHandle,                  "aclrtIpcOpenEventHandle"},
         {AclProfType::AclrtMemRetainAllocationHandle,           "aclrtMemRetainAllocationHandle"},
         {AclProfType::AclrtMemGetAllocationPropertiesFromHandle,"aclrtMemGetAllocationPropertiesFromHandle"},
+        {AclProfType::AclrtHostMemMapCapabilities,              "aclrtHostMemMapCapabilities"},
 };
 
 aclError RegisterType(const uint32_t index) {
