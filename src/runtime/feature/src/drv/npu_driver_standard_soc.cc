@@ -12,9 +12,6 @@
 #include "driver/ascend_inpackage_hal.h"
 #include "driver.hpp"
 #include "runtime.hpp"
-#ifdef CFG_DEV_PLATFORM_PC
-#include "cmodel_driver.h"
-#endif
 #include "errcode_manage.hpp"
 #include "error_message_manage.hpp"
 #include "npu_driver_record.hpp"
@@ -262,7 +259,7 @@ rtError_t NpuDriver::ReleaseDevResAddress(const uint32_t deviceId, const rtDevRe
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::GetSqAddrInfo(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId, 
+rtError_t NpuDriver::GetSqAddrInfo(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId,
     uint64_t &sqAddr)
 {
     struct halSqCqQueryInfo queryInfoIn = {};

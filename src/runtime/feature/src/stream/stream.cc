@@ -18,9 +18,7 @@
 #include "task.hpp"
 #include "error_message_manage.hpp"
 #include "mmpa/mmpa_api.h"
-#ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
-#endif
 #include "dvpp_grp.hpp"
 #include "profiler.hpp"
 #include "task_res.hpp"
@@ -570,7 +568,7 @@ rtError_t Stream::Setup()
     rtError_t error;
     const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
         Runtime::macroValue_.maxTaskNumPerHugeStream : Runtime::macroValue_.rtsqDepth;
-    SetSqDepth(rtsqDepth); 
+    SetSqDepth(rtsqDepth);
 
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
@@ -1109,7 +1107,7 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
                 uint32_t reclaimTaskId = UINT32_MAX;
                 RT_LOG(RT_LOG_INFO, "stream_id=%d, sqId_=%u, pendingNum=%u, isForceRecycle_=%d, isSubmitTaskFail_=%d.",
                     stmId, sqId_, pendingNum_.Value(), isForceRecycle_, isSubmitTaskFail_);
-               
+
                 if (IsSeparateSendAndRecycle()) {
                     StreamRecycleLock();
                     dev->RecycleSeparatedStmByFinishedId(this, static_cast<uint16_t>(lastTaskId_));
@@ -1359,7 +1357,7 @@ rtError_t Stream::CheckContextStatus(const bool isBlockDefaultStream) const
     }
 }
 
-rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const 
+rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const
 {
     if (context_ == nullptr) {
         if (device_ != nullptr) {
@@ -1523,13 +1521,8 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to record, retCode=%#x.", static_cast<uint32_t>(error));
     error = event->Synchronize(timeout);
     error = (error == RT_ERROR_EVENT_SYNC_TIMEOUT) ? RT_ERROR_STREAM_SYNC_TIMEOUT : error;
-#ifndef CFG_DEV_PLATFORM_PC
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Synchronize event failed, retCode=%#x.", static_cast<uint32_t>(error));
-#else
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_FREE;
-    }
-#endif
+
     TryToFreeEventIdAndDestroyEvent(&event, event->EventId_(), true);
     if (fftsMemAllocCnt != fftsMemFreeCnt) {
         RT_LOG(RT_LOG_ERROR, "fftsMemAllocCnt=%u, fftsMemAllocCnt=%u.", fftsMemAllocCnt, fftsMemFreeCnt);
@@ -3640,7 +3633,7 @@ rtError_t Stream::ModelTaskUpdate(const Stream * desStm, uint32_t desTaskId, voi
     NULL_PTR_RETURN(tsk, errorReason);
 
     auto * const factory = device_->GetTaskFactory();
-    rtError_t error = ModelTaskUpdateInit(tsk, static_cast<uint16_t>(desStm->Id_()), desTaskId, 
+    rtError_t error = ModelTaskUpdateInit(tsk, static_cast<uint16_t>(desStm->Id_()), desTaskId,
                                           static_cast<uint16_t>(Id_()), devCopyMem, tilingTabLen, para);
     COND_PROC((error == RT_ERROR_DRV_IOCTRL),
         RT_LOG(RT_LOG_ERROR, "MemTranslate offset may used out, Please reduce IFA update task num."));
@@ -3751,7 +3744,7 @@ rtError_t Stream::ResClear(uint64_t timeout)
     mmTimespec startCnt = {};
     mmTimespec endCnt = {};
     uint64_t startTime;
-    uint64_t endTime; 
+    uint64_t endTime;
     startCnt = mmGetTickCount();
     startTime= static_cast<uint64_t>(startCnt.tv_sec) * RT_MS_PER_S +
                static_cast<uint64_t>(startCnt.tv_nsec) / RT_MS_TO_NS;
@@ -3857,7 +3850,7 @@ rtError_t Stream::AllocCascadeCaptureStream(Stream *&newCaptureStream, const Str
 }
 
 void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *curCaptureStream)
-{        
+{
     curCaptureStream->CancelLastLevelCaptureStream();
     newCaptureStream->MarkOrigCaptureStream(curCaptureStream->IsOrigCaptureStream());
     newCaptureStream->UpdateCurrentTaskGroup(curCaptureStream->GetCurrentTaskGroup());
@@ -4113,7 +4106,7 @@ void Stream::GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint
             break;
 
         default:
-            break;    
+            break;
     }
 }
 
@@ -4190,7 +4183,7 @@ void Stream::DebugDotPrintForModelStm()
 
             RT_LOG(RT_LOG_EVENT, "device_id=%u, stream_id=%d, task_id=%hu, task_type=%s, mix_type=%s.",
                 device_->Id_(), Id_(), taskId, task->typeName, mixTypeName.c_str());
-            continue;    
+            continue;
         }
 
         RT_LOG(RT_LOG_EVENT, "device_id=%u, stream_id=%d, task_id=%hu, task_type=%s.",
@@ -4271,7 +4264,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.ts = taskDur;
         taskDur += 10;
         record.dur = 9.5;
-        record.ph =  "X";	
+        record.ph =  "X";
         record.args.modelId = modelId;
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
@@ -4310,7 +4303,7 @@ rtError_t Stream::UpdateTaskGroupStatus(const StreamTaskGroupStatus status)
 bool Stream::IsTaskGrouping(void) const
 {
     return (taskGroupStatus_ == StreamTaskGroupStatus::SAMPLE);
-} 
+}
 
 bool Stream::IsTaskGroupBreak() const
 {
@@ -4393,7 +4386,7 @@ uint32_t Stream::GetResValue(const rtDevResLimitType_t type) const
 }
 
 rtError_t Stream::UpdateSnapShotSqe()
-{    
+{
     const size_t size = delayRecycleTaskid_.size();
     for (size_t i = 0U; i < size; i++) {
         const uint16_t taskId = delayRecycleTaskid_[i];
@@ -4416,7 +4409,7 @@ bool Stream::IsNeedUpdateTask(const TaskInfo * const updateTask) const
 {
     const std::vector<tagTsTaskType> updateTasks =
         {TS_TASK_TYPE_STREAM_SWITCH, TS_TASK_TYPE_MODEL_TASK_UPDATE};
-    
+
     return std::find(updateTasks.begin(), updateTasks.end(), updateTask->type) != updateTasks.end();
 }
 
@@ -4433,7 +4426,7 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 
     error = UpdateTaskH2DSubmit(updateTask, context_->DefaultStream_(), sqeDeviceAddr);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "h2d task submit failed, ret=%d", error);
- 
+
     error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->DefaultStream_());
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;

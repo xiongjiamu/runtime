@@ -138,3 +138,8 @@ void DlogReportStop(int devId)
 {
     return;
 }
+
+void DlogFlush(void)
+{
+    return;
+}
