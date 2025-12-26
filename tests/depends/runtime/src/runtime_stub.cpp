@@ -2313,6 +2313,16 @@ rtError_t rtStreamQuery(rtStream_t stream)
     return MockFunctionTest::aclStubInstance().rtStreamQuery(stream);
 }
 
+rtError_t rtStreamGetPriority(rtStream_t stream, uint32_t *priority)
+{
+    return MockFunctionTest::aclStubInstance().rtStreamGetPriority(stream, priority);
+}
+
+rtError_t rtStreamGetFlags(rtStream_t stream, uint32_t *flags)
+{
+    return MockFunctionTest::aclStubInstance().rtStreamGetFlags(stream, flags);
+}
+
 rtError_t rtStreamWaitEvent(rtStream_t stream, rtEvent_t event)
 {
     return MockFunctionTest::aclStubInstance().rtStreamWaitEvent(stream, event);
