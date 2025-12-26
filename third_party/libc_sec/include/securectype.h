@@ -12,7 +12,7 @@
  *              This header file declare all supported API prototype of the library,
  *              such as memcpy_s, strcpy_s, wcscpy_s, strcat_s, strncat_s, sprintf_s, scanf_s, and so on.
  * Create: 2014-02-25
- * Note: Do not modify this file by yourself.
+ * Notes: Do not modify this file by yourself.
  */
 
 #ifndef SECURECTYPE_H_A7BBB686_AADA_451B_B9F9_44DACDAE18A7
