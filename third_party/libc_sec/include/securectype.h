@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2014-2021. All rights reserved.
  * Licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
@@ -8,16 +8,11 @@
  * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
- * Description: Define internal used macro and data type. The marco of SECUREC_ON_64BITS
- *              will be determined in this header file, which is a switch for part
- *              of code. Some macro are used to suppress warning by MS compiler.
+ * Description: The user of this secure c library should include this header file in you source code.
+ *              This header file declare all supported API prototype of the library,
+ *              such as memcpy_s, strcpy_s, wcscpy_s, strcat_s, strncat_s, sprintf_s, scanf_s, and so on.
  * Create: 2014-02-25
- * Notes: User can change the value of SECUREC_STRING_MAX_LEN and SECUREC_MEM_MAX_LEN
- *        macro to meet their special need, but The maximum value should not exceed 2G.
- */
-/*
- * [Standardize-exceptions]: Performance-sensitive
- * [reason]: Strict parameter verification has been done before use
+ * Note: Do not modify this file by yourself.
  */
 
 #ifndef SECURECTYPE_H_A7BBB686_AADA_451B_B9F9_44DACDAE18A7

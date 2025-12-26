@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2014-2021. All rights reserved.
  * Licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
@@ -10,9 +10,9 @@
  * See the Mulan PSL v2 for more details.
  * Description: The user of this secure c library should include this header file in you source code.
  *              This header file declare all supported API prototype of the library,
- *              such as memcpy_s, strcpy_s, wcscpy_s,strcat_s, strncat_s, sprintf_s, scanf_s, and so on.
+ *              such as memcpy_s, strcpy_s, wcscpy_s, strcat_s, strncat_s, sprintf_s, scanf_s, and so on.
  * Create: 2014-02-25
- * Notes: Do not modify this file by yourself.
+ * Note: Do not modify this file by yourself.
  */
 
 #ifndef SECUREC_H_5D13A042_DC3F_4ED9_A8D1_882811274C27
