@@ -174,3 +174,140 @@ TEST_F(DriverTest, get_sq_tail)
     drv.HostAddrRegister(nullptr, 0, 0);
     drv.HostAddrUnRegister(nullptr, 0);
 }
+
+TEST_F(DriverTest, GetStarsInfo_Success)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(halTsdrvCtl)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+    
+    uint64_t addr;
+    rtError_t error = npuDrv->GetStarsInfo(0U, 0U, addr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete npuDrv;
+}
+
+TEST_F(DriverTest, GetTsfwVersion_Success)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(halTsdrvCtl)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+    
+    uint32_t version;
+    uint32_t isSupportHcomcpu;
+    rtError_t error = npuDrv->GetTsfwVersion(0U, 0U, version, isSupportHcomcpu);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete npuDrv;
+}
+
+TEST_F(DriverTest, QueryUbInfo_test)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(halMemGetInfo)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE))
+        .then(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    rtMemUbTokenInfo *info = (rtMemUbTokenInfo *)malloc(sizeof(rtMemUbTokenInfo));
+    info->va = 0;
+    info->size = 1;
+    rtError_t error = npuDrv->QueryUbInfo(0, QUERY_PROCESS_TOKEN, info);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = npuDrv->QueryUbInfo(0, QUERY_PROCESS_TOKEN, info);
+    EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
+    delete npuDrv;
+    free(info);
+}
+
+TEST_F(DriverTest, GetDevResAddress_test)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(memset_s)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER(halResAddrMap)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE))
+        .then(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    rtDevResInfo *info = (rtDevResInfo *)malloc(sizeof(rtDevResInfo));
+    info->dieId = 0;
+    info->procType = RT_PROCESS_CP1;
+    info->resType = RT_RES_TYPE_STARS_NOTIFY_RECORD;
+    info->resId = 123;
+    info->flag = 0;
+    rtError_t error = npuDrv->GetDevResAddress(0, info, 0, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = npuDrv->GetDevResAddress(0, info, 0, 0);
+    EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
+    delete npuDrv;
+    free(info);
+}
+
+TEST_F(DriverTest, ReleaseDevResAddress_test)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(memset_s)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER(halResAddrUnmap)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE))
+        .then(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    rtDevResInfo *info = (rtDevResInfo *)malloc(sizeof(rtDevResInfo));
+    info->dieId = 0;
+    info->procType = RT_PROCESS_CP1;
+    info->resType = RT_RES_TYPE_STARS_NOTIFY_RECORD;
+    info->resId = 123;
+    info->flag = 0;
+    rtError_t error = npuDrv->ReleaseDevResAddress(0, info);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = npuDrv->ReleaseDevResAddress(0, info);
+    EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
+    delete npuDrv;
+    free(info);
+}
+
+TEST_F(DriverTest, SqArgsCopyWithUb_test)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(halSqTaskArgsAsyncCopy)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE))
+        .then(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    rtError_t error = npuDrv->SqArgsCopyWithUb(0, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = npuDrv->SqArgsCopyWithUb(0, nullptr);
+    EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
+    delete npuDrv;
+}
+
+TEST_F(DriverTest, GetSqRegVirtualAddrBySqidForStarsV2_test)
+{
+    NpuDriver *npuDrv = new NpuDriver();
+
+    MOCKER(memset_s)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER(halResAddrMap)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE))
+        .then(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    uint64_t addr = 0;
+    rtError_t error = npuDrv->GetSqRegVirtualAddrBySqidForStarsV2(0, 0, 0, &addr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = npuDrv->GetSqRegVirtualAddrBySqidForStarsV2(0, 0, 0, &addr);
+    EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
+    delete npuDrv;
+}
