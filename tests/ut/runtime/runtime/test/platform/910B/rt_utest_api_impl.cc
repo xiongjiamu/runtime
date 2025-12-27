@@ -1783,12 +1783,16 @@ TEST_F(CloudV2ApiImplTest, modelGetName_decorator_test)
 
 
     rtModel_t  model;
+    char_t mdlName[128] = {0};
     rtError_t error = rtsModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsModelSetName(model, "modelA");
     char name[128];
     error = apiDecorator_->ModelGetName(static_cast<Model *>(model), 128, name);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsModelGetName(model, 128, mdlName);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiDecorator_;
