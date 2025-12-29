@@ -60,7 +60,7 @@ include(cmake/third_party/protobuf.cmake)
 include(cmake/third_party/json.cmake)
 include(cmake/third_party/acl_compat.cmake)
 include(cmake/third_party/aicpu.cmake)
-if (NOT ENABLE_COV AND NOT ENABLE_UT)
+if (NOT ENABLE_COV AND NOT ENABLE_UT)	
     include(cmake/third_party/csec.cmake)
 endif()
 

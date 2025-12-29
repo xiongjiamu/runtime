@@ -8,7 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(test)
-set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
 
 add_library(intf_llt_pub INTERFACE)
