@@ -2239,6 +2239,280 @@ TEST_F(CloudV2ApiImplTest, stream_create_with_priority_out_of_range)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiImplTest, apiImpl_MetadataRegister)
+{
+    ApiImpl apiImpl;
+    ElfProgram prog;
+    const char_t* metadata = "libtest.so,metadata";
+    rtError_t result = apiImpl.MetadataRegister(&prog, metadata);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_STREQ(prog.GetSoName().c_str(), "libtest.so");
+    EXPECT_STREQ(prog.GetMetadata().c_str(), "libtest.so,metadata");
+    metadata = "invalidMetadata";
+    result = apiImpl.MetadataRegister(&prog, metadata);
+    EXPECT_EQ(result, RT_ERROR_METADATA);
+}
+
+TEST_F(CloudV2ApiImplTest, ModelDebugJsonPrint)
+{
+    cce::runtime::Model mdl;
+    const char* path = "";
+    uint32_t flags  = 0;
+    MOCKER(&Context::ModelDebugJsonPrint).stubs().will(returnValue(RT_ERROR_NONE));
+    ApiImpl apiImpl;
+    rtError_t result = apiImpl.ModelDebugJsonPrint(&mdl, path, flags);
+    EXPECT_NE(result, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, DependencyRegister)
+{
+    ElfProgram prog;
+    ElfProgram sProg;
+    const char* path = "";
+    uint32_t flags = 0;
+    MOCKER(&Context::ModelDebugJsonPrint).stubs().will(returnValue(RT_ERROR_NONE));
+    ApiImpl apiImpl;
+    rtError_t result = apiImpl.DependencyRegister(&prog, &sProg);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, GetAddrByFun)
+{
+    void* addr = nullptr;
+    void* stubFunc = reinterpret_cast<void*>(0x1234);
+    MOCKER(&Runtime::LookupAddrByFun).stubs().will(returnValue(RT_ERROR_NONE));
+    ApiImpl apiImpl;
+    rtError_t result = apiImpl.GetAddrByFun(stubFunc, &addr);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, GetAddrAndPrefCntWithHandle)
+{
+    void* hdl = reinterpret_cast<void*>(0x5678);
+    const void* kernelInfoExt = reinterpret_cast<const void*>(0x9ABC);
+    void* addr = nullptr;
+    uint32_t prefetchCnt = 0;
+    void* stubFunc = reinterpret_cast<void*>(0x1234);
+    MOCKER(&Runtime::LookupAddrAndPrefCntWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
+    ApiImpl apiImpl;
+    rtError_t result = apiImpl.GetAddrAndPrefCntWithHandle(hdl, kernelInfoExt, &addr, &prefetchCnt);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, CpuKernelLaunchEx)
+{
+    ApiImpl apiImpl;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0,0);
+    Stream *stream = new Stream(device, 0);
+    TaskCfg taskCfg;
+
+    PlainProgram *stubProg = new PlainProgram(Program::MACH_AI_CPU);
+    Program *program = stubProg;
+    int32_t func1;
+    Kernel *k1 = new Kernel(&func1, "f1", "", program, 10);
+
+    rtCpuKernelArgs_t argsInfo;
+
+    MOCKER(&Runtime::LookupAddrByFun).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(&Runtime::StartAicpuSd).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(&ContextManage::CheckContextIsValid).stubs().will(returnValue(true));
+    MOCKER(&Context::DefaultStream_).stubs().will(returnValue(stream));
+    MOCKER(NpuDriver::GetPageFaultCount).stubs().will(returnValue(RT_ERROR_NONE));
+
+    typedef rtError_t(Context::*TargetFuncPtr)(const Kernel * const,uint32_t, const rtCpuKernelArgs_t * const, const TaskCfg &, Stream * const, uint32_t) const;
+    TargetFuncPtr targetAddr = &Context::LaunchCpuKernelExWithArgs;
+    MOCKER(targetAddr).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtError_t result = apiImpl.CpuKernelLaunchEx(k1, 1, &argsInfo, taskCfg, stream, 0);
+    EXPECT_EQ(result, RT_ERROR_STREAM_CONTEXT);
+
+    delete k1;
+    delete stubProg;
+    delete stream;
+}
+
+TEST_F(CloudV2ApiImplTest, RegisterCpuFunc)
+{
+    ApiImpl apiImpl;
+    PlainProgram *stubProg = new PlainProgram(Program::MACH_AI_CPU);
+    Program *program = stubProg;
+    rtBinHandle binHandle = reinterpret_cast<rtBinHandle>(program);
+    const char_t* funcName = "testFunc";
+    const char_t* kernelName = "testKernel";
+    rtFuncHandle funcHandle = nullptr;
+
+    rtError_t result = apiImpl.RegisterCpuFunc(binHandle, funcName, kernelName, &funcHandle);
+    EXPECT_EQ(result, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(CloudV2ApiImplTest, GetCaptureEvent)
+{
+    ApiImpl apiImpl;
+
+    Device *device = ((Runtime *) Runtime::Instance()) -> DeviceRelease(0,0);
+    Stream *stm  = new Stream(device, 0);
+    Event evt;
+    Event* captureEvt = nullptr;
+
+    Stream *captureStm = new Stream(device, 0);
+    MOCKER(&Stream::GetCaptureStream).stubs().will(returnValue(captureStm));
+
+    rtError_t result = apiImpl.GetCaptureEvent(stm,&evt, &captureEvt, true);
+    ((Runtime *) Runtime::Instance()) -> DeviceRelease(device);
+    EXPECT_EQ(result, RT_ERROR_MODEL_NULL);
+    delete stm;
+    delete captureStm;
+    delete captureEvt;
+}
+
+TEST_F(CloudV2ApiImplTest, CaptureEventReset)
+{
+    rtContext_t current = NULL;
+    rtError_t error = rtCtxGetCurrent(&current);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Context * ctx = static_cast<Context *>(current);
+    Stream *stream = new Stream(ctx, 0);
+    stream->SetContext(ctx);
+    MOCKER(&Event::Reset).stubs().will(returnValue(RT_ERROR_NONE));
+    Event evt;
+    ApiImpl apiImpl;
+    rtError_t err = apiImpl.CaptureEventReset(&evt, stream);
+    EXPECT_EQ(err, RT_ERROR_EVENT_NULL);
+}
+
+TEST_F(CloudV2ApiImplTest, MallocHostSharedMemory)
+{
+    ApiImpl apiImpl;
+
+    int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance()) -> PrimaryContextRetain(devId);
+    ctx = refObject -> GetVal();
+
+    MOCKER_CPP_VIRTUAL(ctx->Device_()->Driver_(),&Driver::MallocHostSharedMemory).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtMallocHostSharedMemoryIn in = {0};
+    rtMallocHostSharedMemoryOut out;
+    rtError_t err = apiImpl.MallocHostSharedMemory(&in, &out);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    (void)((Runtime *)Runtime::Instance()) -> PrimaryContextRelease(devId);
+}
+
+TEST_F(CloudV2ApiImplTest, FreeHostSharedMemory)
+{
+    ApiImpl apiImpl;
+
+    int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance()) -> PrimaryContextRetain(devId);
+    ctx = refObject -> GetVal();
+
+    rtFreeHostSharedMemoryIn in = {0};
+    rtMallocHostSharedMemoryOut out;
+    MOCKER_CPP_VIRTUAL(ctx->Device_()->Driver_(),&Driver::FreeHostSharedMemory).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t err = apiImpl.FreeHostSharedMemory(&in);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    (void)((Runtime *)Runtime::Instance()) -> PrimaryContextRelease(devId);
+}
+
+TEST_F(CloudV2ApiImplTest, DevMallocCached)
+{
+    ApiImpl apiImpl;
+    
+    int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance()) -> PrimaryContextRetain(devId);
+    ctx = refObject -> GetVal();
+
+    void *devPtr = nullptr;
+    const uint64_t size = 1024;
+    const rtMemType_t type  = RT_MEMORY_TYPE_HOST;
+    const uint16_t moduleId  = 1;
+
+    MOCKER_CPP_VIRTUAL(ctx->Device_()->Driver_(), &Driver::DevMemAllocCached).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t err = apiImpl.DevMallocCached(&devPtr, size, type, moduleId);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    (void)((Runtime *)Runtime::Instance()) -> PrimaryContextRelease(devId);
+}
+
+TEST_F(CloudV2ApiImplTest, reduceAsync)
+{
+    ApiImpl apiImpl;
+    int dst[10];
+    const int src[10] = {1,2,3,4,5,6,7,8,9,10};
+    const uint64_t cnt = 10;
+    const rtRecudeKind_t kind = RT_MEMCPY_SDMA_AUTOMATIC_ADD;
+    const rtDataType_t type = RT_DATA_TYPE_INT32;
+
+    rtTaskCfgInfo_t cfgInfo = {0};
+
+    int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance()) -> PrimaryContextRetain(devId);
+    ctx = refObject -> GetVal();
+
+    Stream *stm = new Stream(ctx, 0);
+    stm->SetContext(ctx);
+
+    MOCKER(&Context::ReduceAsync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(&Context::ReduceAsyncV2).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t result = apiImpl.ReduceAsync(dst, src,cnt,kind,type, stm,&cfgInfo);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    rtStreamDestroy(stm);
+    (void)((Runtime *)Runtime::Instance()) -> PrimaryContextRelease(devId);
+}
+
+TEST_F(CloudV2ApiImplTest, redeceAsyncV2)
+{
+     int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance()) -> PrimaryContextRetain(devId);
+    ctx = refObject -> GetVal(); 
+
+    int dst[10];
+    const int src[10] = {1,2,3,4,5,6,7,8,9,10};
+    const uint64_t cnt = 10;
+    const rtRecudeKind_t kind = RT_MEMCPY_SDMA_AUTOMATIC_ADD;
+    const rtDataType_t type = RT_DATA_TYPE_INT32;
+    int overflowAddr[1];
+   
+    Stream *stm = new Stream(ctx, 0);
+    stm->SetContext(ctx);
+    ApiImpl apiImpl;
+    MOCKER(&Context::ReduceAsync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(&Context::ReduceAsyncV2).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t result = apiImpl.ReduceAsyncV2(dst, src,cnt,kind,type, stm, &overflowAddr);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    rtStreamDestroy(stm);
+    (void)((Runtime *)Runtime::Instance()) -> PrimaryContextRelease(devId);
+}
+
 TEST_F(CloudV2ApiImplTest, apiImpl_ts_model_abort)
 {
     rtError_t error;
