@@ -1416,10 +1416,6 @@ version_install() {
     fi
 
     if [ "${is_simple}" != "y" ]; then
-        # set env
-        add_setenv "${install_path_full}" "${package_real}" "${setenv}" "${username}" "${usergroup}" "false" "${docker_root}"
-        ret="$?" && [ $ret -ne 0 ] && return $ret
-
         # set prereq_check
         add_prereq_check "${install_path_full}" "${package_real}" "${username}" "${usergroup}" "${docker_root}"
         ret="$?" && [ $ret -ne 0 ] && return $ret
@@ -1474,10 +1470,6 @@ version_uninstall() {
     fi
 
     if [ "${is_simple}" != "y" ]; then
-        # unset env
-        del_setenv "${install_path_full}" "${package_real}" "${username}" "${docker_root}"
-        ret="$?" && [ $ret -ne 0 ] && return $ret
-
         # unset prereq_check
         del_prereq_check "${install_path_full}" "${package_real}" "${docker_root}"
         ret="$?" && [ $ret -ne 0 ] && return $ret
