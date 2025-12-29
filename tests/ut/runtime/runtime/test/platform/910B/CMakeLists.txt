@@ -288,7 +288,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/tsd/tsdclient/inc/tsd
     ${TOP_DIR}/src/tsd/tsdclient/inc
     ${TOP_DIR}/inc/external
-    ${TOP_DIR}/abl/libc_sec/include
     ${TOP_DIR}/src/runtime/feature/inc
     ${TOP_DIR}/src/runtime/feature/inc/context
     ${TOP_DIR}/src/runtime/feature/inc/spec
@@ -331,7 +330,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
-    ${TOP_DIR}/src/runtime/c/feature/inc
     ${TOP_DIR}/metadef/inc
     ${TOP_DIR}/src/dfx/adump/inc/metadef
     ${TOP_DIR}/metadef/inc/external
@@ -342,7 +340,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/trace
     ${TOP_DIR}/pkg_inc/watchdog
     ${TOP_DIR}/pkg_inc/profiling
-    ${TOP_DIR}/abl/atrace/inc/awatchdog/
     ${TOP_DIR}/src/runtime/feature/src/task/
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/runtime/feature/inc/dqs
@@ -353,7 +350,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/src/inc/runtime/rts
     ${TOP_DIR}/src/inc/runtime
-    ${C_SEC_INCLUDE}
+    ${LIBC_SEC_HEADER}
 )
 
 set(RUNTIME_TEST_INC_DIR

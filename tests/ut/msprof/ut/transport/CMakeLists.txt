@@ -82,7 +82,7 @@ add_executable(transport
 
 set(libmsprofHeaderDir
     ${TOP_DIR}/output/third_party/gtest_shared/include
-    ${TOP_DIR}/third_party/libc_sec/include
+    ${LIBC_SEC_HEADER}
     ${TOP_DIR}/include/driver
     ${TOP_DIR}/include/external
     ${TOP_DIR}/include/external/acl
