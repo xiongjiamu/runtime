@@ -17,7 +17,8 @@ static std::map<uint64_t, uint64_t> g_pinnedHost;
 static std::map<uint64_t, uint64_t> g_mappedHost;
 static std::map<uint64_t, uint64_t> g_mappedPair; /* pHost + pDevice */
 
-static std::map<uint64_t, uint64_t>::const_iterator FindRegisteredMemory(const std::map<uint64_t, uint64_t> &data,
+static std::map<uint64_t, uint64_t>::const_iterator FindRegisteredMemory(
+    const std::map<uint64_t, uint64_t> &data,
     const uint64_t value)
 {
     if (data.empty()) {
@@ -44,8 +45,8 @@ rtError_t InsertPinnedMemory(const void *ptr, const uint64_t size)
     std::lock_guard<std::mutex> lock(g_registeredMutex);
     const uint64_t start = RtPtrToValue(ptr);
     const uint64_t end = start + size - 1U;
-    if ((FindRegisteredMemory(g_pinnedHost, start) != g_pinnedHost.end()) ||
-        (FindRegisteredMemory(g_pinnedHost, end) != g_pinnedHost.end())) {
+    if ((FindRegisteredMemory(g_pinnedHost, start) != g_pinnedHost.cend()) ||
+        (FindRegisteredMemory(g_pinnedHost, end) != g_pinnedHost.cend())) {
         RT_LOG(RT_LOG_ERROR, "the memory range has already been registered, "
             "base=%#" PRIx64 ", end=%#" PRIx64 ", size=%#" PRIx64 ".", start, end, size);
         return RT_ERROR_HOST_MEMORY_ALREADY_REGISTERED;
@@ -73,10 +74,12 @@ bool IsRegisteredMemory(const void *ptr)
 {
     std::lock_guard<std::mutex> lock(g_registeredMutex);
     const uint64_t value = RtPtrToValue(ptr);
-    if ((!g_pinnedHost.empty()) && (FindRegisteredMemory(g_pinnedHost, value) != g_pinnedHost.end())) {
+    if ((!g_pinnedHost.empty()) && 
+        (FindRegisteredMemory(g_pinnedHost, value) != g_pinnedHost.cend())) {
         return true;
     }
-    if ((!g_mappedHost.empty()) && (FindRegisteredMemory(g_mappedHost, value) != g_mappedHost.end())) {
+    if ((!g_mappedHost.empty()) && 
+        (FindRegisteredMemory(g_mappedHost, value) != g_mappedHost.cend())) {
         return true;
     }
     return false;
