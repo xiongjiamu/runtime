@@ -381,6 +381,7 @@ target_link_libraries(runtime_ut_910b_intf_pub INTERFACE
     GTest::gtest
     GTest::gtest_main
     c_sec
+    c_sec_headers
     -lrt
     -ldl
     -lpthread
