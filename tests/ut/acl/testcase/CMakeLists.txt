@@ -129,6 +129,7 @@ target_compile_options(ut_ascendcl_src PRIVATE
 
 target_link_libraries(ut_ascendcl_src PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:c_sec_headers>
     -fsanitize=address -fsanitize=leak -fsanitize-recover=address
     c_sec
     json
@@ -161,6 +162,7 @@ target_compile_definitions(ascendcl_cpp_utest PRIVATE
 
 target_link_libraries(ascendcl_cpp_utest PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:c_sec_headers>
     -fsanitize=address -fsanitize=leak -fsanitize-recover=address
     ut_ascendcl_src
     json
