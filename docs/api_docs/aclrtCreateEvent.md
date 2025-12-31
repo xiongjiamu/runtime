@@ -30,14 +30,23 @@ aclError aclrtCreateEvent(aclrtEvent *event)
 返回0表示成功，返回其他值表示失败，请参见[aclError](aclError.md)。
 
 ## 约束说明
+<<<<<<< HEAD
+=======
+
+采用本API创建的Event不支持在[aclrtResetEvent](aclrtResetEvent.md)接口中使用，否则会导致未定义的行为。
+>>>>>>> ce4b87dbeb0a2dedb0479c8aea4af76d6bcfe57b
 
 -   采用本API创建的Event不支持在[aclrtResetEvent](aclrtResetEvent.md)接口中使用，否则会导致未定义的行为。
 -   调用本接口创建Event后，后续调用[aclrtRecordEvent](aclrtRecordEvent.md)接口时，系统内部才会申请Event资源，因此会受Event数量的限制，Event达到上限后，系统内部会等待资源释放。
 
     不同型号的硬件支持的Event数量不同，如下表所示：
 
+<<<<<<< HEAD
     
     | 型号 | 单个Device支持的Event最大数 |
+=======
+| 型号 | 单个Device支持的Event最大数 |
+>>>>>>> ce4b87dbeb0a2dedb0479c8aea4af76d6bcfe57b
 | --- | --- |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品<br>Atlas A2 训练系列产品/Atlas A2 推理系列产品 | 65536 |
 
