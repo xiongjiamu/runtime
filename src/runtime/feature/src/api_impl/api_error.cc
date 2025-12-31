@@ -1619,7 +1619,7 @@ rtError_t ApiErrorDecorator::MemcpyAsync(void *const dst, const uint64_t destMax
 
     if (isD2HorH2DInvolvePageableMemory) {
         /* 把异步拷贝转化为隐式流同步 + 同步拷贝，以避免异步访问pageable内存引起的PA异常 */
-        error = impl_->StreamSynchronize(stm, -1);
+        error = StreamSynchronize(stm, -1);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", streamId);
 
         error = impl_->MemCopySync(dst, destMax, src, cnt, copyKind);
@@ -6268,6 +6268,24 @@ rtError_t ApiErrorDecorator::CheckMemType(void **addrs, uint32_t size, uint32_t 
     COND_RETURN_OUT_ERROR_MSG_CALL((memType & ~tmpMemType) != 0U, RT_ERROR_INVALID_VALUE,
                         "invalid memType, only support DEV(0x2) DVPP(0x8) RDSV(0x10) or combination of them, type=%u.", memType);
     return impl_->CheckMemType(addrs, size, memType, checkResult, reserve);
+}
+
+rtError_t ApiErrorDecorator::GetMemUsageInfo(const uint32_t deviceId, rtMemUsageInfo_t * const memUsageInfo,
+                                             const size_t inputNum, size_t * const outputNum)
+{
+    NULL_PTR_RETURN_MSG_OUTER(outputNum, RT_ERROR_INVALID_VALUE);
+    *outputNum = 0U;
+    NULL_PTR_RETURN_MSG_OUTER(memUsageInfo, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_MSG_OUTER(inputNum);
+    rtError_t error;
+    uint32_t realDeviceId = 0U;
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
+    COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, "input error deviceId:%u, errCode:%#x",
+        deviceId, static_cast<uint32_t>(error));
+    error = CheckDeviceIdIsValid(realDeviceId);
+    COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x",
+        realDeviceId, static_cast<uint32_t>(error));
+    return impl_->GetMemUsageInfo(realDeviceId, memUsageInfo, inputNum, outputNum);
 }
 
 rtError_t ApiErrorDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
