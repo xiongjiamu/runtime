@@ -1368,6 +1368,22 @@ rtError_t aclStub::rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType 
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
+{
+    (void)ptr;
+    (void)size;
+    (void)flag;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+{
+    (void)pHost;
+    (void)pDevice;
+    (void)flag;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtsHostUnregister(void *ptr)
 {
     (void)ptr;
@@ -3462,6 +3478,16 @@ rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, voi
     return MockFunctionTest::aclStubInstance().rtsHostRegister(ptr, size, type, devPtr);
 }
 
+rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
+{
+    return MockFunctionTest::aclStubInstance().rtHostRegisterV2(ptr, size, flag);
+}
+
+rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+{
+    return MockFunctionTest::aclStubInstance().rtHostGetDevicePointer(pHost, pDevice, flag);
+}
+
 rtError_t rtsHostUnregister(void *ptr)
 {
     return MockFunctionTest::aclStubInstance().rtsHostUnregister(ptr);
@@ -3473,7 +3499,7 @@ rtError_t rtsGetThreadLastTaskId(uint32_t *taskId)
 }
 
 rtError_t rtsStreamGetId(rtStream_t stm, int32_t *streamId)
-{
+{s
     return MockFunctionTest::aclStubInstance().rtsStreamGetId(stm, streamId);
 }
 
