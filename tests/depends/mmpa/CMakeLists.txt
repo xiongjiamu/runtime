@@ -27,6 +27,7 @@ include_directories(${BASE_DIR}/pkg_inc/base)
 include_directories(${BASE_DIR}/pkg_inc/profiling)
 include_directories(${BASE_DIR}/pkg_inc/dump)
 include_directories(${BASE_DIR}/pkg_inc/watchdog)
+include_directories(${BASE_DIR}/src/mmpa/inc)
 
 add_library(mmpa_stub SHARED ${SRC_FILES})
 
@@ -34,6 +35,7 @@ add_dependencies(mmpa_stub copy_acl_headers_and_libs)
 
 target_link_libraries(mmpa_stub PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:c_sec_headers>
     -Wl,--no-as-needed
     c_sec
     GTest::gtest
