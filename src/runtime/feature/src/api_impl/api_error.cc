@@ -1472,12 +1472,14 @@ rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, size_t size, uint32_t fla
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_MSG_OUTER(size);
-    COND_RETURN_OUT_ERROR_MSG_CALL(
-        (((flag & RT_MEM_HOST_REGISTER_MAPPED) == 0) && ((flag & RT_MEM_HOST_REGISTER_PINNED) == 0)),
-        RT_ERROR_INVALID_VALUE,
-        "Invalid flag:%#x, valid flag range is %#x, %#x or %#x.", flag,
-        RT_MEM_HOST_REGISTER_MAPPED, RT_MEM_HOST_REGISTER_PINNED,
-        (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED));
+    constexpr uint32_t validFlags = RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED;
+ 	const bool isValidFlag = ((flag & validFlags) != 0U) && ((flag & (~validFlags)) == 0U);
+ 	COND_RETURN_OUT_ERROR_MSG_CALL(!isValidFlag,
+ 	    RT_ERROR_INVALID_VALUE,
+ 	    "Invalid flag:%#x, valid flag range is %#x, %#x or %#x.", flag,
+ 	    RT_MEM_HOST_REGISTER_MAPPED,
+        RT_MEM_HOST_REGISTER_PINNED,
+ 	    (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED));
 
     const rtError_t error = impl_->HostRegisterV2(ptr, size, flag);
     ERROR_RETURN(error, "Register host memory failed, MemSize=%" PRIu64 "(bytes), flag=%#x.", size, flag);
