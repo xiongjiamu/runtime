@@ -9,6 +9,7 @@
  */
 
 #include <map>
+#include <algorithm>
 #include "acl/acl_rt_impl.h"
 #include "runtime/mem.h"
 #include "runtime/rts/rts_mem.h"
@@ -1762,6 +1763,7 @@ aclError aclrtMemRetainAllocationHandleImpl(void* virPtr, aclrtDrvMemHandle *han
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemRetainAllocationHandle);
     ACL_LOG_DEBUG("start to execute aclrtMemRetainAllocationHandle");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(virPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
 
     const rtError_t rtErr = rtMemRetainAllocationHandle(virPtr, reinterpret_cast<rtDrvMemHandle*>(handle));
     if (rtErr != ACL_RT_SUCCESS) {
@@ -1771,14 +1773,39 @@ aclError aclrtMemRetainAllocationHandleImpl(void* virPtr, aclrtDrvMemHandle *han
     return ACL_SUCCESS;
 }
 
+//initialize the mapping table
+static const MemAttrMapping mapping[] {
+    {HUGE_PAGE_TYPE, HBM_TYPE, true, ACL_HBM_MEM_HUGE},
+    {NORMAL_PAGE_TYPE, HBM_TYPE, true, ACL_HBM_MEM_NORMAL},
+    {HUGE1G_PAGE_TYPE, HBM_TYPE, true, ACL_HBM_MEM_HUGE1G},
+    {NORMAL_PAGE_TYPE, P2P_DDR_TYPE, true, ACL_DDR_MEM_P2P_NORMAL},
+    {NORMAL_PAGE_TYPE, DDR_TYPE, true, ACL_MEM_NORMAL},
+    {HUGE_PAGE_TYPE, DDR_TYPE, true, ACL_MEM_HUGE},
+    {HUGE1G_PAGE_TYPE, DDR_TYPE, true, ACL_MEM_HUGE1G},
+    {HUGE_PAGE_TYPE, P2P_DDR_TYPE, true, ACL_MEM_P2P_HUGE},
+    {HUGE1G_PAGE_TYPE, P2P_DDR_TYPE, true, ACL_MEM_P2P_HUGE1G},
+    {NORMAL_PAGE_TYPE, HBM_TYPE, false, ACL_HBM_MEM_NORMAL},
+    {HUGE_PAGE_TYPE, HBM_TYPE, false, ACL_HBM_MEM_HUGE},
+    {HUGE1G_PAGE_TYPE, HBM_TYPE, false, ACL_HBM_MEM_HUGE1G},
+    {NORMAL_PAGE_TYPE, P2P_HBM_TYPE, false, ACL_MEM_P2P_NORMAL},
+    {HUGE_PAGE_TYPE, P2P_HBM_TYPE, false, ACL_MEM_P2P_HUGE},
+    {HUGE1G_PAGE_TYPE, P2P_HBM_TYPE, false, ACL_MEM_P2P_HUGE1G}
+};
+
 aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrtDrvMemHandle handle, aclrtPhysicalMemProp* prop)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemGetAllocationPropertiesFromHandle);
     ACL_LOG_DEBUG("start to execute AclrtMemGetAllocationPropertiesFromHandle");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prop);
 
     rtDrvMemProp_t rtProp = {};
     const rtError_t rtErr = rtMemGetAllocationPropertiesFromHandle(reinterpret_cast<rtDrvMemHandle>(handle), &rtProp);
+
+    if (rtErr != ACL_RT_SUCCESS) {
+        ACL_LOG_CALL_ERROR("get handle failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
 
     prop->handleType = ACL_MEM_HANDLE_TYPE_NONE;
     prop->allocationType = ACL_MEM_ALLOCATION_TYPE_PINNED;
@@ -1786,31 +1813,21 @@ aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrtDrvMemHandle handle,
     prop->location.id = rtProp.devid;
     prop->reserve = rtProp.reserve;
 
-    if(rtProp.mem_type != 0) {
-        ACL_LOG_ERROR("mem type is not 0.");
-        return ACL_ERROR_INVALID_PARAM;
-    }
-    switch (rtProp.pg_type) {
-        case 0:
-            prop->memAttr = ACL_HBM_MEM_NORMAL;
-            break;
-        case 1:
-            prop->memAttr = ACL_HBM_MEM_HUGE;
-            break;
-        case 2:
-            prop->memAttr = ACL_HBM_MEM_HUGE1G;
-            break;
-        default:
-            ACL_LOG_ERROR("memAttr [%d] support ACL_HBM_MEM_HUGE/ACL_HBM_MEM_NORMAL/ACL_HBM_MEM_HUGE1G. "
-                          "Note that ACL_HBM_MEM_HUGE1G is only supported on certain products. "
-                          "For details, please refer to the manual.",
-                          static_cast<int32_t>(rtProp.pg_type));
-            return ACL_ERROR_INVALID_PARAM;
-    }
+    //host alloc
+    bool isHostAlloc = (prop->location.type == ACL_MEM_LOCATION_TYPE_HOST) || (prop->location.type == ACL_MEM_LOCATION_TYPE_HOST_NUMA);
 
-    if (rtErr != ACL_RT_SUCCESS) {
-        ACL_LOG_CALL_ERROR("get handle failed, runtime result = %d", static_cast<int32_t>(rtErr));
-        return ACL_GET_ERRCODE_RTS(rtErr);
+    const auto& it = std::find_if(std::begin(mapping), std::end(mapping),
+        [rtProp, isHostAlloc](const MemAttrMapping& entry) {
+            return (entry.pg_type == rtProp.pg_type) &&
+                (entry.mem_type == rtProp.mem_type) &&
+                (entry.isHostAlloc == isHostAlloc);
+        });
+    if (it != std::end(mapping)) {
+        prop->memAttr = it->memAttr;
+    } else {
+        ACL_LOG_ERROR("memAttr not found for pg_type=%u, mem_type=%u, isHostAlloc=%u",
+                      rtProp.pg_type, rtProp.mem_type, isHostAlloc);
+        return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
 }

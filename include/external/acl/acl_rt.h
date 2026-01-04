@@ -759,6 +759,13 @@ typedef struct aclrtIpcEventHandle {
     char reserved[ACL_IPC_EVENT_HANDLE_SIZE];
 } aclrtIpcEventHandle;
 
+struct MemAttrMapping {
+    uint32_t pg_type;
+    uint32_t mem_type;
+    bool isHostAlloc;
+    aclrtMemAttr memAttr;
+};
+
 /**
  * @ingroup AscendCL
  * @brief acl initialize
