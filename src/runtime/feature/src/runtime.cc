@@ -3111,13 +3111,15 @@ rtError_t Runtime::InitOpExecTimeout(Device *dev)
         return RT_ERROR_NONE;
     }
 
+    const bool isSupportScaleMdy = dev->IsSupportFeature(
+        RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY);
+    const bool isSupportOpTimeoutMs = dev->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS);
     std::lock_guard<std::mutex> lock(timeoutConfig_.mtx);
     if (timeoutConfig_.isInit) {
         return RT_ERROR_NONE;
     }
 
-    if ((!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY)) ||
-        (!dev->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS))) {
+    if ((!isSupportScaleMdy) || (!isSupportOpTimeoutMs)) {
         timeoutConfig_.interval = GetKernelCreditScaleUS();
         timeoutConfig_.isInit = true;
         RT_LOG(RT_LOG_INFO, "Do not support op execute timeout with ms.");
@@ -3135,7 +3137,7 @@ rtError_t Runtime::InitOpExecTimeout(Device *dev)
     timeoutConfig_.interval = static_cast<float64_t>(timeoutInterval) / RT_TIMEOUT_US_TO_NS;
     timeoutConfig_.isOpTimeoutMs =
         (timeoutConfig_.interval < RT_STARS_OP_TIMEOUT_THRESHOLD &&
-        timeoutConfig_.interval >= RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN) ?
+        timeoutConfig_.interval > RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN) ?
         true : false;
     timeoutConfig_.isInit = true;
     RT_LOG(RT_LOG_INFO, "devId=%u, tsId=%u, op execute timeout interval=%" PRIu64 "ns, isOpTimeoutMs=%d.",
@@ -5634,7 +5636,7 @@ rtError_t Runtime::SaveModule(void)
     ObjAllocator<RefObject<Program *>> *programAllocator = rt->GetProgramAllocator();
     NULL_PTR_RETURN_MSG_OUTER(programAllocator, RT_ERROR_PROGRAM_BASE);
  
-    COND_PROC(moduleBackupList_.empty() == false, (void)DeleteModuleBackupPoint());
+    COND_PROC(moduleBackupList_.empty() == false, DeleteModuleBackupPoint());
 
     RefObject<Program *> **progPool = programAllocator->GetObjAllocatorPool();
     NULL_PTR_RETURN(progPool, RT_ERROR_PROGRAM_BASE);
@@ -5696,13 +5698,11 @@ rtError_t Runtime::RestoreModule(void) const
     return ret;
 }
  
-rtError_t Runtime::DeleteModuleBackupPoint(void)
+void Runtime::DeleteModuleBackupPoint(void)
 {
-    rtError_t ret = RT_ERROR_NONE;
-    RT_LOG(RT_LOG_DEBUG, "Delete begain");
+    RT_LOG(RT_LOG_DEBUG, "Delete begin");
     moduleBackupList_.clear();
     RT_LOG(RT_LOG_DEBUG, "Delete finish");
-    return ret;
 }
 
 bool Runtime::JudgeNeedSubscribe(const uint64_t threadId, Stream *stm, const uint32_t deviceId)

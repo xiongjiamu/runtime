@@ -156,6 +156,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/feature/src/common/rt_log.cc
     ${TOP_DIR}/src/runtime/feature/src/common/dev_info_manage.cc
     ${TOP_DIR}/src/runtime/feature/src/common/global_state_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/common/register_memory.cc
 )
 
 set(runtimeut_platform_list
@@ -387,6 +388,7 @@ target_link_libraries(runtime_ut_910b_intf_pub INTERFACE
     -lgcov
     $<BUILD_INTERFACE:intf_910b_llt_pub>
     $<BUILD_INTERFACE:mmpa_headers>
+    $<BUILD_INTERFACE:c_sec_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
