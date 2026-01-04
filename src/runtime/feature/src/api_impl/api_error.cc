@@ -22,6 +22,7 @@
 #include "para_convertor.hpp"
 #include "global_state_manager.hpp"
 #include "starsv2_base.hpp"
+#include "register_memory.hpp"
 namespace cce {
 namespace runtime {
 constexpr int16_t MODEL_SCH_GROUP_ID_MIN = 0;
@@ -1468,6 +1469,35 @@ rtError_t ApiErrorDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegist
     return error;
 }
 
+rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, size_t size, uint32_t flag)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_MSG_OUTER(size);
+    constexpr uint32_t validFlags = RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED;
+ 	const bool isValidFlag = ((flag & validFlags) != 0U) && ((flag & (~validFlags)) == 0U);
+ 	COND_RETURN_OUT_ERROR_MSG_CALL(!isValidFlag,
+ 	    RT_ERROR_INVALID_VALUE,
+ 	    "Invalid flag:%#x, valid flag range is %#x, %#x or %#x.", flag,
+ 	    RT_MEM_HOST_REGISTER_MAPPED,
+        RT_MEM_HOST_REGISTER_PINNED,
+ 	    (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED));
+
+    const rtError_t error = impl_->HostRegisterV2(ptr, size, flag);
+    ERROR_RETURN(error, "Register host memory failed, MemSize=%" PRIu64 "(bytes), flag=%#x.", size, flag);
+    return error;
+}
+
+rtError_t ApiErrorDecorator::HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+{
+    NULL_PTR_RETURN_MSG_OUTER(pHost, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(pDevice, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_OUT_ERROR_MSG_CALL((flag != 0U), RT_ERROR_INVALID_VALUE, "flag must be 0.");
+
+    const rtError_t error = impl_->HostGetDevicePointer(pHost, pDevice, flag);
+    ERROR_RETURN(error, "Host get device memory failed.");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::HostUnregister(void *ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
@@ -2401,15 +2431,6 @@ rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, siz
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemGetL2Info(Stream * const stm, void ** const ptr, uint32_t * const size)
-{
-    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(size, RT_ERROR_INVALID_VALUE);
-
-    return impl_->MemGetL2Info(stm, ptr, size);
-}
-
 rtError_t ApiErrorDecorator::PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(attributes, RT_ERROR_INVALID_VALUE);
@@ -2905,19 +2926,6 @@ rtError_t ApiErrorDecorator::GetOnlineProfData(Stream * const stm, rtProfDataInf
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize)
-{
-    NULL_PTR_RETURN_MSG_OUTER(aiCoreMemorySize, RT_ERROR_INVALID_VALUE);
-    return impl_->GetAiCoreMemorySizes(aiCoreMemorySize);
-}
-
-rtError_t ApiErrorDecorator::SetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize)
-{
-    NULL_PTR_RETURN_MSG_OUTER(aiCoreMemorySize, RT_ERROR_INVALID_VALUE);
-
-    return impl_->SetAiCoreMemorySizes(aiCoreMemorySize);
-}
-
 rtError_t ApiErrorDecorator::IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
     const uint32_t len, const uint64_t flags)
 {
@@ -3032,27 +3040,6 @@ rtError_t ApiErrorDecorator::GetAiCpuCount(uint32_t * const aiCpuCnt)
     NULL_PTR_RETURN_MSG_OUTER(aiCpuCnt, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetAiCpuCount(aiCpuCnt);
-}
-
-rtError_t ApiErrorDecorator::GetAiCoreSpec(rtAiCoreSpec_t * const aiCoreSpec)
-{
-    NULL_PTR_RETURN_MSG_OUTER(aiCoreSpec, RT_ERROR_INVALID_VALUE);
-
-    return impl_->GetAiCoreSpec(aiCoreSpec);
-}
-
-rtError_t ApiErrorDecorator::GetAiCoreMemoryRates(rtAiCoreMemoryRates_t * const aiCoreMemoryRates)
-{
-    NULL_PTR_RETURN_MSG_OUTER(aiCoreMemoryRates, RT_ERROR_INVALID_VALUE);
-
-    return impl_->GetAiCoreMemoryRates(aiCoreMemoryRates);
-}
-
-rtError_t ApiErrorDecorator::GetMemoryConfig(rtMemoryConfig_t * const memoryConfig)
-{
-    NULL_PTR_RETURN_MSG_OUTER(memoryConfig, RT_ERROR_INVALID_VALUE);
-
-    return impl_->GetMemoryConfig(memoryConfig);
 }
 
 rtError_t ApiErrorDecorator::ModelCreate(Model ** const mdl, const uint32_t flag)

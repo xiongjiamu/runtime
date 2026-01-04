@@ -547,6 +547,16 @@ rtError_t ApiDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegisterTyp
     return impl_->HostRegister(ptr, size, type, devPtr);
 }
 
+rtError_t ApiDecorator::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
+{
+    return impl_->HostRegisterV2(ptr, size, flag);
+}
+
+rtError_t ApiDecorator::HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+{
+    return impl_->HostGetDevicePointer(pHost, pDevice, flag);
+}
+
 rtError_t ApiDecorator::HostUnregister(void *ptr)
 {
     return impl_->HostUnregister(ptr);
@@ -716,11 +726,6 @@ rtError_t ApiDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t *
     size_t * const totalSize)
 {
     return impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
-}
-
-rtError_t ApiDecorator::MemGetL2Info(Stream * const stm, void ** const ptr, uint32_t * const size)
-{
-    return impl_->MemGetL2Info(stm, ptr, size);
 }
 
 rtError_t ApiDecorator::PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr)
@@ -1019,31 +1024,6 @@ rtError_t ApiDecorator::GetAiCoreCount(uint32_t * const aiCoreCnt)
 rtError_t ApiDecorator::GetAiCpuCount(uint32_t * const aiCpuCnt)
 {
     return impl_->GetAiCpuCount(aiCpuCnt);
-}
-
-rtError_t ApiDecorator::GetAiCoreSpec(rtAiCoreSpec_t * const aiCoreSpec)
-{
-    return impl_->GetAiCoreSpec(aiCoreSpec);
-}
-
-rtError_t ApiDecorator::GetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize)
-{
-    return impl_->GetAiCoreMemorySizes(aiCoreMemorySize);
-}
-
-rtError_t ApiDecorator::GetAiCoreMemoryRates(rtAiCoreMemoryRates_t * const aiCoreMemoryRates)
-{
-    return impl_->GetAiCoreMemoryRates(aiCoreMemoryRates);
-}
-
-rtError_t ApiDecorator::GetMemoryConfig(rtMemoryConfig_t * const memoryConfig)
-{
-    return impl_->GetMemoryConfig(memoryConfig);
-}
-
-rtError_t ApiDecorator::SetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize)
-{
-    return impl_->SetAiCoreMemorySizes(aiCoreMemorySize);
 }
 
 rtError_t ApiDecorator::SetExceptCallback(const rtErrorCallback callback)
