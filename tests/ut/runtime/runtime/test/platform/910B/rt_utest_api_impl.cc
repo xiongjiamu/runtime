@@ -1010,62 +1010,242 @@ TEST_F(CloudV2ApiImplTest, GetTaskIdAndStreamID)
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiDecorator;
 }
-
-TEST_F(CloudV2ApiImplTest, MemcpyAsyncCheckKindAndLocation_auto)
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_01)
 {
     rtError_t error;
-
     Api *oldApi = Runtime::runtime_->api_;
     ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
-
+    
+    // H2D
     rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_DEVICE;
     rtMemLocationType srcLocationType = RT_MEMORY_LOC_HOST;
     rtMemLocationType dstLocationType = RT_MEMORY_LOC_DEVICE;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     kind = RT_MEMCPY_DEVICE_TO_HOST;
-    srcLocationType = RT_MEMORY_LOC_DEVICE;
-    dstLocationType = RT_MEMORY_LOC_HOST;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    srcLocationType = RT_MEMORY_LOC_HOST;
+    dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    //D2H
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_DEVICE;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kind = RT_MEMCPY_HOST_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_DEVICE;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    //H2H
+    kind = RT_MEMCPY_HOST_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_HOST;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_HOST;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    //D2D
     kind = RT_MEMCPY_DEVICE_TO_DEVICE;
     srcLocationType = RT_MEMORY_LOC_DEVICE;
     dstLocationType = RT_MEMORY_LOC_DEVICE;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    kind = RT_MEMCPY_DEFAULT;
-    srcLocationType = RT_MEMORY_LOC_HOST;
-    dstLocationType = RT_MEMORY_LOC_DEVICE;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    kind = RT_MEMCPY_DEFAULT;
+    kind = RT_MEMCPY_HOST_TO_DEVICE;
     srcLocationType = RT_MEMORY_LOC_DEVICE;
     dstLocationType = RT_MEMORY_LOC_DEVICE;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
+    
+    delete apiDecorator;
+}
+//X2D TEST
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_02)
+{  
+    rtError_t error;
+    Api *oldApi = Runtime::runtime_->api_;
+    ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
+    //H2D-accuracy
+    rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_DEVICE;
+    rtMemLocationType srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    rtMemLocationType dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2D-accuracy
+    kind = RT_MEMCPY_DEVICE_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //default
+    kind = RT_MEMCPY_DEFAULT;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //H2Herror
+    kind = RT_MEMCPY_HOST_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    delete apiDecorator;
+}
+//D2X TEST
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_03)
+{
+    rtError_t error;
+    Api *oldApi = Runtime::runtime_->api_;
+    ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
+    //D2D
+    rtMemcpyKind_t kind = RT_MEMCPY_DEVICE_TO_DEVICE;
+    rtMemLocationType srcLocationType = RT_MEMORY_LOC_DEVICE;
+    rtMemLocationType dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2H
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_DEVICE;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //default
     kind = RT_MEMCPY_DEFAULT;
     srcLocationType = RT_MEMORY_LOC_DEVICE;
-    dstLocationType = RT_MEMORY_LOC_HOST;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
+    //H2D-error
+    kind = RT_MEMCPY_HOST_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_DEVICE;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    delete apiDecorator;
+}
+//H2X TEST
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_04)
+{   
+    rtError_t error;
+    Api *oldApi = Runtime::runtime_->api_;
+    ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
+    //H2H
+    rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_HOST;
+    rtMemLocationType srcLocationType = RT_MEMORY_LOC_HOST;
+    rtMemLocationType dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //H2D
+    kind = RT_MEMCPY_HOST_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_HOST;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //default
     kind = RT_MEMCPY_DEFAULT;
     srcLocationType = RT_MEMORY_LOC_HOST;
-    dstLocationType = RT_MEMORY_LOC_HOST;
-    error = apiDecorator->MemcpyAsyncCheckKindAndLocation(&kind, srcLocationType, dstLocationType);
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
-    kind = RT_MEMCPY_DEFAULT;
+    //D2H
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
     srcLocationType = RT_MEMORY_LOC_HOST;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    delete apiDecorator;
+}
+//X2H TEST
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_05)
+{
+    rtError_t error;
+    Api *oldApi = Runtime::runtime_->api_;
+    ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
+    //H2H
+    rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_HOST;
+    rtMemLocationType srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    rtMemLocationType dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2H
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
     dstLocationType = RT_MEMORY_LOC_HOST;
-    error = apiDecorator->MemcpyKindAutoUpdate(srcLocationType, dstLocationType, &kind);
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //default
+    kind = RT_MEMCPY_DEFAULT;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2D-error
+    kind = RT_MEMCPY_DEVICE_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_HOST;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete apiDecorator;
+}
+//X2X TEST
+TEST_F(CloudV2ApiImplTest, MemcpyKindAutoCorrect_06)
+{  
+    rtError_t error;
+    Api *oldApi = Runtime::runtime_->api_;
+    ApiErrorDecorator *apiDecorator = new ApiErrorDecorator(oldApi);
+    //H2H-accurancy
+    rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_HOST;
+    rtMemLocationType srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    rtMemLocationType dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //H2D-accurancy
+    kind = RT_MEMCPY_HOST_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2H-accurancy
+    kind = RT_MEMCPY_DEVICE_TO_HOST;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2D-accurancy
+    kind = RT_MEMCPY_DEVICE_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    //D2D-accurancy
+    kind = RT_MEMCPY_DEFAULT;
+    srcLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    dstLocationType = RT_MEMORY_LOC_UNREGISTERED;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    //other
+    kind = RT_MEMCPY_ADDR_DEVICE_TO_DEVICE;
+    srcLocationType = RT_MEMORY_LOC_DEVICE;
+    dstLocationType = RT_MEMORY_LOC_DEVICE;
+    error = apiDecorator->MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &kind);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
     delete apiDecorator;
 }
 
