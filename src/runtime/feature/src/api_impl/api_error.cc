@@ -1943,7 +1943,7 @@ static std::string allowed_list_to_string(const std::vector<rtMemcpyKind_t>& v)
     std::ostringstream oss;
     oss << "{";
     for (size_t i = 0; i < v.size(); ++i) {
-        oss << static_cast<int>(v[i]);  
+        oss << static_cast<int32_t>(v[i]);  
         if (i + 1U < v.size()) {        
             oss << ", ";
         }
@@ -1952,27 +1952,23 @@ static std::string allowed_list_to_string(const std::vector<rtMemcpyKind_t>& v)
     return oss.str();
 }
 
-// ===============================================
-// 1️⃣ Define Key Structure for Hash Map Lookup
-// ===============================================
-struct MemcpyKindKey {
+// Define Key Structure for Hash Map Lookup
+class MemcpyKindKey {
+public:
     rtMemLocationType src;
     rtMemLocationType dst;
-
-    bool operator==(const MemcpyKindKey &o) const noexcept {
-        return src == o.src && dst == o.dst;
-    }
 };
+static bool operator==(MemcpyKindKey lhs, MemcpyKindKey rhs) noexcept {
+ 	     return lhs.src == rhs.src && lhs.dst == rhs.dst;
+ 	 }
 
-// ===============================================
-// 2️⃣ Define Hash Function for MemcpyKindKey
-// ===============================================
-// ===== hash (single consistent implementation) =====
-struct MemcpyKindKeyHash {
+//Define Hash Function for MemcpyKindKey
+class MemcpyKindKeyHash {
+public:
     std::size_t operator()(const MemcpyKindKey &k) const noexcept {
         // combine two small enums into a size_t deterministically
         // shift by 8 bits is safe because enum values are small
-        return (static_cast<std::size_t>(k.src) << 8) | static_cast<std::size_t>(k.dst);
+        return (static_cast<std::size_t>(k.src) << 8U) | static_cast<std::size_t>(k.dst);
     }
 };
 
@@ -1980,13 +1976,14 @@ struct MemcpyKindKeyHash {
 // - expectKind == RT_MEMCPY_RESERVED -> no forced override
 // - allowedKinds: allowed incoming kinds when not forced (include RT_MEMCPY_DEFAULT if allowed)
 // - defaultKind: what to set when incoming is RT_MEMCPY_DEFAULT
-struct MemcpyKindReviseRule {
+class MemcpyKindReviseRule {
+public:
     rtMemcpyKind_t expectKind;
     std::vector<rtMemcpyKind_t> allowedKinds;
     rtMemcpyKind_t defaultKind;
     // Constructor for MemcpyKindReviseRule
-    MemcpyKindReviseRule(rtMemcpyKind_t expectKind_, std::vector<rtMemcpyKind_t> allowedKinds_,rtMemcpyKind_t defaultKind_)
-        : expectKind(expectKind_),allowedKinds(std::move(allowedKinds_)),defaultKind(defaultKind_) {}
+    MemcpyKindReviseRule(rtMemcpyKind_t expectKind_, const std::vector<rtMemcpyKind_t> &allowedKinds_, rtMemcpyKind_t defaultKind_)
+        : expectKind(expectKind_), allowedKinds(allowedKinds_), defaultKind(defaultKind_) {}
 };
 
 static const std::unordered_map<MemcpyKindKey, MemcpyKindReviseRule, MemcpyKindKeyHash> MemcpyKindReviseMap = {
@@ -2062,7 +2059,6 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
         *kind = rule.defaultKind;
         return RT_ERROR_NONE;
     }
-
     // 3) If kind is in allowedKinds -> accept
     if (contains(rule.allowedKinds, *kind)) {
         return RT_ERROR_NONE;
@@ -2164,34 +2160,6 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoUpdate(const rtMemLocationType srcTyp
         }
     }
     RT_LOG(RT_LOG_DEBUG, "auto infer copy srcType=%d, dstType=%d, dir=%d", srcType, dstType, *kind);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiErrorDecorator::MemcpyAsyncCheckKindAndLocation(rtMemcpyKind_t *kind,
-    rtMemLocationType srcRealLocation, rtMemLocationType dstRealLocation) const
-{
-    if (*kind == RT_MEMCPY_HOST_TO_DEVICE) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((srcRealLocation != RT_MEMORY_LOC_HOST) || (dstRealLocation != RT_MEMORY_LOC_DEVICE),
-            RT_ERROR_INVALID_VALUE,
-            "Memory async failed, src loc type=%d, dst loc type=%d, kind=%d is invalid!",
-            srcRealLocation, dstRealLocation, *kind);
-    } else if (*kind == RT_MEMCPY_DEVICE_TO_HOST) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((srcRealLocation != RT_MEMORY_LOC_DEVICE) || (dstRealLocation != RT_MEMORY_LOC_HOST),
-            RT_ERROR_INVALID_VALUE,
-            "Memory async failed, src loc type=%d, dst loc type=%d, kind=%d is invalid!",
-            srcRealLocation, dstRealLocation, *kind);
-    } else if (*kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((srcRealLocation != RT_MEMORY_LOC_DEVICE) ||
-            (dstRealLocation != RT_MEMORY_LOC_DEVICE),
-            RT_ERROR_INVALID_VALUE,
-            "Memory async failed, src loc type=%d, dst loc type=%d, kind=%d is invalid!",
-            srcRealLocation, dstRealLocation, *kind);
-    } else if (*kind == RT_MEMCPY_DEFAULT) {
-        (void)MemcpyKindAutoUpdate(srcRealLocation, dstRealLocation, kind);
-    } else {
-        // no operation
-    }
-
     return RT_ERROR_NONE;
 }
 
