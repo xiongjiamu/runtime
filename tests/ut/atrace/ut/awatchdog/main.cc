@@ -7,16 +7,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef MDC_SLOGD_STUB_H
-#define MDC_SLOGD_STUB_H
-#include "iam.h"
-#include "ascend_hal.h"
+#include "gtest/gtest.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-void ResChangeStatus(char *IAMResName, enum IAMResourceStatus status);
-#ifdef __cplusplus
+int main(int argc, char *argv[])
+{
+    testing::InitGoogleTest(&argc, argv);
+    
+    return RUN_ALL_TESTS(); 
 }
-#endif
-#endif

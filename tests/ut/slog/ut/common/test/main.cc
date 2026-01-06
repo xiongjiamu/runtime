@@ -7,21 +7,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef LOG_COMMUNICATION_STUB_H
-#define LOG_COMMUNICATION_STUB_H
+#include "gtest/gtest.h"
 
-#include "log_pm_sig.h"
-#include "slogd_flush.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif // __cplusplus
-
-int32_t LogGetSigNo_stub(void);
-void SlogdFlushToBuf_stub(const char *msg, uint32_t msgLen, const LogInfo *info);
-const char *GetBufferStr(void);
-
-#ifdef __cplusplus
+int main(int argc, char *argv[])
+{
+    testing::InitGoogleTest(&argc, argv);
+    
+    return RUN_ALL_TESTS(); 
 }
-#endif // __cplusplus
-#endif // LOG_COMMUNICATION_STUB_H
