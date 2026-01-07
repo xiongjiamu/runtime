@@ -100,6 +100,21 @@ TEST_F(CloudV2DcacheDeviceTest, AllocStackPhyBaseForCloudV2_02)
     delete dev;
 }
 
+TEST_F(CloudV2DcacheDeviceTest, Alloc32kStackAddrForDcache)
+{
+ 	MOCKER(AllocAddrForDcache).stubs().will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+ 	RawDevice *dev = new RawDevice(1);
+ 	int32_t temp = 0;
+ 	dev->stackPhyBase32k_ = &temp;
+ 	Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+ 	dev->driver_ = driver_;
+ 	rtError_t ret = dev->Alloc32kStackAddrForDcache();
+ 	EXPECT_EQ(ret, RT_ERROR_NONE);
+ 	dev->FreeStackPhyBase();
+ 	dev->driver_ = nullptr;
+ 	delete dev;
+}
+
 TEST_F(CloudV2DcacheDeviceTest, AllocStackPhyAddrForDcache_01)
 {
     MOCKER(AllocAddrForDcache).stubs().will(returnValue(RT_ERROR_NONE));

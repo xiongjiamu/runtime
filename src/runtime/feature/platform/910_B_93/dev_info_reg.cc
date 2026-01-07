@@ -107,6 +107,7 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_910_B_93_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER_DOT_RESOURCE_CLEAN,
     RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_MEMORY_POOL,
     RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,

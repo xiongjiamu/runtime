@@ -208,7 +208,7 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
 
     Driver * const driver = taskInfo->stream->Device_()->Driver_();
     DevProperties props;
-    auto error = GET_DEV_PROPERTIES(chipType, props);
+    const auto error = GET_DEV_PROPERTIES(chipType, props);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
         "Failed to get properties");
     if (props.isSupportInitFuncCallPara) {

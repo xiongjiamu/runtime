@@ -1542,7 +1542,7 @@ rtError_t Model::ModelAbort()
     TaskInfo *executeTask = nullptr;
     if (dev->IsStarsPlatform() && (ModelExecuteType() != EXECUTOR_AICPU)) {
         RT_LOG(RT_LOG_DEBUG, "Submit abort task to ts");
-        if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
+        if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
             ERROR_RETURN_MSG_INNER(error, "Fail to create model abort stream, retCode=%#x!",
                                    static_cast<uint32_t>(error));
@@ -1563,7 +1563,7 @@ rtError_t Model::ModelAbort()
         error = streamObj->Synchronize();
         ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x!",
                             static_cast<uint32_t>(error));
-        if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
+        if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamDestroy(streamObj);
             ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x!",
                                    static_cast<uint32_t>(error));

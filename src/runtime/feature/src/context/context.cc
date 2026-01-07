@@ -4144,7 +4144,7 @@ rtError_t Context::GetStackBuffer(const rtBinHandle binHandle, const uint32_t co
             stackPhyBase = device_->GetStackPhyBase32k();
         }
     }
-    uint32_t aicNum = device_->GetDevProperties().aicNumForCoreStack;
+    const uint32_t aicNum = device_->GetDevProperties().aicNumForCoreStack;
     if (coreType == 0U) {
         *stack = ValueToPtr(PtrToValue(stackPhyBase) + (*stackSize) * coreId);
     } else {

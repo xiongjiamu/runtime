@@ -17,6 +17,7 @@
 #include "runtime/dev.h"
 #include "runtime/mem.h"
 #include "runtime.hpp"
+#include "notify.hpp"
 #include "config.hpp"
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
@@ -130,6 +131,12 @@ drvError_t halGetDeviceInfoStub_Cube(uint32_t devId, int32_t moduleType, int32_t
     return DRV_ERROR_NONE;
 }
 
+drvError_t halGetDeviceInfoStub_Vector(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
+{
+ 	*value = RT_AICORE_NUM_25 * 2U;
+    return DRV_ERROR_NONE;
+}
+
 TEST_F(CloudV2NpuDriverTest, get_dev_info_for_cubeNum)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -139,6 +146,72 @@ TEST_F(CloudV2NpuDriverTest, get_dev_info_for_cubeNum)
     MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Cube));
     error = rtGetDeviceInfo(devid, MODULE_TYPE_AICORE, INFO_TYPE_CUBE_NUM, &core_num);
     EXPECT_EQ(core_num, RT_AICORE_NUM_25 - 1U);
+    error = rtGetDeviceInfo(devid, MODULE_TYPE_AICORE, INFO_TYPE_CORE_NUM, &core_num);
+ 	EXPECT_EQ(core_num, RT_AICORE_NUM_25 - 1U);
+ 	 
+ 	uint32_t *aiCoreCnt;
+ 	aiCoreCnt = (uint32_t *)malloc(sizeof(uint32_t));
+ 	error = rtGetAiCoreCount(aiCoreCnt);
+ 	EXPECT_EQ(*aiCoreCnt, RT_AICORE_NUM_25 - 1U);
+ 	free(aiCoreCnt);
+}
+
+TEST_F(CloudV2NpuDriverTest, get_dev_info_for_vectorNum)
+{
+ 	rtError_t error;
+ 	int32_t devid = 0;
+ 	int64_t vector_core_num = RT_AICORE_NUM_25 * 2U;
+ 	MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Vector));
+ 	error = rtGetDeviceInfo(devid, MODULE_TYPE_VECTOR_CORE, INFO_TYPE_CORE_NUM, &vector_core_num);
+ 	EXPECT_EQ(vector_core_num, (RT_AICORE_NUM_25 - 1U) * 2U);
+}
+ 	 
+TEST_F(CloudV2NpuDriverTest, InitResource_01)
+{
+ 	RawDevice *device = new RawDevice(0);
+ 	device->Init();
+ 	 
+ 	int64_t value;
+ 	uint32_t ret;
+ 	MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Cube));
+ 	device->InitResource();
+ 	 
+ 	delete device;
+}
+ 	 
+TEST_F(CloudV2NpuDriverTest, InitResource_02)
+{
+ 	RawDevice *device = new RawDevice(0);
+ 	device->Init();
+ 	 
+ 	int64_t value;
+ 	uint32_t ret;
+ 	MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Vector));
+ 	device->InitResource();
+ 	 
+ 	delete device;
+}
+ 	 
+TEST_F(CloudV2NpuDriverTest, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
+{
+ 	rtError_t ret;
+ 	rtStream_t stream;
+ 	ret = rtStreamCreate(&stream, 0);
+ 	EXPECT_EQ(ret, RT_ERROR_NONE);
+ 	TaskInfo task1 = {};
+ 	task1.stream = (Stream *)stream;
+ 	Notify *notify = new Notify(0, 0);
+ 	notify->srvId_ = 20U;
+ 	NotifyRecordTaskInfo *notifyRecord = &(task1.u.notifyrecordTask);
+ 	notifyRecord->uPtr.notify = notify;
+ 	TaskInfo *tmpTask = &task1;
+ 	uint64_t addr = 0ULL;
+ 	MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Cube));
+ 	rtError_t error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
+ 	EXPECT_EQ(error, RT_ERROR_NONE);
+ 	ret = rtStreamDestroy(stream);
+ 	EXPECT_EQ(error, RT_ERROR_NONE);
+ 	delete notify;
 }
 
 TEST_F(CloudV2NpuDriverTest, MemAllocPolicyOffline_fail_2) {
