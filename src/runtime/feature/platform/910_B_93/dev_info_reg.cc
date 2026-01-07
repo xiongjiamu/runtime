@@ -144,7 +144,7 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_910_B_93_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_KERNEL_NAME_MAP_TABLE,
     RtOptionalFeatureType::RT_FEATURE_MEM_POOL_ALIGN,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL,
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_910_B_93, CHIP_910_B_93_FEATURE);
