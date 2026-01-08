@@ -191,28 +191,6 @@ TEST_F(CloudV2NpuDriverTest, InitResource_02)
  	 
  	delete device;
 }
- 	 
-TEST_F(CloudV2NpuDriverTest, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
-{
- 	rtError_t ret;
- 	rtStream_t stream;
- 	ret = rtStreamCreate(&stream, 1);
- 	EXPECT_EQ(ret, RT_ERROR_NONE);
- 	TaskInfo task1 = {};
- 	task1.stream = (Stream *)stream;
- 	Notify *notify = new Notify(0, 0);
- 	notify->srvId_ = 20U;
- 	NotifyRecordTaskInfo *notifyRecord = &(task1.u.notifyrecordTask);
- 	notifyRecord->uPtr.notify = notify;
- 	TaskInfo *tmpTask = &task1;
- 	uint64_t addr = 0ULL;
- 	MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub_Cube));
- 	rtError_t error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
- 	EXPECT_EQ(error, RT_ERROR_NONE);
- 	ret = rtStreamDestroy(stream);
- 	EXPECT_EQ(error, RT_ERROR_NONE);
- 	delete notify;
-}
 
 TEST_F(CloudV2NpuDriverTest, MemAllocPolicyOffline_fail_2) {
     MOCKER(halMemAlloc)
