@@ -196,7 +196,7 @@ TEST_F(CloudV2NpuDriverTest, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
 {
  	rtError_t ret;
  	rtStream_t stream;
- 	ret = rtStreamCreate(&stream, 0);
+ 	ret = rtStreamCreate(&stream, 1);
  	EXPECT_EQ(ret, RT_ERROR_NONE);
  	TaskInfo task1 = {};
  	task1.stream = (Stream *)stream;
