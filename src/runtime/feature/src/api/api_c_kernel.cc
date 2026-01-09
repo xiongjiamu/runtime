@@ -101,11 +101,12 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t blockDim, r
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_CPU_EX;
     argsWithType.args.cpuArgsInfo = argsInfo;
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, blockDim, &argsWithType,
+    rtError_t ret = apiInstance->LaunchKernelV2(kernel, blockDim, &argsWithType,
         RtPtrToPtr<Stream *>(stm), cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-
+    ret = apiInstance->CallAicpuLaunchCallback(kernel->KernelType_(), kernel->GetCpuOpType().c_str(), blockDim, stm);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
