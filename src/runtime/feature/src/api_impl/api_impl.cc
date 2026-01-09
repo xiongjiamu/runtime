@@ -368,6 +368,36 @@ rtError_t ApiImpl::DependencyRegister(Program * const mProgram, Program * const 
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::RegAicpuLaunchCallback(rtAicpuLaunchCallback callBack)
+{
+    return Runtime::Instance()->RegAicpuLaunchCallback(callBack);
+}
+
+rtError_t ApiImpl::CallAicpuLaunchCallback(const uint32_t kernelType, const char_t * const opName, const uint32_t blockDim,
+    const rtStream_t stm, const rtAicpuArgsEx_t *argsInfo)
+{
+    if (!Runtime::Instance()->HasAicpuLaunchCallback()) {
+        RT_LOG(RT_LOG_DEBUG, "No reg callbak.");
+        return RT_ERROR_NONE;
+    }
+    rtAicpuInfo_t aicpuInfo;
+    aicpuInfo.stm = stm;
+    aicpuInfo.kernelType = kernelType;
+    aicpuInfo.blockDim = blockDim;
+    aicpuInfo.opName = opName;
+    aicpuInfo.argsInfo = argsInfo;
+
+    auto callbackSet = Runtime::Instance()->GetAicpuLaunchCallback();
+    RT_LOG(RT_LOG_DEBUG, "CallAicpuLaunchCallback.");
+    for (const auto func : callbackSet) {
+        if (func(aicpuInfo) != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Call aicpu task call back failed.");
+            return RT_ERROR_INVALID_VALUE;
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::FunctionRegister(Program * const prog, const void * const stubFunc, const char_t * const stubName,
     const void * const kernelInfoExt, const uint32_t funcMode)
 {
