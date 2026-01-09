@@ -1659,6 +1659,30 @@ void Runtime::BuildMixKernel(
     }
 }
 
+rtError_t Runtime::RegAicpuLaunchCallback(rtAicpuLaunchCallback callBack)
+{
+    if (callBack == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    const std::unique_lock<std::mutex> regLock(setMutex_);
+    (void)callbackSet_.insert(callBack);
+    RT_LOG(RT_LOG_INFO, "Reg aicpu launch call back.");
+    return RT_ERROR_NONE;
+}
+
+bool Runtime::HasAicpuLaunchCallback()
+{
+    const std::unique_lock<std::mutex> regLock(setMutex_);
+    return callbackSet_.size() != 0;
+}
+
+std::unordered_set<rtAicpuLaunchCallback> Runtime::GetAicpuLaunchCallback()
+{
+    const std::unique_lock<std::mutex> regLock(setMutex_);
+    return callbackSet_;
+}
+
+
 rtError_t Runtime::AllKernelRegister(Program * const prog, const bool isHostApiReg) const
 {
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);

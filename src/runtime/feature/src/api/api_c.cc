@@ -182,6 +182,16 @@ rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t
 }
 
 VISIBILITY_DEFAULT
+RTS_API rtError_t rtRegAicpuLaunchCallback(rtAicpuLaunchCallback callBack) {
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t ret = apiInstance->RegAicpuLaunchCallback(callBack);
+    RT_LOG(RT_LOG_DEBUG, "rtRegAicpuLaunchCallback.");
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtGetFunctionByName(const char_t *stubName, void **stubFunc)
 {
     Api * const apiInstance = Api::Instance();
@@ -484,8 +494,10 @@ rtError_t rtAicpuKernelLaunchWithFlag(const rtKernelLaunchNames_t *launchNames, 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->CpuKernelLaunch(launchNames, blockDim, argsInfo, smDesc, exeStream, flags);
+    rtError_t ret = apiInstance->CpuKernelLaunch(launchNames, blockDim, argsInfo, smDesc, exeStream, flags);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    ret = apiInstance->CallAicpuLaunchCallback(KERNEL_TYPE_AICPU, launchNames->opName, blockDim, stm);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -510,9 +522,11 @@ rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->CpuKernelLaunchExWithArgs(opName, blockDim, argsInfo, smDesc,
+    rtError_t ret = apiInstance->CpuKernelLaunchExWithArgs(opName, blockDim, argsInfo, smDesc,
                                                                  exeStream, flags, kernelType);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    ret = apiInstance->CallAicpuLaunchCallback(kernelType, opName, blockDim, stm);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }

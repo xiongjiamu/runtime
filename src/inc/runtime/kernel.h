@@ -415,6 +415,13 @@ typedef enum {
     RT_KERNEL_ATTR_TYPE_AICPU = 100,
 } rtKernelAttrType;
 
+typedef struct rtAicpuInfo {
+    rtStream_t stm;
+    uint32_t kernelType;
+    uint32_t blockDim;
+    const char_t* const opName;
+} rtAicpuInfo_t;
+
 /**
  * @ingroup rt_kernel
  * @brief report callback
@@ -426,6 +433,13 @@ typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kerne
  * @brief stream report callback
  */
 typedef void (*rtCallback_t)(void *fnData);
+
+/**
+ * @ingroup rt_kernel
+ * @brief aicpu task callback
+ */
+typedef rtError_t (*rtAicpuLaunchCallback)(rtAicpuInfo_t &aicpuInfo);
+
 
 /**
  * @ingroup rt_kernel
@@ -818,6 +832,9 @@ RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const
                                                 const uint32_t blockDim, const rtAicpuArgsEx_t *argsInfo,
                                                 rtSmDesc_t * const smDesc, const rtStream_t stm,
                                                 const uint32_t flags);
+
+
+RTS_API rtError_t rtRegAicpuLaunchCallback(rtAicpuLaunchCallback callback);
 
 /**
  * @ingroup rt_kernel
