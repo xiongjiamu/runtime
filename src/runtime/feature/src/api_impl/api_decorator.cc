@@ -184,6 +184,17 @@ rtError_t ApiDecorator::CpuKernelLaunchExWithArgs(const char_t * const opName, c
     return impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, l2ctrl, stm, flag, kernelType);
 }
 
+rtError_t ApiDecorator::RegAicpuLaunchCallback(rtAicpuLaunchCallback callBack)
+{
+    return impl_->RegAicpuLaunchCallback(callBack);
+}
+
+rtError_t ApiDecorator::CallAicpuLaunchCallback(const uint32_t kernelType, const char_t * const opName, const uint32_t blockDim,
+    const rtStream_t stm)
+{
+    return impl_->CallAicpuLaunchCallback(kernelType, opName, blockDim, stm);
+}
+
 rtError_t ApiDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
     const uint32_t flag)
 {
