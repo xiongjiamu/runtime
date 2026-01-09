@@ -168,6 +168,9 @@ public:
     virtual rtError_t CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
         const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
         const uint32_t kernelType) = 0;
+    virtual rtError_t RegAicpuLaunchCallback(rtAicpuLaunchCallback callBack) = 0;
+    virtual rtError_t CallAicpuLaunchCallback(const uint32_t kernelType, const char_t * const opName, const uint32_t blockDim,
+        const rtStream_t stm, const rtAicpuArgsEx_t *argsInfo)  = 0;
     virtual rtError_t MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
         const uint32_t flag) = 0;
     virtual rtError_t DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag) = 0;
