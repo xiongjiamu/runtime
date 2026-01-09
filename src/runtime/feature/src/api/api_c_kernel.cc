@@ -105,7 +105,8 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t blockDim, r
         RtPtrToPtr<Stream *>(stm), cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-
+    ret = apiInstance->CallAicpuLaunchCallback(kernel->KernelType_(), kernel->GetCpuOpType().c_str(), blockDim, stm);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
