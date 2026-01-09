@@ -232,6 +232,9 @@ public:
                                    void ** const addr, uint32_t * const prefetchCnt);
     rtError_t LookupAddrAndPrefCnt(const Kernel * const kernel, Context * const ctx,
                                    rtKernelDetailInfo_t * const kernelInfo);
+    rtError_t RegAicpuLaunchCallback(rtAicpuLaunchCallback callBack);
+    bool HasAicpuLaunchCallback() const;
+    std::unordered_set<rtAicpuLaunchCallback> GetAicpuLaunchCallback() const;
 
     RefObject<Context *> *PrimaryContextRetain(const uint32_t devId);
     rtError_t GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active);
@@ -950,6 +953,8 @@ private:
     std::map<std::string, rtKernelLaunchFillFunc> callbackMap_;
     std::mutex mapMutex_;
     std::map<std::string, TaskAbortCallbackInfo> taskAbortCallbackMap_;
+    std::mutex setMutex_;
+    std::unordered_set<rtAicpuLaunchCallback> callbackSet_;
     std::mutex taskAbortMutex_;
     uint32_t tschVersion_ = 0U;
     uint8_t tilingKeyFlag_ = UINT8_MAX;
