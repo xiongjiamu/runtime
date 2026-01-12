@@ -1056,7 +1056,7 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
         ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_DEVICE_PLATFORM);
     }
 
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((maxLen < (result.size() + 1U)), RT_ERROR_INVALID_VALUE, maxLen,
+    COND_RETURN_ERROR_WITH_EXT_ERRCODE((maxLen < (result.size() + 1U)), RT_ERROR_INVALID_VALUE,
         "maxLen should be larger than size of query result");
 
     const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
