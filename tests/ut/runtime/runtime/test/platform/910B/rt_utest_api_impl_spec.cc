@@ -37,7 +37,7 @@
 #include "ttlv.hpp"
 #include "model.hpp"
 #include "rt_utest_encap.h"
-#include "dqs/task_dqs.hpp"
+#include "task_dqs.hpp"
 #include "ffts_task.h"
 #include "memory_task.h"
 #include "program.hpp"

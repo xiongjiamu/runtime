@@ -10,9 +10,10 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "errcode_manage.hpp"
+#include "base.hpp"
+#include "common/errcode_manage.hpp"
 #include "error_code.h"
-#include "runtime_keeper.h"
+#include "../../src/plugin_manage/runtime_keeper.h"
 
 using namespace cce::runtime;
 

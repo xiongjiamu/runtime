@@ -72,7 +72,6 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/inner.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_global_err.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_soc.cc
-    ${TOP_DIR}/src/runtime/feature/src/api/api_c_dqs.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_snapshot.cc
 )
 
@@ -253,7 +252,10 @@ target_compile_definitions(runtime_ut_910b_static_lib PUBLIC
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
-target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
+target_link_libraries(runtime_ut_910b_static_lib PRIVATE 
+    $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
+    dqs_module
+)
 ###################################################################################################
 set(runtimeut_910b_stub_list
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/atrace_stub.cc
@@ -346,7 +348,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/abl/atrace/inc/awatchdog/
     ${TOP_DIR}/src/runtime/feature/src/task/
     ${TOP_DIR}/pkg_inc
-    ${TOP_DIR}/src/runtime/feature/inc/dqs
+    ${TOP_DIR}/src/runtime/feature/extentions/dqs/inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
     ${TOP_DIR}/src/inc/external
@@ -557,4 +559,5 @@ target_link_libraries(runtime_utest_api_910B PRIVATE
      runtime_ut_910b_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
+    dqs_module
 )

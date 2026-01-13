@@ -12,3 +12,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/platform.cmake)
 runtime_platform_910B_obj(runtime_platform_910B)
 runtime_platform_kirin_obj(runtime_platform_kirin)
 include(${CMAKE_CURRENT_SOURCE_DIR}/runtime.cmake)
+
+# 包含 DQS 扩展模块
+add_subdirectory(extentions/dqs)

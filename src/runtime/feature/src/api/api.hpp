@@ -20,7 +20,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
 #include "runtime/elf_base.h"
-#include "dqs/task_dqs.hpp"
+#include "task_dqs.hpp"
 
 namespace cce {
 namespace runtime {

@@ -33,7 +33,7 @@
 #include "driver.hpp"
 #include "npu_driver.hpp"
 #include "logger.hpp"
-#include "dqs/task_dqs.hpp"
+#include "task_dqs.hpp"
 #include "stub_task.hpp"
 #include "device_error_proc.hpp"
 #undef private

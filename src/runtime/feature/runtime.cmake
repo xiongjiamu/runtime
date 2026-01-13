@@ -145,7 +145,6 @@ set(libruntime_src_files_optional
 set(libruntime_api_src_files_optional
     src/api/api_c_standard_soc.cc
     src/api/api_preload_task.cc
-    src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
     src/api/api_starsv2.cc
 )
@@ -238,6 +237,7 @@ set(libruntime_v100_src_files
 )
 
 set(RUNTIME_INC_DIR_OPEN
+    ${CMAKE_CURRENT_SOURCE_DIR}/extentions/dqs/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
@@ -422,6 +422,7 @@ macro(add_runtime_api_library target_name)
             json
             platform
             runtime_common
+            dqs_module
             -Wl,--as-needed
             #-Wl,-Bsymbolic
         PUBLIC
