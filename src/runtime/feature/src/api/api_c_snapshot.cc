@@ -106,6 +106,22 @@ rtError_t rtSnapShotProcessRestore()
     GlobalStateManager::GetInstance().SetCurrentState(RT_PROCESS_STATE_LOCKED);
     return ACL_RT_SUCCESS;
 }
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+{
+    (void*) stage;
+    (void*) callback;
+    (void*) args;
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
+{
+    (void*) stage;
+    (void*) callback;
+    return ACL_RT_SUCCESS;
+}
 
 #ifdef __cplusplus
 }
