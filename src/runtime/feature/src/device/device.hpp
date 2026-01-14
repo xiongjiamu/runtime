@@ -438,6 +438,8 @@ public:
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
+    virtual void RegisterProgram(Program *prog) = 0;
+    virtual void UnregisterAllProgram() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {
