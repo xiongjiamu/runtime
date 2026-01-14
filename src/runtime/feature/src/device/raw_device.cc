@@ -128,6 +128,7 @@ RawDevice::~RawDevice() noexcept
     DELETE_A(tschCapability_);
     DELETE_A(freeEvent_);
     DELETE_O(sqIdMemAddrPool_);
+    UnregisterAllProgram();
     if (driver_ != nullptr) {
         if (sqVirtualArrBaseAddr_ != nullptr) {
             (void)driver_->DevMemFree(sqVirtualArrBaseAddr_, deviceId_);
@@ -2223,6 +2224,17 @@ void RawDevice::PollEndGraphNotifyInfo()
     }
 
     captureModelExeInfoLock_.unlock();
+}
+void RawDevice::RegisterProgram(Program * prog) {
+    const std::lock_guard<std::mutex> lock(programMtx_);
+    programList_.push_back(prog);
+}
+void RawDevice::UnregisterAllProgram() {
+    const std::lock_guard<std::mutex> lock(programMtx_);
+    for (auto &prog : programList_) {
+        prog->SetDeviceSoAndNameInvalid(Id_());
+    }
+    programList_.clear();
 }
 }  // namespace runtime
 }
