@@ -5082,13 +5082,27 @@ rtError_t ApiErrorDecorator::MallocPhysical(rtDrvMemHandle* handle, size_t size,
     uint64_t flags)
 {
     NULL_PTR_RETURN_MSG(prop, RT_ERROR_INVALID_VALUE);
-    const uint32_t userDeviceId = prop->devid;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
-    error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    rtError_t error = RT_ERROR_NONE;
+    // only device id need covert
+    if (prop->side == DEVICE_TYPE) {
+        const uint32_t userDeviceId = prop->devid;
+        error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
+            "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+        error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+            "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    }
+    // check feature is support
+    if (prop->side == NUMA_TYPE) {
+        Context *curCtx = Runtime::Instance()->CurrentContext();
+        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+        NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
+        COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_SVM_VMM_NORMAL_GRANULARITY))), 
+            RT_ERROR_DRV_NOT_SUPPORT, "[drv api] driver not support alloc mem via numa id feature.");
+        // rt location type covert drv location type
+        prop->side = DRV_MEM_HOST_NUMA_SIDE;
+    }
     if (prop->pg_type == HUGE1G_PAGE) {
         error = NpuDriver::CheckIfSupport1GHugePage();
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
