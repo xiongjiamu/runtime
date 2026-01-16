@@ -1432,7 +1432,6 @@ TEST_F(ApiTest910b, pin_memory_attribute)
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-
     MOCKER(drvMemGetAttribute).stubs().will(invoke(drvMemGetAttribute_7));
     error = rtPointerGetAttributes(&attributes, ptr.get());
     EXPECT_EQ(error, RT_ERROR_NONE);
