@@ -275,6 +275,7 @@ private:
     uint32_t refCount_{0U};
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
+    uint64_t beginCaptureTimeStamp_{0UL};
 };
 }
 }

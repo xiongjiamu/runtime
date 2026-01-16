@@ -31,6 +31,7 @@ constexpr uint8_t RT_MODEL_CAPTURE_EXECUTE_ASYNC = 1U;   /* async */
 
 CaptureModel::CaptureModel(ModelType type) : Model(type)
 {
+    beginCaptureTimeStamp_ = MsprofSysCycleTime();
 }
 
 CaptureModel::~CaptureModel() noexcept
@@ -333,7 +334,7 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
     MsprofCompactInfo compactInfo;
     compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL;
     compactInfo.type = RT_PROFILE_TYPE_CAPTURE_STREAM_INFO;
-    compactInfo.timeStamp = MsprofSysCycleTime();
+    compactInfo.timeStamp = beginCaptureTimeStamp_;
     compactInfo.threadId = GetCurrentTid();
     compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofCaptureStreamInfo));
     for (const auto &iter : singleOperStmIdAndCaptureStmIdMap_) {
@@ -353,12 +354,13 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
             }
             RT_LOG(RT_LOG_DEBUG,
                 "Reported capture stream info for profiling successfully, captureStatus=%hu, stream_id=%hu, "
-                "original_stream_id=%hu, model_id=%hu, device_id=%hu.",
+                "original_stream_id=%hu, model_id=%hu, device_id=%hu, beginCaptureTimeStamp_=%" PRIu64".",
                 compactInfo.data.captureStreamInfo.captureStatus,
                 compactInfo.data.captureStreamInfo.modelStreamId,
                 compactInfo.data.captureStreamInfo.originalStreamId,
                 compactInfo.data.captureStreamInfo.modelId,
-                compactInfo.data.captureStreamInfo.deviceId);
+                compactInfo.data.captureStreamInfo.deviceId,
+                beginCaptureTimeStamp_);
         }
     }
     return;
