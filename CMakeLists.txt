@@ -59,7 +59,7 @@ include(cmake/func.cmake)
 include(cmake/third_party/protobuf.cmake)
 include(cmake/third_party/json.cmake)
 include(cmake/third_party/acl_compat.cmake)
-include(cmake/third_party/aicpu.cmake)
+# include(cmake/third_party/aicpu.cmake)
 include(cmake/third_party/csec.cmake)
 
 if (ENABLE_COV OR ENABLE_UT)
@@ -104,6 +104,9 @@ add_subdirectory(src/acl/aclrt)
 add_subdirectory(src/acl/acl_tdt_queue)
 add_subdirectory(src/acl/acl_tdt_channel)
 add_subdirectory(stub)
+add_subdirectory(src/aicpu_sched)
+add_subdirectory(src/queue_schedule)
+add_subdirectory(src/tsd/tsdclient)
 
 set(RUNTIME_VERSION_FILE ${CMAKE_CURRENT_BINARY_DIR}/version/version.info)
 add_custom_command(
@@ -126,7 +129,7 @@ set(NPU_DEPENDENCIES platform runtime_v100 runtime runtime_common acl_rt_impl ac
         mmpa static_mmpa error_manager stub_error_manager 
         runtime_platform_910B
         copy_acl_headers_and_libs generate_runtime_version_file
-        copy_aicpu_libs
+        # copy_aicpu_libs
 )
 
 if (NOT ENABLE_COV AND NOT ENABLE_UT)

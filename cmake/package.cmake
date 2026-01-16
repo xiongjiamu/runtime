@@ -328,17 +328,36 @@ install(DIRECTORY
     OPTIONAL
 )
 
-set(AICPU_TAR_DIR ${RUNTIME_DIR}/build/lib_aicpu)
-install(FILES
-    ${AICPU_TAR_DIR}/host_queue_schedule
-    DESTINATION runtime/bin
+# set(AICPU_TAR_DIR ${RUNTIME_DIR}/build/lib_aicpu)
+# install(FILES
+#     ${AICPU_TAR_DIR}/host_queue_schedule
+#     DESTINATION runtime/bin
+# )
+# install(FILES
+#     ${AICPU_TAR_DIR}/libhost_aicpu_scheduler.so
+#     ${AICPU_TAR_DIR}/libhost_queue_schedule.so
+#     ${AICPU_TAR_DIR}/libdgw_client.so
+#     ${AICPU_TAR_DIR}/libtsdclient.so
+#     DESTINATION runtime/lib
+# )
+
+install(TARGETS queue_schedule_so
+    LIBRARY DESTINATION runtime/lib
+    ARCHIVE DESTINATION runtime/lib
 )
-install(FILES
-    ${AICPU_TAR_DIR}/libhost_aicpu_scheduler.so
-    ${AICPU_TAR_DIR}/libhost_queue_schedule.so
-    ${AICPU_TAR_DIR}/libdgw_client.so
-    ${AICPU_TAR_DIR}/libtsdclient.so
-    DESTINATION runtime/lib
+
+install(TARGETS queue_schedule
+    RUNTIME DESTINATION runtime/bin
+)
+
+install(TARGETS host_aicpu_scheduler_so
+    LIBRARY DESTINATION runtime/lib
+    ARCHIVE DESTINATION runtime/lib
+)
+
+install(TARGETS dgw_client tsdclient
+    LIBRARY DESTINATION runtime/lib
+    ARCHIVE DESTINATION runtime/lib
 )
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
