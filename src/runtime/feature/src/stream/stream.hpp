@@ -1152,6 +1152,7 @@ public:
         (void)hostFlag;
     }
     virtual rtError_t PrintStmDfxAndCheckDevice(uint64_t& beginCnt, uint64_t& endCnt, uint16_t& checkCount, uint32_t tryCount);
+    virtual rtError_t StreamTaskClean(void);
     void PushbackTilingTblAddr(void *addr)
     {
         devTilingTblAddr.push_back(addr);
@@ -1313,6 +1314,8 @@ private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
     rtError_t GetSynchronizeError(rtError_t error);
+    void ResetHostResourceForPersistentStream();
+    void RecycleModelDelayRecycleTask();
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
