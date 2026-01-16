@@ -384,6 +384,7 @@ rtError_t rtLaunchKernelExByFuncHandle(rtFuncHandle funcHandle, rtLaunchConfig_t
     rtArgsEx_t *argsInfo = &(args->argsInfo);
     const rtError_t ret = apiInstance->LaunchKernelV3(RtPtrToPtr<Kernel *>(funcHandle), argsInfo,
         static_cast<Stream *>(stm), launchConfig);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
