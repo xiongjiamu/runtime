@@ -47,9 +47,4 @@ target_link_libraries(intf_llt_pub INTERFACE
 
 include(CMakePackageConfigHelpers)
 
-set(RUNTIME_TARGET
-    runtime_utest_task_910B
-    runtime_utest_api_910B
-)
-add_custom_target(runtime_ut DEPENDS ${RUNTIME_TARGET})
 include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
