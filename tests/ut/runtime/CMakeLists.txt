@@ -8,3 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(runtime)
+add_subdirectory(runtime_c/testcase)
+
+add_custom_target(runtime_ut DEPENDS 
+    ${RUNTIME_CPP_TARGET}
+    ${RUNTIME_C_TARGET}
+)
