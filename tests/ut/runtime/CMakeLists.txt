@@ -8,3 +8,11 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(runtime)
+add_subdirectory(runtime_c/testcase)
+
+set(RUNTIME_TARGET
+    runtime_utest_task_910B
+    runtime_utest_api_910B
+    runtime_c_ut
+)
+add_custom_target(runtime_ut DEPENDS ${RUNTIME_TARGET})
