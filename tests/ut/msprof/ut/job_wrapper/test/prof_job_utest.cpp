@@ -1046,9 +1046,9 @@ TEST_F(JOB_WRAPPER_STARS_SOC_PROFILE_JOB_TEST, Init) {
     collectionJobCfg_->comParams->params->hostProfiling = false;
     EXPECT_EQ(PROFILING_FAILED, profStarsSocProfileJob->Init(collectionJobCfg_));
  
-    params->interconnection_profiling = "on";
+    params->ccuInstr = "on";
     EXPECT_EQ(PROFILING_SUCCESS, profStarsSocProfileJob->Init(collectionJobCfg_));
-    params->interconnection_profiling = "off";
+    params->ccuInstr = "off";
     EXPECT_EQ(PROFILING_FAILED, profStarsSocProfileJob->Init(collectionJobCfg_));
  
     params->hardware_mem = "on";
