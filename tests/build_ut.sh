@@ -20,6 +20,7 @@ declare -A ut_name_map
 ut_path_map["full"]="/tests/ut"
 ut_path_map["acl"]="/tests/ut/acl"
 ut_path_map["runtime"]="/tests/ut/runtime/runtime"
+ut_path_map["runtime_c"]="/tests/ut/runtime/runtime_c/testcase"
 ut_path_map["platform"]="/tests/ut/platform/ut"
 ut_path_map["slog"]="/tests/ut/slog"
 ut_path_map["atrace"]="/tests/ut/atrace"
@@ -90,6 +91,7 @@ checkopts() {
             exit 1
           fi
         fi
+        UT_TARGET="runtime_c"
         shift 2
         ;;
       -c | --cov)
@@ -103,6 +105,7 @@ checkopts() {
             TARGETS+=("$1")
             shift
         done
+        TARGETS="runtime_c_ut"
         ;;
       --)
         shift
