@@ -1629,22 +1629,22 @@ aclError aclrtMemSetAccess(void *virPtr, size_t size, aclrtMemAccessDesc *desc, 
     return aclrtMemSetAccessImpl(virPtr, size, desc, count);
 }
 
-aclError aclrtSnapShotProcessLock()
+extern "C" ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock()
 {
     return aclrtSnapShotProcessLockImpl();
 }
 
-aclError aclrtSnapShotProcessUnlock()
+extern "C" ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock()
 {
     return aclrtSnapShotProcessUnlockImpl();
 }
 
-aclError aclrtSnapShotProcessBackup()
+extern "C" ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup()
 {
     return aclrtSnapShotProcessBackupImpl();
 }
 
-aclError aclrtSnapShotProcessRestore()
+extern "C" ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessRestore()
 {
     return aclrtSnapShotProcessRestoreImpl();
 }

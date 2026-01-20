@@ -4626,42 +4626,6 @@ typedef enum aclrtProcessState {
 
 /**
  * @ingroup AscendCL
- * @brief lock the NPU process which will block further aclrt api calls
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
- */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock();
-
-/**
- * @ingroup AscendCL
- * @brief unlock the NPU process and allow it to continue making aclrt api calls
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
- */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock();
-
-/**
- * @ingroup AscendCL
- * @brief backup the NPU process
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
- */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup();
-
-/**
- * @ingroup AscendCL
- * @brief restore the NPU process from the last backup point
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval
-*/
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessRestore();
-
-/**
- * @ingroup AscendCL
  * @brief cache last task shape data for profilling in aclgraph
  *
  * @param [in] infoPtr  cache data ptr

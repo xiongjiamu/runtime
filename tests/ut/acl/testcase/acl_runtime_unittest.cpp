@@ -41,6 +41,10 @@ using namespace acl;
 
 namespace acl {
 extern void resetAclJsonHash();
+extern "C" aclError aclrtSnapShotProcessLock();
+extern "C" aclError aclrtSnapShotProcessUnlock();
+extern "C" aclError aclrtSnapShotProcessBackup();
+extern "C" aclError aclrtSnapShotProcessRestore();
 }
 
 class UTEST_ACL_Runtime : public testing::Test
