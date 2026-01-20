@@ -176,3 +176,5 @@ add_custom_target(npu_runtime DEPENDS ${NPU_DEPENDENCIES})
 if (NOT ENABLE_COV AND NOT ENABLE_UT AND BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
     include(cmake/package.cmake)
 endif()
+
+# test
