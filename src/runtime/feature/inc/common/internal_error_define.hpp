@@ -461,6 +461,7 @@ constexpr int32_t RT_ERROR_CDQ_DATA_SIZE_EXCEED                        = 0x07190
 constexpr int32_t RT_ERROR_CDQ_BATCH_ABNORMAL                          = 0x0719000A;
 
 constexpr int32_t RT_ERROR_WAIT_TIMEOUT                                = 0x071A0000;
+constexpr int32_t RT_ERROR_NOT_FOUND                                   = 0x071A0001;
 
 constexpr int32_t RT_ERROR_TASKRES_BASE                                = 0x071C0000;
 constexpr int32_t RT_ERROR_TASKRES_QUEUE_FULL                          = 0x071C0001;
@@ -476,6 +477,8 @@ constexpr int32_t RT_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED           = 0x071D0
 
 constexpr int32_t RT_ERROR_HOST_MEMORY_ALREADY_REGISTERED              = 0x071E0001;
 constexpr int32_t RT_ERROR_HOST_MEMORY_NOT_REGISTERED                  = 0x071E0002;
+
+constexpr int32_t RT_ERROR_PLATFORM_PARSE_FILE_FAILED                  = 0x071F0001;
 
 enum class DeviceFaultType : uint8_t {
     MTE_ERROR,

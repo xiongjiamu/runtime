@@ -2777,7 +2777,7 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec)
 {
     rtError_t error;
 
-    uint32_t rtn = 0U;
+    int32_t rtn = 0U;
 
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
@@ -2792,7 +2792,7 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_no_platform_info)
 {
     rtError_t error;
 
-    uint32_t rtn = 0xFFFFFFFFU;
+    int32_t rtn = RT_ERROR_NOT_FOUND;
 
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
@@ -2807,7 +2807,7 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_error_return)
 {
     rtError_t error;
 
-    uint32_t rtn = 0x1U;
+    int32_t rtn = 0x1U;
 
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
@@ -2815,14 +2815,14 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_error_return)
 
     char npuArch[32];
     error = rtGetSocSpec("Version", "NpuArch", npuArch, 32);
-    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
+    EXPECT_EQ(error, rtn);
 }
 
 TEST_F(CloudV2ApiTest, check_get_soc_spec_exceed_limit)
 {
     rtError_t error;
 
-    uint32_t rtn = 0U;
+    int32_t rtn = 0U;
 
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()

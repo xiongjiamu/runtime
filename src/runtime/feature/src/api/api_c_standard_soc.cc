@@ -1045,15 +1045,15 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     std::string result = "";
-    const uint32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socVersion), std::string(label),
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socVersion), std::string(label),
         std::string(key), result);
     if (ret != RT_ERROR_NONE) {
-        if (ret == 0xFFFFFFFFU) {
+        if (ret == RT_ERROR_NOT_FOUND) {
             RT_LOG(RT_LOG_WARNING, "No platform info found from GetSocSpec.");
             return ret;
         }
         RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
-        ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_DEVICE_PLATFORM);
+        return ret;
     }
 
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((maxLen < (result.size() + 1U)), RT_ERROR_INVALID_VALUE, maxLen,
