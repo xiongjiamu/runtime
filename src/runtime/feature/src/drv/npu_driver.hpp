@@ -45,7 +45,7 @@ public:
 
     // Alloc page-locked host memory.
     rtError_t HostMemAlloc(void ** const dptr, const uint64_t size, const uint32_t deviceId,
-        const uint16_t moduleId = MODULEID_RUNTIME) override;
+        const uint16_t moduleId = MODULEID_RUNTIME, const uint32_t vaFlag = 0) override;
     rtError_t AllocFastRingBufferAndDispatch(void ** const dptr, const uint64_t size, const uint32_t deviceId,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     void FreeFastRingBuffer(void * const ptr, const uint64_t size, const uint32_t deviceId) override;
@@ -65,6 +65,9 @@ public:
 
     // Unegister host memory.
     rtError_t HostUnregister(void *ptr,  const uint32_t deviceId) override;
+
+    // Query host memory mapping capabilities.
+    rtError_t HostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities) override;
 
     // Alloc specified memory.
     rtError_t MemAllocEx(void ** const dptr, const uint64_t size, const rtMemType_t memType) override;

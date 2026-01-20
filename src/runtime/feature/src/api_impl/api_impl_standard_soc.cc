@@ -187,8 +187,11 @@ rtError_t ApiImpl::StreamRecover(Stream * const stm)
 
 rtError_t ApiImpl::StreamTaskClean(Stream * const stm)
 {
-    UNUSED(stm);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "task clean failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
+    return stm->StreamTaskClean();
 }
 
 rtError_t ApiImpl::DeviceResourceClean(int32_t devId)
@@ -211,11 +214,13 @@ rtError_t ApiImpl::DeviceGetModelList(int32_t devId, rtModelList_t *mdlList)
 
 rtError_t ApiImpl::GetBinaryDeviceBaseAddr(const Program * const prog, void **deviceBase)
 {
-    if (prog->GetBinAlignBaseAddr() == nullptr) {
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    if (prog->GetBinAlignBaseAddr(curCtx->Device_()->Id_()) == nullptr) {
         RT_LOG(RT_LOG_ERROR, "device addr is NULL, make sure that the kernel launch process has been invoked.");
         return RT_ERROR_PROGRAM_DATA;
     } else {
-        *deviceBase = const_cast<void *>(prog->GetBinAlignBaseAddr());
+        *deviceBase = const_cast<void *>(prog->GetBinAlignBaseAddr(curCtx->Device_()->Id_()));
         return RT_ERROR_NONE;
     }
 }

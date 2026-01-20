@@ -277,6 +277,10 @@ public:
     virtual rtError_t DevSetOnlineProfStart(const bool profEnable) = 0;
     virtual bool DevGetOnlineProfStart() = 0;
     virtual rtError_t DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length) = 0;
+    virtual bool IsSupportStopOnStreamError(void) = 0;
+    virtual uint64_t GetC2cCtrlAddr(void) = 0;
+    virtual uint32_t GetC2cCtrlAddrLen(void) = 0;
+    virtual void SetC2cCtrlAddr(const uint64_t addr, const uint32_t addrLen) = 0; 	 
 
     virtual rtError_t AicpuModelLoad(void * const modelInfo) = 0;
     virtual rtError_t AicpuModelDestroy(const uint32_t modelId) = 0;
@@ -434,6 +438,10 @@ public:
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
+    virtual void RegisterProgram(Program *prog) = 0;
+    virtual void UnRegisterProgram(Program *prog) = 0;
+    virtual bool ProgramSetMutexTryLock() = 0;
+    virtual void ProgramSetMutexUnLock() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {

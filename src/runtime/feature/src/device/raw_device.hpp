@@ -18,6 +18,7 @@
 #include "device.hpp"
 #include "base_starsv2.hpp"
 #include "event_expanding.hpp"
+#include "program.hpp"
 namespace cce {
 namespace runtime {
 
@@ -763,6 +764,27 @@ public:
     rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) override;
     void PollEndGraphNotifyInfo();
 
+    bool IsSupportStopOnStreamError(void) override
+    {
+        return isSupportStopOnStreamError_;
+    }
+
+    uint64_t GetC2cCtrlAddr(void) override
+    {
+        return c2cCtrlAddr_.Value();
+    }
+
+    uint32_t GetC2cCtrlAddrLen(void) override
+    {
+        return c2cCtrlAddrLen_.Value();
+    }
+
+    void SetC2cCtrlAddr(const uint64_t addr, const uint32_t addrLen) override
+    {
+        c2cCtrlAddr_.Set(addr);
+        c2cCtrlAddrLen_.Set(addrLen);
+    }
+
     DeviceSqCqPool *GetDeviceSqCqManage() const override
     {
         return deviceSqCqPool_;
@@ -790,6 +812,15 @@ public:
 
     uint64_t AllocSqIdMemAddr() override;
     void FreeSqIdMemAddr(const uint64_t sqIdAddr) override;
+    void RegisterProgram(Program *prog) override;
+    void UnRegisterProgram(Program *prog) override;
+    void UnregisterAllProgram();
+    bool ProgramSetMutexTryLock() override {
+        return programMtx_.try_lock();
+    }
+    void ProgramSetMutexUnLock() override {
+        programMtx_.unlock();
+    }
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
         std::list<uint32_t>& sqePosList) const;
@@ -935,12 +966,17 @@ private:
     SqAddrMemoryOrder *sqAddrMemoryOrder_;
     std::map<std::pair<uint32_t, uint32_t>, std::vector<rtExceptionErrRegInfo_t>> exceptionRegMap_;
     std::mutex exceptionRegMutex_;
+    bool isSupportStopOnStreamError_{false};
+    Atomic<uint64_t> c2cCtrlAddr_{0UL};
+    Atomic<uint32_t> c2cCtrlAddrLen_{0U};
 
     std::mutex printfMtx_;
     void *printfAddr_ = nullptr;
     size_t printblockLen_ = 0U;
     std::atomic<uint64_t> parseCounter_{0};
     BufferAllocator* sqIdMemAddrPool_{nullptr};
+    std::mutex programMtx_;
+    std::unordered_set<Program *> programSet_;
 };
 }
 }

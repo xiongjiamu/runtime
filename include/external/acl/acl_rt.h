@@ -21,9 +21,9 @@
 extern "C" {
 #endif
 
-// Current version is 1.15.0
+// Current version is 1.16.0
 #define ACL_MAJOR_VERSION              1
-#define ACL_MINOR_VERSION              15
+#define ACL_MINOR_VERSION              16
 #define ACL_PATCH_VERSION              0
 #define ACL_EVENT_SYNC                    0x00000001U
 #define ACL_EVENT_CAPTURE_STREAM_PROGRESS 0x00000002U
@@ -144,17 +144,39 @@ typedef enum aclrtMemMallocPolicy {
 
 typedef enum {
     ACL_HOST_REGISTER_MAPPED = 0,
+    ACL_HOST_REGISTER_IOMEMORY = 0x04,
+    ACL_HOST_REGISTER_READONLY = 0x08
 } aclrtHostRegisterType;
+
+typedef enum {
+    ACL_RT_HAC_TYPE_STARS = 0,
+    ACL_RT_HAC_TYPE_AICPU,
+    ACL_RT_HAC_TYPE_AIC,
+    ACL_RT_HAC_TYPE_AIV,
+    ACL_RT_HAC_TYPE_PCIEDMA,
+    ACL_RT_HAC_TYPE_RDMA,
+    ACL_RT_HAC_TYPE_SDMA,
+    ACL_RT_HAC_TYPE_DVPP,
+    ACL_RT_HAC_TYPE_UDMA,
+    ACL_RT_HAC_TYPE_CCU  
+} aclrtHacType;
+
+typedef enum {
+    ACL_RT_HOST_MEM_MAP_NOT_SUPPORTED = 0,
+    ACL_RT_HOST_MEM_MAP_SUPPORTED
+} aclrtHostMemMapCapability;
 
 typedef enum {
     ACL_RT_MEM_ATTR_RSV = 0,
     ACL_RT_MEM_ATTR_MODULE_ID,
     ACL_RT_MEM_ATTR_DEVICE_ID,
+    ACL_RT_MEM_ATTR_VA_FLAG,
 } aclrtMallocAttrType;
 
 typedef union {
     uint16_t moduleId;
     uint32_t deviceId;
+    uint32_t vaFlag;
     uint8_t rsv[8];
 } aclrtMallocAttrValue;
 
@@ -187,7 +209,26 @@ typedef enum aclrtMemAttr {
     ACL_HBM_MEM_P2P_NORMAL,
     ACL_HBM_MEM_HUGE1G,
     ACL_HBM_MEM_P2P_HUGE1G,
+    ACL_MEM_NORMAL,
+ 	ACL_MEM_HUGE,
+ 	ACL_MEM_HUGE1G,
+ 	ACL_MEM_P2P_NORMAL,
+ 	ACL_MEM_P2P_HUGE,
+ 	ACL_MEM_P2P_HUGE1G,
 } aclrtMemAttr;
+
+enum aclrtMemPgType {
+    NORMAL_PAGE_TYPE = 0U,
+    HUGE_PAGE_TYPE,
+    HUGE1G_PAGE_TYPE,
+};
+
+enum aclrtMemType {
+    HBM_TYPE = 0U,
+    DDR_TYPE,
+    P2P_HBM_TYPE,
+    P2P_DDR_TYPE,
+};
 
 // for ACL_RT_IPC_MEM_ATTR_ACCESS_LINK value
 #define ACL_RT_IPC_MEM_ATTR_ACCESS_LINK_SIO 0
@@ -244,6 +285,7 @@ typedef enum aclrtMemLocationType {
     ACL_MEM_LOCATION_TYPE_HOST = 0, /**< reserved enum, current version not support */
     ACL_MEM_LOCATION_TYPE_DEVICE,
     ACL_MEM_LOCATION_TYPE_UNREGISTERED,
+    ACL_MEM_LOCATION_TYPE_HOST_NUMA = 4, /*alloc host memeory via NUMA ID */
 } aclrtMemLocationType;
 
 typedef struct aclrtMemLocation {
@@ -654,6 +696,23 @@ typedef enum {
 
 typedef void (*aclrtDeviceStateCallback)(int32_t deviceId, aclrtDeviceState state, void *args);
 
+/*
+ * BackUp Flow:
+ * LOCK_PRE → [aclrtSnapShotProcessLock] → BACKUP_PRE → [aclrtSnapShotProcessBackup] → BACKUP_POST → [aclrtSnapShotProcessUnlock] -> UNLOCK_POST
+ * Restore Flow:
+ * RESTORE_PRE → [aclrtSnapShotProcessRestore] → RESTORE_POST → [aclrtSnapShotProcessUnlock] → UNLOCK_POST
+ */
+typedef enum {
+    ACL_RT_SNAPSHOT_LOCK_PRE = 0,
+    ACL_RT_SNAPSHOT_BACKUP_PRE,
+    ACL_RT_SNAPSHOT_BACKUP_POST,
+    ACL_RT_SNAPSHOT_RESTORE_PRE,
+    ACL_RT_SNAPSHOT_RESTORE_POST,
+    ACL_RT_SNAPSHOT_UNLOCK_POST,
+} aclrtSnapShotStage;
+
+typedef uint32_t (*aclrtSnapShotCallBack)(int32_t deviceId, void* args);
+
 typedef struct aclrtUuid {
     char bytes[16];
 } aclrtUuid;
@@ -817,6 +876,7 @@ ACL_FUNC_VISIBILITY const char *aclGetRecentErrMsg();
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval ACL_ERROR_INVALID_FILE Failure
  */
+ACL_DEPRECATED_MESSAGE("aclsysGetCANNVersion is deprecated, use aclsysGetVersionStr and aclsysGetVersionNum instead")
 ACL_FUNC_VISIBILITY aclError aclsysGetCANNVersion(aclCANNPackageName name, aclCANNPackageVersion *version);
 
 /**
@@ -1667,6 +1727,19 @@ ACL_FUNC_VISIBILITY aclError aclrtHostGetDevicePointer(void *pHost, void **pDevi
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtHostUnregister(void *ptr);
+
+/** @ingroup AscendCL
+ * @brief get host mem map capabilities
+ *
+ * @param deviceId [IN]        device id
+ * @param hacType [IN]         chip type
+ * @param capabilities [OUT]   mem map capabilities
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+
+ACL_FUNC_VISIBILITY aclError aclrtHostMemMapCapabilities(uint32_t deviceId, aclrtHacType hacType, aclrtHostMemMapCapability *capabilities);
 
 /**
  * @ingroup AscendCL
@@ -4606,7 +4679,7 @@ typedef enum aclrtProcessState {
  * @brief lock the NPU process which will block further aclrt api calls
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
+ * @retval OtherValues Failure.
  */
 ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock();
 
@@ -4615,7 +4688,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock();
  * @brief unlock the NPU process and allow it to continue making aclrt api calls
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
+ * @retval OtherValues Failure.
  */
 ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock();
 
@@ -4624,7 +4697,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock();
  * @brief backup the NPU process
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues success.
+ * @retval OtherValues Failure.
  */
 ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup();
 
@@ -4633,9 +4706,45 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup();
  * @brief restore the NPU process from the last backup point
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval
+ * @retval OtherValues Failure
 */
 ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessRestore();
+
+/**
+ * @ingroup AscendCL
+ * @brief registers a callback function for snapshot operation stages
+ * @param [in] stage the snapshot stage at which the callback should be triggered
+ *   The available stages are:
+ *   @li ACL_RT_SNAPSHOT_LOCK_PRE         - Called before process lock for snapshot
+ *   @li ACL_RT_SNAPSHOT_BACKUP_PRE       - Called before backup operation starts
+ *   @li ACL_RT_SNAPSHOT_BACKUP_POST      - Called after backup operation completes
+ *   @li ACL_RT_SNAPSHOT_RESTORE_PRE      - Called before restore operation starts
+ *   @li ACL_RT_SNAPSHOT_RESTORE_POST     - Called after restore operation completes
+ *   @li ACL_RT_SNAPSHOT_UNLOCK_POST      - Called after process unlock
+ * @param [in] callback Pointer to the callback function
+ * @param [in] args User-defined argument pointer passed unchanged to the callback.
+ *        This can be NULL if no additional data is needed.
+ * @retval ACL_SUCCESS The function is successfully executed
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotCallbackRegister(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback, void *args);
+
+/**
+ * @ingroup AscendCL
+ * @brief unregisters a previously registered callback function for a snapshot stage
+ * @param [in] stage the snapshot stage at which the callback should be triggered
+ *   The available stages are:
+ *   @li ACL_RT_SNAPSHOT_LOCK_PRE         - Called before process lock for snapshot
+ *   @li ACL_RT_SNAPSHOT_BACKUP_PRE       - Called before backup operation starts
+ *   @li ACL_RT_SNAPSHOT_BACKUP_POST      - Called after backup operation completes
+ *   @li ACL_RT_SNAPSHOT_RESTORE_PRE      - Called before restore operation starts
+ *   @li ACL_RT_SNAPSHOT_RESTORE_POST     - Called after restore operation completes
+ *   @li ACL_RT_SNAPSHOT_UNLOCK_POST      - Called after process unlock
+ * @param [in] callback Pointer to the callback function
+ * @retval ACL_SUCCESS The function is successfully executed
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotCallbackUnregister(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback);
 
 /**
  * @ingroup AscendCL

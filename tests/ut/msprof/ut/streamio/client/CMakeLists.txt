@@ -54,6 +54,7 @@ add_executable(client_utest
 )
 
 set(libmsprofHeaderDir
+    ${LIBC_SEC_HEADER}
     ${TOP_DIR}/output/third_party/gtest_shared/include
     ${TOP_DIR}/include/driver
     ${TOP_DIR}/include/external
@@ -61,7 +62,7 @@ set(libmsprofHeaderDir
     ${TOP_DIR}/src/dfx/error_manager
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/pkg_inc/dump
-    ${TOP_DIR}/pkg_inc/aicpu
+    ${TOP_DIR}/pkg_inc/aicpu_sched
     ${TOP_DIR}/src/dfx/adump/inc/metadef/external
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/inc
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/platform/open
@@ -108,13 +109,13 @@ target_compile_options(client_utest PRIVATE
 )
 
 target_compile_definitions(client_utest PRIVATE
-    C_SEC
     MSPROF_DEBUG
     google=ascend_private
 )
 
 target_link_libraries(client_utest PRIVATE
     $<BUILD_INTERFACE:msprof_utestonetrack_pub>
+    c_sec
 )
 
 set_target_properties(client_utest

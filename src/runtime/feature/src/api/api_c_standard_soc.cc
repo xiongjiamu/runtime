@@ -27,6 +27,7 @@
 #include "soc_info.h"
 #include "task_abort.hpp"
 #include "global_state_manager.hpp"
+#include "platform_manager_v2.h"
 
 using namespace cce::runtime;
 namespace cce {
@@ -92,6 +93,7 @@ rtError_t rtStreamTaskClean(rtStream_t stm)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->StreamTaskClean(static_cast<Stream *>(stm));
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -391,7 +393,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t *reduceInfo, const rtStream_t stm, const void *reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((reserve != nullptr), RT_ERROR_INVALID_VALUE, "reserve only support nullptr.");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(reduceInfo, RT_ERROR_INVALID_VALUE);
     const auto rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -463,8 +465,7 @@ rtError_t rtsLaunchUpdateTask(rtStream_t destStm, uint32_t destTaskId, rtStream_
         }
         default:
             error = RT_ERROR_INVALID_VALUE;
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "launch update task failed, current cfg->id=%d, valid range is [1, %d).", updateType, RT_UPDATE_MAX);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(cfg->id, "[1, " + std::to_string(RT_UPDATE_MAX) + ")");
             break;
     }
 
@@ -513,7 +514,7 @@ rtError_t rtsSetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen)
 VISIBILITY_DEFAULT
 rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCmoOpCode cmoOpCode, const void *reserve)
 {
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((reserve != nullptr), RT_ERROR_INVALID_VALUE, "reserve only support nullptr.");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
 
     DevProperties properties;
     auto error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
@@ -731,7 +732,9 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH)) {
+    const static bool isSupportAclGraph = IS_SUPPORT_CHIP_FEATURE(chipType,
+        RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH);
+    if (!isSupportAclGraph) {
         RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.",
             static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
@@ -858,8 +861,8 @@ VISIBILITY_DEFAULT
 rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataOffset, const void **src,
     uint64_t cnt, uint64_t srcDataOffset, rtMemcpyKind kind, rtStream_t stm)
 {
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), RT_ERROR_INVALID_VALUE,
-        "Invalid kind, current kind must be %d.", RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), 
+        RT_ERROR_INVALID_VALUE, kind, std::to_string(RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE));
     return rtMemcpyD2DAddrAsync(RtPtrToPtr<void *>(dst), dstMax, dstDataOffset,
         RtPtrToPtr<void *>(src), cnt, srcDataOffset, stm);
 }
@@ -869,12 +872,11 @@ rtError_t rtIpcMemImportPidInterServer(const char *key, const rtServerPid *serve
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(key, RT_ERROR_INVALID_VALUE);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(serverPids, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((num == 0UL), RT_ERROR_INVALID_VALUE,
-        "Invalid userdata, the parameter num cannot be zero.");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(num == 0UL, RT_ERROR_INVALID_VALUE, num, "not equal to 0");
 
     for (size_t i = 0; i < num; i++) {
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE((serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE,
-            "Invalid userdata, the parameter serverPids[%zu].pid cannot be a null pointer.", i);
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE, ErrorCode::EE1004,
+            __func__, "serverPids[" + std::to_string(i) + "].pid" );
         const rtError_t ret = rtSetIpcMemorySuperPodPid(key, serverPids[i].sdid, serverPids[i].pid,
             static_cast<int32_t>(serverPids[i].num & INT32_MAX));
         if (ret != ACL_RT_SUCCESS) {
@@ -891,15 +893,14 @@ rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtServerPid *
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(notify, RT_ERROR_INVALID_VALUE);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(serverPids, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((num == 0UL), RT_ERROR_INVALID_VALUE,
-        "Invalid userdata, the parameter num cannot be zero.");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(num == 0UL, RT_ERROR_INVALID_VALUE, num, "not equal to 0");
         
     Notify * const notifyPtr = static_cast<Notify *>(notify);
     for (size_t i = 0; i < num; i++) {
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE((serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE,
-            "Invalid userdata, the parameter serverPids[%zu].pid cannot be a null pointer.", i);
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE((serverPids[i].num != 1UL), RT_ERROR_INVALID_VALUE,
-            "Invalid userdata, the parameter serverPids[%zu].num must be 1.", i);
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE, ErrorCode::EE1004,
+            __func__, "serverPids[" + std::to_string(i) + "].pid" );
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((serverPids[i].num != 1UL), RT_ERROR_INVALID_VALUE, ErrorCode::EE1003,
+            __func__, serverPids[i].num, "serverPids[" + std::to_string(i) + "].num", "1");
         const rtError_t ret = rtSetIpcNotifySuperPodPid(notifyPtr->GetIpcName().c_str(), serverPids[i].sdid, serverPids[i].pid[0U]);
         if (ret != ACL_RT_SUCCESS) {
             return ret;
@@ -1031,6 +1032,39 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
+
+VISIBILITY_DEFAULT
+rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen)
+{
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(label, RT_ERROR_INVALID_VALUE);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(key, RT_ERROR_INVALID_VALUE);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(val, RT_ERROR_INVALID_VALUE);
+
+    char_t socVersion[SOC_VERSION_LEN] = {};
+    const auto error = rtGetSocVersion(socVersion, static_cast<uint32_t>(sizeof(socVersion)));
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+
+    std::string result = "";
+    const uint32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socVersion), std::string(label),
+        std::string(key), result);
+    if (ret != RT_ERROR_NONE) {
+        if (ret == 0xFFFFFFFFU) {
+            RT_LOG(RT_LOG_WARNING, "No platform info found from GetSocSpec.");
+            return ret;
+        }
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_DEVICE_PLATFORM);
+    }
+
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((maxLen < (result.size() + 1U)), RT_ERROR_INVALID_VALUE, maxLen,
+        "maxLen should be larger than size of query result");
+
+    const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
+    COND_RETURN_ERROR_WITH_EXT_ERRCODE((ret != EOK), RT_ERROR_INVALID_VALUE,
+        "Get soc spec, memcpy failed, retCode=%#x", static_cast<uint32_t>(rtn));
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

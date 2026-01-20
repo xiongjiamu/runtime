@@ -14,7 +14,7 @@
 #include <fstream>
 #include <cctype>
 #include <algorithm>
-#include "acl/acl_rt_impl.h"
+#include "acl_rt_impl.h"
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt.h"
 #include "runtime/rts/rts_device.h"
@@ -666,10 +666,21 @@ bool GetDriverPath(const std::string &ascendInstallPath, std::string &driverPath
 aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVersion &version,
     const std::string &installPath)
 {
-    std::string versionInfoPath = installPath + "/" + kMapToPkgName.at(name) + "/version.info";
+    std::string pkgName = kMapToPkgName.at(name);
+
+    std::string versionInfoPath = installPath + "/" + pkgName + "/version.info";
     if (!IsFileExist(versionInfoPath)) {
-        ACL_LOG_WARN("[Check]versionInfoPath [%s] does not exist.", versionInfoPath.c_str());
-        return ACL_ERROR_INVALID_FILE;
+        ACL_LOG_INFO("[Check]versionInfoPath [%s] does not exist, try use Alternative versionInfoPath.", versionInfoPath.c_str());
+        std::string pkgNameAlternative = pkgName;
+        if (pkgName.find('-') != std::string::npos) {
+            std::replace(pkgNameAlternative.begin(), pkgNameAlternative.end(), '-', '_');
+        }
+        versionInfoPath = installPath + "/" + pkgNameAlternative + "/version.info";
+        ACL_LOG_INFO("[Check]use Alternative versionInfoPath [%s].", versionInfoPath.c_str());
+        if (!IsFileExist(versionInfoPath)) {
+            ACL_LOG_WARN("[Check]versionInfoPath [%s] does not exist.", versionInfoPath.c_str());
+            return ACL_ERROR_INVALID_FILE;
+        }
     }
 
     std::string versionInfo;

@@ -737,10 +737,12 @@ typedef struct {
 #define MEM_DVPP_VAL           0X3
 #define MEM_HOST_AGENT_VAL     0X4
 #define MEM_RESERVE_VAL        0X5
-#define MEM_MAX_VAL            0X6
+#define MEM_HOST_UVA_VAL       0X6
+#define MEM_MAX_VAL            0X7
 #define MEM_SVM                (MEM_SVM_VAL << MEM_VIRT_BIT)
 #define MEM_DEV                (MEM_DEV_VAL << MEM_VIRT_BIT)
 #define MEM_HOST               (MEM_HOST_VAL << MEM_VIRT_BIT)
+#define MEM_HOST_UVA           (MEM_HOST_UVA_VAL << MEM_VIRT_BIT)
 #define MEM_DVPP               (MEM_DVPP_VAL << MEM_VIRT_BIT)
 #define MEM_HOST_AGENT         (MEM_HOST_AGENT_VAL << MEM_VIRT_BIT)
 #define MEM_RESERVE            (MEM_RESERVE_VAL << MEM_VIRT_BIT)
@@ -904,6 +906,7 @@ struct MEMCPY2D {
     };
 };
 
+#define  MEM_REGISTER_READ_ONLY 0x10000000
 /* enables different options to be specified that affect the host register */
 enum drvRegisterTpye {
     HOST_MEM_MAP_DEV = 0,       /* HOST_MEM map to device */
@@ -912,7 +915,27 @@ enum drvRegisterTpye {
     HOST_MEM_MAP_DEV_PCIE_TH,   /* HOST_MEM map to device, accessed by pcie_through */
     DEV_MEM_MAP_HOST,           /* DEV_MEM map to host */
     HOST_MEM_MAP_DMA,           /* Host va preprocess into dma addr to improve memcpy performance */
+    HOST_IO_MAP_DEV,            /* HOST_IO map to device */
     HOST_REGISTER_MAX_TPYE
+};
+
+enum drvAccModuleType {
+    DRV_ACC_MODULE_TYPE_STARS = 0,
+    DRV_ACC_MODULE_TYPE_AICPU,
+    DRV_ACC_MODULE_TYPE_AIC,
+    DRV_ACC_MODULE_TYPE_AIV,
+    DRV_ACC_MODULE_TYPE_PCIEDMA,
+    DRV_ACC_MODULE_TYPE_RDMA,
+    DRV_ACC_MODULE_TYPE_SDMA,
+    DRV_ACC_MODULE_TYPE_DVPP,
+    DRV_ACC_MODULE_TYPE_UDMA,
+    DRV_ACC_MODULE_TYPE_CCU,
+    DRV_ACC_MODULE_TYPE_MAX
+};
+
+enum drvMemMapCapability{
+    HOST_MEM_MAP_NOT_SUPPORTED = 0,
+    HOST_MEM_MAP_SUPPORTED
 };
 
 enum ctrlType {
@@ -1570,6 +1593,7 @@ typedef enum tagDrvFeature {
     FEATURE_HOST_PIN_REGISTER_SUPPORT_UVA = 5,
     FEATURE_SVM_VMM_NORMAL_GRANULARITY = 6, /* host PAGE_SIZE alloc granularity */
     FEATURE_TRSDRV_IS_SQ_SUPPORT_DYNAMIC_BIND_VERSION = 7,
+    FEATURE_SVM_MEM_HOST_UVA = 8,
     FEATURE_MAX
 } drvFeature_t;
 /*=============================== query feature END ===============================*/

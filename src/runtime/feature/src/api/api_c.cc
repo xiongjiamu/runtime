@@ -286,9 +286,8 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t blockDim, void *args, ui
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = stubFunc;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -304,11 +303,11 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t blockDim, void *args, ui
     argsInfo.args = args;
     argsInfo.argsSize = argsSize;
     Context * const curCtx = rtInstance->CurrentContext();
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
 
     Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     // 0 : need h2d copy  1: no need h2d copy
@@ -333,9 +332,8 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -361,9 +359,8 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -560,12 +557,12 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memcpy_s failed, copy size is %zu", sizeof(launchArg.smDesc));
+        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
+            "Call memcpy_s failed, copy size is %zu.", sizeof(launchArg.smDesc));
     } else {
         launchArg.smUsed = false;
         ret = memset_s(&launchArg.smDesc, sizeof(launchArg.smDesc), 0, sizeof(launchArg.smDesc));
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memset_s failed, set size is %zu.",
+        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memset_s failed, set size is %zu.",
                                            sizeof(launchArg.smDesc));
     }
     launchArg.isConfig = true;
@@ -1516,7 +1513,7 @@ rtError_t rtStartOnlineProf(rtStream_t stm, uint32_t sampleNum)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFLING_ONLINE)) {
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFILING_ONLINE)) {
         RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support.", rtInstance->GetChipType());
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -1533,7 +1530,7 @@ rtError_t rtStopOnlineProf(rtStream_t stm)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFLING_ONLINE)) {
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFILING_ONLINE)) {
         RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support.", rtInstance->GetChipType());
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -1550,7 +1547,7 @@ rtError_t rtGetOnlineProfData(rtStream_t stm, rtProfDataInfo_t *pProfData, uint3
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFLING_ONLINE)) {
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_PROFILING_ONLINE)) {
         RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support.", rtInstance->GetChipType());
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -1571,7 +1568,7 @@ rtError_t rtStartADCProfiler(void **addr, uint32_t length)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
-    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_PROFLING_ADC)) {
+    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_PROFILING_ADC)) {
         REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -1609,7 +1606,7 @@ rtError_t rtStopADCProfiler(void *addr)
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
 
-    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_PROFLING_ADC)) {
+    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_PROFILING_ADC)) {
         REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -1684,9 +1681,10 @@ VISIBILITY_DEFAULT
 rtError_t rtProfSetProSwitch(void *data, uint32_t len)
 {
     RT_LOG(RT_LOG_DEBUG, "len:%u.", len);
-    if ((data == nullptr) || (len != sizeof(rtProfCommandHandle_t))) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "check data is null or Invalid len=%u(bytes), valid len=%zu(bytes)",
-            len, sizeof(rtProfCommandHandle_t));
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
+ 
+    if (len != sizeof(rtProfCommandHandle_t)) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(len, sizeof(rtProfCommandHandle_t));
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
@@ -2206,8 +2204,8 @@ rtError_t rtNotifyGetPhyInfo(rtNotify_t notify, uint32_t *phyDevId, uint32_t *ts
 
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_NOTIFY_USER_VA_MAPPING)) {
-        NULL_PTR_RETURN_MSG_OUTER(phyDevId, ACL_ERROR_RT_PARAM_INVALID);
-        NULL_PTR_RETURN_MSG_OUTER(tsId, ACL_ERROR_RT_PARAM_INVALID);
+        PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(phyDevId, RT_ERROR_INVALID_VALUE);
+        PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(tsId, RT_ERROR_INVALID_VALUE);
         Notify * const notifyPtr = static_cast<Notify *>(notify);
         rtNotifyPhyInfo notifyInfo;
         const rtError_t error = apiInstance->GetNotifyPhyInfo(notifyPtr, &notifyInfo);
@@ -3281,44 +3279,6 @@ rtError_t rtBuffConfirm(void *buff, const uint64_t size)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMbufBuild(void* buff, const uint64_t size, rtMbufPtr_t *mbufPtr)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufBuild(buff, size, mbufPtr);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufAlloc(rtMbufPtr_t *memBuf, uint64_t size)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufAlloc(memBuf, size);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufAllocEx(rtMbufPtr_t *memBuf, uint64_t size, uint64_t flag, int32_t grpId)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MbufAllocEx(memBuf, size, flag, grpId);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtBuffFree(void *buff)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -3331,161 +3291,13 @@ rtError_t rtBuffFree(void *buff)
     return ACL_RT_SUCCESS;
 }
 
-
 VISIBILITY_DEFAULT
-rtError_t rtMbufUnBuild(const rtMbufPtr_t mbufPtr, void **buff, uint64_t *size)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufUnBuild(mbufPtr, buff, size);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtBuffGet(const rtMbufPtr_t mbufPtr, void *buff, const uint64_t size)
+rtError_t rtMemQueueInitQS(int32_t devId, const char_t* grpName)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufGet(mbufPtr, buff, size);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-
-VISIBILITY_DEFAULT
-rtError_t rtBuffPut(const rtMbufPtr_t mbufPtr, void *buff)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufPut(mbufPtr, buff);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufFree(rtMbufPtr_t memBuf)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufFree(memBuf);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufSetDataLen(rtMbufPtr_t memBuf, uint64_t len)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufSetDataLen(memBuf, len);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufGetDataLen(rtMbufPtr_t memBuf, uint64_t *len)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufGetDataLen(memBuf, len);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufGetBuffAddr(rtMbufPtr_t memBuf, void **buf)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufGetBuffAddr(memBuf, buf);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufGetBuffSize(rtMbufPtr_t memBuf, uint64_t *totalSize)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufGetBuffSize(memBuf, totalSize);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufGetPrivInfo(rtMbufPtr_t memBuf,  void **priv, uint64_t *size)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufGetPrivInfo(memBuf, priv, size);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufCopyBufRef(rtMbufPtr_t memBuf, rtMbufPtr_t *newMemBuf)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MbufCopyBufRef(memBuf, newMemBuf);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufChainAppend(rtMbufPtr_t memBufChainHead, rtMbufPtr_t memBuf)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufChainAppend(memBufChainHead, memBuf);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufChainGetMbufNum(rtMbufPtr_t memBufChainHead, uint32_t *num)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufChainGetMbufNum(memBufChainHead, num);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMbufChainGetMbuf(rtMbufPtr_t memBufChainHead, uint32_t index, rtMbufPtr_t *memBuf)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->MbufChainGetMbuf(memBufChainHead, index, memBuf);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    const rtError_t error = apiInstance->MemQueueInitQS(devId, grpName);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -3849,6 +3661,7 @@ rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t blockDim,
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3868,6 +3681,7 @@ rtError_t rtLaunchKernelByFuncHandleV2(rtFuncHandle funcHandle, uint32_t blockDi
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3884,6 +3698,7 @@ rtError_t rtLaunchKernelByFuncHandleV3(rtFuncHandle funcHandle, uint32_t blockDi
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -4117,10 +3932,7 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    if (omSocVersion == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Check param failed, omSocVersion can not be null.");
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
-    }
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(omSocVersion, RT_ERROR_INVALID_VALUE);
     if (omSocVersion[0U] == '\0') {
         RT_LOG(RT_LOG_WARNING, "Input omSocVersion is null, please check.");
     }
@@ -4134,9 +3946,7 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
             RT_LOG(RT_LOG_ERROR, "rtGetSocVersion failed, retCode=%#x", rtRet);
             return ACL_ERROR_RT_INTERNAL_ERROR;
         } else {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "ModelCheckCompatibility failed, supported socVersion=%s, but the model socVersion=%s",
-                socType, omSocVersion);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(omSocVersion, socType);
         }
     }
 
@@ -4175,10 +3985,7 @@ RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSetExceptionExtInfo(const rtArgsSizeInfo_t * const sizeInfo)
 {
-    if (sizeInfo == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "sizeInfo can not be null.");
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
-    }
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(sizeInfo, RT_ERROR_INVALID_VALUE);
 
     rtArgsSizeInfo_t &launchArg = ThreadLocalContainer::GetArgsSizeInfo();
     launchArg.infoAddr = sizeInfo->infoAddr;
@@ -4381,7 +4188,7 @@ rtError_t rtNeedDevVA2PA(bool *need)
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "Failed to get dev properties, chipType = %u", chipType);
     if (devProperty.isSupportDevVA2PA) {
         *need = true;
@@ -4398,7 +4205,7 @@ rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsyn
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "Failed to get dev properties, chipType = %u", chipType);
     if (!(devProperty.isSupportDevVA2PA)) {
         RT_LOG(RT_LOG_ERROR, "Chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
@@ -4421,9 +4228,8 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -4624,15 +4430,14 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((userdata == nullptr), RT_ERROR_INVALID_VALUE,
-        "Invalid userdata, the parameter cannot be a null pointer.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(userdata, RT_ERROR_INVALID_VALUE);
     const int32_t dataSize = static_cast<int32_t>(sizeof(rtProfTraceUserData));
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE,
-        "Invalid length=%d, valid range is (0, %d].", length, dataSize);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE, 
+        length, "(0, " + std::to_string(dataSize) + "]");
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
         "Call memcpy_s failed in rtsProfTrace, copy size is %d", dataSize);
 
     Stream * const exeStream = static_cast<Stream *>(stream);

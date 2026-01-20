@@ -11,8 +11,7 @@
        install_type="all" pkg_feature="runtime_binary">
     <dir_info install_mod="550">
         <path value="$(TARGET_ENV)/include/base"/>
-        <path value="$(TARGET_ENV)/include"/>
-        <path value="$(TARGET_ENV)/include/acl"/>
+        <path value="$(TARGET_ENV)/include/acl" install_softlink="runtime/include/acl"/>
         <path value="$(TARGET_ENV)/include/acl/error_codes"/>
         <path value="$(TARGET_ENV)/include/ge"/>
         <path value="$(TARGET_ENV)/include/dump"/>
@@ -38,6 +37,8 @@
         <path value="$(TARGET_ENV)/include/platform"/>
         <path value="$(TARGET_ENV)/include/mmpa"/>
         <path value="$(TARGET_ENV)/include/mmpa/sub_inc"/>
+        <path value="$(TARGET_ENV)/pkg_inc/mmpa"/>
+        <path value="$(TARGET_ENV)/pkg_inc/mmpa/sub_inc"/>
         <path value="$(TARGET_ENV)/data"/>
         <path value="$(TARGET_ENV)/data/platform_config"/>
         <path value="$(TARGET_ENV)/data/ascendcl_config"/>
@@ -178,13 +179,13 @@
         <file value="platform_infos_def.h" install_mod="440" entity="true"/>
         <file value="soc_spec.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="include/mmpa" install_path="$(TARGET_ENV)/include/mmpa" install_type="all">
-        <file value="mmpa_api.h" install_mod="440" entity="true"/>
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/mmpa" install_path="$(TARGET_ENV)/pkg_inc/mmpa" install_type="all">
+        <file value="mmpa_api.h" install_mod="440" entity="true" install_softlink="$(TARGET_ENV)/include/mmpa/mmpa_api.h"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="include/mmpa/sub_inc" install_path="$(TARGET_ENV)/include/mmpa/sub_inc" install_type="all">
-        <file value="mmpa_env_define.h" install_mod="440" entity="true"/>
-        <file value="mmpa_typedef_linux.h" install_mod="440" entity="true"/>
-        <file value="mmpa_linux.h" install_mod="440" entity="true"/>
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/mmpa/sub_inc" install_path="$(TARGET_ENV)/pkg_inc/mmpa/sub_inc" install_type="all">
+        <file value="mmpa_env_define.h" install_mod="440" entity="true"  install_softlink="$(TARGET_ENV)/include/mmpa/sub_inc/mmpa_env_define.h"/>
+        <file value="mmpa_typedef_linux.h" install_mod="440" entity="true" install_softlink="$(TARGET_ENV)/include/mmpa/sub_inc/mmpa_typedef_linux.h"/>
+        <file value="mmpa_linux.h" install_mod="440" entity="true" install_softlink="$(TARGET_ENV)/include/mmpa/sub_inc/mmpa_linux.h"/>
     </file_info>
     <file_info copy_type="source" src_path="" dst_path="include/dfx/base" install_path="$(TARGET_ENV)/include/base" install_type="all">
         <file value="err_msg.h" install_mod="440" entity="true"/>
@@ -208,22 +209,22 @@
     <file_info copy_type="source" src_path="" dst_path="include/experiment/metadef/common/util/error_manager" install_path="$(TARGET_ENV)/include/experiment/metadef/common/util/error_manager" install_type="all">
         <file value="error_manager.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/common" install_path="$(TARGET_ENV)/pkg_inc/aicpu" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu_sched/common" install_path="$(TARGET_ENV)/pkg_inc/aicpu" install_type="all">
         <file value="aicpu_engine_struct.h" install_mod="440" entity="true"/>
         <file value="aicpu_task_struct.h" install_mod="440" entity="true"/>
         <file value="fwk_adpt_struct.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/common" install_path="$(TARGET_ENV)/pkg_inc/aicpu/common" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu_sched/common" install_path="$(TARGET_ENV)/pkg_inc/aicpu/common" install_type="all">
         <file value="type_def.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/aicpu_schedule" install_path="$(TARGET_ENV)/pkg_inc/aicpu/aicpu_schedule" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu_sched/aicpu_schedule" install_path="$(TARGET_ENV)/pkg_inc/aicpu/aicpu_schedule" install_type="all">
         <file value="aicpu_async_event.h" install_mod="440" entity="true"/>
         <file value="aicpu_context.h" install_mod="440" entity="true"/>
         <file value="aicpu_mc2_maintenance_thread.h" install_mod="440" entity="true"/>
         <file value="aicpusd_info.h" install_mod="440" entity="true"/>
         <file value="aicpusd_interface.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/cpu_kernels" install_path="$(TARGET_ENV)/pkg_inc/aicpu/cpu_kernels" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu_sched/cpu_kernels" install_path="$(TARGET_ENV)/pkg_inc/aicpu/cpu_kernels" install_type="all">
         <file value="cpu_attr_value.h" install_mod="440" entity="true"/>
         <file value="cpu_context.h" install_mod="440" entity="true"/>
         <file value="cpu_kernel.h" install_mod="440" entity="true"/>
@@ -234,11 +235,11 @@
         <file value="cpu_tensor_shape.h" install_mod="440" entity="true"/>
         <file value="cpu_types.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/queue_schedule" install_path="$(TARGET_ENV)/pkg_inc/aicpu/queue_schedule" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/queue_schedule" install_path="$(TARGET_ENV)/pkg_inc/aicpu/queue_schedule" install_type="all">
         <file value="dgw_client.h" install_mod="440" entity="true"/>
         <file value="qs_client.h" install_mod="440" entity="true"/>
     </file_info>
-    <file_info copy_type="source" src_path="" dst_path="pkg_inc/aicpu/tsd" install_path="$(TARGET_ENV)/pkg_inc/aicpu/tsd" install_type="all">
+    <file_info copy_type="source" src_path="" dst_path="pkg_inc/tsd" install_path="$(TARGET_ENV)/pkg_inc/aicpu/tsd" install_type="all">
         <file value="status.h" install_mod="440" entity="true"/>
         <file value="tsd_client.h" install_mod="440" entity="true"/>
         <file value="tsd.h" install_mod="440" entity="true"/>

@@ -2284,6 +2284,113 @@ TEST_F(UTEST_ACL_Runtime, physical_memory_malloc_free)
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
+TEST_F(UTEST_ACL_Runtime, physical_memory_malloc_host)
+{
+    aclrtDrvMemHandle handle = nullptr;
+    size_t size = 1;
+    aclrtPhysicalMemProp prop = {};
+    prop.handleType = ACL_MEM_HANDLE_TYPE_NONE;
+    prop.allocationType = ACL_MEM_ALLOCATION_TYPE_PINNED;
+    prop.location.type = ACL_MEM_LOCATION_TYPE_HOST_NUMA;
+    prop.location.id = 0;
+    
+    prop.memAttr = ACL_DDR_MEM_HUGE;
+    aclError ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_DDR_MEM_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_DDR_MEM_P2P_HUGE;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_DDR_MEM_P2P_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_HUGE;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_HUGE1G;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_HUGE;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_HUGE1G;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+}
+
+TEST_F(UTEST_ACL_Runtime, physical_memory_malloc_device)
+{
+    aclrtDrvMemHandle handle = nullptr;
+    size_t size = 1;
+    aclrtPhysicalMemProp prop = {};
+    prop.handleType = ACL_MEM_HANDLE_TYPE_NONE;
+    prop.allocationType = ACL_MEM_ALLOCATION_TYPE_PINNED;
+    prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    prop.location.id = 0;
+
+    prop.memAttr = ACL_MEM_NORMAL;
+    aclError ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_HUGE;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_HUGE1G;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_HUGE;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_MEM_P2P_HUGE1G;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_NE(handle, nullptr);
+
+    prop.memAttr = ACL_DDR_MEM_NORMAL;
+    ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    EXPECT_NE(handle, nullptr);
+}
+
 TEST_F(UTEST_ACL_Runtime, virtual_physical_memory_map_unmap)
 {
     void *virPtr = nullptr;
@@ -2526,6 +2633,19 @@ TEST_F(UTEST_ACL_Runtime, launch_kernel_failed_with_rt_launch_kernel_func_failed
           .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
   aclError ret = aclrtLaunchKernel(funcHandle, blockDim, argsData, argsSize, stream);
   EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+TEST_F(UTEST_ACL_Runtime, launch_kernel_failed_with_rt_launch_kernel_func_failed_2)
+{
+    aclrtFuncHandle funcHandle = (aclrtFuncHandle)0x01U;
+    void *argsData = reinterpret_cast<void *>(0x01U);
+    aclrtStream stream = (aclrtStream)0x01U;
+    uint32_t blockDim = 24;
+    size_t argsSize = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelByFuncHandleV3(_, _, _, _, _))
+          .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+    aclError ret = aclrtLaunchKernel(funcHandle, blockDim, argsData, argsSize, stream);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
 }
 
 TEST_F(UTEST_ACL_Runtime, export_to_shareablehandle_failed_with_rt_func_failed)
@@ -2967,6 +3087,18 @@ TEST_F(UTEST_ACL_Runtime, SnapShotProcessRestore_failed)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSnapShotProcessRestore())
         .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
     aclError ret = aclrtSnapShotProcessRestore();
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotCallbackRegister_failed)
+{
+    aclError ret = aclrtSnapShotCallbackRegister(ACL_RT_SNAPSHOT_LOCK_PRE, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotCallbackUnregister_failed)
+{
+    aclError ret = aclrtSnapShotCallbackUnregister(ACL_RT_SNAPSHOT_LOCK_PRE, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
@@ -3499,6 +3631,18 @@ TEST_F(UTEST_ACL_Runtime, aclrtLaunchKernelWithConfig_failed_with_invalid_args)
     auto argsHandle = reinterpret_cast<aclrtArgsHandle>(0x3000U);
     ret = aclrtLaunchKernelWithConfig(funcHandle, 0x10U, nullptr, nullptr, argsHandle, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    funcHandle = argsHandle = nullptr;
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtLaunchKernelWithConfig_failed_with_invalid_func)
+{
+    auto funcHandle = reinterpret_cast<aclrtFuncHandle>(0x1000U);
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsLaunchKernelWithConfig(_,_,_,_,_,_))
+                    .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+
+    auto argsHandle = reinterpret_cast<aclrtArgsHandle>(0x3000U);
+    auto ret = aclrtLaunchKernelWithConfig(funcHandle, 0x10U, nullptr, nullptr, argsHandle, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
     funcHandle = argsHandle = nullptr;
 }
 
@@ -4091,6 +4235,32 @@ TEST_F(UTEST_ACL_Runtime, aclrtHostGetDevicePointer_failed03)
     auto ret = aclrtHostGetDevicePointer(pHost, &pDevice, flag);
     EXPECT_EQ(ret, ACL_ERROR_RT_FAILURE);
 }
+TEST_F(UTEST_ACL_Runtime, aclrtHostMemMapCapabilities_succ)
+{
+    uint32_t deviceId = 0U;
+    aclrtHacType hacType = ACL_RT_HAC_TYPE_AIC;
+    aclrtHostMemMapCapability capabilities;
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostMemMapCapabilities(_,_,_))
+        .WillOnce(Return(RT_ERROR_NONE));
+
+    auto ret = aclrtHostMemMapCapabilities(deviceId, hacType, &capabilities);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtHostMemMapCapabilities_failed)
+{
+    uint32_t deviceId = 0U;
+    aclrtHacType hacType = ACL_RT_HAC_TYPE_AIC;
+    aclrtHostMemMapCapability capabilities;
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostMemMapCapabilities(_,_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+
+    auto ret = aclrtHostMemMapCapabilities(deviceId, hacType, &capabilities);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
 
 TEST_F(UTEST_ACL_Runtime, aclrtGetThreadLastTaskId_succ)
 {
@@ -6124,6 +6294,20 @@ TEST_F(UTEST_ACL_Runtime, launch_kernel_V2_failed_with_rt_launch_kernel_func_fai
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
+TEST_F(UTEST_ACL_Runtime, launch_kernel_V2_failed_with_rt_launch_kernel_func_failed_2)
+{
+    aclrtFuncHandle funcHandle = (aclrtFuncHandle)0x01U;
+    void *argsData = reinterpret_cast<void *>(0x01U);
+    aclrtStream stream = (aclrtStream)0x01U;
+    uint32_t blockDim = 24;
+    size_t argsSize = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsLaunchKernelWithDevArgs(_, _, _, _, _, _, _))
+          .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+    aclError ret = aclrtLaunchKernelV2(funcHandle, blockDim, argsData, argsSize, nullptr, stream);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
+}
+
 TEST_F(UTEST_ACL_Runtime, launch_kernel_with_host_args_failed_with_nullptr_input)
 {
     aclrtFuncHandle funcHandle = nullptr;
@@ -6179,6 +6363,20 @@ TEST_F(UTEST_ACL_Runtime, launch_kernel_with_host_args_failed_with_rt_launch_ker
           .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
     aclError ret = aclrtLaunchKernelWithHostArgs(funcHandle, blockDim, stream, nullptr, hostArgs, argsSize, nullptr, 0);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, launch_kernel_with_host_args_failed_with_rt_launch_kernel_func_failed_2)
+{
+    aclrtFuncHandle funcHandle = (aclrtFuncHandle)0x01U;
+    void *hostArgs = reinterpret_cast<void *>(0x01U);
+    aclrtStream stream = (aclrtStream)0x01U;
+    uint32_t blockDim = 24;
+    size_t argsSize = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsLaunchKernelWithHostArgs(_, _, _, _, _, _, _, _))
+          .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+    aclError ret = aclrtLaunchKernelWithHostArgs(funcHandle, blockDim, stream, nullptr, hostArgs, argsSize, nullptr, 0);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtCtxGetFloatOverflowAddr_success)

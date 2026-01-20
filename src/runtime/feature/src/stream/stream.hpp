@@ -880,6 +880,7 @@ public:
     rtError_t StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq,
         int32_t timeout);
 
+    bool SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead);
     rtError_t SynchronizeImpl(const uint16_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout=-1);
     rtError_t SynchronizeExecutedTask(const uint16_t taskId, const mmTimespec &beginTime, int32_t timeout);
     rtError_t WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimespec &beginTime, int32_t timeout);
@@ -1151,6 +1152,7 @@ public:
         (void)hostFlag;
     }
     virtual rtError_t PrintStmDfxAndCheckDevice(uint64_t& beginCnt, uint64_t& endCnt, uint16_t& checkCount, uint32_t tryCount);
+    virtual rtError_t StreamTaskClean(void);
     void PushbackTilingTblAddr(void *addr)
     {
         devTilingTblAddr.push_back(addr);
@@ -1164,7 +1166,6 @@ public:
     // use for starsv2
     virtual rtError_t StreamAbort(void) { return RT_ERROR_NONE; }
     virtual rtError_t StreamRecoverAbort(void) { return RT_ERROR_NONE; }
-    virtual rtError_t StreamTaskClean(void) { return RT_ERROR_NONE; }
     virtual rtError_t ModelAbortById(uint32_t modelId);
     rtError_t UpdateTask(TaskInfo** updateTask);
     TaskInfo* AllocTask(TaskInfo* pTask, tsTaskType_t taskType, rtError_t& errorReason,
@@ -1312,6 +1313,8 @@ private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
     rtError_t GetSynchronizeError(rtError_t error);
+    void ResetHostResourceForPersistentStream();
+    void RecycleModelDelayRecycleTask();
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;

@@ -36,14 +36,6 @@ CaptureModel::CaptureModel(ModelType type) : Model(type)
 CaptureModel::~CaptureModel() noexcept
 {
     // 清空capturestream和单算子流关系
-    Device * const dev = Context_()->Device_();
-    for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
-        Stream *oriStm = nullptr;
-        (void)dev->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(iter.first), &oriStm);
-        if (oriStm != nullptr) {
-            oriStm->ResetCaptureInfo();
-        }
-    }
     singleOperStmIdAndCaptureStmIdMap_.clear();
 
     for (Event *evt : captureEvents_) {
@@ -72,10 +64,15 @@ CaptureModel::~CaptureModel() noexcept
     }
     
     const std::list<Stream *> streamsCpy(StreamList_());
+    // all stream need unbind first
     for (Stream * const streamObj : streamsCpy) {
         (void)UnBindSqPerStream(streamObj);
         (void)DelStream(streamObj);
         Context_()->InsertStreamList(streamObj);
+    }
+
+    // model bind with no stream, then destroy stream.
+    for (Stream * const streamObj : streamsCpy) {
         (void)Context_()->StreamDestroy(streamObj, true);
     }
     (void)Context_()->Device_()->ClearEndGraphNotifyInfoByModel(this);

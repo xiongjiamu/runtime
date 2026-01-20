@@ -262,6 +262,7 @@ public:
     virtual rtError_t HostRegisterV2(void *ptr, uint64_t size, uint32_t flag) = 0;
     virtual rtError_t HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag) = 0;
     virtual rtError_t HostUnregister(void *ptr) = 0;
+    virtual rtError_t HostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities) = 0;
     virtual rtError_t ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
         const uint16_t moduleId = MODULEID_RUNTIME) = 0;
     virtual rtError_t ManagedMemFree(const void * const ptr) = 0;
@@ -376,8 +377,12 @@ public:
     virtual rtError_t DeviceSetLimit(const int32_t devId, const rtLimitType_t type, const uint32_t val) = 0;
     virtual rtError_t DeviceSynchronize(const int32_t timeout = -1) = 0;
     virtual rtError_t DeviceTaskAbort(const int32_t devId, const uint32_t timeout) = 0;
+    virtual rtError_t SnapShotProcessLock() = 0;
+ 	virtual rtError_t SnapShotProcessUnlock() = 0;
     virtual rtError_t SnapShotProcessBackup() = 0;
     virtual rtError_t SnapShotProcessRestore() = 0;
+    virtual rtError_t SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args) = 0;
+ 	virtual rtError_t SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback) = 0;
     virtual rtError_t DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList) = 0;
     virtual rtError_t DeviceGetModelList(int32_t devId, rtModelList_t *mdlList) = 0;
     virtual rtError_t DeviceGetStreamPriorityRange(int32_t * const leastPriority, int32_t * const greatestPriority) = 0;
@@ -669,25 +674,7 @@ public:
     virtual rtError_t QueryDevPid(rtBindHostpidInfo_t * const info, int32_t * const devPid) = 0;
     virtual rtError_t BuffAlloc(const uint64_t size, void **buff) = 0;
     virtual rtError_t BuffConfirm(void * const buff, const uint64_t size) = 0;
-    virtual rtError_t MbufBuild(void * const buff, const uint64_t size, rtMbufPtr_t *mbufPtr) = 0;
-    virtual rtError_t MbufAlloc(rtMbufPtr_t * const mbufPtr, const uint64_t size) = 0;
-    virtual rtError_t MbufAllocEx(rtMbufPtr_t * const mbufPtr, const uint64_t size, const uint64_t flag,
-        const int32_t grpId) = 0;
     virtual rtError_t BuffFree(void * const buff) = 0;
-    virtual rtError_t MbufUnBuild(const rtMbufPtr_t mbufPtr, void ** const buff, uint64_t * const size) = 0;
-    virtual rtError_t MbufGet(const rtMbufPtr_t mbufPtr, void * const buff, const uint64_t size) = 0;
-    virtual rtError_t MbufPut(const rtMbufPtr_t mbufPtr, void * const buff) = 0;
-    virtual rtError_t MbufFree(const rtMbufPtr_t mbufPtr) = 0;
-    virtual rtError_t MbufSetDataLen(const rtMbufPtr_t mbufPtr, const uint64_t len) = 0;
-    virtual rtError_t MbufGetDataLen(const rtMbufPtr_t mbufPtr, uint64_t *len) = 0;
-    virtual rtError_t MbufGetBuffAddr(const rtMbufPtr_t mbufPtr, void ** const buf) = 0;
-    virtual rtError_t MbufGetBuffSize(const rtMbufPtr_t mbufPtr, uint64_t * const totalSize) = 0;
-    virtual rtError_t MbufGetPrivInfo(const rtMbufPtr_t mbufPtr, void ** const priv, uint64_t * const size) = 0;
-    virtual rtError_t MbufCopyBufRef(const rtMbufPtr_t mbufPtr, rtMbufPtr_t * const newMbufPtr) = 0;
-    virtual rtError_t MbufChainAppend(const rtMbufPtr_t memBufChainHead, rtMbufPtr_t memBuf) = 0;
-    virtual rtError_t MbufChainGetMbufNum(const rtMbufPtr_t memBufChainHead, uint32_t *num) = 0;
-    virtual rtError_t MbufChainGetMbuf(const rtMbufPtr_t memBufChainHead, const uint32_t index,
-        rtMbufPtr_t * const memBuf) = 0;
     virtual rtError_t MemGrpCreate(const char_t * const name, const rtMemGrpConfig_t * const cfg) = 0;
     virtual rtError_t MemGrpCacheAlloc(const char_t *const name, const int32_t devId,
         const rtMemGrpCacheAllocPara *const para) = 0;

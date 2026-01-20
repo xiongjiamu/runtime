@@ -114,6 +114,59 @@ rtError_t CheckMemAddrAlign2B(const uint64_t memAddr)
 }
 } // namespace
 
+static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm)
+{
+     rtError_t error = RT_ERROR_NONE;
+     Device *device = stm->Device_();
+     TaskInfo submitTask = {};
+     rtError_t errorReason;
+     AicpuTaskInfo *aicpuTaskInfo = nullptr;
+     TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
+     NULL_PTR_RETURN_MSG(tsk, errorReason);
+     AicpuTaskInit(tsk, 1, RT_KERNEL_DEFAULT);
+     ArgLoaderResult result = {};
+     error = device->ArgLoader_()->LoadCpuKernelArgs(argsInfo, stm, &result);
+     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, device->GetTaskFactory()->Recycle(tsk),
+ 	     "Failed to load kernel args, retCode=%#x.", error);
+     SetAicpuArgs(tsk, result.kerArgs, argsInfo->argsSize, result.handle);
+     result.handle = nullptr;
+
+     // soName is nullptr, only copy kerneName.
+     void *kernelNameAddr = nullptr;
+     error = device->ArgLoader_()->GetKernelInfoDevAddr(launchNames->kernelName, KernelInfoType::KERNEL_NAME, &kernelNameAddr);
+     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, device->GetTaskFactory()->Recycle(tsk),
+ 	     "Failed to get kernel address by name, retCode=%#x.", error);
+     SetNameArgs(tsk, nullptr, kernelNameAddr);
+
+     aicpuTaskInfo = &(tsk->u.aicpuTaskInfo);
+     RT_LOG(RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, flag=%u, kernelFlag=0x%x, blkdim=%u, soName=null, kernel_name=%s.",
+ 	     device->Id_(), stm->Id_(), tsk->id, RT_KERNEL_DEFAULT, aicpuTaskInfo->comm.kernelFlag, aicpuTaskInfo->comm.dim,
+ 	     launchNames->kernelName != nullptr ? launchNames->kernelName : "null");
+
+     // Set kernel type and flags
+     aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(TS_AICPU_KERNEL_AICPU);
+
+     // for batchLoadsoFrombuf and deleteCustOp set timeout 60s
+     if (Runtime::Instance()->IsSupportOpTimeoutMs()) {
+ 	     aicpuTaskInfo->timeout = LOAD_CPU_SO_KERNEL_TIMEOUT;
+     }
+
+     error = stm->Device_()->SubmitTask(tsk);
+     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, device->GetTaskFactory()->Recycle(tsk),
+ 	     "Failed to submit aicpu task, retCode=%#x.", error);
+     return error;
+    }
+
+    rtError_t LaunchAicpuKernelForCpuSo(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm) {
+     rtError_t error = RT_ERROR_NONE;
+     if (stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL_DOT_CPUKERNEL)) {
+ 	     error = StreamLaunchCpuKernel(launchNames, 1, argsInfo, stm, RT_KERNEL_DEFAULT);
+     } else {
+ 	     error = LaunchAicpuKernelForCpuSoImpl(launchNames, argsInfo, stm);
+     }
+     return error;
+}
+
 TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part1);
@@ -1214,6 +1267,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     bool mixOpt = false;
     Kernel *registeredKernel = nullptr;
     bool isNeedAllocSqeDevBuf = false;
+    bool noMixFlag = device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX);
 
     TIMESTAMP_BEGIN(rtKernelLaunch_AllocTask);
     kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason, 1U, UpdateTaskFlag::SUPPORT);
@@ -1228,7 +1282,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "launch kernel prepare failed.");
 
     mixType = registeredKernel->GetMixType();
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (noMixFlag) {
         mixType = static_cast<uint8_t>(NO_MIX); // both 51dc aic aiv not support mixtype
     }
 
@@ -1264,7 +1318,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     } else {
         // do nothing
     }
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (noMixFlag) {
         TransDavinciTaskToVectorCore(stm->Flags(), addr2, addr1, mixType, kernelType, isLaunchVec);
     }
     error = CheckMixKernelValid(mixType, addr2);
@@ -1285,7 +1339,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     aicTask->funcAddr1 = addr2;
     aicTask->kernel = registeredKernel;
     aicTask->progHandle = prog;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX) &&
+    if (noMixFlag &&
         (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!infMode_)) {
         aicTask->infMode = TASK_UN_SATURATION_MODE;
     }
@@ -1345,6 +1399,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     uint32_t funcType = 0U;
     TaskCfg taskCfg = {};
     bool isNeedAllocSqeDevBuf = false;
+    bool noMixFlag = device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX);
 
     TIMESTAMP_BEGIN(rtKernelLaunch_AllocTask);
     kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason, 1U, UpdateTaskFlag::SUPPORT);
@@ -1361,7 +1416,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "kernel launch prepare failed.");
 
     mixType = (tilingKey == DEFAULT_TILING_KEY) ? static_cast<uint8_t>(NO_MIX) : registeredKernel->GetMixType();
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (noMixFlag) {
         mixType = static_cast<uint8_t>(NO_MIX); // both 51dc aic aiv not support mixtype
     }
 
@@ -1399,7 +1454,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     } else {
         // do nothing
     }
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (noMixFlag) {
         TransDavinciTaskToVectorCore(stm->Flags(), addr2, addr1, mixType, kernelType, isLaunchVec);
     }
 
@@ -1427,7 +1482,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     aicTask->tilingKey = tilingKey;
     aicTask->kernel = registeredKernel;
     aicTask->progHandle = (prog != nullptr) ? prog : RtPtrToPtr<Program *>(progHandle);
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX) &&
+    if (noMixFlag &&
         (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!infMode_)) {
         aicTask->infMode = TASK_UN_SATURATION_MODE;
     }
@@ -1559,7 +1614,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
         " retCode=%#x.", stm->Id_(), errorReason);
 
     error = LaunchKernelGetPrefetchCnt(kernel, prog, prefetchCnt1, prefetchCnt2, mixType);
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
                 mixType = static_cast<uint8_t>(NO_MIX);
     }
 
@@ -1594,7 +1649,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
     } else {
         // do nothing
     }
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX)) {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
         TransDavinciTaskToVectorCore(stm->Flags(), kernelPc2, kernelPc1, mixType, kernelType, isLaunchVec);
     }
     error = CheckMixKernelValid(mixType, kernelPc2);
@@ -1745,13 +1800,6 @@ rtError_t Context::LaunchCpuKernel(const rtKernelLaunchNames_t * const launchNam
     aicpuKernelType = ((flag & RT_KERNEL_CUSTOM_AICPU) != 0U) ? TS_AICPU_KERNEL_CUSTOM_AICPU : TS_AICPU_KERNEL_AICPU;
     aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(aicpuKernelType);
 
-    // for batchLoadsoFrombuf and deleteCustOp set timeout 60s
-    if (Runtime::Instance()->IsSupportOpTimeoutMs() &&
-        ((strncmp(kernelName, LOAD_CPU_SO.c_str(), (sizeof(LOAD_CPU_SO.c_str()) - 1UL)) == 0) ||
-         (strncmp(kernelName, DELETE_CPU_SO.c_str(), (sizeof(DELETE_CPU_SO.c_str()) - 1UL)) == 0))) {
-        aicpuTaskInfo->timeout = LOAD_CPU_SO_KERNEL_TIMEOUT;
-    }
-
     // Submit task
     error = device_->SubmitTask(kernTask, taskGenCallback_);
 
@@ -1763,17 +1811,6 @@ rtError_t Context::LaunchCpuKernel(const rtKernelLaunchNames_t * const launchNam
 
 ERROR_FREE:
     (void)device_->GetTaskFactory()->Recycle(kernTask);
-    return error;
-}
-
-rtError_t Context::LaunchAicpuKernelForCpuSo(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm)
-{
-    rtError_t error = RT_ERROR_NONE;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL_DOT_CPUKERNEL)) {
-        error = StreamLaunchCpuKernel(launchNames, 1, argsInfo, stm, RT_KERNEL_DEFAULT);
-    } else {
-        error = LaunchCpuKernel(launchNames, 1, argsInfo, stm, RT_KERNEL_DEFAULT);
-    }
     return error;
 }
 
@@ -1800,7 +1837,7 @@ rtError_t Context::LaunchCpuKernelExWithArgs(const Kernel * const kernel, const 
     NULL_PTR_GOTO_MSG_INNER(newKernel, ERROR_FREE, error, RT_ERROR_KERNEL_NEW);
 
     /* 默认使用kernel注册时的devAddr */
-    SetNameArgs(kernelTask, kernel->GetSoNameDevAddr(), kernel->GetFuncNameDevAddr());
+    SetNameArgs(kernelTask, kernel->GetSoNameDevAddr(device_->Id_()), kernel->GetFuncNameDevAddr(device_->Id_()));
 
     if ((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
         (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
@@ -2425,28 +2462,26 @@ rtError_t Context::ReduceAsync(void * const dst, const void * const src, const u
             RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_kind=0x%x.", sdmaReduceKind);
             const uint32_t shift = static_cast<uint32_t>(kind) - static_cast<uint32_t>(RT_MEMCPY_SDMA_AUTOMATIC_ADD);
             if (((sdmaReduceKind >> shift) & 0x1U) == 0U) { // 1:bit 0
-                RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                    "ReduceAsync failed, due to kind does not support, kind=%d", kind);
+                RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
             }
         }
 
         if (((kind == RT_MEMCPY_SDMA_AUTOMATIC_EQUAL) && (!starsFlag))) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "ReduceAsync failed, due to equal kind not support");
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
 
         const uint32_t kindShift = static_cast<uint32_t>(kind);
         if (((device_->GetDevProperties().sdmaReduceKind >> kindShift) & 0x1U) == 0U) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "ReduceAsync failed, due to kind does not support, kind=%d", kind);
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
 
         const uint32_t offset = static_cast<uint32_t>(type);
         RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_support=0x%x.", sdmaReduceSupport);
         if (((sdmaReduceSupport >> offset) & 0x1U) == 0U) { // 1:bit 0
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "ReduceAsync failed, due to data type does not support, Type=%d", type);
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "type=" + std::to_string(type));
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
@@ -2506,8 +2541,7 @@ rtError_t Context::ReduceAsyncV2(void * const dst, const void * const src, const
         const uint32_t offset = static_cast<uint32_t>(type);
         RT_LOG(RT_LOG_INFO, "ReduceAsyncV2 sdma_reduce_support=0x%x.", sdmaReduceSupport);
         if (((sdmaReduceSupport >> offset) & 0x1U) == 0U) { // 1:bit 0
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "ReduceAsyncV2 failed, due to data type does not support, Type=%d.", type);
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "type=" + std::to_string(type));
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
@@ -3360,13 +3394,11 @@ rtError_t Context::StartOnlineProf(Stream * const stm, const uint32_t sampleNum)
     const void *deviceMem = nullptr;
     const int32_t streamId = stm->Id_();
 
-    COND_RETURN_OUT_ERROR_MSG_CALL((sampleNum == 0U) || (sampleNum > MAX_ONLINEPROF_NUM), RT_ERROR_INVALID_VALUE,
-        "Start online prof failed, invalid sample num, current sampleNum=%u,"
-        " valid sampleNum range is range is (0, %u].",
-        sampleNum, MAX_ONLINEPROF_NUM);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((sampleNum == 0U) || (sampleNum > MAX_ONLINEPROF_NUM), RT_ERROR_INVALID_VALUE, 
+        sampleNum, "(0, " + std::to_string(MAX_ONLINEPROF_NUM) + "]");
     if ((stm->Device_())->DevGetOnlineProfStart()) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "StreamId=%d online profiling already set on device",
-            streamId);
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,  "StreamId=%d online profiling has already been set on the device.",
+ 	        streamId);
         return RT_ERROR_PROF_START;
     }
 
@@ -3441,11 +3473,8 @@ FREE_MEM:
 rtError_t Context::GetOnlineProfData(const Stream * const stm, rtProfDataInfo_t * const pProfData,
                                      const uint32_t profDataNum) const
 {
-    COND_RETURN_OUT_ERROR_MSG_CALL((profDataNum == 0U) || (profDataNum > MAX_ONLINEPROF_NUM),
-        RT_ERROR_INVALID_VALUE,
-        "Get online prof data failed, invalid profDataNum, current profDataNum=%u,"
-        " valid profDataNum range is (0, %u].",
-        profDataNum, MAX_ONLINEPROF_NUM);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((profDataNum == 0U) || (profDataNum > MAX_ONLINEPROF_NUM), 
+        RT_ERROR_INVALID_VALUE, profDataNum, "(0, " + std::to_string(MAX_ONLINEPROF_NUM) + "]");
     const rtError_t error = OnlineProf::GetOnlineProfilingData(stm, pProfData, profDataNum);
     ERROR_RETURN_MSG_INNER(error, "Get online profiling data failed, retCode=%#x.", error);
 
@@ -3636,8 +3665,8 @@ rtError_t Context::StarsLaunch(const void * const sqe, const uint32_t sqeLen, St
     const int32_t streamId = stm->Id_();
     uint32_t taskId;
 
-    COND_RETURN_OUT_ERROR_MSG_CALL(sqeLen != sizeof(rtStarsCommonSqe_t), RT_ERROR_INVALID_VALUE,
-        "Stars launch failed, param sqeLen=%u(bytes) must be %zu(bytes).", sqeLen, sizeof(rtStarsCommonSqe_t));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(sqeLen != sizeof(rtStarsCommonSqe_t), RT_ERROR_INVALID_VALUE, 
+        sqeLen, sizeof(rtStarsCommonSqe_t));
 
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
@@ -4038,7 +4067,7 @@ rtError_t Context::CheckStatus(const Stream * const stm, const bool isBlockDefau
     status = device_->GetDeviceStatus();
     COND_RETURN_ERROR(status != RT_ERROR_NONE, status, "device_id=%d status=%d is abnormal.",
                       device_->Id_(), status);
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_STOP_ON_STREAM_ERROR)) {
+    if (device_->IsSupportStopOnStreamError()) {
         COND_RETURN_ERROR((GetFailureError() != RT_ERROR_NONE) && (stm != nullptr) &&
                           (stm != DefaultStream_()) && (stm->GetFailureMode() == STOP_ON_FAILURE),
                           GetFailureError(),
@@ -4471,17 +4500,18 @@ rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) cons
     rtError_t error = RT_ERROR_NONE;
     NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
 
-    TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
+    TaskInfo *tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
     NULL_PTR_RETURN(tsk, errorReason);
 
     (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
+    tsk->isNeedStreamSync = true;
     error = device_->SubmitTask(tsk, taskGenCallback_);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "StreamTagSetTask task submit failed, retCode=%#x",
                          static_cast<uint32_t>(error));
 
     stm->SetStreamTag(geOpTag);
 
-    GET_THREAD_TASKID_AND_STREAMID(tsk, stm->Id_());
+    GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:
@@ -4979,11 +5009,6 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         ClearCaptureModel(this, stm, captureModel),
         "Failed to verify the validity of the capture model, retCode=%#x.", static_cast<uint32_t>(error));
 
-    error = captureModelTmp->ResetCaptureEvents(stm);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        ClearCaptureModel(this, stm, captureModel),
-        "Failed to reset capture events, retCode=%#x.", static_cast<uint32_t>(error));
-
     captureStream = stm->GetCaptureStream();
     NULL_PTR_PROC_RETURN_ERROR(captureStream, RT_ERROR_STREAM_NULL,
         ClearCaptureModel(this, stm, captureModel));
@@ -5004,6 +5029,10 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         ClearCaptureModel(this, stm, captureModel);
         return error;
     }
+
+    error = captureModelTmp->ResetCaptureEvents(stm);
+    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, ClearCaptureModel(this, stm, captureModel),
+        "Failed to reset capture events, retCode=%#x.", static_cast<uint32_t>(error));
 
     if (!captureModelTmp->IsSoftwareSqEnable()) {
         Api * const apiObj = Runtime::Instance()->ApiImpl_();
@@ -5040,7 +5069,6 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
 rtError_t Context::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
                                         Model ** const captureMdl)
 {
-    std::unique_lock<std::mutex> taskLock(captureLock_);
     Stream *captureStream = stm->GetCaptureStream();
     const rtStreamCaptureStatus statusTmp = stm->GetCaptureStatus();
     Model *mdlTmp = nullptr;

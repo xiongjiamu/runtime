@@ -1390,6 +1390,14 @@ rtError_t aclStub::rtsHostUnregister(void *ptr)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities)
+{
+    (void)deviceId;
+    (void)hacType;
+    (void)capabilities;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtsGetThreadLastTaskId(uint32_t *taskId)
 {
     (void)taskId;
@@ -2210,6 +2218,22 @@ rtError_t aclStub::rtSnapShotProcessRestore()
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
+{
+    if (callback == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
+{
+    if (callback == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return RT_ERROR_NONE;
+}
+
 MockFunctionTest& MockFunctionTest::aclStubInstance()
 {
     static MockFunctionTest stub;
@@ -2244,6 +2268,16 @@ rtError_t rtSnapShotProcessBackup()
 rtError_t rtSnapShotProcessRestore()
 {
   return MockFunctionTest::aclStubInstance().rtSnapShotProcessRestore();
+}
+
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
+{
+    return MockFunctionTest::aclStubInstance().rtSnapShotCallbackRegister(stage, callback, args);
+}
+
+rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
+{
+    return MockFunctionTest::aclStubInstance().rtSnapShotCallbackUnregister(stage, callback);
 }
 
 rtError_t rtSetDevice(int32_t device)
@@ -3491,6 +3525,11 @@ rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
 rtError_t rtsHostUnregister(void *ptr)
 {
     return MockFunctionTest::aclStubInstance().rtsHostUnregister(ptr);
+}
+
+rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities)
+{
+    return MockFunctionTest::aclStubInstance().rtHostMemMapCapabilities(deviceId, hacType, capabilities);
 }
 
 rtError_t rtsGetThreadLastTaskId(uint32_t *taskId)

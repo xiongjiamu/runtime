@@ -9,7 +9,7 @@
  */
 #include <cstdarg>
 #include "set_device_vxx.h"
-#include "acl/acl_rt_impl.h"
+#include "acl_rt_impl.h"
 
 aclError aclrtPeekAtLastError(aclrtLastErrLevel level)
 {
@@ -284,6 +284,11 @@ aclError aclrtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
 aclError aclrtHostUnregister(void *ptr)
 {
     return aclrtHostUnregisterImpl(ptr);
+}
+
+aclError aclrtHostMemMapCapabilities(uint32_t deviceId, aclrtHacType hacType, aclrtHostMemMapCapability *capabilities)
+{
+    return aclrtHostMemMapCapabilitiesImpl(deviceId, hacType, capabilities);
 }
 
 aclError aclrtGetThreadLastTaskId(uint32_t *taskId)
@@ -1647,6 +1652,16 @@ aclError aclrtSnapShotProcessBackup()
 aclError aclrtSnapShotProcessRestore()
 {
     return aclrtSnapShotProcessRestoreImpl();
+}
+
+aclError aclrtSnapShotCallbackRegister(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback, void* args)
+{
+    return aclrtSnapShotCallbackRegisterImpl(stage, callback, args);
+}
+
+aclError aclrtSnapShotCallbackUnregister(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback)
+{
+    return aclrtSnapShotCallbackUnregisterImpl(stage, callback);
 }
 
 aclError aclrtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize)

@@ -284,8 +284,8 @@ target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
 
 set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/include/driver
-    ${TOP_DIR}/pkg_inc/aicpu
-    ${TOP_DIR}/pkg_inc/aicpu/common
+    ${TOP_DIR}/pkg_inc/aicpu_sched
+    ${TOP_DIR}/pkg_inc/aicpu_sched/common
     ${TOP_DIR}/src/tsd/tsdclient/inc/tsd
     ${TOP_DIR}/src/tsd/tsdclient/inc
     ${TOP_DIR}/inc/external
@@ -336,10 +336,10 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/metadef/inc
     ${TOP_DIR}/src/dfx/adump/inc/metadef
     ${TOP_DIR}/metadef/inc/external
-    ${TOP_DIR}/pkg_inc/aicpu/common
+    ${TOP_DIR}/pkg_inc/aicpu_sched/common
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/
     ${TOP_DIR}/include
-    ${TOP_DIR}/pkg_inc/aicpu/tsd
+    ${TOP_DIR}/pkg_inc/tsd
     ${TOP_DIR}/pkg_inc/trace
     ${TOP_DIR}/pkg_inc/watchdog
     ${TOP_DIR}/pkg_inc/profiling
@@ -354,6 +354,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/src/inc/runtime/rts
     ${TOP_DIR}/src/inc/runtime
+    ${TOP_DIR}/pkg_inc/platform
+    ${TOP_DIR}/src/platform
     ${C_SEC_INCLUDE}
 )
 
@@ -516,7 +518,6 @@ add_executable(runtime_utest_api_910B
     rt_utest_snapshot.cc
     rt_utest_ipc_event.cc
     rt_utest_macro_value.cc
-    rt_utest_npu_snapshot.cc
     rt_utest_dfx_api.cc
     rt_utest_driver.cc
     rt_utest_context.cc

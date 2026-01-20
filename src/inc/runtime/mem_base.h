@@ -31,8 +31,29 @@ typedef enum {
 
 typedef enum {
     RT_HOST_REGISTER_MAPPED = 0, // HOST_MEM map to device
+    RT_HOST_REGISTER_IOMEMORY = 0x04, 
+    RT_HOST_REGISTER_READONLY = 0x08,
     RT_HOST_REGISTER_MAX
 } rtHostRegisterType;
+
+typedef enum {
+    RT_HAC_TYPE_STARS  = 0,
+    RT_HAC_TYPE_AICPU,
+    RT_HAC_TYPE_AIC,
+    RT_HAC_TYPE_AIV,
+    RT_HAC_TYPE_PCIEDMA,
+    RT_HAC_TYPE_RDMA,
+    RT_HAC_TYPE_SDMA,
+    RT_HAC_TYPE_DVPP,
+    RT_HAC_TYPE_UDMA,
+    RT_HAC_TYPE_CCU,
+    RT_HAC_TYPE_MAX        
+} rtHacType;
+
+typedef enum {
+    RT_HOST_MEM_MAP_NOT_SUPPORTED = 0,
+    RT_HOST_MEM_MAP_SUPPORTED
+} rtHostMemMapCapability;
 
 typedef enum {
     RT_MEMORY_LOC_HOST = 0,
@@ -101,12 +122,14 @@ typedef enum {
     RT_MEM_MALLOC_ATTR_RSV = 0,
     RT_MEM_MALLOC_ATTR_MODULE_ID,   // 申请内存的模块id
     RT_MEM_MALLOC_ATTR_DEVICE_ID,   // 指定deviceId申请内存
+    RT_MEM_MALLOC_ATTR_VA_FLAG,   // 设置VA相关特性
     RT_MEM_MALLOC_ATTR_MAX
 } rtMallocAttr;
 
 typedef union {
     uint16_t moduleId;  // 默认不配置时，为RUNTIME_ID
     uint32_t deviceId;  // 默认不配置时，为ctx的deviceId
+    uint32_t vaFlag;   // 默认不配置时，不使能此VA相关特性
     uint8_t rsv[8];     // 预留8字节
 } rtMallocAttrValue;
 
