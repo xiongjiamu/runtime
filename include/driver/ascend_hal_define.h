@@ -1594,6 +1594,7 @@ typedef enum tagDrvFeature {
     FEATURE_SVM_VMM_NORMAL_GRANULARITY = 6, /* host PAGE_SIZE alloc granularity */
     FEATURE_TRSDRV_IS_SQ_SUPPORT_DYNAMIC_BIND_VERSION = 7,
     FEATURE_SVM_MEM_HOST_UVA = 8,
+    FEATURE_DMS_QUERY_CHIP_DIE_ID_BY_PHY_ID = 10,
     FEATURE_MAX
 } drvFeature_t;
 /*=============================== query feature END ===============================*/

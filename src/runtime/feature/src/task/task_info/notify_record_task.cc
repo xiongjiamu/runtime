@@ -122,6 +122,22 @@ void ConstructNotifySqeForNotifyRecordTask(TaskInfo *taskInfo, rtStarsSqe_t *con
     PrintSqe(command, "NotifyRecordTask");
 }
 
+static rtError_t GetChipIdDieId(const uint32_t devid, const uint32_t remoteDevId, const uint32_t remotePhyId,
+                                int64_t &chipId, int64_t &dieId, Driver *const curDrv)
+{
+    rtError_t chipIdError, dieIdError;
+    if (NpuDriver::CheckIsSupportFeature(devid, FEATURE_DMS_QUERY_CHIP_DIE_ID_BY_PHY_ID)) {
+        chipIdError = curDrv->GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = curDrv->GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_DIE_ID, &dieId);
+    } else {
+        chipIdError = curDrv->GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = curDrv->GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
+    }
+    ERROR_RETURN_MSG_INNER(chipIdError, "Get chipId fail, retCode=%#x, deviceId=%u, phyId=%u", chipIdError, remoteDevId, remotePhyId);
+    ERROR_RETURN_MSG_INNER(dieIdError, "Get dieId fail, retCode=%#x, deviceId=%u, phyId=%u", dieIdError, remoteDevId, remotePhyId);
+    return RT_ERROR_NONE;
+}
+
 rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &baseAddr)
 {
     Driver *const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
@@ -168,10 +184,9 @@ rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &
     if ((topologyType == TOPOLOGY_HCCS) || (topologyType == TOPOLOGY_HCCS_SW) ||
         (topologyType == TOPOLOGY_SIO)) {
         notifyRecord->uInfo.singleBitNtfyInfo.isPcie = false;
-        error = curDrv->GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
-        ERROR_RETURN_MSG_INNER(error, "Get chipId fail, retCode=%#x, deviceId=%u", error, remoteDevId);
-        error = curDrv->GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
-        ERROR_RETURN_MSG_INNER(error, "Get dieId fail, retCode=%#x, deviceId=%u", error, remoteDevId);
+        const uint32_t remotePhyId = notifyRecord->phyId;
+        const rtError_t error = GetChipIdDieId(localDevId, remoteDevId, remotePhyId, chipId, dieId, curDrv);
+        ERROR_RETURN_MSG_INNER(error, "Get chipId and dieId fail, retCode=%#x, deviceId=%u, phyId=%u", error, remoteDevId, remotePhyId);
 
         const uint64_t chipAddr = taskInfo->stream->Device_()->GetChipAddr();
         const uint64_t chipOffset = taskInfo->stream->Device_()->GetChipOffset();
