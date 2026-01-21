@@ -373,6 +373,63 @@ typedef struct tagLabelDevInfo_t {
     }u;
 }rtLabelDevInfo;
 
+typedef struct tagMdlLoad {
+    uint8_t overflow_en;
+    uint16_t totalTaskNum;
+    void *taskDescBaseAddr;
+    void *pcBaseAddr;
+    void *paramBaseAddr;
+    void *weightBaseAddr;
+    uint8_t weightPrefetch;
+} rtMdlLoad_t;
+
+typedef struct tagMdlExecute {
+    void *ioaSrcAddr;
+    void *dynamicTaskPtr;
+    void *workPtr;
+    bool sync;
+    uint16_t vld;
+    uint16_t taskProf;
+    uint8_t mid;
+    uint32_t ioaSize;
+    uint32_t sqid;
+    uint8_t meType;
+    uintptr_t cbFn;
+    void *cbData;
+    size_t mpamId;
+    size_t aicQos;
+    size_t aicOst;
+    size_t mecTimeThreshHold;
+} rtMdlExecute_t;
+
+/**
+ * @ingroup rt_model
+ * @brief nano model load
+ * @param [out] phyModelId drv create model id
+ * @param [in] modelLoad   model load param
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtNanoModelLoad(rtMdlLoad_t *modelLoad, uint32_t *phyModelId);
+
+/**
+ * @ingroup rt_model
+ * @brief nano model execute
+ * @param [in] modelExec   model execute param
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtNanoModelExecute(rtMdlExecute_t *modelExec);
+
+/**
+ * @ingroup rt_model
+ * @brief nano destroy model instance
+ * @param [in] phyMdlId   model to destroy
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtNanoModelDestroy(uint32_t phyMdlId);
+
 typedef struct tagMdlTaskUpdateInfo {
     uint64_t *tilingKeyAddr;
     uint64_t *blockDimAddr;
@@ -691,7 +748,7 @@ RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_
 
 /**
  * @ingroup rt_model
- * @brief add stream task to model 
+ * @brief add stream task to model
  * @param [in] stm
  * @param [in] captureMdl
  * @return RT_ERROR_NONE for ok
