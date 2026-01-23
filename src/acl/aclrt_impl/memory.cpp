@@ -1935,3 +1935,67 @@ aclError aclrtMemGetAddressRangeImpl(void *ptr, void **pbase, size_t *psize)
     ACL_LOG_INFO("successfully execute aclrtMemGetAddressRange");
     return ACL_SUCCESS;
 }
+
+static rtMemManagedLocationType ConvertMemManagedLocation(aclrtMemManagedLocationType const locationType)
+{
+    switch (locationType) {
+        case ACL_MEM_LOCATIONTYPE_DEVICE:
+            return RT_MEM_MANAGED_DEVICE;
+        case ACL_MEM_LOCATIONTYPE_HOST:
+            return RT_MEM_MANAGED_HOST;
+        case ACL_MEM_LOCATIONTYPE_HOST_NUMA:
+            return RT_MEM_MANAGED_HOST_NUMA;
+        case ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT:
+            return RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+        default:
+            return RT_MEM_MANAGED_INVAILD;
+    }
+}
+
+aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags,
+    aclrtStream stream)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchAsync);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchAsync");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM, "Input para flags is currently reserved para, must be 0 !");
+    rtMemManagedLocation uvmLocation = { ConvertMemManagedLocation(location.type), location.id };
+    const rtError_t rtErr = rtMemManagedPrefetchAsync(ptr, size,  uvmLocation, flags, static_cast<rtStream_t>(stream));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call aclrtMemManagedPrefetchAsync failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtMemManagedPrefetchAsync");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes, size_t count,
+    aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    aclrtStream stream)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchBatchAsync);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchBatchAsync");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptrs);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(sizes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocs);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocIdxs);
+    ACL_REQUIRES_TRUE(count != 0, ACL_ERROR_INVALID_PARAM, "Input para count cannot be 0 !");
+    ACL_REQUIRES_TRUE(numPrefetchLocs != 0, ACL_ERROR_INVALID_PARAM, "Input para numPrefetchLocs cannot be 0 !");
+    ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM, "Input para flags is currently reserved para, must be 0 !");
+    ACL_REQUIRES_TRUE(numPrefetchLocs <= count, ACL_ERROR_INVALID_PARAM, "Input para numPrefetchLocs must be less than or equal to count");
+    rtMemManagedLocation* uvmPrefetchLocs = new rtMemManagedLocation[numPrefetchLocs];
+    ACL_REQUIRES_TRUE(uvmPrefetchLocs != nullptr, ACL_ERROR_BAD_ALLOC, "Memory align failed !");
+    for (size_t numPrefetchIdx = 0; numPrefetchIdx < numPrefetchLocs; numPrefetchIdx++) {
+        uvmPrefetchLocs[numPrefetchIdx].id = prefetchLocs[numPrefetchIdx].id;
+        uvmPrefetchLocs[numPrefetchIdx].type = ConvertMemManagedLocation(prefetchLocs[numPrefetchIdx].type);
+    }
+    const rtError_t rtErr = rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, uvmPrefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, static_cast<rtStream_t>(stream));
+    if (rtErr != RT_ERROR_NONE) {
+        delete[] uvmPrefetchLocs;
+        ACL_LOG_CALL_ERROR("call aclrtMemManagedPrefetchBatchAsync failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    delete[] uvmPrefetchLocs;
+    ACL_LOG_INFO("successfully execute aclrtMemManagedPrefetchBatchAsync");
+    return ACL_SUCCESS;
+}
