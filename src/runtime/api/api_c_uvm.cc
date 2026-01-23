@@ -69,7 +69,7 @@ VISIBILITY_DEFAULT
 rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, rtStream_t stream)
 {
-    Api* const apiInstance = Api::Instance();
+    ApiUvm* const apiInstance = ApiUvm::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, streamPtr);
     const rtError_t error = apiInstance->MemManagedPrefetchAsync(ptr, size, location, flags, streamPtr);
@@ -84,7 +84,7 @@ rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream)
 {
-    Api* const apiInstance = Api::Instance();
+    ApiUvm* const apiInstance = ApiUvm::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, streamPtr);
     const rtError_t error = apiInstance->MemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
