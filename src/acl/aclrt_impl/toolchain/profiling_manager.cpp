@@ -295,6 +295,7 @@ namespace acl {
         {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
         {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
         {AclProfType::AclrtMemManagedPrefetchAsync,             "aclrtMemManagedPrefetchAsync"},
+        {AclProfType::AclrtMemManagedPrefetchAsync,              "aclrtMemManagedPrefetchAsync"},
         {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
 };
 
