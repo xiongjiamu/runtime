@@ -288,6 +288,8 @@ namespace acl {
         {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
         {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},
         {AclProfType::AclmdlRITaskDisable,                      "aclmdlRITaskDisable"},
+        {AclProfType::AclrtMemManagedPrefetchAsync,              "aclrtMemManagedPrefetchAsync"},
+        {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
 };
 
 aclError RegisterType(const uint32_t index) {
