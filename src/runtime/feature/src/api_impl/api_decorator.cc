@@ -2425,11 +2425,25 @@ rtError_t ApiDecorator::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, siz
     return impl_->MemcpyBatch(dsts, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx);
 }
 
-rtError_t ApiDecorator::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs,  void** const srcs, const size_t* const sizes,
+rtError_t ApiDecorator::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs,  void** const srcs, const size_t* const sizes, 
     const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
     Stream* const stm)
 {
     return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
+}
+
+rtError_t ApiDecorator::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uin32_t flags, Stream* const stream)
+{
+    return impl_->MemManagedPrefetchAsync(ptr, size, location, flags, stream);
+}
+
+rtError_t ApiDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    Stream* const stream)
+{
+    return impl_->MemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags,
+        stream);
 }
 
 rtError_t ApiDecorator::GetCmoDescSize(size_t *size)
