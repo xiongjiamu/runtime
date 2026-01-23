@@ -291,6 +291,8 @@ rtError_t ProfilingAgent::RegisterProfTypeInfo() const
         {static_cast<uint32_t>(RT_PROFILE_TYPE_API_BEGIN) + static_cast<uint32_t>(RT_PROF_API_FUSION_KERNEL_LAUNCH), "FusionLaunch"},
         {static_cast<uint32_t>(RT_PROFILE_TYPE_API_BEGIN) + static_cast<uint32_t>(RT_PROF_API_CCU_LAUNCH), "CCULaunch"},
         {static_cast<uint32_t>(RT_PROFILE_TYPE_API_BEGIN) + static_cast<uint32_t>(RT_PROF_API_CACHE_LAST_TASK_OP_INFO), "CacheLastTaskOpInfo"},
+        {static_cast<uint32_t>(RT_PROFILE_TYPE_API_BEGIN) + static_cast<uint32_t>(RT_PROF_API_MEM_PREFETCH_ASYNC), "MemManagedPrefetchAsync"},
+        {static_cast<uint32_t>(RT_PROFILE_TYPE_API_BEGIN) + static_cast<uint32_t>(RT_PROF_API_MEM_PREFETCH_BATCH_ASYNC), "MemManagedPrefetchBatchAsync"},
     };
 
     for (uint32_t i = 0U; i< sizeof(registerInfo) / sizeof(ProfTypeRegisterInfo); i++) {

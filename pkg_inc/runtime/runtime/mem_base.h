@@ -63,10 +63,24 @@ typedef enum {
     RT_MEMORY_LOC_MAX,
 } rtMemLocationType;
 
+typedef enum {
+    RT_MEM_MANAGED_INVAILD = 0,
+    RT_MEM_MANAGED_DEVICE = 1,
+    RT_MEM_MANAGED_HOST = 2,
+    RT_MEM_MANAGED_HOST_NUMA = 3,
+    RT_MEM_MANAGED_HOST_NUMA_CURRENT = 4,
+    RT_MEM_MANAGED_MAX,
+} rtMemManagedLocationType;
+
 typedef struct {
     uint32_t id;
     rtMemLocationType type;
 } rtMemLocation;
+
+typedef struct {
+    uint32_t id;
+    rtMemManagedLocationType type;
+} rtMemManagedLocation;
 
 typedef struct {
     rtMemLocation location;

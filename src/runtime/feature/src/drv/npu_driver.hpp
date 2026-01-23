@@ -20,6 +20,15 @@
 
 namespace cce {
 namespace runtime {
+
+struct PrefetchParams {
+    uint32_t paramSize;
+    DVdeviceptr ptr;
+    size_t size;
+    struct drv_uvm_location location;
+    unsigned int flags;
+};
+
 // Real driver
 class NpuDriver : public Driver {
 public:
@@ -652,6 +661,11 @@ public:
     rtError_t StreamTaskFill(uint32_t devId, uint32_t streamId, void *streamMem,
         void *taskInfo, uint32_t taskCnt) override;
     static rtError_t GetPageFaultCount(const uint32_t deviceId, uint32_t * const value);
+    static void PrefetchCallbackWrapper(void *userData);
+    static void PrefetchBatchCallbackWrapper(void *userData);
+    static rtError_t GetCurrentThreadNumaNode(int32_t *currentNumaNode);
+    static drv_uvm_location_type ConvertUvmLocTypeToDrvUvmLocType(rtMemManagedLocationType const uvmLocType);
+    static rtError_t ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtMemManagedLocation& memManagedLoc);
 
     // dqs
     rtError_t GetDqsQueInfo(const uint32_t devId, const uint32_t qid, DqsQueueInfo *queInfo) override;

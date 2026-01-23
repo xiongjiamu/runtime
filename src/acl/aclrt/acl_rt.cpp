@@ -1693,3 +1693,16 @@ aclError aclrtMemGetAllocationPropertiesFromHandle(aclrtDrvMemHandle handle, acl
 {
     return aclrtMemGetAllocationPropertiesFromHandleImpl(handle, prop);
 }
+
+aclError aclrtMemManagedPrefetchAsync(const void *devPtr, size_t size, aclrtMemManagedLocation location, uint8_t flags,
+    aclrtStream stream)
+{
+    return aclrtMemManagedPrefetchAsyncImpl(devPtr, size, location, flags, stream);
+}
+
+aclError aclrtMemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count, aclrtMemManagedLocation* prefetchLocs,
+    size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags, aclrtStream stream)
+{
+    return aclrtMemManagedPrefetchBatchAsyncImpl(devPtrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
+        flags, stream);
+}

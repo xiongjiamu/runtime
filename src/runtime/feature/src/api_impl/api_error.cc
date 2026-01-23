@@ -6059,6 +6059,20 @@ rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* c
     return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
 }
 
+rtError_t ApiErrorDecorator::MemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location,
+    uint8_t flags, Stream* const stream)
+{
+    return impl_->MemManagedPrefetchAsync(devPtr, size, location, flags, stream);
+}
+
+rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    Stream * const stream)
+{
+    return impl_->MemManagedPrefetchBatchAsync(devPtrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags,
+        stream);
+}
+
 rtError_t ApiErrorDecorator::GetCmoDescSize(size_t *size)
 {
     NULL_PTR_RETURN_MSG_OUTER(size, RT_ERROR_INVALID_VALUE);

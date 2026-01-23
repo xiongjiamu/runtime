@@ -1328,5 +1328,25 @@ rtError_t ApiProfileDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, Ip
     return error;
 }
 
+rtError_t ApiProfileDecorator::MemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location,
+    uint8_t flags, Stream* const stream)
+{
+    CallApiBegin(RT_PROF_API_MEM_PREFETCH_ASYNC);
+    const rtError_t error =  impl_->MemManagedPrefetchAsync(devPtr, size, location, flags, stream);
+    CallApiEnd(error);
+    return error;
+}
+
+rtError_t ApiProfileDecorator::MemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    Stream* const stream)
+{
+    CallApiBegin(RT_PROF_API_MEM_PREFETCH_BATCH_ASYNC);
+    const rtError_t error =  impl_->MemManagedPrefetchBatchAsync(devPtrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    CallApiEnd(error);
+    return error;
+}
+
 }  // namespace runtime
 }  // namespace cce

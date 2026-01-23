@@ -74,6 +74,20 @@ typedef struct {
     uint32_t rsv[4];    // 预留字段，后续待驱动整改后返回内存类型
 } rtPtrAttributes_t;
 
+typedef enum {
+    RT_MEM_MANAGED_INVAILD = 0,
+    RT_MEM_MANAGED_DEVICE = 1,
+    RT_MEM_MANAGED_HOST = 2,
+    RT_MEM_MANAGED_HOST_NUMA = 3,
+    RT_MEM_MANAGED_HOST_NUMA_CURRENT = 4,
+    RT_MEM_MANAGED_MAX,
+} rtMemManagedLocationType;
+
+typedef struct {
+    uint32_t id;
+    rtMemManagedLocationType type;
+} rtMemManagedLocation;
+
 typedef struct{
     void *dst;
     void *src;

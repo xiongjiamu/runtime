@@ -929,5 +929,25 @@ rtError_t ApiProfileLogDecorator::CacheLastTaskOpInfo(const void * const infoPtr
     return error;
 }
 
+rtError_t ApiProfileLogDecorator::MemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location,
+    uint8_t flags, Stream* const stream)
+{
+    ProfileLogRecord record(RT_PROF_API_MEM_PREFETCH_ASYNC, profiler_);
+    const rtError_t error =  impl_->MemManagedPrefetchAsync(devPtr, size, location, flags, stream);
+    record.SaveRecord();
+    return error;
+}
+
+rtError_t ApiProfileLogDecorator::MemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    Stream* const stream)
+{
+    ProfileLogRecord record(RT_PROF_API_MEM_PREFETCH_BATCH_ASYNC, profiler_);
+    const rtError_t error =  impl_->MemManagedPrefetchBatchAsync(devPtrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    record.SaveRecord();
+    return error;
+}
+
 }  // namespace runtime
 }  // namespace cce
