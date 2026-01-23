@@ -959,8 +959,8 @@ typedef enum drv_uvm_location_type {
 } drv_uvm_location_type;
 
 struct drv_uvm_location {
-    drv_uvm_location_type type;
-    int id;
+    drv_uvm_location_type type; /* memeory location type */
+    int32_t id; /* detailed device id */
 };
 
 struct drv_mem_access_desc {

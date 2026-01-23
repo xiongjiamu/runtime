@@ -1407,6 +1407,7 @@ RTS_API rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *hand
 * @return RT_ERROR_DRV_ERR for driver error
 */
 RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
+
 #if defined(__cplusplus)
 }
 #endif

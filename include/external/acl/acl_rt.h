@@ -152,11 +152,11 @@ typedef enum aclrtMemManagedAdviseType {
 } aclrtMemManagedAdviseType;
 
 typedef enum aclrtMemManagedLocationType {
-    ACL_MEM_LOCATIONTYPE_INVALID = 0,
-    ACL_MEM_LOCATIONTYPE_DEVICE,
-    ACL_MEM_LOCATIONTYPE_HOST,
-    ACL_MEM_LOCATIONTYPE_HOST_NUMA,
-    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT,
+    ACL_MEM_LOCATIONTYPE_INVALID = 0,              // invalid location
+    ACL_MEM_LOCATIONTYPE_DEVICE = 1,               // locate on device
+    ACL_MEM_LOCATIONTYPE_HOST = 2,                 // locate on host(cpu)
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA = 3,            // locate on host of specific numa node
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT = 4,    // locate on numa node related to current thread
 } aclrtMemManagedLocationType;
 
 typedef struct aclrtMemManagedLocation{

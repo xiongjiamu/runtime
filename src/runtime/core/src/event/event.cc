@@ -457,6 +457,7 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
         EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_RECORD);
     }
     isNotify_ = false;
+    EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_RECORD);
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:

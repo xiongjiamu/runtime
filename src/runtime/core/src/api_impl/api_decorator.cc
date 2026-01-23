@@ -2402,7 +2402,7 @@ rtError_t ApiDecorator::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, siz
     return impl_->MemcpyBatch(dsts, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx);
 }
 
-rtError_t ApiDecorator::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs,  void** const srcs, const size_t* const sizes,
+rtError_t ApiDecorator::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs,  void** const srcs, const size_t* const sizes, 
     const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
     Stream* const stm)
 {
