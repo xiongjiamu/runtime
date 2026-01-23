@@ -76,6 +76,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/core/src/api/api_c_soc.cc
     ${TOP_DIR}/src/runtime/core/src/api/api_c_dqs.cc
     ${TOP_DIR}/src/runtime/core/src/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/core/src/api/api_c_uvm.cc
 )
 
 set(runtimeut_src_context_list
@@ -209,6 +210,9 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_soma.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_standard_soc.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_uvm.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_uvm.cc
+    ${TOP_DIR}/src/runtime/core/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
@@ -394,6 +398,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/kernel
     ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/core/src/kernel/args
+    ${TOP_DIR}/src/runtime/core/src/uvm
     ${TOP_DIR}/src
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
@@ -425,6 +430,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/core/src/memory/
     ${TOP_DIR}/src/runtime/core/src/soma/
+    ${TOP_DIR}/src/runtime/core/src/uvm
     ${C_SEC_INCLUDE}
 )
 
@@ -517,6 +523,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    stub/rt_utest_api_common_defination.cc
     main.cc
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc
@@ -543,6 +550,10 @@ add_executable(runtime_utest_task_910B
 target_compile_definitions(runtime_utest_task_910B PUBLIC
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_include_directories(runtime_utest_task_910B PRIVATE
+    ${TOP_DIR}/tests/ut/runtime/runtime
 )
 
 target_link_libraries(runtime_utest_task_910B PRIVATE
