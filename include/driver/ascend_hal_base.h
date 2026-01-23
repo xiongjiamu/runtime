@@ -5670,6 +5670,35 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t v
  */
 DLLEXPORT DV_ONLINE drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
 
+/**
+ * @ingroup driver
+ * @brief Prefetch single memory block
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DVresult halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags);
+
+/**
+ * @ingroup driver
+ * @brief Batch prefetch multiple memory blocks
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DVresult halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags);
+
+/**
+ * @ingroup driver
+ * @brief Get current thread numa node
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT int halGetCurrentThreadNumaNode(void);
+
 #ifdef __cplusplus
 }
 #endif
