@@ -277,6 +277,8 @@ namespace acl {
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
         {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
+        {AclProfType::AclrtMemManagedPrefetchAsync,              "aclrtMemManagedPrefetchAsync"},
+        {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
 };
 
 aclError RegisterType(const uint32_t index) {

@@ -281,6 +281,8 @@ namespace acl {
         AclrtMemPoolDestroy,
         AclrtMemPoolSetAttr,
         AclrtMemPoolGetAttr,
+        AclrtMemManagedPrefetchAsync,
+        AclrtMemManagedPrefetchBatchAsync,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
