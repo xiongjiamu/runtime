@@ -283,6 +283,8 @@ namespace acl {
         {AclProfType::AclrtTaskGetType,                         "aclrtTaskGetType"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::AclrtMemManagedPrefetchAsync,              "aclrtMemManagedPrefetchAsync"},
+        {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
 };
 
 aclError RegisterType(const uint32_t index) {
