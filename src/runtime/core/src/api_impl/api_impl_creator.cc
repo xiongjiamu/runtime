@@ -12,6 +12,7 @@
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
 #include "api_impl_soma.hpp"
+#include "api_impl_uvm.hpp"
 
 namespace cce {
 namespace runtime {
@@ -25,5 +26,11 @@ ApiSoma *CreateImplSomaAndGet()
 {
     return new (std::nothrow) ApiImplSoma();
 }
+
+ApiImplUvm *CreateImplUvmAndGet()
+{
+    return new (std::nothrow) ApiImplUvm();
+}
+
 }  // namespace runtime
 }  // namespace cce

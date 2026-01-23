@@ -21,6 +21,7 @@
 
 namespace cce {
 namespace runtime {
+
 // Real driver
 class NpuDriver : public Driver {
 public:

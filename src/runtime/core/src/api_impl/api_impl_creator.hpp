@@ -12,12 +12,15 @@
 
 #include "api.hpp"
 #include "api_mbuf.hpp"
+#include "api_impl_uvm.hpp"
 
 namespace cce {
 namespace runtime {
 Api *CreateImplAndGet();
 ApiMbuf *CreateImplMbufAndGet();
 ApiSoma *CreateImplSomaAndGet();
+ApiImplUvm *CreateImplUvmAndGet();
+
 }  // namespace runtime
 }  // namespace cce
 
