@@ -921,6 +921,34 @@ rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
+rtError_t rtMemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location,
+    uint8_t flags, rtStream_t stream)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    Stream* const streamPtr = static_cast<Stream*>(stream);
+    const rtError_t error = apiInstance->MemManagedPrefetchAsync(devPtr, size, location, flags, streamPtr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    rtStream_t stream)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    Stream* const streamPtr = static_cast<Stream*>(stream);
+    const rtError_t error = apiInstance->MemManagedPrefetchBatchAsync(devPtrs, sizes,  count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, streamPtr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

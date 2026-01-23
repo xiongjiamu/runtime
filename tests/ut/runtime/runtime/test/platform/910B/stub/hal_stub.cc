@@ -1929,6 +1929,23 @@ drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *ps
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+int halGetCurrentThreadNumaNode(void)
+{
+    return 1;
+}
+
 #if defined(__cplusplus)
 }
 #endif

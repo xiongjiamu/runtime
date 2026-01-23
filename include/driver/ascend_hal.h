@@ -1659,6 +1659,18 @@ typedef enum {
     MEM_ALLOC_GRANULARITY_INVALID,
 } drv_mem_granularity_options;
 
+enum drv_uvm_location_type {
+    DRV_UVM_LOCATION_TYPE_INVALID = 0,
+    DRV_UVM_LOCATION_TYPE_DEVICE,
+    DRV_UVM_LOCATION_TYPE_HOST,
+    DRV_UVM_LOCATION_TYPE_HOST_NUMA,
+};
+
+struct drv_uvm_location {
+    enum drv_uvm_location_type type; /* memeory location type */
+    int32_t id; /* detailed device id */
+};
+
 typedef UINT32 DVmem_advise;
 typedef UINT32 DVdevice;
 typedef UINT64 DVdeviceptr;
@@ -5229,6 +5241,35 @@ enum vmng_split_mode {
  * @return   0 for success, others for fail
  */
 DLLEXPORT drvError_t halGetDeviceSplitMode(unsigned int dev_id, unsigned int *mode);
+
+/**
+ * @ingroup driver
+ * @brief Prefetch single memory block
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags);
+
+/**
+ * @ingroup driver
+ * @brief Batch prefetch multiple memory blocks
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags);
+
+/**
+ * @ingroup driver
+ * @brief Get current thread numa node
+ * @attention null
+ * @param [in] need add more info
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT int halGetCurrentThreadNumaNode(void);
 
 #ifdef __cplusplus
 }

@@ -884,6 +884,31 @@ rtError_t aclStub::rtUnmapMem(void *devPtr) {
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location, uint8_t flags, rtStream_t stream)
+{
+    (void)devPtr;
+    (void)size;
+    (void)location;
+    (void)flags;
+    (void)stream;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    rtStream_t stream)
+{
+    (void)devPtrs;
+    (void)sizes;
+    (void)count;
+    (void)prefetchLocs;
+    (void)prefetchLocIdxs;
+    (void)numPrefetchLocs;
+    (void)flags;
+    (void)stream;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle)
 {
   (void)data;
@@ -4098,4 +4123,17 @@ rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallb
 rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func)
 {
     return MockFunctionTest::aclStubInstance().rtGetFuncHandleFromExceptionInfo(info, func);
+}
+
+rtError_t rtMemManagedPrefetchAsync(const void* devPtr, size_t size, rtMemManagedLocation location, uint8_t flags, rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchAsync(devPtr, size, location, flags, stream);
+}
+
+rtError_t rtMemManagedPrefetchBatchAsync(const void** devPtrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags,
+    rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchBatchAsync(devPtrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
 }
