@@ -9007,7 +9007,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
                 RT_LOG_ERROR,
                 "now this task doesn't support get params, stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
                 stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
-            error = RT_ERROR_INVALID_VALUE;
+             error = RT_ERROR_INVALID_VALUE;
     }
 
     return error;

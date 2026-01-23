@@ -10,8 +10,13 @@
 #ifndef CCE_RUNTIME_UVM_CALLBACK_HPP
 #define CCE_RUNTIME_UVM_CALLBACK_HPP
 
+#include "base.hpp"
 #include "runtime.hpp"
 #include "runtime/base.h"
+#include "driver/ascend_hal.h"
+#include "runtime/mem.h"
+#include "runtime/rt_inner_mem.h"
+#include "npu_driver.hpp"
 
 namespace cce {
 namespace runtime {
@@ -21,6 +26,13 @@ typedef struct MemsetCallbackStruct {
     uint32_t val;
     uint64_t cnt;
 } MemsetCallbackStruct;
+
+typedef struct PrefetchParams {
+    DVdeviceptr ptr;
+    struct drv_uvm_location location;
+    size_t size;
+    uint32_t flags;
+} PrefetchParams;
 
 class UvmCallback {
 public :
@@ -36,8 +48,18 @@ public :
     static void MemsetAsyncCallback(void *fnData);
 
     static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
-};    
-}
-}
+
+    // UVM Prefetch
+    static void PrefetchCallbackWrapper(void *userData);
+    static void PrefetchBatchCallbackWrapper(void *userData);
+    static int32_t ConvertUvmLocIdForHostNumaType(drv_uvm_location_type drvUvmLocType, int32_t oriDrvUvmLocId)
+    static rtError_t GetCurrentThreadNumaNode(int32_t &currentNumaNode);
+    static drv_uvm_location_type ConvertUvmLocTypeToDrvUvmLocType(rtMemManagedLocationType const uvmLocType);
+    static rtError_t ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtMemManagedLocation& memManagedLoc);
+
+};
+
+}  // namespace runtime
+}  // namespace cce
 
 #endif  // CCE_RUNTIME_UVM_CALLBACK_HPP
