@@ -285,6 +285,12 @@ public:
         const void *shareableHandle, rtMemSharedHandleType handleType, int pid[], uint32_t pidNum);
     virtual rtError_t rtMemGetAllocationGranularity(rtDrvMemProp_t *prop,
                                                     rtDrvMemGranularityOptions option, size_t *granularity);
+    virtual rtError_t rtMemManagedPrefetchAsync(const void *ptr, size_t size, rtMemManagedLocation location,
+        uint32_t flags, rtStream_t stream);
+    virtual rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream);
+
     virtual rtError_t rtDeviceGetBareTgid(uint32_t *pid);
     virtual rtError_t rtGetL2CacheOffset(uint32_t deivceId, uint64_t *offset);
     virtual rtError_t rtRegKernelLaunchFillFunc(const char *symbol, rtKernelLaunchFillFunc func);
