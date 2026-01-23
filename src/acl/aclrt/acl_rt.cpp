@@ -1718,3 +1718,16 @@ aclError aclrtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return aclrtMemGetAddressRangeImpl(ptr, pbase, psize);
 }
+
+aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags,
+    aclrtStream stream)
+{
+    return aclrtMemManagedPrefetchAsyncImpl(ptr, size, location, flags, stream);
+}
+
+aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count, aclrtMemManagedLocation* prefetchLocs,
+    size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags, aclrtStream stream)
+{
+    return aclrtMemManagedPrefetchBatchAsyncImpl(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
+        flags, stream);
+}

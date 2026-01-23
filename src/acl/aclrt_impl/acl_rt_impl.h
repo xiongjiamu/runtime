@@ -750,6 +750,14 @@ ACL_FUNC_VISIBILITY aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrt
 ACL_FUNC_VISIBILITY aclError aclrtReserveMemAddressNoUCMemoryImpl(void **virPtr, size_t size, size_t alignment, void *expectPtr, uint64_t flags);
 
 ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRangeImpl(void *ptr, void **pbase, size_t *psize);
+
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsyncImpl(const void *ptr, size_t size,
+    aclrtMemManagedLocation location, uint32_t flags, aclrtStream stream);
+
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes, size_t count,
+    aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    aclrtStream stream);
+
 #ifdef __cplusplus
 }
 #endif

@@ -2301,6 +2301,133 @@ rtError_t NpuDriver::MemcpyBatch(uint64_t dsts[], uint64_t srcs[], size_t sizes[
 }
 
 /* ========================================================
+ * Subcategory: Memory Prefetch
+ * ======================================================== */
+
+drv_uvm_location_type NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(rtMemManagedLocationType const uvmLocType)
+{
+    switch (uvmLocType) {
+        case RT_MEM_MANAGED_HOST:
+            return DRV_UVM_LOCATION_TYPE_HOST;
+        case RT_MEM_MANAGED_DEVICE:
+            return DRV_UVM_LOCATION_TYPE_DEVICE;
+        case RT_MEM_MANAGED_HOST_NUMA:
+            return DRV_UVM_LOCATION_TYPE_HOST_NUMA;
+        case RT_MEM_MANAGED_HOST_NUMA_CURRENT:
+            return DRV_UVM_LOCATION_TYPE_HOST_NUMA;
+        default:
+            return DRV_UVM_LOCATION_TYPE_INVALID;
+    }
+}
+
+rtError_t NpuDriver::ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtMemManagedLocation& memManagedLoc)
+{
+    rtMemManagedLocationType memManagedLocType = memManagedLoc.type;
+    int32_t drvUvmLocId = static_cast<int32_t>(memManagedLoc.id);
+    if (memManagedLocType == RT_MEM_MANAGED_HOST_NUMA_CURRENT) {
+        int32_t currentNumaNode = 0;
+        rtError_t ret = GetCurrentThreadNumaNode(&currentNumaNode);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, "GetCurrentThreadNumaNode failed");
+        drvUvmLocId = currentNumaNode;
+    }
+    drv_uvm_location_type tmpDrvUvmLocType = ConvertUvmLocTypeToDrvUvmLocType(memManagedLoc.type);
+    if (tmpDrvUvmLocType == DRV_UVM_LOCATION_TYPE_INVALID) {
+        return RT_ERROR_DRV_QUEUE_EMPTY; //[CHR]todo: 错误码用来填坑用的,后面估计要替换
+    }
+    drvUvmLoc.type = tmpDrvUvmLocType;
+    drvUvmLoc.id = drvUvmLocId;
+    return RT_ERROR_NONE;
+}
+
+void NpuDriver::PrefetchCallbackWrapper(void *userData)
+{
+    RT_LOG(RT_LOG_ERROR, "enter PrefetchCallbackWrapper");
+    if (userData == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "userData nullptr");
+        return;
+    }
+
+    PrefetchParams* params = static_cast<PrefetchParams*>(userData);
+    if (params->paramSize != sizeof(PrefetchParams)) {
+        RT_LOG(RT_LOG_ERROR, "userData content error");
+        DELETE_O(params);
+        return;
+    }
+
+    if (params->ptr == 0) {
+        RT_LOG(RT_LOG_ERROR, "Device pointer cannot be 0");
+        DELETE_O(params);
+        return;
+    }
+
+    // [CHR]todo: 如何校验 size and location
+    if (params->location.type > DRV_UVM_LOCATION_TYPE_HOST_NUMA) {
+        RT_LOG(RT_LOG_ERROR, "Invalid memory side");
+        DELETE_O(params);
+        return;
+    }
+
+    // [CHR]todo: hal层接口暂未上线，先占位
+    COND_PROC_RETURN_ERROR_MSG_INNER((&halMemManagedPrefetchBatch == nullptr), (void)0, DELETE_O(params),
+        "[drv api] halMemManagedPrefetch does not exist.");
+    drvError_t result = halMemManagedPrefetch(params->ptr, params->size, params->location, params->flags);
+    if (result != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "halMemManagedPrefetch error with code %u", static_cast<uint32_t>(result));
+    }
+    DELETE_O(params);
+    return;
+}
+
+void NpuDriver::PrefetchBatchCallbackWrapper(void *userData)
+{
+    // [CHR]todo:待补充
+    if (userData == nullptr) {
+        return;
+    }
+    uint8_t* memBuffer = static_cast<uint8_t*>(userData);
+    size_t tmpOffset = 0;
+    size_t count = *(reinterpret_cast<size_t*>(userData));
+    tmpOffset += sizeof(count);
+    size_t numPrefetchLocs = *(reinterpret_cast<size_t*>(memBuffer + tmpOffset));
+    tmpOffset += sizeof(numPrefetchLocs);
+    uint64_t flags = *(reinterpret_cast<uint64_t*>(memBuffer + tmpOffset));
+    tmpOffset += sizeof(flags);
+    // Extract devPtrs
+    DVdeviceptr* devPtrs = reinterpret_cast<DVdeviceptr*>(memBuffer + tmpOffset);
+    tmpOffset += count * sizeof(DVdeviceptr);
+    // Extract size
+    size_t* size = reinterpret_cast<size_t*>(memBuffer + tmpOffset);
+    tmpOffset += count * sizeof(size_t*);
+    // Extract prefetchLocs
+    drv_uvm_location* prefetchLocs = reinterpret_cast<drv_uvm_location*>(memBuffer + tmpOffset);
+    tmpOffset += numPrefetchLocs * sizeof(drv_uvm_location*);
+    // Extract prefetchLocIdxs
+    size_t* prefetchLocIdxs = reinterpret_cast<size_t*>(memBuffer + tmpOffset);
+    // [CHR]todo: hal层接口暂未上线，先占位
+    COND_PROC_RETURN_ERROR_MSG_INNER((&halMemManagedPrefetchBatch == nullptr), (void)0, DELETE_A(memBuffer),
+        "[drv api] halMemManagedPrefetchBatch does not exist.");
+    drvError_t result = halMemManagedPrefetchBatch(devPtrs, size, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
+        flags);
+    if (result != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "halMemManagedPrefetchBatch error with code %u", static_cast<uint32_t>(result));
+    }
+    DELETE_A(memBuffer);
+    return;
+}
+
+rtError_t NpuDriver::GetCurrentThreadNumaNode(int32_t *currentNumaNode)
+{
+    COND_RETURN_WARN(&halGetCurrentThreadNumaNode == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halGetCurrentThreadNumaNode does not exist.");
+    int32_t numaNode = static_cast<int32_t>(halGetCurrentThreadNumaNode());
+    if (numaNode == -1) {
+        return RT_ERROR_DRV_QUEUE_EMPTY; //[CHR]todo: 错误码用来填坑用的,后面估计要替换
+    }
+    *currentNumaNode = numaNode;
+    return RT_ERROR_NONE;
+}
+
+/* ========================================================
  * Subcategory: Memory Control based on halMemCtl
  * ======================================================== */
 
