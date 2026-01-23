@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstring>
+#include "../../rt_utest_api.hpp"
 #undef protected
 #undef private
 
@@ -359,4 +360,237 @@ TEST_F(RtMemoryApiTest, rtsMallocHost_003)
     delete[] mallocAttrs;
     free(malloCfg);
     delete apiDecorator_;
+}
+
+TEST_F(RtMemoryApiTest, rtMemManagedPrefetchAsync_abnormal_para)
+{
+    Api *api_= const_cast<Api *>(Runtime::runtime_->api_);
+    Profiler profiler(nullptr);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(api_);
+    ApiProfileDecorator *apiProfDecorator_ = new ApiProfileDecorator(api_, &profiler);
+    ApiProfileLogDecorator *apiProfLogDecorator_ = new ApiProfileLogDecorator(api_, &profiler);
+
+    constexpr uint32_t COPY_MEM_SIZE = 32;
+    uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
+    rtMemManagedLocation location = { RT_MEM_MANAGED_INVAILD, 0 };
+    uint8_t flags = 0;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    err = rtMemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stream);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+
+    Stream* stm = static_cast<Stream*>(stream);
+    err = apiDecorator_->MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    err = apiProfDecorator_->MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    err = apiProfLogDecorator_->MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    flags = 1;
+    err = rtMemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stream);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+
+    ApiImpl apiImpl_;
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+    flags = 0;
+    location.type = RT_MEM_MANAGED_HOST;
+    err = rtMemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stream);
+    EXPECT_EQ(err, ACL_RT_SUCCESS);
+    delete[] devPtr;
+    delete apiDecorator_;
+    delete apiProfDecorator_;
+    delete apiProfLogDecorator_;
+}
+
+TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync)
+{
+    ApiImpl apiImpl_;
+    constexpr uint32_t COPY_MEM_SIZE = 32;
+    uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
+    rtMemManagedLocation location = { RT_MEM_MANAGED_INVAILD, 0 };
+    uint8_t flags = 1;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    flags = 0;
+    err = apiImpl_.MemManagedPrefetchAsync(nullptr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    location.type = RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    location.type = RT_MEM_MANAGED_HOST;
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    MOCKER(halMemManagedPrefetch).stubs().will(invoke(halMemManagedPrefetchFailed));
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    location.type = RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+    MOCKER(halGetCurrentThreadNumaNode).stubs().will(invoke(halGetCurrentThreadNumaNodeFailed));
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    delete[] devPtr;
+}
+
+TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync_HostLaunchFail)
+{
+    ApiImpl apiImpl_;
+    constexpr uint32_t COPY_MEM_SIZE = 32;
+    uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
+    rtMemManagedLocation location = { RT_MEM_MANAGED_HOST, 0 };
+    uint8_t flags = 0;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncFailStub));
+    err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_FEATURE_NOT_SUPPORT);
+    delete[] devPtr;
+}
+
+TEST_F(RtMemoryApiTest, rtMemManagedPrefetchBatchAsync_abnormal_para)
+{
+    Api *api_= const_cast<Api *>(Runtime::runtime_->api_);
+    Profiler profiler(nullptr);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(api_);
+    ApiProfileDecorator *apiProfDecorator_ = new ApiProfileDecorator(api_, &profiler);
+    ApiProfileLogDecorator *apiProfLogDecorator_ = new ApiProfileLogDecorator(api_, &profiler);
+
+    constexpr uint32_t MAX_ARR_SIZE = 32;
+    void* devPtrsArr[MAX_ARR_SIZE] = { nullptr };
+    size_t sizesArr[MAX_ARR_SIZE] = { 0 };
+    rtMemManagedLocation prefetchLocsArr[MAX_ARR_SIZE];
+    size_t prefetchLocIdxsArr[MAX_ARR_SIZE];
+    size_t count = 3;
+    size_t numPrefetchLocs = 2;
+    for (uint32_t index = 0; index < numPrefetchLocs; index++) {
+        prefetchLocsArr[index].id = 0;
+        prefetchLocsArr[index].type = RT_MEM_MANAGED_INVAILD;
+    }
+    uint64_t flags = 0;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    err = rtMemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stream);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+
+    flags = 1;
+    err = rtMemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stream);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+
+    Stream* stm = static_cast<Stream*>(stream);
+    err = apiDecorator_->MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    err = apiProfDecorator_->MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    err = apiProfLogDecorator_->MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    ApiImpl apiImpl_;
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+    flags = 0;
+    for (uint32_t index = 0; index < numPrefetchLocs; index++) {
+        prefetchLocsArr[index].id = 0;
+        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+    }
+    prefetchLocIdxsArr[0] = 0;
+    prefetchLocIdxsArr[1] = 2;
+    err = rtMemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stream);
+    EXPECT_EQ(err, ACL_RT_SUCCESS);
+
+    delete apiDecorator_;
+    delete apiProfDecorator_;
+    delete apiProfLogDecorator_;
+}
+
+TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync)
+{
+    ApiImpl apiImpl_;
+    constexpr uint32_t MAX_ARR_SIZE = 32;
+    void* devPtrsArr[MAX_ARR_SIZE] = { nullptr };
+    size_t sizesArr[MAX_ARR_SIZE] = { 0 };
+    rtMemManagedLocation prefetchLocsArr[MAX_ARR_SIZE];
+    size_t prefetchLocIdxsArr[MAX_ARR_SIZE];
+    size_t count = 3;
+    size_t numPrefetchLocs = 2;
+    for (uint32_t index = 0; index < numPrefetchLocs; index++) {
+        prefetchLocsArr[index].id = 0;
+        prefetchLocsArr[index].type = RT_MEM_MANAGED_INVAILD;
+    }
+    uint64_t flags = 1;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+    err = apiImpl_.MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+
+    flags = 0;
+    for (uint32_t index = 0; index < numPrefetchLocs; index++) {
+        prefetchLocsArr[index].id = 0;
+        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+    }
+    prefetchLocIdxsArr[0] = 0;
+    prefetchLocIdxsArr[1] = 2;
+    err = apiImpl_.MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    MOCKER(halMemManagedPrefetchBatch).stubs().will(invoke(halMemManagedPrefetchBatchFailed));
+    err = apiImpl_.MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+}
+
+
+TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync_HostLaunchFail)
+{
+    ApiImpl apiImpl_;
+    constexpr uint32_t MAX_ARR_SIZE = 32;
+    void* devPtrsArr[MAX_ARR_SIZE] = { nullptr };
+    size_t sizesArr[MAX_ARR_SIZE] = { 0 };
+    rtMemManagedLocation prefetchLocsArr[MAX_ARR_SIZE];
+    size_t prefetchLocIdxsArr[MAX_ARR_SIZE];
+    size_t count = 3;
+    size_t numPrefetchLocs = 2;
+    for (uint32_t index = 0; index < numPrefetchLocs; index++) {
+        prefetchLocsArr[index].id = 0;
+        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+    }
+    uint64_t flags = 0;
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncFailStub));
+    err = apiImpl_.MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
+        prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
+    EXPECT_EQ(err, RT_ERROR_FEATURE_NOT_SUPPORT);
 }

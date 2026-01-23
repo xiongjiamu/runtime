@@ -281,6 +281,19 @@ typedef struct aclrtPtrAttributes {
     uint32_t rsv[4];
 } aclrtPtrAttributes;
 
+typedef enum aclrtMemManagedLocationType {
+    ACL_MEM_LOCATIONTYPE_INVALID = 0,              // invalid location
+    ACL_MEM_LOCATIONTYPE_DEVICE = 1,               // locate on device
+    ACL_MEM_LOCATIONTYPE_HOST = 2,                 // locate on host(cpu)
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA = 3,            // locate on host of specific numa node
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT = 4,    // locate on numa node related to current thread
+} aclrtMemManagedLocationType;
+
+typedef struct aclrtMemManagedLocation {
+    aclrtMemManagedLocationType type;
+    int32_t id;
+} aclrtMemManagedLocation;
+
 typedef struct aclrtMemUsageInfo {
     char name[32];
     uint64_t curMemSize;
@@ -4888,6 +4901,41 @@ ACL_FUNC_VISIBILITY aclError aclrtReserveMemAddressNoUCMemory(void **virPtr, siz
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+
+/**
+ * @ingroup AscendCL
+ * @brief This command is used to asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptr      address of the memory which will be prefetched.
+ * @param [in] size     prefetched memory size (in byte).
+ * @param [in] location preferched target location.
+ * @param [in] flags    reserved para, currently need to be set to 0.
+ * @param [out] stream  prefetched memory which is taken out in stream format.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_t size, aclrtMemManagedLocation location,
+    uint32_t flags, aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
+ * @brief This command is used to batch asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptrs             address of the memory which will be prefetched.
+ * @param [in] sizes            prefetched memory size (in byte).
+ * @param [in] count            prefetched memory block number.
+ * @param [in] prefetchLocs     preferched target location .
+ * @param [in] prefetchLocIdxs  reserved para, currently need to be set to 0.
+ * @param [in] numPrefetchLocs  
+ * @param [in] flags            
+ * @param [out] stream          prefetched memory which is taken out in stream format.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    aclrtStream stream);
+
 #ifdef __cplusplus
 }
 #endif
