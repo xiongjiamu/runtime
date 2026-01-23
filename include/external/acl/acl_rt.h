@@ -5174,6 +5174,41 @@ ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRange(void *ptr, void **pbase, si
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief This command is used to asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptr      address of the memory which will be prefetched.
+ * @param [in] size     prefetched memory size (in byte).
+ * @param [in] location preferched target location.
+ * @param [in] flags    reserved para, currently need to be set to 0.
+ * @param [out] stream  prefetched memory which is taken out in stream format.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_t size, aclrtMemManagedLocation location,
+    uint32_t flags, aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
+ * @brief This command is used to batch asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptrs             address of the memory which will be prefetched.
+ * @param [in] sizes            prefetched memory size (in byte).
+ * @param [in] count            prefetched memory block number.
+ * @param [in] prefetchLocs     preferched target location .
+ * @param [in] prefetchLocIdxs  reserved para, currently need to be set to 0.
+ * @param [in] numPrefetchLocs  
+ * @param [in] flags            
+ * @param [out] stream          prefetched memory which is taken out in stream format.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    aclrtStream stream);
+
 #ifdef __cplusplus
 }
 #endif
