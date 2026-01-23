@@ -345,6 +345,38 @@ rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api,
     notifyInfo->tsId = 2;
     return RT_ERROR_NONE;
 }
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    if (callBackFunc == nullptr) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    (void)callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchFailed(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchBatchFailed(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+int halGetCurrentThreadNumaNodeFailed(void)
+{
+    return -1;
+}
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     return ACL_RT_SUCCESS;

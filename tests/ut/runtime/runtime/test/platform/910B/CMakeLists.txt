@@ -430,6 +430,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src/runtime/feature/src/soma/
+    ${TOP_DIR}/src/runtime/feature/src/uvm
     ${C_SEC_INCLUDE}
 )
 
@@ -522,6 +523,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    stub/rt_utest_api_common_defination.cc
     main.cc
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc
