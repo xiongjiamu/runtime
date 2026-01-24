@@ -10,6 +10,7 @@
 
 #include "platform/platform_info.h"
 #include "platform_manager_v2.h"
+
 bool g_init_platform_info_flag = true;
 bool g_get_platform_info_flag = true;
 
