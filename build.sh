@@ -14,7 +14,7 @@ BASEPATH=$(cd "$(dirname $0)"; pwd)
 OUTPUT_PATH="${BASEPATH}/build_out"
 BUILD_PATH="${BASEPATH}/build"
 
-# print usage message
+# print usage message.
 usage() {
   echo "Usage:"
   echo "  sh build.sh --pkg [-h | --help] [-v | --verbose] [-j<N>]"
