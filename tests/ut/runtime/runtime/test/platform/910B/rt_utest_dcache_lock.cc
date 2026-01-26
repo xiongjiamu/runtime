@@ -1,12 +1,3 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
 #include "driver/ascend_hal.h"
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
@@ -94,6 +85,21 @@ TEST_F(CloudV2DcacheDeviceTest, AllocStackPhyBaseForCloudV2_02)
     dev->driver_ = driver_;
     // dev->stackPhyBase16k_ = &temp;
     auto ret = dev->AllocStackPhyBaseForCloudV2();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    dev->FreeStackPhyBase();
+    dev->driver_ = nullptr;
+    delete dev;
+}
+
+TEST_F(CloudV2DcacheDeviceTest, Alloc32kStackAddrForDcache)
+{
+    MOCKER(AllocAddrForDcache).stubs().will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+    RawDevice *dev = new RawDevice(1);
+    int32_t temp = 0;
+    dev->stackPhyBase32k_ = &temp;
+    Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    dev->driver_ = driver_;
+    rtError_t ret = dev->Alloc32kStackAddrForDcache();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     dev->FreeStackPhyBase();
     dev->driver_ = nullptr;
@@ -328,7 +334,9 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_06)
             const bool))
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    dev->primaryStream_ = new Stream(dev, 0);
+    MOCKER_CPP_VIRTUAL(dev->primaryStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(&ctx);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
     delete dev;
@@ -344,7 +352,7 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_07)
     MOCKER_CPP_VIRTUAL(dev, &RawDevice::CheckFeatureSupport).stubs().will(returnValue(true));
     MOCKER(QueryDcacheLockStatus).stubs().will(returnValue(RT_ERROR_NONE));
     dev->stackAddrIsDcache_ = true;
-
+    Stream *stm;
     ElfProgram program(0);
     MOCKER_CPP(&RawDevice::RegisterDcacheLockOp)
         .stubs()
@@ -363,7 +371,8 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_07)
             const bool))
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    dev->primaryStream_ = new Stream(dev, 0);
+    MOCKER_CPP_VIRTUAL(dev->primaryStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(&ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     delete dev;
