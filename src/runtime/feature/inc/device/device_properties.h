@@ -212,7 +212,8 @@ struct DevProperties final {
     uint64_t sqTailOffset;
     int32_t maxGroupId;
     ReduceOverflowType reduceOverflow;
-    bool isSupportSetDeviceSatMode;
+    bool isSupportInfNanMode;
+    bool isSupportSaturationMode
     uint32_t sdmaReduceKind; // bit supoort
     StarsResourceAddrCalculateMethod starsResourceAddrCalculateMethod;
     uint64_t eventBase;
