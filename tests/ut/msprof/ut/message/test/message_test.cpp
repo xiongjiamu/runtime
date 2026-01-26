@@ -159,6 +159,43 @@ protected:
     }
 };
 
+
+TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, DISABLED_FromObject) {
+    GlobalMockObject::verify();
+
+    ProfileParams params;
+
+    NanoJson::Json object;
+    params.ToObject(object);
+
+    ProfileParams params1;
+    params1.FromObject(object);
+
+    EXPECT_EQ(params1.aicore_sampling_interval, params.aicore_sampling_interval);
+    EXPECT_EQ(params1.cpu_sampling_interval, params.cpu_sampling_interval);
+    EXPECT_EQ(params1.sys_sampling_interval, params.sys_sampling_interval);
+    EXPECT_EQ(params1.pid_sampling_interval, params.pid_sampling_interval);
+    EXPECT_EQ(params1.hardware_mem_sampling_interval, params.hardware_mem_sampling_interval);
+    EXPECT_EQ(params1.llc_interval, params.llc_interval);
+    EXPECT_EQ(params1.ddr_interval, params.ddr_interval);
+    EXPECT_EQ(params1.hbmInterval, params.hbmInterval);
+    EXPECT_EQ(params1.io_sampling_interval, params.io_sampling_interval);
+    EXPECT_EQ(params1.nicInterval, params.nicInterval);
+    EXPECT_EQ(params1.roceInterval, params.roceInterval);
+    EXPECT_EQ(params1.interconnection_sampling_interval, params.interconnection_sampling_interval);
+    EXPECT_EQ(params1.hccsInterval, params.hccsInterval);
+    EXPECT_EQ(params1.pcieInterval, params.pcieInterval);
+    EXPECT_EQ(params1.dvpp_sampling_interval, params.dvpp_sampling_interval);
+}
+
+TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, DISABLED_ToString) {
+    GlobalMockObject::verify();
+
+    ProfileParams params;
+    std::string str = "{\"hostAllPidMemProfiling\":\"off\",\"hcclTrace\":\"\",\"runtimeApi\":\"off\",\"aicore_sampling_interval\":10,\"qosProfiling\":\"\",\"dvpp_sampling_interval\":20,\"aicpuTrace\":\"\",\"aiv_sampling_interval\":10,\"ccuInstr\":\"off\",\"host_mem_profiling\":\"off\",\"host_osrt_profiling\":\"off\",\"hostProfiling\":false,\"io_sampling_interval\":10,\"host_network_profiling\":\"off\",\"nicProfiling\":\"off\",\"ts_cpu_hot_function\":\"\",\"instrProfilingFreq\":1000,\"ai_core_profiling_metrics\":\"\",\"dvpp_profiling\":\"off\",\"ubProfiling\":\"off\",\"interconnection_sampling_interval\":20,\"l2CacheTaskProfilingEvents\":\"\",\"sys_sampling_interval\":100,\"cpu_sampling_interval\":20,\"ai_core_profiling_mode\":\"\",\"devices\":\"\",\"runtimeTrace\":\"\",\"app_parameters\":\"\",\"host_cpu_profiling\":\"off\",\"interconnection_profiling\":\"off\",\"pcieProfiling\":\"\",\"npuEvents\":\"\",\"ts_memcpy\":\"\",\"memServiceflow\":\"\",\"sys_profiling\":\"off\",\"ai_core_status\":\"\",\"profiling_options\":\"\",\"pcSampling\":\"off\",\"roceProfiling\":\"off\",\"aiCtrlCpuProfiling\":\"off\",\"tsCpuProfiling\":\"off\",\"pureCpu\":\"off\",\"hardware_mem_sampling_interval\":20000,\"io_profiling\":\"off\",\"cpu_profiling\":\"off\",\"instrProfiling\":\"\",\"host_sys\":\"\",\"app_dir\":\"\",\"memProfiling\":\"off\",\"ts_cpu_profiling_events\":\"\",\"hostSysUsage\":\"\",\"storageLimit\":\"\",\"ai_core_profiling\":\"\",\"app_env\":\"\",\"hscb\":\"off\",\"result_dir\":\"\",\"profiling_mode\":\"\",\"llc_interval\":20,\"jobInfo\":\"\",\"hwts_log1\":\"\",\"pid_sampling_interval\":100,\"aiv_profiling_metrics\":\"\",\"aiv_profiling_events\":\"\",\"aiv_profiling_mode\":\"\",\"hardware_mem\":\"off\",\"msprof\":\"off\",\"taskTrace\":\"on\",\"msprof_llc_profiling\":\"\",\"prof_level\":\"off\",\"scaleName\":\"\",\"ts_keypoint\":\"\",\"job_id\":\"\",\"app_location\":\"\",\"app\":\"\",\"ai_core_lpm\":\"off\",\"ubInterval\":20,\"aiv_profiling\":\"\",\"hbmProfiling\":\"\",\"ts_task_track\":\"\",\"ai_core_metrics\":\"\",\"ts_fw_training\":\"\",\"ts_cpu_usage\":\"\",\"taskTime\":\"on\",\"ts_timeline\":\"\",\"stars_acsq_task\":\"\",\"ai_vector_status\":\"\",\"fwkSchedule\":\"off\",\"sysLp\":\"off\",\"taskTsfw\":\"off\",\"hwts_log\":\"\",\"l2CacheTaskProfiling\":\"\",\"profiling_period\":-1,\"ai_core_profiling_events\":\"\",\"hccsProfiling\":\"off\",\"hccsInterval\":20,\"ai_ctrl_cpu_profiling_events\":\"\",\"nicInterval\":10,\"taskBlock\":\"\",\"aiv_metrics\":\"\",\"pcieInterval\":20,\"isCancel\":false,\"roceInterval\":10,\"pid_profiling\":\"off\",\"llc_profiling\":\"\",\"scaleType\":\"\",\"llc_profiling_events\":\"\",\"durationTime\":\"\",\"taskMemory\":\"off\",\"memInterval\":20,\"ddr_profiling\":\"\",\"ddr_interval\":20,\"msprofBinPid\":-1,\"ddr_master_id\":0,\"hbm_profiling_events\":\"\",\"hbmInterval\":20,\"ddr_profiling_events\":\"\",\"host_sys_pid\":-1,\"host_disk_profiling\":\"off\",\"msproftx\":\"off\",\"host_disk_freq\":50,\"sysLpFreq\":10000,\"aicScale\":\"all\",\"profMode\":\"\",\"delayTime\":\"\",\"qosEvents\":\"\",\"hostProfilingSamplingInterval\":20,\"acl\":\"\",\"hostAllPidCpuProfiling\":\"off\"}";
+    EXPECT_STREQ(str.c_str(), params.ToString().c_str());
+}
+
 TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, FromString) {
     GlobalMockObject::verify();
 
