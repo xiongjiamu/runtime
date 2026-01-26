@@ -202,6 +202,12 @@ enum class SupportCreateTaskRes : uint8_t {
     CREATE_TASK_RES_SUPPORT
 };
 
+enum class SupportOverflowMode : uint8_t {
+    OVERFLOW_MODE_SATURATION_ONLY,
+    OVERFLOW_MODE_INFNAN_ONLY,
+    OVERFLOW_MODE_SATURATION_AND_INFNAN
+};
+
 struct DevProperties final {
     std::string engineType;
     bool isStars;
@@ -212,7 +218,7 @@ struct DevProperties final {
     uint64_t sqTailOffset;
     int32_t maxGroupId;
     ReduceOverflowType reduceOverflow;
-    bool isSupportSetDeviceSatMode;
+    SupportOverflowMode supportOverflowMode;
     uint32_t sdmaReduceKind; // bit supoort
     StarsResourceAddrCalculateMethod starsResourceAddrCalculateMethod;
     uint64_t eventBase;
