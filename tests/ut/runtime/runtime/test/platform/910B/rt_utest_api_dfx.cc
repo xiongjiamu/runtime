@@ -1,11 +1,7 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Description: rt_utest_api_dfx.cc
+ * Create: 2025-10-24
  */
 
 #include "gtest/gtest.h"
@@ -49,10 +45,10 @@ class ApiCloudDisableThreadDfxTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910B1");
+        (void)rtSetSocVersion("Ascend910");
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);
 
-        int64_t hardwareVersion = CHIP_910_B_93 << 8;
+        int64_t hardwareVersion = CHIP_CLOUD << 8;
         driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL(driver_,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
@@ -120,7 +116,7 @@ rtEvent_t ApiCloudDisableThreadDfxTest::event_ = nullptr;
 void* ApiCloudDisableThreadDfxTest::binHandle_ = nullptr;
 char  ApiCloudDisableThreadDfxTest::function_ = 'a';
 uint32_t ApiCloudDisableThreadDfxTest::binary_[32] = {};
-rtChipType_t ApiCloudDisableThreadDfxTest::originType_ = CHIP_910_B_93;
+rtChipType_t ApiCloudDisableThreadDfxTest::originType_ = CHIP_CLOUD;
 Driver* ApiCloudDisableThreadDfxTest::driver_ = nullptr;
 
 TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
