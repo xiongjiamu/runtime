@@ -1,12 +1,3 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
 #include "driver/ascend_hal.h"
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
@@ -427,6 +418,16 @@ TEST_F(CloudV2IpcApiTest, MemRetainAllocationHandle02)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2IpcApiTest, MemGetAddressRange)
+{
+    void *ptr = (void*)0xff;;
+    void *pbase = (void*)0x01U;
+    size_t psize = 0;
+    MOCKER(halMemGetAddressRange).stubs().will(returnValue(DRV_ERROR_NONE));
+    rtError_t error = rtMemGetAddressRange(ptr, &pbase, &psize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2IpcApiTest, MemGetAllocationPropertiesFromHandle01)
 {
     size_t size = 1024*1024;//1mb
@@ -484,7 +485,7 @@ TEST_F(CloudV2IpcApiTest, MemGetAllocationPropertiesFromHandle_Prop_decorator)
     delete apiDecorator_;
 }
 
-TEST_F(CloudV2IpcApiTest, ipc_memory_close_normal)
+ TEST_F(CloudV2IpcApiTest, ipc_memory_close_normal)
 {
     rtError_t error;
 

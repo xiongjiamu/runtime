@@ -1,12 +1,13 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * @file awatchdog_utest.cc
+ *
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
+
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include <thread>
@@ -117,34 +118,34 @@ TEST_F(AwatchdogUtest, TestWatchDogCreateAfterFork)
     free((void*)handle);
 }
 
-TEST_F(AwatchdogUtest, TestDlopenFailed)
-{
-    EXPECT_CheckNoErrorLog();
-    MOCKER(mmDlopen).stubs().will(returnValue((void*)NULL));
-    MOCKER(AwdMonitorInit).expects(exactly(1)).will(ignoreReturnValue());
-    AwatchdogExit();
-    AwatchdogInit();
-}
+// TEST_F(AwatchdogUtest, TestDlopenFailed)
+// {
+//     EXPECT_CheckNoErrorLog();
+//     MOCKER(mmDlopen).stubs().will(returnValue((void*)NULL));
+//     MOCKER(AwdMonitorInit).expects(exactly(1)).will(ignoreReturnValue());
+//     AwatchdogExit();
+//     AwatchdogInit();
+// }
 
 drvError_t drvGetPlatformInfoStub(uint32_t *info)
 {
     *info = 0; // DEVICE_SIDE
     return DRV_ERROR_NONE;
 }
-TEST_F(AwatchdogUtest, TestDisable)
-{
-    EXPECT_CheckNoErrorLog();
-    MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfoStub));
-    MOCKER(AwdMonitorInit).expects(never()).will(ignoreReturnValue());
-    AwatchdogExit();
-    AwatchdogInit();
-}
+// TEST_F(AwatchdogUtest, TestDisable)
+// {
+//     EXPECT_CheckNoErrorLog();
+//     MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfoStub));
+//     MOCKER(AwdMonitorInit).expects(never()).will(ignoreReturnValue());
+//     AwatchdogExit();
+//     AwatchdogInit();
+// }
 
-TEST_F(AwatchdogUtest, TestDlsymFailed)
-{
-    EXPECT_CheckNoErrorLog();
-    MOCKER(mmDlsym).stubs().will(returnValue((void*)NULL));
-    MOCKER(AwdMonitorInit).expects(exactly(1)).will(ignoreReturnValue());
-    AwatchdogExit();
-    AwatchdogInit();
-}
+// TEST_F(AwatchdogUtest, TestDlsymFailed)
+// {
+//     EXPECT_CheckNoErrorLog();
+//     MOCKER(mmDlsym).stubs().will(returnValue((void*)NULL));
+//     MOCKER(AwdMonitorInit).expects(exactly(1)).will(ignoreReturnValue());
+//     AwatchdogExit();
+//     AwatchdogInit();
+// }

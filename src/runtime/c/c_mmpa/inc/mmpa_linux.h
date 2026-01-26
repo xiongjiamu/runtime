@@ -1,11 +1,7 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * @file mmpa_linux.h
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024. All rights reserved.
+ * 内部基础模块，所有参数合法性由调用者保证
  */
 #ifndef C_MMPA_MMPA_LINUX_H
 #define C_MMPA_MMPA_LINUX_H
@@ -137,10 +133,6 @@ static inline int32_t mmCloseFile(mmFileHandle *fd)
 static inline int32_t mmRealPath(const char *path, char *realPath, int32_t realPathLen)
 {
     (void)realPathLen;
-    if(path == NULL || realpath == NULL )
-    {
-        return EN_ERROR;
-    }
     return realpath(path, realPath) == NULL ? EN_ERROR : EN_OK;
 }
 
@@ -161,10 +153,6 @@ static inline long mmTellFile(mmFileHandle *fd)
 
 static inline void *mmMalloc(unsigned long long size)
 {
-    if(size == 0 ) {
-        return NULL;
-    }
-    
     return malloc(size);
 }
 

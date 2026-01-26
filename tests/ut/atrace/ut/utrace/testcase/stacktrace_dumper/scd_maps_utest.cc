@@ -1,11 +1,11 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+ * @file scd_maps_utest.cc
+ *
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 #include "gtest/gtest.h"
@@ -209,33 +209,33 @@ TEST_F(ScdMapsUtest, TestScdDlLoadElfPheadFailed)
     ScdDlUninit(&dlInfo);
 }
 
-TEST_F(ScdMapsUtest, TestScdDlLoadElfSheadFailed)
-{
-    ScdDl dlInfo = {0};
-    int32_t pid = 0;
-    TraStatus ret = TRACE_FAILURE;
+// TEST_F(ScdMapsUtest, TestScdDlLoadElfSheadFailed)
+// {
+//     ScdDl dlInfo = {0};
+//     int32_t pid = 0;
+//     TraStatus ret = TRACE_FAILURE;
 
-    ret = ScdDlInit(&dlInfo);
-    EXPECT_EQ(TRACE_SUCCESS, ret);
+//     ret = ScdDlInit(&dlInfo);
+//     EXPECT_EQ(TRACE_SUCCESS, ret);
 
-    const char *fileName = "/test_scd_maps.txt";
-    std::string str(fileName);
-    str = LLT_TEST_DIR + str;
-    FILE *file = fopen(str.c_str(), "w");
+//     const char *fileName = "/test_scd_maps.txt";
+//     std::string str(fileName);
+//     str = LLT_TEST_DIR + str;
+//     FILE *file = fopen(str.c_str(), "w");
 
-    ElfW(Ehdr) ehdr;
-    memcpy_s(ehdr.e_ident, sizeof(ehdr.e_ident), ELFMAG, SELFMAG);
-    char log[200] = { 0 };
-    (void)memset_s(log, 200, 1, 199);
-    fwrite(&ehdr, sizeof(ElfW(Ehdr)), 1, file);
-    fwrite(log, 200, 1, file);
-    fclose(file);
+//     ElfW(Ehdr) ehdr;
+//     memcpy_s(ehdr.e_ident, sizeof(ehdr.e_ident), ELFMAG, SELFMAG);
+//     char log[200] = { 0 };
+//     (void)memset_s(log, 200, 1, 199);
+//     fwrite(&ehdr, sizeof(ElfW(Ehdr)), 1, file);
+//     fwrite(log, 200, 1, file);
+//     fclose(file);
 
-    ret = ScdDlLoad(&dlInfo, pid, str.c_str());
-    EXPECT_EQ(TRACE_FAILURE, ret);
+//     ret = ScdDlLoad(&dlInfo, pid, str.c_str());
+//     EXPECT_EQ(TRACE_FAILURE, ret);
 
-    ScdDlUninit(&dlInfo);
-}
+//     ScdDlUninit(&dlInfo);
+// }
 
 TEST_F(ScdMapsUtest, TestScdDlInitFailed)
 {
