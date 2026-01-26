@@ -199,6 +199,8 @@ build_rts() {
   fi
 
   make package -j${THREAD_NUM}
+  echo "12333333"
+  echo ${THREAD_NUM}
   if [ $? -ne 0 ]; then
     echo "execute command: make package failed."
     return 1

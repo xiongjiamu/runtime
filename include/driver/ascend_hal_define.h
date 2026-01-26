@@ -708,6 +708,7 @@ typedef struct {
     unsigned int headPoolBlkOffset;
     unsigned long long allocOpAddr;
     unsigned long long freeOpAddr;
+    unsigned long long freeOpAddr2;
     unsigned long long copyRefOpAddr;
 } DqsPoolInfo;
 
