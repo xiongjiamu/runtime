@@ -15,7 +15,7 @@
 #include <string.h>
 #include "job_device_soc.h"
 #include "config/config.h"
-#include "config/config_manager.h"
+#include "config_manager.h"
 #include "prof_manager.h"
 #include "hdc/device_transport.h"
 #include "param_validation.h"
