@@ -4868,10 +4868,6 @@ rtError_t ApiErrorDecorator::MemcpyHostTask(void * const dst, const uint64_t des
 
 rtError_t ApiErrorDecorator::SetDeviceSatMode(const rtFloatOverflowMode_t floatOverflowMode)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (floatOverflowMode >= RT_OVERFLOW_MODE_UNDEF) || (floatOverflowMode < RT_OVERFLOW_MODE_SATURATION),
-        RT_ERROR_INVALID_VALUE, floatOverflowMode, 
-        "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
     return impl_->SetDeviceSatMode(floatOverflowMode);
 }
 
