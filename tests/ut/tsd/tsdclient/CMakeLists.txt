@@ -47,6 +47,8 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/tsd_hash_verify.cpp
     ${TSD_SRC_PATH}/common/src/tsd_path_mgr.cpp
     ${TSD_SRC_PATH}/common/src/version_verify.cpp
+    ${TSD_SRC_PATH}/common/src/domain_socket_server.cpp
+    ${TSD_SRC_PATH}/common/src/message_parse_server.cpp
 )
 set(TSD_UT_TEST_SRC_FILE
     test/aicpu_package_process_utest.cpp
@@ -56,6 +58,9 @@ set(TSD_UT_TEST_SRC_FILE
     test/client_manager_utest.cpp
     test/process_manager_utest.cpp
     test/thread_manager_utest.cpp
+    test/log_utest.cpp
+    test/domain_socket_server_utest.cpp
+    test/internal_api_utest.cpp
     test/dshape_package_worker_utest.cpp
     test/common_sink_package_worker_utest.cpp
     test/domain_socket_client_utest.cpp
