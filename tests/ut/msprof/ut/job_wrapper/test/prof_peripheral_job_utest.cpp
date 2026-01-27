@@ -27,7 +27,7 @@
 #include "ai_drv_dev_api.h"
 #include "ai_drv_prof_api.h"
 #include "config/config.h"
-#include "config/config_manager.h"
+#include "config_manager.h"
 #include "prof_timer.h"
 #include "prof_channel_manager.h"
 #include "platform/platform.h"

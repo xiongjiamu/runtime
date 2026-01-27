@@ -74,10 +74,10 @@ TEST_F(COMMON_FILE_AGEING_TEST, Init) {
     std::string storageLimit = "1000MB";
 
     FileAgeing ageingObj(storageDir, storageLimit);
-    PROFILING_SUCCESS, ageingObj.Init();
+    EXPECT_EQ(PROFILING_SUCCESS, ageingObj.Init());
 
     FileAgeing ageingObj0(storageDir, storageLimit);
-    PROFILING_FAILED, ageingObj.Init();
+    EXPECT_EQ(PROFILING_FAILED, ageingObj.Init());
 
     FileAgeing ageingObj1(storageDir, storageLimit);
     EXPECT_EQ(PROFILING_SUCCESS, ageingObj1.Init());

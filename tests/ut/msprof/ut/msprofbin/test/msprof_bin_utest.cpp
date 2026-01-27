@@ -14,7 +14,7 @@
 #include "errno/error_code.h"
 #include "running_mode.h"
 #include "msprof_manager.h"
-#include "config/config_manager.h"
+#include "config_manager.h"
 #include "platform/platform.h"
 
 using namespace analysis::dvvp::common::error;

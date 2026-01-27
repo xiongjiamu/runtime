@@ -1102,6 +1102,7 @@ bool NpuDriver::CheckIsSupportFeature(uint32_t devId, int32_t featureType)
         {FEATURE_SVM_MEM_HOST_UVA, "FEATURE_SVM_MEM_HOST_UVA"},
         {FEATURE_DMS_GET_QOS_MASTER_CONFIG, "FEATURE_DMS_GET_QOS_MASTER_CONFIG"},
         {FEATURE_DMS_QUERY_CHIP_DIE_ID, "FEATURE_DMS_QUERY_CHIP_DIE_ID"},
+        {FEATURE_DMS_QUERY_CHIP_DIE_ID_BY_PHY_ID, "FEATURE_DMS_QUERY_CHIP_DIE_ID_BY_PHY_ID"},
     };
 
     auto iter = featureNameMap.find(static_cast<drvFeature_t>(featureType));
@@ -1142,6 +1143,14 @@ rtError_t NpuDriver::MemQueueQueryInfo(const int32_t devId, const uint32_t qid, 
     queInfo->id = memQueInfo.id;
     queInfo->depth = static_cast<uint32_t>(memQueInfo.depth);
     queInfo->status = memQueInfo.status;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::MemQueueGrant(const int32_t devId, const uint32_t qid, const int32_t pid,
+                                   const rtMemQueueShareAttr_t * const attr)
+{
+    RT_LOG(RT_LOG_INFO, "grant mem queue, drv devId=%d, qid=%u, pid=%d.", devId, qid, pid);
 
     return RT_ERROR_NONE;
 }
@@ -1565,6 +1574,7 @@ rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteD
     rtError_t chipIdError = RT_ERROR_NONE;
     rtError_t dieIdError = RT_ERROR_NONE;
     if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+    if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID_BY_PHY_ID)) {
         chipIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_CHIP_ID, &chipId);
         dieIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_DIE_ID, &dieId);
     } else {
