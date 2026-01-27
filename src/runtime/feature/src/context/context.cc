@@ -4858,8 +4858,9 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
 
     CaptureModeEnter(stm, mode);
 
-    RT_LOG(RT_LOG_EVENT, "capture begin success, device_id=%u, original stream_id=%d, capture stream_id=%d, model_id=%u.",
-        device_->Id_(), streamId, stm->GetCaptureStream()->Id_(), captureModel->Id_());
+    RT_LOG(RT_LOG_EVENT, "capture begin success, device_id=%u, model_id=%u,"
+ 	    " original stream_id=%d, capture stream_id=%d, stream_status=%d.",
+ 	    device_->Id_(), captureModel->Id_(), streamId, stm->GetCaptureStream()->Id_(), stm->GetCaptureStatus());
 
     return RT_ERROR_NONE;
 }
