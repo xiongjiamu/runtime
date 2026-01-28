@@ -91,6 +91,7 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->inputArgsSize.infoAddr = nullptr;
     aicTaskInfo->inputArgsSize.atomicIndex = 0U;
     aicTaskInfo->oldArgHandle = nullptr;
+
     if (taskInfo->isUpdateSinkSqe == 0U) {
         aicTaskInfo->descBuf = nullptr;
         aicTaskInfo->descAlignBuf = nullptr;
