@@ -155,5 +155,32 @@ void MemoryPoolManager::CheckAndReleasePools()
     }
 }
 
+std::mutex *MemoryPoolManager::GetMemoryPoolAdviseMutex(void *ptr)
+{
+    for (MemoryPool *pool : pools_) {
+        if (pool->Contains(ptr)) {
+            RT_LOG(RT_LOG_DEBUG, "get memory pool advise mutex, pool=%p, ptr=%p, dev_id=%u.", pool, ptr, device_->Id_());
+            return pool->GetMemoryPoolAdviseMutex();
+        }
+    }
+    
+    RT_LOG(RT_LOG_DEBUG, "get memory pool advise mutex fail, ptr=%p, dev_id=%u.", ptr, device_->Id_());
+    return nullptr;
+}
+
+const void *MemoryPoolManager::GetMemoryPoolBaseAddr(void *ptr)
+{
+    for (MemoryPool *pool : pools_) {
+        if (pool->Contains(ptr)) {
+            RT_LOG(RT_LOG_DEBUG, "get memory pool base addr, pool=%p, base_addr=%p, ptr=%p, dev_id=%u.",
+                pool, pool->GetAddr(), ptr, device_->Id_());
+            return pool->GetAddr();
+        }
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "get memory pool base addr fail, ptr=%p, dev_id=%u.", ptr, device_->Id_());
+    return nullptr;
+}
+
 }  // namespace runtime
 }  // namespace cce
