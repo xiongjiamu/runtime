@@ -777,8 +777,8 @@ public:
     {
         return deviceSnapshot_;
     }
-    rtError_t ParsePrintInfo(const Device * const dev) override;
-    rtError_t ParseSimtPrintInfo(const Device * const dev) override;
+    rtError_t ParsePrintInfo() override;
+    rtError_t ParseSimtPrintInfo() override;
     rtError_t ParseSimdPrintInfo() override;
     void WaitForParsePrintf() const override;
     rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) override;
