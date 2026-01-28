@@ -78,17 +78,28 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->qos = 0U;
     aicTaskInfo->partId = 0U;
     aicTaskInfo->schemMode = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 1] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->infMode = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 2] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->resv = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 3] schemMode=%u", aicTaskInfo->schemMode);
 
     aicTaskInfo->mixOpt = false;
+    RT_LOG(RT_LOG_ERROR, "[debug 4] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->dynamicShareMemSize = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 5] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->groupDim = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 6] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->groupBlockDim = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 7] schemMode=%u", aicTaskInfo->schemMode);
 
     aicTaskInfo->inputArgsSize.infoAddr = nullptr;
+    RT_LOG(RT_LOG_ERROR, "[debug 8] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->inputArgsSize.atomicIndex = 0U;
+    RT_LOG(RT_LOG_ERROR, "[debug 9] schemMode=%u", aicTaskInfo->schemMode);
     aicTaskInfo->oldArgHandle = nullptr;
+    RT_LOG(RT_LOG_ERROR, "[debug 10] schemMode=%u", aicTaskInfo->schemMode);
+
     if (taskInfo->isUpdateSinkSqe == 0U) {
         aicTaskInfo->descBuf = nullptr;
         aicTaskInfo->descAlignBuf = nullptr;
