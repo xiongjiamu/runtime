@@ -1142,7 +1142,7 @@ uint64_t RawDevice::AllocProfSwitchAddr(void)
 
 void RawDevice::FreeProfSwitchAddr(const uint64_t profSwitchAddr)
 {
-    (void)driver_->DevMemFree(profSwitchAddr, deviceId_);
+    (void)driver_->DevMemFree(RtValueToPtr<void *>(profSwitchAddr), deviceId_);
 
     return;
 }
