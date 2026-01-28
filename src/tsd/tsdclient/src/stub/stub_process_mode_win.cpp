@@ -9,43 +9,7 @@
  */
 #include "inc/process_mode_manager.h"
 namespace tsd {
-TSD_StatusT ProcessModeManager::InitDomainSocketClient()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::WaitHostRsp()
-{
-    return TSD_OK;
-}
-
-
 TSD_StatusT ProcessModeManager::ProcessQueueForAdc()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::SendOpenMsgInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::OpenInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::CloseInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::GetDeviceIdForChipMode()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::SendCloseMsgInHost()
 {
     return TSD_OK;
 }
