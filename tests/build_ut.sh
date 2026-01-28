@@ -94,6 +94,7 @@ checkopts() {
             exit 1
           fi
         fi
+        UT_TARGET="runtime_c"
         shift 2
         ;;
       -c | --cov)
@@ -107,6 +108,7 @@ checkopts() {
             TARGETS+=("$1")
             shift
         done
+        TARGETS="runtime_c_ut"
         ;;
       --)
         shift
