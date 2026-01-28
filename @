@@ -1,0 +1,22 @@
+适配schedMode
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# Date:      Wed Jan 28 09:29:34 2026 +0800
+#
+# On branch master
+# Your branch is ahead of 'origin/master' by 5 commits.
+#   (use "git push" to publish your local commits)
+#
+# Changes to be committed:
+#	modified:   src/runtime/feature/inc/kernel/elf.hpp
+#	modified:   src/runtime/feature/inc/kernel/kernel.hpp
+#	modified:   src/runtime/feature/src/kernel/elf.cc
+#	modified:   src/runtime/feature/src/kernel/program.cc
+#	modified:   src/runtime/feature/src/runtime.cc
+#	modified:   src/runtime/feature/src/task/task_info/davinci_kernel_task.cc
+#	modified:   tests/ut/runtime/runtime/test/platform/910B/rt_utest_elf.cc
+#	modified:   tests/ut/runtime/runtime/test/platform/910B/rt_utest_task_stars.cc
+#	modified:   tests/ut/runtime/runtime/test/rt_utest_task_stars.cc
+#
