@@ -192,7 +192,7 @@ namespace {
         if (rtErr != RT_ERROR_NONE) {
             ACL_LOG_CALL_ERROR("set limit (%s %zu) failed, runtime result = %d.", typeName.c_str(), fifoSize,
                 static_cast<int32_t>(rtErr));
-            return ACL_GET_ERRCODE_RTS(rtErr);
+            return ACL_ERROR_FAILURE;
         }
         ACL_LOG_INFO("set %s fifo size %zu success", typeName.c_str(), fifoSize);
         return ACL_SUCCESS;
