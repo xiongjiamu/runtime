@@ -188,7 +188,7 @@ bool ParamValidation::CheckAicoreMetricsIsValid(const std::string &aicoreMetrics
     }
 
     std::string errReason = "The aic_metrics include ArithmeticUtilization, PipeUtilization, \
-        Memory, MemoryL0, ResourceConflictRatio, MemoryUB, L2Cache, MemoryAccess";
+    Memory, MemoryL0, ResourceConflictRatio, MemoryUB, L2Cache, MemoryAccess";
     if (aicoreMetrics.compare(0, CUSTOM_METRICS.length(), CUSTOM_METRICS) == 0) {
         std::string aicoreEvent = aicoreMetrics.substr(CUSTOM_METRICS.length());
         std::transform(aicoreEvent.begin(), aicoreEvent.end(), aicoreEvent.begin(), ::tolower);
