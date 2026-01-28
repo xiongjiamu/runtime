@@ -278,7 +278,6 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .opExecuteTimeout = false,
     .omArchVersion = OMArchVersion::omArchVersion_DEFAULT,
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
-    .dcacheLockMixPathSourceType = DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_ENV,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
     .taskPoolSizeFromMacroValue = true,
     .taskPoolSize = 0U,

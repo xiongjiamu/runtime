@@ -114,7 +114,6 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .opExecuteTimeout = false,
     .omArchVersion = OMArchVersion::omArchVersion_DEFAULT,
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
-    .dcacheLockMixPathSourceType = DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
     .taskPoolSizeFromMacroValue = false,
     .taskPoolSize = 0U,
