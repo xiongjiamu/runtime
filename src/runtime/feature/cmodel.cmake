@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 include_guard(GLOBAL)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../inc/runtime/runtime_headers.cmake)
+include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(libruntime_cmodel_v100_task_src_files
     src/task/task.cc
@@ -655,9 +655,9 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
         rt
         c_sec
         npu_drv_pvmodel_${product_type}
-        -Wl, --no-as-needed
+        -Wl,--no-as-needed
         unified_dlog
-        -Wl, --as-needed
+        -Wl,--as-needed
         json
         awatchdog_share
     )
@@ -701,9 +701,9 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
         rt
         c_sec
         npu_drv_camodel_${product_type}
-        -Wl, --no-as-needed
+        -Wl,--no-as-needed
         unified_dlog
-        -Wl, --as-needed
+        -Wl,--as-needed
         json
         awatchdog_share
     )
