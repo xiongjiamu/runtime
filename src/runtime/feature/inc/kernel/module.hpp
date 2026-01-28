@@ -77,6 +77,8 @@ private:
     uint32_t baseAddrSize_;
     uint32_t kernelNamesSize_;
     uint32_t soNamesSize_;
+
+    void BinaryMemFree(void * const devMem, uint32_t alignSize);
 };
 }
 }
