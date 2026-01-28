@@ -51,6 +51,17 @@ std::string GetDirName()
 std::string g_curWorkDir = "";
 }
 
+TSD_StatusT GetSavedCheckCodeSharedStub(uint64_t &savedCheckCode) 
+{
+    savedCheckCode = 1;
+    return TSD_OK;
+}
+
+TSD_StatusT GetSavedCheckCodeUnsharedStub(uint64_t &savedCheckCode)
+{
+    savedCheckCode = 1;
+    return TSD_OK;
+}
 class AicpuThreadPackageWorkerTest : public testing::Test {
 protected:
     virtual void SetUp()
@@ -104,6 +115,56 @@ TEST_F(AicpuThreadPackageWorkerTest, LoadAndUnloadExtendPackageESuccess)
     EXPECT_EQ(ret, TSD_OK);
 }
 
+TEST_F(AicpuThreadPackageWorkerTest, LoadPackageSucc)
+{
+    const AicpuThreadPackageWorker inst({0U, 0U});
+    inst.SetCheckCode(1);
+    const std::string path = "/home/test";
+    const std::string name = "Ascend-aicpu_syskernels.tar.gz";
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::IsNeedLoadPackage).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::MoveOriginPackageToDecompressDir).stubs().will(returnValue(TSD_OK));
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::DecompressPackage).stubs().will(returnValue(TSD_OK));
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::PostProcessPackage).stubs().will(returnValue(TSD_OK));
+    MOCKER_CPP(&PackageWorkerUtils::VerifyPackage).stubs().will(returnValue(TSD_OK));
+    MOCKER(PackSystem).stubs().will(returnValue(0));
+    auto ret = inst.LoadPackage(path, name);
+    EXPECT_EQ(ret, TSD_OK);
+}
+
+TEST_F(AicpuThreadPackageWorkerTest, LoadPackageFail)
+{
+    const AicpuThreadPackageWorker inst({0U, 0U});
+    inst.SetCheckCode(1);
+    const std::string path = "/home/test";
+    const std::string name = "Ascend-aicpu_syskernels.tar.gz";
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::IsNeedLoadPackage).stubs().will(returnValue(true));
+    auto ret = inst.LoadPackage(path, name);
+    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::MoveOriginPackageToDecompressDir).stubs().will(returnValue(TSD_OK));
+    ret = inst.LoadPackage(path, name);
+    EXPECT_EQ(ret, TSD_VERIFY_OPP_FAIL);
+    MOCKER_CPP(&PackageWorkerUtils::VerifyPackage).stubs().will(returnValue(TSD_OK));
+    ret = inst.LoadPackage(path, name);
+    MOCKER_CPP_VIRTUAL(inst, &AicpuThreadPackageWorker::DecompressPackage).stubs().will(returnValue(TSD_OK));
+    ret = inst.LoadPackage(path, name);
+    EXPECT_EQ(ret, TSD_VERIFY_OPP_FAIL);
+}
+
+TEST_F(AicpuThreadPackageWorkerTest, LoadPackage)
+{
+    const AicpuThreadPackageWorker inst({0U, 0U});
+    inst.SetCheckCode(1);
+    inst.SetOriginPackageSize(2);
+    const std::string path = "/home/test";
+    const std::string name = "Ascend-aicpu_syskernels.tar.gz";
+    MOCKER_CPP(&AicpuThreadPackageWorker::GetSavedCheckCodeShared).stubs().will(invoke(GetSavedCheckCodeSharedStub));
+    MOCKER_CPP(&AicpuThreadPackageWorker::GetSavedCheckCodeUnshared).stubs().will(invoke(GetSavedCheckCodeUnsharedStub));
+    auto ret = inst.IsNeedLoadPackage();
+    EXPECT_EQ(ret, true);
+    inst.GetMovePackageToDecompressDirCmd();
+    inst.GetDecompressPackageCmd();
+}
+
 TEST_F(AicpuThreadPackageWorkerTest, LoadPackageNoNeedLoad)
 {
     const AicpuThreadPackageWorker inst({0U, 0U});
@@ -136,6 +197,16 @@ TEST_F(AicpuThreadPackageWorkerTest, PostProcessPackageMoveSoFail)
     MOCKER_CPP(&AicpuPackageProcess::MoveSoToSandBox).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     const auto ret = inst.PostProcessPackage();
+    EXPECT_EQ(ret, TSD_OK);
+}
+
+TEST_F(AicpuThreadPackageWorkerTest, ExtendPostProcessSucc)
+{
+    ExtendThreadPackageWorker inst({0U, 0U});
+
+    MOCKER_CPP(&AicpuPackageProcess::CopyExtendSoToCommonSoPath).stubs()
+        .will(returnValue(static_cast<uint32_t>(TSD_OK)));
+    const TSD_StatusT ret = inst.PostProcessPackage();
     EXPECT_EQ(ret, TSD_OK);
 }
 
