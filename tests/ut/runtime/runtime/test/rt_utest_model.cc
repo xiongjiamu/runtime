@@ -590,7 +590,7 @@ TEST_F(ModelTest, CacheTaskTrackReport)
     error = rtEventRecord(event, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-
+    
     error=  rtEndGraph(model, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
