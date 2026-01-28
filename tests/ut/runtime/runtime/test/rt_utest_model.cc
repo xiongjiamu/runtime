@@ -590,9 +590,11 @@ TEST_F(ModelTest, CacheTaskTrackReport)
     error = rtEventRecord(event, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-
     error=  rtEndGraph(model, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDebugJsonPrint(model, "test.json", 0);
+ 	EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -892,6 +894,9 @@ TEST_F(ModelTest, IsActiveTaskExceed)
     (void)rtSetSocVersion(oldSocVsion);
 
     error = rtStreamActive(activeStream, aicpuStream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDebugJsonPrint(model, "test_active_stream.json", 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
