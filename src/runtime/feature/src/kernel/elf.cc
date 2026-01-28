@@ -352,7 +352,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMD);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
+        RT_LOG(RT_LOG_INFO, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
     if (((elfData->ascendMetaFlag & KERNEL_FFTS_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysFftsAddr != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysFftsAddr;
@@ -378,7 +378,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMT);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed!");
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysSimtPrintFifoSpace = %p, addr = %p", *addr, addr);
+        RT_LOG(RT_LOG_INFO, "Set global variable address in binary, g_sysSimtPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
 
     return RT_ERROR_NONE;
