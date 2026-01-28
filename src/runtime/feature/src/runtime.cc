@@ -10,6 +10,8 @@
 
 #include "runtime.hpp"
 #include <fstream>
+#include <regex>
+#include <sstream>
 #include "mmpa/mmpa_api.h"
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
@@ -1140,52 +1142,42 @@ static rtError_t GetDcacheLockMixPath(std::string &binaryPath)
         RT_LOG(RT_LOG_ERROR, "getenv fail.");
         return RT_ERROR_INVALID_VALUE;
     }
-
     libPath = getPath;
     RT_LOG(RT_LOG_INFO, "libPath:%s", libPath.c_str());
-    const size_t mid = libPath.find("runtime/lib64");
-    if (mid == libPath.npos) {
-        RT_LOG(RT_LOG_WARNING, "getenv runtime/lib64 fail.");
-        return RT_ERROR_INVALID_VALUE;
+    std::regex cannLib64Regex(R"(/cann-\d+\.\d+\.\d+/lib64$)");
+    std::stringstream ss(libPath);
+    std::string item;
+    while (std::getline(ss, item, ':')) {
+        if (!item.empty() && std::regex_search(item, cannLib64Regex)) {
+            binaryPath = item;
+            break;
+        }
     }
-    size_t diff;
-    const size_t find = libPath.find(":", mid);
-    const size_t findr = libPath.rfind(":", mid);
-    if (find == libPath.npos) {
-        diff = libPath.length() - findr;
-    } else {
-        diff = find - findr;
-    }
-    binaryPath = libPath.substr(findr + 1U, diff - 1U);
-    binaryPath = binaryPath + "/ascend910_95/";
-
-    RT_LOG(RT_LOG_INFO, "path:%s, diff:%u, find:%u, findr:%u, npos:%u.", binaryPath.c_str(), diff, find, findr,
-           libPath.npos);
+    RT_LOG(RT_LOG_INFO, "binary path found: path:%s", binaryPath.c_str());
     return RT_ERROR_NONE;
 }
 
 rtError_t Runtime::GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const
 {
     std::string libPath;
-    DevProperties prop;
-    rtError_t ret = GET_DEV_PROPERTIES(chipType_, prop);
-    COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
-    if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_LIB) {
-        if (GetDriverPath(libPath)) {
-            dcacheLockMixOpPath = libPath + "/driver/lib64/common/dcache_lock_mix.o";
-        } else {
-            dcacheLockMixOpPath = "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o";
-        }
-    } else if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_ENV) {
-        const rtError_t ret = GetDcacheLockMixPath(libPath);
-        if (ret != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "get env fail.");
-            return ret;
-        }
-        dcacheLockMixOpPath = libPath + "dcache_lock_mix.o";
+    const rtError_t ret = GetDcacheLockMixPath(libPath);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "get env fail.");
+        return ret;
+    }
+    if (libPath.back() != '/') {
+        libPath += '/';
+    }
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    string dcacheName;
+    if (chipType == CHIP_CLOUD_V5 || chipType == CHIP_DAVID) {
+        dcacheName = "dcache_lock_mix_ascend910B.o";
+    } else if(chipType == CHIP_910_B_93) {
+        dcacheName = "dcache_lock_mix_ascend950.o";
     } else {
         return RT_ERROR_DEVICE_CHIPTYPE;
     }
+    dcacheLockMixOpPath = libPath + dcacheName;
     RT_LOG(RT_LOG_INFO, "dcacheLockMixOpPath %s.", dcacheLockMixOpPath.c_str());
     return RT_ERROR_NONE;
 }
