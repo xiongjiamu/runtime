@@ -1630,8 +1630,8 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     fcPara.awSize = memWaitValueTask->awSize;
     fcPara.sqHeadNext = (firstSqePos + MEM_WAIT_SQE_NUM) % sqDepth;
     fcPara.lastSqePos = (firstSqePos + MEM_WAIT_SQE_NUM - 1U) % sqDepth;
-    fcPara.profSwitchAddr = memWaitValueTask->writeValueAddr;
-    fcPara.profSwitchValue = 0x5a5b;
+    fcPara.profSwitchAddr = stream->Device_()->GetProfSwitchAddr();
+    fcPara.profSwitchValue = 0x1;
     fcPara.sqTailOffset = stream->Device_()->GetDevProperties().sqTailOffset;
     fcPara.sqRegAddrArray = RtPtrToValue(stream->Device_()->GetSqVirtualArrBaseAddr_());
     if (stream->IsSoftwareSqEnable()) {

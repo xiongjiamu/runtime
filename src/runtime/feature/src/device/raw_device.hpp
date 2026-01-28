@@ -1010,6 +1010,7 @@ private:
     bool isSupportStopOnStreamError_{false};
     Atomic<uint64_t> c2cCtrlAddr_{0UL};
     Atomic<uint32_t> c2cCtrlAddrLen_{0U};
+    uint64_t profSwitchAddr_{0UL};
 
     std::mutex printfMtx_;
     void *printfAddr_ = nullptr;
