@@ -1553,3 +1553,77 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_1)
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
+
+ TEST_F(StarsTaskTest, SQE_SET_Sched_Mode)
+{
+    TaskInfo taskInfo;
+    AicTaskInfo aicTaskInfo;
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    int32_t fun1;
+    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+
+    k1->SetMixType(NO_MIX);
+
+    taskInfo.u.aicTaskInfo = aicTaskInfo;
+    taskInfo.u.aicTaskInfo.kernel = k1;
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+
+    rtStarsSqe_t sqe;
+    RtFftsPlusKernelSqe fftsPlusKernelSqe;
+    sqe.fftsPlusKernelSqe = fftsPlusKernelSqe;
+
+    rtStream_t stream = NULL;
+    auto error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    taskInfo.stream = (Stream* )stream;
+
+    // 优先级配置校验1
+    taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_NORMAL;
+    k1->SetSchedMode(RT_SCHEM_MODE_BATCH);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+    EXPECT_EQ(sqe.fftsPlusKernelSqe.schem, RT_SCHEM_MODE_NORMAL);
+
+    // 优先级配置校验2
+    taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_END;
+    k1->SetSchedMode(RT_SCHEM_MODE_BATCH);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+    EXPECT_EQ(sqe.fftsPlusKernelSqe.schem, RT_SCHEM_MODE_BATCH);
+
+    // blockDim校验
+    taskInfo.u.aicTaskInfo.comm.dim = 10;
+    // aicore
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_AIC);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_AICORE);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_AIC_ROLLBACK);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    // mix aic 0:1 场景
+    taskInfo.u.aicTaskInfo.kernel->SetTaskRation(0);
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    // aic 场景
+    taskInfo.u.aicTaskInfo.kernel->SetTaskRation(1);
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_INVALID);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_AIV);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    taskInfo.u.aicTaskInfo.kernel->SetFuncType(KERNEL_FUNCTION_TYPE_AIV_ROLLBACK);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    rtStreamDestroy(stream);
+    delete k1;
+}
