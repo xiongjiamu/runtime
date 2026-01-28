@@ -89,6 +89,14 @@ typedef struct {
 } rtDqsZeroCopyCfg_t;
 
 typedef struct {
+    uint64_t *condition;         // 存放condition条件的标志
+    void *dst;                   // 目的地址
+    uint64_t destMax;            // 目的地的最大长度
+    void *src;                   // 源地址
+    uint64_t cnt;                // 拷贝的字节数
+} rtDqsConditionCopyCfg_t;
+
+typedef struct {
     uint32_t mbufHandle;        // ADSPC 数据存放mbuf handle，block_id:pool_id
     uint16_t queueId;           // ADSPC 生产者队列id
     uint8_t  cqeSize;           // ADSPC CQE大小
@@ -106,6 +114,7 @@ typedef enum {
     RT_DQS_TASK_NOTIFY_WAIT,
     RT_DQS_TASK_DEQUEUE,
     RT_DQS_TASK_ZERO_COPY,
+    RT_DQS_TASK_CONDITION_COPY,
     RT_DQS_TASK_PREPARE_OUT,
     RT_DQS_TASK_ENQUEUE,
     RT_DQS_TASK_FREE,
