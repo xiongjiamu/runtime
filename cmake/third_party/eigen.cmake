@@ -17,7 +17,7 @@ if (IS_DIRECTORY "${OPEN_SOURCE_DIR}/eigen")
   set(REQ_URL "${OPEN_SOURCE_DIR}/eigen")
 else()
   message("eigen not use cache.")
-  set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/3.4.0/eigen-3.4.0.tar.gz")
+  set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0/eigen-5.0.0.tar.gz")
 endif()
 
 include(ExternalProject)
