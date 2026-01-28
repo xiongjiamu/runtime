@@ -34,26 +34,26 @@ protected:
 
 bool WriteConfigFile2(const std::string fileName)
 {
-    std::ofstream outFile2(fileName);
-    if(!outFile2) {
+    std::ofstream outFile(fileName);
+    if(!outFile) {
         std::cout<<"Can not creat file."<<std::endl;
         return false;
     }
-    outFile2 << "name:Ascend-aicpu_legacy.tar.gz"<<std::endl;
-    outFile2 << "install_path:2"<<std::endl;
-    outFile2 << "optional:true"<<std::endl;
-    outFile2 << "package_path:opp"<<std::endl;
-    outFile2.close();
-    std::ifstream inFile2(fileName);
-    if(!inFile2) {
+    outFile << "name:Ascend-aicpu_legacy.tar.gz"<<std::endl;
+    outFile << "install_path:2"<<std::endl;
+    outFile << "optional:true"<<std::endl;
+    outFile << "package_path:opp"<<std::endl;
+    outFile.close();
+    std::ifstream inFile(fileName);
+    if(!inFile) {
         std::cout<<"Can not read file."<<std::endl;
         return false;
     }
     std::string line;
-    while (getline(inFile2, line)) {
+    while (getline(inFile, line)) {
         std::cout<<line<<std::endl;
     }
-    inFile2.close();
+    inFile.close();
     return true;
 }
 
@@ -64,9 +64,10 @@ bool WriteConfigFile3(const std::string fileName)
         std::cout<<"Can not creat file."<<std::endl;
         return false;
     }
-    outFile << "install_path:2"<<std::endl;
+    outFile << "install_path:3"<<std::endl;
     outFile << "optional:true"<<std::endl;
-    outFile << "package_path:opp"<<std::endl;
+    outFile << "package_path:oppp"<<std::endl;
+    
     outFile.close();
     std::ifstream inFile(fileName);
     if(!inFile) {
