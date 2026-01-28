@@ -192,7 +192,7 @@ bool ParamValidation::CheckAicoreMetricsIsValid(const std::string &aicoreMetrics
         std::transform(aicoreEvent.begin(), aicoreEvent.end(), aicoreEvent.begin(), ::tolower);
         int32_t sw = CustomHexCharConfig(aicoreEvent, ",");
         if (sw == PROFILING_FAILED) {
-            MSPROF_LOGE("The aic_metrics[%s] of input config is invalid", aicoreMetrics.c_str());
+            MSPROF_LOGE("The aic_metrics[%s] of input config is invalid.", aicoreMetrics.c_str());
             std::string errReason = "The aic_metrics include ArithmeticUtilization, PipeUtilization, \
                 Memory, MemoryL0, ResourceConflictRatio, MemoryUB, L2Cache, MemoryAccess";
             MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
