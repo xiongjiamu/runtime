@@ -14,6 +14,8 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <chrono>
+#include <iomanip>
 
 #include "context.hpp"
 #include "runtime.hpp"
@@ -1049,6 +1051,40 @@ rtError_t GetReadLenAndAddr(uint8_t *blockAddr, const size_t blockSize, uint64_t
     return RT_ERROR_NONE;
 }
 
+std::string genLogFileName() {
+    auto now = std::chrono::system_clock::now();
+    auto in_time_t = std::chrono::system_clock::to_time_t(now);
+    auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+    std::stringstream ss;
+    ss << "printf_"
+    << std::put_time(std::localtime(&in_time_t), "%Y%m%d-%H%M%S")
+    << "_" << std::setfill('0') << std::setw(3) << now_ms.count()
+    << ".log";
+    return ss.str();
+}
+
+bool saveMemoryToLog(const void* memory_address, size_t memory_size) {
+    if (memory_address == nullptr || memory_size == 0) {
+        return false;
+    }
+    std::string fileName = genLogFileName();
+    try {
+        // 打开文件，以二进制写入模式
+        std::ofstream file(fileName, std::ios::binary);
+        if (!file.is_open()) {
+            return false;
+        }
+        
+        // 写入内存数据
+        file.write(static_cast<const char*>(memory_address), memory_size);
+        file.close();
+        RT_LOG(RT_LOG_DEBUG, "czw write to fileName %s succ", fileName.c_str());
+        return file.good();
+    } catch (...) {
+        return false;
+    }
+}
+
 rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
@@ -1059,6 +1095,7 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
 
     // 解析头部信息
     uint8_t *blockAddr = hostData.data();
+    saveMemoryToLog(blockAddr, blockSize);
     BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
     const BlockWriteInfo *writeInfo =
     RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
@@ -1067,6 +1104,7 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     COND_RETURN_ERROR((readInfo->readIdx > writeInfo->writeIdx), RT_ERROR_INVALID_VALUE,
         "Read idx %llu cannot be greater than write idx %llu.", readInfo->readIdx, writeInfo->writeIdx);
     // 表示没有信息更新
+    RT_LOG(RT_LOG_DEBUG, "czw before handle Block info writeIdx %llu, readIdx %llu.", writeInfo->writeIdx, readInfo->readIdx);
     if (readInfo->readIdx == writeInfo->writeIdx) {
         RT_LOG(RT_LOG_DEBUG, "Block info writeIdx %llu has no info updates.", writeInfo->writeIdx);
         return RT_ERROR_NONE;
@@ -1090,7 +1128,7 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     ret = curDrv->MemCopySync(
         deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
-
+    RT_LOG(RT_LOG_DEBUG, "czw after handle Block info writeIdx %llu, readIdx %llu.", writeInfo->writeIdx, readInfo->readIdx);
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
