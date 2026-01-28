@@ -1090,7 +1090,6 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     ret = curDrv->MemCopySync(
         deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
-
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
