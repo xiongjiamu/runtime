@@ -2084,6 +2084,7 @@ rtError_t RawDevice::InitPrintInfo()
         RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
+    RT_LOG(RT_LOG_DEBBUG, "InitPrintInfo succ, device id=%u, printfAddr_=%p, printblockLen_=%u.", deviceId_, printfAddr_, printblockLen_);
     return RT_ERROR_NONE;
 }
 
@@ -2105,11 +2106,11 @@ rtError_t RawDevice::InitSimtPrintInfo()
         RT_LOG(RT_LOG_ERROR, "InitSimtPrintf failed, device id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
-    RT_LOG(RT_LOG_DEBUG, "InitSimtPrintf succ, device id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_, simtPrintfAddr_, simtPrintLen_);
+    RT_LOG(RT_LOG_DEBBUG, "InitSimtPrintf succ, device id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_, simtPrintfAddr_, simtPrintLen_);
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::ParseSimtPrintInfo(const Device * const dev)
+rtError_t RawDevice::ParseSimtPrintInfo()
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     if (!simtEnable_) {
@@ -2117,11 +2118,12 @@ rtError_t RawDevice::ParseSimtPrintInfo(const Device * const dev)
     }
     rtError_t ret = RT_ERROR_NONE;
     if (simtPrintfAddr_ == nullptr) {
+        RT_LOG(RT_LOG_EVENT, "Printf addr is nullptr when parse simt print info, device id=%u", deviceId_);
         ret = InitSimtPrintInfo();
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
     }
 
-    ret = ParseSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_, dev);
+    ret = ParseSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_, this);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParseSimtPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
     return RT_ERROR_NONE;
 }
@@ -2134,6 +2136,7 @@ rtError_t RawDevice::ParseSimdPrintInfo()
     }
     rtError_t ret = RT_ERROR_NONE;
     if (printfAddr_ == nullptr) {
+        RT_LOG(RT_LOG_EVENT, "Printf addr is nullptr when parse simd print info, device id=%u", deviceId_);
         ret = InitPrintInfo();
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
     }
@@ -2143,10 +2146,10 @@ rtError_t RawDevice::ParseSimdPrintInfo()
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::ParsePrintInfo(const Device * const dev)
+rtError_t RawDevice::ParsePrintInfo()
 {
     ParseSimdPrintInfo();
-    ParseSimtPrintInfo(dev);
+    ParseSimtPrintInfo();
     ++parseCounter_;
 }
 
@@ -2177,14 +2180,14 @@ rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t m
     rtError_t ret = RT_ERROR_NONE;
     if (model == PRINT_SIMD) {
         simdEnable_ = true;
-    if (printfAddr_ == nullptr) {
-        ret = InitPrintInfo();
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
-        ret = engine_->CreatePrintfThread();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
-                "CreatePrintfThread failed, device id=%y, ret=%u.", deviceId_, ret);
-    }
-    *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+        if (printfAddr_ == nullptr) {
+            ret = InitPrintInfo();
+                COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
+            ret = engine_->CreatePrintfThread();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
+                    "CreatePrintfThread failed, device id=%y, ret=%u.", deviceId_, ret);
+        }
+        *addr = RtPtrToPtr<uint64_t>(printfAddr_);
     } else if (model == PRINT_SIMT) {
         simtEnable_ = true;
         if (simtPrintfAddr_ == nullptr) {
