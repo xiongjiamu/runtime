@@ -1618,6 +1618,7 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     const uint32_t taskPosTail = stream->GetBindFlag() ?
         stream->GetCurSqPos() : stream->GetTaskPosTail();
     const uint32_t firstSqePos = taskPosTail;
+    const uint32_t sqDepth = stream->GetSqDepth();
 
     fcPara.devAddr = memWaitValueTask->devAddr;
     fcPara.value = memWaitValueTask->value;
@@ -1627,6 +1628,18 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     fcPara.sqIdMemAddr = stream->GetSqIdMemAddr();
     fcPara.sqHeadPre = firstSqePos;
     fcPara.awSize = memWaitValueTask->awSize;
+    fcPara.sqHeadNext = (firstSqePos + MEM_WAIT_SQE_NUM) % sqDepth;
+    fcPara.lastSqePos = (firstSqePos + MEM_WAIT_SQE_NUM - 1U) % sqDepth;
+    fcPara.profSwitchAddr = stream->Device_()->GetProfSwitchAddr();
+    fcPara.profSwitchValue = 0x1;
+    fcPara.sqTailOffset = stream->Device_()->GetDevProperties().sqTailOffset;
+    fcPara.sqRegAddrArray = RtPtrToValue(stream->Device_()->GetSqVirtualArrBaseAddr_());
+    if (stream->IsSoftwareSqEnable()) {
+        fcPara.sqTailRegAddr = UINT64_MAX;
+    } else {
+        fcPara.sqTailRegAddr = stream->GetSqRegVirtualAddr() + fcPara.sqTailOffset;
+    }
+
     return;
 }
 
@@ -1739,6 +1752,28 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
         fcPara.devAddr, fcPara.value, fcPara.sqHeadPre, fcPara.flag);
 }
 
+void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+{
+    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
+    Stream * const stream = taskInfo->stream;
+
+    RtStarsPhSqe *const sqe = &(command->phSqe);
+    sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
+    sqe->ie = 0U;
+    sqe->pre_p = 1U; // for force recycle
+    sqe->post_p = 0U;
+    sqe->wr_cqe = 0U;       // need write cqe for recycle task
+    sqe->res0 = 0U;
+    sqe->task_type = 136;   // 先不定义枚举，避免频繁重复
+    sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
+    sqe->task_id = taskInfo->id;
+    sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
+
+    PrintSqe(command, "MemWaitValueTask ph sqe");
+    RT_LOG(RT_LOG_INFO, "MemWaitValueTask ph sqe, stream_id:%d task_id:%u.",
+        stream->Id_(), static_cast<uint32_t>(taskInfo->id));
+}
+
 void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     RtStarsMemWaitValueInstrFcPara fcPara = {};
@@ -1746,6 +1781,7 @@ void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
 
     ConstructSecondSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_0]));
     ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_1]), fcPara);
+    ConstructPhSqeForMemWaitValueTask(taskInfo, &(command[2]));
 
     return;
 }
