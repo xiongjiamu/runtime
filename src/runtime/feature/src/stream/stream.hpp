@@ -95,6 +95,10 @@ struct TraceArgs {
     int modelId;
     int streamId;
     int taskId;
+    std::string taskType;
+    int numBlocks;
+    int taskRation;
+    int schemMode;
 };
 
 struct TraceEvent {
@@ -1062,6 +1066,7 @@ public:
     void SingleStreamTerminateCapture();
     virtual void DebugDotPrintForModelStm();
     std::string TraceEventToJson(const TraceEvent &record) const;
+    std::string SetTaskTypeForMixKernel(const uint8_t mixType, const std::string &originTaskType) const;
     virtual void DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm);
 
     void MarkOrigCaptureStream(const bool flag)
