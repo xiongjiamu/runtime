@@ -1702,5 +1702,92 @@ rtError_t Program::FreeSoAndNameByDeviceId(const uint32_t deviceId)
     return error;
 }
 
+static rtError_t BinaryMemAdvise(void *const devMem, const uint32_t devSize, rtAdviseMemType adviseType,
+    const Device * const device, const bool readonly)
+{
+    if (!readonly) {
+        return RT_ERROR_NONE;
+    }
+
+    uint32_t devId = device->Id_();
+    Driver * const curDrv = device->Driver_();
+
+    RT_LOG(RT_LOG_INFO, "advise memory start, devMem=%p, devSize=%u, adviseType=%d, devId=%u.",devMem, devSize, adviseType, devId);
+    rtError_t error = curDrv->MemAdvise(devMem, static_cast<uint64_t>(devSize), static_cast<uint32_t>(adviseType), devId);
+    // for compatibility between new and old packages, do not handle RT_ERROR_DRV_NOT_SUPPORT and RT_ERROR_DRV_INPUT.
+    if (error != RT_ERROR_NONE && error != RT_ERROR_DRV_NOT_SUPPORT && error != RT_ERROR_DRV_INPUT) {
+        RT_LOG(RT_LOG_ERROR, "advise memory end, error=%u, devMem=%p, devSize=%u, adviseType=%d, devId=%u.", error, devMem, devSize, adviseType, devId);
+        return error;
+    }
+
+    RT_LOG(RT_LOG_INFO, "advise memory end, devMem=%p, devSize=%u, adviseType=%d, devId=%u.", devMem, devSize, adviseType, devId);
+    return RT_ERROR_NONE;
+}
+
+TIMESTAMP_EXTERN(BinaryMemCpy);
+
+rtError_t Program::BinaryMemCopySync(void *const devMem, const uint32_t size, void *const data,
+    const Device * const device, const bool readonly)
+{
+    Driver * const curDrv = device->Driver_();
+
+    // in the UB scenario, read-only memory cannot be directly copied from host to device (H2D).
+    // the memory needs to be set as readable and writable first.
+    rtError_t error = BinaryMemAdvise(devMem, size, RT_ADVISE_ACCESS_READWRITE, device, readonly);
+    ERROR_RETURN_MSG_INNER(error, "Advise devMem failed, size=%u(bytes),"
+        "type=%d(RT_ADVISE_ACCESS_READWRITE), retCode=%#x",
+        size, static_cast<int32_t>(RT_ADVISE_ACCESS_READWRITE), static_cast<uint32_t>(error));
+
+    TIMESTAMP_BEGIN(BinaryMemCpy);
+    error = curDrv->MemCopySync(devMem, static_cast<uint64_t>(size), data,
+        static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN_MSG_INNER(error, "Memcpy failed, size=%u(bytes),"
+        "type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
+        size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
+    TIMESTAMP_END(BinaryMemCpy);
+
+    // after the host-to-device (H2D) transfer is completed, the memory needs to be set as read-only.
+    error = BinaryMemAdvise(devMem, size, RT_ADVISE_ACCESS_READONLY, device, readonly);
+    ERROR_RETURN_MSG_INNER(error, "Advise devMem failed, size=%u(bytes),"
+        "type=%d(RT_ADVISE_ACCESS_READONLY), retCode=%#x",
+        size, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), static_cast<uint32_t>(error));
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t Program::BinaryPoolMemCopySync(void *const devMem, const uint32_t size, void *const data,
+    const Device * const device, const bool readonly)
+{
+    Driver * const curDrv = device->Driver_();
+    // get the base address of the memory pool corresponding to the current memory.
+    void *tmpAddr = const_cast<void *>(device->GetKernelMemoryPool()->GetMemoryPoolBaseAddr(devMem));
+    void *const baseAddr = tmpAddr;
+    // lock the current memory pool block.
+    std::lock_guard<std::mutex> lock(*(device->GetKernelMemoryPool()->GetMemoryPoolAdviseMutex(devMem)));
+
+    // in the UB scenario, read-only memory cannot be directly copied from host to device (H2D).
+    // the memory needs to be set as readable and writable first.
+    rtError_t error = BinaryMemAdvise(baseAddr, size, RT_ADVISE_ACCESS_READWRITE, device, readonly);
+    ERROR_RETURN_MSG_INNER(error, "Advise poolMem failed, size=%u(bytes),"
+        "type=%d(RT_ADVISE_ACCESS_READWRITE), retCode=%#x",
+        size, static_cast<int32_t>(RT_ADVISE_ACCESS_READWRITE), static_cast<uint32_t>(error));
+
+    TIMESTAMP_BEGIN(BinaryMemCpy);
+    error = curDrv->MemCopySync(devMem, static_cast<uint64_t>(size), data,
+        static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN_MSG_INNER(error, "Memcpy failed, size=%u(bytes),"
+        "type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
+        size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
+    TIMESTAMP_END(BinaryMemCpy);
+
+    // after the host-to-device (H2D) transfer is completed, the memory needs to be set as read-only.
+    error = BinaryMemAdvise(baseAddr, size, RT_ADVISE_ACCESS_READONLY, device, readonly);
+    ERROR_RETURN_MSG_INNER(error, "Advise poolMem failed, size=%u(bytes),"
+        "type=%d(RT_ADVISE_ACCESS_READONLY), retCode=%#x",
+        size, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), static_cast<uint32_t>(error));
+    
+    return RT_ERROR_NONE;
+}
+
 }
 }
