@@ -1618,6 +1618,7 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     const uint32_t taskPosTail = stream->GetBindFlag() ?
         stream->GetCurSqPos() : stream->GetTaskPosTail();
     const uint32_t firstSqePos = taskPosTail;
+    const uint32_t sqDepth = stream->GetSqDepth();
 
     fcPara.devAddr = memWaitValueTask->devAddr;
     fcPara.value = memWaitValueTask->value;
@@ -1626,6 +1627,18 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     fcPara.sqId = stream->GetSqId();
     fcPara.sqIdMemAddr = stream->GetSqIdMemAddr();
     fcPara.sqHeadPre = firstSqePos;
+    fcPara.awSize = memWaitValueTask->awSize;
+    fcPara.sqHeadNext = (firstSqePos + MEM_WAIT_SQE_NUM) % sqDepth;
+    fcPara.lastSqePos = (firstSqePos + MEM_WAIT_SQE_NUM - 1U) % sqDepth;
+    fcPara.profSwitchAddr = memWaitValueTask->writeValueAddr;
+    fcPara.profSwitchValue = 0x5a5b;
+    fcPara.sqTailOffset = stream->Device_()->GetDevProperties().sqTailOffset;
+    fcPara.sqRegAddrArray = RtPtrToValue(stream->Device_()->GetSqVirtualArrBaseAddr_());
+    if (stream->IsSoftwareSqEnable()) {
+        fcPara.sqTailRegAddr = UINT64_MAX;
+    } else {
+        fcPara.sqTailRegAddr = stream->GetSqRegVirtualAddr() + fcPara.sqTailOffset;
+    }
 
     return;
 }
