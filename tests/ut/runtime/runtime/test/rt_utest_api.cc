@@ -2548,6 +2548,9 @@ TEST_F(ApiTest, model_active_stream)
     error = rtStreamActive(streamB, streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = rtModelDebugJsonPrint(model, "test_active_stream.json", 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtModelExecute(model, exeStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
