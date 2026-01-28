@@ -492,8 +492,8 @@ public:
     virtual DeviceSnapshot *GetDeviceSnapShot(void) = 0;
     virtual std::map<std::pair<uint32_t, uint32_t>, std::vector<rtExceptionErrRegInfo_t>>& GetExceptionRegMap() = 0;
     virtual std::mutex& GetExceptionRegMutex() = 0;
-    virtual rtError_t ParsePrintInfo(const Device * const dev) = 0;
-    virtual rtError_t ParseSimtPrintInfo(const Device * const dev) = 0;
+    virtual rtError_t ParsePrintInfo() = 0;
+    virtual rtError_t ParseSimtPrintInfo() = 0;
     virtual rtError_t ParseSimdPrintInfo() = 0;
     virtual void WaitForParsePrintf() const = 0;
     virtual rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) = 0;
