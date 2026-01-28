@@ -38,6 +38,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include <thread>
 #include "ctrl_sq.hpp"
+#include <cstring>
 
 namespace cce {
 namespace runtime {
@@ -4410,10 +4411,33 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
     oss << "\"args\":{";
     oss << "\"Model Id\":" << record.args.modelId << ",";
     oss << "\"Stream Id\":" << record.args.streamId << ",";
-    oss << "\"Task Id\":" << record.args.taskId;
+    oss << "\"Task Id\":" << record.args.taskId << ",";
+    oss << "\"Task Type\":\"" << record.args.taskType << "\"";
+    if (record.args.numBlocks != -1) {
+        oss << ",\"numBlocks\":" << record.args.numBlocks;
+    }
+    if (record.args.taskRation != 0) {
+        oss << ",\"Task Ration\":" << record.args.taskRation;
+    }
     oss << "}";
     oss << "}";
     return oss.str();
+}
+
+std::string Stream::SetTaskTypeForMixKernel(const uint8_t mixType, const std::string &originTaskType) const
+{
+    switch (mixType) {
+        case MIX_AIC:
+        case MIX_AIC_AIV_MAIN_AIC:
+            return "KERNEL_MIX_AIC";
+            
+        case MIX_AIV:
+        case MIX_AIC_AIV_MAIN_AIV:
+            return "KERNEL_MIX_AIV";
+            
+        default:
+            return originTaskType;
+    }
 }
 
 void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
@@ -4428,6 +4452,8 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
     uint32_t taskDur = 0;
     for (it = delayRecycleTaskid_.begin(); it != delayRecycleTaskid_.end(); ++it) {
         TraceEvent record;
+        record.args.numBlocks = -1; 
+        record.args.taskRation = 0;
         const uint16_t taskId = *it;
         TaskInfo *task = device_->GetTaskFactory()->GetTask(Id_(), taskId);
         if (task == nullptr) {
@@ -4435,11 +4461,15 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         }
 
         std::string taskName;
+        std::string taskType = (task->typeName != nullptr) ? task->typeName : "Unknown";
         const Kernel *kernel = nullptr;
         if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             std::string kernelNameStr = "";
             AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
+            record.args.numBlocks = static_cast<int>(aicTaskInfo->comm.dim);
             kernel = aicTaskInfo->kernel;
+            record.args.taskRation = kernel->GetTaskRation();
+            taskType = SetTaskTypeForMixKernel(kernel->GetMixType(), taskType);
             kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
             taskName = kernelNameStr;
         } else if (task->type == TS_TASK_TYPE_KERNEL_AICPU) {
@@ -4468,12 +4498,18 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.pid = std::to_string(pid) + " aclGraph";
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
-        taskDur += 10;
-        record.dur = 9.5;
+        if (task->typeName != nullptr && std::strcmp(task->typeName, "NOP") == 0) {
+            record.dur = 0.5f;
+            taskDur += 1;
+        } else {
+            record.dur = 9.5f;
+            taskDur += 10;
+        }
         record.ph =  "X";	
         record.args.modelId = modelId;
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
+        record.args.taskType = taskType;
         recordArray.emplace_back(record);
     }
 
