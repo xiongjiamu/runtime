@@ -89,6 +89,8 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->inputArgsSize.infoAddr = nullptr;
     aicTaskInfo->inputArgsSize.atomicIndex = 0U;
     aicTaskInfo->oldArgHandle = nullptr;
+
+    RT_LOG(RT_LOG_ERROR, "[debug 1] schemMode=%u", aicTask->schemMode);
     if (taskInfo->isUpdateSinkSqe == 0U) {
         aicTaskInfo->descBuf = nullptr;
         aicTaskInfo->descAlignBuf = nullptr;
@@ -105,6 +107,8 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
             aicTaskInfo->sqeDevBuf = devAddr;
         }
     }
+
+    RT_LOG(RT_LOG_ERROR, "[debug 2] schemMode=%u", aicTask->schemMode);
 
     rtArgsSizeInfo_t &argsSize = ThreadLocalContainer::GetArgsSizeInfo();
     if (argsSize.infoAddr != nullptr) {
@@ -159,6 +163,8 @@ void AicTaskInit(TaskInfo *taskInfo, const uint32_t mach, const uint16_t dimNum,
             aicTaskInfo->timeout = std::numeric_limits<uint64_t>::max();
         }
     }
+
+    RT_LOG(RT_LOG_ERROR, "[debug 3] schemMode=%u", aicTask->schemMode);
 
     if (taskcfg->isExtendValid == 1U) {
         aicTaskInfo->timeout = taskcfg->extend.timeout;
