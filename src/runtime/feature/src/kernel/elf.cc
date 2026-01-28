@@ -686,6 +686,31 @@ void ParseElfStackInfoHeader(rtElfData * const elfData)
     return;
 }
 
+void printDataTmp(const uint8_t *buf, uint64_t bufLen) {
+    RT_LOG(RT_LOG_INFO, "=== czw Buffer Dump (size: %llu bytes) ===", bufLen);
+    for (uint64_t i = 0; i < bufLen; i += 16) {
+        char line[128];
+        int pos = snprintf(line, sizeof(line), "[%08llX] ", i);
+        
+        for (uint64_t j = 0; j < 16; ++j) {
+            if (i + j < bufLen) {
+                pos += snprintf(line + pos, sizeof(line) - pos, "%02X ", buf[i + j]);
+            } else {
+                pos += snprintf(line + pos, sizeof(line) - pos, "   ");
+            }
+        }
+        
+        pos += snprintf(line + pos, sizeof(line) - pos, " | ");
+        for (uint64_t j = 0; j < 16 && i + j < bufLen; ++j) {
+            uint8_t ch = buf[i + j];
+            pos += snprintf(line + pos, sizeof(line) - pos, "%c", 
+                           (ch >= 32 && ch <= 126) ? ch : '.');
+        }
+        
+        RT_LOG(RT_LOG_INFO, "%s", line);
+    }
+}
+
 void ParseElfBinaryMetaInfo(rtElfData * const elfData, const uint8_t *buf, uint64_t bufLen, const std::string &stringTab)
 {
     if (stringTab.compare(ELF_SECTION_ASCEND_META) != 0) {
@@ -694,7 +719,7 @@ void ParseElfBinaryMetaInfo(rtElfData * const elfData, const uint8_t *buf, uint6
 
     uint64_t remainLen = bufLen;
     const uint8_t *curBuf = buf;
-
+    printDataTmp(curBuf, bufLen);
     while (remainLen > sizeof(ElfTlvHead)) {
         const ElfTlvHead *tlvHead = RtPtrToPtr<const ElfTlvHead *>(curBuf);
         const uint16_t tlvType = static_cast<uint16_t>(GetByte(RtPtrToPtr<const uint8_t *>(&(tlvHead->type)),
@@ -704,7 +729,8 @@ void ParseElfBinaryMetaInfo(rtElfData * const elfData, const uint8_t *buf, uint6
         if ((sizeof(ElfTlvHead) + tlvLength) > remainLen) {
             break;
         }
-
+        RT_LOG(RT_LOG_INFO, "czw type %u, length %u, remain_len %llu", tlvType, tlvLength, remainLen);
+        printDataTmp(curBuf, (sizeof(ElfTlvHead) + tlvLength));
         ElfParseBinaryTlvInfo(elfData, tlvType, curBuf);
         curBuf = curBuf + sizeof(ElfTlvHead) + tlvLength;
         remainLen = remainLen - (sizeof(ElfTlvHead) + tlvLength);
