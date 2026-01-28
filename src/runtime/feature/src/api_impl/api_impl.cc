@@ -5658,7 +5658,6 @@ rtError_t ApiImpl::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceIn
     (void)mmGetTimeOfDay(&tv[index++], nullptr);
     RT_LOG(RT_LOG_EVENT, "Get MemUce Info.");
     rtError_t error;
-    string faultInfo;
     constexpr uint32_t maxFaultNum = 128U;
     bool isSmmuFault;
     rtDmsFaultEvent faultEventInfo[maxFaultNum] = {};
@@ -5673,16 +5672,8 @@ rtError_t ApiImpl::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceIn
         return error;
     }
     (void)mmGetTimeOfDay(&tv[index++], nullptr);
-    for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
-        RT_LOG(RT_LOG_INFO, "eventId=0x%x", faultEventInfo[faultIndex].eventId);
-        if (g_mulBitEccEventId.find(faultEventInfo[faultIndex].eventId) != g_mulBitEccEventId.end()) {
-            std::ostringstream oss;
-            oss << std::hex << faultEventInfo[faultIndex].eventId;
-            faultInfo = faultInfo + "[0x" + oss.str() + "]"
-                + faultEventInfo[faultIndex].eventName + ";";
-            break;
-        }
-    }
+    bool isHitMulBitEccBlkList = IsHitBlacklist(faultEventInfo, eventCount,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     (void)mmGetTimeOfDay(&tv[index++], nullptr);
     error = NpuDriver::GetSmmuFaultValid(deviceId, isSmmuFault);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
@@ -5692,8 +5683,8 @@ rtError_t ApiImpl::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceIn
         return error;
     }
     (void)mmGetTimeOfDay(&tv[index++], nullptr);
-    if ((!faultInfo.empty()) || isSmmuFault) {
-        RT_LOG(RT_LOG_ERROR, "Error message is: [%s],isSmmuFault=%d.", faultInfo.c_str(), isSmmuFault);
+    if (isHitMulBitEccBlkList || isSmmuFault) {
+        RT_LOG(RT_LOG_ERROR, "Error message is: isHitBlkList=%d, isSmmuFault=%d.", isHitMulBitEccBlkList, isSmmuFault);
         return RT_ERROR_DRV_ERR;
     }
     GlobalContainer::UceMutexLock();

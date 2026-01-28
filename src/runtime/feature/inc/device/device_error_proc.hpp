@@ -29,18 +29,19 @@ namespace cce {
 namespace runtime {
 constexpr size_t DEVICE_FAST_RINGBUFFER_SIZE = 4 * 1024U; // 4k
 bool HasMteErr(const Device * const dev);
-bool HasMemUceErr(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList = g_mulBitEccEventId);
-void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev,
-    const std::map<uint32_t, std::string>& eventIdBlkList = g_mulBitEccEventId);
+bool HasMemUceErr(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList);
+void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev, const std::map<uint32_t, std::string>& eventIdBlkList);
 void GetMteErrFromCqeStatus(TaskInfo *errTaskPtr, const Device * const dev, const uint32_t cqeStatus,
-    const std::map<uint32_t, std::string>& eventIdBlkList = g_mulBitEccEventId);
+    const std::map<uint32_t, std::string>& eventIdBlkList);
 rtError_t GetDeviceFaultEvents(const uint32_t deviceId, rtDmsFaultEvent *faultEventInfo,
     uint32_t &eventCount, const uint32_t maxFaultNum = 128U);
 bool IsFaultEventOccur(const uint32_t faultEventId, const rtDmsFaultEvent * const faultEventInfo, const uint32_t eventCount);
 bool IsHitBlacklist(const rtDmsFaultEvent *faultEventInfo, const uint32_t eventCount, const std::map<uint32_t, std::string>& eventIdBlkList);
 bool IsEventRasMatch(const rtDmsFaultEvent &event, const EventRasFilter &filter);
-bool IsEventIdAndRasCodeMatch(const uint32_t deviceId, const std::vector<EventRasFilter> &ubNonMemPoisonRasList = g_ubNonMemPoisonRasList);
-bool HasBlacklistEventOnDevice(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList = g_mulBitEccEventId);
+bool IsEventIdAndRasCodeMatch(const uint32_t deviceId, const std::vector<EventRasFilter> &ubNonMemPoisonRasList);
+bool HasBlacklistEventOnDevice(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList);
+const std::map<uint32_t, std::string>& GetEventIdBlkListByType(rtEventIdBlkListType type);
+const std::vector<EventRasFilter>& GetEventRasFilterListByType(rtEventRasFilterListType type);
 class DeviceErrorProc {
 public:
     explicit DeviceErrorProc(Device *dev);

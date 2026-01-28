@@ -32,161 +32,6 @@ constexpr uint32_t TS_SDMA_STATUS_LINK_ERROR = 0x9U;
 constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
 } // namespace
 
-const std::map<uint32_t, std::string> g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err."},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x813B8002U, "AIC Dispatch Input Error."},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x81478002U, "DVPP Dispatch Input Error."},
-    {0x81478004U, "DVPP Dispatch Config Error."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x813D8009U, "AIC AA Bus Error."},
-    {0x81AF8008U, "UB multiple bit ecc error."},
-    {0x81B18008U, "UB PORT multiple bit ecc error."}
-};
-
-const std::map<uint32_t, std::string> g_hcclRemoteMulBitEccEventIdBlkList = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err."},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x813B8002U, "AIC Dispatch Input Error."},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x81478002U, "DVPP Dispatch Input Error."},
-    {0x81478004U, "DVPP Dispatch Config Error."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x813D8009U, "AIC AA Bus Error."},
-    {0x81B78009U, "UB AA bus error."},
-    {0x81AF8000U, "UB Module error."},
-    {0x81AF8004U, "UB software configuration error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."},
-    {0x81B1800DU, "UB_PORT link error."}
-};
-
-const std::vector<EventRasFilter> g_ubNonMemPoisonRasList = {
-    {0x81AF8009U, 0x03, 0x02, 0x10000000, "poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x40000000, "cpu seq data poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x20000000, "dwqe data poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x04000000, "P2P opertion poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x02000000, "UB IO traffic atomic operation poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x01000000, "UB IO traffic store operation poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00020000, "UB: RX DMA 2-bit ECC error in IO read returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00008000, "Read/atomic request address hitting DWQE space returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00002000, "Atomic write data poisoning / Atomic lookup table exception / Atomic timeout exception / Atomic packet header assembly exception returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00000800, "Read timeout exception / Read lookup table exception / Read packet header assembly exception returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00000200, "CCUA read operation returns poison."}
-};
-
-const std::vector<EventRasFilter> g_ubMemPoisonRasList = {
-    {0x81AF8009U, 0x03, 0x03, 0x80000000, "UB MEM Atomic data Poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x08000000, "UB MEM traffic poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00800000, "UB MEM read operation returned poison due to abnormal traffic."}
-};
-
-const std::vector<EventRasFilter> g_ubMemPoisonRasOnlyPosisonList = {
-    {0x81AF8009U, 0x03, 0x02, 0x10000000, "poison."}
-};
-
-const std::map<uint32_t, std::string> g_mulBitEccEventId = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err"},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x81338008U, "TS Dispatch Multi Bit Ecc."},
-    {0x813B8002U, "AIC Dispatch Input Error"},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x813B8008U, "AIC Dispatch Multi Bit Ecc."},
-    {0x81478002U, "DVPP Dispatch Input Error"},
-    {0x81478004U, "DVPP Dispatch Config Error"},
-    {0x81478008U, "DVPP Dispatch Multi Bit Ecc."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error"},
-    {0x815F8008U, "PERI Dispatch Multi Bit Ecc."},
-    {0x81938002U, "DSA Dispatch Input Error."},
-    {0x81938004U, "DSA Dispatch Config Error."},
-    {0x81938008U, "DSA Dispatch Multi Bit Ecc."},
-    {0x81958002U, "NIC Dispatch Input Error."},
-    {0x81958004U, "NIC Dispatch Config Error."},
-    {0x81958008U, "NIC Dispatch Multi Bit Ecc."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81978008U, "PCIE Dispatch Multi Bit Ecc."}
-};
-
-const std::map<uint32_t, std::string> g_mulBitEccEventIdBlkList = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err."},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x813B8002U, "AIC Dispatch Input Error."},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."}
-};
-
-const std::map<uint32_t, std::string> g_l2MulBitEccEventIdBlkList = {
-    {0x80E01801U, "HBM Multi Bit Error."},
-    {0x80F2180DU, "HBMA/MATA Os Error."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Error"},
-    {0x81338004U, "TS Dispatch Config Error."},
-    {0x81338008U, "TS Dispatch Multi Bit Ecc."},
-    {0x813B8002U, "AIC Dispatch Input Error"},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x81478002U, "DVPP Dispatch Input Error"},
-    {0x81478004U, "DVPP Dispatch Config Error"},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error"},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x813D8009U, "AIC AA Ring Parity Error."},
-    {0x81AF8009U, "UB Posion Error."}
-};
-
-const std::map<uint32_t, std::string> g_ubMemTimeoutEventIdBlkList = {
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x81B78009U, "UB AA Bus Error."},
-    {0x81AF8000U, "UB Module Excerption."},
-    {0x81AF8004U, "UB Software Config Error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."},
-    {0x81B1800DU, "UB_PORT Link Error."}
-};
-
-const EventRasFilter g_ubMemTrafficTimeoutFilter = {
-    .eventId = UB_POISON_ERROR_EVENT_ID,
-    .subModuleId = 0x03,
-    .errorRegisterIndex = 0x03,
-    .bitMask = 0x100000,
-    .description = "UB MEM traffic timeout exception"
-};
-
 void DeviceErrorProc::PrintCoreErrorInfo(const DeviceErrorInfo *const coreInfo,
                                          const uint64_t errorNumber,
                                          const std::string &coreType,
@@ -699,7 +544,7 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
         }
 
         if (info->u.coreErrorInfo.comm.flag == 1U) {
-            SetTaskMteErr(errTaskPtr, dev);
+            SetTaskMteErr(errTaskPtr, dev, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
         }
     }
 
@@ -724,7 +569,8 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
         ProcessMteAndFfts(info, coreIdx, isMteErr, isSupportFastRecover, isFftsPlusTask, errTaskPtr);
     }
     // 本地没有其他告警，且报错写mte错误，认为疑似是远端出错
-    if (isMteErr && (errTaskPtr != nullptr) && (!HasMteErr(dev)) && (!HasMemUceErr(dev->Id_()))) {
+    if (isMteErr && (errTaskPtr != nullptr) && (!HasMteErr(dev)) && 
+        (!HasMemUceErr(dev->Id_(), GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)))) {
         errTaskPtr->mte_error = TS_ERROR_SDMA_LINK_ERROR;
     }
     if (errTaskPtr != nullptr) {

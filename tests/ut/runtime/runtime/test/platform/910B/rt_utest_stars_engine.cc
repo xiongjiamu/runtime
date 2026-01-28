@@ -1631,15 +1631,18 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     RawDevice device(0);
     TaskInfo task = {};
     task.stream = stream_;
-    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_DDRC_ERROR);
+    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_DDRC_ERROR,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_LINK_ERROR);
     task.mte_error = 0U;
 
-    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_LINK_ERROR);
+    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_LINK_ERROR,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_LINK_ERROR);
     task.mte_error = 0U;
 
-    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR);
+    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_LINK_ERROR);
     task.mte_error = 0U;
     faultEventFlag = 0;
@@ -1650,7 +1653,8 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     mmSleep(400U);
     device.SetDeviceRas(true);
-    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR);
+    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_POISON_ERROR);
     task.mte_error = 0U;
     ((Runtime *)Runtime::Instance())->DestroyReportRasThread();
@@ -1660,7 +1664,8 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     ret = ((Runtime *)Runtime::Instance())->CreateReportRasThread();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     mmSleep(1200U);
-    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR);
+    GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR,
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_POISON_ERROR);
     task.mte_error = 0U;
     ((Runtime *)Runtime::Instance())->DestroyReportRasThread();
@@ -1684,11 +1689,25 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     reportRasProcFlag = 0;
 
     Runtime::Instance()->hbmRasProcFlag_ = HBM_RAS_NOT_SUPPORT;
-    SetTaskMteErr(&task, &device);
+    SetTaskMteErr(&task, &device, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
     Runtime::Instance()->hbmRasProcFlag_ = HBM_RAS_WORKING;
 
     device.SetDeviceRas(true);
-    SetTaskMteErr(&task, &device);
+    SetTaskMteErr(&task, &device, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
+}
+
+TEST_F(CloudV2StarsEngineTest, GetEventIdBlkListByTypeReturnEmptyList)
+{
+    const std::map<uint32_t, std::string> eventIdBlkList = 
+        GetEventIdBlkListByType(static_cast<cce::runtime::rtEventIdBlkListType>(UINT8_MAX));
+    EXPECT_EQ(eventIdBlkList.size(), 0U);
+}
+
+TEST_F(CloudV2StarsEngineTest, GetEventRasFilterListByTypeReturnEmptyList)
+{
+    const std::vector<EventRasFilter> eventRasFilterList = 
+        GetEventRasFilterListByType(static_cast<cce::runtime::rtEventRasFilterListType>(UINT8_MAX));
+    EXPECT_EQ(eventRasFilterList.size(), 0);
 }
 
 TEST_F(CloudV2StarsEngineTest, ReportRasProc_no_support)
@@ -1706,19 +1725,19 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc_no_support)
 extern int32_t checkProcessStatusFlag;
 TEST_F(CloudV2StarsEngineTest, TestMemUceError)
 {
-    EXPECT_EQ(HasMemUceErr(0), true);
+    EXPECT_EQ(HasMemUceErr(0, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)), true);
 
     faultEventFlag = 2;
-    EXPECT_EQ(HasMemUceErr(0), false);
+    EXPECT_EQ(HasMemUceErr(0, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)), false);
 
     checkProcessStatusFlag = 1;
-    EXPECT_EQ(HasMemUceErr(0), false);
+    EXPECT_EQ(HasMemUceErr(0, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)), false);
 
     checkProcessStatusFlag = 2;
-    EXPECT_EQ(HasMemUceErr(0), false);
+    EXPECT_EQ(HasMemUceErr(0, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)), false);
 
     faultEventFlag = 3;
-    EXPECT_EQ(HasMemUceErr(0), false);
+    EXPECT_EQ(HasMemUceErr(0, GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC)), false);
 
     checkProcessStatusFlag = 0;
     faultEventFlag = 0;
@@ -1742,6 +1761,29 @@ TEST_F(CloudV2StarsEngineTest, ProcessStarsSdmaErrorInfoNotSupport)
     errorInfo.u.sdmaErrorInfo.comm.coreNum = 1;
     errorInfo.u.sdmaErrorInfo.sdma.starsInfo[0].cqeStatus = TS_SDMA_STATUS_DDRC_ERROR;
     rtError_t ret = DeviceErrorProc::ProcessStarsSdmaErrorInfo(&errorInfo, 0, device_, nullptr);
+    Runtime::Instance()->hbmRasProcFlag_ = HBM_RAS_WORKING;
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    GlobalMockObject::verify();
+    delete errorProc;
+}
+
+TEST_F(CloudV2StarsEngineTest, ProcessStarsCoreErrorInfo_NotHasMemUceErr)
+{
+    StarsEngine engine(device_);
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device_);
+    StarsDeviceErrorInfo errorInfo = {};
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&task));
+    Runtime::Instance()->hbmRasProcFlag_ = HBM_RAS_WORKING;
+    device_->SetDeviceRas(false);
+    errorInfo.u.coreErrorInfo.comm.coreNum = 1;
+    errorInfo.u.coreErrorInfo.comm.flag = 0;
+    errorInfo.u.coreErrorInfo.info[0].mteErrInfo = 0x7000000U;
+    errorInfo.u.coreErrorInfo.info[0].aicError[0] = 0x800000U;
+    faultEventFlag = 1;
+    rtError_t ret = DeviceErrorProc::ProcessStarsCoreErrorInfo(&errorInfo, 0, device_, nullptr);
+    faultEventFlag = 0;
     Runtime::Instance()->hbmRasProcFlag_ = HBM_RAS_WORKING;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     GlobalMockObject::verify();

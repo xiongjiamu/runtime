@@ -2526,6 +2526,20 @@ TEST_F(DavidTaskTest, aicore_task_hw_r_error_mte_error_proc_not_support_ras)
     delete errorProc;
 }
 
+TEST_F(DavidTaskTest, GetEventIdBlkListByTypeReturnEmptyList)
+{
+    const std::map<uint32_t, std::string> eventIdBlkList = 
+        GetEventIdBlkListByType(static_cast<cce::runtime::rtEventIdBlkListType>(UINT8_MAX));
+    EXPECT_EQ(eventIdBlkList.size(), 0);
+}
+
+TEST_F(DavidTaskTest, GetEventRasFilterListByTypeReturnEmptyList)
+{
+    const std::vector<EventRasFilter> eventRasFilterList = 
+        GetEventRasFilterListByType(static_cast<cce::runtime::rtEventRasFilterListType>(UINT8_MAX));
+    EXPECT_EQ(eventRasFilterList.size(), 0);
+}
+
 TEST_F(DavidTaskTest, ProcessStarsSdmaErrorInfoNotSupportRas)
 {
     DeviceErrorProc *errorProc = new DeviceErrorProc(dev_);

@@ -353,7 +353,9 @@ static void MapCcuErrorCodeForFastRecovery(TaskInfo* taskInfo, const uint32_t de
     // map local mem error
     if (ccuLaunchTsk->errInfo.info.status == CCU_TASK_LOCAL_MEM_ERROR && 
         ccuLaunchTsk->errInfo.info.subStatus == CCU_TASK_LOCAL_MEM_ERROR_SUBSTATUS) {
-        if (hasMteErr && IsEventIdAndRasCodeMatch(devId, g_ubNonMemPoisonRasList) && !HasMemUceErr(devId, g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
+        if (hasMteErr &&
+            IsEventIdAndRasCodeMatch(devId, GetEventRasFilterListByType(rtEventRasFilterListType::UB_NON_MEM_POISON)) &&
+            !HasMemUceErr(devId, GetEventIdBlkListByType(rtEventIdBlkListType::AIC_SDMA_HCC_LOCAL_MUL_BIT_ECC))) {
             taskInfo->errorCode = TS_ERROR_LOCAL_MEM_ERROR;
             RT_LOG(RT_LOG_DEBUG,
                 "CCU Launch local HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
@@ -362,7 +364,7 @@ static void MapCcuErrorCodeForFastRecovery(TaskInfo* taskInfo, const uint32_t de
     } 
     // map remote mem error
     else if (ccuLaunchTsk->errInfo.info.status == CCU_TASK_REMOTE_MEM_ERROR) {
-        if (!hasMteErr && !HasMemUceErr(devId, g_hcclRemoteMulBitEccEventIdBlkList)) {
+        if (!hasMteErr && !HasMemUceErr(devId, GetEventIdBlkListByType(rtEventIdBlkListType::HCCL_REMOTE_MUL_BIT_ECC))) {
             taskInfo->errorCode = TS_ERROR_REMOTE_MEM_ERROR;
             RT_LOG(RT_LOG_DEBUG,
                 "CCU Launch remote HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",

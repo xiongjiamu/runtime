@@ -144,6 +144,18 @@ void DavinciTaskUnInit(TaskInfo *taskInfo)
     taskInfo->pcTrace.reset();
 }
 
+static void SdmaLinkErrorCodeProc(TaskInfo* taskInfo)
+{
+    if (HasMteErr(taskInfo->stream->Device_())) {
+        taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
+    } else if (!HasMemUceErr(taskInfo->stream->Device_()->Id_(),
+        GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC))) {
+        taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
+    } else {
+        taskInfo->errorCode = TS_ERROR_SDMA_ERROR;
+    }
+}
+
 void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq)
 {
     if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) && (logicCq.errorCode == AE_STATUS_TASK_ABORT)) {
@@ -162,13 +174,7 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
             if (logicCq.errorCode == AICPU_HCCL_OP_RETRY_FAILED) {
                 taskInfo->errorCode = TS_ERROR_AICPU_HCCL_OP_RETRY_FAILED;
             } else {
-                if (HasMteErr(taskInfo->stream->Device_())) {
-                    taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
-                } else if (!HasMemUceErr(taskInfo->stream->Device_()->Id_())) {
-                    taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
-                } else {
-                    taskInfo->errorCode = TS_ERROR_SDMA_ERROR;
-                }
+                SdmaLinkErrorCodeProc(taskInfo);
             }
             return;
         }

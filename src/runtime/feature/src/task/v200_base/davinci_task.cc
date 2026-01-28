@@ -65,14 +65,19 @@ void MapAicpuErrorCodeForFastRecovery(TaskInfo *taskInfo, const rtLogicCqReport_
     taskInfo->errorCode = TS_ERROR_AICPU_EXCEPTION;
     Stream * const stream = taskInfo->stream;
     if (logicCq.errorCode == AICPU_HCCL_OP_UB_DDRC_FAILED) {
-        if(HasMteErr(stream->Device_()) && IsEventIdAndRasCodeMatch(stream->Device_()->Id_(), g_ubNonMemPoisonRasList) && !HasMemUceErr(stream->Device_()->Id_(), g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
+        if(HasMteErr(stream->Device_()) &&
+            IsEventIdAndRasCodeMatch(stream->Device_()->Id_(), 
+                GetEventRasFilterListByType(rtEventRasFilterListType::UB_NON_MEM_POISON)) &&
+            !HasMemUceErr(stream->Device_()->Id_(),
+                GetEventIdBlkListByType(rtEventIdBlkListType::AIC_SDMA_HCC_LOCAL_MUL_BIT_ECC))) {
                 taskInfo->errorCode = TS_ERROR_LOCAL_MEM_ERROR;
                 RT_LOG(RT_LOG_ERROR,
                     "hccl aicpu task error is local mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
                     stream->Device_()->Id_(), stream->Id_(), taskInfo->id, logicCq.errorCode, logicCq.errorType, taskInfo->errorCode);
         }  
     } else if (logicCq.errorCode == AICPU_HCCL_OP_UB_POISON_FAILED) {
-        if (!HasMteErr(stream->Device_()) && !HasMemUceErr(stream->Device_()->Id_(), g_hcclRemoteMulBitEccEventIdBlkList)) {
+        if (!HasMteErr(stream->Device_()) && !HasMemUceErr(stream->Device_()->Id_(),
+            GetEventIdBlkListByType(rtEventIdBlkListType::HCCL_REMOTE_MUL_BIT_ECC))) {
                 taskInfo->errorCode = TS_ERROR_REMOTE_MEM_ERROR;
                 RT_LOG(RT_LOG_ERROR,
                     "hccl aicpu task error is remote mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",

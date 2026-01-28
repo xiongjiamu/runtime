@@ -3304,3 +3304,19 @@ TEST_F(CloudV2ApiTest, model_switch_stream_ex)
 
     GlobalMockObject::verify();
 }
+
+extern int32_t faultEventFlag;
+TEST_F(CloudV2ApiTest, mem_uce_repair1)
+{
+    rtError_t error;
+    rtMemUceInfo memUceInfo = {};
+    faultEventFlag = 1;
+    GlobalContainer::DeleteMemUceInfo(0);
+    error = rtGetMemUceInfo(0, &memUceInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    faultEventFlag = 0;
+    error = rtGetMemUceInfo(0, &memUceInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
+    GlobalContainer::DeleteMemUceInfo(0);
+}

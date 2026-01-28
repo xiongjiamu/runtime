@@ -321,6 +321,14 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
     {VEC_ERR_DVG_ECC_MBERR_T0, "Multi-bit ECC error when the VEC accesses the DVG stack."},
 };
 
+const EventRasFilter g_ubMemTrafficTimeoutFilter = {
+    .eventId = UB_POISON_ERROR_EVENT_ID,
+    .subModuleId = 0x03U,
+    .errorRegisterIndex = 0x03U,
+    .bitMask = 0x100000U,
+    .description = "UB MEM traffic timeout exception"
+};
+
 uint32_t GetRingbufferElementNum()
 {
     return RINGBUFFER_LEN_DAVID;
@@ -404,7 +412,7 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
         return;
     }
 
-    if (!IsHitBlacklist(faultEventInfo, eventCount, g_ubMemTimeoutEventIdBlkList)) {
+    if (!IsHitBlacklist(faultEventInfo, eventCount, GetEventIdBlkListByType(rtEventIdBlkListType::UB_MEM_TIMEOUT))) {
         for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
             if (faultEventInfo[faultIndex].eventId == UB_POISON_ERROR_EVENT_ID &&
                 IsEventRasMatch(faultEventInfo[faultIndex], g_ubMemTrafficTimeoutFilter)) {
@@ -428,14 +436,14 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
                 SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode));
             if (errTaskPtr != nullptr) {
-                SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
+                SetTaskMteErr(errTaskPtr, dev, GetEventIdBlkListByType(rtEventIdBlkListType::HBM_MUIL_BIT_ECC));
                 RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             }
             break;
         }
         case AixErrClass::AIX_HW_L_ERROR:
-            if (!HasBlacklistEventOnDevice(dev->Id_(), g_mulBitEccEventIdBlkList)) {
+            if (!HasBlacklistEventOnDevice(dev->Id_(), GetEventIdBlkListByType(rtEventIdBlkListType::HBM_MUIL_BIT_ECC))) {
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::AICORE_HW_L_ERROR);
                 RT_LOG(RT_LOG_ERROR, "hardware local error, stream_id=%hu, task_id=%hu, errorCode=%#x.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId,
@@ -445,7 +453,7 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
             }
             break;
         case AixErrClass::AIX_S_ERROR:
-            if (!HasBlacklistEventOnDevice(dev->Id_(), g_mulBitEccEventIdBlkList)) {
+            if (!HasBlacklistEventOnDevice(dev->Id_(), GetEventIdBlkListByType(rtEventIdBlkListType::HBM_MUIL_BIT_ECC))) {
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::AICORE_SW_ERROR);
                 RT_LOG(RT_LOG_ERROR, "software error, stream_id=%hu, task_id=%hu.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId);
@@ -546,7 +554,7 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
                 SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, hasSpecialErrorCode));
             if (errTaskPtr != nullptr) {
-                GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus, g_mulBitEccEventIdBlkList);
+                GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus, GetEventIdBlkListByType(rtEventIdBlkListType::HBM_MUIL_BIT_ECC));
                 RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             }
