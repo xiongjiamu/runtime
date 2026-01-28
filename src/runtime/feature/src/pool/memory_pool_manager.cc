@@ -155,5 +155,27 @@ void MemoryPoolManager::CheckAndReleasePools()
     }
 }
 
+std::mutex *MemoryPoolManager::GetMemoryPoolAdviseMutex(void *ptr)
+{
+    for (MemoryPool *pool : pools_) {
+        if (pool->Contains(ptr)) {
+            return pool->GetMemoryPoolAdviseMutex();
+        }
+    }
+    
+    return nullptr;
+}
+
+const void *MemoryPoolManager::GetMemoryPoolBaseAddr(void *ptr)
+{
+    for (MemoryPool *pool : pools_) {
+        if (pool->Contains(ptr)) {
+            return pool->GetAddr();
+        }
+    }
+
+    return nullptr;
+}
+
 }  // namespace runtime
 }  // namespace cce
