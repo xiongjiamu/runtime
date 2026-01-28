@@ -4410,7 +4410,11 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
     oss << "\"args\":{";
     oss << "\"Model Id\":" << record.args.modelId << ",";
     oss << "\"Stream Id\":" << record.args.streamId << ",";
-    oss << "\"Task Id\":" << record.args.taskId;
+    oss << "\"Task Id\":" << record.args.taskId << ",";
+    oss << "\"Task Type\":\"" << record.args.taskType << "\"";
+    if (record.args.numBlocks != -1) {
+        oss << ",\"numBlocks\":" << record.args.numBlocks;
+    }
     oss << "}";
     oss << "}";
     return oss.str();
@@ -4428,6 +4432,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
     uint32_t taskDur = 0;
     for (it = delayRecycleTaskid_.begin(); it != delayRecycleTaskid_.end(); ++it) {
         TraceEvent record;
+        record.args.numBlocks = -1; 
         const uint16_t taskId = *it;
         TaskInfo *task = device_->GetTaskFactory()->GetTask(Id_(), taskId);
         if (task == nullptr) {
@@ -4439,6 +4444,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             std::string kernelNameStr = "";
             AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
+            record.args.numBlocks = static_cast<int>(aicTaskInfo->comm.dim);
             kernel = aicTaskInfo->kernel;
             kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
             taskName = kernelNameStr;
@@ -4474,6 +4480,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.args.modelId = modelId;
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
+        record.args.taskType = (task->typeName != nullptr) ? task->typeName : "Unknown";
         recordArray.emplace_back(record);
     }
 
