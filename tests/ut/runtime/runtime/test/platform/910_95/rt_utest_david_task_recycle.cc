@@ -929,12 +929,11 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 
     taskInfo.stream->Device_()->SetDeviceRas(true);
     faultEventFlag = 2;
-
     DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
-
+    faultEventFlag = 7;
+    DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
     taskInfo.errorCode = AICPU_HCCL_OP_UB_POISON_FAILED;
     taskInfo.stream->Device_()->SetDeviceRas(false);
-    faultEventFlag = 7;
 
     DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
 

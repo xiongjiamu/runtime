@@ -13,6 +13,54 @@
  
 namespace cce {
 namespace runtime {
+const std::map<uint32_t, std::string> g_mulBitEccEventId = {
+    {0x80CD8008U, "L2BUFF multi bit Err."},
+    {0x80F2180DU, "HBMA/MATA Os Err."},
+    {0x80F38008U, "HBMA Multi Bit Ecc."},
+    {0x81338002U, "TS Dispatch Input Err"},
+    {0x81338004U, "TS Dispatch Config Err."},
+    {0x81338008U, "TS Dispatch Multi Bit Ecc."},
+    {0x813B8002U, "AIC Dispatch Input Error"},
+    {0x813B8004U, "AIC Dispatch Config Error."},
+    {0x813B8008U, "AIC Dispatch Multi Bit Ecc."},
+    {0x81478002U, "DVPP Dispatch Input Error"},
+    {0x81478004U, "DVPP Dispatch Config Error"},
+    {0x81478008U, "DVPP Dispatch Multi Bit Ecc."},
+    {0x815F8002U, "PERI Dispatch Input Error."},
+    {0x815F8004U, "PERI Dispatch Config Error"},
+    {0x815F8008U, "PERI Dispatch Multi Bit Ecc."},
+    {0x81938002U, "DSA Dispatch Input Error."},
+    {0x81938004U, "DSA Dispatch Config Error."},
+    {0x81938008U, "DSA Dispatch Multi Bit Ecc."},
+    {0x81958002U, "NIC Dispatch Input Error."},
+    {0x81958004U, "NIC Dispatch Config Error."},
+    {0x81958008U, "NIC Dispatch Multi Bit Ecc."},
+    {0x81978002U, "PCIE Dispatch Input Error."},
+    {0x81978004U, "PCIE Dispatch Config Error."},
+    {0x81978008U, "PCIE Dispatch Multi Bit Ecc."}
+};
+
+const EventIdBlkListTypeMap g_EventIdBlkListMap = {
+    {rtEventIdBlkListType::MUL_BIT_ECC, g_mulBitEccEventId}
+};
+
+const std::map<uint32_t, std::string>& GetEventIdBlkListByType(rtEventIdBlkListType type)
+{
+    const auto &it = g_EventIdBlkListMap.find(type);
+    if (it != g_EventIdBlkListMap.end()) {
+        return it->second;
+    }
+    RT_LOG(RT_LOG_ERROR, "eventIdBlkList does not exit, eventIdBlkListType==%hhu.", type);
+    static std::map<uint32_t, std::string> emptyEventIdBlkList;
+    return emptyEventIdBlkList;
+}
+
+const std::vector<EventRasFilter>& GetEventRasFilterListByType(rtEventRasFilterListType type)
+{
+    UNUSED(type);
+    static const std::vector<EventRasFilter> emptyEventRasFilterList;
+    return emptyEventRasFilterList;
+}
  
 void UpdateDeviceErrorProcFunc(std::map<uint64_t, DeviceErrorProc::StarsErrorInfoProc> &funcMap)
 {

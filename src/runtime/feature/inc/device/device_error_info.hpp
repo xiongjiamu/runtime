@@ -56,17 +56,16 @@ enum rtErrorType : std::uint8_t {
     ERROR_TYPE_BUTT
 };
 
-extern const std::map<uint32_t, std::string> g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList;
+enum rtEventIdBlkListType : std::uint32_t {
+    MUL_BIT_ECC,
+    HBM_MUIL_BIT_ECC,
+    L2_MUL_BIT_ECC,
+    UB_MEM_TIMEOUT,
+    AIC_SDMA_HCC_LOCAL_MUL_BIT_ECC,
+    HCCL_REMOTE_MUL_BIT_ECC
+};
 
-extern const std::map<uint32_t, std::string> g_hcclRemoteMulBitEccEventIdBlkList;
-
-extern const std::map<uint32_t, std::string> g_mulBitEccEventId;
-
-extern const std::map<uint32_t, std::string> g_mulBitEccEventIdBlkList;
-
-extern const std::map<uint32_t, std::string> g_l2MulBitEccEventIdBlkList;
-
-extern const std::map<uint32_t, std::string> g_ubMemTimeoutEventIdBlkList;
+using EventIdBlkListTypeMap = std::map<rtEventIdBlkListType, std::map<uint32_t, std::string>>;
 
 enum rtSdmaErrorType : std::uint32_t {
     // Submission Descriptor read response error
@@ -251,13 +250,11 @@ struct EventRasFilter {
     std::string description;
 };
 
-extern const std::vector<EventRasFilter> g_ubNonMemPoisonRasList;
-
-extern const std::vector<EventRasFilter> g_ubMemPoisonRasList;
-
-extern const std::vector<EventRasFilter> g_ubMemPoisonRasOnlyPosisonList;
-
-extern const EventRasFilter g_ubMemTrafficTimeoutFilter;
+enum rtEventRasFilterListType : std::uint8_t {
+    UB_NON_MEM_POISON,
+    UB_MEM_POISON,
+    UB_MEM_POISON_ONLY_POSION
+};
 }
 }
 #endif

@@ -164,7 +164,8 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
             } else {
                 if (HasMteErr(taskInfo->stream->Device_())) {
                     taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
-                } else if (!HasMemUceErr(taskInfo->stream->Device_()->Id_())) {
+                } else if (!HasMemUceErr(taskInfo->stream->Device_()->Id_(),
+                    GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC))) {
                     taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
                 } else {
                     taskInfo->errorCode = TS_ERROR_SDMA_ERROR;

@@ -1612,7 +1612,8 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
             info->u.sdmaErrorInfo.sdma.starsInfo[coreIdx].cqeStatus);
         if (errTaskPtr != nullptr) {
             const uint32_t cqeStatus = info->u.sdmaErrorInfo.sdma.starsInfo[coreIdx].cqeStatus;
-            GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus);
+            GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus,
+                GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
             RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                 info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
         }
@@ -1643,7 +1644,8 @@ static void ProcessCoreErrors(const StarsDeviceErrorInfo * const info, const uin
             info->u.sdmaErrorInfo.sdma.fftsPlusInfo[coreIdx].cqeStatus);
         fftsPluscqeStatus = ((info->u.sdmaErrorInfo.sdma.fftsPlusInfo[coreIdx].cqeStatus) >> 17U) & 0x1FU;
         if (errTaskPtr != nullptr) {
-            GetMteErrFromCqeStatus(errTaskPtr, dev, fftsPluscqeStatus);
+            GetMteErrFromCqeStatus(errTaskPtr, dev, fftsPluscqeStatus, 
+                GetEventIdBlkListByType(rtEventIdBlkListType::MUL_BIT_ECC));
             RT_LOG(RT_LOG_ERROR, "Get sdma mte error=0x%x, cqeStatus=0x%x.", errTaskPtr->mte_error,
                     fftsPluscqeStatus);
         }
