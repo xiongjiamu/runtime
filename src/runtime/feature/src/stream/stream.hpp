@@ -95,6 +95,8 @@ struct TraceArgs {
     int modelId;
     int streamId;
     int taskId;
+    std::string taskType;
+    int numBlocks;
 };
 
 struct TraceEvent {
