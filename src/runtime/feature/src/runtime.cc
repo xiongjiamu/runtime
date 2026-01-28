@@ -1791,7 +1791,7 @@ rtError_t Runtime::KernelRegisterV2(Program *prog, const void *stubFunc, const c
     const Kernel *kernelTmp = kernelTable_.Lookup(stubFunc);
     if (kernelTmp != nullptr) {
         PutProgram(prog);
-        RT_LOG(RT_LOG_ERROR, "kernel had registered stubFunc=%p, stubName=%s.", stubFunc, stubName);
+        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s.", stubFunc, stubName);
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 
@@ -5817,15 +5817,8 @@ void Runtime::ProcHBMRas(const uint32_t devId)
 void Runtime::ReportHBMRasProc(void)
 {
     if (hbmRasProcFlag_ == HBM_RAS_WAIT_PROC) {
-        // 上一次发现告警，此处已等待10ms，每隔10ms唤醒回收线程，共等待190ms开始上报
-        Device *dev = GetDevice(rasInfo_.devId, 0U, false);
-        if (dev != nullptr) {
-            RT_LOG(RT_LOG_ERROR, "wake up the recycle thread to receive cqe.");
-            for (uint32_t i = 0; i < 19; i++) {
-                dev->WakeUpRecycleThread();
-                (void)mmSleep(10U);
-            }
-        }
+        // 上一次发现告警，此处已等待10ms，再等待190ms开始上报
+        (void)mmSleep(190U);
         ProcHBMRas(rasInfo_.devId);
         hbmRasProcFlag_ = HBM_RAS_WORKING;
         return;
