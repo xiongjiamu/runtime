@@ -94,6 +94,7 @@ checkopts() {
             exit 1
           fi
         fi
+        UT_TARGET="runtime_c"
         shift 2
         ;;
       -c | --cov)
