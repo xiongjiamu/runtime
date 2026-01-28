@@ -1751,6 +1751,28 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
         fcPara.devAddr, fcPara.value, fcPara.sqHeadPre, fcPara.flag);
 }
 
+void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+{
+    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
+    Stream * const stream = taskInfo->stream;
+
+    RtStarsPhSqe *const sqe = &(command->phSqe);
+    sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
+    sqe->ie = 0U;
+    sqe->pre_p = 1U; // for force recycle
+    sqe->post_p = 0U;
+    sqe->wr_cqe = 0U;       // need write cqe for recycle task
+    sqe->res0 = 0U;
+    sqe->task_type = 136;   // 先不定义枚举，避免频繁重复
+    sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
+    sqe->task_id = taskInfo->id;
+    sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
+
+    PrintSqe(command, "MemWaitValueTask ph sqe");
+    RT_LOG(RT_LOG_INFO, "MemWaitValueTask ph sqe, stream_id:%d task_id:%u.",
+        stream->Id_(), static_cast<uint32_t>(taskInfo->id));
+}
+
 void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     RtStarsMemWaitValueInstrFcPara fcPara = {};
@@ -1758,6 +1780,7 @@ void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
  
     ConstructSecondSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_0]));
     ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_1]), fcPara);
+    ConstructPhSqeForMemWaitValueTask(taskInfo, &(command[2]));
 
     return;
 }
