@@ -1439,7 +1439,11 @@ static void ConstructAicSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSq
     sqe->aivQos = 0U;
     sqe->aivWrrRd = 0U;
     sqe->aivWrrWr = 0U;
-    sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode);
+    if (kernelInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END)) {
+        sqe->schem = static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL);
+    } else {
+        sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode);
+    }
     sqe->ratio = 1U;            // only ratio is 1.
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, ratio=%u", kernelInfo->schemMode, sqe->ratio);
 
