@@ -1449,6 +1449,8 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
         aicTask->infMode = TASK_UN_SATURATION_MODE;
     }
 
+    RT_LOG(RT_LOG_ERROR, "[debug 4] schemMode=%u", aicTask->schemMode);
+
     if (registeredKernel != nullptr) {
         taskRation = registeredKernel->GetTaskRation();
         funcType = registeredKernel->GetFuncType();
