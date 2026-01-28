@@ -12,7 +12,9 @@
 #include "mockcpp/mockcpp.hpp"
 #include "osal.hpp"
 #include "reference.hpp"
+#ifndef WIN32
 #include <pthread.h>
+#endif
 
 using namespace testing;
 using namespace cce::runtime;
@@ -54,6 +56,7 @@ public:
     uint32_t  runFlag_;
 };
 
+#ifndef WIN32
 TEST_F(OsalTest, thread_create_fail)
 {
     rtError_t error;
@@ -94,7 +97,7 @@ TEST_F(OsalTest, thread_create_MONITOR_0)
     EXPECT_EQ(runnable.runFlag_, 0);
     delete thread;
 }
-
+#endif
 TEST_F(OsalTest, notifier_triger_after_wait)
 {
     Notifier * notifier = OsalFactory::CreateNotifier();

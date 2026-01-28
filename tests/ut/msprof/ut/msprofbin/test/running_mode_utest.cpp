@@ -15,7 +15,7 @@
 #include "running_mode.h"
 #include "utils/utils.h"
 #include "config/config.h"
-#include "config/config_manager.h"
+#include "config_manager.h"
 #include "transport/file_transport.h"
 #include "transport/uploader_mgr.h"
 #include "input_parser.h"

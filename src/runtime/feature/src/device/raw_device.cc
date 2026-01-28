@@ -45,7 +45,6 @@
 namespace cce {
 namespace runtime {
 constexpr uint32_t FREE_EVENT_QUEUE_SIZE = 64U * 1024U;
-constexpr size_t PRINT_FIFO_DEFAULT_BLOCK_SIZE = 1024U * 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_INIT_COUNT = 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_MAX_COUNT = 32U * 1024U; /* stream is 32k */
 constexpr uint32_t WAIT_PRINTF_THREAD_TIME_MAX = 10U;
@@ -113,6 +112,7 @@ RawDevice::~RawDevice() noexcept
     DELETE_O(ctrlRes_);
     DeleteStream(primaryStream_);
     DeleteStream(tsFftsDsaStream_);
+    ctrlSQ_.reset();
     DELETE_O(argLoader_);
     DELETE_O(ubArgLoader_);
     DELETE_O(spmPool_);
@@ -136,6 +136,11 @@ RawDevice::~RawDevice() noexcept
         if (printfAddr_ != nullptr) {
             (void)driver_->DevMemFree(printfAddr_, deviceId_);
             printfAddr_ = nullptr;
+        }
+        if (simtPrintfAddr_ != nullptr) {
+            (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
+            simtPrintfAddr_ = nullptr;
+            simtPrintTlvCnt_.Set(0U);
         }
         (void)driver_->DeviceClose(deviceId_, tsId_);
         driver_ = nullptr;
@@ -169,8 +174,12 @@ rtError_t RawDevice::SetCurGroupInfo(void)
         ERROR_RETURN(error, "Destroy ringbuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     // 创建当前vf下的default stream，并设为当前设备的default stream
-    primaryStream_ = StreamFactory::CreateStream(this, 0U,
-        RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT);
+    uint32_t stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT;
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
+    }
+
+    primaryStream_ = StreamFactory::CreateStream(this, 0U, stmFlag);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
         "SetCurGroupInfo, new default stream failed");
     if (ctx != nullptr) {
@@ -489,7 +498,11 @@ rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
 
 bool RawDevice::IsSupportFeature(RtOptionalFeatureType f) const
 {
-    return (featureSet_.find(f) != featureSet_.end());
+    uint32_t index = static_cast<uint32_t>(f);
+    if (index >= featureSet_.size()) {
+        return false;
+    }
+    return featureSet_[index];
 }
 
 rtError_t RawDevice::Init()
@@ -541,8 +554,8 @@ rtError_t RawDevice::Init()
             RT_LOG(RT_LOG_ERROR, "Get Ddie_die_num failed!, device_id=%u, module type=%d, info type=%d.", 
                 deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM);
         }
-        starsv2DieNum_ = static_cast<uint8_t>(dieNum);
-        RT_LOG(RT_LOG_INFO, "Ddie_die_num=%hhu", starsv2DieNum_);
+        davidDieNum_ = static_cast<uint8_t>(dieNum);
+        RT_LOG(RT_LOG_INFO, "Ddie_die_num=%hhu", davidDieNum_);
     }
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
@@ -609,7 +622,7 @@ rtError_t RawDevice::Init()
         error = spmPool_->Init();
         ERROR_GOTO_MSG_INNER(error, SPM_FREE, "Failed to init spm pool, retCode=%#x.", static_cast<uint32_t>(error));
     } else {
-        RT_LOG(RT_LOG_INFO, "Not support spm.");
+        RT_LOG(RT_LOG_INFO, "AS31XM1X not support spm.");
     }
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL) &&
         (runMode == RT_RUN_MODE_ONLINE)) {
@@ -832,7 +845,7 @@ rtError_t RawDevice::AllocStackPhyBase()
         if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
             return AllocStackPhyBaseForCloudV2();
         }
-        return AllocStackPhyBaseStarsV2();
+        return AllocStackPhyBaseDavid();
     }
 
     const uint64_t stackPhySize = GetDevProperties().stackPhyBase;
@@ -920,14 +933,62 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type & aicoreQosCfg)
+{
+    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type));
+    RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
+        deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
+    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
+        static_cast<void *>(&aicoreQosCfg), &bufSize);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support get aicore qos config.");
+    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type)))) {
+        RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
+            bufSize, sizeof(qos_master_config_type), static_cast<uint32_t>(error));
+        return RT_ERROR_DRV_ERR;
+    }
+    RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
+        aicoreQosCfg.type, aicoreQosCfg.mpamId, aicoreQosCfg.qos, aicoreQosCfg.pmg, aicoreQosCfg.mode);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::InitQosCfg()
+{
+    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_INS;
+    for(int i = 0; i < MAX_ACC_QOS_CFG_NUM; i++) {
+        rtError_t error = GetOneAicoreQosCfg(deviceId_, aicoreQosCfg[i]);
+        if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
+            RT_LOG(RT_LOG_WARNING, "Not support get aicore qos config.");
+            return RT_ERROR_NONE;
+        }
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "InitQosCfg failed, error=%#x, index=%d.", static_cast<uint32_t>(error), i);
+            return error;
+        }
+        error = SetQosCfg(aicoreQosCfg[i], i);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Set qos to device failed, drv devId=%u, index=%d.", deviceId_, i);
+            return error;
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::Start()
 {
     COND_RETURN_INFO(primaryStream_ != nullptr, RT_ERROR_NONE, "there has primaryStream");
     rtError_t error = AllocSimtStackPhyBase(GetChipType());
     ERROR_RETURN(error, "Alloc simt stack phy base failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    primaryStream_ = StreamFactory::CreateStream(this, 0U,
-        RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT);
+    uint32_t stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT;
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
+    }
+    primaryStream_ = StreamFactory::CreateStream(this, 0U, stmFlag);
     COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
         static_cast<void>(FreeSimtStackPhyBase()), "Start raw device failed, new stream failed.");
     error = primaryStream_->Setup();
@@ -952,8 +1013,19 @@ rtError_t RawDevice::Start()
             error, ERROR_FREE, "alloc customer stack phy failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
+    if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
+        error = InitQosCfg();
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
+            static_cast<uint32_t>(error), deviceId_);
+    } else {
+        RT_LOG(RT_LOG_WARNING, "Driver do not support the FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
+    }
+
     error = engine_->Start();
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Start runtime engine failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+    error = SetSupportHcomcpuFlag();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Set support hcom cpu flag failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = GetStarsVersion();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Get Stars version failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -966,6 +1038,8 @@ rtError_t RawDevice::Start()
     }
 
     InitResource();
+    error = InitCtrlSQ();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
 #ifndef CFG_DEV_PLATFORM_PC
     if (GetDevProperties().ringbufSize != 0) {
@@ -1219,7 +1293,7 @@ rtError_t RawDevice::UpdateTimeoutConfig()
             "Update timeout config failed, check and start tsd open aicpu sd error.");
     }
     if (props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_WITHOUT_UPDATE) {
-        return UpdateTimeoutConfigTaskSubmitStarsV2(stm, timeoutConfig);
+        return UpdateTimeoutConfigTaskSubmitDavid(stm, timeoutConfig);
     }
 
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
@@ -1348,9 +1422,6 @@ rtError_t RawDevice::DevSetLimit(const rtLimitType_t type, const uint32_t val)
     if (type == RT_LIMIT_TYPE_LOW_POWER_TIMEOUT) {
         return RT_ERROR_NONE;
     }
-    if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE) {
-        return SetPrintFifoSize(val);
-    }
     RT_LOG(RT_LOG_WARNING, "limit type wrong!,type=%u", static_cast<uint32_t>(type));
     return RT_ERROR_NONE;
 }
@@ -1457,6 +1528,7 @@ bool RawDevice::AddStreamToMessageQueue(Stream *stm)
 
 Stream *RawDevice::GetNextRecycleStream()
 {
+#if !(defined(__arm__))
     if ((messageQueue_ == nullptr) || (messageQueueHead_ == messageQueueTail_)) {
         return nullptr;
     }
@@ -1478,6 +1550,9 @@ Stream *RawDevice::GetNextRecycleStream()
         recycleStream->SetThreadProcFlag(true);
     }
     return recycleStream;
+#else
+    return nullptr;
+#endif
 }
 
 void RawDevice::CreateMessageQueue()
@@ -1795,10 +1870,8 @@ rtError_t RawDevice::GetStarsVersion()
     rtError_t error = RT_ERROR_NONE;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TS_COMMON_CPU)) {
         uint32_t tsfwVersion = 0U;
-        uint32_t isSupportHcomcpu = 0U;
-        error = driver_->GetTsfwVersion(deviceId_, tsId_, tsfwVersion, isSupportHcomcpu);
+        error = driver_->GetTsfwVersion(deviceId_, tsId_, tsfwVersion);
         if (error == RT_ERROR_NONE) {
-            isSupportHcomcpu_ = isSupportHcomcpu;
             SetTschVersion(tsfwVersion);
         }
     } else {
@@ -1894,7 +1967,7 @@ const std::map<uint32_t, uint32_t> RawDevice::tsFeatureMap_ = {
     {TS_FEATURE_FLIPTASK, RT_FEATURE_FLIPTASK},
     {TS_FEATURE_FFTSPLUS_TIMEOUT, RT_FEATURE_FFTSPLUS_TIMEOUT},
     {TS_FEATURE_MC2_RTS_SUPPORT_HCCL, RT_FEATURE_MC2_RTS_SUPPORT_HCCL},
-    {TS_FEATURE_IPC_NOTICE_910_B_93, RT_FEATURE_IPC_NOTICE_910_B_93},
+    {TS_FEATURE_IPC_NOTICE_CLOUD_V2, RT_FEATURE_IPC_NOTICE_CLOUD_V2},
     {TS_FEATURE_MC2_RTS_SUPPORT_HCCL_DC, RT_FEATURE_MC2_RTS_SUPPORT_HCCL_DC},
     {TS_FEATURE_REDUCE_V2_SUPPORT_DC, RT_FEATURE_SUPPORT_REDUCEASYNC_V2_DC},
     {TS_FEATURE_TILING_KEY_SINK, RT_FEATURE_TILING_KEY_SINK},
@@ -1994,36 +2067,87 @@ rtError_t RawDevice::WriteDevValue(void * const dest, const size_t size, const v
 
 rtError_t RawDevice::InitPrintInfo()
 {
-    if (printblockLen_ == 0U) {
-        printblockLen_ = PRINT_FIFO_DEFAULT_BLOCK_SIZE;
-    }
-    rtError_t ret = driver_->DevMemAlloc(&printfAddr_, printblockLen_ * BLOCK_NUM, RT_MEMORY_HBM, deviceId_,
+    Runtime *rt = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
+    printblockLen_ = rt->GetSimdPrintFifoSize();
+    auto props = GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    rtError_t ret = driver_->DevMemAlloc(&printfAddr_, printblockLen_ * totalCoreNum, RT_MEMORY_HBM, deviceId_,
         DEFAULT_MODULEID);
-    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device id=%d, ret=%u.", deviceId_, ret);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device id=%u, ret=%u.", deviceId_, ret);
 
     // 如果初始化失败，需要free后返回
     ret = InitPrintf(printfAddr_, printblockLen_, driver_);
     if (ret != RT_ERROR_NONE) {
         (void)driver_->DevMemFree(printfAddr_, deviceId_);
         printfAddr_ = nullptr;
-        RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device id=%d, ret=%u.", deviceId_, ret);
+        RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::ParsePrintInfo()
+rtError_t RawDevice::InitSimtPrintInfo()
+{
+    Runtime *rt = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
+    simtPrintLen_ = rt->GetSimtPrintFifoSize();
+
+    rtError_t ret = driver_->DevMemAlloc(&simtPrintfAddr_, simtPrintLen_, RT_MEMORY_HBM, deviceId_,
+        DEFAULT_MODULEID);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device id=%u, ret=%u.", deviceId_, ret);
+
+    // 如果初始化失败，需要free后返回
+    ret = InitSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_);
+    if (ret != RT_ERROR_NONE) {
+        (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
+        simtPrintfAddr_ = nullptr;
+        RT_LOG(RT_LOG_ERROR, "InitSimtPrintf failed, device id=%u, ret=%u.", deviceId_, ret);
+        return ret;
+    }
+    RT_LOG(RT_LOG_DEBUG, "InitSimtPrintf succ, device id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_, simtPrintfAddr_, simtPrintLen_);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::ParseSimtPrintInfo(const Device * const dev)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
+    if (!simtEnable_) {
+        return RT_ERROR_NONE;
+    }
+    rtError_t ret = RT_ERROR_NONE;
+    if (simtPrintfAddr_ == nullptr) {
+        ret = InitSimtPrintInfo();
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
+    }
+
+    ret = ParseSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_, dev);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParseSimtPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::ParseSimdPrintInfo()
+{
+    std::unique_lock<std::mutex> l(printfMtx_);
+    if (!simdEnable_) {
+        return RT_ERROR_NONE;
+    }
     rtError_t ret = RT_ERROR_NONE;
     if (printfAddr_ == nullptr) {
         ret = InitPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%d, ret=%u.", deviceId_, ret);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
     }
+
     ret = ParsePrintf(printfAddr_, printblockLen_, driver_);
-    ++parseCounter_;
-    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParsePrintf failed, device id=%d, ret=%u.", deviceId_, ret);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParsePrintf failed, device id=%u, ret=%u.", deviceId_, ret);
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::ParsePrintInfo(const Device * const dev)
+{
+    ParseSimdPrintInfo();
+    ParseSimtPrintInfo(dev);
+    ++parseCounter_;
 }
 
 void RawDevice::WaitForParsePrintf() const
@@ -2046,28 +2170,36 @@ void RawDevice::WaitForParsePrintf() const
     RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss!");
 }
 
-rtError_t RawDevice::SetPrintFifoSize(const uint32_t value)
-{
-    std::unique_lock<std::mutex> l(printfMtx_);
-    constexpr uint32_t MIN_FIFO_PRINTF_SIZE = sizeof(BlockInfo) + sizeof(DumpInfoHead) + sizeof(BlockReadInfo) + sizeof(BlockWriteInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(value < MIN_FIFO_PRINTF_SIZE, RT_ERROR_INVALID_VALUE, 
-        value, "greater than and equal to " + std::to_string(MIN_FIFO_PRINTF_SIZE));
-    printblockLen_ = value;
-    return RT_ERROR_NONE;
-}
 
-rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr)
+rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t model)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
+    if (model == PRINT_SIMD) {
+        simdEnable_ = true;
     if (printfAddr_ == nullptr) {
         ret = InitPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%d, ret=%u.", deviceId_, ret);
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
         ret = engine_->CreatePrintfThread();
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
-            "CreatePrintfThread failed, device id=%d, ret=%u.", deviceId_, ret);
+                "CreatePrintfThread failed, device id=%y, ret=%u.", deviceId_, ret);
     }
     *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+    } else if (model == PRINT_SIMT) {
+        simtEnable_ = true;
+        if (simtPrintfAddr_ == nullptr) {
+            ret = InitSimtPrintInfo();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
+            ret = engine_->CreatePrintfThread();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
+                "CreatePrintfThread failed, device id=%u, ret=%u.", deviceId_, ret);
+        }
+        *addr = RtPtrToPtr<uint64_t>(simtPrintfAddr_);
+    } else {
+        ret = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "Invalid parallelism model, model=%u, device id=%u, ret=%u.", model, deviceId_, ret);
+    }
+
     return ret;
 }
 
@@ -2225,14 +2357,25 @@ void RawDevice::PollEndGraphNotifyInfo()
 
     captureModelExeInfoLock_.unlock();
 }
-void RawDevice::RegisterProgram(Program * prog)
+
+rtError_t RawDevice::InitCtrlSQ()
 {
+    rtError_t ret = RT_ERROR_NONE;
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        ctrlSQ_ = std::make_unique<CtrlSQ>(this);
+        ret = ctrlSQ_->Setup();
+        if(ret != RT_ERROR_NONE) {
+            ctrlSQ_.reset();
+        }
+    }
+    return ret;
+}
+void RawDevice::RegisterProgram(Program * prog) {
     programMtx_.lock();
     programSet_.insert(prog);
     programMtx_.unlock();
 }
-void RawDevice::UnRegisterProgram(Program * prog)
-{
+void RawDevice::UnRegisterProgram(Program * prog) {
     programSet_.erase(prog);
 }
 void RawDevice::UnregisterAllProgram() {
@@ -2242,6 +2385,40 @@ void RawDevice::UnregisterAllProgram() {
     }
     programSet_.clear();
     programMtx_.unlock();
+}
+
+rtError_t RawDevice::SetSupportHcomcpuFlag()
+{   
+    if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TS_COMMON_CPU)) {
+        return RT_ERROR_NONE;
+    }
+
+    int64_t hcomCpuNum = 0;
+    rtError_t error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_HCOM_CPU, INFO_TYPE_CORE_NUM, &hcomCpuNum);
+    if (error == RT_ERROR_DRV_NOT_SUPPORT) {
+        return RT_ERROR_NONE;
+    }
+    ERROR_RETURN(error, "get hcom cpu num failed, deviceId=%d, retCode=%#x, hcomCpuNum=%lld", deviceId_, error, hcomCpuNum);
+    isSupportHcomcpu_ = (hcomCpuNum == 0) ? 0U : 1U;
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index)
+{
+    COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE,
+                    "index is invalid, index=%u.", index);
+
+    aicoreQosCfgs_.aicoreQosCfg[index].type = qosCfg.type;
+    aicoreQosCfgs_.aicoreQosCfg[index].mpamId = qosCfg.mpamId;
+    aicoreQosCfgs_.aicoreQosCfg[index].qos = qosCfg.qos;
+    aicoreQosCfgs_.aicoreQosCfg[index].pmg = qosCfg.pmg;
+    aicoreQosCfgs_.aicoreQosCfg[index].mode = qosCfg.mode;
+    if (qosCfg.mode == 0) {
+        // 任意一个aicoreQosCfg被设置为0，就认为是需要更新sqe的场景
+        aicoreQosCfgs_.isAicoreQosConfiged = TRUE;
+    }
+
+    return RT_ERROR_NONE;
 }
 }  // namespace runtime
 }

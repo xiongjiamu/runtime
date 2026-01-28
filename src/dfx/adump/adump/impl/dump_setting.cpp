@@ -106,13 +106,18 @@ int32_t DumpSetting::DumpOverflowInit(const DumpConfig &dumpConfig)
     }
 
     InitDumpSwitch(dumpConfig.dumpSwitch & DUMP_SWITCH_MASK);
- 	IDE_LOGD("DumpOverflowInit finished.");
+    IDE_LOGD("DumpOverflowInit finished.");
     return ADUMP_SUCCESS;
 }
 
 std::string DumpSetting::GetDumpPath() const
 {
     return dumpPath_.GetString();
+}
+
+const char* DumpSetting::GetDumpCPath() const
+{
+    return dumpPath_.Empty() ? nullptr : dumpPath_.GetCString();
 }
 
 uint32_t DumpSetting::GetDumpMode() const
