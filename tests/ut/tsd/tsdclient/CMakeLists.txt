@@ -59,6 +59,11 @@ set(TSD_UT_TEST_SRC_FILE
     test/dshape_package_worker_utest.cpp
     test/common_sink_package_worker_utest.cpp
     test/domain_socket_client_utest.cpp
+    test/om_package_worker_utest.cpp
+    test/package_verify_utest.cpp
+    test/package_worker_utest.cpp
+    test/package_process_config_utest.cpp
+    test/package_worker_factory_utest.cpp
     test/main.cpp
     ../stub/stub_mmpa.cpp
     ../stub/stub_appmon.cpp
