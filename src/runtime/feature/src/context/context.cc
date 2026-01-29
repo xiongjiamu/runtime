@@ -552,20 +552,18 @@ ERROR_FREE_STREAM:
     return error;
 }
 
-rtError_t Context::SyncStreamsWithTimeout(const std::list<Stream *> &streams, int32_t timeout, const mmTimespec start) const
+rtError_t Context::SyncStreamsWithTimeout(int32_t timeout, const mmTimespec start) const
 {
     rtError_t error;
     rtError_t firstError = RT_ERROR_NONE;
     int32_t remainTime = timeout;
-    COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
-        "Sync stream timeout, before sync stream.");
 
-    for (const auto &syncStream : streams) {
-        if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
-            RT_LOG(RT_LOG_ERROR, "device is abort, device_id=%d.", device_->Id_());
-            return RT_ERROR_DEVICE_TASK_ABORT;
+    for (const auto &syncStream : streams_) {
+        COND_RETURN_ERROR(syncStream->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
+            "Not allow to synchronize captured-stream, device_id=%u, stream_id=%d.", device_->Id_(), syncStream->Id_());
+        if (IsStreamNotSync(syncStream->Flags()) || syncStream->IsSyncFinished()) {
+            continue;
         }
-
         error = syncStream->Synchronize(false, remainTime);
         COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
             "Sync stream timeout, stream_id=%d.", syncStream->Id_());
@@ -579,15 +577,15 @@ rtError_t Context::SyncStreamsWithTimeout(const std::list<Stream *> &streams, in
             }
         }
     }
-
-    error = defaultStream_->Synchronize(false, remainTime);
-    COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
-        "Sync stream timeout, default stream.");
-
-    if (unlikely((error != RT_ERROR_NONE) && (firstError == RT_ERROR_NONE))) {
-        firstError = error;
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Synchronize defaultStream fail, retCode=%#x.", error);
+    if (likely(!defaultStream_->IsSyncFinished())) {
+        error = defaultStream_->Synchronize(false, remainTime);
+        if (unlikely((error != RT_ERROR_NONE) && (firstError == RT_ERROR_NONE))) {
+            firstError = error;
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Synchronize defaultStream fail, retCode=%#x.", error);
+        }
     }
+    COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
+        "Device synchronize timeout, deviceId=%d.", device_->Id_());
 
     return firstError;
 }
@@ -691,29 +689,20 @@ rtError_t Context::SyncAllStreamToGetError()
 
 rtError_t Context::Synchronize(int32_t timeout)
 {
+    const mmTimespec startTime = mmGetTickCount();
     const Stream *defaultStream = defaultStream_;
     NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     TIMESTAMP_NAME(__func__);
-    const std::unique_lock<std::mutex> taskLock(streamLock_);
-    std::list<Stream *> syncStreams;
-
-    for (const auto &syncStream : streams_) {
-        if (IsStreamNotSync(syncStream->Flags())) {
-            continue;
-        }
-        COND_RETURN_ERROR(syncStream->IsCapturing(),
-            RT_ERROR_STREAM_CAPTURED, "Not allow to synchronize captured-stream, device_id=%u, stream_id=%d.",
-            device_->Id_(), syncStream->Id_());
-        syncStreams.push_back(syncStream);
+    if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
+        RT_LOG(RT_LOG_ERROR, "device is abort, deviceId=%d", device_->Id_());
+        return RT_ERROR_DEVICE_TASK_ABORT;
     }
-
-    const mmTimespec startTime = mmGetTickCount();
-
+    const std::unique_lock<std::mutex> taskLock(streamLock_);
     // TaskReclaim
     (void)TaskReclaimforSyncDevice(startTime, timeout);
 
-    return SyncStreamsWithTimeout(syncStreams, timeout, startTime);
+    return SyncStreamsWithTimeout(timeout, startTime);
 }
 
 rtError_t Context::KernelTaskConfig(TaskInfo * const configTask, const void * const kernSoName,
