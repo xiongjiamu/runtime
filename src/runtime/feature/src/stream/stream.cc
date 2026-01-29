@@ -1651,6 +1651,9 @@ rtError_t Stream::WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimes
 rtError_t Stream::SynchronizeImpl(const uint32_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
+    if (IsSyncFinished()) {
+        return error;
+    }
     const mmTimespec beginTime = mmGetTickCount();
     error = SynchronizeExecutedTask(syncTaskId, beginTime, timeout);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "failed, stream_id=%d, error=0x%x", Id_(), error);
