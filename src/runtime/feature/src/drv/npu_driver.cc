@@ -1712,5 +1712,19 @@ rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteD
         dieIdError, devId, remoteDevId, remotePhyId);
     return RT_ERROR_NONE;
 }
+
+rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
+                          const int32_t infoType, int64_t * const val)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+        error = GetPairDevicesInfo(devId, remotePhyId, DEVS_INFO_TYPE_TOPOLOGY, val, true);
+    } else {
+        error = GetPairDevicesInfo(devId, remoteDevId, DEVS_INFO_TYPE_TOPOLOGY, val, false);
+    }
+    ERROR_RETURN_MSG_INNER(error, "Get topology type fail, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
+        error, remoteDevId, remotePhyId);
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
