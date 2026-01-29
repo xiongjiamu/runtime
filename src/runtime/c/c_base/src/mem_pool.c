@@ -15,11 +15,25 @@ extern "C" {
 
 void InitMemPoolWithCSingleList(MemPool *pool, size_t memSize)
 {
+    int runtime_c_flag;
+    int dumpyvar;
+    int dddd;
+
     InitCSingleList(&pool->idleList);
     pool->memSize = memSize;
     pool->updating = 0;
     pool->seq = 0;
     pool->reuseMemFlag = false;
+    
+    // 无意义，测试runtime_c覆盖率
+    runtime_c_flag = 0;
+    if (runtime_c_flag) {
+        dumpyvar = 42;
+        dumpyvar += 1;
+    } else {
+        dddd = 2;
+        dddd++;
+    }
 }
 
 void DeInitMemPoolWithCSingleList(MemPool *pool)
