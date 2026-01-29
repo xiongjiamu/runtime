@@ -188,7 +188,7 @@ public:
     virtual rtError_t TearDown(const bool terminal = false, bool flag = true);
 
     virtual void EnterFailureAbort();
-    virtual bool IsSeparateSendAndRecycle();
+    bool IsSeparateSendAndRecycle();
     // use ctrlsq to recycle task in stream
     rtError_t RecycleTaskWithCtrlsq(Device * const dev, const uint32_t logicCqId, const uint32_t recycleCnt);
 
@@ -1296,6 +1296,12 @@ public:
     {
         return captureLock_;
     }
+    bool IsSyncFinished()
+    {
+        return (executeEndTaskid_.Value() != MAX_UINT16_NUM) &&
+                (IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_)) &&
+                (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
+    }
 
     void SetTaskGroupErrCode(const rtError_t errorCode) const;
 
@@ -1474,6 +1480,7 @@ private:
     uint64_t sqAddr_{0ULL};   /* max size is 2M */
     uint32_t sqMemOrderType_{SQ_ADDR_MEM_ORDER_TYPE_MAX};
     bool isSoftwareSqEnable_{false};
+    bool isSeparateSendAndRecycle_{false};
     uint32_t sqDepth_;
     uint8_t *sqeBuffer_{nullptr};
     uint32_t sqeBufferSize_{0U};

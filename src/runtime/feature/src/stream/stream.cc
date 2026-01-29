@@ -123,6 +123,8 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       syncTimeout_(-1),
       abortStatus_(RT_ERROR_NONE)
 {
+    isSeparateSendAndRecycle_ = device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() && !IsBindDvppGrp()
+       && !IsSoftwareSqEnable() && ((flags_ & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
 }
 
 Stream::Stream(const Context * const stmCtx, const uint32_t prio) : Stream(stmCtx->Device_(), prio)
@@ -808,7 +810,6 @@ rtError_t Stream::SetupWithoutBindSq()
         "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
 
     SetSqIdMemAddr(sqIdMemAddr);
-
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
@@ -1654,6 +1655,9 @@ rtError_t Stream::WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimes
 rtError_t Stream::SynchronizeImpl(const uint32_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
+    if (IsSyncFinished()) {
+        return error;
+    }
     const mmTimespec beginTime = mmGetTickCount();
     error = SynchronizeExecutedTask(syncTaskId, beginTime, timeout);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "failed, stream_id=%d, error=0x%x", Id_(), error);
@@ -3682,7 +3686,7 @@ void Stream::EnterFailureAbort()
 }
 bool Stream::IsSeparateSendAndRecycle()
 {
-    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() && !IsBindDvppGrp() && !IsSoftwareSqEnable();
+    return isSeparateSendAndRecycle_;
 }
 
 void Stream::EraseEventTask(TaskInfo* const tsk)
