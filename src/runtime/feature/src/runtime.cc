@@ -10,6 +10,7 @@
 
 #include "runtime.hpp"
 #include <fstream>
+#include <dlfcn.h>
 #include "mmpa/mmpa_api.h"
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
@@ -1131,58 +1132,49 @@ void Runtime::ParseHostCpuModelInfo()
     cpuModelFile.close();
 }
 
-static rtError_t GetDcacheLockMixPath(std::string &binaryPath)
+
+static void GetCloudV2DcacheLockMixPath(std::string& binaryPath)
 {
+    Dl_info info;
+    if (dladdr(reinterpret_cast<void *>(GetCloudV2DcacheLockMixPath), &info) != 0) {
+        std::string soPath = info.dli_fname;
+        auto pos = soPath.find_last_of('/');
+        if (pos != std::string::npos) {
+            binaryPath = soPath.substr(0, pos) + "/dcache_lock_mix_ascend910B.o";
+            std::ifstream file(binaryPath);
+            if (file.good()) {
+                file.close();
+                return;
+            }
+            file.close();
+        }
+    }
+
+    binaryPath = "./dcache_lock_mix_ascend910B.o";
+    std::ifstream file(binaryPath);
+    if (file.good()) {
+        file.close();
+        return;
+    }
+    file.close();
     std::string libPath;
-    const char_t *getPath = nullptr;
-    MM_SYS_GET_ENV(MM_ENV_LD_LIBRARY_PATH, getPath);
-    if (getPath == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "getenv fail.");
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    libPath = getPath;
-    RT_LOG(RT_LOG_INFO, "libPath:%s", libPath.c_str());
-    const size_t mid = libPath.find("runtime/lib64");
-    if (mid == libPath.npos) {
-        RT_LOG(RT_LOG_WARNING, "getenv runtime/lib64 fail.");
-        return RT_ERROR_INVALID_VALUE;
-    }
-    size_t diff;
-    const size_t find = libPath.find(":", mid);
-    const size_t findr = libPath.rfind(":", mid);
-    if (find == libPath.npos) {
-        diff = libPath.length() - findr;
+    if (GetDriverPath(libPath)) {
+        binaryPath = libPath + "/driver/lib64/common/dcache_lock_mix.o";
     } else {
-        diff = find - findr;
+        binaryPath = "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o";
     }
-    binaryPath = libPath.substr(findr + 1U, diff - 1U);
-    binaryPath = binaryPath + "/ascend950/";
-
-    RT_LOG(RT_LOG_INFO, "path:%s, diff:%u, find:%u, findr:%u, npos:%u.", binaryPath.c_str(), diff, find, findr,
-           libPath.npos);
-    return RT_ERROR_NONE;
 }
 
-rtError_t Runtime::GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const
+rtError_t Runtime::GetDcacheLockMixOpPath(std::string& dcacheLockMixOpPath) const
 {
     std::string libPath;
     DevProperties prop;
     rtError_t ret = GET_DEV_PROPERTIES(chipType_, prop);
     COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
-    if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_LIB) {
-        if (GetDriverPath(libPath)) {
-            dcacheLockMixOpPath = libPath + "/driver/lib64/common/dcache_lock_mix.o";
-        } else {
-            dcacheLockMixOpPath = "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o";
-        }
-    } else if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_ENV) {
-        const rtError_t ret = GetDcacheLockMixPath(libPath);
-        if (ret != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "get env fail.");
-            return ret;
-        }
-        dcacheLockMixOpPath = libPath + "dcache_lock_mix.o";
+    if (prop.dcacheLockMixNameType == DcacheLockMixNameType::DCACHE_LOCK_MIX_NAME_FROM_CLOUD_V2) {
+        GetCloudV2DcacheLockMixPath(dcacheLockMixOpPath);
+    } else if (prop.dcacheLockMixNameType == DcacheLockMixNameType::DCACHE_LOCK_MIX_NAME_FROM_DAVID) {
+        dcacheLockMixOpPath = "./dcache_lock_mix_ascend950.o";
     } else {
         return RT_ERROR_DEVICE_CHIPTYPE;
     }
@@ -1230,8 +1222,8 @@ void Runtime::FindDcacheLockOp()
         dcacheLockMixOpData_.clear();
         return;
     }
-
-    RT_LOG(RT_LOG_INFO, "read dcache lock op file success");
+    string vv = std::string(dcacheLockMixOpData_.begin(), dcacheLockMixOpData_.end());
+    RT_LOG(RT_LOG_INFO, "read dcache lock op file success %s", vv.c_str());
     return;
 }
 
