@@ -9,7 +9,6 @@
  */
 
 #include "ae_so_manager.hpp"
-#include "host_cpu_processer.hpp"
 #include <memory>
 #include <mutex>
 #include <cstdlib>
@@ -27,7 +26,6 @@ namespace cce {
     namespace {
         // aicpu so root dir, must be absolute path
         constexpr const char_t *AICPU_SO_ROOT_DIR = "/usr/lib64/aicpu_kernels/";
-        constexpr const char_t *AICPU_SO_ROOT_DIR_HOST = "opp/built-in/op_impl/host_aicpu/";
         // aicpu so root dir, old path only for hccl
         constexpr const char_t *AICPU_SO_ROOT_DIR_OLD_PATH = "/usr/lib64/";
         // cust so path for cust_aicpu_sd: CustAiCpuUser
@@ -127,22 +125,18 @@ aeStatus_t SingleSoManager::CheckSoFile(const std::string &guardDirName, const s
         return AE_STATUS_OPEN_SO_FAILED;
     }
 
-    DeployContext deployCtx = DeployContext::DEVICE;
-    GetAicpuDeployContext(deployCtx);
-    if (deployCtx != DeployContext::HOSTCPU) {
-        std::string tmpGuardDirName(guardDirName);
-        if (tmpGuardDirName[tmpGuardDirName.size() - 1UL] != '/') {
-            (void)tmpGuardDirName.append("/");
-        }
+    std::string tmpGuardDirName(guardDirName);
+    if (tmpGuardDirName[tmpGuardDirName.size() - 1UL] != '/') {
+        (void)tmpGuardDirName.append("/");
+    }
 
-        const std::string pathStr(path.get());
-        const std::string realSoPath = GetRealCustSoPath();
-        if ((strncmp(path.get(), tmpGuardDirName.c_str(), tmpGuardDirName.length()) != 0) &&
-            (pathStr.find(realSoPath) == std::string::npos)) {
-            AE_ERR_LOG(AE_MODULE_ID, "Invalid so file with dir:%s so:%s, should be %s or %s",
-                       path.get(), soFile.c_str(), tmpGuardDirName.data(), realSoPath.c_str());
-            return AE_STATUS_OPEN_SO_FAILED;
-        }
+    const std::string pathStr(path.get());
+    const std::string realSoPath = GetRealCustSoPath();
+    if ((strncmp(path.get(), tmpGuardDirName.c_str(), tmpGuardDirName.length()) != 0) &&
+        (pathStr.find(realSoPath) == std::string::npos)) {
+        AE_ERR_LOG(AE_MODULE_ID, "Invalid so file with dir:%s so:%s, should be %s or %s",
+                   path.get(), soFile.c_str(), tmpGuardDirName.data(), realSoPath.c_str());
+        return AE_STATUS_OPEN_SO_FAILED;
     }
     return AE_STATUS_SUCCESS;
 }
