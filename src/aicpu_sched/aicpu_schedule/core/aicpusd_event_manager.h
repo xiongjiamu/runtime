@@ -21,7 +21,7 @@
 #include "aicpusd_common.h"
 #include "aicpusd_info.h"
 #include "ascend_hal.h"
-#include "event_custom_api_struct.h"
+#include "ascend_hal.h"
 #include "aicpusd_sqe_adapter.h"
 #include "ts_api.h"
 
