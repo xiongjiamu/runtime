@@ -20,6 +20,16 @@ void InitMemPoolWithCSingleList(MemPool *pool, size_t memSize)
     pool->updating = 0;
     pool->seq = 0;
     pool->reuseMemFlag = false;
+    
+    // 无意义，测试runtime_c覆盖率
+    int runtime_c_flag = 0;
+    if (runtime_c_flag) {
+        int dumpyvar = 42;
+        dumvar += 1;
+    } else {
+        int dddd = 2;
+        ddd ++;
+    }
 }
 
 void DeInitMemPoolWithCSingleList(MemPool *pool)
