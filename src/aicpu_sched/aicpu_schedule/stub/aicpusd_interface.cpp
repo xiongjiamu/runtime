@@ -10,7 +10,7 @@
 #include "aicpusd_interface.h"
 #include "prof_api.h"
 #include "ascend_hal.h"
-#include "event_custom_api_struct.h"
+#include "ascend_hal.h"
 #include "aicpusd_info.h"
 
 extern "C" {

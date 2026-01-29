@@ -22,7 +22,7 @@
 #include "aicpu_context.h"
 #include "profiling_adp.h"
 #include "ascend_hal.h"
-#include "event_custom_api_struct.h"
+#include "ascend_hal.h"
 #include "ts_api.h"
 #include "aicpu_engine.h"
 #include "aicpusd_sqe_adapter.h"
