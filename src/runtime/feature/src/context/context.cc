@@ -699,7 +699,7 @@ rtError_t Context::Synchronize(int32_t timeout)
     std::list<Stream *> syncStreams;
 
     for (const auto &syncStream : streams_) {
-        if (IsStreamNotSync(syncStream->Flags())) {
+        if (IsStreamNotSync(syncStream->Flags()) || syncStream->IsNoNeedSync()) {
             continue;
         }
         COND_RETURN_ERROR(syncStream->IsCapturing(),
