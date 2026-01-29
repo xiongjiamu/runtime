@@ -839,6 +839,7 @@ public:
     uint64_t AllocProfSwitchAddr(void) override;
     void FreeProfSwitchAddr(const uint64_t profSwitchAddr) override;
     void ProfSwitchDisable() override;
+    void ProfSwitchEnable() override;
     uint64_t GetProfSwitchAddr(void) override
     {
         return profSwitchAddr_;
