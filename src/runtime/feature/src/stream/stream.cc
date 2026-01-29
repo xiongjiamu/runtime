@@ -1579,13 +1579,17 @@ bool Stream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t task
     }
     return false;
 }
-
+#include <chrono>
 rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec &beginTime, int32_t timeout)
 {
     uint16_t sqHead = static_cast<uint16_t>(MAX_UINT16_NUM);
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
+    const int32_t FAST_SYNC_TIMES = 15;
+    int32_t syncTimes = 0;
+    double timecost = 0.0;
+    auto now0 = std::chrono::system_clock::now();
     while (true) {
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
                           "Stream synchronize timeout, device_id=%u, stream_id=%d, timeout=%dms.",
@@ -1612,13 +1616,19 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         uint32_t finishedId = static_cast<uint16_t>(MAX_UINT16_NUM);
         RT_LOG(RT_LOG_DEBUG, "stream_id=%d, task_id=%u, sqHead=%u.", Id_(), taskId, sqHead);
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
-        if (SynchronizeDelayTime(finishedId, taskId, sqHead)) {
+        if ((syncTimes <= FAST_SYNC_TIMES) && SynchronizeDelayTime(finishedId, taskId, sqHead)) {
+            if (timecost == 0.0) {
+                auto now1 = std::chrono::system_clock::now();
+                timecost = std::chrono::duration_cast<std::chrono::microseconds>(now1 - now0).count();
+                RT_LOG(RT_LOG_ERROR, "times=%d, timecost=%f.", syncTimes, timecost);
+            }
             return RT_ERROR_NONE;
         }
         COND_PROC((error != RT_ERROR_NONE || finishedId == static_cast<uint16_t>(MAX_UINT16_NUM)), continue);
         if (IsTaskExcuted(finishedId, taskId)) {
             return RT_ERROR_NONE;
         }
+        syncTimes =  syncTimes > FAST_SYNC_TIMES ? syncTimes : syncTimes + 1;
     }
 }
 
@@ -1651,6 +1661,9 @@ rtError_t Stream::WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimes
 rtError_t Stream::SynchronizeImpl(const uint32_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
+    if (IsSyncFinished()) {
+        return error;
+    }
     const mmTimespec beginTime = mmGetTickCount();
     error = SynchronizeExecutedTask(syncTaskId, beginTime, timeout);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "failed, stream_id=%d, error=0x%x", Id_(), error);
