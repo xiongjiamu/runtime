@@ -98,6 +98,7 @@ static rtError_t UpdateDavidKernelPrepare(TaskInfo * const updateTask, void ** c
     /* 同时适用于AIC、AIV、MIX(AIC + AIV) kernel */
     const uint64_t sqBaseAddr = dstStream->GetSqBaseAddr();
     ToConstructDavidSqe(updateTask, sqe, sqBaseAddr);
+    //sqe[0].aicpuSqe.header.rtStreamId = 5000U;
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(sqe),
                                 allocSize, RT_MEMCPY_HOST_TO_HOST);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
@@ -153,7 +154,7 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo);
     memcpyAsyncTaskInfo->copyType = static_cast<uint32_t>(RT_MEMCPY_DIR_H2D);
     memcpyAsyncTaskInfo->copyKind = static_cast<uint32_t>(RT_MEMCPY_HOST_TO_DEVICE);
-    memcpyAsyncTaskInfo->size = allocSize;
+    memcpyAsyncTaskInfo->size = allocSize + 1;
     memcpyAsyncTaskInfo->src = srcHostAddr;
     memcpyAsyncTaskInfo->isSqeUpdateH2D = true;
     memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
