@@ -1147,6 +1147,22 @@ void RawDevice::FreeProfSwitchAddr(const uint64_t profSwitchAddr)
     return;
 }
 
+void RawDevice::ProfSwitchDisable()
+{
+    uint64_t profSwitch = 0UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    return;
+}
+
+void RawDevice::ProfSwitchEnable()
+{
+    uint64_t profSwitch = 1UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    return;
+}
+
 rtError_t RawDevice::Stop()
 {
     bool isThreadAlive = false;

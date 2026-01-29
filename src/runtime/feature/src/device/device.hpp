@@ -504,6 +504,7 @@ public:
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
     virtual uint64_t AllocProfSwitchAddr(void) = 0;
     virtual void FreeProfSwitchAddr(const uint64_t profSwitchAddr) = 0;
+    virtual void ProfSwitchDisable() = 0;
     virtual uint64_t GetProfSwitchAddr(void) = 0;
     virtual CtrlSQ& GetCtrlSQ(void) const = 0;
     virtual void RegisterProgram(Program *prog) = 0;
