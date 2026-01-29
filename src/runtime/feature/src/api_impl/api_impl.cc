@@ -59,6 +59,7 @@ namespace {
 constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
 constexpr uint32_t MEM_TYPE_MASK = 0xFF00U;
 constexpr int32_t MEMCPY_BATCH_ASYNC_FEATURE = 3;
+constexpr uint32_t NUMA_TYPE = 4U;
 
 }
 
@@ -8515,6 +8516,13 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
 {
     rtMemLocationType memType;
     rtError_t error = PtrGetAttributes(dst, &dstAttr);
+    // host numa attribute convert host attribute
+    if (memAttr.dstLoc.type == NUMA_TYPE) {
+        memAttr.dstLoc.type = RT_MEMORY_LOC_HOST;
+    }
+    if (memAttr.srcLoc.type == NUMA_TYPE) {
+        memAttr.srcLoc.type = RT_MEMORY_LOC_HOST;
+    }
     ERROR_RETURN(error, "get dst attribute failed, error=%#x", error);
     memType = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != memAttr.dstLoc.type) ||
