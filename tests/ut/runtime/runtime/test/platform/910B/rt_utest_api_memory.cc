@@ -133,6 +133,21 @@ TEST_F(RtMemoryApiTest, testHostNumaAlloc)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(RtMemoryApiTest, testGetAllocationGranularity)
+{
+    rtDrvMemProp_t prop = {};
+    prop.side = 4;
+    prop.pg_type = 0;
+    prop.mem_type = 0;
+
+    MOCKER(halMemGetAllocationGranularity)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+    size_t granularity;
+    rtError_t error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(RtMemoryApiTest, rtFreePhysical)
 {
     rtDrvMemHandle handle = nullptr;
