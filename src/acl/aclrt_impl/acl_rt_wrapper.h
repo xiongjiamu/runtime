@@ -11,7 +11,7 @@
 #ifndef RUNTIME_ACL_RT_WRAPPER_H_
 #define RUNTIME_ACL_RT_WRAPPER_H_
 
-// used to generate impl header forwarding functions
+// used to generate impl header functions
 #define ACL_RT_IMPL_HEADER(ret, name, sig, args) \
     ACL_FUNC_VISIBILITY ret name##Impl sig;
 
@@ -20,7 +20,7 @@
     ret name sig { return name##Impl args; }
 
 // aclrt interface map list
-#define ACL_RT_WRAPPER_MAP(_)                                          \
+#define ACL_RT_FUNC_MAP(_)                                          \
     _(aclError, aclrtPeekAtLastError, (aclrtLastErrLevel level), (level)) \
     _(aclError, aclrtGetLastError, (aclrtLastErrLevel level), (level)) \
     _(aclError, aclrtSetExceptionInfoCallback, (aclrtExceptionInfoCallback callback), (callback)) \
@@ -244,51 +244,6 @@
     _(aclError, aclrtNotifyImportByKey, (aclrtNotify * notify, const char * key, uint64_t flags), (notify, key, flags)) \
     _(aclError, aclrtNotifySetImportPid, (aclrtNotify notify, int32_t * pid, size_t num), (notify, pid, num)) \
     _(aclError, aclrtNotifySetImportPidInterServer, (aclrtNotify notify, aclrtServerPid * serverPids, size_t num), (notify, serverPids, num)) \
-    _(aclError, aclmdlRIExecuteAsync, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
-    _(aclError, aclmdlRIDestroy, (aclmdlRI modelRI), (modelRI)) \
-    _(aclError, aclmdlRICaptureBegin, (aclrtStream stream, aclmdlRICaptureMode mode), (stream, mode)) \
-    _(aclError, aclmdlRICaptureGetInfo, (aclrtStream stream, aclmdlRICaptureStatus * status, aclmdlRI * modelRI), (stream, status, modelRI)) \
-    _(aclError, aclmdlRICaptureEnd, (aclrtStream stream, aclmdlRI * modelRI), (stream, modelRI)) \
-    _(aclError, aclmdlRIDebugPrint, (aclmdlRI modelRI), (modelRI)) \
-    _(aclError, aclmdlRIDebugJsonPrint, (aclmdlRI modelRI, const char * path, uint32_t flags), (modelRI, path, flags)) \
-    _(aclError, aclmdlRICaptureThreadExchangeMode, (aclmdlRICaptureMode * mode), (mode)) \
-    _(aclError, aclmdlRICaptureTaskGrpBegin, (aclrtStream stream), (stream)) \
-    _(aclError, aclmdlRICaptureTaskGrpEnd, (aclrtStream stream, aclrtTaskGrp * handle), (stream, handle)) \
-    _(aclError, aclmdlRICaptureTaskUpdateBegin, (aclrtStream stream, aclrtTaskGrp handle), (stream, handle)) \
-    _(aclError, aclmdlRICaptureTaskUpdateEnd, (aclrtStream stream), (stream)) \
-    _(aclError, aclmdlRIBuildBegin, (aclmdlRI * modelRI, uint32_t flag), (modelRI, flag)) \
-    _(aclError, aclmdlRIBindStream, (aclmdlRI modelRI, aclrtStream stream, uint32_t flag), (modelRI, stream, flag)) \
-    _(aclError, aclmdlRIEndTask, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
-    _(aclError, aclmdlRIBuildEnd, (aclmdlRI modelRI, void * reserve), (modelRI, reserve)) \
-    _(aclError, aclmdlRIUnbindStream, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
-    _(aclError, aclmdlRIExecute, (aclmdlRI modelRI, int32_t timeout), (modelRI, timeout)) \
-    _(aclError, aclmdlRISetName, (aclmdlRI modelRI, const char * name), (modelRI, name)) \
-    _(aclError, aclmdlRIGetName, (aclmdlRI modelRI, uint32_t maxLen, char * name), (modelRI, maxLen, name)) \
-    _(aclError, aclmdlInitDump, (), ()) \
-    _(aclError, aclmdlSetDump, (const char * dumpCfgPath), (dumpCfgPath)) \
-    _(aclError, aclmdlFinalizeDump, (), ()) \
-    _(size_t, aclDataTypeSize, (aclDataType dataType), (dataType)) \
-    _(aclDataBuffer *, aclCreateDataBuffer, (void *data, size_t size), (data, size)) \
-    _(aclError, aclDestroyDataBuffer, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
-    _(aclError, aclUpdateDataBuffer, (aclDataBuffer * dataBuffer, void * data, size_t size), (dataBuffer, data, size)) \
-    _(void *, aclGetDataBufferAddr, (const aclDataBuffer *dataBuffer), (dataBuffer)) \
-    _(uint32_t, aclGetDataBufferSize, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
-    _(size_t, aclGetDataBufferSizeV2, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
-    _(aclrtAllocatorDesc, aclrtAllocatorCreateDesc, (), ()) \
-    _(aclError, aclrtAllocatorDestroyDesc, (aclrtAllocatorDesc allocatorDesc), (allocatorDesc)) \
-    _(aclError, aclrtAllocatorSetObjToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocator allocator), (allocatorDesc, allocator)) \
-    _(aclError, aclrtAllocatorSetAllocFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorAllocFunc func), (allocatorDesc, func)) \
-    _(aclError, aclrtAllocatorSetFreeFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorFreeFunc func), (allocatorDesc, func)) \
-    _(aclError, aclrtAllocatorSetAllocAdviseFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorAllocAdviseFunc func), (allocatorDesc, func)) \
-    _(aclError, aclrtAllocatorSetGetAddrFromBlockFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorGetAddrFromBlockFunc func), (allocatorDesc, func)) \
-    _(aclError, aclrtAllocatorRegister, (aclrtStream stream, aclrtAllocatorDesc allocatorDesc), (stream, allocatorDesc)) \
-    _(aclError, aclrtAllocatorGetByStream, (aclrtStream stream, aclrtAllocatorDesc * allocatorDesc, aclrtAllocator * allocator, aclrtAllocatorAllocFunc * allocFunc, aclrtAllocatorFreeFunc * freeFunc, aclrtAllocatorAllocAdviseFunc * allocAdviseFunc, aclrtAllocatorGetAddrFromBlockFunc * getAddrFromBlockFunc), (stream, allocatorDesc, allocator, allocFunc, freeFunc, allocAdviseFunc, getAddrFromBlockFunc)) \
-    _(aclError, aclrtAllocatorUnregister, (aclrtStream stream), (stream)) \
-    _(aclError, aclrtGetVersion, (int32_t * majorVersion, int32_t * minorVersion, int32_t * patchVersion), (majorVersion, minorVersion, patchVersion)) \
-    _(aclError, aclInitCallbackRegister, (aclRegisterCallbackType type, aclInitCallbackFunc cbFunc, void * userData), (type, cbFunc, userData)) \
-    _(aclError, aclInitCallbackUnRegister, (aclRegisterCallbackType type, aclInitCallbackFunc cbFunc), (type, cbFunc)) \
-    _(aclError, aclFinalizeCallbackRegister, (aclRegisterCallbackType type, aclFinalizeCallbackFunc cbFunc, void * userData), (type, cbFunc, userData)) \
-    _(aclError, aclFinalizeCallbackUnRegister, (aclRegisterCallbackType type, aclFinalizeCallbackFunc cbFunc), (type, cbFunc)) \
     _(aclError, aclrtCheckMemType, (void** addrList, uint32_t size, uint32_t memType, uint32_t * checkResult, uint32_t reserve), (addrList, size, memType, checkResult, reserve)) \
     _(aclError, aclrtGetLogicDevIdByUserDevId, (const int32_t userDevid, int32_t *const logicDevId), (userDevid, logicDevId)) \
     _(aclError, aclrtGetUserDevIdByLogicDevId, (const int32_t logicDevId, int32_t *const userDevid), (logicDevId, userDevid)) \
@@ -302,17 +257,6 @@
     _(aclError, aclrtResetFloatOverflowStatus, (aclrtStream stream), (stream)) \
     _(aclError, aclrtNpuGetFloatOverFlowStatus, (void * outputAddr, uint64_t outputSize, uint32_t checkMode, aclrtStream stream), (outputAddr, outputSize, checkMode, stream)) \
     _(aclError, aclrtNpuClearFloatOverFlowStatus, (uint32_t checkMode, aclrtStream stream), (checkMode, stream)) \
-    _(aclError, aclInit, (const char * configPath), (configPath)) \
-    _(aclError, aclFinalize, (), ()) \
-    _(aclError, aclFinalizeReference, (uint64_t * refCount), (refCount)) \
-    _(aclError, aclsysGetCANNVersion, (aclCANNPackageName name, aclCANNPackageVersion * version), (name, version)) \
-    _(aclError, aclsysGetVersionStr, (char * pkgName, char * versionStr), (pkgName, versionStr)) \
-    _(aclError, aclsysGetVersionNum, (char * pkgName, int32_t * versionNum), (pkgName, versionNum)) \
-    _(aclError, aclGetCannAttributeList, (const aclCannAttr ** cannAttrList, size_t * num), (cannAttrList, num)) \
-    _(aclError, aclGetCannAttribute, (aclCannAttr cannAttr, int32_t * value), (cannAttr, value)) \
-    _(aclError, aclGetDeviceCapability, (uint32_t deviceId, aclDeviceInfo deviceInfo, int64_t * value), (deviceId, deviceInfo, value)) \
-    _(float, aclFloat16ToFloat, (aclFloat16 value), (value)) \
-    _(aclFloat16, aclFloatToFloat16, (float value), (value)) \
     _(aclError, aclrtLaunchHostFunc, (aclrtStream stream, aclrtHostFunc fn, void * args), (stream, fn, args)) \
     _(aclError, aclrtGetHardwareSyncAddr, (void ** addr), (addr)) \
     _(aclError, aclrtRandomNumAsync, (const aclrtRandomNumTaskInfo * taskInfo, const aclrtStream stream, void * reserve), (taskInfo, stream, reserve)) \
@@ -327,7 +271,6 @@
     _(aclError, aclrtCmoSetDesc, (void * cmoDesc, void * src, size_t size), (cmoDesc, src, size)) \
     _(aclError, aclrtCmoAsyncWithDesc, (void * cmoDesc, aclrtCmoType cmoType, aclrtStream stream, const void * reserve), (cmoDesc, cmoType, stream, reserve)) \
     _(aclError, aclrtCheckArchCompatibility, (const char * socVersion, int32_t * canCompatible), (socVersion, canCompatible)) \
-    _(aclError, aclmdlRIAbort, (aclmdlRI modelRI), (modelRI)) \
     _(aclError, aclrtCntNotifyRecord, (aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyRecordInfo * info), (cntNotify, stream, info)) \
     _(aclError, aclrtCntNotifyWaitWithTimeout, (aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyWaitInfo * info), (cntNotify, stream, info)) \
     _(aclError, aclrtCntNotifyReset, (aclrtCntNotify cntNotify, aclrtStream stream), (cntNotify, stream)) \
@@ -351,6 +294,76 @@
     _(aclError, aclrtReserveMemAddressNoUCMemory, (void ** virPtr, size_t size, size_t alignment, void * expectPtr, uint64_t flags), (virPtr, size, alignment, expectPtr, flags)) \
     _(aclError, aclrtMemGetAddressRange, (void * ptr, void ** pbase, size_t * psize), (ptr, pbase, psize)) \
     _(const char *, aclrtGetSocName, (), ()) \
+    _(aclError, aclrtGetVersion, (int32_t * majorVersion, int32_t * minorVersion, int32_t * patchVersion), (majorVersion, minorVersion, patchVersion)) \
+
+// aclrtAllocator interface map list
+#define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \
+    _(aclrtAllocatorDesc, aclrtAllocatorCreateDesc, (), ()) \
+    _(aclError, aclrtAllocatorDestroyDesc, (aclrtAllocatorDesc allocatorDesc), (allocatorDesc)) \
+    _(aclError, aclrtAllocatorSetObjToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocator allocator), (allocatorDesc, allocator)) \
+    _(aclError, aclrtAllocatorSetAllocFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorAllocFunc func), (allocatorDesc, func)) \
+    _(aclError, aclrtAllocatorSetFreeFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorFreeFunc func), (allocatorDesc, func)) \
+    _(aclError, aclrtAllocatorSetAllocAdviseFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorAllocAdviseFunc func), (allocatorDesc, func)) \
+    _(aclError, aclrtAllocatorSetGetAddrFromBlockFuncToDesc, (aclrtAllocatorDesc allocatorDesc, aclrtAllocatorGetAddrFromBlockFunc func), (allocatorDesc, func)) \
+    _(aclError, aclrtAllocatorRegister, (aclrtStream stream, aclrtAllocatorDesc allocatorDesc), (stream, allocatorDesc)) \
+    _(aclError, aclrtAllocatorGetByStream, (aclrtStream stream, aclrtAllocatorDesc * allocatorDesc, aclrtAllocator * allocator, aclrtAllocatorAllocFunc * allocFunc, aclrtAllocatorFreeFunc * freeFunc, aclrtAllocatorAllocAdviseFunc * allocAdviseFunc, aclrtAllocatorGetAddrFromBlockFunc * getAddrFromBlockFunc), (stream, allocatorDesc, allocator, allocFunc, freeFunc, allocAdviseFunc, getAddrFromBlockFunc)) \
+    _(aclError, aclrtAllocatorUnregister, (aclrtStream stream), (stream)) \
+
+// aclmdlRI interface map list
+#define ACL_MDLRI_FUNC_MAP(_)  \
+    _(aclError, aclmdlRIExecuteAsync, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
+    _(aclError, aclmdlRIDestroy, (aclmdlRI modelRI), (modelRI)) \
+    _(aclError, aclmdlRICaptureBegin, (aclrtStream stream, aclmdlRICaptureMode mode), (stream, mode)) \
+    _(aclError, aclmdlRICaptureGetInfo, (aclrtStream stream, aclmdlRICaptureStatus * status, aclmdlRI * modelRI), (stream, status, modelRI)) \
+    _(aclError, aclmdlRICaptureEnd, (aclrtStream stream, aclmdlRI * modelRI), (stream, modelRI)) \
+    _(aclError, aclmdlRIDebugPrint, (aclmdlRI modelRI), (modelRI)) \
+    _(aclError, aclmdlRIDebugJsonPrint, (aclmdlRI modelRI, const char * path, uint32_t flags), (modelRI, path, flags)) \
+    _(aclError, aclmdlRICaptureThreadExchangeMode, (aclmdlRICaptureMode * mode), (mode)) \
+    _(aclError, aclmdlRICaptureTaskGrpBegin, (aclrtStream stream), (stream)) \
+    _(aclError, aclmdlRICaptureTaskGrpEnd, (aclrtStream stream, aclrtTaskGrp * handle), (stream, handle)) \
+    _(aclError, aclmdlRICaptureTaskUpdateBegin, (aclrtStream stream, aclrtTaskGrp handle), (stream, handle)) \
+    _(aclError, aclmdlRICaptureTaskUpdateEnd, (aclrtStream stream), (stream)) \
+    _(aclError, aclmdlRIBuildBegin, (aclmdlRI * modelRI, uint32_t flag), (modelRI, flag)) \
+    _(aclError, aclmdlRIBindStream, (aclmdlRI modelRI, aclrtStream stream, uint32_t flag), (modelRI, stream, flag)) \
+    _(aclError, aclmdlRIEndTask, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
+    _(aclError, aclmdlRIBuildEnd, (aclmdlRI modelRI, void * reserve), (modelRI, reserve)) \
+    _(aclError, aclmdlRIUnbindStream, (aclmdlRI modelRI, aclrtStream stream), (modelRI, stream)) \
+    _(aclError, aclmdlRIExecute, (aclmdlRI modelRI, int32_t timeout), (modelRI, timeout)) \
+    _(aclError, aclmdlRISetName, (aclmdlRI modelRI, const char * name), (modelRI, name)) \
+    _(aclError, aclmdlRIGetName, (aclmdlRI modelRI, uint32_t maxLen, char * name), (modelRI, maxLen, name)) \
+    _(aclError, aclmdlRIAbort, (aclmdlRI modelRI), (modelRI)) \
+    
+// aclmdl interface map list
+#define ACL_MDL_FUNC_MAP(_)  \
+    _(aclError, aclmdlInitDump, (), ()) \
+    _(aclError, aclmdlSetDump, (const char * dumpCfgPath), (dumpCfgPath)) \
+    _(aclError, aclmdlFinalizeDump, (), ()) \
+    _(size_t, aclDataTypeSize, (aclDataType dataType), (dataType)) \
+    _(aclDataBuffer *, aclCreateDataBuffer, (void *data, size_t size), (data, size)) \
+    _(aclError, aclDestroyDataBuffer, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
+    _(aclError, aclUpdateDataBuffer, (aclDataBuffer * dataBuffer, void * data, size_t size), (dataBuffer, data, size)) \
+    _(void *, aclGetDataBufferAddr, (const aclDataBuffer *dataBuffer), (dataBuffer)) \
+    _(uint32_t, aclGetDataBufferSize, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
+    _(size_t, aclGetDataBufferSizeV2, (const aclDataBuffer * dataBuffer), (dataBuffer)) \
+    
+
+// acl interface map list
+#define ACL_FUNC_MAP(_)  \
+    _(aclError, aclInitCallbackRegister, (aclRegisterCallbackType type, aclInitCallbackFunc cbFunc, void * userData), (type, cbFunc, userData)) \
+    _(aclError, aclInitCallbackUnRegister, (aclRegisterCallbackType type, aclInitCallbackFunc cbFunc), (type, cbFunc)) \
+    _(aclError, aclFinalizeCallbackRegister, (aclRegisterCallbackType type, aclFinalizeCallbackFunc cbFunc, void * userData), (type, cbFunc, userData)) \
+    _(aclError, aclFinalizeCallbackUnRegister, (aclRegisterCallbackType type, aclFinalizeCallbackFunc cbFunc), (type, cbFunc)) \
+    _(aclError, aclInit, (const char * configPath), (configPath)) \
+    _(aclError, aclFinalize, (), ()) \
+    _(aclError, aclFinalizeReference, (uint64_t * refCount), (refCount)) \
+    _(aclError, aclsysGetCANNVersion, (aclCANNPackageName name, aclCANNPackageVersion * version), (name, version)) \
+    _(aclError, aclsysGetVersionStr, (char * pkgName, char * versionStr), (pkgName, versionStr)) \
+    _(aclError, aclsysGetVersionNum, (char * pkgName, int32_t * versionNum), (pkgName, versionNum)) \
+    _(aclError, aclGetCannAttributeList, (const aclCannAttr ** cannAttrList, size_t * num), (cannAttrList, num)) \
+    _(aclError, aclGetCannAttribute, (aclCannAttr cannAttr, int32_t * value), (cannAttr, value)) \
+    _(aclError, aclGetDeviceCapability, (uint32_t deviceId, aclDeviceInfo deviceInfo, int64_t * value), (deviceId, deviceInfo, value)) \
+    _(float, aclFloat16ToFloat, (aclFloat16 value), (value)) \
+    _(aclFloat16, aclFloatToFloat16, (float value), (value)) \
     _(const char *, aclGetRecentErrMsg, (), ()) \
 
 #endif // RUNTIME_ACL_RT_WRAPPER_H_

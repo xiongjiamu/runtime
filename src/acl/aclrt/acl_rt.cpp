@@ -11,7 +11,15 @@
 #include "set_device_vxx.h"
 #include "acl_rt_impl.h"
 
-ACL_RT_WRAPPER_MAP(ACL_RT_CPP)
+ACL_FUNC_MAP(ACL_RT_CPP)
+
+ACL_RT_FUNC_MAP(ACL_RT_CPP)
+
+ACL_MDLRI_FUNC_MAP(ACL_RT_CPP)
+
+ACL_MDL_FUNC_MAP(ACL_RT_CPP)
+
+ACL_RT_ALLOCATOR_FUNC_MAP(ACL_RT_CPP)
 
 void aclAppLog(aclLogLevel logLevel, const char *func, const char *file, uint32_t line, const char *fmt, ...)
 {

@@ -24,10 +24,19 @@
 extern "C" {
 #endif
 
-ACL_RT_WRAPPER_MAP(ACL_RT_IMPL_HEADER)
+// MACRO expand and declare ACL RT Impl functions
+ACL_FUNC_MAP(ACL_RT_IMPL_HEADER)
 
-ACL_FUNC_VISIBILITY void aclAppLogImpl(aclLogLevel logLevel, const char *func, const char *file, uint32_t line, const char *fmt, va_list args);
+ACL_RT_FUNC_MAP(ACL_RT_IMPL_HEADER)
 
+ACL_MDLRI_FUNC_MAP(ACL_RT_IMPL_HEADER)
+
+ACL_MDL_FUNC_MAP(ACL_RT_IMPL_HEADER)
+
+ACL_RT_ALLOCATOR_FUNC_MAP(ACL_RT_IMPL_HEADER)
+
+ACL_FUNC_VISIBILITY void aclAppLogImpl(
+    aclLogLevel logLevel, const char* func, const char* file, uint32_t line, const char* fmt, va_list args);
 
 #ifdef __cplusplus
 }
