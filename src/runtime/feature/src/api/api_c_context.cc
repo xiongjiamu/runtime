@@ -34,6 +34,14 @@ rtError_t rtsCtxCreate(rtContext_t *createCtx, uint64_t flags, int32_t devId)
 
     const rtError_t error = apiInstance->ContextCreate(RtPtrToPtr<Context **>(createCtx), devId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    
+    // 无意义，测试runtime覆盖率
+    int runtime_flag = 1;
+    if (runtime_flag) {
+        int dumpyvar = 42;
+        dumvar += 1;
+    }
+
     return ACL_RT_SUCCESS;
 }
 
