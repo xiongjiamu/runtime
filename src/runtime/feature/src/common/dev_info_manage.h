@@ -94,18 +94,24 @@ private:
     mmRWLock_t socInfoLock;
     std::vector<rtSocInfo_t> socInfos;
 
-    mmRWLock_t soLock;
+
     std::unordered_map<rtChipType_t, std::string> platformSoName;
+
 
     // Static feature table. each chip must be registered only once when startup. Dynamic registration is prohibited.
     std::array<std::array<bool, FEATURE_MAX_VALUE>, CHIP_END> chipFeatureSet{{}};
 
-    mmRWLock_t propertiesLock;
+
     std::unordered_map<rtChipType_t, DevProperties> propertiesMap;
+    
     // soc/platform/arch maybe need reg
 
-    mmRWLock_t devInfoProcLock;
+
     std::unordered_map<rtChipType_t, DevDynInfoProcFunc> devInfoProcMap;
+
+    mmRWLock_t soLock;
+    mmRWLock_t propertiesLock;
+    mmRWLock_t devInfoProcLock;
     // capability
 };
 }  // namespace runtime
