@@ -1,0 +1,23 @@
+fix: Do not preload so when aicpu process exceed max(48)
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# Date:      Fri Jan 30 14:12:28 2026 +0800
+#
+# On branch bugf
+# Your branch is up to date with 'origin/bugf'.
+#
+# Changes to be committed:
+#	modified:   src/aicpu_sched/aicpu_schedule/CMakeLists.txt
+#	modified:   src/aicpu_sched/aicpu_schedule/common/aicpusd_args_parser.cpp
+#	modified:   src/aicpu_sched/aicpu_schedule/common/aicpusd_args_parser.h
+#	modified:   src/aicpu_sched/aicpu_schedule/common/aicpusd_feature_ctrl.h
+#	modified:   src/aicpu_sched/aicpu_schedule/common/aicpusd_feature_ctrl_open_source.cpp
+#	modified:   src/aicpu_sched/aicpu_schedule/common/feature_ctrl_common.cpp
+#	modified:   src/aicpu_sched/aicpu_schedule/execute/main.cpp
+#	modified:   tests/ut/aicpu_sched/aicpu_schedule/st/testcase/aicpu_schedule_test.cc
+#	modified:   tests/ut/aicpu_sched/aicpu_schedule/st/testcase/aicpusd_args_parser_test.cc
+#	modified:   tests/ut/aicpu_sched/aicpu_schedule/ut/testcase/aicpu_schedule_test.cc
+#	modified:   tests/ut/aicpu_sched/aicpu_schedule/ut/testcase/aicpusd_args_parser_test.cc
+#
