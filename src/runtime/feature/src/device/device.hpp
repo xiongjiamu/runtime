@@ -503,7 +503,7 @@ public:
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
     virtual uint64_t AllocProfSwitchAddr(void) = 0;
-    virtual void FreeProfSwitchAddr(const uint64_t profSwitchAddr) = 0;
+    virtual void FreeProfSwitchAddr((void)) = 0;
     virtual void ProfSwitchDisable() = 0;
     virtual void ProfSwitchEnable() = 0;
     virtual uint64_t GetProfSwitchAddr(void) = 0;
