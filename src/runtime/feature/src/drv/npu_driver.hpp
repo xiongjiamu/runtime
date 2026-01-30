@@ -692,7 +692,7 @@ private:
     rtError_t GetSqRegVirtualAddrBySqidForDavid(const int32_t deviceId, const uint32_t tsId,
         const uint32_t sqId, uint64_t * const addr) const;
 
-    std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
+    std::unordered_set<RtOptionalFeatureType> featureSet_;
     DevProperties properties_;
     rtChipType_t chipType_ = CHIP_END;
     uint32_t runMode_ = static_cast<uint32_t>(RT_RUN_MODE_RESERVED);
