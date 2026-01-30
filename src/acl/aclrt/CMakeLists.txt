@@ -20,6 +20,7 @@ target_include_directories(acl_rt PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/..
     ${CMAKE_CURRENT_LIST_DIR}/../aclrt_impl
     ${ACL_INC_EXTERNAL_DIR}
+    ${CMAKE_CURRENT_LIST_DIR}/../../../pkg_inc/dump
 )
 
 target_compile_options(acl_rt PRIVATE
@@ -42,7 +43,8 @@ target_link_options(acl_rt PRIVATE
 target_link_libraries(acl_rt PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     -Wl,--no-as-needed
-    acl_rt_impl
+    runtime
+ 	ascend_dump
     -Wl,--as-needed
     -ldl
     -lpthread
