@@ -96,7 +96,7 @@ public:
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
-    void AddAsyncDmaTaskInfo(const uint16_t taskId){
+    void AddAsyncDmaTaskId(const uint16_t taskId){
         const std::lock_guard<std::mutex> lock(asyncDmaUpdateLock_);
         asyncDmaTaskId_.push_back(taskId);
     }
