@@ -441,7 +441,7 @@ struct RtStarsMemWaitValueLastInstrFcEx {
     RtStarsCondOpLHWI lhwi9;          // load sqRegAddrArray to r4
     RtStarsCondOpLLWI llwi9;
     RtStarsCondOpImmSLLI slli3;       // r3 = r3 < 3 (r3=sqid << 3)
-    RtStarsCondOpOp        op3;       // r4 = r4 + r3
+    RtStarsCondOpOp        op4;       // r4 = r4 + r3
     RtStarsCondOpLoad ldr1;           // LD_R: read sqRegAddr to r5,  from r4
     RtStarsCondOpLoad ldr2;           // LD_R: read sqTail to r2,  from r5 + offset(STARS_SIMPLE_SQ_TAIL_OFFSET)
     RtStarsCondOpLHWI lhwi10;          // load lastSqePos to r3
