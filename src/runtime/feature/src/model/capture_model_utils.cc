@@ -125,5 +125,29 @@ rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm)
     return RT_ERROR_NONE;
 }
 
+
+rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, uint32_t pos, Event *&eventPtr)
+{
+    if (dev != nullptr) {
+        const TaskInfo * const task = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), static_cast<uint16_t>(pos));
+        COND_RETURN_ERROR((task == nullptr),
+            RT_ERROR_TASK_NULL,
+            "Get task failed, stream_id=%u, task_id=%u.", streamId, pos);
+        COND_RETURN_ERROR(!((task->type == TS_TASK_TYPE_EVENT_RECORD) || ((task->type == TS_TASK_TYPE_CAPTURE_RECORD)
+            && (strncmp(task->typeName, "EVENT_RECORD", strlen("EVENT_RECORD") + 1) == 0))),
+            RT_ERROR_STREAM_UNJOINED,
+            "The last task type is not event record, stream_id=%u, task_id=%u, task_type=%d (%s)",
+            streamId, pos, static_cast<int32_t>(task->type), task->typeName);
+        if (task->type == TS_TASK_TYPE_EVENT_RECORD) {
+            eventPtr = task->u.eventRecordTaskInfo.event;
+        } else {
+            eventPtr = task->u.memWriteValueTask.event;
+        }
+
+        return RT_ERROR_NONE;
+    }
+    return RT_ERROR_DEVICE_NULL;
+}
+
 }
 }

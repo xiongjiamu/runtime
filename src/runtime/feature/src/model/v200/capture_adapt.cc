@@ -35,25 +35,6 @@ uint32_t GetCaptureStreamFlag()
     return RT_STREAM_PERSISTENT;
 }
 
-rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, uint32_t pos, Event *&eventPtr, CaptureCntNotify &cntInfo)
-{
-    if (dev != nullptr) {
-        TaskInfo *taskInfo = GetTaskInfo(dev, streamId, pos);
-        COND_RETURN_ERROR((taskInfo == nullptr),
-            RT_ERROR_TASK_NULL,
-            "Get task failed, stream_id=%u, task_id=%u.", streamId, pos);
-        COND_RETURN_ERROR((taskInfo->type != TS_TASK_TYPE_DAVID_EVENT_RECORD),
-            RT_ERROR_STREAM_UNJOINED,
-            "The last task type is not event record, stream_id=%u, task_id=%u.",
-            streamId, pos);
-        eventPtr = taskInfo->u.davidEventRecordTaskInfo.event;
-        cntInfo.cntValue = taskInfo->u.davidEventRecordTaskInfo.countValue;
-        cntInfo.eventId = taskInfo->u.davidEventRecordTaskInfo.eventId;
-        return RT_ERROR_NONE;
-    }
-    return RT_ERROR_DEVICE_NULL;
-}
-
 bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
 {
     bool isNonOp = false;
@@ -76,22 +57,18 @@ bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
 rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream * const stm)
 {
     rtError_t error;
-    Event *event = nullptr;
-    bool flag = false;
     for (Event * const evt : captureModel->GetCaptureEvent()) {
         COND_RETURN_ERROR((!(evt->HasRecord())),
             RT_ERROR_CAPTURE_DEPENDENCY,
             "the capture event has not been recorded, stream_id=%d, event_id=%d.",
             stm->Id_(), evt->EventId_());
 
-        /* capture event的flag为RT_EVENT_WITH_FLAG或RT_EVENT_DEFAULT */
-        if (evt->GetEventFlag() == RT_EVENT_DEFAULT) {
-            event = evt;
-            flag = true;
-            continue;
+        if (GlobalContainer::IsEventHardMode) {
+ 	        error = EvtReset(evt, stm);
+ 	    } else {
+ 	        error = EvtResetSoftwareMode(evt, stm);
         }
-
-        error = EvtReset(evt, stm);
+        
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Capture stream reset event failed, stream_id=%d, error=%d.",
             stm->Id_(), error);
     }
