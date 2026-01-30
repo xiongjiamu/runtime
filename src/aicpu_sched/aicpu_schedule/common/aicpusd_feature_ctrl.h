@@ -105,6 +105,16 @@ public:
         isSetTsMsgVersion_ = false;
     }
 
+    static inline void NotNeedBathLoadSo() 
+    {
+        isNeedBatchLoadSo_ = false;
+    }
+
+    static inline void GetNeedBathLoadSo() 
+    {
+        return isNeedBatchLoadSo_;
+    }
+
 private:
     FeatureCtrl() = default;
     ~FeatureCtrl() = default;
@@ -114,6 +124,7 @@ private:
     FeatureCtrl(FeatureCtrl&&) = delete;
     FeatureCtrl& operator=(FeatureCtrl&&) = delete;
 
+    static bool isNeedBatchLoadSo_;
     static bool aicpuFeatureBindPidByHal_;
     static bool aicpuFeatureDoubleDieProduct_;
     static bool aicpuFeatureCheckEventSender_;
