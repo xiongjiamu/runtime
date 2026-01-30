@@ -837,7 +837,7 @@ public:
     uint64_t AllocSqIdMemAddr() override;
     void FreeSqIdMemAddr(const uint64_t sqIdAddr) override;
     uint64_t AllocProfSwitchAddr(void) override;
-    void FreeProfSwitchAddr((void)) override;
+    void FreeProfSwitchAddr(void) override;
     void ProfSwitchDisable() override;
     void ProfSwitchEnable() override;
     uint64_t GetProfSwitchAddr(void) override
