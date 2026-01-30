@@ -9,6 +9,7 @@
  */
 #include "prof_tx_plugin.h"
 #include "errno/error_code.h"
+#include "prof_acl_api.h"
 
 using namespace analysis::dvvp::common::error;
 
@@ -161,6 +162,85 @@ int32_t ProfTxPlugin::ProftxSetStampPayload(VOID_PTR stamp, const int32_t type, 
     }
 
     return proftxSetStampPayload_(stamp, type, value);
+}
+
+int32_t ProfTxPlugin::ProftxRangePushEx(ACLPROF_EVENT_ATTR_PTR attr)
+{
+    if (attr->messageType != MESSAGE_TYPE_TENSOR_INFO) {
+        return PROFILING_SUCCESS;
+    }
+    MSVP_MAKE_SHARED0(addInfo_, MsprofAdditionalInfo, return PROFILING_FAILED);
+    addInfo_.level = MSPROF_REPORT_NODE_LEVEL;
+    addInfo_.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
+    addInfo_.threadId = static_cast<uint32_t>(OsalGetTid());
+    addInfo_.dataLen = static_cast<uint32_t>(calculateDataSize(attr));
+    addInfo_.timeStamp = MsprofSysCycleTime();
+    copyToData(&attr, addInfo_.data);
+    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo_)), 256);
+}
+
+int32_t ProfTxPlugin::ProftxRangePop(ACLPROF_EVENT_ATTR_PTR attr)
+{
+    
+    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
+}
+
+size_t calculateDataSize(const ACLPROF_EVENT_ATTR_PTR attr) {
+    const aclprofTensorInfo* tensorInfo = attr->message.tensorInfo;
+    size_t size = sizeof(tensorInfo->id) + sizeof(tensorInfo->tensorNum);
+    for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
+        size += sizeof(aclprofTensor);
+    }
+    return size;
+}
+
+void copyToData(const ACLPROF_EVENT_ATTR_PTR attr, uint8_t* data) {
+    const aclprofTensorInfo* tensorInfo = attr->message.tensorInfo;
+    errno_t err = memcpy_s(data, sizeof(tensorInfo->id), &tensorInfo->id, sizeof(tensorInfo->id));
+    if (err != EOK) {
+        MSPROF_LOGE("memcpy_s tensorInfo->id failed, result=%d.", err);
+        return;
+    }
+    data += sizeof(tensorInfo->id);
+    err = memcpy_s(data, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
+    if (err != EOK) {
+        MSPROF_LOGE("memcpy_s tensorInfo->tensorNum failed, result=%d.", err);
+        return;
+    }
+    data += sizeof(tensorInfo->tensorNum);
+    for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
+        aclprofTensor& tensor = tensorInfo->tensors[i];
+        err = memcpy_s(data, sizeof(tensor->type), &tensor->type, sizeof(tensor->type));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s tensor->type failed, result=%d.", err);
+            return;
+        }
+        data += sizeof(tensor->type);
+        err = memcpy_s(data, sizeof(tensor->format), &tensor->format, sizeof(tensor->format));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s tensor->format failed, result=%d.", err);
+            return;
+        }
+        data += sizeof(tensor->format);
+        err = memcpy_s(data, sizeof(tensor->dataType), &tensor->dataType, sizeof(tensor->dataType));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s tensor->dataType failed, result=%d.", err);
+            return;
+        }
+        data += sizeof(tensor->dataType);
+        err = memcpy_s(data, sizeof(tensor->shapeDim), &tensor->shapeDim, sizeof(tensor->shapeDim));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s tensor->shapeDim failed, result=%d.", err);
+            return;
+        }
+        data += sizeof(tensor->shapeDim);
+        err = memcpy_s(data, sizeof(tensor->shape), &tensor->shape, sizeof(tensor->shape));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s tensor->shape failed, result=%d.", err);
+            return;
+        }
+        data += sizeof(tensor->shape);
+    }
 }
 
 void LoadProftxApiInit(VOID_PTR handle)
