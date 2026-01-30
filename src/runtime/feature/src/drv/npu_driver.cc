@@ -129,11 +129,7 @@ uint32_t NpuDriver::RtGetRunMode()
 
 bool NpuDriver::IsSupportFeature(RtOptionalFeatureType f) const
 {
-    uint32_t index = static_cast<uint32_t>(f);
-    if (index >= featureSet_.size()) {
-        return false;
-    }
-    return featureSet_[index];
+    return (featureSet_.find(f) != featureSet_.end());
 }
 
 const DevProperties& NpuDriver::GetDevProperties(void) const
@@ -847,7 +843,7 @@ rtError_t NpuDriver::OpenIpcNotify(const IpcNotifyOpenPara &openPara, uint32_t *
         return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod, adcDieId);
     }
 
-    return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod, adcDieId);
+    return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod, adcDieId);	
 }
 
 rtError_t NpuDriver::CloseIpcNotify(const char_t * const name, const int32_t devId,
@@ -1556,7 +1552,7 @@ rtError_t NpuDriver::GetServerId(const uint32_t deviceId, int64_t *const serverI
 {
     NULL_PTR_RETURN_MSG(serverId, RT_ERROR_INVALID_VALUE);
     const drvError_t drvRet = halGetDeviceInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_SERVER_ID, serverId);
-    // 判断是否支持跨机 (71 serverId=0x3FF)
+    // 判断是否支持跨机 (71 serverId=0x3FF)	
     if (drvRet == DRV_ERROR_NOT_SUPPORT || *serverId == 0x3FF) {
         return RT_ERROR_DRV_NOT_SUPPORT;
     }
