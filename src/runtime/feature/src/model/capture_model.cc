@@ -591,6 +591,7 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
 rtError_t CaptureModel::ConfigSqTail(void)
 {
     rtError_t error = RT_ERROR_NONE;
+    Device * const dev = Context_()->Device_();
     /* config sq tail */
     for (auto stm : StreamList_()) {
         error = dev->Driver_()->SetSqTail(dev->Id_(), dev->DevGetTsId(), stm->GetSqId(), stm->GetCurSqPos());
@@ -641,7 +642,7 @@ rtError_t CaptureModel::BindSqCq(void)
         switchInfo_[index].sq_id = stm->GetSqId();
         switchInfo_[index].sq_depth = stm->GetSqDepth();
         // only for A5 
-        switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr())
+        switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
         error = dev->Driver_()->MemCopySync(RtValueToPtr<void *>(stm->GetSqIdMemAddr()),
             sizeof(uint64_t), RtPtrToPtr<void *>(&(switchInfo_[index].sq_id)),
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
