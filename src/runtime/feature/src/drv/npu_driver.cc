@@ -1580,6 +1580,8 @@ rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteD
         chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
         dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
     }
+    chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
+    dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
     ERROR_RETURN_MSG_INNER(chipIdError, "Get chipId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 
         chipIdError, devId, remoteDevId, remotePhyId);
     ERROR_RETURN_MSG_INNER(dieIdError, "Get dieId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 
