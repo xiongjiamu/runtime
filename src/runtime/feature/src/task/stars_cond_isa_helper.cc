@@ -1984,7 +1984,7 @@ void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructOpImmSlli(r3, r3, 3U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
 
     // r4 = r4 + r3
-    ConstructOpOp(r4, r3, r4, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.op3);
+    ConstructOpOp(r4, r3, r4, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.op4);
 
     // LD_R: read sqRegAddr to R5,  from R4
     ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
