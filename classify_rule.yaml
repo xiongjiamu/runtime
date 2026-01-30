@@ -8,6 +8,7 @@ acl:
       - include/external/acl
     unrelease:
       - src/acl/acl_tdt_queue
+      - src/acl/aclrt_impl/acl_rt_impl_filter.c
   llt:
     ut_check: true
     st_check: false
@@ -90,6 +91,9 @@ dfx:
     release:
       - src/dfx
     unrelease:
+      - src/dfx/adump/adump/adump_couple/ascend_dump_filter.c
+      - src/dfx/adump/adump/adump_decouple/ascend_dump_filter.c
+      - src/dfx/adump/adump/adump_ascend031/ascend_dump_filter.c
   llt:
     ut_check: true
     st_check: false

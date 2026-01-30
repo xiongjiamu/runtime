@@ -10,6 +10,21 @@
 #include <cstdarg>
 #include "set_device_vxx.h"
 #include "acl_rt_impl.h"
+#include "toolchain/dump_shim.h"
+#include "adump_pub.h"
+#include "adx_datadump_server.h"
+
+namespace {
+    __attribute__((constructor)) void InitializeAscendDump()
+ 	{
+        acl::AdumpCallbacks callbacks;
+ 	    callbacks.setDump = Adx::AdumpSetDump;
+ 	    callbacks.unsetDump = Adx::AdumpUnSetDump;
+ 	    callbacks.serverInit = AdxDataDumpServerInit;
+ 	    callbacks.serverUnInit = AdxDataDumpServerUnInit;
+ 	    acl::SetAdumpCallbacks(callbacks);
+ 	}
+}
 
 aclError aclrtPeekAtLastError(aclrtLastErrLevel level)
 {
