@@ -9,20 +9,9 @@
  */
 #include "capture_model.hpp"
 #include "context.hpp"
-#include "stream_sqcq_manage.hpp"
 #include "task_info.h"
-#include "event.hpp"
-#include "notify.hpp"
-#include "profiler.hpp"
-#include "api_impl.hpp"
-#include "api.hpp"
-#include "capture_adapt.hpp"
-#include "thread_local_container.hpp"
-#include "stream_task.h"
-#include "device_sq_cq_pool.hpp"
-#include "sq_addr_memory_pool.hpp"
-#include "inner_thread_local.hpp"
 #include "stream_david.hpp"
+#include "memory_task.h"
 
 namespace cce {
 namespace runtime {
