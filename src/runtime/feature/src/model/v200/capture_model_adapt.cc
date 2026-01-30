@@ -22,13 +22,14 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "inner_thread_local.hpp"
+#include "stream_david.hpp"
 
 namespace cce {
 namespace runtime {
 
 rtError_t CaptureModel::BindSqCqAndSendSqe(void)
 {
-    error = BindSqCq();
+    rtError_t error = BindSqCq();
     ERROR_RETURN_MSG_INNER(error, "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
     error = UpdateAsyncDmaTask();
@@ -43,20 +44,21 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
     error = ConfigSqTail();
     ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    return RT_ERROR_NONE;
+    return error;
 }
 
 rtError_t CaptureModel::UpdateAsyncDmaTask(void)
 {
     rtError_t error = RT_ERROR_NONE;
     for (auto stm : StreamList_()) {
-        DavidStream *davidStm = static_cast<DavidStream *>(stream);
+        DavidStream *davidStm = static_cast<DavidStream *>(stm);
         const std::list<uint16_t> &taskIdList = davidStm->GetAsyncDmaTaskList();
         for (const uint16_t taskId : taskIdList) {
             TaskInfo * taskInfo = nullptr;
             error = ConvertAsyncDma(taskInfo, nullptr);
             ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", error);
         }
+        davidStm->ClearAsyncDmaTaskList();
     }
     return error;
 }

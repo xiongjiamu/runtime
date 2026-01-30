@@ -29,7 +29,7 @@ namespace runtime {
 
 rtError_t CaptureModel::BindSqCqAndSendSqe(void)
 {
-    error = SendSqe();
+    rtError_t error = SendSqe();
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
     (void)UpdateAsyncDmaTask();
@@ -42,7 +42,7 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
     
     error = ConfigSqTail();
     ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-    return RT_ERROR_NONE;
+    return error;
 }
 
 rtError_t CaptureModel::UpdateAsyncDmaTask(void)
