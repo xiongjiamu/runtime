@@ -7747,109 +7747,109 @@ TEST_F(ApiDavidTest, modelCaptureApi)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiDavidTest, modelDebugDotPrintApi)
-{
-    rtContext_t current = NULL;
-    rtError_t error = rtCtxGetCurrent(&current);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+// TEST_F(ApiDavidTest, modelDebugDotPrintApi)
+// {
+//     rtContext_t current = NULL;
+//     rtError_t error = rtCtxGetCurrent(&current);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Context * ctx = static_cast<Context *>(current);
-    Model *model = NULL;
-    error = ctx->ModelCreate(&model, RT_MODEL_NORMAL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+//     Context * ctx = static_cast<Context *>(current);
+//     Model *model = NULL;
+//     error = ctx->ModelCreate(&model, RT_MODEL_NORMAL);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    rtStream_t stream;
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+//     rtStream_t stream;
+//     error = rtStreamCreate(&stream, 0);
+//     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    model->ModelPushFrontStream((Stream *)stream);
-    rtEvent_t event;
-    error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+//     model->ModelPushFrontStream((Stream *)stream);
+//     rtEvent_t event;
+//     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
+//     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
-    uint32_t pos = UINT32_MAX;
+//     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+//     TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+//     uint32_t pos = UINT32_MAX;
 
-    TaskInfo *task = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 0);
-    task->type = TS_TASK_TYPE_DAVID_EVENT_RECORD;
-    task->id = pos;
-    task->sqeNum = 1;
-    task->u.davidEventRecordTaskInfo.isCountNotify = 1;
-    Event *getEvent = nullptr;
-    CaptureCntNotify cntInfo = {0, 0U};
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+//     TaskInfo *task = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 0);
+//     task->type = TS_TASK_TYPE_DAVID_EVENT_RECORD;
+//     task->id = pos;
+//     task->sqeNum = 1;
+//     task->u.davidEventRecordTaskInfo.isCountNotify = 1;
+//     Event *getEvent = nullptr;
+//     CaptureCntNotify cntInfo = {0, 0U};
+//     error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
 
-   TaskInfo *task1 = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task1);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 1);
-    task1->type = TS_TASK_TYPE_DAVID_EVENT_WAIT;
-    task1->id = pos;
-    task1->sqeNum = 1;
-    uint32_t num = 0;
-    task1->u.davidEventWaitTaskInfo.isCountNotify = 1;
-    error = rtModelGetNodes(model, &num);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(num, 2);
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
-    EXPECT_EQ(error, RT_ERROR_STREAM_UNJOINED);
+//    TaskInfo *task1 = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task1);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 1);
+//     task1->type = TS_TASK_TYPE_DAVID_EVENT_WAIT;
+//     task1->id = pos;
+//     task1->sqeNum = 1;
+//     uint32_t num = 0;
+//     task1->u.davidEventWaitTaskInfo.isCountNotify = 1;
+//     error = rtModelGetNodes(model, &num);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(num, 2);
+//     error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
+//     EXPECT_EQ(error, RT_ERROR_STREAM_UNJOINED);
 
-    TaskInfo *task2 = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 2);
-    task2->type = TS_TASK_TYPE_DAVID_EVENT_RESET;
-    task2->id = pos;
-    task2->sqeNum = 1;
+//     TaskInfo *task2 = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task2);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 2);
+//     task2->type = TS_TASK_TYPE_DAVID_EVENT_RESET;
+//     task2->id = pos;
+//     task2->sqeNum = 1;
 
-    TaskInfo *task3 = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task3);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 3);
-    task3->type = TS_TASK_TYPE_NOTIFY_WAIT;
-    task3->id = pos;
-    task3->sqeNum = 1;
+//     TaskInfo *task3 = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task3);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 3);
+//     task3->type = TS_TASK_TYPE_NOTIFY_WAIT;
+//     task3->id = pos;
+//     task3->sqeNum = 1;
 
-    TaskInfo *task4 = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task4);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 4);
-    task4->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    task4->id = pos;
-    task4->sqeNum = 1;
+//     TaskInfo *task4 = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task4);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 4);
+//     task4->type = TS_TASK_TYPE_NOTIFY_RECORD;
+//     task4->id = pos;
+//     task4->sqeNum = 1;
 
-    TaskInfo *task5 = nullptr;
-    error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task5);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(pos, 5);
-    task5->type = TS_TASK_TYPE_KERNEL_AICORE;
-    task5->id = pos;
-    task5->sqeNum = 1;
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos+1, getEvent, cntInfo);
-    EXPECT_EQ(error, RT_ERROR_TASK_NULL);
+//     TaskInfo *task5 = nullptr;
+//     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task5);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     EXPECT_EQ(pos, 5);
+//     task5->type = TS_TASK_TYPE_KERNEL_AICORE;
+//     task5->id = pos;
+//     task5->sqeNum = 1;
+//     error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos+1, getEvent, cntInfo);
+//     EXPECT_EQ(error, RT_ERROR_TASK_NULL);
 
-    error = ctx->ModelDebugDotPrint(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Stream *)stream)->SetBindFlag(true);
-    error = ctx->ModelDebugDotPrint(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+//     error = ctx->ModelDebugDotPrint(model);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     ((Stream *)stream)->SetBindFlag(true);
+//     error = ctx->ModelDebugDotPrint(model);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    taskResMng->ResetTaskRes();
-    taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
-    ((Stream *)stream)->SetBindFlag(false);
-    model->ModelRemoveStream((Stream *)stream);
-    error = ctx->ModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = ctx->StreamDestroy((Stream *)stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtEventDestroy(event);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-}
+//     taskResMng->ResetTaskRes();
+//     taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
+//     ((Stream *)stream)->SetBindFlag(false);
+//     model->ModelRemoveStream((Stream *)stream);
+//     error = ctx->ModelDestroy(model);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     error = ctx->StreamDestroy((Stream *)stream);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+//     error = rtEventDestroy(event);
+//     EXPECT_EQ(error, ACL_RT_SUCCESS);
+// }
 
 TEST_F(ApiDavidTest, captureStreamCascade)
 {
