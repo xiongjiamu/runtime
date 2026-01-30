@@ -21,6 +21,7 @@
 #include "inner_thread_local.hpp"
 #include "model_update_task.h"
 #include "event.hpp"
+#include "stream_david.hpp"
 
 namespace cce {
 namespace runtime {
@@ -679,7 +680,7 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
                 DavidStream *davidStm = static_cast<DavidStream *>(stream);
                 davidStm->AddAsyncDmaTaskId(taskInfo->id);
                 taskInfo->needPostProc = true;
-                return;
+                return RT_ERROR_NONE;
             }
 
             error = ConvertAsyncDma(taskInfo, nullptr);
