@@ -209,11 +209,8 @@ enum class RtOptionalFeatureType : std::uint32_t {
     RT_FEATURE_OVERFLOW_MODE,
     RT_FEATURE_UPDATE_SQE_TILING_KEY,
     RT_FEATURE_HOST_CPU_MODEL_INFO_FROM_FILE,
-    RT_FEATURE_XPU,
-    RT_FEATURE_TYPE_MAX
+    RT_FEATURE_XPU
 };
-
-constexpr uint32_t FEATURE_MAX_VALUE = static_cast<uint32_t>(RtOptionalFeatureType::RT_FEATURE_TYPE_MAX);
 }  // namespace runtime
 }  // namespace cce
 
