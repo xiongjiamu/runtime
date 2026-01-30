@@ -340,7 +340,7 @@ struct RtStarsMemWaitValueLastInstrFc {
     RtStarsCondOpLoadImm loadProfDisableStatus2; // wait failed, load prof disable status to r2
     RtStarsSetCsrJumpPc jumpPc6;
     RtStarsCondOpBranch branch6;      // r2 != r0(0), goto sqe pre
-    RtStarsCondOpLoadImm loadProfSwitch  // load value(u64) from profSwitchAddr to r3
+    RtStarsCondOpLoadImm loadProfSwitch;  // load value(u64) from profSwitchAddr to r3
     RtStarsSetCsrJumpPc jumpPc7;
     RtStarsCondOpBranch branch7;      // r3 == r0(0), goto sqe pre
     RtStarsCondOpLHWI lhwi5;          // load profDisableAddr to r4
@@ -405,7 +405,7 @@ struct RtStarsMemWaitValueLastInstrFcEx {
     RtStarsCondOpLoadImm loadProfDisableStatus2; // wait failed, load prof disable status to r2
     RtStarsSetCsrJumpPc jumpPc6;
     RtStarsCondOpBranch branch6;      // r2 != r0(0), goto sqe pre
-    RtStarsCondOpLoadImm loadProfSwitch  // load value(u64) from profSwitchAddr to r3
+    RtStarsCondOpLoadImm loadProfSwitch;  // load value(u64) from profSwitchAddr to r3
     RtStarsSetCsrJumpPc jumpPc7;
     RtStarsCondOpBranch branch7;      // r3 == r0(0), goto sqe pre
     RtStarsCondOpLHWI lhwi5;          // load profDisableAddr to r4
@@ -418,8 +418,8 @@ struct RtStarsMemWaitValueLastInstrFcEx {
 
     /* sqe pre */
     RtStarsCondOpLoadImm loadSqId1;    // load sqid from virtual addr to r3
-	RtStarsCondOpLHWI lhwi4;          // load sq head pre to r4
-    RtStarsCondOpLLWI llwi4;
+	RtStarsCondOpLHWI lhwi7;          // load sq head pre to r4
+    RtStarsCondOpLLWI llwi7;
 	RtStarsCondOpImmSLLI slli1;        // r4 = r4 < 16
 	RtStarsCondOpOp        op2;       // r3 = r3 | r4, sqId=r3[10:0], head=r3[31:16]
 	RtStarsCondOpStreamGotoR goto_pre;  // modify sq head, sqe pre;
@@ -428,8 +428,8 @@ struct RtStarsMemWaitValueLastInstrFcEx {
 
     /* sqe next */
     RtStarsCondOpLoadImm loadSqId2;    // load sqid from virtual addr to r3
-	RtStarsCondOpLHWI lhwi5;          // load sq head next to r4
-    RtStarsCondOpLLWI llwi5;
+	RtStarsCondOpLHWI lhwi8;          // load sq head next to r4
+    RtStarsCondOpLLWI llwi8;
 	RtStarsCondOpImmSLLI slli2;        // r4 = r4 < 16
 	RtStarsCondOpOp        op3;       // r3 = r3 | r4, sqId=r3[10:0], head=r3[31:16]
 	RtStarsCondOpStreamGotoR goto_next;  // modify sq head, sqe next;
@@ -438,13 +438,14 @@ struct RtStarsMemWaitValueLastInstrFcEx {
 
     /* sqe next check */
     RtStarsCondOpLoadImm loadSqId3;   // load sqid from virtual addr to r3
-    RtStarsCondOpLHWI lhwi6;          // load sqRegAddrArray to r4
-    RtStarsCondOpLLWI llwi6;
-    RtStarsCondOpImmSLLI slli3;       // r3 = r3 < 3
-    RtStarsCondOpLoad ldr1;           // LD_R: read sqRegAddr to r5,  from r4 + r3(sqid << 3)
+    RtStarsCondOpLHWI lhwi9;          // load sqRegAddrArray to r4
+    RtStarsCondOpLLWI llwi9;
+    RtStarsCondOpImmSLLI slli3;       // r3 = r3 < 3 (r3=sqid << 3)
+    RtStarsCondOpOp        op3;       // r4 = r4 + r3
+    RtStarsCondOpLoad ldr1;           // LD_R: read sqRegAddr to r5,  from r4
     RtStarsCondOpLoad ldr2;           // LD_R: read sqTail to r2,  from r5 + offset(STARS_SIMPLE_SQ_TAIL_OFFSET)
-    RtStarsCondOpLHWI lhwi7;          // load lastSqePos to r3
-    RtStarsCondOpLLWI llwi7;
+    RtStarsCondOpLHWI lhwi10;          // load lastSqePos to r3
+    RtStarsCondOpLLWI llwi10;
     RtStarsSetCsrJumpPc jumpPc11;
     RtStarsCondOpBranch branch11;      // r3 != r2, goto sqe next
     RtStarsCondOpNop end;

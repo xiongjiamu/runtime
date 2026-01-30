@@ -1893,6 +1893,114 @@ void MemWaitInstrWaitFailedForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructBranch(r3, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(endOffset), fc.branch8);
 }
 
+void MemWaitInstrSqePreForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+                                     const RtStarsMemWaitValueInstrFcPara &fcPara)
+{
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    endOffset = endOffset / sizeof(uint32_t);
+
+    // modifySqHeadPreOffset
+    // load sqid from virtual addr to r3
+    ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId1);
+
+    // load sqHead to r4
+    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.lhwi7);
+    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.llwi7);
+
+    // r4 = r4 < 16
+    ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
+
+    // r3 = r3 | r4, sqId=[10:0], head=[31:16]
+    ConstructOpOp(r3, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_OR, RT_STARS_COND_ISA_OP_FUNC7_OR, fc.op2);
+
+    // modify sq head by goto_r
+    ConstructGotoR(r3, r5, fc.goto_pre);
+
+    // goto end
+    ConstructSetJumpPcFc(r1, endOffset, fc.jumpPc9);
+    ConstructBranch(r2, r2, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(endOffset), fc.branch9);
+}
+
+void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+                                      const RtStarsMemWaitValueInstrFcPara &fcPara)
+{
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    endOffset = endOffset / sizeof(uint32_t);
+
+    // load sqid from virtual addr to r3
+    ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId2);
+
+    // load sqHead to r4
+    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.lhwi8);
+    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.llwi8);
+
+    // r4 = r4 < 16
+    ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
+
+    // r3 = r3 | r4, sqId=[10:0], head=[31:16]
+    ConstructOpOp(r3, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_OR, RT_STARS_COND_ISA_OP_FUNC7_OR, fc.op2);
+
+    // modify sq head by goto_r
+    ConstructGotoR(r3, r5, fc.goto_next);
+
+    // goto end
+    ConstructSetJumpPcFc(r1, endOffset, fc.jumpPc10);
+    ConstructBranch(r2, r2, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(endOffset), fc.branch10);
+}
+
+void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+                                           const RtStarsMemWaitValueInstrFcPara &fcPara)
+{
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+
+    uint64_t modifySqHeadNextOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, loadSqId2);
+    modifySqHeadNextOffset = modifySqHeadNextOffset / sizeof(uint32_t);
+
+    /* sqe next check */
+    // load sqid from virtual addr to r3
+    ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId3);
+
+    // load sqRegAddrArray to r4
+    ConstructLHWI(r4, fcPara.sqRegAddrArray, fc.lhwi9);
+    ConstructLLWI(r4, fcPara.sqRegAddrArray, fc.llwi9);
+
+     // r3 = r3 < 3
+    ConstructOpImmSlli(r3, r3, 3U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
+
+    // r4 = r4 + r3
+    ConstructOpOp(r4, r3, r4, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.op3);
+
+    // LD_R: read sqRegAddr to R5,  from R4
+    ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
+
+    // LD_R: read sq tail to R2, from R5 + offset(STARS_SIMPLE_SQ_TAIL_OFFSET)
+    ConstructLoad(r5, fcPara.sqTailOffset, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+
+    // load lastSqePos to r3
+    ConstructLHWI(r3, fcPara.lastSqePos, fc.lhwi10);
+    ConstructLLWI(r3, fcPara.lastSqePos, fc.llwi10);
+
+    // r2 != r3, goto sqe next
+    ConstructSetJumpPcFc(r1, modifySqHeadNextOffset, fc.jumpPc11);
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(modifySqHeadNextOffset), fc.branch11);
+}
+
 /* used for sofeware sq */
 void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc,
                                    const RtStarsMemWaitValueInstrFcPara &fcPara)
@@ -1982,26 +2090,14 @@ void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc,
     /* wait failed */
     MemWaitInstrWaitFailedForSoftwareSq(fc, fcPara);
 
-    // modifySqHeadPreOffset
-    // load sqid from virtual addr to r3
-    ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId);
+    /* sqe pre */
+    MemWaitInstrSqePreForSoftwareSq(fc, fcPara);
 
-    // load sqHead to r4
-    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.lhwi4);
-    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.llwi4);
+    /* sqe next */
+    MemWaitInstrSqeNextForSoftwareSq(fc, fcPara);
 
-    // r4 = r4 < 16
-    ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
-
-    // r3 = r3 | r4, sqId=[10:0], head=[31:16]
-    ConstructOpOp(r3, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_OR, RT_STARS_COND_ISA_OP_FUNC7_OR, fc.op2);
-
-    // modify sq head by goto_r
-    ConstructGotoR(r3, r5, fc.goto_pre);
-
-    // goto end
-    ConstructSetJumpPcFc(r1, endOffset, fc.jumpPc9);
-    ConstructBranch(r2, r2, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(endOffset), fc.branch9);
+    /* sqe next check */
+    MemWaitInstrSqeNextCheckForSoftwareSq(fc, fcPara);
 
     // end
     ConstructNop(fc.end);
