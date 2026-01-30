@@ -551,7 +551,6 @@ bool Event::WaitSendCheck(const Stream * const stm, int32_t &eventId)
 rtError_t Event::CaptureWaitProcess(Stream * const stm)
 {
     rtError_t error = RT_ERROR_NONE;
-    void *eventAddr = nullptr;
     Device * const dev = stm->Device_();
     TaskInfo *tsk = nullptr;
     TaskInfo submitTask = {};

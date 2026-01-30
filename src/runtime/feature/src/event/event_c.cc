@@ -79,7 +79,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     CaptureModel * const mdl = dynamic_cast<CaptureModel *>(evt->GetCaptureStream()->Model_());
     {
         // const std::lock_guard<std::mutex> lock(eventLock_);  // ymx todo 0126
-        mdl->GetCaptureEventIndex().insert(newEventId);
+        davidEvt->SetEventAddr(eventAddr);
         davidEvt->SetEventId(newEventId);
     }
     RT_LOG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
@@ -218,7 +218,7 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     void *eventAddr = davidEvt->GetEventAddr();
-    ERROR_RETURN_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
+    COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
 
     TaskInfo *tsk = nullptr;
@@ -292,7 +292,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     void *eventAddr = davidEvt->GetEventAddr();
-    ERROR_RETURN_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
+    COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());//todo_qrm
 
     TaskInfo *tsk = nullptr;
@@ -304,7 +304,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)MemWaitValueTaskInit(tsk, eventAddr, 0UL);
+    (void)MemWriteValueTaskInit(tsk, eventAddr, 0UL);
     tsk->typeName = "EVENT_RESET";
     tsk->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;

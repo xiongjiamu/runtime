@@ -90,7 +90,7 @@ BufferAllocator::~BufferAllocator()
 
 int32_t BufferAllocator::AllocId(const bool isLogError)
 {
-    int32_t id = AllocIdForEventPool(isLogError);
+    int32_t id = AllocIdWithoutRetry(isLogError);
     if (id < 0) {
         int32_t loopCount = 0;
         RT_LOG(RT_LOG_EVENT, "repeat alloc id, currentCount=%u.", currentCount_);
