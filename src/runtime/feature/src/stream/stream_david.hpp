@@ -91,6 +91,20 @@ public:
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
+
+    void AddAsyncDmaTaskId(const uint16_t taskId){
+        asyncDmaTaskId_.push_back(taskId);
+    }
+
+    const std::list<uint16_t> &GetAsyncDmaTaskList()
+    {
+        return asyncDmaTaskId_;
+    }
+
+    void ClearAsyncDmaTaskList()
+    {
+        asyncDmaTaskId_.clear();
+    }
     Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
 protected:
     bool isHasArgPool_{false};
@@ -103,6 +117,7 @@ private:
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
     DavidArgManage *argManage_{nullptr};
+    std::list<uint16_t> asyncDmaTaskId_;
 
     rtError_t CreateStreamArgRes();
     void ReleaseStreamArgRes();

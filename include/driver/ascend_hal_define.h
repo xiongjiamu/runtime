@@ -1354,7 +1354,8 @@ struct sq_switch_stream_info {
     uint32_t sq_id;
     uint32_t stream_id;
     uint32_t sq_depth;
-    uint32_t rsv[3];
+    uint32_t rsv[1];
+    void *stream_mem;
 };
 
 #define SQCQ_CONFIG_INFO_LENGTH 8
