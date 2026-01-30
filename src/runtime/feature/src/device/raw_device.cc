@@ -1135,7 +1135,7 @@ uint64_t RawDevice::AllocProfSwitchAddr(void)
 {
     void *addr = nullptr;
     rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, deviceId_);
-    COND_RETURN(error != RT_ERROR_NONE, 0UL, "alloc mem failed, "
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, 0UL, "alloc mem failed, "
         "device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
     return RtPtrToValue(addr);
 }

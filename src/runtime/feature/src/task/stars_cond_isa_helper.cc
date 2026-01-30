@@ -1811,7 +1811,7 @@ void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
     }
 }
 
-void MemWaitInstrWaitSuccessForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+void MemWaitInstrWaitSuccessForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
                                           const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -1819,10 +1819,10 @@ void MemWaitInstrWaitSuccessForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
 
-    uint64_t nextCheckOffset = offsetof(RtStarsMemWaitValueLastInstrFc, loadSqId3);
+    uint64_t nextCheckOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, loadSqId3);
     nextCheckOffset = nextCheckOffset / sizeof(uint32_t);
 
-    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, end);
     endOffset = endOffset / sizeof(uint32_t);
 
     /* wait success */
@@ -1846,7 +1846,7 @@ void MemWaitInstrWaitSuccessForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructBranch(r2, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(endOffset), fc.branch5);
 }
 
-void MemWaitInstrWaitFailedForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+void MemWaitInstrWaitFailedForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
                                          const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -1856,10 +1856,10 @@ void MemWaitInstrWaitFailedForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
 
-    uint64_t modifySqHeadPreOffset = offsetof(RtStarsMemWaitValueLastInstrFc, loadSqId1);
+    uint64_t modifySqHeadPreOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, loadSqId1);
     modifySqHeadPreOffset = modifySqHeadPreOffset / sizeof(uint32_t);
 
-    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, end);
     endOffset = endOffset / sizeof(uint32_t);
 
     /* wait failed */
@@ -1893,7 +1893,7 @@ void MemWaitInstrWaitFailedForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructBranch(r3, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(endOffset), fc.branch8);
 }
 
-void MemWaitInstrSqePreForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+void MemWaitInstrSqePreForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
                                      const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1902,7 +1902,7 @@ void MemWaitInstrSqePreForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
 
-    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, end);
     endOffset = endOffset / sizeof(uint32_t);
 
     // modifySqHeadPreOffset
@@ -1927,7 +1927,7 @@ void MemWaitInstrSqePreForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructBranch(r2, r2, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(endOffset), fc.branch9);
 }
 
-void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
                                       const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1936,7 +1936,7 @@ void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
 
-    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, end);
     endOffset = endOffset / sizeof(uint32_t);
 
     // load sqid from virtual addr to r3
@@ -1960,7 +1960,7 @@ void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructBranch(r2, r2, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(endOffset), fc.branch10);
 }
 
-void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
+void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
                                            const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
