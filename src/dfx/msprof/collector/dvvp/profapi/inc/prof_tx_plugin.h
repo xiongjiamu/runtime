@@ -50,6 +50,7 @@ public:
     int32_t ProftxSetStampCategory(VOID_PTR stamp, uint32_t category);
     int32_t ProftxSetStampPayload(VOID_PTR stamp, const int32_t type, VOID_PTR value);
 private:
+    SHARED_PTR_ALIA<MsprofAdditionalInfo> addInfo_;
     ProfLoadApi loadApi_;
     ProftxCreateStampFunc proftxCreateStamp_{nullptr};
     ProftxDestroyStampFunc proftxDestroyStamp_{nullptr};
