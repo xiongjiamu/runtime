@@ -39,23 +39,8 @@ namespace runtime {
 
 class DevInfoManage {
 public:
-    DevInfoManage()
-    {
-        (void)mmRWLockInit(&devInfoLock);
-        (void)mmRWLockInit(&socInfoLock);
-        (void)mmRWLockInit(&soLock);
-        (void)mmRWLockInit(&propertiesLock);
-        (void)mmRWLockInit(&devInfoProcLock);
-    };
-    ~DevInfoManage()
-    {
-        SetDestroy();
-        (void)mmRWLockDestroy(&devInfoLock);
-        (void)mmRWLockDestroy(&socInfoLock);
-        (void)mmRWLockDestroy(&soLock);
-        (void)mmRWLockDestroy(&propertiesLock);
-        (void)mmRWLockDestroy(&devInfoProcLock);
-    };
+    DevInfoManage();
+    ~DevInfoManage();
 
     static DevInfoManage &Instance();
 

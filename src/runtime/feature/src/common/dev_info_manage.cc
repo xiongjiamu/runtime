@@ -16,6 +16,25 @@ DevInfoManage &DevInfoManage::Instance()
     return devInfo;
 }
 
+DevInfoManage::DevInfoManage()
+{
+    (void)mmRWLockInit(&devInfoLock);
+    (void)mmRWLockInit(&socInfoLock);
+    (void)mmRWLockInit(&soLock);
+    (void)mmRWLockInit(&propertiesLock);
+    (void)mmRWLockInit(&devInfoProcLock);
+};
+
+DevInfoManage::~DevInfoManage()
+{
+    SetDestroy();
+    (void)mmRWLockDestroy(&devInfoLock);
+    (void)mmRWLockDestroy(&socInfoLock);
+    (void)mmRWLockDestroy(&soLock);
+    (void)mmRWLockDestroy(&propertiesLock);
+    (void)mmRWLockDestroy(&devInfoProcLock);
+};
+
 bool DevInfoManage::RegisterSocInfo(const rtSocInfo_t &conf)
 {
     if (isDestroy) {
