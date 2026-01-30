@@ -15,6 +15,7 @@
 #include "model_c.hpp"
 #include "event_david.hpp"
 #include "stream_c.hpp"
+#include "thread_local_container.hpp"
 
 namespace cce {
 namespace runtime {
@@ -68,39 +69,12 @@ rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream
  	    } else {
  	        error = EvtResetSoftwareMode(evt, stm);
         }
-        
+
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Capture stream reset event failed, stream_id=%d, error=%d.",
             stm->Id_(), error);
     }
 
-    if (flag) {
-        int32_t eventId = MAX_INT32_NUM;
-        for (Stream * const stream : captureModel->StreamList_()) {
-            stream->GetCntNotifyId(eventId);
-            if (eventId != MAX_INT32_NUM) {
-                event->SetEventId(eventId);
-                error = EvtReset(event, stm);
-                COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "Capture stream reset event failed, capture_stream_id=%d, error=%d.", stream->Id_(), error);
-            }
-        }
-    }
-
     return RT_ERROR_NONE;
-}
-
-bool IsCaptureWaitExist(const Event * const evt, CaptureCntNotify cntInfo)
-{
-    if (!evt->IsCaptureStreamWaited()) {
-        return false;
-    }
-    /* capture event flag为RT_EVENT_DEFAULT或是RT_EVENT_DDSYNC_NS，仅RT_EVENT_DEFAULT场景需要判断 */
-    if (evt->GetEventFlag() != RT_EVENT_DEFAULT) {
-        return true;
-    }
-
-    DavidEvent *event = RtPtrToPtr<DavidEvent *>(RtPtrToUnConstPtr<Event *>(evt));
-    return event->IsEventIdAndCntValueExist(cntInfo.eventId, cntInfo.cntValue);
 }
 
 TaskInfo* GetStreamTaskInfo(const Device * const dev, uint16_t streamId, uint16_t pos)

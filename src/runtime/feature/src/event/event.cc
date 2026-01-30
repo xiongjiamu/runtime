@@ -637,8 +637,6 @@ ERROR_RECYCLE:
 
 rtError_t Event::CaptureResetProcess(Stream * const stm)
 {
-    void *eventAddr = nullptr;
-    rtError_t error = RT_ERROR_NONE;
     rtError_t errorReason;
     Device * const dev = stm->Device_();
     TaskInfo submitTask = {};

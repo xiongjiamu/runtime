@@ -4894,7 +4894,6 @@ rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
         const int32_t streamId = (*it)->Id_();
         const uint32_t taskId = (*it)->GetLastTaskId();
         Event *event = nullptr;
-        CaptureCntNotify cntInfo = {0, 0U};
         const rtError_t ret = GetCaptureEventFromTask(device_, static_cast<uint32_t>(streamId), taskId, event);
         COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
         COND_RETURN_ERROR((event == nullptr),

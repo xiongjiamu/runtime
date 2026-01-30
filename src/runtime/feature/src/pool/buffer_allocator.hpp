@@ -38,9 +38,6 @@ public:
     }
     int32_t AllocIdWithoutRetry(const bool isLogError = true);
     
-    {
-        return static_cast<void *>(GetItemById(AllocIdForEventPool(currentId, isLogError), isLogError));
-    }
     void *GetItemById(const int32_t id, const bool isLogError = true) const;
     int32_t GetIdByItem(const void * const item) const;
     void FreeById(int32_t id)

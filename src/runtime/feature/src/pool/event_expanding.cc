@@ -86,7 +86,7 @@ rtError_t EventExpandingPool::AllocAndInsertEvent(void ** const eventAddr, int32
     return RT_ERROR_NONE;
 }
 
-rtError_t EventExpandingPool::FindEventAddrById(void ** const eventAddr, int32_t eventId)
+void EventExpandingPool::FreeEventId(int32_t eventId)
 {
     const std::unique_lock<std::mutex> taskLock(EventMapLock_);
     uint16_t poolIndex = (eventId - EVENT_INIT_VALUE) / PER_POOL_CNT;
