@@ -149,38 +149,39 @@ rtError_t DevInfoManage::GetPlatformSoName(rtChipType_t chip, std::string &soNam
 
 bool DevInfoManage::RegChipFeatureSet(rtChipType_t chip, const std::unordered_set<RtOptionalFeatureType> &f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
+    if (isDestroy) {
         return false;
     }
-    std::array<bool, FEATURE_MAX_VALUE> feature = {false};
-    for (auto &i : f) {
-        uint32_t index = static_cast<uint32_t>(i);
-        feature[index] = true;
-    }
-    // for high performance, no lock.
-    // each chip must be registered only once. Dynamic registration is prohibited.
-    chipFeatureSet[chip] = feature;
+    const WriteProtect lk(&featureLock);
+    // Append
+    chipFeatureSet[chip].insert(f.begin(), f.end());
     return true;
 }
 
-rtError_t DevInfoManage::GetChipFeatureSet(rtChipType_t chip, std::array<bool, FEATURE_MAX_VALUE> &f)
+rtError_t DevInfoManage::GetChipFeatureSet(rtChipType_t chip, std::unordered_set<RtOptionalFeatureType> &f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
-        return RT_ERROR_INVALID_VALUE;
+    if (!isDestroy) {
+        const ReadProtect lk(&featureLock);
+        auto it = chipFeatureSet.find(chip);
+        if (it != chipFeatureSet.end()) {
+            f = it->second;
+            return RT_ERROR_NONE;
+        }
     }
-    f = chipFeatureSet[chip];
-    return RT_ERROR_NONE;
+    return RT_ERROR_INVALID_VALUE;
 }
 
 bool DevInfoManage::IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureType f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
+    if (isDestroy) {
         return false;
     }
-    uint32_t index = static_cast<uint32_t>(f);
-    if (index < chipFeatureSet[chip].size()) {
-        // for high performance, no lock. only write once.
-        return chipFeatureSet[chip][index];
+    const ReadProtect lk(&featureLock);
+    auto it = chipFeatureSet.find(chip);
+    if (it != chipFeatureSet.end()) {
+        if (it->second.find(f) != it->second.end()) {
+            return true;
+        }
     }
     return false;
 }
