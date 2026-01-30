@@ -44,6 +44,7 @@ public:
         (void)mmRWLockInit(&devInfoLock);
         (void)mmRWLockInit(&socInfoLock);
         (void)mmRWLockInit(&soLock);
+        (void)mmRWLockInit(&featureLock);
         (void)mmRWLockInit(&propertiesLock);
         (void)mmRWLockInit(&devInfoProcLock);
     };
@@ -53,6 +54,7 @@ public:
         (void)mmRWLockDestroy(&devInfoLock);
         (void)mmRWLockDestroy(&socInfoLock);
         (void)mmRWLockDestroy(&soLock);
+        (void)mmRWLockDestroy(&featureLock);
         (void)mmRWLockDestroy(&propertiesLock);
         (void)mmRWLockDestroy(&devInfoProcLock);
     };
@@ -73,7 +75,8 @@ public:
     rtError_t GetPlatformSoName(rtChipType_t chip, std::string &soName);
 
     bool RegChipFeatureSet(rtChipType_t chip, const std::unordered_set<RtOptionalFeatureType> &f);
-    rtError_t GetChipFeatureSet(rtChipType_t chip, std::array<bool, FEATURE_MAX_VALUE> &f);
+    // 支持的在set里，对注册友好
+    rtError_t GetChipFeatureSet(rtChipType_t chip, std::unordered_set<RtOptionalFeatureType> &f);
     bool IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureType f);
     bool RegDevProperties(const rtChipType_t chip, const DevProperties& properties);
     rtError_t GetDevProperties(const rtChipType_t chip, DevProperties& properties);
@@ -97,8 +100,10 @@ private:
     mmRWLock_t soLock;
     std::unordered_map<rtChipType_t, std::string> platformSoName;
 
-    // Static feature table. each chip must be registered only once when startup. Dynamic registration is prohibited.
-    std::array<std::array<bool, FEATURE_MAX_VALUE>, CHIP_END> chipFeatureSet{{}};
+     // Static feature
+     mmRWLock_t featureLock;
+     std::unordered_map<rtChipType_t, std::vector<bool>> feature;
+     std::unordered_map<rtChipType_t, std::unordered_set<RtOptionalFeatureType>> chipFeatureSet;
 
     mmRWLock_t propertiesLock;
     std::unordered_map<rtChipType_t, DevProperties> propertiesMap;

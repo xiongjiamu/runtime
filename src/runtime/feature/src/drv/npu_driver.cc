@@ -129,11 +129,7 @@ uint32_t NpuDriver::RtGetRunMode()
 
 bool NpuDriver::IsSupportFeature(RtOptionalFeatureType f) const
 {
-    uint32_t index = static_cast<uint32_t>(f);
-    if (index >= featureSet_.size()) {
-        return false;
-    }
-    return featureSet_[index];
+    return (featureSet_.find(f) != featureSet_.end());
 }
 
 const DevProperties& NpuDriver::GetDevProperties(void) const
@@ -792,7 +788,7 @@ rtError_t NpuDriver::DestroyIpcNotify(const char_t * const name, const int32_t d
 
 static rtError_t OpenIpcNotifyWithFlag(const IpcNotifyOpenPara &openPara,
     uint32_t * const phyId, uint32_t * const notifyId, uint32_t * const tsId,
-    uint32_t * const isPod, uint32_t * const adcDieId)
+    uint32_t * const isPod)
 {
     if (&halShrIdOpen == nullptr) {
         RT_LOG(RT_LOG_WARNING, "Driver unspport with flag, name=%s", openPara.name);
@@ -825,18 +821,17 @@ static rtError_t OpenIpcNotifyWithFlag(const IpcNotifyOpenPara &openPara,
     *phyId = drvInfo.devid; // driver returns phyId instead of devId
     *notifyId = drvInfo.shrid;
     *tsId = drvInfo.tsid;
-    *adcDieId = drvInfo.rsv[0]; // rsv[0] is adcDieId
     if ((drvInfo.flag & static_cast<uint32_t>(TSDRV_FLAG_SHR_ID_SHADOW)) != 0U) {
         *isPod = 1U;
     }
 
-    RT_LOG(RT_LOG_INFO, "Open ipc notify success,phyId=%u, name=%s, notifyId=%u, tsId=%u, adcDieId=%u.",
-           *phyId, openPara.name, *notifyId, *tsId, *adcDieId);
+    RT_LOG(RT_LOG_INFO, "Open ipc notify success,phyId=%u, name=%s, notifyId=%u, tsId=%u.",
+           *phyId, openPara.name, *notifyId, *tsId);
     return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::OpenIpcNotify(const IpcNotifyOpenPara &openPara, uint32_t * const phyId,
-    uint32_t * const notifyId, uint32_t * const tsId, uint32_t * const isPod, uint32_t * const adcDieId)
+    uint32_t * const notifyId, uint32_t * const tsId, uint32_t * const isPod)
 {
     const bool isNewChip =
         IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_NON_UNIFIED_ADDR) &&
@@ -844,10 +839,10 @@ rtError_t NpuDriver::OpenIpcNotify(const IpcNotifyOpenPara &openPara, uint32_t *
     RT_LOG(RT_LOG_INFO, "open notify name=%s, type=%d", openPara.name, isNewChip);
 
     if (isNewChip) {
-        return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod, adcDieId);
+        return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod);
     }
 
-    return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod, adcDieId);
+    return OpenIpcNotifyWithFlag(openPara, phyId, notifyId, tsId, isPod);
 }
 
 rtError_t NpuDriver::CloseIpcNotify(const char_t * const name, const int32_t devId,
@@ -1556,7 +1551,7 @@ rtError_t NpuDriver::GetServerId(const uint32_t deviceId, int64_t *const serverI
 {
     NULL_PTR_RETURN_MSG(serverId, RT_ERROR_INVALID_VALUE);
     const drvError_t drvRet = halGetDeviceInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_SERVER_ID, serverId);
-    // 判断是否支持跨机 (71 serverId=0x3FF)
+    // åˆ¤æ–­æ˜¯å�¦æ”¯æŒ�è·¨æœº (71 serverId=0x3FF)
     if (drvRet == DRV_ERROR_NOT_SUPPORT || *serverId == 0x3FF) {
         return RT_ERROR_DRV_NOT_SUPPORT;
     }
@@ -1700,8 +1695,13 @@ rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteD
 {
     rtError_t chipIdError = RT_ERROR_NONE;
     rtError_t dieIdError = RT_ERROR_NONE;
-    chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
-    dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
+    if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+        chipIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_DIE_ID, &dieId);
+    } else {
+        chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
+    }
     ERROR_RETURN_MSG_INNER(chipIdError, "Get chipId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 
         chipIdError, devId, remoteDevId, remotePhyId);
     ERROR_RETURN_MSG_INNER(dieIdError, "Get dieId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 

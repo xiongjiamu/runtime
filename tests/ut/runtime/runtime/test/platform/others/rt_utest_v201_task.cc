@@ -1279,9 +1279,6 @@ TEST_F(TaskTestV201, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
     uint64_t addr = 0ULL;
     rtError_t error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    notify->adcDieId_ = 2;
-    error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
     MOCKER(halMemAlloc).stubs().will(returnValue(DRV_ERROR_NONE));
     void *dptr = nullptr;
     error = ((NpuDriver *)(device_->Driver_()))
@@ -1634,6 +1631,34 @@ TEST_F(TaskTestV201, LaunchKernelV2_RT_ARGS_MAX)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(TaskTestV201, AllocSimtStackPhyBase)
+{ 
+    rtError_t error;
+    int32_t devId = 1;
+    RawDevice *device = new RawDevice(1);
+    device->Init();
+
+    MOCKER_CPP_VIRTUAL(device->engine_, &Engine::Start)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    device->Start();
+    void *memBase = (void*)100;
+    MOCKER_CPP_VIRTUAL(device->driver_, &Driver::DevMemAlloc)
+        .expects(once())
+        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    device->featureSet_.insert(RtOptionalFeatureType::RT_FEATURE_DEVICE_SIMT);
+    error = device->AllocSimtStackPhyBase(CHIP_DAVID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    auto it = device->featureSet_.find(RtOptionalFeatureType::RT_FEATURE_DEVICE_SIMT);
+    device->featureSet_.erase(it);
+    error = device->AllocSimtStackPhyBase(CHIP_DAVID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    device->Stop();
+    delete device;
 }
 
 TEST_F(TaskTestV201F, TestCpuKernelLaunch)

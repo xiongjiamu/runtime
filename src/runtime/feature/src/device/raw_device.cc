@@ -498,11 +498,7 @@ rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
 
 bool RawDevice::IsSupportFeature(RtOptionalFeatureType f) const
 {
-    uint32_t index = static_cast<uint32_t>(f);
-    if (index >= featureSet_.size()) {
-        return false;
-    }
-    return featureSet_[index];
+    return (featureSet_.find(f) != featureSet_.end());
 }
 
 rtError_t RawDevice::Init()
@@ -2177,14 +2173,14 @@ rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t m
     rtError_t ret = RT_ERROR_NONE;
     if (model == PRINT_SIMD) {
         simdEnable_ = true;
-    if (printfAddr_ == nullptr) {
-        ret = InitPrintInfo();
+        if (printfAddr_ == nullptr) {
+            ret = InitPrintInfo();
             COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%u, ret=%u.", deviceId_, ret);
-        ret = engine_->CreatePrintfThread();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
+            ret = engine_->CreatePrintfThread();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
                 "CreatePrintfThread failed, device id=%y, ret=%u.", deviceId_, ret);
-    }
-    *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+        }
+        *addr = RtPtrToPtr<uint64_t>(printfAddr_);
     } else if (model == PRINT_SIMT) {
         simtEnable_ = true;
         if (simtPrintfAddr_ == nullptr) {
