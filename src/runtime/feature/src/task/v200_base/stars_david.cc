@@ -1212,7 +1212,7 @@ static void ConstructAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKe
     sqe->aivQos = kernelInfo->qos;
     sqe->aivWrrRd = RT_DAVID_AIV_WRR_RD;
     sqe->aivWrrWr = RT_DAVID_AIV_WRR_WR;
-    sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode);
+    sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode));
     sqe->ratio = 1U;            // only ratio is 1.
 
     /* word8-9 */
@@ -1442,7 +1442,7 @@ static void ConstructAicSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSq
     sqe->aivQos = 0U;
     sqe->aivWrrRd = 0U;
     sqe->aivWrrWr = 0U;
-    sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode);
+    sqe->schem = static_cast<uint16_t>(kernelInfo->schemMode));
     sqe->ratio = 1U;            // only ratio is 1.
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, ratio=%u", kernelInfo->schemMode, sqe->ratio);
 
@@ -1538,7 +1538,7 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
     }
 
     SetMixStartPcAndParam(taskInfo, command);
-    sqe->schem = static_cast<uint16_t>(aicTaskInfo->schemMode);
+    sqe->schem = static_cast<uint16_t>(aicTaskInfo->schemMode));
     sqe->ratio = 1U;            // only ratio is 1.
     if (sqe->mix == 1U) {
         sqe->ratio = taskRation;    // ratio from elf
@@ -1713,7 +1713,7 @@ static void ConstructMixSubSqe(const TaskInfo *const taskInfo, rtDavidSqe_t * co
 
     SetMixStartPcAndParamForFusionKernel(taskInfo, sqeAddr);
 
-    sqe->schem = static_cast<uint16_t>(aicPart->schemMode);
+    sqe->schem = static_cast<uint16_t>(aicPart->schemMode));
     sqe->ratio = 1U;            // only ratio is 1.
     if (sqe->mix == 1U) {
         sqe->ratio = taskRation;    // ratio from elf
