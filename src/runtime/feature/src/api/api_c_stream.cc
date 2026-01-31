@@ -213,7 +213,7 @@ rtError_t rtGetStreamId(rtStream_t stm, int32_t *streamId)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtStreamGetPriority(const rtStream_t stm, uint32_t *priority)
+rtError_t rtStreamGetPriority(rtStream_t const stm, uint32_t *priority)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -225,12 +225,12 @@ rtError_t rtStreamGetPriority(const rtStream_t stm, uint32_t *priority)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtStreamGetFlags(const rtStream_t stm, uint32_t *flags)
+rtError_t rtStreamGetFlags(rtStream_t const stm, uint32_t *flags)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    Stream * const exeStream = reinterpret_cast<Stream *>(stm);
     const rtError_t ret = apiInstance->StreamGetFlags(exeStream, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;

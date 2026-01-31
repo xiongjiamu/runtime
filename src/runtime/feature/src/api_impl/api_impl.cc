@@ -7091,7 +7091,7 @@ rtError_t ApiImpl::MemGetAccess(void *virPtr, rtMemLocation *location, uint64_t 
 rtError_t ApiImpl::ExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
     uint64_t flags, uint64_t *shareableHandle)
 {
-    uint64_t drvFlags = 0UL;
+    const uint64_t drvFlags = 0UL;
     rtError_t error = NpuDriver::ExportToShareableHandle(handle, handleType, drvFlags, shareableHandle);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     if ((flags & RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION) != 0UL) {
@@ -7123,7 +7123,7 @@ rtError_t ApiImpl::ExportToShareableHandleV2(
             localServerId,
             static_cast<uint32_t>(error));
     }
-    uint64_t drvFlags = 0UL;
+    const uint64_t drvFlags = 0UL;
     error = NpuDriver::ExportToShareableHandleV2(handle, handleType, drvFlags, shareableHandle);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     if ((flags & RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION) != 0UL) {
@@ -8788,7 +8788,7 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     NULL_PTR_RETURN_MSG_OUTER(streamSqCqManagePtr, RT_ERROR_INVALID_VALUE);
 
     Stream *stm = nullptr;
-    rtError_t error = streamSqCqManagePtr->GetStreamById(lastStreamId, &stm);
+    const rtError_t error = streamSqCqManagePtr->GetStreamById(lastStreamId, &stm);
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
         "Query stream failed, dev_id=%u, stream_id=%u, retCode=%#x.",
         dev->Id_(), lastStreamId, static_cast<uint32_t>(error));
