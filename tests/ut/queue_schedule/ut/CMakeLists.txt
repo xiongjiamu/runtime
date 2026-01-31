@@ -62,7 +62,7 @@ set(LOCAL_SRC_FILES
     ../stub/driver_stub.cpp
     ../stub/event_sched_api.cpp
     ../stub/drv_buf_api.cpp
-    ../stub/profile_stub.cpp
+    # ../stub/profile_stub.cpp
     ../stub/marker_stub.cpp
     ../stub/profile_common_stub.cpp
     ../stub/profiling_stub.cpp
