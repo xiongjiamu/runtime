@@ -1670,7 +1670,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     ERROR_RETURN(ret, "Alloc func call svm failed, retCode=%#x.", ret);
 
     Stream * const stream = taskInfo->stream;
-    const int32_t devId = static_cast<int32_t>(stream->Device_()->Id_());
+    const uint32_t devId = stream->Device_()->Id_();
     void *addr = nullptr;
     ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
     ERROR_PROC_RETURN_MSG_INNER(ret,
@@ -1772,7 +1772,6 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
 
 void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
 {
-    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
     Stream * const stream = taskInfo->stream;
 
     RtStarsPhSqe *const sqe = &(command->phSqe);
