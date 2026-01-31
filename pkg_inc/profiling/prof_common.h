@@ -720,6 +720,7 @@ struct MsprofMemoryInfo {
 #define PAYLOAD_VALUE_LEN 2
 #define MAX_MESSAGE_LEN 128
 struct MsprofStampInfo {
+    int8_t isEnable;
     uint16_t magicNumber;
     uint16_t dataTag;
     uint32_t processId;
