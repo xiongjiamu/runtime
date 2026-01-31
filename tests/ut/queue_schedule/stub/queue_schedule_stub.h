@@ -117,8 +117,9 @@ namespace {
     int EzcomCfgInitServerFake(EzcomPipeServerAttr *attr)
     {
         std::cout << "default EzcomCfgInitServer stub" << std::endl;
-        EzcomCallBack fun = attr->callback;
-        fun(0, "testClent", 9);
+        EzcomCallBack fun = reinterpret_cast<EzcomCallBack>(attr->callback);
+        char test[] = "testClent";
+        fun(0, &test[0U], 9);
         return 0;
     }
 
@@ -233,7 +234,6 @@ namespace {
         } else if (qname.substr(0, 15) == HCCL_RECV_QUEUE_NAME) {
             tmpId = HCCL_RECV_QUEUE_QID;
         } else if (qname.substr(0, 17) == COMM_CHANNEL_QUEUE_NAME_PREFIX) {
-            static uint32_t commChannelQueId = COMM_CHANNEL_QUEUE_QID_START;
             tmpId = COMM_CHANNEL_QUEUE_QID_START++;
             qname = std::to_string(tmpId);
             std::cout << "halQueueCreate qname:" << qname << ", queue id:"<< tmpId << ", depth:" << queAttr->depth << std::endl;
@@ -249,7 +249,7 @@ namespace {
         auto qnameToQidIter = g_qnameToQid.find(qname);
         if (qnameToQidIter != g_qnameToQid.end()) {
             std::cout << "create queue error, queue:" << qname << "already exist." << std::endl;
-            return 200;  
+            return DRV_ERROR_NO_DEVICE;  
         }
 
         g_qnameToQid[qname] = tmpId;
@@ -274,7 +274,7 @@ namespace {
         auto qnameToQidIter = g_qnameToQid.find(qname);
         if (qnameToQidIter != g_qnameToQid.end()) {
             std::cout << "create queue error, queue:" << qname << "already exist." << std::endl;
-            return 200;
+            return DRV_ERROR_NO_DEVICE;
         }
 
         g_qnameToQid[qname] = tmpId;
@@ -449,7 +449,7 @@ namespace {
             }
         }
 
-        if (g_qidToValueWithTransId[qid].size() - g_qidToIndex[qid] >= g_qidToDepth[qid]) {
+        if (g_qidToValueWithTransId[qid].size() - g_qidToIndex[qid] >= static_cast<size_t>(g_qidToDepth[qid])) {
             std::cout << "halQueueEnQueue stub failed, queue id:" << qid << ", size:"
                 << g_qidToValue[qid].size()- g_qidToIndex[qid]
                 << ", depth:" << g_qidToDepth[qid] << ", is full." << std::endl;
@@ -479,7 +479,7 @@ namespace {
         }
 
         if (g_qidToValue.find(qid) != g_qidToValue.end()) {
-            if (g_qidToValue[qid].size() - g_qidToIndex[qid] >= g_qidToDepth[qid]) {
+            if (g_qidToValue[qid].size() - g_qidToIndex[qid] >= static_cast<size_t>(g_qidToDepth[qid])) {
                 std::cout << "halQueueEnQueue stub failed, queue id:" << qid << ", size:"
                     << g_qidToValue[qid].size()- g_qidToIndex[qid]
                     << ", depth:" << g_qidToDepth[qid] << ", is full." << std::endl;
@@ -493,7 +493,7 @@ namespace {
             std::cout << "halQueueEnQueue stub success, queue id:" << qid << ", val:" << val <<
                 ", size:" << g_qidToValue[qid].size() - g_qidToIndex[qid] << std::endl;
         } else {
-            if (g_qidToValueWithTransId[qid].size() - g_qidToIndex[qid] >= g_qidToDepth[qid]) {
+            if (g_qidToValueWithTransId[qid].size() - g_qidToIndex[qid] >= static_cast<size_t>(g_qidToDepth[qid])) {
                 std::cout << "halQueueEnQueue stub failed, queue id:" << qid << ", size:"
                     << g_qidToValueWithTransId[qid].size()- g_qidToIndex[qid]
                     << ", depth:" << g_qidToDepth[qid] << ", is full." << std::endl;
@@ -517,7 +517,7 @@ namespace {
         auto qidToValIter2 = g_qidToValueWithTransId.find(qid);
         if (qidToValIter == g_qidToValue.end() && qidToValIter2 == g_qidToValueWithTransId.end()) {
             std::cout << "dequeue error, queue:" << qid << " does not exist." << std::endl;
-            return 200;
+            return DRV_ERROR_NO_DEVICE;
         }
 
         size_t dataCount = (qidToValIter != g_qidToValue.end()) ? qidToValIter->second.size() : qidToValIter2->second.size();
@@ -529,7 +529,8 @@ namespace {
         {
             std::unique_lock<std::mutex> lock(g_f2NFSubcribeVecMutex);
             for (size_t i = 0; i < g_f2NFSubcribeVec.size(); i++) {
-                if (g_f2NFSubcribeVec[i] == qid && dataCount - g_qidToIndex[qid] >= g_qidToDepth[qid]) {
+                if (g_f2NFSubcribeVec[i] == qid && dataCount - g_qidToIndex[qid] >=
+                        static_cast<size_t>(g_qidToDepth[qid])) {
                     std::cout << "halQueueDeQueueFake stub, queue[id:" << qid << ", size:" << dataCount
                         << ", depth:" << g_qidToDepth[qid] <<"], full to not full."<< std::endl;
                     g_qidToValue[FULL_TO_NOT_FULL_QID].push_back(qid);
@@ -539,8 +540,8 @@ namespace {
 
         if (qidToValIter != g_qidToValue.end()) {
             if(qid == FULL_TO_NOT_FULL_QID) {
-                int32_t qid = (qidToValIter->second)[g_qidToIndex[qid]];
-                bqs::EntityInfo notFullQ(qid, 0U);
+                int32_t tempQid = (qidToValIter->second)[g_qidToIndex[qid]];
+                bqs::EntityInfo notFullQ(tempQid, 0U);
                 g_notFullQ = notFullQ;
                 *(bqs::EntityInfo**)mbuf = &g_notFullQ;
             } else {
