@@ -1554,7 +1554,7 @@ void MemWaitTaskUnInit(TaskInfo *taskInfo)
 
     if (memWaitValueTask->profDisableStausAddr != 0UL) {
         const auto dev = taskInfo->stream->Device_();
-        (void)dev->Driver_()->DevMemFree(RTValueToPtr<void *>(memWaitValueTask->profDisableStausAddr), dev->Id_());
+        (void)dev->Driver_()->DevMemFree(RtValueToPtr<void *>(memWaitValueTask->profDisableStausAddr), dev->Id_());
         memWaitValueTask->profDisableStausAddr = 0UL;
     }
 
@@ -1646,7 +1646,7 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
         fcPara.sqTailRegAddr = stream->GetSqRegVirtualAddr() + fcPara.sqTailOffset;
     }
 
-    fcPara.profDisableStausAddr = memWaitValueTask->profDisableStausAddr;
+    fcPara.profDisableAddr = memWaitValueTask->profDisableStausAddr;
 
     return;
 }
@@ -1666,16 +1666,16 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     memWaitValueTask->writeValueAddr = nullptr;
     memWaitValueTask->funCallMemSize2 = 0ULL;
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    const rtError_t ret = AllocFuncCallMemForMemWaitTask(taskInfo);
+    rtError_t ret = AllocFuncCallMemForMemWaitTask(taskInfo);
     ERROR_RETURN(ret, "Alloc func call svm failed, retCode=%#x.", ret);
 
     Stream * const stream = taskInfo->stream;
     const int32_t devId = static_cast<int32_t>(stream->Device_()->Id_());
     void *addr = nullptr;
-    rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
-    ERROR_PROC_RETURN_MSG_INNER(error,
+    ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
+    ERROR_PROC_RETURN_MSG_INNER(ret,
         MemWaitTaskUnInit(taskInfo);
-        "alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(error));
+        "alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
 
     memWaitValueTask->profDisableStausAddr = RtPtrToValue(addr);
 
