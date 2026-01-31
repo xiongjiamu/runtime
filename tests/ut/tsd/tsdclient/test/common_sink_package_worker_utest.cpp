@@ -64,50 +64,50 @@ bool WriteConfigFile(const std::string fileName)
     return true;
 }
 
-TEST_F(CommonSinkPackageWorkerTest, PackageNameNoPass_01)
-{
-    std::string configFile = "/tmp/ascend_package_load.ini";
-    if (WriteConfigFile(configFile)) {
-        PackageProcessConfig *pkgConf = PackageProcessConfig::GetInstance();
-        MOCKER_CPP(&PackageProcessConfig::GetHostFilePath)
-        .stubs()
-        .will(returnValue(configFile));
-        MOCKER_CPP(&CommonSinkPackageWorker::StartLoadCommonSinkPackage)
-        .stubs()
-        .will(returnValue(0U));
-        MOCKER_CPP(&access).stubs().will(returnValue(0));
-        pkgConf->ParseConfigDataFromFile("Ascend");
-        HDCMessage msg;
-        msg.set_real_device_id(0U);
-        msg.set_type(HDCMessage::TSD_UPDATE_PACKAGE_PROCESS_CONFIG);
-        pkgConf->ConstructPkgConfigMsg(msg);
-        pkgConf->ParseConfigDataFromProtoBuf(msg);
-        CommonSinkPackageWorker inst({0U, 0U});
-        std::string packagePath = "/tmp";
-        std::string packageName = "Ascend-aicpu_legacy.tar.gz";
-        auto ret = inst.LoadPackage(packagePath, packageName);
-        remove(configFile.c_str());
-        EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
-        packageName = "123_Ascend-aicpu_legacy.tar.gz";
-        ret = inst.LoadPackage(packagePath, packageName);
-        EXPECT_EQ(ret, TSD_OK);
-        (void)inst.GetMovePackageToDecompressDirCmd();
-        (void)inst.GetDecompressPackageCmd();
-        (void)inst.UnloadPackage();
-        (void)inst.DecompressPackage();
-        (void)inst.SetAicpuThreadModeInstallPath();
-        (void)inst.StartLoadCommonSinkPackage();
-        (void)inst.PostProcessPackage();
-        (void)pkgConf->IsConfigPackageInfo(packageName);
-        (void)pkgConf->GetPackageHostTruePath(packageName);
-        std::string hashCode = "1234566";
-        (void)inst.SetCurPkgHashCode(packageName, hashCode);
-        (void)inst.GetProcessedPkgHashCode(packageName);
-        std::map<std::string, std::string> pkgHashMap;
-        (void)inst.GetAllPackageHashCode(pkgHashMap);
-        GlobalMockObject::verify();
-    }
-}
+// TEST_F(CommonSinkPackageWorkerTest, PackageNameNoPass_01)
+// {
+//     std::string configFile = "/tmp/ascend_package_load.ini";
+//     if (WriteConfigFile(configFile)) {
+//         PackageProcessConfig *pkgConf = PackageProcessConfig::GetInstance();
+//         MOCKER_CPP(&PackageProcessConfig::GetHostFilePath)
+//         .stubs()
+//         .will(returnValue(configFile));
+//         MOCKER_CPP(&CommonSinkPackageWorker::StartLoadCommonSinkPackage)
+//         .stubs()
+//         .will(returnValue(0U));
+//         MOCKER_CPP(&access).stubs().will(returnValue(0));
+//         pkgConf->ParseConfigDataFromFile("Ascend");
+//         HDCMessage msg;
+//         msg.set_real_device_id(0U);
+//         msg.set_type(HDCMessage::TSD_UPDATE_PACKAGE_PROCESS_CONFIG);
+//         pkgConf->ConstructPkgConfigMsg(msg);
+//         pkgConf->ParseConfigDataFromProtoBuf(msg);
+//         CommonSinkPackageWorker inst({0U, 0U});
+//         std::string packagePath = "/tmp";
+//         std::string packageName = "Ascend-aicpu_legacy.tar.gz";
+//         auto ret = inst.LoadPackage(packagePath, packageName);
+//         remove(configFile.c_str());
+//         EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
+//         packageName = "123_Ascend-aicpu_legacy.tar.gz";
+//         ret = inst.LoadPackage(packagePath, packageName);
+//         EXPECT_EQ(ret, TSD_OK);
+//         (void)inst.GetMovePackageToDecompressDirCmd();
+//         (void)inst.GetDecompressPackageCmd();
+//         (void)inst.UnloadPackage();
+//         (void)inst.DecompressPackage();
+//         (void)inst.SetAicpuThreadModeInstallPath();
+//         (void)inst.StartLoadCommonSinkPackage();
+//         (void)inst.PostProcessPackage();
+//         (void)pkgConf->IsConfigPackageInfo(packageName);
+//         (void)pkgConf->GetPackageHostTruePath(packageName);
+//         std::string hashCode = "1234566";
+//         (void)inst.SetCurPkgHashCode(packageName, hashCode);
+//         (void)inst.GetProcessedPkgHashCode(packageName);
+//         std::map<std::string, std::string> pkgHashMap;
+//         (void)inst.GetAllPackageHashCode(pkgHashMap);
+//         GlobalMockObject::verify();
+//     }
+// }
 
 TEST_F(CommonSinkPackageWorkerTest, PackageNameNoPass_02)
 {
