@@ -45,6 +45,7 @@ set(libruntime_cmodel_v100_task_src_files
     src/task/v100/task_proc_func_register.cc
     src/task/v100/task_checker.cc
     src/task/v100/memory_task.cc
+    src/launch/memcpy_stars.cc
 )
 
 set(david_series_common_task_src_file_cmodel
@@ -421,7 +422,7 @@ set(libruntime_cmodel_v200_src_files
     src/launch/cond_c.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
-    src/launch/memcpy_c.cc
+    src/launch/memcpy_david.cc
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
@@ -444,6 +445,7 @@ set(libruntime_cmodel_v200_src_files
 )
 
 set(RUNTIME_CMODEL_INC_DIR_COMMON
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args

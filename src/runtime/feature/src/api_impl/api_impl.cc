@@ -42,6 +42,7 @@
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "stars_engine.hpp"
+#include "../../inc_c/memcpy_c.hpp"
 #include "binary_loader.hpp"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"
@@ -2803,7 +2804,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     while (remainSize > 0U) {
         const uint64_t doingSize = (remainSize >= sqSize) ? sqSize : remainSize;
         realSize = doingSize;
-        error = curCtx->MemcpyAsync((static_cast<char_t *>(dst)) + doneSize,
+        error = MemcopyAsync((static_cast<char_t *>(dst)) + doneSize,
             destMax - doneSize, (static_cast<const char_t *>(src)) + doneSize, doingSize,
             kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
         if (error != RT_ERROR_NONE) {
@@ -6912,7 +6913,7 @@ rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
 
-    error = curCtx->MemcpyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
+    error = MemcopyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
         outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm, &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);

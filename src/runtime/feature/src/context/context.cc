@@ -12,6 +12,7 @@
 #include <queue>
 #include <thread>
 #include "securec.h"
+#include "../../inc_c/memcpy_c.hpp"
 #include "runtime.hpp"
 #include "coprocessor_stream.hpp"
 #include "event.hpp"
@@ -1124,7 +1125,7 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
-    auto error = MemcpyAsync(targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem),
+    auto error = MemcopyAsync(targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem),
         RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream, &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
@@ -1808,7 +1809,7 @@ rtError_t Context::LaunchCpuKernelExWithArgs(const Kernel * const kernel, const 
         error = devArgLdr->LoadCpuKernelArgsEx(argsInfo, stm, &result);
         TIMESTAMP_END(rtKernelLaunch_CpuArgLoad);
         // Set args for task
-        ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args, retCode=%#x", error);
+        ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args , retCode=%#x", error);
         SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
 
         /* 如果aicpuArgsInfo->args中存在soName和kernnelName，则使用args中的devAddr；
@@ -2185,43 +2186,7 @@ ERROR_RECYCLE:
     return RT_ERROR_DEBUG_UNREGISTER_FAILED;
 }
 
-rtError_t Context::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cpySize,
-    const rtMemcpyKind_t kind, Stream * const stm, uint64_t * const realSize,
-    const std::shared_ptr<void> &guardMem, const rtTaskCfgInfo_t * const cfgInfo,
-    const rtD2DAddrCfgInfo_t * const addrCfg)
-{
-    UNUSED(destMax);
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
 
-    if (stm == nullptr) {
-        return RT_ERROR_STREAM_NULL;
-    }
-
-    TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
-    NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
-
-    rtError_t error = MemcpyAsyncTaskInitV3(rtMemcpyAsyncTask, kind, src, dst, cpySize, cfgInfo, addrCfg);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-    *realSize = rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.size;
-    if (guardMem != nullptr) {
-        rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.guardMemVec->emplace_back(guardMem);
-    }
-
-    error = device_->SubmitTask(rtMemcpyAsyncTask, taskGenCallback_);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-
-    GET_THREAD_TASKID_AND_STREAMID(rtMemcpyAsyncTask, stm->AllocTaskStreamId());
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtMemcpyAsyncTask);
-    return error;
-}
 
 rtError_t Context::GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const argsInfo, void ** const devArgsAddr,
     void ** const argsHandle) const
@@ -2621,9 +2586,10 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         uint64_t doneSize = 0UL;
         // memcpyaync this Host memory to ptr
         while (remainSize > 0ULL) {
-            error = MemcpyAsync((RtPtrToPtr<char_t *, void *>(ptr)) + doneSize, destMax - doneSize,
+            error = MemcopyAsync((RtPtrToPtr<char_t *, void *>(ptr)) + doneSize, destMax - doneSize,
                 RtPtrToPtr<char_t *, void *>(hostPtr) + doneSize,
                 remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize, hostPtrGuard);
+
             ERROR_RETURN_MSG_INNER(error, "Memcpy async step1 failed, retCode=%#x,"
                 " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                 error, destMax - doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE);
@@ -2635,7 +2601,7 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memBlockNum = fillCount / MEM_BLOCK_SIZE;
             uint64_t idx = 1UL;
             for (; idx < memBlockNum; idx++) {
-                error = MemcpyAsync(RtPtrToPtr<char_t *, void *>(ptr) + (idx * MEM_BLOCK_SIZE),
+                error = MemcopyAsync(RtPtrToPtr<char_t *, void *>(ptr) + (idx * MEM_BLOCK_SIZE),
                     destMax - (idx * MEM_BLOCK_SIZE), RtPtrToPtr<char_t *, void *>(ptr), MEM_BLOCK_SIZE,
                     RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step2 failed,"
@@ -2646,7 +2612,7 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memRemain = fillCount % MEM_BLOCK_SIZE;
             if (memRemain > 0ULL) {
                 char_t * const dstAddr = (RtPtrToPtr<char_t *, void *>(ptr)) + (memBlockNum * MEM_BLOCK_SIZE);
-                error = MemcpyAsync(dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t *>(ptr),
+                error = MemcopyAsync(dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t *>(ptr),
                     memRemain, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step3 failed,"
                     " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
@@ -4638,7 +4604,7 @@ rtError_t Context::GetSatStatusForStars(const uint64_t outputSize, Stream * cons
         curStm->SetMemContainOverflowAddr(memAddr);
     }
 
-    error = MemcpyAsync(curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t),
+    error = MemcopyAsync(curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t),
         RT_MEMCPY_HOST_TO_DEVICE_EX, curStm, &realSize, hostPtrGuard);
     ERROR_RETURN(error, "MemcpyAsync failed, retCode=%#x.", static_cast<uint32_t>(error));
 
