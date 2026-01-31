@@ -1674,7 +1674,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     void *addr = nullptr;
     ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
     ERROR_PROC_RETURN_MSG_INNER(ret,
-        MemWaitTaskUnInit(taskInfo);
+        MemWaitTaskUnInit(taskInfo),
         "alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
 
     memWaitValueTask->profDisableStausAddr = RtPtrToValue(addr);
