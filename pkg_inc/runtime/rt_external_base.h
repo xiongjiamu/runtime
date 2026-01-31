@@ -19,6 +19,7 @@
 extern "C" {
 #endif
 
+
 // If you need export the function of this library in Win32 dll, use __declspec(dllexport)
 #ifndef RTS_API
 #ifdef RTS_DLL_EXPORT
