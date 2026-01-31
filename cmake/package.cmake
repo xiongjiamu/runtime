@@ -304,7 +304,7 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/platform_config
 )
 
 # TODO: ge so packed temporarily for debugging, this need be reverted after ge code has been moved to ge repository.
-install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime xpu_tprt runtime_common runtime_v100 runtime_v201
+install(TARGETS protobuf_static acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime xpu_tprt runtime_common runtime_v100 runtime_v201
         mmpa static_mmpa error_manager platform awatchdog_share runtime_v200
         LIBRARY DESTINATION ${INSTALL_DIR} OPTIONAL
         ARCHIVE DESTINATION ${INSTALL_DIR} OPTIONAL
@@ -363,8 +363,16 @@ install(TARGETS asc_dumper
     RUNTIME DESTINATION runtime/bin
     OPTIONAL
 )
-
-install(CODE "execute_process(COMMAND cd ${PROTOBUF_SHARED_PKG_DIR}/lib && ln -sf libascend_protobuf.so.3.13.0.0 libascend_protobuf.so)")
+message(STATUS "SSSSSSSSSSSSSSSSSSSSSSSSSSSSS")
+message(STATUS ${PROTOBUF_SHARED_PKG_DIR})
+install(CODE "
+    execute_process(
+        COMMAND ${CMAKE_COMMAND} -E create_symlink 
+        libascend_protobuf.so.3.13.0.0 
+        libascend_protobuf.so
+        WORKING_DIRECTORY \"\$ENV{DESTDIR}${PROTOBUF_SHARED_PKG_DIR}/lib\"
+    )
+")
 
 install(FILES
     ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so.3.13.0.0
@@ -395,11 +403,16 @@ install(TARGETS host_aicpu_scheduler_so
 )
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
+    set(DEVICE_PROTOBUF_FINAL_PATH "${CMAKE_BINARY_DIR}/device_build/protobuf_static/lib/libascend_protobuf.a")
+    if(NOT EXISTS "${DEVICE_PROTOBUF_FINAL_PATH}")
+        message(STATUS "NOT EXIST PROTOBUF DEVICE")
+        set(DEVICE_PROTOBUF_FINAL_PATH "${PROTOBUF_LIB_CACHE_DIR}/lib/libascend_protobuf.a")
+    endif()
     install(FILES 
         ${CHILD_INSTALL_DIR}/lib/libc_sec.so
         ${CHILD_INSTALL_DIR}/lib/libascendalog.so
         ${CHILD_INSTALL_DIR}/lib/libunified_dlog.so
-        ${CMAKE_BINARY_DIR}/device_build/protobuf_static/lib/libascend_protobuf.a
+        ${DEVICE_PROTOBUF_FINAL_PATH}
         ${CHILD_INSTALL_DIR}/lib/libmmpa.so
         ${CHILD_INSTALL_DIR}/lib/stub/libascend_hal.so
         ${CHILD_INSTALL_DIR}/lib/libplatform_static.a
