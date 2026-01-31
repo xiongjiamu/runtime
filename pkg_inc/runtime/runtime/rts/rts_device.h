@@ -16,6 +16,7 @@
 
 #include "base.h"
 #include "dev.h"
+#include "config.h"
 
 #if defined(__cplusplus)
 extern "C" {
