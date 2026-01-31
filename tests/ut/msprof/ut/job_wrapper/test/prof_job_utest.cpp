@@ -2112,8 +2112,8 @@ protected:
         std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
             new analysis::dvvp::message::JobContext);
         auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
-        comParams->jobCtx = jobCtx;
         comParams->params = params;
+        comParams->jobCtx = jobCtx;
         collectionJobCfg_->comParams = comParams;
     }
     virtual void TearDown() {

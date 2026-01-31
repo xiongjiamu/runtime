@@ -1412,3 +1412,768 @@ TEST_F(JOB_WRAPPER_PROF_CTRLCPU_JOB_TEST, StoreData) {
     perfTask.StoreData(fileName);
     remove("./test");
 }
+
+class JOB_WRAPPER_PROF_SYSSTAT_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_SYSSTAT_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    auto profSysStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysStatJob>();
+    profSysStatJob->Init(nullptr);
+    profSysStatJob->Init(collectionJobCfg_);
+
+    collectionJobCfg_->comParams->params->sys_profiling = "off";
+    EXPECT_EQ(PROFILING_FAILED, profSysStatJob->Init(collectionJobCfg_));
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(
+            new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
+        .stubs()
+        .will(returnValue(uploader));
+    analysis::dvvp::transport::UploaderMgr::instance()->AddUploader("0", uploader);
+    collectionJobCfg_->comParams->params->sys_profiling = "on";
+    profSysStatJob->Init(collectionJobCfg_);
+    EXPECT_TRUE(profSysStatJob->IsGlobalJobLevel() == true);
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profSysStatJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_SYSSTAT_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    collectionJobCfg_->comParams->params->cpu_sampling_interval = 200;
+    auto profSysStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysStatJob>();
+    profSysStatJob->Init(collectionJobCfg_);
+
+    EXPECT_EQ(PROFILING_SUCCESS, profSysStatJob->Process());
+
+    profSysStatJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profSysStatJob->Process());
+    unsigned int devId = 0;
+    unsigned int bufSize = 10;
+    unsigned int sampleIntervalMs = 100;
+    std::string srcFileName = "srcFileName";
+    std::string retFileName = "retFileName";
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext());
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(
+            new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+
+
+    std::shared_ptr<TimerAttr> attr(new TimerAttr{PROF_SYS_MEM, devId, bufSize,
+        sampleIntervalMs});
+    attr->srcFileName = srcFileName;
+    attr->retFileName = retFileName;
+    Analysis::Dvvp::JobWrapper::ProcStatFileHandler memHandler(attr, params, jobCtx, uploader);
+
+    MOCKER_CPP_VIRTUAL(
+            (Analysis::Dvvp::JobWrapper::ProcTimerHandler*)&memHandler, &Analysis::Dvvp::JobWrapper::ProcStatFileHandler::Init)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS));
+    EXPECT_EQ(PROFILING_FAILED, profSysStatJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_SYSSTAT_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+
+    auto profSysStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysStatJob>();
+    EXPECT_EQ(PROFILING_SUCCESS,profSysStatJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_ALLPIDS_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_ALLPIDS_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    auto profAllPidsJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfAllPidsJob>();
+    profAllPidsJob->Init(nullptr);
+    profAllPidsJob->Init(collectionJobCfg_);
+    collectionJobCfg_->comParams->params->pid_profiling = "off";
+    collectionJobCfg_->comParams->params->sys_profiling = "off";
+    EXPECT_EQ(PROFILING_FAILED, profAllPidsJob->Init(collectionJobCfg_));
+    EXPECT_TRUE(profAllPidsJob->IsGlobalJobLevel() == true);
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profAllPidsJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_ALLPIDS_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    auto profAllPidsJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfAllPidsJob>();
+    profAllPidsJob->Init(collectionJobCfg_);
+
+    EXPECT_EQ(PROFILING_SUCCESS, profAllPidsJob->Process());
+    unsigned int devId = 0;
+    unsigned int sampleIntervalMs = 100;
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext());
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(
+            new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+
+    std::shared_ptr<TimerAttr> attr(new TimerAttr{PROF_ALL_PID, devId, 0,
+        sampleIntervalMs});
+    Analysis::Dvvp::JobWrapper::ProcAllPidsFileHandler allPidsHandler(attr, params, jobCtx, uploader);
+
+    MOCKER_CPP_VIRTUAL(&allPidsHandler, &Analysis::Dvvp::JobWrapper::ProcAllPidsFileHandler::Init)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED));
+    EXPECT_EQ(PROFILING_FAILED, profAllPidsJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_ALLPIDS_JOB_TEST, ProfTimerJobCommonInit) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    collectionJobCfg_->comParams->params->pid_profiling = "on";
+    auto profAllPidsJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfAllPidsJob>();
+    profAllPidsJob->Init(collectionJobCfg_);
+
+    unsigned int devId = 0;
+    unsigned int sampleIntervalMs = 100;
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext());
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(
+            new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+
+    std::shared_ptr<TimerAttr> attr(new TimerAttr{PROF_ALL_PID, devId, 0,
+        sampleIntervalMs});
+    Analysis::Dvvp::JobWrapper::ProcAllPidsFileHandler allPidsHandler(attr, params, jobCtx, uploader);
+
+    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
+        .stubs()
+        .will(returnValue(uploader));
+    EXPECT_EQ(PROFILING_SUCCESS, profAllPidsJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_ALLPIDS_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+
+    auto profAllPidsJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfAllPidsJob>();
+    EXPECT_EQ(PROFILING_SUCCESS,profAllPidsJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_SYSMEM_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_SYSMEM_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    auto profSysMemJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysMemJob>();
+    profSysMemJob->Init(nullptr);
+    profSysMemJob->Init(collectionJobCfg_);
+    collectionJobCfg_->comParams->params->sys_profiling = "off";
+    EXPECT_EQ(PROFILING_FAILED, profSysMemJob->Init(collectionJobCfg_));
+    EXPECT_TRUE(profSysMemJob->IsGlobalJobLevel() == true);
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profSysMemJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_SYSMEM_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+    auto profSysMemJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysMemJob>();
+    profSysMemJob->Init(collectionJobCfg_);
+
+    EXPECT_EQ(PROFILING_SUCCESS, profSysMemJob->Process());
+    profSysMemJob->Init(collectionJobCfg_);
+
+    EXPECT_EQ(PROFILING_SUCCESS, profSysMemJob->Process());
+    unsigned int devId = 0;
+    unsigned int bufSize = 10;
+    unsigned int sampleIntervalMs = 100;
+    std::string srcFileName = "srcFileName";
+    std::string retFileName = "retFileName";
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext());
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(
+            new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+
+
+    std::shared_ptr<TimerAttr> attr(new TimerAttr{PROF_SYS_MEM, devId, bufSize,
+        sampleIntervalMs});
+    attr->srcFileName = srcFileName;
+    attr->retFileName = retFileName;
+    Analysis::Dvvp::JobWrapper::ProcMemFileHandler memHandler(attr, params, jobCtx, uploader);
+
+    MOCKER_CPP_VIRTUAL(
+            (Analysis::Dvvp::JobWrapper::ProcTimerHandler*)&memHandler, &Analysis::Dvvp::JobWrapper::ProcMemFileHandler::Init)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS));
+    EXPECT_EQ(PROFILING_FAILED, profSysMemJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_SYSMEM_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true));
+
+    auto profSysMemJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSysMemJob>();
+    EXPECT_EQ(PROFILING_SUCCESS,profSysMemJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_FMK_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_FMK_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    auto proFmkJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfFmkJob>();
+    EXPECT_EQ(PROFILING_FAILED, proFmkJob->Init(nullptr));
+    EXPECT_EQ(PROFILING_SUCCESS, proFmkJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, proFmkJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_FMK_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    auto proFmkJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfFmkJob>();
+    proFmkJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, proFmkJob->Process());
+    collectionJobCfg_->comParams->params->ts_fw_training = "on";
+    proFmkJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, proFmkJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_FMK_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+
+    auto proFmkJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfFmkJob>();
+    proFmkJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS,proFmkJob->Uninit());
+    collectionJobCfg_->comParams->params->ts_fw_training = "on";
+    proFmkJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS,proFmkJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_HWTS_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_HWTS_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    auto profHwtsLogJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHwtsLogJob>();
+    EXPECT_EQ(PROFILING_FAILED, profHwtsLogJob->Init(nullptr));
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profHwtsLogJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = false;
+    collectionJobCfg_->comParams->params->hwts_log = "off";
+    EXPECT_EQ(PROFILING_FAILED, profHwtsLogJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hwts_log = "on";
+    EXPECT_EQ(PROFILING_SUCCESS, profHwtsLogJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profHwtsLogJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_HWTS_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    auto profHwtsLogJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHwtsLogJob>();
+    collectionJobCfg_->comParams->params->hostProfiling = false;
+    collectionJobCfg_->comParams->params->hwts_log = "on";
+    profHwtsLogJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profHwtsLogJob->Process());
+    profHwtsLogJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profHwtsLogJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_HWTS_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+
+    auto profHwtsLogJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHwtsLogJob>();
+    profHwtsLogJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS,profHwtsLogJob->Uninit());
+    profHwtsLogJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS,profHwtsLogJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_SOC_PMU_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_SOC_PMU_JOB_TEST, Base) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(true));
+    // init
+    auto profSocPmuJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfSocPmuTaskJob>();
+    EXPECT_EQ(PROFILING_FAILED, profSocPmuJob->Init(nullptr));
+    collectionJobCfg_->comParams->params->l2CacheTaskProfiling = "off";
+    EXPECT_EQ(PROFILING_FAILED, profSocPmuJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->l2CacheTaskProfiling = "on";
+    collectionJobCfg_->comParams->params->npuEvents = "";
+    EXPECT_EQ(PROFILING_FAILED, profSocPmuJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->npuEvents = "HA:0x00,0x88,0x89,0x8A,0x74,0x75,0x97;SMMU:0x2,0x8a,0x8b,0x8c,0x8d";
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profSocPmuJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = false;
+
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Init(collectionJobCfg_));
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Process());
+
+    collectionJobCfg_->comParams->params->npuEvents = "MATA:0x00,0x88,0x89,0x8A,0x74,0x75,0x97;NOC:0x1,0x2,0x3,0x3f";
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Init(collectionJobCfg_));
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Process());
+
+    collectionJobCfg_->comParams->params->npuEvents = "0x88,0x89,0x8A,0x74,0x75,0x97";
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Init(collectionJobCfg_));
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profSocPmuJob->Uninit());
+}
+
+class JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        comParams->jobCtx = std::make_shared<analysis::dvvp::message::JobContext>();
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(false));
+    MOCKER_CPP(&Platform::CheckIfSupport, bool (Platform::*)(const PlatformFeature) const)
+        .stubs()
+        .will(returnValue(false));
+    auto profL2CacheJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfL2CacheTaskJob>();
+    EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Init(nullptr));
+    collectionJobCfg_->comParams->params->l2CacheTaskProfiling = "off";
+    EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->l2CacheTaskProfiling = "on";
+    collectionJobCfg_->comParams->params->l2CacheTaskProfilingEvents = "0x5b, 0x59, 0xfa";
+    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->l2CacheTaskProfilingEvents = "0x5b, 0x59, 0x5c";
+    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+    auto profL2CacheJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfL2CacheTaskJob>();
+    profL2CacheJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Process());
+    collectionJobCfg_->jobParams.events->push_back("0x5b");
+    profL2CacheJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    auto profL2CacheJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfL2CacheTaskJob>();
+    profL2CacheJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Uninit());
+    collectionJobCfg_->jobParams.events->push_back("0x5b");
+    profL2CacheJob->Init(collectionJobCfg_);
+    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Uninit());
+}
+
+TEST_F(JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST, TaskInit) {
+    GlobalMockObject::verify();
+
+    auto param_ = std::shared_ptr<analysis::dvvp::message::ProfileParams>(
+            new analysis::dvvp::message::ProfileParams());
+    std::vector<std::string> _devices;
+     _devices.push_back("0");
+    std::shared_ptr<analysis::dvvp::host::ProfTask> task(new analysis::dvvp::host::ProfTask(_devices, param_));
+
+    MOCKER_CPP(&analysis::dvvp::transport::Uploader::Flush)
+        .stubs();
+
+    MOCKER(mmCreateTaskWithThreadAttr)
+        .stubs()
+        .will(returnValue(EN_OK));
+
+    MOCKER(pthread_create)
+        .stubs()
+        .then(returnValue(-1));
+
+    EXPECT_EQ(PROFILING_FAILED, task->Init());
+    task->isInited_ = true;
+}
+
+class JOB_WRAPPER_PROF_PERF_EXTRA_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+        collectionJobCfg_->jobParams.cores = std::make_shared<std::vector<int> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+void fake_get_files_perf_extra(const std::string &dir, bool is_recur, std::vector<std::string>& files)
+{
+    files.push_back("ai_ctrl_cpu.data.1.task");
+    files.push_back("ai_ctrl_cpu.data.2.task");
+    files.push_back("ai_ctrl_cpu.data.3.task");
+    files.push_back("ai_ctrl_cpu.data.4.task");
+}
+
+std::vector<std::string> g_argv;
+int32_t ExecCmdStub(const ExecCmdParams &execCmdParams, const std::vector<std::string> &argv,
+    const std::vector<std::string> &envp, int &exitCodeP, OsalProcess &childProcess)
+{
+    g_argv = argv;
+    return PROFILING_SUCCESS;
+}
+
+TEST_F(JOB_WRAPPER_PROF_PERF_EXTRA_JOB_TEST, ResolvePerfRecordData) {
+    GlobalMockObject::verify();
+
+    MOCKER(analysis::dvvp::common::utils::Utils::ExecCmd)
+        .stubs()
+        .will(invoke(ExecCmdStub));
+    std::string fileName = "JOB_WRAPPER_PROF_PERF_EXTRA_JOB_TEST.ResolvePerfRecordData";
+    Analysis::Dvvp::JobWrapper::PerfExtraTask perfExtraTask(10, "./ret", collectionJobCfg_->comParams->jobCtx, collectionJobCfg_->comParams->params);
+    perfExtraTask.ResolvePerfRecordData(fileName);
+    EXPECT_EQ(g_argv.size(), 3);
+    if (g_argv.size() == 3) {
+        EXPECT_EQ(g_argv[0], "/var/prof_collect.sh");
+        EXPECT_EQ(g_argv[1], "--script");
+        EXPECT_EQ(g_argv[2], "JOB_WRAPPER_PROF_PERF_EXTRA_JOB_TEST.ResolvePerfRecordData");
+    }
+}
+
+class JOB_WRAPPER_CCU_INSTRUCTION_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        collectionJobCfg_->comParams = comParams;
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_CCU_INSTRUCTION_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    auto ccuInstrJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuInstrJob>();
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+        new analysis::dvvp::message::ProfileParams);
+    params->ccuInstr = "on";
+    collectionJobCfg_->comParams->params = params;
+    // Ccu instruction not enabled in host profiling
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Init(collectionJobCfg_));
+    collectionJobCfg_->comParams->params->hostProfiling = false;
+    EXPECT_EQ(PROFILING_SUCCESS, ccuInstrJob->Init(collectionJobCfg_));
+    // Ccu instruction not enabled with ccuInstr switch off
+    params->ccuInstr = "off";
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_CCU_INSTRUCTION_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(false))
+        .then(returnValue(true));
+
+    auto ccuInstrJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuInstrJob>();
+    ccuInstrJob->Init(collectionJobCfg_);
+    // Ccu instruction channel is invalid
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Process());
+
+    MOCKER(prof_drv_start)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS))
+        .then(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS));
+    // ProfCcuInstrJob Process failed
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Process());
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, ccuInstrJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_CCU_INSTRUCTION_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    auto ccuInstrJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuInstrJob>();
+    ccuInstrJob->Init(collectionJobCfg_);
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(false))
+        .then(returnValue(true));
+    EXPECT_EQ(PROFILING_FAILED, ccuInstrJob->Uninit());
+
+    EXPECT_EQ(PROFILING_SUCCESS, ccuInstrJob->Uninit());
+}
+
+class JOB_WRAPPER_CCU_STATISTIC_JOB_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        collectionJobCfg_->comParams = comParams;
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_CCU_STATISTIC_JOB_TEST, Init) {
+    GlobalMockObject::verify();
+    auto ccuStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuStatJob>();
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+        new analysis::dvvp::message::ProfileParams);
+    MOCKER_CPP(&Platform::CheckIfSupport, bool (Platform::*)(const PlatformFeature) const)
+        .stubs()
+        .will(returnValue(false))
+        .then(returnValue(true));
+
+    params->ccuInstr = "on";
+    collectionJobCfg_->comParams->params = params;
+    // Ccu statistic not enabled in host profiling
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Init(collectionJobCfg_));
+    // The platform not support ccu statistic feature
+    collectionJobCfg_->comParams->params->hostProfiling = false;
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Init(collectionJobCfg_));
+
+    EXPECT_EQ(PROFILING_SUCCESS, ccuStatJob->Init(collectionJobCfg_));
+    // Ccu statistic not enabled with ccuInstr switch off
+    params->ccuInstr = "off";
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_CCU_STATISTIC_JOB_TEST, Process) {
+    GlobalMockObject::verify();
+
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(false))
+        .then(returnValue(true));
+
+    auto ccuStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuStatJob>();
+    ccuStatJob->Init(collectionJobCfg_);
+    // Ccu statistic channel is invalid
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Process());
+
+    MOCKER(prof_drv_start)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS))
+        .then(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS));
+    // ProfCcuStatJob Process failed
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Process());
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, ccuStatJob->Process());
+}
+
+TEST_F(JOB_WRAPPER_CCU_STATISTIC_JOB_TEST, Uninit) {
+    GlobalMockObject::verify();
+    auto ccuStatJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfCcuStatJob>();
+    ccuStatJob->Init(collectionJobCfg_);
+    MOCKER_CPP(&analysis::dvvp::driver::DrvChannelsMgr::ChannelIsValid)
+        .stubs()
+        .will(returnValue(false))
+        .then(returnValue(true));
+    EXPECT_EQ(PROFILING_FAILED, ccuStatJob->Uninit());
+
+    EXPECT_EQ(PROFILING_SUCCESS, ccuStatJob->Uninit());
+}
