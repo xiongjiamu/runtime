@@ -33,13 +33,13 @@ public:
 
     // 释放内存回到相应的内存池
     // 调用前确定是否需要加锁保护
-    void Release(void* ptr, size_t size);
+    void Release(void *ptr, size_t size);
 
     void CheckAndReleasePools();
 
-    bool Contains(void* ptr);
+    bool Contains(void *ptr);
 
-    std::mutex *GetMemoryPoolAdviseMutex(void* ptr);
+    std::mutex *GetMemoryPoolAdviseMutex(void *ptr);
     const void *GetMemoryPoolBaseAddr(void *ptr);
 private:
     // 创建一个新的内存池并增加池的数量
