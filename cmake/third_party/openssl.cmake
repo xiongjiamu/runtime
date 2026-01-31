@@ -103,6 +103,7 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
             )
         endif()
         set(CRYPTO_LIB_PATH "${OPENSSL_INSTALL_LIBDIR}/libcrypto.a")
+        set(CRYPTO_INCLUDE_DIR "${OPENSSL_INSTALL_DIR}/include")
     endif()
 
     message(STATUS "libcrypto: ${CRYPTO_LIB_PATH}")
