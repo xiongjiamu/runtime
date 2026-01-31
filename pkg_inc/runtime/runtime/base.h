@@ -155,6 +155,7 @@ typedef enum tagRtLimitType {
     RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE = 2,
     RT_LIMIT_TYPE_STACK_SIZE = 3,  // max stack size for each core, bytes
     RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE = 4,
+    RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE = 5,
     RT_LIMIT_TYPE_RESERVED,
 } rtLimitType_t;
 
@@ -341,6 +342,9 @@ typedef void (*rtTaskFailCallback)(rtExceptionInfo_t *exceptionInfo);
 typedef void (*rtDeviceStateCallback)(uint32_t devId, bool isOpen);
 
 typedef void (*rtStreamStateCallback)(rtStream_t stm, const bool isCreate);
+
+typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t *exceptionInfo, void *userData);
+
 /**
  * @ingroup profiling_base
  * @brief dataType: rtProfCtrlType_t

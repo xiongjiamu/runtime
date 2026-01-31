@@ -13,6 +13,10 @@
     - 精度调试（adump）模块：提供Ascend NPU运行时用户Dump单算子或模型（每一层算子）的输入/输出数据，用于与指定算子或模型进行对比，定位精度问题；提供Ascend NPU运行异常时Dump异常算子的输入/输出数据、Workspace信息，Tiling信息，用于分析AI Core Error问题。
     - 日志（log）模块：日志提供记录进程执行过程信息的能力，在其他进程运行时，日志的接口提供进程打印和落盘日志的功能，方便系统故障的诊断分析，快速实现问题定位。该模块下的msnpureport为命令行工具，支持导出device侧日志和查询设置device侧状态等功能。
 
+## 版本配套
+
+本项目源码会跟随CANN软件版本发布，关于CANN软件版本与本项目标签的对应关系请参阅[release仓库](https://gitcode.com/cann/release-management)中的相应版本说明。
+请注意，为确保您的源码定制开发顺利进行，请选择配套的CANN版本与Gitcode标签源码，使用master分支可能存在版本不匹配的风险。
 
 ## 目录结构
 
@@ -62,6 +66,7 @@
     本项目源码编译用到的依赖如下，请注意版本要求。
 
     - python >= 3.7.0
+    - pip3
     - gcc >= 7.3.0, <= 13
     - cmake >= 3.16.0
     - ccache
@@ -124,7 +129,7 @@ bash build.sh
 ```
 更多编译参数可以通过`bash build.sh -h`查看。
 
-编译完成之后会在`build_out`目录下生产`cann-npu-runtime_<version>_linux-<arch>.run`软件包。
+编译完成之后会在`build_out`目录下生成`cann-npu-runtime_<version>_linux-<arch>.run`软件包。
 \<version>表示版本号。
 \<arch>表示操作系统架构，取值包括x86_64与aarch64。
 可执行如下命令安装编译生成的Runtime软件包：

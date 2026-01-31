@@ -14,7 +14,7 @@
 #include "msprof_manager.h"
 #include "message/codec.h"
 #include "config/config.h"
-#include "config/config_manager.h"
+#include "config_manager.h"
 #include "param_validation.h"
 #include "running_mode.h"
 #include "input_parser.h"

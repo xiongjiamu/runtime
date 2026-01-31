@@ -20,7 +20,7 @@
 #include "notify.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "device/device_error_proc.hpp"
-#include "common/aicpu_task_struct.h"
+#include "aicpu_sched/common/aicpu_task_struct.h"
 #include "context.hpp"
 #include "tsch_defines.h"
 #include "profiler.hpp"
@@ -28,12 +28,14 @@
 #include "stub_task.hpp"
 #include "hwts.hpp"
 #include "device.hpp"
+#include "raw_device.hpp"
 #include "atrace_log.hpp"
 #include "task_info.h"
 #include "task_manager.h"
 #include "error_code.h"
 #include "task_execute_time.h"
 #include "ffts_task.h"
+#include "printf.hpp"
 
 namespace cce {
 namespace runtime {
@@ -76,12 +78,13 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->kernelTaskMode = RT_DEFAULT_KERNEL_MODE;
     aicTaskInfo->qos = 0U;
     aicTaskInfo->partId = 0U;
-    aicTaskInfo->schemMode = 0U;
+    aicTaskInfo->schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
     aicTaskInfo->infMode = 0U;
     aicTaskInfo->resv = 0U;
 
     aicTaskInfo->mixOpt = false;
     aicTaskInfo->dynamicShareMemSize = 0U;
+    aicTaskInfo->simtDcuSmSize = RT_SIMT_UB_SIZE;
     aicTaskInfo->groupDim = 0U;
     aicTaskInfo->groupBlockDim = 0U;
 
@@ -211,6 +214,102 @@ rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2)
     return RT_ERROR_NONE;
 }
 
+static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
+{
+    // cfg配置的优先级最高 其次是meta section段配置 最后是默认的 normal mode
+    if (taskInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END)) {
+        if (taskInfo->kernel != nullptr) {
+            return taskInfo->kernel->GetSchedMode();
+        }
+    }
+    return taskInfo->schemMode;
+}
+
+static void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim)
+{
+    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+
+    const uint32_t coreNum = taskInfo->stream->Device_()->GetResInitValue(resType);
+    COND_RETURN_VOID_WARN(blockDim > coreNum,
+        "blockDim exceeds coreNum, drv devId=%u, resType=%d, blockDim=%hu, coreNum=%u",
+        taskInfo->stream->Device_()->Id_(),
+        resType,
+        blockDim,
+        coreNum);
+}
+
+static rtDevResLimitType_t GetCoreType(const TaskInfo* const taskInfo, const RtFftsPlusKernelSqe* const sqe,
+    const rtFftsPlusMixAicAivCtx_t* const fftsCtx)
+{
+    if (fftsCtx != nullptr) {
+        switch (fftsCtx->contextType) {
+            case RT_CTX_TYPE_MIX_AIC:
+                return RT_DEV_RES_CUBE_CORE;
+            case RT_CTX_TYPE_MIX_AIV:
+                return RT_DEV_RES_VECTOR_CORE;
+            default:
+                break;
+        }
+        return RT_DEV_RES_TYPE_MAX;
+    }
+
+    if (sqe != nullptr) {
+        switch (sqe->fftsType) {
+            case TS_FFTS_TYPE_AIC_ONLY:
+                return RT_DEV_RES_CUBE_CORE;
+            case TS_FFTS_TYPE_AIV_ONLY:
+                return RT_DEV_RES_VECTOR_CORE;
+            default:
+                break;
+        }
+        return RT_DEV_RES_TYPE_MAX;
+    }
+
+    switch (taskInfo->type) {
+        case TS_TASK_TYPE_KERNEL_AICORE:
+            return RT_DEV_RES_CUBE_CORE;
+        case TS_TASK_TYPE_KERNEL_AIVEC:
+            return RT_DEV_RES_VECTOR_CORE;
+        default:
+            break;
+    }
+
+    return RT_DEV_RES_TYPE_MAX;
+}
+
+static void CheckBlockDim(TaskInfo* const taskInfo, const RtFftsPlusKernelSqe* const sqe,
+                        const rtFftsPlusMixAicAivCtx_t* const fftsCtx)
+{
+    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    if (GetSchemMode(aicTaskInfo) != static_cast<uint32_t>(RT_SCHEM_MODE_BATCH)) {
+        return;
+    }
+
+    const uint16_t blockDim = aicTaskInfo->comm.dim;
+    rtDevResLimitType_t coreType = GetCoreType(taskInfo, sqe, fftsCtx);
+    if (coreType == RT_DEV_RES_TYPE_MAX) {
+        return;
+    }
+
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(),
+        RtOptionalFeatureType::RT_FEATURE_DEVICE_EXTRA_VECTOR_CORE) &&
+        coreType == RT_DEV_RES_VECTOR_CORE) {
+        const uint32_t cubeCoreNum = taskInfo->stream->Device_()->GetResInitValue(RT_DEV_RES_CUBE_CORE);
+        const uint32_t vectorCoreNum = taskInfo->stream->Device_()->GetResInitValue(RT_DEV_RES_VECTOR_CORE);
+        const uint32_t totalCoreNum = cubeCoreNum + vectorCoreNum;
+
+        COND_RETURN_VOID_WARN(blockDim > totalCoreNum,
+            "blockDim exceeds total coreNum, drv devId=%u, blockDim=%hu, cubeCoreNum=%u, vectorCoreNum=%u, totalCoreNum=%u",
+            taskInfo->stream->Device_()->Id_(),
+            blockDim,
+            cubeCoreNum,
+            vectorCoreNum,
+            totalCoreNum);
+    } else {
+        CheckCoreLimit(taskInfo, coreType, blockDim);
+    }
+}
+
 void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
     TIMESTAMP_NAME(__func__);
@@ -243,16 +342,14 @@ void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 
     command->taskInfoFlag = stm->GetTaskRevFlag(taskInfo->bindFlag);
 
-    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_DAVINCI_WITH_ARGS_SIZE)) {
-        command->u.kernelTask.schemMode = aicTaskInfo->schemMode;
-        RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, taskType=%u", command->u.kernelTask.schemMode,
-            taskInfo->type);
-    }
+    CheckBlockDim(taskInfo, nullptr, nullptr);
+    command->u.kernelTask.schemMode = GetSchemMode(aicTaskInfo);
 
     RT_LOG(RT_LOG_DEBUG, "funcAddr=%#" PRIx64 ", args=%#" PRIx64 ", smDescData=%#" PRIx64
-        ", isConvertAddr=%u, kernelFlag=%u.",
+        ", isConvertAddr=%u, kernelFlag=%u, schemMode=%u, cfgInfo schemMode=%u, taskType=%u.",
         command->u.kernelTask.funcPtr, command->u.kernelTask.funcDesc, command->u.kernelTask.L2PreloadCtrl,
-        static_cast<uint32_t>(command->u.kernelTask.isConvertAddr), static_cast<uint32_t>(aicTaskInfo->comm.kernelFlag));
+        static_cast<uint32_t>(command->u.kernelTask.isConvertAddr), static_cast<uint32_t>(aicTaskInfo->comm.kernelFlag),
+        command->u.kernelTask.schemMode, aicTaskInfo->schemMode, taskInfo->type);
 }
 
 void ToCommandBodyForAicpuTask(TaskInfo* taskInfo, rtCommand_t *const command)
@@ -525,6 +622,48 @@ void FillFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const comman
     return;
 }
 
+static QosMasterType GetQosMasterTypeForCtx(const rtFftsPlusMixAicAivCtx_t *fftsCtx)
+{
+    QosMasterType masterType = QosMasterType::MASTER_INVALID;
+    switch (fftsCtx->contextType) {
+        case RT_CTX_TYPE_MIX_AIC:
+            masterType = QosMasterType::MASTER_AIC_INS;
+            break;
+        case RT_CTX_TYPE_MIX_AIV:
+            masterType = QosMasterType::MASTER_AIV_INS;
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "fftsCtx->contextType is %u, there is no matching masterType.", fftsCtx->contextType);
+            break;
+    }
+    return masterType;
+}
+
+static void UpdateQosCfgInFftsCtx(rtFftsPlusMixAicAivCtx_t *fftsCtx, TaskInfo* const taskInfo)
+{
+    RawDevice * const dev = RtPtrToPtr<RawDevice*>(taskInfo->stream->Device_());
+    if (!dev->GetQosCfg().isAicoreQosConfiged) {
+        return;
+    }
+    QosMasterType masterType = GetQosMasterTypeForCtx(fftsCtx);
+    RT_LOG(RT_LOG_INFO, "Begin to update fftsCtx qos info, masterType is %u.", static_cast<uint32_t>(masterType));
+    if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
+        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
+        if (aicoreQosCfg[index].mode == 0) {     // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
+            fftsCtx->pmg = aicoreQosCfg[index].pmg;
+            fftsCtx->partId = aicoreQosCfg[index].mpamId;
+            fftsCtx->qos = aicoreQosCfg[index].qos;
+        } else {
+            RT_LOG(RT_LOG_INFO, "mode is not 0, no need to update ctx, mode=%u, index=%u.",
+                aicoreQosCfg[index].mode, index);
+        }
+    } else {
+        RT_LOG(RT_LOG_ERROR, "masterType (%u) is invalid, the QoS will not be updated.", static_cast<uint32_t>(masterType));
+    }
+    return;
+}
+
 void FillFftsAicAivCtxForDavinciTask(TaskInfo* const taskInfo, rtFftsPlusMixAicAivCtx_t *fftsCtx, uint32_t& minStackSize)
 {
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
@@ -617,8 +756,9 @@ void FillFftsAicAivCtxForDavinciTask(TaskInfo* const taskInfo, rtFftsPlusMixAicA
     fftsCtx->predCntInit = 0U;
     fftsCtx->schem = 0U;
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_FFTS_PLUS)) {
-        fftsCtx->schem = static_cast<uint16_t>(aicTaskInfo->schemMode);
-        RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, taskType=%u", aicTaskInfo->schemMode, taskInfo->type);
+        CheckBlockDim(taskInfo, nullptr, fftsCtx);
+        fftsCtx->schem = static_cast<uint16_t>(GetSchemMode(aicTaskInfo));
+        RT_LOG(RT_LOG_INFO, "set schemMode=%u, cfgInfo schemMode=%u, taskType=%u", fftsCtx->schem, aicTaskInfo->schemMode, taskInfo->type);
     }
     fftsCtx->atm = 0U;
     fftsCtx->prefetchEnableBitmap = 0U;
@@ -648,6 +788,8 @@ void FillFftsAicAivCtxForDavinciTask(TaskInfo* const taskInfo, rtFftsPlusMixAicA
     fftsCtx->qos = 0U;
     fftsCtx->srcSlot[0] = 0U;
     fftsCtx->srcSlot[1] = 0U;
+
+    UpdateQosCfgInFftsCtx(fftsCtx, taskInfo);
     return;
 }
 
@@ -859,6 +1001,48 @@ void ConstructFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const c
     return;
 }
 
+static QosMasterType GetQosMasterTypeForSqe(const RtFftsPlusKernelSqe *sqe)
+{
+    QosMasterType masterType = QosMasterType::MASTER_INVALID;
+    switch (sqe->fftsType) {
+        case TS_FFTS_TYPE_AIC_ONLY:
+            masterType = QosMasterType::MASTER_AIC_INS;
+            break;
+        case TS_FFTS_TYPE_AIV_ONLY:
+            masterType = QosMasterType::MASTER_AIV_INS;
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "sqe->fftsType is %u, there is no matching masterType.", sqe->fftsType);
+            break;
+    }
+    return masterType;
+}
+
+static void UpdateQosCfgInAicoreSqe(RtFftsPlusKernelSqe *sqe, TaskInfo* const taskInfo)
+{
+    RawDevice * const dev = RtPtrToPtr<RawDevice*>(taskInfo->stream->Device_());
+    if (!dev->GetQosCfg().isAicoreQosConfiged) {
+        return;
+    }
+    QosMasterType masterType = GetQosMasterTypeForSqe(sqe);
+    RT_LOG(RT_LOG_INFO, "Begin to update sqe qos info, masterType is %u.", static_cast<uint32_t>(masterType));
+    if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
+        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
+        if (aicoreQosCfg[index].mode == 0) {    // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
+            sqe->pmg = aicoreQosCfg[index].pmg;
+            sqe->part_id = aicoreQosCfg[index].mpamId;
+            sqe->qos = aicoreQosCfg[index].qos;
+        } else {
+            RT_LOG(RT_LOG_INFO, "mode is not 0, no need to update sqe, mode=%u, index=%u.",
+                aicoreQosCfg[index].mode, index);
+        }
+    } else {
+        RT_LOG(RT_LOG_ERROR, "masterType (%u) is invalid, the QoS will not be updated.", static_cast<uint32_t>(masterType));
+    }
+    return;
+}
+
 void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *const command)
 {
     RtFftsPlusKernelSqe *sqe = &(command->fftsPlusKernelSqe);
@@ -928,14 +1112,17 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     sqe->schem = 0U;
     sqe->sqe_index = 0U;
     sqe->kernel_credit = GetAicoreKernelCredit(aicTaskInfo->timeout);
+    
     RT_LOG(RT_LOG_INFO, "bindFlag=%d, biuperfProfFla=%d, fftsType=%u, funcType=%u, prefetchCnt1=%u, chipType=%u, "
-        "schemMode=%u, taskType=%u, kernelFlag=%u, l2CacheProfFlag=%u, kernelCredit=%u, machine=%u.",
+        "cfgInfo schemMode=%u, taskType=%u, kernelFlag=%u, l2CacheProfFlag=%u, kernelCredit=%u, machine=%u.",
         stm->GetBindFlag(), Runtime::Instance()->GetBiuperfProfFlag(), sqe->fftsType, funcType, prefetchCnt1,
         Runtime::Instance()->GetChipType(), aicTaskInfo->schemMode, taskInfo->type, aicTaskInfo->comm.kernelFlag,
         Runtime::Instance()->GetL2CacheProfFlag(), sqe->kernel_credit, aicTaskInfo->machine);
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_FFTS_PLUS)) {
         if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) || (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
-            sqe->schem = static_cast<uint16_t>(aicTaskInfo->schemMode);
+            CheckBlockDim(taskInfo, sqe, nullptr);
+            sqe->schem = static_cast<uint16_t>(GetSchemMode(aicTaskInfo));
+ 	        RT_LOG(RT_LOG_INFO, "set schemMode=%u, cfgInfo schemMode=%u, taskType=%u", sqe->schem, aicTaskInfo->schemMode, taskInfo->type);
         }
     }
     sqe->res3 = 0U;
@@ -953,6 +1140,8 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     sqe->pcAddrHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
     sqe->res7 = 0U;
 
+    UpdateQosCfgInAicoreSqe(sqe, taskInfo);
+
     const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
     sqe->paramAddrLow = static_cast<uint32_t>(addr);
     sqe->param_addr_high = static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
@@ -964,6 +1153,7 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
         sqe->param_addr_high |= stackLevel << 20U;
     }
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_DAVINCI_WITH_SCHEM_MODE)) {
+        /* reserved 0 used only in 1910b tiny send to drv */
         sqe->res8[0U] = aicTaskInfo->comm.argsSize;
     }
 
@@ -1343,6 +1533,45 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
     return RT_ERROR_NONE;
 }
 
+void HandleSimtPrintErrorInfo(Device * const dev) { 
+    const uint32_t fifoSize = dev->GetSimtPrintLen(); 
+    void* simtPrintfAddr = dev->GetSimtPrintfAddr(); 
+    if (simtPrintfAddr == nullptr) { 
+        RT_LOG(RT_LOG_WARNING, "Simt printf addr is nullptr, device_id=%u", dev->Id_()); 
+        return; 
+    } 
+    void *hostBlockSrc = nullptr; 
+    rtError_t error = dev->Driver_()->HostMemAlloc(&hostBlockSrc, fifoSize, dev->Id_()); 
+    if (error != RT_ERROR_NONE) { 
+        RT_LOG(RT_LOG_ERROR, "Malloc host memory for fifo d2h failed, retCode=%#x, device_id=%u",  
+            static_cast<uint32_t>(error), dev->Id_()); 
+        return; 
+    } 
+
+    // D2H拷贝 
+    error = dev->Driver_()->MemCopySync(hostBlockSrc, fifoSize, simtPrintfAddr, fifoSize,   
+        RT_MEMCPY_DEVICE_TO_HOST, false); 
+    if (error != RT_ERROR_NONE) { 
+        (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x," 
+            " device_id=%u", fifoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST),  
+            static_cast<uint32_t>(error), dev->Id_()); 
+        return; 
+    } 
+
+    // 解析头部信息 
+    const uint8_t * const blockAddr = RtPtrToPtr<const uint8_t * const>(hostBlockSrc); 
+    const BlockReadInfo *readInfo = RtPtrToPtr<const BlockReadInfo *>(blockAddr + sizeof(BlockInfo)); 
+    const BlockWriteInfo *writeInfo = 
+        RtPtrToPtr<const BlockWriteInfo *>(blockAddr + fifoSize - sizeof(BlockWriteInfo)); 
+
+    RT_LOG(RT_LOG_ERROR, "simt fifo block info, device_id=%u, simt readIdx=%llu, simt writeIdx=%llu," 
+        " write packIdx=%llu, simt print tlvCnt=%llu", dev->Id_(), readInfo->readIdx, writeInfo->writeIdx, 
+        writeInfo->packIdx, dev->GetSimtPrintTlvCnt()); 
+    (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
+    return; 
+}
+
 void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
 {
     const uint32_t taskId = taskInfo->id;
@@ -1410,6 +1639,11 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
             "flip_num=%hu, fault kernel_name=%s, fault kernel info ext=%s, program id=%u, hash=%s.", devId, streamId,
             reportStream->Id_(), taskId, taskInfo->flipNum, kernelNameStr.c_str(), kernelInfoExt.c_str(),
             programPtr->Id_(), hashInfo.c_str());
+ 
+        Device * const dev = RtPtrToPtr<Device*>(taskInfo->stream->Device_()); 
+        if (dev->GetPrintSimtEnable()) { 
+            HandleSimtPrintErrorInfo(dev); 
+        }
     }
 }
 
@@ -1465,7 +1699,8 @@ bool CheckErrPrint(const uint32_t errorCode)
 
 static bool IsAiCoreMemErrorCode(const uint16_t errCode)
 {
-    return ((errCode == TS_ERROR_AICORE_MTE_ERROR) || (errCode == TS_ERROR_SDMA_LINK_ERROR));
+    return ((errCode == TS_ERROR_AICORE_MTE_ERROR) || (errCode == TS_ERROR_SDMA_LINK_ERROR) ||
+        (errCode == TS_ERROR_LINK_ERROR));
 }
 
 void PreCheckTaskErr(TaskInfo* taskInfo, const uint32_t devId)

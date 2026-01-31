@@ -71,9 +71,9 @@ constexpr int32_t MSVP_CLN_SENDER_POOL_THREAD_NUM = 2;
 
 constexpr uint64_t STORAGE_LIMIT_DOWN_THD = 200; // 200MB
 
-constexpr int32_t MAX_PMU_EVENT = 1294;      // max ai core event is 0x50E
+constexpr int32_t MAX_PMU_EVENT = 2147483647; // max ai core event limit is unlocked
 constexpr int32_t LITE_MAX_PMU_EVENT = 1813; // max ai core event is 0x715 for chip:12
-constexpr int32_t ACC_MAX_PMU_EVENT = 1815;  // max ai core event is 0x717 for chip:15
+constexpr int32_t ACC_MAX_PMU_EVENT = 2147483647;  // max ai core event is unlocked for chip:15
 
 constexpr int32_t MAX_PARAMS_LEN = 70;
 constexpr int32_t MAX_APP_LEN = 2048;
@@ -200,6 +200,7 @@ const char * const MSVP_PROF_EMPTY_STRING = "";
 const char * const MSVP_PROF_ACLAPI_MODE = "aclapi";
 const char * const MSVP_PROF_SUBSCRIBE_MODE = "subscribe";
 const char * const MSVP_PROF_SYSTEM_MODE = "system";
+const char * const MSVP_PROF_ALL = "all";
 const char * const HELPER_HOST_CPU_MODE = "64";
 
 // dynamic profiling
@@ -246,6 +247,7 @@ const char * const KEYPOINT_OP_TYPE = "na";
 // hash data file tag
 const std::string HASH_TAG = "hash_dic";
 const char * const HASH_DIC_DELIMITER = ":";
+const char * const STR2ID_DELIMITER = ",";
 
 // need paired ageing file
 const char * const HWTS_DATA = "hwts.data";

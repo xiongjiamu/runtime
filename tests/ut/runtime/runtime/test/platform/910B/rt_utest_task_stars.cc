@@ -32,12 +32,13 @@
 #include "capture_model_utils.hpp"
 #include "config_define.hpp"
 #include "task_res.hpp"
+#include "davinci_kernel_task.h"
 using namespace testing;
 using namespace cce::runtime;
 
 rtError_t stubGetHardVerBySocVer(const uint32_t deviceId, int64_t &hardwareVersion)
 {
-    hardwareVersion = PLATFORMCONFIG_910_B_93;
+    hardwareVersion = PLATFORMCONFIG_CLOUD_V2;
     return DRV_ERROR_NONE;
 }
 
@@ -66,7 +67,7 @@ protected:
         rtGetDevice(&devId);
         dev_ = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
         old = dev_->GetPlatformType();
-        dev_->SetPlatformType(PLATFORM_910_B_93);
+        dev_->SetPlatformType(PLATFORM_CLOUD_V2);
 
         rtStreamCreate((rtStream_t*)&stream_, 0);
         ctx_ = Runtime::Instance()->CurrentContext();
@@ -887,7 +888,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskHccsTest)
 {
     TaskInfo ntyRecordTask = {};
     InitByStream(&ntyRecordTask, stream_);
-    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0};
+    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0, false};
     Notify *single_notify = new (std::nothrow) Notify(0, 0);
     rtError_t ret = NotifyRecordTaskInit(&ntyRecordTask, 0, 1, 1,
         &single_bit_notify_info, nullptr, single_notify, false);
@@ -911,7 +912,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskPixTest)
 {
     TaskInfo ntyRecordTask = {};
     InitByStream(&ntyRecordTask, stream_);
-    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0};
+    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0, false};
     Notify *single_notify = new (std::nothrow) Notify(0, 0);
     rtError_t ret = NotifyRecordTaskInit(&ntyRecordTask, 0, 1, 1,
         &single_bit_notify_info, nullptr, single_notify, false);
@@ -935,7 +936,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskErrTest)
 {
     TaskInfo ntyRecordTask = {};
     InitByStream(&ntyRecordTask, stream_);
-    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0};
+    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 1, 0, false};
     Notify *single_notify = new (std::nothrow) Notify(0, 0);
     rtError_t ret = NotifyRecordTaskInit(&ntyRecordTask, 0, 1, 1,
         &single_bit_notify_info, nullptr, single_notify, false);
@@ -959,7 +960,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskErrTestDevid64)
 {
     TaskInfo ntyRecordTask = {};
     InitByStream(&ntyRecordTask, stream_);
-    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 64, 0};
+    SingleBitNotifyRecordInfo single_bit_notify_info = {true, false, false, false, 64, 0, false};
     Notify *single_notify = new (std::nothrow) Notify(0, 0);
     rtError_t ret = NotifyRecordTaskInit(&ntyRecordTask, 0, 1, 1,
         &single_bit_notify_info, nullptr, single_notify, false);
@@ -1353,6 +1354,23 @@ TEST_F(StarsTaskTest, SameTaskIdForAll)
     delete ss;
 }
 
+TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtSocType_t socType = rtInstance->GetSocType();
+    rtInstance->SetSocType(SOC_AS31XM1X);
+    bool oldflag1 = rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout;
+    bool oldflag2 = rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout;
+    rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = true;
+    rtInstance->timeoutConfig_.opExcTaskTimeout = 10;
+    GetAicoreKernelCredit(0);
+    uint16_t kernelCredit = GetAicoreKernelCredit(UINT64_MAX); // never timeout
+    EXPECT_EQ(kernelCredit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+    rtInstance->SetSocType(socType);
+    rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = oldflag1;
+    rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout = oldflag2;
+}
+
 TEST_F(StarsTaskTest, streamclear_ConstructSqe)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -1537,52 +1555,109 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_1)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(StarsTaskTest, ToCmdBodyRingBufferTask)
+TEST_F(StarsTaskTest, SQE_SET_SchedMode)
 {
-    TaskInfo maintainceTask = {};
-    TaskInfo *task = &maintainceTask;
-    rtCommand_t cmd = {};
+    TaskInfo taskInfo{};
+    AicTaskInfo aicTaskInfo;
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    int32_t fun1;
+    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
 
-    InitByStream(&maintainceTask, stream_);
-    rtError_t ret = RingBufferMaintainTaskInit(&maintainceTask, (void *)0x100, 0, 10);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    k1->SetMixType(NO_MIX);
 
-    ToCommand(task, &cmd);
-    EXPECT_EQ(cmd.u.ringBufferToDeviceTask.ringBufferDelFlag, 0U);
+    taskInfo.u.aicTaskInfo = aicTaskInfo;
+    taskInfo.u.aicTaskInfo.kernel = k1;
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+
+    rtStarsSqe_t sqe;
+    RtFftsPlusKernelSqe fftsPlusKernelSqe;
+    sqe.fftsPlusKernelSqe = fftsPlusKernelSqe;
+
+    rtStream_t stream = NULL;
+    auto error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    taskInfo.stream = (Stream* )stream;
+
+    // 优先级配置校验1
+    taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_NORMAL;
+    k1->SetSchedMode(RT_SCHEM_MODE_BATCH);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+    EXPECT_EQ(sqe.fftsPlusKernelSqe.schem, RT_SCHEM_MODE_NORMAL);
+
+    // 优先级配置校验2
+    taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_END;
+    k1->SetSchedMode(RT_SCHEM_MODE_BATCH);
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+    EXPECT_EQ(sqe.fftsPlusKernelSqe.schem, RT_SCHEM_MODE_BATCH);
+
+    rtStreamDestroy(stream);
+    delete k1;
 }
 
-TEST_F(StarsTaskTest, DebugRegisterForStreamTask)
+TEST_F(StarsTaskTest, SchedMode_CheckBlockDim)
 {
-    TaskInfo debugTask = {};
-    TaskInfo *task = &debugTask;
-    rtStarsSqe_t sqe = {};
-    rtCommand_t cmd = {};
+    TaskInfo taskInfo{};
+    AicTaskInfo aicTaskInfo;
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    int32_t fun1;
+    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
 
-    InitByStream(&debugTask, stream_);
-    rtError_t ret = DebugRegisterForStreamTaskInit(&debugTask, 0, (void *)0x100, 1);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    k1->SetMixType(NO_MIX);
+    k1->SetSchedMode(RT_SCHEM_MODE_BATCH);
 
-    ToConstructSqe(task, &sqe);
-    EXPECT_EQ(sqe.phSqe.task_type, TS_TASK_TYPE_DEBUG_REGISTER_FOR_STREAM);
+    taskInfo.u.aicTaskInfo = aicTaskInfo;
+    taskInfo.u.aicTaskInfo.kernel = k1;
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+    taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_END;
+    
+    rtStarsSqe_t sqe;
+    RtFftsPlusKernelSqe fftsPlusKernelSqe;
+    sqe.fftsPlusKernelSqe = fftsPlusKernelSqe;
 
-    ToCommand(task, &cmd);
-    EXPECT_EQ(cmd.u.debugRegisterForStreamTask.flag, 1U);
-}
+    rtStream_t stream = NULL;
+    auto error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    taskInfo.stream = (Stream* )stream;
 
-TEST_F(StarsTaskTest, DebuUnRegisterForStreamTask)
-{
-    TaskInfo debugTask = {};
-    TaskInfo *task = &debugTask;
-    rtStarsSqe_t sqe = {};
+    // blockDim校验
+    taskInfo.u.aicTaskInfo.comm.dim = 10;
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
-    InitByStream(&debugTask, stream_);
-    rtError_t ret = DebugUnRegisterForStreamTaskInit(&debugTask, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    // sqeType
+    taskInfo.u.aicTaskInfo.machine = 2;
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
-    ToConstructSqe(task, &sqe);
-    EXPECT_EQ(sqe.phSqe.task_type, TS_TASK_TYPE_DEBUG_UNREGISTER_FOR_STREAM);
+    taskInfo.u.aicTaskInfo.machine = 3;
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
-    rtCommand_t cmd = {};
-    ToCommand(task, &cmd);
-    EXPECT_EQ(cmd.u.debugUnRegisterForStreamTask.streamId, 0U);
+    taskInfo.u.aicTaskInfo.machine = 4;
+    ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
+
+    rtFftsPlusMixAicAivCtx_t fftsCtx;
+    fftsCtx.contextType = RT_CTX_TYPE_MIX_AIC;
+    uint32_t minStackSize = 0;
+    taskInfo.u.aicTaskInfo.kernel->SetMixType(MIX_AIC);
+    FillFftsAicAivCtxForDavinciTask(&taskInfo, &fftsCtx, minStackSize);
+
+    taskInfo.u.aicTaskInfo.kernel->SetMixType(MIX_AIV);
+    FillFftsAicAivCtxForDavinciTask(&taskInfo, &fftsCtx, minStackSize);
+
+    taskInfo.u.aicTaskInfo.kernel->SetMixType(NO_MIX);
+    FillFftsAicAivCtxForDavinciTask(&taskInfo, &fftsCtx, minStackSize);
+
+    rtCommand_t command{};
+
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+    ToCommandBodyForAicAivTask(&taskInfo, &command);
+
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AIVEC;
+    ToCommandBodyForAicAivTask(&taskInfo, &command);
+
+    taskInfo.type = TS_TASK_TYPE_KERNEL_MIX_AIC;
+    ToCommandBodyForAicAivTask(&taskInfo, &command);
+
+    rtStreamDestroy(stream);
+    delete k1;
 }

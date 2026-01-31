@@ -18,13 +18,14 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "task_submit.hpp"
+#include "ctrl_sq.hpp"
 
 namespace cce {
 namespace runtime {
 Notify::Notify(const uint32_t devId, const uint32_t taskSchId)
     : NoCopy(), notifyid_(MAX_UINT32_NUM), phyId_(0U), isIpcNotify_(false),
       isIpcCreator_(false), driver_(nullptr), tsId_(taskSchId),
-      deviceId_(devId), dieId_(0U), endGraphModel_(nullptr),
+      deviceId_(devId), dieId_(0U), adcDieId_(0U), endGraphModel_(nullptr),
       lastLocalId_(MAX_UINT32_NUM), lastBaseAddr_(0UL), lastIsPcie_(false),
       notifyFlag_(0U), localDevId_(UINT32_MAX),
       srvId_(RT_NOTIFY_INVALID_SRV_ID), chipId_(0U), isPod_(false)
@@ -144,7 +145,7 @@ rtError_t Notify::Record(Stream * const streamIn)
 
     RT_LOG(RT_LOG_INFO, "isIpc=%d, notify_id=%d, lastLocalId=%u, lastBaseAddr_=%#x, device_id=%u",
            isIpc, notifyid_, lastLocalId_, lastBaseAddr_, streamIn->Device_()->Id_());
-    SingleBitNotifyRecordInfo singleInfo = {isIpc, false, lastIsPcie_, isPod_, lastLocalId_, lastBaseAddr_};
+    SingleBitNotifyRecordInfo singleInfo = {isIpc, false, lastIsPcie_, isPod_, lastLocalId_, lastBaseAddr_, false};
     rtError_t error = NotifyRecordTaskInit(notifyTask, notifyid_, static_cast<int32_t>(deviceId_),
         phyId_, &singleInfo, nullptr, static_cast<void *>(this));
     if (error != RT_ERROR_NONE) {
@@ -173,6 +174,9 @@ rtError_t Notify::Reset(Stream * const streamIn) const
 {
     NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
     Device * const dev = streamIn->Device_();
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        return dev->GetCtrlSQ().SendNotifyResetMsg(notifyid_);
+    }
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *notifyTask = streamIn->AllocTask(&submitTask, TS_TASK_TYPE_COMMON_CMD, errorReason);
@@ -218,7 +222,7 @@ rtError_t Notify::GetNotifyAddress(Stream * const streamIn, uint64_t &addr)
     }
     COND_RETURN_WITH_NOLOG((!isIpc), RT_ERROR_NOTIFY_TYPE);
 
-    SingleBitNotifyRecordInfo singleInfo = { isIpc, false, false, isPod_, MAX_UINT32_NUM, 0UL };
+    SingleBitNotifyRecordInfo singleInfo = {isIpc, false, false, isPod_, MAX_UINT32_NUM, 0UL, false};
     error = NotifyRecordTaskInit(&notifyTask, notifyid_, static_cast<int32_t>(deviceId_),
                                  phyId_, &singleInfo, nullptr, static_cast<void *>(this));
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), RT_ERROR_NOTIFY_NOT_COMPLETE);
@@ -387,7 +391,7 @@ rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t fla
     uint32_t isPod = 0U;
 
     IpcNotifyOpenPara openPara = {ipcNotifyName, flag, localDevId_, dev->DevGetTsId()};
-    rtError_t error = driver_->OpenIpcNotify(openPara, &phyId_, &curNotifyId, &curTsId, &isPod);
+    rtError_t error = driver_->OpenIpcNotify(openPara, &phyId_, &curNotifyId, &curTsId, &isPod, &adcDieId_);
     ERROR_RETURN_MSG_INNER(error, "Failed to OpenIpcNotify, retCode=%#x!", static_cast<uint32_t>(error));
 
     isIpcNotify_ = true;
@@ -403,20 +407,23 @@ rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t fla
             val = RT_NOTIFY_INVALID_SRV_ID;
         }
         srvId_ = static_cast<uint32_t>(val);
+        if (NpuDriver::CheckIsSupportFeature(localDevId_, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+            RT_LOG(RT_LOG_INFO, "name=%s phyId=%u", ipcNotifyName, phyId_);
+        }
         error = driver_->GetDeviceIndexByPhyId(phyId_, &deviceId_);
         ERROR_RETURN_MSG_INNER(error, "Failed to get devId, retCode=%#x, PhyId=%u",
             static_cast<uint32_t>(error), phyId_);
-        RT_LOG(RT_LOG_INFO, "name=%s phyId=%u deviceId=%u", ipcNotifyName, phyId_, deviceId_);
+        RT_LOG(RT_LOG_INFO, "name=%s, phyId=%u, deviceId=%u, srvId=%u", ipcNotifyName, phyId_, deviceId_, srvId_);
     } else {
         error = driver_->ParseSDID(phyId_, &srvId_, &chipId_, &dieId_, &deviceId_);
         ERROR_RETURN_MSG_INNER(error, "phyId=%u", phyId_);
-        RT_LOG(RT_LOG_INFO, "sdid=0x%x, srvid=%u, chipId=%u, dieId=%u, deviceId_=%u",
-            phyId_, srvId_, chipId_, dieId_, deviceId_);
+        RT_LOG(RT_LOG_INFO, "sdid=%#x, srvId=%u, chipId=%u, dieId=%u, adcDieId=%u, deviceId=%u",
+            phyId_, srvId_, chipId_, dieId_, adcDieId_, deviceId_);
         isPod_ = true;
     }
     COND_RETURN_ERROR(((isPod_ == true) && (srvId_ > RT_NOTIFY_MAX_SRV_ID)), RT_ERROR_INVALID_VALUE,
-        "phyId_=0x%x, srvid=%u, chipId=%u, dieId=%u,",
-        phyId_, srvId_, chipId_, dieId_);
+        "phyId_=%#x, srvId=%u, chipId=%u, dieId=%u, adcDieId=%u",
+        phyId_, srvId_, chipId_, dieId_, adcDieId_);
     return error;
 }
 }

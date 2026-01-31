@@ -21,7 +21,7 @@
 #include "elf.hpp"
 #include "device.hpp"
 
-#define SIMT_PREFETCH_INCREASE_SIZE  (1280U)  //1280byte
+#define PREFETCH_INCREASE_SIZE  (1280U)  //1280byte
 namespace cce {
 namespace runtime {
 constexpr uint32_t KERNEL_ARRAY_SIZE_PER_ALLOC = 2048U;
@@ -216,14 +216,14 @@ public:
         return funcType_;
     }
 
-    void SetSimtFlag_(bool flag)
+    void SetKernelVfType_(uint32_t type)
     {
-        simtFlag_ = flag;
+        kernelVfType_ = type;
     }
 
-    bool SimtFlag_() const
+    uint32_t KernelVfType_() const
     {
-        return simtFlag_;
+        return kernelVfType_;
     }
 
     void SetShareMemSize_(uint32_t shareMemSize)
@@ -388,6 +388,16 @@ public:
     {
         return cpuFuncNameDevAddr_[devId];
     }
+
+    void SetSchedMode(const uint32_t schedMode)
+    {
+        schedMode_ = schedMode;
+    }
+
+    uint32_t GetSchedMode() const
+    {
+        return schedMode_;
+    }
 private:
     Program *program_;
     uint32_t kernelType_;
@@ -417,10 +427,11 @@ private:
     int32_t elfDataFlag_;
     uint64_t nameId_; // hash id for profiling
     std::mutex kernelMtx_;
-	bool simtFlag_;
+	uint32_t kernelVfType_;
     uint32_t shareMemSize_;
     uint32_t prefetchCnt1_;
     uint32_t prefetchCnt2_;
+    uint32_t schedMode_{static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL)};
     KernelRegisterType kernelRegisterType_ = KernelRegisterType::RT_KERNEL_REG_TYPE_NON_CPU;
 
     // user for cpu Kernel

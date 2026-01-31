@@ -45,9 +45,12 @@ constexpr uint32_t NAME_MAX_LENGTH = 4096U;
 constexpr int32_t DT_NULL = 0;
 constexpr int32_t DT_SONAME = 14;
 
-constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_910_B_93 = 196608U; // 192KB
+constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_CLOUD_V2 = 196608U; // 192KB
 constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_MINI_V3 = 7864320U; // 7680KB
-constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_STARSV2 = 131072U; // 128KB
+constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_DAVID = 131072U; // 128KB
+
+constexpr uint32_t PRINT_SIMD = 0U;
+constexpr uint32_t PRINT_SIMT = 1U;
 
 #define MAX_BUF_NUM 2048
 #define DEFAULT_TASK_RATION 2U
@@ -64,6 +67,13 @@ constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_STARSV2 = 131072U; // 128KB
 #define KERNEL_STACK_TYPE_16K     1U
 #define KERNEL_STACK_TYPE_32K     2U
 #define ELF_VERSION_MAGIC         0x5A5AU
+
+#define SIMD_FIFO_PER_CORE_SIZE_32K 32768U
+#define SIMT_FIFO_SIZE_2M           (2U *1024U * 1024U)
+#define SIMD_MIN_FIFO_PRINTF_SIZE   1024U
+#define SIMT_MIN_FIFO_PRINTF_SIZE   (1024U * 1024U)
+#define MAX_FIFO_PRINTF_SIZE        (64U *1024U * 1024U) // simd与 simt print fifo 最大值
+#define PRINTF_FIFO_ASSIGN          8U
 
 #define GET_VERSION_MAGIC(val) (((val) >> 16U) & 0xFFFFU)
 #define GET_STACK_TYPE(val)    (((val) >> 8U) & 0xFFU)
@@ -105,6 +115,7 @@ enum {
     FUNC_META_TYPE_AIV_TYPE_FLAG    = 12U,       // for simt, corresponding enum AivTypeFlag
     FUNCTION_META_TYPE_FUNCTION_ENTRY_INFO = 14U,
     FUNC_META_TYPE_BLOCK_DIM_INFO   = 15U,
+    FUNC_META_TYPE_SCHED_MODE_INFO   = 18U,
 };
 
 enum class AivTypeFlag : uint32_t {
@@ -185,14 +196,18 @@ struct ElfBinaryAddrInfo {
     uint32_t type;
 };
 
+struct ElfKernelSchedModeInfo {
+    ElfTlvHead head;
+    uint32_t schedMode;
+};
+
 struct ElfKernelInfo {
     uint32_t funcType;
     uint32_t crossCoreSync;
     uint16_t taskRation[2];
     const void *dfxAddr;
     uint16_t dfxSize;
-    bool simtFlag;
-    bool shareMemSizeFlag;
+    uint32_t kernelVfType;
     uint32_t shareMemSize;
     int32_t elfDataFlag;
     uint16_t userArgsNum;
@@ -200,6 +215,7 @@ struct ElfKernelInfo {
     uint64_t functionEntry;
     bool isSupportFuncEntry;
     uint8_t functionEntryFlag;
+    uint32_t schedMode;
 };
 
 struct Elf_Internal_Ehdr {
@@ -312,19 +328,20 @@ struct RtKernel final {
     const void *dfxAddr;
     uint16_t dfxSize;
     uint8_t reserved; // 填补空间以保持四字节对齐
-    bool simtFlag;
+    uint32_t kernelVfType;
     uint32_t shareMemSize;
     int32_t elfDataFlag;
     uint16_t userArgsNum;
     uint32_t minStackSize;
     uint64_t functionEntry;         // the same as tiling key
     KernelFunctionEntryType funcEntryType;
+    uint32_t schedMode;
 };
 
 struct rtKernelContent {
     uint32_t length;
     uint32_t offset;
-    bool simtFlag;
+    uint32_t kernelVfType;
     uint32_t shareMemSize;
 };
 
@@ -341,15 +358,18 @@ struct RtKernelCombine
 constexpr uint32_t KERNEL_PRINT_FIFO_ADDR_BIT = 1U;
 constexpr uint32_t KERNEL_FFTS_ADDR_BIT = 2U;
 constexpr uint32_t KERNEL_SYSTEM_RUN_CFG_ADDR_BIT = 4U;
+constexpr uint32_t KERNEL_SIMT_PRINT_FIFO_ADDR_BIT = 8U;
 
 constexpr uint32_t KERNEL_PRINT_FIFO_ADDR = 1U;
 constexpr uint32_t KERNEL_FFTS_ADDR = 2U;
 constexpr uint32_t KERNEL_SYSTEM_RUN_CFG_ADDR = 3U;
+constexpr uint32_t KERNEL_SIMT_PRINT_FIFO_ADDR = 4U;
 
 struct rtElfSymbolAddr {
     uint64_t *g_sysFftsAddr = nullptr;
     uint64_t *g_opL2CacheHintCfg = nullptr;
     uint64_t *g_sysPrintFifoSpace = nullptr;
+    uint64_t *g_sysSimtPrintFifoSpace = nullptr;
 };
 
 struct rtElfData {
@@ -383,7 +403,6 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
 std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uint64_t size);
 
 void GetKernelTlvInfo(const uint8_t *buf, uint32_t bufLen, ElfKernelInfo *tlvInfo);
-bool CheckShareMemSizeValid(const ElfKernelInfo * const kernelInfo);
 void UpdateFuncTypeByProgType(ElfKernelInfo * const kernelInfo, const uint32_t progType, bool *isUpdate);
 rtError_t SetKernelFunctionEntry(RtKernel * const kernels, uint32_t kernelsNum, const std::map<std::string, ElfKernelInfo *> &kernelInfoMap);
 

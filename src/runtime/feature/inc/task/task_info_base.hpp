@@ -108,7 +108,7 @@ struct AicTaskInfo {
     Kernel *kernel;
     Program *progHandle;
     uint64_t tilingKey;
-    uint64_t funcAddr;    
+    uint64_t funcAddr;    /* only for 1910 or 1980 virtual (because of sending thread) */
     uint64_t funcAddr1;
     uint64_t smDescData;
     uint32_t smSize;
@@ -127,6 +127,7 @@ struct AicTaskInfo {
     rtArgsSizeInfo_t inputArgsSize;
     uint32_t blockDimOffset;
     uint32_t dynamicShareMemSize;
+    uint32_t simtDcuSmSize;
     uint64_t timeout; // uint in us
 };
 
@@ -175,6 +176,7 @@ struct FusionTaskInfoAicPart {
     uint16_t resv;
     rtArgsSizeInfo_t inputArgsSize;
     uint32_t dynamicShareMemSize;
+    uint32_t simtDcuSmSize;
 };
 
 struct FusionTaskInfo {
@@ -390,7 +392,7 @@ struct StarsCommonTaskInfo {
     void *randomDevAddr;
     union {
         rtStarsCommonSqe_t commonSqe;
-        rtStarsV2CommonSqe_t commonStarsV2Sqe;
+        rtDavidStarsCommonSqe_t commonDavidSqe;
     } commonStarsSqe;
     uint32_t flag;
     uint32_t errorTimes;
@@ -404,13 +406,13 @@ struct CommonCmdTaskInfo {
 };
 
 // =============================
-enum rtStarsV2UbDmaSqeMode : uint16_t {
-    RT_STARSV2_SQE_DIRECTWQE_MODE        = 0, // direct wqe
-    RT_STARSV2_SQE_DOORBELL_MODE         = 1, // doorbell
+enum rtDavidUbDmaSqeMode : uint16_t {
+    RT_DAVID_SQE_DIRECTWQE_MODE        = 0, // direct wqe
+    RT_DAVID_SQE_DOORBELL_MODE         = 1, // doorbell
     RT_STARS_SQE_MODE_END              = 2
 };
 
-struct StarsV2UbDbinfo {
+struct DavidUbDbinfo {
     uint16_t jettyId;
     uint16_t funcId;
     uint16_t piVal;
@@ -420,7 +422,7 @@ struct StarsV2UbDbinfo {
 struct UbSendTaskInfo {
     uint8_t wrCqe;
     uint8_t dbNum;
-    std::array<StarsV2UbDbinfo, UB_DB_SEND_MAX_NUM> info;
+    std::array<DavidUbDbinfo, UB_DB_SEND_MAX_NUM> info;
 };
 
 struct DirectSendTaskInfo {

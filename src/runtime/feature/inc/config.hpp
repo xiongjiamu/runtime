@@ -16,6 +16,7 @@
 #include "driver/ascend_hal.h"
 #include "runtime/config.h"
 #include "runtime/mem.h"
+#include "platform_define.hpp"
 
 #ifndef CDQ_VECTOR_CAST
 namespace cce {
@@ -28,10 +29,6 @@ constexpr uint32_t RUNTIME_PUBLIC_VERSION = 1001U;
 
 struct HardWareConfig {
     uint32_t platformConfig; /* PlatformInfo */
-    rtAiCoreSpec_t aiCoreSpec;               /* AiCoreSpec */
-    rtAiCoreMemorySize_t aiCoreMemorySize;   /* AiCoreMemorySize */
-    rtAiCoreMemoryRates_t aiCoreMemoryRates; /* AiCoreMemoryRates */
-    rtMemoryConfig_t memoryConfig;           /* MemoryConfig */
 };
 
 // runtime config management
@@ -42,8 +39,19 @@ public:
     rtPlatformType_t GetPlatformTypeByConfig(uint32_t platformConfig) const;
     rtError_t InitHardwareInfo() const;
 private:
+    static void InitHardwareInfoCloudV1();
+    static void InitHardwareInfoMiniV2();
+    static void InitHardwareInfoDc();
     static void InitHardwareInfoCloudV2();
+    static void InitHardwareInfo950();
+    static void InitHardwareInfo910_5591();
+    static void InitHardwareInfoMiniV3();
+    static void InitHardwareInfoAscend031();
     static void InitHardwareInfo910B();
+    static void InitHardwareInfoBs9sx1a();
+    static void InitHardwareInfoAs31xm1x();
+    static void InitHardwareInfoLite();
+    static void InitHardwareInfoMc62cm12a();
     static HardWareConfig hardWareConfig_[PLATFORM_END];
 };
 }
