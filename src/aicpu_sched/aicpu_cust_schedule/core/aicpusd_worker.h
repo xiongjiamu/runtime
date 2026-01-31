@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <unordered_set>
 #include <semaphore.h>
 #include <string>
 #include <thread>

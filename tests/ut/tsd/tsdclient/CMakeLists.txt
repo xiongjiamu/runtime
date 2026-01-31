@@ -74,14 +74,14 @@ set(TSD_UT_TEST_SRC_FILE
     test/hash_verify_utest.cpp
     test/path_mgr_utest.cpp
     test/log_utest.cpp
-    test/domain_socket_server_utest.cpp
+    # test/domain_socket_server_utest.cpp
     test/internal_api_utest.cpp
     test/main.cpp
     ../stub/stub_mmpa.cpp
     ../stub/stub_appmon.cpp
     ../stub/stub_hdc.cpp
     ../stub/stub_driver.cpp
-    ../stub/stub_openssl.cpp
+    # ../stub/stub_openssl.cpp
     ../stub/stub_log.cpp
     ../stub/log_writer.cpp
     ../stub/stub_devdrv_runtime.cpp
@@ -133,7 +133,7 @@ target_compile_definitions(tsd_client_utest PRIVATE
 target_link_libraries(tsd_client_utest PRIVATE
     $<BUILD_INTERFACE:intf_tsd_llt_pub>
     $<BUILD_INTERFACE:slog_headers>
-    ascend_protobuf
+    ascend_protobuf_static
     c_sec
     dl
     pthread

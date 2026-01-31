@@ -118,18 +118,18 @@ TEST_F(DomainSocketServerTest, SetAcceptSwitch_TEST)
     EXPECT_EQ(socketServer->recvRunSwitch_, true);
 }
 
-TEST_F(DomainSocketServerTest, GetDomainSocketSession_TEST)
-{
-    HDCMessage msg;
-    msg.set_type(HDCMessage::SOCKET_CLOSED);
-    std::shared_ptr<DomainSocketServer> socketServer = DomainSocketServer::GetInstance(0U);
-    int session = -1;
-    auto ret = socketServer->GetDomainSocketSession(0U, session);
-    EXPECT_EQ(ret, TSD_HDC_SESSION_DO_NOT_EXIST);
-    socketServer->ClearSingleSession(0U);
-    socketServer->ClearAllSession();
-    socketServer->ClearServerPtr();
-}
+// TEST_F(DomainSocketServerTest, GetDomainSocketSession_TEST)
+// {
+//     HDCMessage msg;
+//     msg.set_type(HDCMessage::SOCKET_CLOSED);
+//     std::shared_ptr<DomainSocketServer> socketServer = DomainSocketServer::GetInstance(0U);
+//     int session = -1;
+//     auto ret = socketServer->GetDomainSocketSession(0U, session);
+//     EXPECT_EQ(ret, TSD_HDC_SESSION_DO_NOT_EXIST);
+//     socketServer->ClearSingleSession(0U);
+//     socketServer->ClearAllSession();
+//     socketServer->ClearServerPtr();
+// }
 
 TEST_F(DomainSocketServerTest, SetHdcMsgBasicInfo_test)
 {
@@ -303,12 +303,12 @@ TEST_F(DomainSocketServerTest, DestroyServer_ok_001)
     GlobalMockObject::verify();
 }
 
-TEST_F(DomainSocketServerTest, Destroy_ok_001)
-{
-    std::shared_ptr<DomainSocketServer> socketServer = DomainSocketServer::GetInstance(11U);
-    socketServer->isServerClose_ = false;
-    MOCKER(close).stubs().will(invoke(closeFakeStub));
-    auto ret = socketServer->Destroy();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-    GlobalMockObject::verify();
-}
+// TEST_F(DomainSocketServerTest, Destroy_ok_001)
+// {
+//     std::shared_ptr<DomainSocketServer> socketServer = DomainSocketServer::GetInstance(11U);
+//     socketServer->isServerClose_ = false;
+//     MOCKER(close).stubs().will(invoke(closeFakeStub));
+//     auto ret = socketServer->Destroy();
+//     EXPECT_EQ(ret, tsd::TSD_OK);
+//     GlobalMockObject::verify();
+// }

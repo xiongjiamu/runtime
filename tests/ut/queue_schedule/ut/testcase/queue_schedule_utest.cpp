@@ -359,7 +359,6 @@ namespace bqs {
 
     TEST_F(QueueScheduleUTest, StartWithZeroAicpuCore_SUCCESS)
     {
-        uint32_t aicpuNumZero = 0U;
         MOCKER(BindCpuUtils::BindAicpu)
                 .stubs()
                 .will(returnValue(BQS_STATUS_OK));
@@ -400,9 +399,9 @@ namespace bqs {
 
     TEST_F(QueueScheduleUTest, StartWithAos_SUCCESS)
     {
-        char *hostNameAos = "AOS_SD";
+        char hostNameAos[] = "AOS_SD";
         MOCKER(gethostname)
-            .stubs().with(outBoundP(hostNameAos, strlen(hostNameAos) + 1))
+            .stubs().with(outBoundP(&hostNameAos[0U], strlen(&hostNameAos[0U]) + 1))
             .will(returnValue(0));
         MOCKER(bqs::GetRunContext).stubs().will(returnValue(bqs::RunContext::DEVICE));
         MOCKER(&QueueScheduleInterface::GetAicpuPhysIndex).stubs().will(returnValue(1));
@@ -419,6 +418,7 @@ namespace bqs {
         MOCKER(&QueueScheduleInterface::GetAiCpuNum).stubs().will(returnValue(1));
         MOCKER(&QueueScheduleInterface::GetAicpuPhysIndex).stubs().will(returnValue(1));
         int32_t ret = queueSchedule.StartQueueSchedule();
+        EXPECT_NE(ret, BQS_STATUS_OK);
         sleep(1);
         EXPECT_EQ(queueSchedule.running_, false);
 
@@ -677,7 +677,7 @@ namespace bqs {
         auto entity = dgw::EntityManager::Instance().GetEntityById(bqs::LOCAL_Q, 0, dgw::EntityType::ENTITY_QUEUE, 21,
             dgw::EntityDirection::DIRECTION_SEND);
         EXPECT_EQ(true, entity != nullptr);
-        Mbuf *mbuf = 1;
+        Mbuf *mbuf = reinterpret_cast<Mbuf*>(1);
         auto dataObj = dgw::DataObjManager::Instance().CreateDataObj(entity.get(), mbuf);
         entity->AddDataObjToRecvList(dataObj);
         EXPECT_EQ(dgw::FsmStatus::FSM_ERROR, entity->ChangeState(dgw::FsmState::FSM_ERROR_STATE));
@@ -737,7 +737,6 @@ namespace bqs {
         EXPECT_EQ(BQS_STATUS_OK, bindRelation.Bind(src, dest));
         bindRelation.Order();
 
-        int status = QUEUE_EMPTY;
         MOCKER(halQueueGetStatus)
                 .stubs()
                 .will(returnValue((int)DRV_ERROR_NONE));
@@ -776,9 +775,6 @@ namespace bqs {
                     .stubs().with(mockcpp::any(), mockcpp::any(), outBoundP((void **)&mbuf))
                     .will(returnValue((int)DRV_ERROR_NONE))
                     .then(returnValue((int)DRV_ERROR_QUEUE_EMPTY));
-        uint64_t count = 0;
-        void *headBuf = nullptr;
-        HcclDataType dataType;
 
         auto entity = dgw::EntityManager::Instance().GetEntityById(bqs::LOCAL_Q, 0, dgw::EntityType::ENTITY_QUEUE, 24,
             dgw::EntityDirection::DIRECTION_SEND);
@@ -1153,7 +1149,7 @@ namespace bqs {
             dgw::EntityDirection::DIRECTION_RECV);
         EXPECT_EQ(true, recvEntity != nullptr);
 
-        Mbuf *mbuf = 1;
+        Mbuf *mbuf = reinterpret_cast<Mbuf*>(1);
         auto dataObj = dgw::DataObjManager::Instance().CreateDataObj(src.GetEntity().get(), mbuf);
 
         recvEntity->AddDataObjToRecvList(dataObj);
