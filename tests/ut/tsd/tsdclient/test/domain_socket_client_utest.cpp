@@ -163,7 +163,6 @@ TEST_F(DomainSocketClientTest, sendmsg_fail_01)
     std::shared_ptr<DomainSocketClient> socketClient = DomainSocketClient::GetInstance(0U);
     socketClient->isClientClose_ = true;
     socketClient->clientSocket_ = -1;
-    int32_t socketFd = -1;
     HDCMessage msg;
     auto ret = socketClient->SendMsg(0, msg);
     EXPECT_NE(tsd::TSD_OK, ret);
@@ -175,7 +174,6 @@ TEST_F(DomainSocketClientTest, sendmsg_fail_02)
     std::shared_ptr<DomainSocketClient> socketClient = DomainSocketClient::GetInstance(0U);
     socketClient->isClientClose_ = true;
     socketClient->clientSocket_ = 1;
-    int32_t socketFd = -1;
     HDCMessage msg;
     MOCKER(send).stubs().will(invoke(sendFakeFail));
     auto ret = socketClient->SendMsg(0, msg);
@@ -188,7 +186,6 @@ TEST_F(DomainSocketClientTest, recvmsg_fail_01)
     std::shared_ptr<DomainSocketClient> socketClient = DomainSocketClient::GetInstance(0U);
     socketClient->isClientClose_ = true;
     socketClient->clientSocket_ = -1;
-    int32_t socketFd = -1;
     HDCMessage msg;
     MOCKER(send).stubs().will(invoke(sendFakeFail));
     auto ret = socketClient->RecvMsg(0, msg);
@@ -201,7 +198,6 @@ TEST_F(DomainSocketClientTest, GetDomainSocketFilePath_fail_01)
     std::shared_ptr<DomainSocketClient> socketClient = DomainSocketClient::GetInstance(0U);
     socketClient->isClientClose_ = true;
     socketClient->clientSocket_ = -1;
-    int32_t socketFd = -1;
     HDCMessage msg;
     MOCKER(tsd::CheckValidatePath).stubs().will(returnValue(false));
     auto ret = socketClient->RecvMsg(0, msg);
@@ -214,7 +210,6 @@ TEST_F(DomainSocketClientTest, GetDomainSocketFilePath_fail_02)
     std::shared_ptr<DomainSocketClient> socketClient = DomainSocketClient::GetInstance(0U);
     socketClient->isClientClose_ = true;
     socketClient->clientSocket_ = -1;
-    int32_t socketFd = -1;
     HDCMessage msg;
     MOCKER(tsd::CheckRealPath).stubs().will(returnValue(false));
     auto ret = socketClient->RecvMsg(0, msg);
