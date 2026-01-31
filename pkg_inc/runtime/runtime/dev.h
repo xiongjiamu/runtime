@@ -12,6 +12,7 @@
 #define CCE_RUNTIME_DEVICE_H
 
 #include "base.h"
+#include "config.h"
 
 #if defined(__cplusplus)
 extern "C" {
