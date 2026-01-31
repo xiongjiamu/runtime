@@ -212,11 +212,6 @@ rtError_t rtsModelAbort(rtModel_t mdl)
     return rtModelAbort(mdl);
 }
 
-VISIBILITY_DEFAULT
-rtError_t rtTaskGetKernelParams() {
-    return ACL_RT_SUCCESS;
-}
-
 #ifdef __cplusplus
 }
 #endif // __cplusplus
