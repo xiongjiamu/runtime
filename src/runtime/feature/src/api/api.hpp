@@ -21,6 +21,7 @@
 #include "runtime/rt_preload_task.h"
 #include "runtime/elf_base.h"
 #include "dqs/task_dqs.hpp"
+#include "runtime/config.h"
 
 namespace cce {
 namespace runtime {
