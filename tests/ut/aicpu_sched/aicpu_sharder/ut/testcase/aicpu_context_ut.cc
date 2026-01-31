@@ -218,7 +218,6 @@ TEST_F(AiCPUContextUt, StreamDvppBuffTest)
 {
     MOCKER_CPP(&aicpu::GetTaskAndStreamId).stubs().will(returnValue(AICPU_ERROR_FAILED));
     SetStreamDvppBuffBychlType(AICPU_DVPP_CHL_VPC, 10, (uint8_t *)nullptr);
-    uint8_t buff;
     uint64_t buffLen = 1;
     GetDvppBufAndLenBychlType(AICPU_DVPP_CHL_VPC, (uint8_t **)0, &buffLen);
     bool result = IsCustAicpuSd();
