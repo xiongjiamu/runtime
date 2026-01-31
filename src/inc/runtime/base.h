@@ -342,6 +342,8 @@ typedef struct rtExceptionInfo {
  */
 typedef void *rtStream_t;
 
+typedef void *rtTask_t;
+
 /**
  * @ingroup dvrt_base
  * @brief stream list
