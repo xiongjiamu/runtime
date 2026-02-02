@@ -111,6 +111,16 @@ typedef struct {
     uint64_t argOffset;                     // args offset
 } rtTaskInput_t;
 
+typedef enum DataDumpType {
+    RT_DUMP_DEFAULT = 0U,
+    RT_DUMP_PRINTF = 1U,
+    RT_DUMP_TENSOR = 2U,
+    RT_DUMP_ASSERT = 3U,
+    RT_DUMP_TIME_STAMP = 4U,
+} rtDataDumpType_t;
+
+typedef void (DumpFunc*)(DataDumpType type, uint32_t coreType, uint32_t coreId, uint8_t *buffer, size_t length);
+
 /**
  * @ingroup rt_preload_task
  * @brief exeom task build
@@ -179,6 +189,16 @@ RTS_API rtError_t rtGetL2CacheOffset(uint32_t deviceId, uint64_t *offset);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtGetStreamBufferLen(const bool isHuge, uint32_t * const bufferLen);
+
+/**
+ * @ingroup rt_preload_task
+ * @brief register dump function
+ * @param [in] type     data dump type
+ * @param [in] func     dump func
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtRegisterDumpFunc(DataDumpType type, DumpFunc func);
 
 #if defined(__cplusplus)
 }

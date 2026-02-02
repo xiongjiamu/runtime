@@ -133,7 +133,17 @@ rtError_t rtGetStreamBufferLen(const bool isHuge, uint32_t * const bufferLen)
  
     return ACL_RT_SUCCESS;
 }
- 
+
+VISIBILITY_DEFAULT
+rtError_t rtRegisterDumpFunc(DataDumpType type, DumpFunc func)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    const rtError_t error = rtInstance->RegisterDumpFunc(type, func);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif
