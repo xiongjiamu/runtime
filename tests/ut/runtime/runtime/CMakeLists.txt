@@ -576,6 +576,7 @@ target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/abl/slog/inc
     ${TOP_DIR}/abl/mmpa/inc
     ${TOP_DIR}/abl/libc_sec/include
