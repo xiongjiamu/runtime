@@ -454,6 +454,9 @@ macro(add_runtime_common_library target_name)
     target_include_directories(${target_name} PRIVATE
         ${RUNTIME_INC_DIR_OPEN}
         ${RUNTIME_DIR}/include
+        ${RUNTIME_DIR}/pkg_inc/runtime
+        ${RUNTIME_DIR}/pkg_inc/runtime/runtime
+        ${RUNTIME_DIR}/pkg_inc/dump
     )
 
     target_link_libraries(${target_name}
