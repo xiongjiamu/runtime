@@ -20,6 +20,17 @@ extern "C" {
 // max task tag buffer is 1024(include '\0')
 #define TASK_TAG_MAX_LEN    1024U
 
+typedef enum {
+    RT_KERNEL_DFX_INFO_DEFAULT = 0U,
+    RT_KERNEL_DFX_INFO_PRINTF = 1U,
+    RT_KERNEL_DFX_INFO_TENSOR = 2U,
+    RT_KERNEL_DFX_INFO_ASSERT = 3U,
+    RT_KERNEL_DFX_INFO_TIME_STAMP = 4U,
+} rtKernelDfxInfoType;
+
+typedef void (*rtKernelDfxInfoProFunc)(rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length);
+
+
 /**
  * @brief set task tag.
  * once set is only use by one task and thread local.
@@ -42,6 +53,16 @@ RTS_API rtError_t rtSetTaskTag(const char_t *taskTag);
  * @return other failed
  */
 RTS_API rtError_t rtSetAicpuAttr(const char_t *key, const char_t *val);
+
+/**
+ * @ingroup rt_preload_task
+ * @brief register dump function
+ * @param [in] type     data dump type
+ * @param [in] func     dump func
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func);
 
 #if defined(__cplusplus)
 }

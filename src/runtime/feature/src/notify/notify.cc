@@ -399,6 +399,8 @@ rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t fla
     notifyid_ = curNotifyId;
     tsId_ = curTsId;
 
+    // 单机，多容器，跨容器访问deviceID
+    
     if (isPod == 0U) {
         isPod_ = false;
         int64_t val;
