@@ -104,10 +104,15 @@ struct DumpShapeInfo {
     uint32_t resv;                
 };
 
+constexpr uint32_t RT_DUMP_CORE_TYPE_AIV = 0U;
+constexpr uint32_t RT_DUMP_CORE_TYPE_AIC = 1U;
+constexpr uint32_t RT_DUMP_CORE_TYPE_SIMT = 2U;
+
 rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev);
+rtError_t ExecuteDumpFunc(DumpInfoHead * buffer, uint32_t coreType, vector<DumpInfoHead *> &shapeInfo);
 } // runtime
 } // cce
  
