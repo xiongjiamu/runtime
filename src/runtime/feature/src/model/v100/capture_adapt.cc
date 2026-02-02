@@ -38,17 +38,6 @@ uint32_t GetCaptureStreamFlag()
     return RT_STREAM_DEFAULT;
 }
 
-bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
-{
-    Event * const captureEvt = evt->GetCaptureEvent();
-    bool isNonOp = (captureEvt == nullptr) ? true : false;
-    if (isNonOp) {
-        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
-            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
-    }
-    return isNonOp;
-}
-
 rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream * const stm)
 {
     for (Event * const evt : captureModel->GetCaptureEvent()) {

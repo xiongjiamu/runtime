@@ -36,39 +36,6 @@ uint32_t GetCaptureStreamFlag()
     return RT_STREAM_PERSISTENT;
 }
 
-bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
-{
-    Event * const captureEvt = evt->GetCaptureEvent();
-    bool isNonOp = (captureEvt == nullptr) ? true : false;
-    if(!isNonOp){
-        isNonOp = ((evt->IsNewMode()) && ((!captureEvt->HasRecord()) || (captureEvt->EventId_() == INVALID_EVENT_ID)));
-    }
-    
-    if (isNonOp) {
-
-        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
-            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
-    }
-    return isNonOp;
-
-    
-    bool isNonOp = false;
-    int32_t eventId = INVALID_EVENT_ID;
-    Event * const captureEvt = evt->GetCaptureEvent();
-
-    if (captureEvt == nullptr) {
-        isNonOp = (!(evt->WaitSendCheck(stm, eventId)));
-    } else {  // 如果event是newmode的话，先下wait返回成功
-        isNonOp = ((evt->IsNewMode()) && ((!captureEvt->HasRecord()) || (captureEvt->EventId_() == INVALID_EVENT_ID)));
-    }
-
-    if (isNonOp) {
-        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
-            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
-    }
-    return isNonOp;
-}
-
 rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream * const stm)
 {
     rtError_t error;

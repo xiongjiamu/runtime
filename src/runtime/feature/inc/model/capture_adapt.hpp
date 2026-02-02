@@ -23,7 +23,6 @@ struct CaptureCntNotify {
 
 bool StreamFlagIsSupportCapture(uint32_t flag);
 uint32_t GetCaptureStreamFlag();
-bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
 rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream * const stm);
 TaskInfo* GetStreamTaskInfo(const Device * const dev, uint16_t streamId, uint16_t pos);
 rtError_t SendNopTask(const Context * const curCtx, Stream * const stm);
