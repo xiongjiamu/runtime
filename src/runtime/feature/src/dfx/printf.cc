@@ -1098,5 +1098,10 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
 
     return RT_ERROR_NONE;
 }
+
+rtError_t ExecuteDumpFunc(DumpType type, uint32_t coreType, uint8_t * buffer)
+{
+
+}
 } // runtime
 } // cce

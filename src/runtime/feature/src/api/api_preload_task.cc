@@ -133,7 +133,7 @@ rtError_t rtGetStreamBufferLen(const bool isHuge, uint32_t * const bufferLen)
  
     return ACL_RT_SUCCESS;
 }
- 
+
 #ifdef __cplusplus
 }
 #endif
