@@ -121,6 +121,11 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     void *srcHostAddr = nullptr;
     uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
 
+    if (updateTask->stream->IsSoftwareSqEnable()) {
+        DavidStream *davidStm = static_cast<DavidStream *>(updateTask->stream);
+        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
+        return RT_ERROR_NONE;
+    }
     // 将updateTask转成sqe，并拷贝放到host svm内存中
     rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
     if (error != RT_ERROR_NONE) {
@@ -156,36 +161,28 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     memcpyAsyncTaskInfo->src = srcHostAddr;
     memcpyAsyncTaskInfo->isSqeUpdateH2D = true;
     memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
-
-    rtMemcpyAsyncTask->needPostProc = true;
-    if (updateTask->type == TS_TASK_TYPE_FUSION_KERNEL) {
-       memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.fusionKernelTask.oldArgHandle;
-        updateTask->u.fusionKernelTask.oldArgHandle = nullptr;
-    } else {
-       memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
-        updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
-    }
-
     /*  
         PCIE场景下通过驱动将目标更新的sqe addr转成dmaAddr，UB场景下通过驱动获取DWQE
         updateTask: 在updateTask里更新成原来的task
         rtMemcpyAsyncTask：会下到launch的stm上，变成h2d拷贝用于更新updateTask
     */
-    if (updateTask->stream->IsSoftwareSqEnable()) {
-        DavidStream *davidStm = static_cast<DavidStream *>(updateTask->stream);
-        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
-        return RT_ERROR_NONE;
+    error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
+    ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", static_cast<uint32_t>(error));
+    rtMemcpyAsyncTask->needPostProc = true;	 
+
+    if (updateTask->type == TS_TASK_TYPE_FUSION_KERNEL) {
+        memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.fusionKernelTask.oldArgHandle;
+        updateTask->u.fusionKernelTask.oldArgHandle = nullptr;
     } else {
-        error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
-        ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", static_cast<uint32_t>(error));
-
-        error = DavidSendTask(rtMemcpyAsyncTask, stm);
-        ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
-            stm->Id_(), pos, static_cast<uint32_t>(error));
-        tskErrRecycle.ReleaseGuard();
-
-        return RT_ERROR_NONE;
+        memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
+        updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
     }
+
+    error = DavidSendTask(rtMemcpyAsyncTask, stm);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
+        stm->Id_(), pos, static_cast<uint32_t>(error));
+    tskErrRecycle.ReleaseGuard();
+    return RT_ERROR_NONE;
 }
 
 static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, const Kernel * const kernel,
