@@ -82,6 +82,7 @@ public:
     virtual Context *CurrentContext() const = 0;
     virtual void SetGlobalErr(const rtError_t errcode) const  = 0;
     virtual rtError_t GetNpuDeviceCnt(int32_t &cnt) = 0;
+    virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 
 private:
 };
