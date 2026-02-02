@@ -38,6 +38,20 @@ uint32_t GetCaptureStreamFlag()
 
 bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
 {
+    Event * const captureEvt = evt->GetCaptureEvent();
+    bool isNonOp = (captureEvt == nullptr) ? true : false;
+    if(!isNonOp){
+        isNonOp = ((evt->IsNewMode()) && ((!captureEvt->HasRecord()) || (captureEvt->EventId_() == INVALID_EVENT_ID)));
+    }
+    
+    if (isNonOp) {
+
+        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
+            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
+    }
+    return isNonOp;
+
+    
     bool isNonOp = false;
     int32_t eventId = INVALID_EVENT_ID;
     Event * const captureEvt = evt->GetCaptureEvent();

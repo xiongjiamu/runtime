@@ -64,8 +64,6 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
 {
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
-    const bool oldHasReset = davidEvt->HasReset();
-    const bool oldHasRecord = davidEvt->HasRecord();
     TaskInfo *tsk = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
@@ -102,8 +100,6 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error,
-        davidEvt->SetRecord(oldHasRecord);
-        davidEvt->SetHasReset(oldHasReset);
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
         stm->StreamUnLock();,
@@ -112,6 +108,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+    SetRecord(true);
     return error;
 }
 

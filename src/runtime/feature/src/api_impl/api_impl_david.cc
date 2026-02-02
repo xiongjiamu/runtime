@@ -39,6 +39,7 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
+#include "capture_model.hpp"
 namespace cce {
 namespace runtime {
 
