@@ -281,6 +281,89 @@ void DavidStream::DebugDotPrintForModelStm()
     }
 }
 
+void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
+{
+    if (!GetBindFlag() || (taskResMang_ == nullptr)) {
+        RT_LOG(RT_LOG_DEBUG, "debug json print return, bindFlag=%d, device_id=%u, stream_id=%d.", GetBindFlag(), device_->Id_(), Id_());
+        return;
+    }
+    uint16_t head = 0U;
+    uint16_t tail = 0U;
+    (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
+    std::vector<TraceEvent> recordArray;
+    pid_t pid = getpid();
+    uint32_t taskDur = 0;
+    TaskInfo* nextTask = nullptr;
+    for (uint32_t i = head; i < tail;) {
+        nextTask = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(i);
+        if (unlikely(nextTask == nullptr)) {
+            i++;
+            continue;
+        }
+        i = static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum;
+
+        std::string taskName;
+        const Kernel *kernel = nullptr;
+        if ((nextTask->type == TS_TASK_TYPE_KERNEL_AICORE) || (nextTask->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
+            std::string kernelNameStr = "";
+            AicTaskInfo *aicTaskInfo = &(nextTask->u.aicTaskInfo);
+            kernel = aicTaskInfo->kernel;
+            kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
+            taskName = kernelNameStr;
+        } else if (nextTask->type == TS_TASK_TYPE_KERNEL_AICPU) {
+            AicpuTaskInfo *aicpuTaskInfo = &(nextTask->u.aicpuTaskInfo);
+            kernel = aicpuTaskInfo->kernel;
+            std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
+            taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
+        } else {
+            taskName = nextTask->typeName;
+        }
+
+        int32_t eventId = INVALID_EVENT_ID;
+        uint32_t notifyId = MAX_UINT32_NUM;
+        uint32_t countValue = MAX_UINT32_NUM;
+        uint32_t isCountNotify= 0U;
+        GetEventIdOrNotifyId(nextTask, eventId, isCountNotify, countValue, notifyId);
+        if (eventId != INVALID_EVENT_ID) {
+            if (isCountNotify == 1U) {
+                taskName += "_" + std::to_string(eventId) + "_" + std::to_string(countValue);
+            } else {
+                taskName += "_" + std::to_string(eventId);
+            }
+        } else if (notifyId != MAX_UINT32_NUM) {
+            taskName += "_" + std::to_string(notifyId);
+        } else  {
+            // no op
+        }
+
+        TraceEvent record;
+        record.name = taskName;
+        record.pid = std::to_string(pid) + " aclGraph";
+        record.tid = "stream" + std::to_string(streamId_);
+        record.ts = taskDur;
+        taskDur += 10;
+        record.dur = 9.5;
+        record.ph =  "X";	
+        record.args.modelId = modelId;
+        record.args.streamId = streamId_;
+        record.args.taskId = nextTask->id;
+        recordArray.emplace_back(record);
+    }
+
+    //translate record array to json string;
+    std::ostringstream json_array;
+    for (size_t i = 0; i < recordArray.size(); ++i) {
+        json_array << TraceEventToJson(recordArray[i]);
+        if ((i < recordArray.size() - 1) || (isLastStm == false)) {
+            json_array << ",";
+        }
+        json_array << "\n";
+    }
+    // write to json file;
+    outputFile << json_array.str();
+}
+
 rtError_t DavidStream::TearDown(const bool terminal, bool flag)
 {
     (void)terminal;
