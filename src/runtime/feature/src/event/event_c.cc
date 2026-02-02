@@ -96,7 +96,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     tsk->type = TS_TASK_TYPE_CAPTURE_RECORD;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
     memWriteValueTask->event = davidEvt;
-    memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
+    memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
 
     SetSqPos(tsk, pos);
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
