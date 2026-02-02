@@ -50,7 +50,6 @@ public:
     rtError_t AddStreamToCaptureModel(Stream * const stm);
     rtError_t SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl);
     rtError_t SetNotifyAfterExecute(Stream * const exeStm, CaptureModel* const captureMdl);
-    bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
     bool IsAddStream(const Stream *stm) const;
 
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
@@ -60,6 +59,7 @@ public:
     {
         captureStatus_ = captureStatus;
     }
+    
 
     void TerminateCapture()
     {
@@ -67,7 +67,7 @@ public:
             captureStatus_ = RT_MODEL_CAPTURE_STATUS_INVALIDATED;
         }
     }
-
+    bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
     bool IsCaptureFinish() const
     {
         return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
