@@ -678,7 +678,7 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
         if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) {
             if (stream->IsSoftwareSqEnable()) {
                 DavidStream *davidStm = static_cast<DavidStream *>(stream);
-                davidStm->AddAsyncDmaTaskId(taskInfo->id);
+                davidStm->AddAsyncDmaTaskInfo(taskInfo->id);
                 taskInfo->needPostProc = true;
                 return RT_ERROR_NONE;
             }

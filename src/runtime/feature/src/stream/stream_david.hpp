@@ -92,7 +92,8 @@ public:
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
-    void AddAsyncDmaTaskId(const uint16_t taskId){
+    void AddAsyncDmaTaskInfo(const uint16_t taskId){
+        const std::lock_guard<std::mutex> lock(asyncDmaUpdateLock_);
         asyncDmaTaskId_.push_back(taskId);
     }
 
@@ -117,8 +118,8 @@ private:
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
     DavidArgManage *argManage_{nullptr};
+    std::mutex asyncDmaUpdateLock_;
     std::list<uint16_t> asyncDmaTaskId_;
-
     rtError_t CreateStreamArgRes();
     void ReleaseStreamArgRes();
 };
