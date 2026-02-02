@@ -35,6 +35,9 @@ constexpr uint16_t INT16_SIZE = 2U;
 constexpr uint16_t INT32_SIZE = 4U;
 constexpr uint16_t INT64_SIZE = 8U;
 constexpr size_t ONE_LINE_NUM = 30U;
+constexpr uint32_t CORE_NUMBER_MAX = 1024U;
+bool IsDumpSimdBlockInfo[CORE_NUMBER_MAX]{false};
+bool IsDumpSimtBlockInfo = false;
 
 template<typename T>
 std::string ToHex(T num)
@@ -951,71 +954,75 @@ rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
     return RT_ERROR_NONE;
 }
 
-rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
+static rtKernelDfxInfoType GetrtKernelDfxInfoType(DumpType type)
 {
-    NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
-    auto props = curDrv->GetDevProperties();
-    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
-    const uint64_t totalLen = blockSize * totalCoreNum;
-    std::vector<uint8_t> hostData(totalLen, 0);
-    rtError_t ret = curDrv->MemCopySync(hostData.data(), totalLen, addr, totalLen, RT_MEMCPY_DEVICE_TO_HOST, false);
-    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync d2h failed, ret=%u", ret);
-
-    std::vector<MsprofAicTimeStampInfo> timeStampInfo;
-
-    for (size_t i = 0U; i < totalCoreNum; i++) {
-        uint8_t *blockAddr = hostData.data() + blockSize * i;
-        BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
-        const BlockWriteInfo *writeInfo =
-            RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
-
-        // 校验readIdx和writeIdx在合法的范围内
-        const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
-        COND_RETURN_ERROR((readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
-            "Read idx %llu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
-        COND_RETURN_ERROR((writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
-            "Write idx %llu is invalid, cannot be greater than %u.", writeInfo->writeIdx, blockInfo->remainLen);
-        if (readInfo->readIdx == writeInfo->writeIdx) { // 表示没有信息更新
-            RT_LOG(RT_LOG_DEBUG, "Block info[%zu] writeIdx %llu has no info updates.", i, writeInfo->writeIdx);
-            continue;
-        }
-
-        // 更新读指针
-        const uint64_t readIdx = readInfo->readIdx;
-        readInfo->readIdx = writeInfo->writeIdx;
-        void *deviceAddr = RtValueToPtr<void *>(RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo));
-        ret = curDrv->MemCopySync(
-            deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
-
-        PrintBlockInfo(blockAddr, readIdx, writeInfo->writeIdx, timeStampInfo);
+    switch (type) {
+        case DumpType::DUMP_SCALAR:
+        case DumpType::DUMP_SIMT_PRINTF:
+            return RT_KERNEL_DFX_INFO_PRINTF;
+        case DumpType::DUMP_ASSERT:
+        case DumpType::DUMP_SIMT_ASSERT:
+            return RT_KERNEL_DFX_INFO_ASSERT;
+        case DumpType::DUMP_TENSOR:
+        case DumpType::DUMP_SHAPE:
+            return RT_KERNEL_DFX_INFO_TENSOR;
+        case DumpType::DUMP_TIMESTAMP:
+            return RT_KERNEL_DFX_INFO_TIME_STAMP;
+        default:
+            return RT_KERNEL_DFX_INFO_INVALID;
     }
-    ReportTimeStampInfo(timeStampInfo);
-    return RT_ERROR_NONE;
 }
 
-static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr, 
-                                       uint64_t totalReadBufLen,
-                                       std::vector<const DumpInfoHead*>& dumpInfoHolds,
-                                       uint64_t& processedLen, const uint64_t packIdx, const Device * const device) {
-    processedLen = 0U;
-    uint64_t dumpInfoLen = 0U;
-
-    while (processedLen < totalReadBufLen) {
-        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + processedLen);
-        // packIdx和tlvCnt相等表示数据已经处理结束，只处理 asset 和 print 类型，其他均视为无效类型
-        if ((packIdx == device->GetSimtPrintTlvCnt()) || 
-            (dumpHead->type != DumpType::DUMP_SIMT_ASSERT && dumpHead->type != DumpType::DUMP_SIMT_PRINTF)) {
-            RT_LOG(RT_LOG_DEBUG, "collect dump info break, packIdx=%llu, tlvCnt=%llu, type %u", packIdx,
-                device->GetSimtPrintTlvCnt(), dumpHead->type);
-            break;
+static void DumpBlockinfo(KernelDfxInfo &kernelDfxInfoInstance, const uint8_t * blockAddr, uint32_t coreType, uint32_t coreId)
+{
+    auto dumpInfo = [&]() -> void
+    {
+        rtKernelDfxInfoType type;
+        if (kernelDfxInfoInstance.GetKernelDfxInfoCallbackMapValidKey(type)) {
+            RT_LOG(RT_LOG_INFO, "Dump BlockInfo, rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, blockAddr=%p, blockInfoSize=%llu",
+                type, coreType, coreId, blockAddr, sizeof(BlockInfo));
+            kernelDfxInfoInstance.ExecuteKernelDfxInfoFunc(type, coreType, coreId, blockAddr, sizeof(BlockInfo));
         }
-
-        dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
-        dumpInfoHolds.emplace_back(dumpHead);
-        processedLen += dumpInfoLen;
-        device->AddSimtPrintTlvCnt(1U);
+    };
+    if (!IsDumpSimdBlockInfo[coreId] && coreType != RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT) {
+        dumpInfo();
+        IsDumpSimdBlockInfo[coreId] = true;
     }
+    if (!IsDumpSimtBlockInfo && coreType == RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT) {
+        dumpInfo();
+        IsDumpSimtBlockInfo = true;
+    }
+}
+
+rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dumpReadStartAddr, uint64_t totalReadBufLen,
+                                   uint32_t coreType, uint32_t coreId)
+{
+    rtKernelDfxInfoType type = RT_KERNEL_DFX_INFO_INVALID;
+    rtError_t ret;
+    KernelDfxInfo kernelDfxInfoInstance = KernelDfxInfo::Instance();
+
+    DumpBlockinfo(kernelDfxInfoInstance, blockAddr, coreType, coreId);
+    if (kernelDfxInfoInstance.isSupportAllKernelDfxInfo()) {
+        type = RT_KERNEL_DFX_INFO_DEFAULT;
+        RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+            type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+        kernelDfxInfoInstance.ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+        return RT_ERROR_NONE;
+    }
+    uint64_t dataLen = 0U;
+    uint64_t dumpInfoLen = 0U;
+    while (dataLen < totalReadBufLen) {
+        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + dataLen);
+        dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
+        dataLen += dumpInfoLen;
+        type = GetrtKernelDfxInfoType(dumpHead->type);
+        if (type != RT_KERNEL_DFX_INFO_INVALID) {
+            RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+                type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+            kernelDfxInfoInstance.ExecuteKernelDfxInfoFunc(type, coreType, coreId, RtPtrToPtr<const uint8_t *>(dumpHead), dumpInfoLen);
+        }
+    }
+    
     return RT_ERROR_NONE;
 }
 
@@ -1047,6 +1054,84 @@ rtError_t GetReadLenAndAddr(uint8_t *blockAddr, const size_t blockSize, uint64_t
             totalReadBufLen = writeIdx - readIdx;
             dumpReadStartAddr = dumpStartAddr + readIdx;
         }
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
+{
+    NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
+    auto props = curDrv->GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    const uint64_t totalLen = blockSize * totalCoreNum;
+    std::vector<uint8_t> hostData(totalLen, 0);
+    rtError_t ret = curDrv->MemCopySync(hostData.data(), totalLen, addr, totalLen, RT_MEMCPY_DEVICE_TO_HOST, false);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync d2h failed, ret=%u", ret);
+
+    std::vector<MsprofAicTimeStampInfo> timeStampInfo;
+
+    for (size_t i = 0U; i < totalCoreNum; i++) {
+        uint8_t *blockAddr = hostData.data() + blockSize * i;
+        BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
+        const BlockWriteInfo *writeInfo =
+            RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
+
+        // 校验readIdx和writeIdx在合法的范围内
+        const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
+        COND_RETURN_ERROR((readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
+            "Read idx %llu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
+        COND_RETURN_ERROR((writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
+            "Write idx %llu is invalid, cannot be greater than %u.", writeInfo->writeIdx, blockInfo->remainLen);
+        if (readInfo->readIdx == writeInfo->writeIdx) { // 表示没有信息更新
+            RT_LOG(RT_LOG_DEBUG, "Block info[%zu] writeIdx %llu has no info updates.", i, writeInfo->writeIdx);
+            continue;
+        }
+
+        // 如果涉及回绕，直接申请成连续的内存;
+        uint64_t totalReadBufLen = 0U;
+        const uint8_t *dumpReadStartAddr;
+        std::vector<uint8_t> dumpInfoVec;
+        ret = GetReadLenAndAddr(blockAddr, blockSize, totalReadBufLen, dumpReadStartAddr, dumpInfoVec);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Get read buffer len and addr failed, ret=%u", ret);
+
+        // 更新读指针
+        const uint64_t readIdx = readInfo->readIdx;
+        readInfo->readIdx = writeInfo->writeIdx;
+        void *deviceAddr = RtValueToPtr<void *>(RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo));
+        ret = curDrv->MemCopySync(
+            deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
+
+        PrintBlockInfo(blockAddr, readIdx, writeInfo->writeIdx, timeStampInfo);
+        const uint32_t coreType = blockInfo->flag;
+        ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, coreType, blockInfo->coreId);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "execute kernel dfx info func failed, ret=%u", ret);
+    }
+    ReportTimeStampInfo(timeStampInfo);
+    return RT_ERROR_NONE;
+}
+
+static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr, 
+                                       uint64_t totalReadBufLen,
+                                       std::vector<const DumpInfoHead*>& dumpInfoHolds,
+                                       uint64_t& processedLen, const uint64_t packIdx, const Device * const device) {
+    processedLen = 0U;
+    uint64_t dumpInfoLen = 0U;
+
+    while (processedLen < totalReadBufLen) {
+        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + processedLen);
+        // packIdx和tlvCnt相等表示数据已经处理结束，只处理 asset 和 print 类型，其他均视为无效类型
+        if ((packIdx == device->GetSimtPrintTlvCnt()) || 
+            (dumpHead->type != DumpType::DUMP_SIMT_ASSERT && dumpHead->type != DumpType::DUMP_SIMT_PRINTF)) {
+            RT_LOG(RT_LOG_DEBUG, "collect dump info break, packIdx=%llu, tlvCnt=%llu, type %u", packIdx,
+                device->GetSimtPrintTlvCnt(), dumpHead->type);
+            break;
+        }
+
+        dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
+        dumpInfoHolds.emplace_back(dumpHead);
+        processedLen += dumpInfoLen;
+        device->AddSimtPrintTlvCnt(1U);
     }
     return RT_ERROR_NONE;
 }
@@ -1095,6 +1180,8 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
+    ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "execute kernel dfx info func failed, ret=%u", ret);
 
     return RT_ERROR_NONE;
 }
