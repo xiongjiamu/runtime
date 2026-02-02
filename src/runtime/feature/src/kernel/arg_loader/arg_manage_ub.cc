@@ -68,6 +68,9 @@ bool UbArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * const
 rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool,
                                     DavidArgLoaderResult * const result)
 {
+    if (stream_->IsSoftwareSqEnable()) {
+        result->type = UB_ARG_COPY_SOFTWARE_SQ;
+    }
     if (useArgPool && AllocStmPool(size, result)) {
         return RT_ERROR_NONE;
     }
@@ -98,6 +101,15 @@ rtError_t UbArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, voi
     uint32_t curSize = 0U;
     void *dest = result->hostAddr;
     void *src = args;
+
+    if (result->type == UB_ARG_COPY_SOFTWARE_SQ) {
+        // acl graph use h2d
+        Device * const dev = stream_->Device_();
+        rtError_t error = dev->Driver_()->MemCopySync(dest, size, src, size, RT_MEMCPY_HOST_TO_DEVICE);
+        ERROR_RETURN_MSG_INNER(error, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
+            RT_MEMCPY_HOST_TO_DEVICE, error);
+        return error;
+    }
 
     while (offset < size) {
         remaining = size - offset;
