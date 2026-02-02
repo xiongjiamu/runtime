@@ -43,8 +43,7 @@ rtError_t UpdateEventTimeLine(TaskInfo * const taskInfo, const Event *const even
     return error;
 }
 
-rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
-                              const bool isNotifyRecordFlag, const int32_t newEventId)
+rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const int32_t newEventId)
 {
     NULL_PTR_RETURN(eventPtr, RT_ERROR_INVALID_VALUE);
     EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
@@ -57,7 +56,6 @@ rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
     eventRecordTaskInfo->event = eventPtr;
     eventRecordTaskInfo->timestamp = 0LU;
     eventRecordTaskInfo->eventid = newEventId;
-    eventRecordTaskInfo->isNotifyRecord = isNotifyRecordFlag;
     eventRecordTaskInfo->waitCqId = 0U;
     eventRecordTaskInfo->timeout = -1;
     eventRecordTaskInfo->timelineBase = MAX_UINT64_NUM;
@@ -280,7 +278,7 @@ void ConstructSqeForEventRecordTask(TaskInfo * const taskInfo, rtStarsSqe_t *con
 
 #if F_DESC("EventResetTask")
 rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
-                             const bool isNotifyFlag, const int32_t eventIndex)
+                             const int32_t eventIndex)
 {
     EventResetTaskInfo *eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
     TaskCommonInfoInit(taskInfo);
@@ -288,8 +286,8 @@ rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
     taskInfo->type = TS_TASK_TYPE_EVENT_RESET;
     taskInfo->typeName = const_cast<char_t*>("EVENT_RESET");
     taskInfo->needPostProc = true;
-    eventResetTaskInfo->isNotify = isNotifyFlag;
     eventResetTaskInfo->eventid = eventIndex;
+    eventResetTaskInfo->isNotify = false;
     eventResetTaskInfo->event = eventPtr;
     return RT_ERROR_NONE;
 }
@@ -309,7 +307,7 @@ void ToCommandBodyForEventResetTask(TaskInfo * const taskInfo, rtCommand_t *cons
     Stream * const stream = taskInfo->stream;
 
     command->u.eventResetTask.eventID = static_cast<uint16_t>(eventResetTaskInfo->eventid);
-    command->u.eventResetTask.isNotify = eventResetTaskInfo->isNotify;
+    command->u.eventResetTask.isNotify = false
     AtraceParams param = { stream->Device_()->Id_(), static_cast<uint32_t>(stream->Id_()), taskInfo->id,
         GetCurrentTid(), stream->Device_()->GetAtraceHandle(), {}};
     uintptr_t eventLowEightAddr = 0;
@@ -317,7 +315,7 @@ void ToCommandBodyForEventResetTask(TaskInfo * const taskInfo, rtCommand_t *cons
         eventLowEightAddr = (reinterpret_cast<uintptr_t>(eventResetTaskInfo->event)) & 0xFFULL;
     }
     param.u.eventResetParams = {
-        eventResetTaskInfo->eventid, static_cast<uint16_t>(eventResetTaskInfo->isNotify), eventLowEightAddr};
+        eventResetTaskInfo->eventid, false, eventLowEightAddr};
     AtraceSubmitLog(TYPE_EVENT_RESET, param);
 
     COND_RETURN_NORMAL(eventResetTaskInfo->event == nullptr, "notify event, device_id=%u", stream->Device_()->Id_());
@@ -400,8 +398,7 @@ void ConstructSqeForEventResetTask(TaskInfo * const taskInfo, rtStarsSqe_t *cons
 
     AtraceParams param = { stream->Device_()->Id_(), static_cast<uint32_t>(stream->Id_()), taskInfo->id,
         GetCurrentTid(), stream->Device_()->GetAtraceHandle(), {}};
-    param.u.eventResetParams = {eventResetTaskInfo->eventid,
-        static_cast<uint16_t>(eventResetTaskInfo->isNotify),
+    param.u.eventResetParams = {eventResetTaskInfo->eventid, false,
         ((reinterpret_cast<uintptr_t>(eventResetTaskInfo->event)) & 0xFFULL)};
     AtraceSubmitLog(TYPE_EVENT_RESET, param);
     RT_LOG(RT_LOG_INFO, "event_reset: device_id=%u, stream_id=%d, task_id=%hu, sq_id=%u, event_id=%d, base=0x%llx.",
@@ -514,12 +511,7 @@ void ToCommandBodyForEventWaitTask(TaskInfo * const taskInfo, rtCommand_t *const
     AtraceSubmitLog(TYPE_EVENT_WAIT, param);
     COND_RETURN_NORMAL(eventWaitTaskInfo->event == nullptr, "notify event, device_id=%u", stream->Device_()->Id_());
     eventWaitTaskInfo->event->InsertWaitToMap(taskInfo);
-    if (!eventWaitTaskInfo->event->IsNotify()) {
-        command->u.streamWaitEventTask.isNotify = 0U;
-    } else {
-        command->u.streamWaitEventTask.isNotify = 1U;
-    }
-
+    command->u.streamWaitEventTask.isNotify = 0U;
     RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%hu, event_id=%d",
         stream->Device_()->Id_(), stream->Id_(), taskInfo->id, eventWaitTaskInfo->eventId);
 }

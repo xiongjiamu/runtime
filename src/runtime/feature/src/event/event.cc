@@ -28,7 +28,7 @@ namespace runtime {
 Event::Event()
     : NoCopy(), device_(nullptr), isNeedDestroy_(false), eventId_(INVALID_EVENT_ID), recordPos_(UINT16_MAX),
       timestamp_(UINT64_MAX), isNewMode_(false),  context_(nullptr), freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX),
-      isNotify_(false), isEventSyncTimeout_(false), isIdAllocFromDrv_(false), isSync_(false),
+      isEventSyncTimeout_(false), isIdAllocFromDrv_(false), isSync_(false),
       hasRecord_(false), hasReset_(false), isDestroySync_(false)
 {
     latestRecord_.streamId = -1;
@@ -40,7 +40,7 @@ Event::Event()
 Event::Event(Device * device, uint64_t eventFlag, Context *ctx, bool isSync, bool isNewMode)
     : NoCopy(), device_(device), isNeedDestroy_(false), eventId_(INVALID_EVENT_ID), recordPos_(UINT16_MAX),
       eventFlag_(eventFlag), timestamp_(UINT64_MAX), isNewMode_(isNewMode), context_(ctx),
-      freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX), isNotify_(false), isEventSyncTimeout_(false),
+      freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX), isEventSyncTimeout_(false),
       isIdAllocFromDrv_(false), isSync_(isSync), hasRecord_(false), hasReset_(false), isDestroySync_(false)
 {
     latestRecord_.streamId = -1;
@@ -492,7 +492,7 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     if (isApiCall) {
         GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
     }
-    isNotify_ = false;
+
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:
@@ -596,7 +596,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
         return RT_ERROR_NONE;
     }
     const uint32_t recDevId = device_->Id_();
-    if ((!isNotify_) && ((eventFlag_ & (RT_EVENT_DDSYNC_NS | RT_EVENT_EXTERNAL)) == 0U) &&
+    if (((eventFlag_ & (RT_EVENT_DDSYNC_NS | RT_EVENT_EXTERNAL)) == 0U) &&
         (!HasRecord() || (eventId == INVALID_EVENT_ID))) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The wait event cannot be submitted before the record event. device_id=%u, "
             "stream_id=%d, flag=%" PRIu64 ", model=%s.",
@@ -686,7 +686,7 @@ rtError_t Event::Reset(Stream * const stm)
                                      "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
     
     SetHasReset(true);
-    (void)EventResetTaskInit(tsk, this, isNotify_, eventId);
+    (void)EventResetTaskInit(tsk, this, eventId);
     error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
 
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit reset task, retCode=%#x.",
@@ -886,78 +886,6 @@ void Event::UpdateTimeline()
         timeline_ = stm->GetTimelineValue(timelineBase, timelineOffset);
     }
     stm.reset();
-}
-
-rtError_t Event::Setup()
-{
-    rtError_t error;
-    Driver *devDrv = nullptr;
-    const uint32_t deviceId = device_->Id_();
-    const uint32_t tsId = device_->DevGetTsId();
-    Runtime * const rt = Runtime::Instance();
-    devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
-
-    NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
-    error = devDrv->EventIdAlloc(&eventId_, deviceId, tsId, 0, true);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Event id alloc error, device_id=%u, tsId=%u, retCode=%#x!", deviceId, tsId, error);
-        eventId_ = INVALID_EVENT_ID;
-        return error;
-    }
-    isIdAllocFromDrv_ = true;
-    isNotify_ = true;
-    RT_LOG(RT_LOG_DEBUG, "Setup suc device_id=%u, event_id=%d", deviceId, eventId_);
-    return RT_ERROR_NONE;
-}
-
-rtError_t Event::RecordForNotify(Stream * const stm)
-{
-    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
-
-    Device * const dev = stm->Device_();
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *tsk = nullptr;
-
-    rtError_t error;
-    const bool oldHasReset = HasReset(); // for task send fail rollback.
-    const bool oldHasRecord = HasRecord();
-
-    if (!isNotify_) {
-        RT_LOG(RT_LOG_DEBUG, "record notify, there is no event need record.");
-        return RT_ERROR_EVENT_RECORDER_NULL;
-    }
-    if (oldHasRecord && oldHasReset) {
-        RT_LOG(RT_LOG_ERROR, "event for notify can only be used once in one stream, stream_id=%d", stm->Id_());
-        return RT_ERROR_INVALID_VALUE;
-    }
-    const auto tskFactory = dev->GetTaskFactory();
-
-    tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
-    COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
-                                "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
- 
-    error = EventRecordTaskInit(tsk, this, true, EventId_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to init record task, retCode=%#x.",
-                         static_cast<uint32_t>(error));
-
-    error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit record task, retCode=%#x.",
-                         static_cast<uint32_t>(error));
-    GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    DeleteRecordResetFromMap(tsk);
-    EventIdCountSub(eventId_);
-    SetRecord(oldHasRecord);
-    SetHasReset(oldHasReset);
-    if (tsk != nullptr) {
-        (void)tskFactory->Recycle(tsk);
-    }
-    return error;
 }
 
 rtError_t Event::Synchronize(int32_t timeout)

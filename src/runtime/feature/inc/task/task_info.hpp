@@ -259,10 +259,8 @@ rtError_t MemcpyAsyncD2HTaskInit(TaskInfo * const taskInfo, const void *srcAddr,
 rtError_t ReduceAsyncV2TaskInit(TaskInfo * const taskInfo, uint32_t cpyType, const void *srcAddr,
      void *desAddr, const uint64_t cpySize, void * const overflowAddr);
 rtError_t UpdateEventTimeLine(TaskInfo * const taskInfo, const Event *const eventPtr);
-rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const bool isNotifyRecordFlag,
-                              const int32_t newEventId);
-rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
-                             const bool isNotifyFlag, const int32_t eventIndex);
+rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const int32_t newEventId);
+rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const int32_t eventIndex);
 rtError_t RemoteEventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec,
                                   const int32_t srcDeviceId, const int32_t eventIndex);
 rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, const int32_t eventIndex,

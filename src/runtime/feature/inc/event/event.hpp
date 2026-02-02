@@ -69,7 +69,6 @@ public:
 
     // tools for api_imp interface
     virtual rtError_t QueryEventTask(rtEventStatus_t * const status);
-    virtual rtError_t Setup();
     rtError_t WaitForBusy();
     virtual rtError_t ReclaimTask(const bool evtWaitTask);
     rtError_t GetFailureStatus();
@@ -135,9 +134,6 @@ public:
     }
     virtual bool IsEventWithoutWaitTask() const {
         return (((eventFlag_ & (RT_EVENT_DDSYNC | RT_EVENT_DDSYNC_NS | RT_EVENT_EXTERNAL | RT_EVENT_IPC)) == 0U));
-    }
-    bool IsNotify() const {
-        return isNotify_;
     }
     bool GetSyncFlag() const
     {
@@ -273,7 +269,6 @@ protected:
 private:
     int32_t          freeEventId_;
     uint64_t         timeline_;
-    bool             isNotify_;
     bool             isEventSyncTimeout_;
     bool             isIdAllocFromDrv_;
     Atomic<bool>     isSync_;

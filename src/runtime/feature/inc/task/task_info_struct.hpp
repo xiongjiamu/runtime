@@ -58,7 +58,6 @@ struct EventRecordTaskInfo {
     int32_t eventid;
     int32_t timeout; // for stream sync timeout
     uint16_t waitCqId;
-    bool isNotifyRecord;
     bool waitCqflag;
 };
 

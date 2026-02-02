@@ -1527,11 +1527,11 @@ rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const 
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    const bool supFlag = ((evt->IsNewMode()) || ((!evt->IsNotify()) && (evt->GetEventFlag() == RT_EVENT_DEFAULT))) &&
+    const bool supFlag = ((evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
             (curStm->GetModelNum() != 0);
     COND_RETURN_WARN(supFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isNotify=%d, isModel=%d, stream_id=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), evt->IsNotify(), (curStm->GetModelNum() != 0U), curStm->Id_());
+        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isModel=%d, stream_id=%d.",
+        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U), curStm->Id_());
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Stream wait event failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
@@ -2013,25 +2013,6 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::EventCreateForNotify(Event ** const evt)
-{
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    *evt = new (std::nothrow) Event(curCtx->Device_(), RT_EVENT_DEFAULT, curCtx);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-
-    const rtError_t error = (*evt)->Setup();
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-                           "setup failed, retCode=%#x", error);
-    Device * const dev = curCtx->Device_();
-    if (dev != nullptr) {
-        dev->PushEvent(*evt);
-    }
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::EventDestroy(Event *evt)
 {
     TIMESTAMP_NAME(__func__);
@@ -2152,23 +2133,6 @@ rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
     }
 }
 
-rtError_t ApiImpl::EventRecordForNotify(Event * const evt, Stream * const stm)
-{
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Event record for notify failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    return evt->RecordForNotify(curStm);
-}
-
 rtError_t ApiImpl::GetEventID(Event * const evt, uint32_t * const evtId)
 {
     TIMESTAMP_NAME(__func__);
@@ -2210,8 +2174,7 @@ rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    const bool supportFlag = (evt->IsNewMode()) || ((!evt->IsNotify())
-        && (evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0));
+    const bool supportFlag = (evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0);
     COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
