@@ -32,4 +32,5 @@ else
     echo "[SUCCESS]: Launch kernels under resource limits sucessfully."
 fi
 
+echo "用例运行结束,输出已保存至 output_msg.txt"
 exit 0

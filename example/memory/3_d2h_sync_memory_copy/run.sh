@@ -33,4 +33,5 @@ else
     echo "[FAILURE] Memory copy failed. Value at source is $source_value, but value at destination is $destination_value"
 fi
 
+echo "用例运行结束,输出已保存至 output_msg.txt"
 exit 0

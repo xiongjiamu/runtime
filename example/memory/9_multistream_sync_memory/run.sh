@@ -37,4 +37,5 @@ else
     echo "[FAILURE] Memory semantics synchronization across multiple streams failed"
 fi
 
+echo "用例运行结束,输出已保存至 output_msg.txt"
 exit 0

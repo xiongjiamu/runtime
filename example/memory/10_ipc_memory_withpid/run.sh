@@ -43,4 +43,5 @@ else
     echo "[FAILURE] IPC memory sharing failed. Value at source is $source_value, but value at destination is $destination_value"
 fi
 
+echo "用例运行结束,输出已保存至 output_msg_proc_a.txt、output_msg_proc_b.txt"
 exit 0

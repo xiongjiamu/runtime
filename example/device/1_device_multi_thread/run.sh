@@ -24,4 +24,5 @@ cmake --install build
 file_path=output_msg.txt
 ./build/main | tee $file_path
 
+echo "用例运行结束,输出已保存至 output_msg.txt"
 exit 0
