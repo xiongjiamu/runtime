@@ -110,7 +110,7 @@ rtError_t Module::Load(Program * const prog)
             soNamesSize_  = prog->GetSoName().size();
         }
     } else {
-        size = prog->LoadSize();
+        size = 3097152U;
         data = prog->Data();
         readonly = prog->IsReadOnly();
     }
