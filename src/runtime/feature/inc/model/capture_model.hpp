@@ -67,7 +67,6 @@ public:
             captureStatus_ = RT_MODEL_CAPTURE_STATUS_INVALIDATED;
         }
     }
-    bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
     bool IsCaptureFinish() const
     {
         return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
@@ -238,6 +237,7 @@ public:
     void DeconstructSqCq(void);
     rtError_t ReleaseSqCq(uint32_t &releaseNum);
     void CaptureModelExecuteFinish(void);
+    bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
 

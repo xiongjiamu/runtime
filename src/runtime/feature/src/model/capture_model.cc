@@ -895,6 +895,5 @@ bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
     }
     return isNonOp;
 }
-
 } // namespace runtime
 } // namespace cce
