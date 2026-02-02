@@ -40,32 +40,27 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
 rtError_t CaptureModel::UpdateAsyncDmaTask(void)
 {
     rtError_t error = RT_ERROR_NONE;
-    TaskFactory * const taskFactory = Context_()->Device_();->GetTaskFactory();
+    TaskFactory * const taskFactory = Context_()->Device_()->GetTaskFactory();
     NULL_PTR_RETURN_MSG(taskFactory, RT_ERROR_INVALID_VALUE);
 
     for (auto stm : StreamList_()) {
         DavidStream *davidStm = static_cast<DavidStream *>(stm);
         const std::list<uint16_t> &taskIdList = davidStm->GetAsyncDmaTaskList();
-        for (const auto &errMsg : errorMsg_) {
-            RT_LOG_CALL_MSG(errMsg.first, "%s", errMsg.second.c_str());
-        }
-    
         for (const auto &taskId : taskIdList) {
             // TODO: 这里的task id应该是task sn? 要确认taskFactory 中task id分配策略
             TaskInfo * taskInfo = taskFactory->GetTask(stm->Id_(), taskId);
-            rtStarsSqe_t sqe = {};
-            if (taskInfo.type != TS_TASK_TYPE_MEMCPY) {
+            rtDavidSqe_t sqe = {};
+            if (taskInfo->type != TS_TASK_TYPE_MEMCPY) {
                 // sqe update场景，不用memcpy，改成刷taskinfo
-                ConstructDavidAicAivSqeForDavinciTask(taskInfo, &sqe);
+                ConstructDavidAicAivSqeForDavinciTask(taskInfo, &sqe, stm->GetSqBaseAddr());
             } else {
                 // ub dma
                 error = ConvertAsyncDma(taskInfo, nullptr);
                 ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", error);
-                ConstructDavidSqeForMemcpyAsyncTask(taskInfo, &sqe);
+                ConstructDavidSqeForMemcpyAsyncTask(taskInfo, &sqe, stm->GetSqBaseAddr());
             }
-            (void)memcpy_s(RtPtrToPtr<void *>(RtPtrToValue(stm->GetSqeBuffer()) + sizeof(rtStarsSqe_t) * taskInfo->pos),
-                sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtStarsSqe_t *>(&sqe), sizeof(rtStarsSqe_t));
-
+            (void)memcpy_s(RtPtrToPtr<void *>(RtPtrToValue(stm->GetSqeBuffer()) + sizeof(rtDavidSqe_t) * taskInfo->pos),
+                sizeof(rtDavidSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(&sqe), sizeof(rtDavidSqe_t));
         }
         davidStm->ClearAsyncDmaTaskList();
     }
