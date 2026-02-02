@@ -20,6 +20,16 @@ extern "C" {
 // max task tag buffer is 1024(include '\0')
 #define TASK_TAG_MAX_LEN    1024U
 
+enum class rtKernelDfxInfoType : uint8_t {
+    RT_KERNEL_DFX_INFO_DEFAULT = 0U,
+    RT_KERNEL_DFX_INFO_PRINTF = 1U,
+    RT_KERNEL_DFX_INFO_TENSOR = 2U,
+    RT_KERNEL_DFX_INFO_ASSERT = 3U,
+    RT_KERNEL_DFX_INFO_TIME_STAMP = 4U,
+};
+
+typedef void (*rtKernelDfxInfoProFunc)(rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length);
+
 /**
  * @brief set task tag.
  * once set is only use by one task and thread local.
