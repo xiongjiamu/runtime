@@ -115,16 +115,16 @@ int32_t DynProfServer::DynProfSrvCreate()
     }
     if (!appModeKeyPid.empty() && value > 0) {
         // app mode --application
-        key = DYN_PROF_SOCK_UNIX_DOMAIN + appModeKeyPid;
+        key = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + appModeKeyPid;
         srvSockFd_ = LocalSocket::Create(key);
         if (srvSockFd_ == SOCKET_ERR_EADDRINUSE) {
             MSPROF_LOGW("socket key %s already in use, try to create with app's pid.", key.c_str());
-            key = DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
+            key = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
             srvSockFd_ = LocalSocket::Create(key);
         }
     } else {
         // attach mode --pid
-        key = DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
+        key = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
         srvSockFd_ = LocalSocket::Create(key);
     }
     if (srvSockFd_ < 0) {

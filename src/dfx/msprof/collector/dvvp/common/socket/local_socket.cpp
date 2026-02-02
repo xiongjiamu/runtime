@@ -56,6 +56,12 @@ int32_t LocalSocket::Create(const std::string &key, int32_t backlog)
         return PROFILING_FAILED;
     }
 
+    if (OsalChmod(key, S_IRUSR | S_IWUSR) != OSAL_EN_OK) {
+        MSPROF_LOGE("chmod socket file %s failed: %s", key.c_str(), Utils::GetErrno());
+        Close(fd);
+        return PROFILING_FAILED;
+    }
+
     ret = OsalListen(fd, backlog);
     if (ret != OSAL_EN_OK) {
         MSPROF_LOGE("listen exception info: %s", Utils::GetErrno());
