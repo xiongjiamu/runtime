@@ -1092,9 +1092,86 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
         deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
 
+    std::vector<const DumpInfoHead *> shapeInfo;
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
+        ret = ExecuteKernelDfxInfoFunc(dumpHead, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, shapeInfo);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "execute dump func failed, ret=%u", ret);
     }
+
+    return RT_ERROR_NONE;
+}
+
+static rtKernelDfxInfoType GetrtKernelDfxInfoType(DumpType type)
+{
+    switch (type) {
+        case DumpType::DUMP_SCALAR:
+        case DumpType::DUMP_SIMT_PRINTF:
+            return rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_PRINTF;
+        case DumpType::DUMP_ASSERT:
+        case DumpType::DUMP_SIMT_ASSERT:
+            return rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_ASSERT;
+        case DumpType::DUMP_TENSOR:
+        case DumpType::DUMP_SHAPE:
+            return rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TENSOR;
+        case DumpType::DUMP_TIMESTAMP:
+            return rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TIME_STAMP;
+        default:
+            return rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT;
+    }
+}
+
+static void GetDfxCoreId(DumpType type, const DumpInfoHead * buffer, uint32_t &coreId)
+{
+    const uint32_t *blockIdxPtr = nullptr;
+    const DumpTensorInfo *dumpTensorInfoPtr = nullptr;
+    const DumpTimeStampInfoMsg *dumpTimeStampInfoMsgPrt = nullptr;
+
+    switch (type) {
+        case DumpType::DUMP_SCALAR:
+        case DumpType::DUMP_ASSERT:
+        case DumpType::DUMP_SIMT_PRINTF:
+        case DumpType::DUMP_SIMT_ASSERT:
+            blockIdxPtr = RtPtrToPtr<const uint32_t *>(buffer->infoMsg);
+            coreId = *blockIdxPtr;
+        case DumpType::DUMP_TENSOR:
+            dumpTensorInfoPtr = RtPtrToPtr<const DumpTensorInfo *>(buffer->infoMsg);
+            coreId = dumpTensorInfoPtr->blockIdx;
+        case DumpType::DUMP_TIMESTAMP:
+            dumpTimeStampInfoMsgPrt = RtPtrToPtr<const DumpTimeStampInfoMsg *>(buffer->infoMsg);
+            coreId = dumpTimeStampInfoMsgPrt->blockIdx;
+        default:
+            return;
+    } 
+}
+
+rtError_t ExecuteKernelDfxInfoFunc(const DumpInfoHead * buffer, uint32_t coreType, std::vector<const DumpInfoHead *> &shapeInfo)
+{
+    uint32_t coreId = UINT32_MAX;
+    uint32_t size = 0;
+    DumpType type = buffer->type;
+    rtKernelDfxInfoType rtKernelDfxInfoType = GetrtKernelDfxInfoType(type);
+    if (rtKernelDfxInfoType == rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT) {
+        return RT_ERROR_NONE;
+    }
+    if (type == DumpType::DUMP_SHAPE) {
+        shapeInfo.push_back(buffer);
+        return RT_ERROR_NONE;
+    }
+    GetDfxCoreId(type, buffer, coreId);
+    COND_RETURN_ERROR((coreId == UINT32_MAX), RT_ERROR_INVALID_VALUE, "Get CoreId failed", RT_ERROR_INVALID_VALUE);
+
+    Runtime *rtInstance = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    if (!shapeInfo.empty()) {
+        for (uint32_t i = 0; i < shapeInfo.size(); ++i) {
+            size = sizeof(DumpInfoHead) + shapeInfo[i]->infoLen;
+            rtInstance->ExecuteKernelDfxInfoFunc(rtKernelDfxInfoType, coreType, coreId, RtPtrToPtr<const uint8_t *>(shapeInfo[i]), size);
+        }
+        shapeInfo = {};
+    }
+    size = sizeof(DumpInfoHead) + buffer->infoLen;
+    rtInstance->ExecuteKernelDfxInfoFunc(rtKernelDfxInfoType, coreType, coreId, RtPtrToPtr<const uint8_t *>(buffer), size);
 
     return RT_ERROR_NONE;
 }
