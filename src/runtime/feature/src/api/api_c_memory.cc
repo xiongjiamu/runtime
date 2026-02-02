@@ -727,6 +727,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsMemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
     rtMemcpyBatchAttr *attrs, size_t *attrsIdxs, size_t numAttrs, size_t *failIdx)
 {
+    const auto start = std::chrono::steady_clock::now();
     GLOBAL_STATE_WAIT_IF_LOCKED();
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -746,6 +747,9 @@ rtError_t rtsMemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
     TIMESTAMP_END(rtsMemcpyBatch);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_DRV_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    const auto end = std::chrono::steady_clock::now();
+    const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    RT_LOG(RT_LOG_EVENT, "rtsMemcpyBatch duration time = %zuus.", duration);
     return ACL_RT_SUCCESS;
 }
 
