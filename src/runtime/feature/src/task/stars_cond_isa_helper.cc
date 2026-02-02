@@ -1950,7 +1950,7 @@ void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
     ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
 
     // r3 = r3 | r4, sqId=[10:0], head=[31:16]
-    ConstructOpOp(r3, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_OR, RT_STARS_COND_ISA_OP_FUNC7_OR, fc.op2);
+    ConstructOpOp(r3, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_OR, RT_STARS_COND_ISA_OP_FUNC7_OR, fc.op3);
 
     // modify sq head by goto_r
     ConstructGotoR(r3, r5, fc.goto_next);
