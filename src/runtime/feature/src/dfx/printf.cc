@@ -1098,5 +1098,78 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
 
     return RT_ERROR_NONE;
 }
+
+static DataDumpType GetDataDumpType(DumpType type)
+{
+    switch (type) {
+        case DUMP_SCALAR:
+        case DUMP_SIMT_PRINTF:
+            return RT_DUMP_PRINTF;
+        case DUMP_ASSERT:
+        case DUMP_SIMT_ASSERT:
+            return RT_DUMP_ASSERT;
+        case DUMP_TENSOR:
+        case DUMP_SHAPE:
+            return RT_DUMP_TENSOR;
+        case DUMP_TIMESTAMP:
+            return RT_DUMP_TIME_STAMP;
+        default:
+            return RT_DUMP_DEFAULT;
+    }
+}
+
+static void GetDfxCoreId(DumpInfoHead * buffer, uint32_t &coreId)
+{
+    const uint32 *blockIdxPtr = nullptr;
+    const DumpTensorInfo *dumpTensorInfoPtr = nullptr;
+    const DumpTimeStampInfoMsg *dumpTimeStampInfoMsgPrt = nullptr;
+
+    switch (type) {
+        case DUMP_SCALAR:
+        case DUMP_ASSERT:
+        case DUMP_SIMT_PRINTF:
+        case DUMP_SIMT_ASSERT:
+            blockIdxPtr = RtPtrToPtr<const uint32 *>(buffer->infoMsg);
+            coreId = *blockIdxPtr;
+        case DUMP_TENSOR:
+            dumpTensorInfoPtr = RtPtrToPtr<const DumpTensorInfo *>(buffer->infoMsg);
+            coreId = dumpTensorInfoPtr->blockIdx;
+        case DUMP_TIMESTAMP:
+            dumpTensorInfoPtr = RtPtrToPtr<const DumpTimeStampInfoMsg *>(buffer->infoMsg);
+            coreId = dumpTimeStampInfoMsgPrt->blockIdx;
+        default:
+            return;
+    } 
+}
+
+rtError_t ExecuteDumpFunc(DumpType type, uint32_t coreType, DumpInfoHead * buffer, vector<DumpInfoHead *> &shapeInfo)
+{
+    DataDumpType dataDumpType = GetDataDumpType(type);
+    uint32_t coreId = UINT32_MAX;
+    uint32_t size = 0;
+    if (dataDumpType == RT_DUMP_DEFAULT) {
+        return RT_ERROR_NONE;
+    }
+    if (type == DUMP_SHAPE) {
+        shapeInfo.emplace(buffer);
+        return RT_ERROR_NONE;
+    }
+    GetDfxCoreId(buffer, coreId);
+    COND_RETURN_ERROR((coreId == UINT32_MAX), RT_ERROR_INVALID_VALUE, "Get CoreId failed", RT_ERROR_INVALID_VALUE);
+
+    Runtime *rtInstance = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    if (!shapeInfo.empty()) {
+        for (uint32_t i = 0; i < shapeInfo.size(); ++i) {
+            size = sizeof(DumpInfoHead) + shapeInfo[i]->infoLen;
+            rtInstance->ExecuteDumpFunc(dataDumpType, coreType, coreId, shapeInfo[i], size);
+        }
+        shapeInfo = {};
+    }
+    size = sizeof(DumpInfoHead) + buffer->infoLen;
+    rtInstance->ExecuteDumpFunc(dataDumpType, coreType, coreId, buffer, size);
+
+    return RT_ERROR_NONE;
+}
 } // runtime
 } // cce
