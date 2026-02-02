@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 include_guard(GLOBAL)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../inc/runtime/runtime_headers.cmake)
+include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 
 set(RUNTIME_INC_DIR_COMMON_PLATFORM
@@ -73,6 +73,7 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${RUNTIME_DIR}/include
     ${RUNTIME_DIR}/src/dfx/adump/inc/metadef
     ${RUNTIME_DIR}/src/platform
+    ${RUNTIME_DIR}/include/external/acl/error_codes
 )
 
 #------------------------- runtime platform -------------------------
@@ -138,7 +139,7 @@ endmacro()
 macro(runtime_platform_others_obj target_name)
     add_library(runtime_platform_others OBJECT
         platform/610_lite/dev_info_reg.cc
-        platform/910_95/dev_info_reg.cc
+        platform/950/dev_info_reg.cc
         platform/as31xm1/dev_info_reg.cc
         platform/bs9sx1a/dev_info_reg.cc
         platform/cloud/dev_info_reg.cc
