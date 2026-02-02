@@ -1943,8 +1943,8 @@ void MemWaitInstrSqeNextForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
     ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId2);
 
     // load sqHead to r4
-    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.lhwi8);
-    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.llwi8);
+    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadNext), fc.lhwi8);
+    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadNext), fc.llwi8);
 
     // r4 = r4 < 16
     ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
