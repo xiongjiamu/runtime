@@ -1715,7 +1715,7 @@ static rtError_t BinaryMemAdvise(void * const devMem, const uint32_t devSize, rt
 
     rtError_t error = curDrv->MemAdvise(devMem, static_cast<uint64_t>(devSize), static_cast<uint32_t>(adviseType), devId);
     // for compatibility between new and old packages, do not handle RT_ERROR_DRV_NOT_SUPPORT and RT_ERROR_DRV_INPUT.
-    if ((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT) && (error != RT_ERROR_DRV_INPUT)) {
+    if ((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT)) {
         RT_LOG(RT_LOG_ERROR, "advise memory, error=%u, dev_mem=%p, dev_size=%u, advise_type=%d, device_id=%u.", error, devMem, devSize, adviseType, devId);
         return error;
     }
