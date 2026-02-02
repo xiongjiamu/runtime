@@ -27,6 +27,7 @@
 #include "capability.hpp"
 #include "runtime_intf.hpp"
 #include "dev_info.h"
+#include "rt_inner_dfx.h"
 
 extern "C" {
 drvError_t __attribute__((weak)) halTsdrvCtl(uint32_t devId, int cmd, void *param, size_t paramSize,
@@ -829,6 +830,12 @@ public:
         return xpuSetDevMutex_;
     }
 
+    bool isSupportAllKernelDfxInfo() {
+        const std::unique_lock<std::mutex> regMapLock(kernelDfxInfoCallbackMutex_);
+        return kernelDfxInfoCallbackMap_.find(RT_KERNEL_DFX_INFO_DEFAULT) != kernelDfxInfoCallbackMap_.end();
+    }
+    rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
+    rtError_t ExecuteKernelDfxInfoFunc(rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t * buffer, size_t length);
 private:
     void MacroInitDefault(RtMacroValue &value) const;
     void SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreqLevel);
@@ -1072,6 +1079,8 @@ private:
     std::mutex simtFifoMutex_;
     uint32_t simtWarpStkSize_{RT_KIS_SIMT_WARP_STK_SIZE};
     uint32_t simtDvgWarpStkSize_{RT_KIS_SIMT_DVG_WARP_STK_SIZE};
+    std::map<rtKernelDfxInfoType, rtKernelDfxInfoProFunc> kernelDfxInfoCallbackMap_;
+    std::mutex kernelDfxInfoCallbackMutex_;
 
     std::unique_ptr<Thread> hbmRasThread_;
     std::mutex hbmRasMtx_;
