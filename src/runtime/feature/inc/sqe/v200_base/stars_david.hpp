@@ -526,6 +526,7 @@ void PrintErrorInfoForDavidEventWaitTask(TaskInfo * const taskInfo, const uint32
 rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos);
 void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * const sqe);
 void ConstructDavidAICpuSqeForDavinciTaskBase(TaskInfo *const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr);
+void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr);
 void ConstructDavidAICpuSqeForDavinciTask(TaskInfo *const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr);
 void ConstructAicpuSubSqeBase(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
     uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr);

@@ -106,7 +106,7 @@ rtError_t UbArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, voi
         // acl graph use h2d
         Device * const dev = stream_->Device_();
         rtError_t error = dev->Driver_()->MemCopySync(dest, size, src, size, RT_MEMCPY_HOST_TO_DEVICE);
-        ERROR_RETURN_MSG_INNER(error, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
             RT_MEMCPY_HOST_TO_DEVICE, error);
         return error;
     }
