@@ -502,7 +502,7 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
-    if (GlobalContainer::IsEventHardMode) {
+    if (GlobalContainer::IsEventHardMode()) {
         error = EvtRecord(captureEvt, stm);
     } else {
         RT_LOG(RT_LOG_ERROR, "EvtRecordSoftwareMode0202-qrm.");
@@ -568,7 +568,7 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
     rtError_t error;
-    if (GlobalContainer::IsEventHardMode) {
+    if (GlobalContainer::IsEventHardMode()) {
         error = EvtReset(captureEvt, stm);
     } else {
         RT_LOG(RT_LOG_ERROR, "EvtResetSoftwareMode0202-qrm.");
@@ -646,7 +646,7 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
  
-    if (GlobalContainer::IsEventHardMode) {
+    if (GlobalContainer::IsEventHardMode()) {
         error = EvtWait(captureEvt, stm, timeout);
     } else {
         RT_LOG(RT_LOG_ERROR, "EvtWaitSoftwareMode0202-qrm.");
