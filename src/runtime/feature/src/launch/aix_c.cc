@@ -160,6 +160,7 @@ rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64
     } else {
         memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
         updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
+<<<<<<< HEAD
     }
     error = DavidSendTask(rtMemcpyAsyncTask, stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
@@ -187,6 +188,15 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     }
 
     return SendUpdateTask(updateTask, stm, allocSize, srcHostAddr);
+=======
+    }
+
+    error = DavidSendTask(rtMemcpyAsyncTask, stm);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
+        stm->Id_(), pos, static_cast<uint32_t>(error));
+    tskErrRecycle.ReleaseGuard();
+    return RT_ERROR_NONE;
+>>>>>>> e20c045 (update sqe)
 }
 
 static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, const Kernel * const kernel,
