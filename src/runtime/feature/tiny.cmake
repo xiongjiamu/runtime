@@ -420,7 +420,7 @@ macro(add_runtime_common_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        -O0 -g
         -fno-common
         -fno-strict-aliasing
         -Werror
@@ -521,7 +521,7 @@ macro(add_runtime_api_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        -O0 -g
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -611,7 +611,7 @@ macro(add_runtime_v100_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        -O0 -g
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing

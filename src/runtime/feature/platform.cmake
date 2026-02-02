@@ -86,7 +86,7 @@ macro(runtime_platform_910B_obj target_name)
     )
 
     target_compile_options(runtime_platform_910B PRIVATE
-            -O3
+            -O0 -g
             -fvisibility=hidden
             -fno-common
             -fno-strict-aliasing
@@ -116,7 +116,7 @@ macro(runtime_platform_kirin_obj target_name)
     )
 
     target_compile_options(runtime_platform_kirin PRIVATE
-            -O3
+            -O0 -g
             -fvisibility=hidden
             -fno-common
             -fno-strict-aliasing
@@ -158,7 +158,7 @@ macro(runtime_platform_others_obj target_name)
     )
 
     target_compile_options(runtime_platform_others PRIVATE
-            -O3
+            -O0 -g
             -fvisibility=hidden
             -fno-common
             -fno-strict-aliasing
@@ -187,7 +187,7 @@ target_include_directories(runtime_platform_tiny PRIVATE
 )
 
 target_compile_options(runtime_platform_tiny PRIVATE
-        -O3
+        -O0 -g
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
