@@ -282,8 +282,17 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
                          rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    Context * const curCtx = rtInstance->CurrentContext();
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
+    
+    Stream * const exeStream = static_cast<Stream *>(stm);
+    Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
+    NULL_STREAM_PTR_RETURN_MSG(curStm);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream is not in current ctx, stream_id=%d.", curStm->Id_());
+
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
@@ -293,24 +302,17 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
         launchArg.argsOffset[0U] = 0U;
     }
 
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
     TIMESTAMP_BEGIN(rtKernelLaunch);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+
     rtArgsEx_t argsInfo = {};
     argsInfo.args = args;
     argsInfo.argsSize = argsSize;
-    Context * const curCtx = rtInstance->CurrentContext();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
-
-    Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
     // 0 : need h2d copy  1: no need h2d copy
     argsInfo.isNoNeedH2DCopy = (curStm->NonSupportModelCompile()) || (curStm->GetModelNum() == 0U) ? 0U : 1U;
+
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo, smDesc, exeStream, 0U, nullptr);
