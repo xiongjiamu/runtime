@@ -910,56 +910,6 @@ rtError_t Event::Setup()
     return RT_ERROR_NONE;
 }
 
-rtError_t Event::RecordForNotify(Stream * const stm)
-{
-    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
-
-    Device * const dev = stm->Device_();
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *tsk = nullptr;
-
-    rtError_t error;
-    const bool oldHasReset = HasReset(); // for task send fail rollback.
-    const bool oldHasRecord = HasRecord();
-
-    if (!isNotify_) {
-        RT_LOG(RT_LOG_DEBUG, "record notify, there is no event need record.");
-        return RT_ERROR_EVENT_RECORDER_NULL;
-    }
-    if (oldHasRecord && oldHasReset) {
-        RT_LOG(RT_LOG_ERROR, "event for notify can only be used once in one stream, stream_id=%d", stm->Id_());
-        return RT_ERROR_INVALID_VALUE;
-    }
-    const auto tskFactory = dev->GetTaskFactory();
-
-    tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
-    COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
-                                "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
- 
-    error = EventRecordTaskInit(tsk, this, true, EventId_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to init record task, retCode=%#x.",
-                         static_cast<uint32_t>(error));
-
-    error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit record task, retCode=%#x.",
-                         static_cast<uint32_t>(error));
-    GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    DeleteRecordResetFromMap(tsk);
-    EventIdCountSub(eventId_);
-    SetRecord(oldHasRecord);
-    SetHasReset(oldHasReset);
-    if (tsk != nullptr) {
-        (void)tskFactory->Recycle(tsk);
-    }
-    return error;
-}
-
 rtError_t Event::Synchronize(int32_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
