@@ -295,11 +295,13 @@ rtError_t UmaArgLoader::AllocCopyPtr(const uint32_t size, ArgLoaderResult * cons
         result->handle = nullptr;
         return RT_ERROR_MEMORY_ALLOCATION;
     }
-    RT_LOG(RT_LOG_DEBUG, "Alloc args dev loader mem success.");
+
     argHandle->kerArgs = kerArgs;
     argHandle->freeArgs = true;
     argHandle->argsAlloc = umaArgAllocator;
     result->kerArgs = umaArgAllocator->GetDevAddr(kerArgs);
+
+    RT_LOG(RT_LOG_DEBUG, "Alloc args dev loader mem success, size=%u.", size);
     return RT_ERROR_NONE;
 }
 

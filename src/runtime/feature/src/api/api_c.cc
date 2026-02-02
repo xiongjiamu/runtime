@@ -158,11 +158,11 @@ rtError_t rtMetadataRegister(void *hdl, const char_t *metadata)
 VISIBILITY_DEFAULT
 rtError_t rtDependencyRegister(void *mHandle, void *sHandle)
 {
-    Program * const mProgram = static_cast<Program *>(mHandle);
-    Program * const sProgram = static_cast<Program *>(sHandle);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
+    Program * const mProgram = static_cast<Program *>(mHandle);
+    Program * const sProgram = static_cast<Program *>(sHandle);
     const rtError_t ret = apiInstance->DependencyRegister(mProgram, sProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -282,8 +282,20 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
                          rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    Context * const curCtx = rtInstance->CurrentContext();
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
+    
+    Stream * const exeStream = static_cast<Stream *>(stm);
+    Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
+    NULL_STREAM_PTR_RETURN_MSG(curStm);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream is not in current ctx, stream_id=%d.", curStm->Id_());
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+
+    TIMESTAMP_BEGIN(rtKernelLaunch);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
@@ -293,24 +305,12 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
         launchArg.argsOffset[0U] = 0U;
     }
 
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-
-    TIMESTAMP_BEGIN(rtKernelLaunch);
-    Stream * const exeStream = static_cast<Stream *>(stm);
     rtArgsEx_t argsInfo = {};
     argsInfo.args = args;
     argsInfo.argsSize = argsSize;
-    Context * const curCtx = rtInstance->CurrentContext();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
-
-    Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
     // 0 : need h2d copy  1: no need h2d copy
     argsInfo.isNoNeedH2DCopy = (curStm->NonSupportModelCompile()) || (curStm->GetModelNum() == 0U) ? 0U : 1U;
+
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo, smDesc, exeStream, 0U, nullptr);
@@ -355,9 +355,9 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
-    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
-
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+
+    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
@@ -381,10 +381,10 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
                                  rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
+    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     launchArg.stubFunc = stubFunc;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -408,10 +408,10 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
                                    rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
+    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     launchArg.stubFunc = stubFunc;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
