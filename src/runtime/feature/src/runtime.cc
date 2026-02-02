@@ -6162,5 +6162,28 @@ Stream *Runtime::GetCurStream(Stream * const stm) const
     }
     return stm;
 }
+
+rtError_t Runtime::RegisterDumpFunc(DataDumpType type, DumpFunc func)
+{
+    // todo: type 1 - 4
+    NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
+    const std::unique_lock<std::mutex> regMapLock(dumpcallbackmapMutex_);
+    dumpcallbackMap_[type] = func;
+    RT_LOG(RT_LOG_INFO, "register dumpfunc callback finish, data dump type=%u.", type);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Runtime::ExecuteDumpFunc(DataDumpType type, uint32_t coreType, uint32_t coreId, const uint8_t * buffer, size_t length)
+{
+    RT_LOG(RT_LOG_DEBUG, "DataDumpType=%u, coreType=%u, coreId=%u, tlvBuffer=%p, length=%u.", type, coreType, coreId, buffer, length);
+    const std::unique_lock<std::mutex> regMapLock(dumpcallbackmapMutex_);
+    auto iter = dumpcallbackMap_.find(type);
+    if (iter != dumpcallbackMap_.end()) {
+        RT_LOG(RT_LOG_INFO, "ExecuteDumpFunc start");
+        iter->second(type, coreType, coreId, buffer, length);
+        RT_LOG(RT_LOG_INFO, "ExecuteDumpFunc end");
+    }
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
