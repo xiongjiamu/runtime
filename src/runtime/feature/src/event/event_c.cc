@@ -7,7 +7,6 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "event.hpp"
 #include "event_c.hpp"
 #include "task_david.hpp"
 #include "thread_local_container.hpp"
@@ -81,7 +80,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
         davidEvt->SetEventAddr(eventAddr);
         davidEvt->SetEventId(newEventId);
     }
-    RT_LOG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
+    RT_LOnG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
@@ -109,7 +108,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    SetRecord(true);
+    davidEvt->SetRecord(true);
     return error;
 }
 
