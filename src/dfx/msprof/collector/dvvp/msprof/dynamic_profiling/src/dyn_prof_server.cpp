@@ -54,6 +54,7 @@ int32_t DynProfServer::Stop()
     MSPROF_LOGI("Dynamic profiling stop server.");
     if (srvStarted_) {
         srvStarted_ = false;
+        OsalUnlink(socketPath_.c_str());
         LocalSocket::Close(srvSockFd_);
         LocalSocket::Close(cliSockFd_);
         return Thread::Stop();
@@ -108,24 +109,23 @@ int32_t DynProfServer::DynProfSrvCreate()
 {
     std::string appModeKeyPid;
     MSPROF_GET_ENV(MM_ENV_DYNAMIC_PROFILING_KEY_PID, appModeKeyPid);
-    std::string key;
     int32_t value = 0;
     if (!appModeKeyPid.empty() && !Utils::StrToInt32(value, appModeKeyPid)) {
         return PROFILING_FAILED;
     }
     if (!appModeKeyPid.empty() && value > 0) {
         // app mode --application
-        key = DYN_PROF_SOCK_UNIX_DOMAIN + appModeKeyPid;
-        srvSockFd_ = LocalSocket::Create(key);
+        socketPath_ = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + appModeKeyPid;
+        srvSockFd_ = LocalSocket::Create(socketPath_);
         if (srvSockFd_ == SOCKET_ERR_EADDRINUSE) {
-            MSPROF_LOGW("socket key %s already in use, try to create with app's pid.", key.c_str());
-            key = DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
-            srvSockFd_ = LocalSocket::Create(key);
+            MSPROF_LOGW("socket %s already in use, try to create with app's pid.", socketPath_.c_str());
+            socketPath_ = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
+            srvSockFd_ = LocalSocket::Create(socketPath_);
         }
     } else {
         // attach mode --pid
-        key = DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
-        srvSockFd_ = LocalSocket::Create(key);
+        socketPath_ = Utils::IdeGetHomedir() + DYN_PROF_SOCK_UNIX_DOMAIN + std::to_string(Utils::GetPid());
+        srvSockFd_ = LocalSocket::Create(socketPath_);
     }
     if (srvSockFd_ < 0) {
         MSPROF_LOGE("create server failed.");
@@ -136,7 +136,7 @@ int32_t DynProfServer::DynProfSrvCreate()
         MSPROF_LOGE("set server recv time out failed.");
         return PROFILING_FAILED;
     }
-    MSPROF_LOGI("create server, key:%s, fd: %d.", key.c_str(), srvSockFd_);
+    MSPROF_LOGI("create server, socket:%s, fd:%d.", socketPath_.c_str(), srvSockFd_);
     return PROFILING_SUCCESS;
 }
 

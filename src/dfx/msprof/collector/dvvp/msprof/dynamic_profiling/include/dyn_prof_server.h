@@ -47,6 +47,7 @@ private:
     int32_t cliSockFd_ { -1 };
     bool srvStarted_ { false };
     bool profStarted_ { false };
+    std::string socketPath_;
     std::string dynProfParams_;
     std::map<DynProfMsgType, ProcFunc> procFuncMap_;
     std::map<uint32_t, DynProfDeviceInfo> devicesInfo_;
