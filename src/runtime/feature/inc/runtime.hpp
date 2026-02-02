@@ -829,6 +829,8 @@ public:
         return xpuSetDevMutex_;
     }
 
+    rtError_t RegisterDumpFunc(DataDumpType type, DumpFunc func);
+    rtError_t ExecuteDumpFunc(DataDumpType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length);
 private:
     void MacroInitDefault(RtMacroValue &value) const;
     void SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreqLevel);
@@ -1072,6 +1074,8 @@ private:
     std::mutex simtFifoMutex_;
     uint32_t simtWarpStkSize_{RT_KIS_SIMT_WARP_STK_SIZE};
     uint32_t simtDvgWarpStkSize_{RT_KIS_SIMT_DVG_WARP_STK_SIZE};
+    std::map<DataDumpType, DumpFunc> dumpcallbackMap_;
+    std::mutex dumpcallbackmapMutex_;
 
     std::unique_ptr<Thread> hbmRasThread_;
     std::mutex hbmRasMtx_;

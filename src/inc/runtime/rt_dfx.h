@@ -20,6 +20,16 @@ extern "C" {
 // max task tag buffer is 1024(include '\0')
 #define TASK_TAG_MAX_LEN    1024U
 
+typedef enum DataDumpType {
+    RT_DUMP_DEFAULT = 0U,
+    RT_DUMP_PRINTF = 1U,
+    RT_DUMP_TENSOR = 2U,
+    RT_DUMP_ASSERT = 3U,
+    RT_DUMP_TIME_STAMP = 4U,
+} rtDataDumpType_t;
+
+typedef void (*DumpFunc)(DataDumpType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length);
+
 /**
  * @brief set task tag.
  * once set is only use by one task and thread local.
@@ -42,6 +52,16 @@ RTS_API rtError_t rtSetTaskTag(const char_t *taskTag);
  * @return other failed
  */
 RTS_API rtError_t rtSetAicpuAttr(const char_t *key, const char_t *val);
+
+/**
+ * @ingroup rt_preload_task
+ * @brief register dump function
+ * @param [in] type     data dump type
+ * @param [in] func     dump func
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtRegisterDumpFunc(DataDumpType type, DumpFunc func);
 
 #if defined(__cplusplus)
 }
