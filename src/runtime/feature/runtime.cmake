@@ -484,6 +484,8 @@ macro(add_runtime_api_library target_name)
         ${RUNTIME_DIR}/src/acl
         ${RUNTIME_DIR}/include/external
         ${RUNTIME_DIR}/pkg_inc
+        ${RUNTIME_DIR}/pkg_inc/runtime
+        ${RUNTIME_DIR}/pkg_inc/runtime/runtime
         ${RUNTIME_DIR}/pkg_inc/dump
         ${RUNTIME_DIR}/src/dfx/error_manager
         ${RUNTIME_DIR}/src/dfx/adump/inc/metadef/external
