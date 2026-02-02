@@ -723,6 +723,10 @@ rtError_t NpuDriver::MemAdvise(void * const devPtr, const uint64_t cnt, const ui
         "[drv api] halMemAdvise does not exist.");
     const drvError_t drvRet = halMemAdvise(RtPtrToPtr<DVdeviceptr>(devPtr),
         static_cast<size_t>(cnt), advise, static_cast<DVdevice>(devid));
+    if ((advise == RT_ADVISE_ACCESS_READWRITE || advise == RT_ADVISE_ACCESS_READONLY) && drvRet == DRV_ERROR_INVALID_VALUE) {
+        RT_LOG(RT_LOG_INFO, "[drv api] old version does not support the advise, advise=%u, device_id=%u", advise, devid);
+        return RT_ERROR_NONE;
+    }
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] MemAdvise failed: device_id=%u, count=%" PRIu64
             ", advise=%u, drvRetCode=%u", devid, cnt, advise, static_cast<uint32_t>(drvRet));
