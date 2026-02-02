@@ -15,6 +15,7 @@
 #include "dev.h"
 #include "toolchain/prof_api.h"
 #include "stream.hpp"
+#include "runtime/rt_inner_dfx.h"
 
 namespace cce {
 namespace runtime {
@@ -82,6 +83,7 @@ public:
     virtual Context *CurrentContext() const = 0;
     virtual void SetGlobalErr(const rtError_t errcode) const  = 0;
     virtual rtError_t GetNpuDeviceCnt(int32_t &cnt) = 0;
+    virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 
 private:
 };
