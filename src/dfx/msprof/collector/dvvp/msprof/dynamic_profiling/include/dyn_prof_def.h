@@ -16,7 +16,7 @@
 namespace Collector {
 namespace Dvvp {
 namespace DynProf {
-static const std::string DYN_PROF_SOCK_UNIX_DOMAIN = "dyn_prof_sock_";
+static const std::string DYN_PROF_SOCK_UNIX_DOMAIN = "/dyn_prof_sock_";
 constexpr uint32_t DYN_PROF_PARAMS_MAX_LEN = 4096;
 constexpr long DYN_PROF_PROC_TIME_OUT = 60;
 
