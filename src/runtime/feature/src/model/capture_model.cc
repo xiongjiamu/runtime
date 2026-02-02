@@ -692,6 +692,17 @@ rtError_t CaptureModel::MarkStreamActiveTask(TaskInfo *streamActiveTask)
     return RT_ERROR_NONE;
 }
 
+bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
+{
+    Event * const captureEvt = evt->GetCaptureEvent();
+    bool isNonOp = (captureEvt == nullptr) ? true : false;
+    if (isNonOp) {
+        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
+            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
+    }
+    return isNonOp;
+}
+
 rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -883,17 +894,6 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
             header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
-}
-
-bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
-{
-    Event * const captureEvt = evt->GetCaptureEvent();
-    bool isNonOp = (captureEvt == nullptr) ? true : false;
-    if (isNonOp) {
-        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
-            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
-    }
-    return isNonOp;
 }
 } // namespace runtime
 } // namespace cce

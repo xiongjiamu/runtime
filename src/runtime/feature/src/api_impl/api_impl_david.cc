@@ -31,6 +31,7 @@
 #include "task_recycle.hpp"
 #include "fast_recover.hpp"
 #include "device/device_error_info.hpp"
+#include "capture_model.hpp"
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "base_david.hpp"
@@ -39,7 +40,6 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
-#include "capture_model.hpp"
 namespace cce {
 namespace runtime {
 

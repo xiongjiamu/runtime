@@ -237,9 +237,8 @@ public:
     void DeconstructSqCq(void);
     rtError_t ReleaseSqCq(uint32_t &releaseNum);
     void CaptureModelExecuteFinish(void);
+    rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated // after sq cq is allocated
     bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt);
-    rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
-                                                                // after sq cq is allocated
 
 private:
     rtError_t SendSqe(void);      // copy sqe to sqe addr
