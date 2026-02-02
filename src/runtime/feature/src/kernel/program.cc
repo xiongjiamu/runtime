@@ -1710,6 +1710,10 @@ static rtError_t BinaryMemAdvise(void * const devMem, const uint32_t devSize, rt
         return RT_ERROR_NONE;
     }
 
+    if (false) {
+        RT_LOG(RT_LOG_DEBUG, "[ut test] ");
+    }
+
     uint32_t devId = device->Id_();
     Driver * const curDrv = device->Driver_();
 
@@ -1729,6 +1733,10 @@ TIMESTAMP_EXTERN(BinaryMemCpy);
 rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t size, void * const data,
     const Device * const device, const bool readonly)
 {
+    if (false) {
+        RT_LOG(RT_LOG_DEBUG, "[ut test] ");
+    }
+    
     uint32_t devId = device->Id_();
     Driver * const curDrv = device->Driver_();
 

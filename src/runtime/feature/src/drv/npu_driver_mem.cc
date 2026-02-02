@@ -718,15 +718,27 @@ rtError_t NpuDriver::MemSetSync(const void * const devPtr, const uint64_t destMa
 }
 
 rtError_t NpuDriver::MemAdvise(void * const devPtr, const uint64_t cnt, const uint32_t advise, const uint32_t devid)
-{
+{   
+    if (false) {
+        RT_LOG(RT_LOG_DEBUG, "[ut test] ");
+    }
+    
     COND_RETURN_WARN(&halMemAdvise == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemAdvise does not exist.");
+    RT_LOG(RT_LOG_DEBUG, "[ut test] ");
     const drvError_t drvRet = halMemAdvise(RtPtrToPtr<DVdeviceptr>(devPtr),
         static_cast<size_t>(cnt), advise, static_cast<DVdevice>(devid));
+    RT_LOG(RT_LOG_DEBUG, "[ut test] ");
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] MemAdvise failed: device_id=%u, count=%" PRIu64
-            ", advise=%u, drvRetCode=%u", devid, cnt, advise, static_cast<uint32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
+        if ((drvRet == DRV_ERROR_INVALID_VALUE) && (advise == RT_ADVISE_ACCESS_READWRITE || advise == RT_ADVISE_ACCESS_READONLY)) {
+            RT_LOG(RT_LOG_WARNING, "[drv api] old version does not support the advise, advise=%u, device_id=%u", advise, devid);
+            RT_LOG(RT_LOG_DEBUG, "[ut test] ");
+        } else {
+            RT_LOG(RT_LOG_DEBUG, "[ut test] ");
+            DRV_ERROR_PROCESS(drvRet, "[drv api] MemAdvise failed: device_id=%u, count=%" PRIu64
+                ", advise=%u, drvRetCode=%u", devid, cnt, advise, static_cast<uint32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
     }
 
     return RT_ERROR_NONE;
@@ -746,6 +758,10 @@ rtError_t NpuDriver::HostMemAlloc(void ** const dptr, const uint64_t size, const
         COND_RETURN_WARN(!CheckIsSupportFeature(deviceId, FEATURE_SVM_MEM_HOST_UVA),
             RT_ERROR_DRV_NOT_SUPPORT, "[drv api] driver not support uva feature.");
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) | static_cast<uint64_t>(MEM_HOST_UVA);
+    }
+
+    if (false) {
+        RT_LOG(RT_LOG_DEBUG, "[ut test] ");
     }
 
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
