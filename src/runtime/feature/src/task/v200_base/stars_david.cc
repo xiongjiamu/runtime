@@ -1548,7 +1548,7 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
     return;
 }
 
-static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
+void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
     uint64_t sqBaseAddr)
 {
     RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
