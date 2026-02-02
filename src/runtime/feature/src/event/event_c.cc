@@ -80,7 +80,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
         davidEvt->SetEventAddr(eventAddr);
         davidEvt->SetEventId(newEventId);
     }
-    RT_LOnG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
+    RT_LOG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
