@@ -307,6 +307,10 @@ set(runtimeut_910b_stub_list
 
 add_library(runtimeut_910b_stub_static_lib STATIC ${runtimeut_910b_stub_list})
 
+target_include_directories(runtimeut_910b_stub_static_lib INTERFACE
+    ${TOP_DIR}/src/inc/runtime
+)
+
 target_link_libraries(runtimeut_910b_stub_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
 ##################################################################################################
 add_library(runtime_ut_910b_intf_pub INTERFACE)
@@ -392,6 +396,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes

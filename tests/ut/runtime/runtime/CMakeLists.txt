@@ -574,6 +574,7 @@ add_library(runtime_ut_david_static_lib STATIC ${runtimeut_david_src_list})
 
 target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
@@ -1133,6 +1134,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
