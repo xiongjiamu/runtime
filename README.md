@@ -73,17 +73,26 @@
     - autoconf
     - gperf
     - libtool
-    - asan （仅执行UT时依赖，请确保已安装与gcc版本对应的asan版本，例如gcc 9.5.0需要安装libasan6版本）
-    - googletest（仅执行UT时依赖，建议版本 release-1.14.0）
+    - asan （仅执行UT时依赖。asan通常不需要单独安装，已集成在gcc中，如需要单独安装asan，请确保与gcc版本兼容，例如gcc 9.5.0匹配libasan6版本。）
+    - googletest（仅执行UT时依赖，建议版本 release-1.14.0。若环境中未安装，ut执行脚本会下载）
 
-    上述依赖包（asan除外）可通过项目根目录下install_deps.sh安装，命令如下，若遇到不支持系统，请参考该文件自行适配：
+    上述依赖包（asan/googletest除外）可通过项目根目录下install_deps.sh安装，命令如下。
+    本脚本通过uname命令检测操作系统类型，针对已知的部分Debian、Red Hat系列（包括RHEL和Fedora）、EulerOs以及macOS系统，脚本进行了相应的适配处理。
+    由于linux发行版本众多，脚本无法穷举所有可能的情况，因此若提示不支持系统，请参考该文件自行适配，我们欢迎您将成功调测的适配代码贡献到本代码仓库：
     ```bash
     bash install_deps.sh
     ```
 
 2. **安装驱动与固件（运行态依赖）**
 
-    运行Runtime时必须安装驱动与固件，安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/83RC1/softwareinst/instg/instg_0005.html?Mode=PmIns&InstallType=local&OS=openEuler&Software=cannToolKit)》。
+    若仅编译runtime包，可跳过本操作步骤。
+    运行Runtime时必须安装驱动与固件。
+    请参阅[release仓库](https://gitcode.com/cann/release-management)中CANN版本的版本配套，安装相应的HDK包。
+    通过如下方式验证驱动安装是否正常
+    ```bash
+    # 运行npu-smi, 若能正常显示设备信息，则驱动正常。
+    npu-smi info
+    ```
 
 #### 环境准备
 
@@ -142,6 +151,7 @@ bash build.sh
 - \$\{install\_path\}：表示指定安装路径，可选，默认安装在`/usr/local/Ascend`目录。
 
 安装完成之后，用户编译生成的Runtime软件包会替换已安装CANN开发套件包中的Runtime相关软件。
+如果安装后，需要验证功能，请务必参考 "关于签名的补充说明" 进行操作。
                                        
 #### 关于签名的补充说明
 
