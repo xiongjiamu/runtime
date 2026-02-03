@@ -30,8 +30,8 @@ PCTrace::~PCTrace()
 
 rtError_t PCTrace::Init(Device * const dev, Module * const mdl)
 {
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-    NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODULE_NULL);
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODULE_NULL);
     device_ = dev;
     module_ = mdl;
     (void)device_->ModuleRetain(module_);
@@ -46,7 +46,7 @@ rtError_t PCTrace::WritePCTraceFile()
     char_t filename[len] = {};
     // get pctrace file length from base addr
     const uint64_t pctraceFileAddr = tspctrace_.pctraceAddr;
-    COND_RETURN_ERROR_MSG_INNER(pctraceFileAddr == 0U, RT_ERROR_PCTRACE_FILE,
+    COND_RETURN_ERROR((pctraceFileAddr == 0U), RT_ERROR_PCTRACE_FILE,
         "Write pc trace file failed, pctrace address is NULL.");
 
     RT_LOG(RT_LOG_INFO, "write pc trace file start, first flush!");
@@ -63,8 +63,9 @@ rtError_t PCTrace::WritePCTraceFile()
         static_cast<size_t>(pcTraceFileLen));
 
     mmSystemTime_t currentTime;
-    if (mmGetLocalTime(&currentTime) != EN_OK) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "mmGetLocalTime error.");
+    const int32_t mmRet = mmGetLocalTime(&currentTime);
+    if (mmRet != EN_OK) {
+        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Call mmGetLocalTime failed, retCode=%d.", mmRet);
         return RT_ERROR_PCTRACE_TIME;
     }
 
@@ -72,26 +73,26 @@ rtError_t PCTrace::WritePCTraceFile()
         PC_TRACE_FILE_NAME, currentTime.wYear, currentTime.wMonth, currentTime.wDay, currentTime.wHour,
         currentTime.wMinute, currentTime.wSecond, currentTime.wMilliseconds * 1000);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret == -1, RT_ERROR_PCTRACE_TIME,
-        "Write pc trace file failed, sprintf_s failed, len=%d, retCode=%d", len, ret);
+        "Call sprintf_s failed, retCode=%d, len=%d", ret, len);
 
     auto fd = mmOpen2(filename, M_CREAT | M_WRONLY, M_UMASK_USRREAD | M_UMASK_USRWRITE);
     if (fd == -1) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Open file failed, filename=%s.", filename);
+        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Call mmOpen2 failed, filename=%s.", filename);
         return RT_ERROR_PCTRACE_FILE;
     }
 
     mmSsize_t writeRet = mmWrite(fd, &tspctrace_.baseAddr, sizeof(uint64_t));
     if (writeRet != static_cast<mmSsize_t>(sizeof(uint64_t))) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Write baseAddr failed, need write size=%zu, writeRet=%zd.",
-            sizeof(uint64_t), writeRet);
+        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Call mmWrite failed, writeRet=%zd, need write size=%zu, fd=%d, buf=%p.",
+            writeRet, sizeof(uint64_t), fd, &tspctrace_.baseAddr);
         (void) mmClose(fd);
         fd = -1;
         return RT_ERROR_PCTRACE_FILE;
     }
     writeRet = mmWrite(fd, RtValueToPtr<void *>(pctraceFileAddr), pcTraceFileLen);
     if (writeRet != static_cast<mmSsize_t>(pcTraceFileLen)) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Write pcTraceFile failed, need write size=%u, writeRet=%zd.",
-            pcTraceFileLen, writeRet);
+        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Call mmWrite failed, writeRet=%zd, need write size=%u, fd=%d, buf=0x%llx.",
+            writeRet, pcTraceFileLen, fd, pctraceFileAddr);
         (void) mmClose(fd);
         fd = -1;
         return RT_ERROR_PCTRACE_FILE;
@@ -108,13 +109,13 @@ rtError_t PCTrace::AllocPCTraceMemory(void **addr, uint64_t addrSize)
     void *addrTempt = nullptr;
 
     rtError_t error = device_->Driver_()->DevMemAllocForPctrace(&addrTempt, addrSize, device_->Id_());
-    ERROR_RETURN_MSG_INNER(error, "Alloc pctrace memory failed, size=%" PRIu64 ", retCode=%#x!",
-                           addrSize, static_cast<uint32_t>(error));
+    ERROR_RETURN(error, "Alloc pctrace memory failed, size=%" PRIu64 ", retCode=%#x!",
+        addrSize, static_cast<uint32_t>(error));
 
     const errno_t ret = memset_s(addrTempt, addrSize, 0, addrSize);
     if (ret != EOK) {
         error = device_->Driver_()->DevMemFreeForPctrace(addrTempt);
-        ERROR_RETURN_MSG_INNER(error, "Free pctrace memory failed, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN(error, "Free pctrace memory failed, retCode=%#x!", static_cast<uint32_t>(error));
         return RT_ERROR_SEC_HANDLE;
     }
 
@@ -144,7 +145,7 @@ rtError_t PCTrace::FreePCTraceMemory()
     }
 
     const rtError_t error = device_->Driver_()->DevMemFreeForPctrace(pcTraceAddr);
-    ERROR_RETURN_MSG_INNER(error, "Free pctrace mem failed, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_RETURN(error, "Free pctrace mem failed, retCode=%#x!", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 }
