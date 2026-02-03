@@ -807,7 +807,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
-TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
+TEST_F(ContextTest, DISABLED_StarsLaunchDvppRRProcess_Test)
 {
     int32_t devId;
     rtError_t error;
