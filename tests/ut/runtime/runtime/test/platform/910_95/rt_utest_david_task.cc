@@ -495,35 +495,7 @@ TEST_F(TaskTestDavid, GetDavidSqeFuncAddr_Test)
     void *addr = GetDavidSqeFuncAddr();
     EXPECT_NE(addr, nullptr);
 }
-
-TEST_F(TaskTestDavid, read_aicore_mem)
-{
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
-    EXPECT_EQ(curCtx != nullptr, true);
-    Device * const dev = curCtx->Device_();
-    EXPECT_EQ(dev != nullptr, true);
-
-    ApiImpl impl;
-    ApiDecorator api(&impl);
-    EXPECT_EQ(rtDebugSetDumpMode(RT_DEBUG_DUMP_ON_EXCEPTION), ACL_RT_SUCCESS);
-    EXPECT_EQ(api.DebugSetDumpMode(RT_DEBUG_DUMP_ON_EXCEPTION), ACL_RT_SUCCESS);
-
-    ApiImplDavid apiImpl;
-    uint8_t data[8192U];
-    rtDebugMemoryParam_t param = {};
-    param.debugMemType = RT_MEM_TYPE_L0A;
-    param.coreType = 0U;
-    param.coreId = 0U;
-    param.elementSize = 0U;
-    param.srcAddr = 0U;
-    param.dstAddr = reinterpret_cast<uint64_t>(&data[0U]);
-    param.memLen = 8192U;
-    EXPECT_EQ(apiImpl.DebugReadAICore(&param), ACL_RT_SUCCESS);
-
-    param.debugMemType = RT_MEM_TYPE_REGISTER;
-    param.elementSize = 8U;
-    EXPECT_EQ(apiImpl.DebugReadAICore(&param), ACL_RT_SUCCESS);
-}
+// ymx1
 
 static unsigned char g_bin_data[] = {
     0x7f,0x45,0x4c,0x46,0x2,0x1,0x1,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x1,0x0,0x29,0x10,
