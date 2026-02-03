@@ -1426,9 +1426,6 @@ rtError_t Stream::GetSynchronizeError(rtError_t error)
     if (GetBindFlag() || context_ == nullptr) {
         return RT_ERROR_NONE;
     }
-    if (this == context_->DefaultStream_()) {
-        return RT_ERROR_NONE;
-    }
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
         return RT_ERROR_DEVICE_TASK_ABORT;
     }
