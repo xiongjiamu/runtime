@@ -591,7 +591,7 @@ rtError_t ApiProfileLogDecorator::NameStream(Stream * const stm, const char_t * 
 
     const uint32_t nameLen = strnlen(name, static_cast<size_t>(M_PROF_STREAM_NAME_LEN));
     if (nameLen >= static_cast<uint32_t>(M_PROF_STREAM_NAME_LEN)) {
-        RT_LOG(RT_LOG_ERROR, "stream name too long, range[0, %u).", M_PROF_STREAM_NAME_LEN);
+        RT_LOG_OUTER_MSG_INVALID_PARAM(nameLen, "[0, " + std::to_string(M_PROF_STREAM_NAME_LEN) + ")");
         return RT_ERROR_PROF_NAME;
     }
     stm->SetName(name);
@@ -604,7 +604,7 @@ rtError_t ApiProfileLogDecorator::NameEvent(Event * const evt, const char_t * co
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     const size_t nameLen = strnlen(name, static_cast<size_t>(M_PROF_EVENT_NAME_LEN));
     if (nameLen >= static_cast<uint64_t>(M_PROF_EVENT_NAME_LEN)) {
-        RT_LOG(RT_LOG_ERROR, "event name too long, range[0, %u).", M_PROF_EVENT_NAME_LEN);
+        RT_LOG_OUTER_MSG_INVALID_PARAM(nameLen, "[0, " + std::to_string(M_PROF_EVENT_NAME_LEN) + ")");
         return RT_ERROR_PROF_NAME;
     }
     evt->SetName(name);
