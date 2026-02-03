@@ -2321,9 +2321,15 @@ std::string ProcessModeManager::GetCurHostMutexFile(bool useCannPath) const
         return QUEUE_SCHEDULE_SO;
     } else {
         int64_t masterId = 0;
-        const auto drvRet = halGetDeviceInfo(logicDeviceId_, MODULE_TYPE_SYSTEM, INFO_TYPE_MASTERID, &masterId);
+        uint32_t phyId = 0U;
+        auto drvRet = drvDeviceGetPhyIdByIndex(logicDeviceId_, &phyId);
         if (drvRet != DRV_ERROR_NONE) {
-            TSD_RUN_WARN("get halGetDeviceInfo not success, retCode[%d] deviceId[%u]", drvRet, logicDeviceId_);
+            TSD_RUN_WARN("get physical ID not success, retCode[%d] deviceId[%u]", drvRet, logicDeviceId_);
+            return QUEUE_SCHEDULE_SO;
+        }
+        drvRet = halGetDeviceInfo(phyId, MODULE_TYPE_SYSTEM, INFO_TYPE_MASTERID, &masterId);
+        if (drvRet != DRV_ERROR_NONE) {
+            TSD_RUN_WARN("get halGetDeviceInfo not success, retCode[%d] deviceId[%u] physical ID[%u]", drvRet, logicDeviceId_, phyId);
             return QUEUE_SCHEDULE_SO;
         }
         const int64_t devOsId = masterId % SUPPORT_MAX_DEVICE_PER_HOST;
