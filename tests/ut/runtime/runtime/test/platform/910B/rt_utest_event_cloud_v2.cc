@@ -60,6 +60,7 @@ protected:
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
         (void)rtSetSocVersion("");
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
     }
 };
 

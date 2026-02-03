@@ -41,7 +41,10 @@
 #undef protected
 #undef private
 #include "ffts_task.h"
+#undef private
+#include "ffts_task.h"
 #include "debug_task.h"
+#include "memcpy_c.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -96,7 +99,7 @@ TEST_F(ContextTest, memcpy_invalid_stream)
     ctx = refObject->GetVal();
 
 
-    error = ctx->MemcpyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, 0);
+    error = cce::runtime::MemcopyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3541,7 +3544,7 @@ TEST_F(ContextTest, GetSatStatusForStars_test)
     rtStream_t stm;
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
-    MOCKER_CPP(&Context::MemcpyAsync).stubs().will(returnValue(1));
+    MOCKER(cce::runtime::MemcopyAsync).stubs().will(returnValue(1));
     error = ctx->GetSatStatusForStars(0, (Stream *)stm);
     EXPECT_EQ(error, 1);
 
