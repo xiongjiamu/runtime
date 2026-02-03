@@ -2285,7 +2285,6 @@ rtError_t NpuDriver::MemCopy2D(void * const dst, const uint64_t dstPitch, const 
 
 rtError_t NpuDriver::MemcpyBatch(uint64_t dsts[], uint64_t srcs[], size_t sizes[], size_t count)
 {
-    const auto start = std::chrono::steady_clock::now();
     COND_RETURN_WARN(&halMemcpyBatch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemcpyBatch symbol does not exist.");
     NpuDriverRecord record(static_cast<uint16_t>(RT_PROF_DRV_API_MemcpyBatch));
@@ -2296,9 +2295,6 @@ rtError_t NpuDriver::MemcpyBatch(uint64_t dsts[], uint64_t srcs[], size_t sizes[
             static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
-    const auto end = std::chrono::steady_clock::now();
-    const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-    RT_LOG(RT_LOG_EVENT, "halMemcpyBatch duration time = %zuus.", duration);
     return RT_ERROR_NONE;
 }
 
