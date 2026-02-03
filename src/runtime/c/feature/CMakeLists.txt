@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 #------------------------- runtime -------------------------
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../../../pkg_inc/runtime/runtime/runtime_headers.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../../../src/inc/runtime/runtime_inner_headers.cmake)
 set(libruntime_feature_src_files
     src/api.c
     src/error_manage.c
@@ -48,6 +49,7 @@ PRIVATE
     c_sec_headers
 PUBLIC
     npu_runtime_headers
+    npu_runtime_inner_headers
 )
 
 if(${TARGET_SYSTEM_NAME} STREQUAL "LiteOS")
