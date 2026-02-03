@@ -16,6 +16,8 @@ set(ADUMP_DEPENDENCE_INC "${ADUMP_DIR}/inc")
 # set top path of runtime
 get_filename_component(PROJECT_TOP_DIR "${ADUMP_DIR}/../../../" ABSOLUTE)
 
+include(${PROJECT_TOP_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
+
 add_subdirectory(adcore)
 add_subdirectory(adump)
 install_package(
