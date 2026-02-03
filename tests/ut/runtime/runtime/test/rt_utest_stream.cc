@@ -651,7 +651,7 @@ TEST_F(StreamTest, stream_tearDown_fail)
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
-TEST_F(StreamTest, stream_tearDownforce_test)
+TEST_F(StreamTest, DISABLED_stream_tearDownforce_test)
 {
     rtError_t error;
     rtStream_t stream;

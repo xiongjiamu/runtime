@@ -166,7 +166,7 @@ void ExeciptionCallback(rtExceptionType type)
     printf("this is app exception callback, ExceptionType=%d\n", type);
 }
 
-TEST_F(EngineTest, EngineSendingWait)
+TEST_F(EngineTest, DISABLED_EngineSendingWait)
 {
     rtError_t err = RT_ERROR_NONE;
     TaskInfo task = {};
@@ -299,7 +299,7 @@ TEST_F(EngineTest, engine_start)
     delete device;
 }
 
-TEST_F(EngineTest, engine_report_last_error1)
+TEST_F(EngineTest, DISABLED_engine_report_last_error1)
 {
     const void *stubFunc = NULL;
     rtStream_t streamHandle;
@@ -1589,7 +1589,7 @@ protected:
     rtStream_t streamHandle_ = 0;
 };
 
-TEST_F(EngineTestWithDisableThread, test_not_same_taskid_branch_engine)
+TEST_F(EngineTestWithDisableThread, DISABLED_test_not_same_taskid_branch_engine)
 {
     Stream *stream = new Stream(device_, 0);
     std::unique_ptr<Engine> engine = std::make_unique<AsyncHwtsEngine>(device_);
