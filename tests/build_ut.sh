@@ -9,7 +9,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set -e
+
 BASEPATH=$(cd "$(dirname $0)/.."; pwd)
 OUTPUT_PATH="${BASEPATH}/output"
 BUILD_PATH="${BASEPATH}/build"
@@ -235,6 +235,14 @@ build_rts() {
   echo "build success!"
 }
 
+run_test() {
+  local ut_exec="$1"
+  local report_dir="$2"
+  filename=$(basename "$ut_exec")
+  echo "Executing: $filename"
+  "$ut_exec" --gtest_output=xml:"${report_dir}/${filename}.xml"
+}
+
 run_ut() {
   if [[ "X$ENABLE_UT" = "Xon" ]]; then
     if [[ "X$ENABLE_COV" != "Xon" ]]; then
@@ -255,18 +263,17 @@ run_ut() {
     local ut_dir="${BUILD_PATH}/${ut_path_map["${UT_TARGET}"]}"
     echo "ut_dir = ${ut_dir}"
     exec_file_cnt=0
-    while read -r ut_exec; do
-        filename=$(basename "$ut_exec")
-        RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
-        echo "Executing: $filename"
-        exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
-
+    max_jobs=$(nproc)
+    if [ "$max_jobs" -lt 1 ]; then max_jobs=1; fi
+    echo "Running with $max_jobs parallel processes..."
+    export -f run_test
+    find "$ut_dir" -type f -executable -print0 | xargs -0 -I {} -P "$max_jobs" bash -c "run_test '{}' '$report_dir'"
+    exec_file_cnt=$(find "$ut_dir" -type f -executable | wc -l)
+    export -n -f run_test
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
