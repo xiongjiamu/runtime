@@ -41,6 +41,32 @@ rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const st
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyRecordInfo_t *info)
+{
+    (void)cntNotify;
+    (void)stm;
+    (void)info;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyWaitInfo_t *info)
+{
+    (void)cntNotify;
+    (void)stm;
+    (void)info;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm)
+{
+    (void)cntNotify;
+    (void)stm;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t const stm,
                                      const rtCntNtyWaitInfo_t * const info)
 {
