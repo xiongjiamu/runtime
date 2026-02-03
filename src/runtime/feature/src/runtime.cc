@@ -668,6 +668,7 @@ void Runtime::Init310PSocType(const int64_t vmAicoreNum)
         // do nothing
     }
 #endif
+    GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
 }
 
 rtError_t Runtime::SetSocTypeByChipType(int64_t hardwareVersion, int64_t aicoreNumLevel, int64_t vmAicoreNum)

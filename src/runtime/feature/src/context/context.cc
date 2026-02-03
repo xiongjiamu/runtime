@@ -1080,6 +1080,20 @@ rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTa
     return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe);
 }
 
+rtError_t Context::UpdateNormalKernelTask_DC(TaskInfo * const updateTask, Stream * const stm) const
+{
+ 	rtError_t errorReason;
+ 	TaskInfo submitTask = {};
+ 	TaskInfo *kernTask = nullptr;
+ 	kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_UPDATE, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
+ 	COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d,"
+ 	    " retCode=%#x.", stm->Id_(), errorReason);
+ 	(void)UpdateTaskInit(kernTask, updateTask);
+ 	const rtError_t error = device_->SubmitTask(kernTask, taskGenCallback_);
+ 	ERROR_RETURN_MSG_INNER(error, "Failed to submit update task, retCode=%#x.", error);
+ 	return RT_ERROR_NONE;
+}
+
 rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm) const
 {
     rtError_t error = RT_ERROR_NONE;
@@ -1154,6 +1168,8 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
 
     if (updateTask->u.aicTaskInfo.kernel->GetMixType() != NO_MIX) {
         error = UpdateMixKernelTask(updateTask, stm);
+    } else if (device_->GetChipType() == CHIP_DC) {
+ 	    error = UpdateNormalKernelTask_DC(updateTask, stm);
     } else {
         error = UpdateNormalKernelTask(updateTask, stm);
     }
