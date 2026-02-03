@@ -682,11 +682,11 @@ rtError_t ApiProfileDecorator::ReduceAsyncV2(void * const dst, const void * cons
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, void * const overflowAddr)
 {
     const Runtime *const rtInstance = Runtime::Instance();
-    NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
+    NULL_PTR_RETURN(rtInstance, RT_ERROR_INSTANCE_NULL);
     Context *const curCtx = rtInstance->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device *const dev = curCtx->Device_();
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+    NULL_PTR_RETURN(rdev, RT_ERROR_DEVICE_NULL);
     const uint32_t tsVersion = dev->GetTschVersion() & 0xFFFFU;  // low 16bit means tschverion
     const auto reduceOverflowProp = dev->GetDevProperties().reduceOverflow;
     if ((reduceOverflowProp == ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCE_V2_ID) && 
@@ -820,7 +820,7 @@ rtError_t ApiProfileDecorator::NameStream(Stream * const stm, const char_t * con
 
     const uint32_t nameLen = strnlen(name, static_cast<size_t>(M_PROF_STREAM_NAME_LEN));
     if (nameLen >= static_cast<uint32_t>(M_PROF_STREAM_NAME_LEN)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream name too long, range[0, %u).", M_PROF_STREAM_NAME_LEN);
+        RT_LOG_OUTER_MSG_INVALID_PARAM(nameLen, "[0, " + std::string(M_PROF_STREAM_NAME_LEN) + ")");
         return RT_ERROR_PROF_NAME;
     }
     stm->SetName(name);
@@ -834,7 +834,7 @@ rtError_t ApiProfileDecorator::NameEvent(Event * const evt, const char_t * const
 
     const size_t nameLen = strnlen(name, static_cast<size_t>(M_PROF_EVENT_NAME_LEN));
     if (nameLen >= static_cast<uint64_t>(M_PROF_EVENT_NAME_LEN)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Event name too long, range[0, %u.", M_PROF_EVENT_NAME_LEN);
+        RT_LOG_OUTER_MSG_INVALID_PARAM(nameLen, "[0, " + std::string(M_PROF_EVENT_NAME_LEN) + ")");
         return RT_ERROR_PROF_NAME;
     }
     evt->SetName(name);

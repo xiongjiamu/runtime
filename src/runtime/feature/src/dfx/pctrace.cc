@@ -30,8 +30,8 @@ PCTrace::~PCTrace()
 
 rtError_t PCTrace::Init(Device * const dev, Module * const mdl)
 {
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-    NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODULE_NULL);
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODULE_NULL);
     device_ = dev;
     module_ = mdl;
     (void)device_->ModuleRetain(module_);
@@ -46,7 +46,7 @@ rtError_t PCTrace::WritePCTraceFile()
     char_t filename[len] = {};
     // get pctrace file length from base addr
     const uint64_t pctraceFileAddr = tspctrace_.pctraceAddr;
-    COND_RETURN_ERROR_MSG_INNER(pctraceFileAddr == 0U, RT_ERROR_PCTRACE_FILE,
+    COND_RETURN_ERROR((pctraceFileAddr == 0U), RT_ERROR_PCTRACE_FILE,
         "Write pc trace file failed, pctrace address is NULL.");
 
     RT_LOG(RT_LOG_INFO, "write pc trace file start, first flush!");
@@ -108,13 +108,14 @@ rtError_t PCTrace::AllocPCTraceMemory(void **addr, uint64_t addrSize)
     void *addrTempt = nullptr;
 
     rtError_t error = device_->Driver_()->DevMemAllocForPctrace(&addrTempt, addrSize, device_->Id_());
-    ERROR_RETURN_MSG_INNER(error, "Alloc pctrace memory failed, size=%" PRIu64 ", retCode=%#x!",
-                           addrSize, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Alloc pctrace memory failed, size=%" PRIu64 ", retCode=%#x!",
+        addrSize, static_cast<uint32_t>(error));
 
     const errno_t ret = memset_s(addrTempt, addrSize, 0, addrSize);
     if (ret != EOK) {
         error = device_->Driver_()->DevMemFreeForPctrace(addrTempt);
-        ERROR_RETURN_MSG_INNER(error, "Free pctrace memory failed, retCode=%#x!", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Free pctrace memory failed, addr=%p, retCode=%#x!",
+            addrTempt, static_cast<uint32_t>(error));
         return RT_ERROR_SEC_HANDLE;
     }
 
@@ -144,7 +145,8 @@ rtError_t PCTrace::FreePCTraceMemory()
     }
 
     const rtError_t error = device_->Driver_()->DevMemFreeForPctrace(pcTraceAddr);
-    ERROR_RETURN_MSG_INNER(error, "Free pctrace mem failed, retCode=%#x!", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Free pctrace memory failed, addr=%p, retCode=%#x!",
+        pcTraceAddr, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 }

@@ -26,7 +26,7 @@ rtError_t OnlineProf::OnlineProfMalloc(Stream * const stm)
     void *hostRtMem = nullptr;
     void *hostTsMem = nullptr;
 
-    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
 
     Device * const dev = stm->Device_();
     Driver * const deviceDrv = dev->Driver_();
@@ -40,12 +40,12 @@ rtError_t OnlineProf::OnlineProfMalloc(Stream * const stm)
 
     if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_PROFILING_ONLINE_DEVICE_MEM_CLEAR)) {
         ret = deviceDrv->MemSetSync(deviceMem, memSize, 0U, memSize);
-        ERROR_GOTO_MSG_INNER(ret, ERROR_FREE, "Memset sync device memory failed, "
-                                               "size=%" PRIu64 ", retCode=%#x!", memSize, static_cast<uint32_t>(ret));
+        ERROR_GOTO(ret, ERROR_FREE, "Memset sync device memory failed, size=%" PRIu64 ", retCode=%#x!",
+                memSize, static_cast<uint32_t>(ret));
 
         ret = deviceDrv->DevMemFlushCache(RtPtrToValue(deviceMem),
             static_cast<size_t>(memSize));
-        ERROR_GOTO_MSG_INNER(ret, ERROR_FREE, "Online profiling memory flush failed, size=%zu, retCode=%#x!",
+        ERROR_GOTO(ret, ERROR_FREE, "Online profiling memory flush failed, size=%zu, retCode=%#x!",
             static_cast<size_t>(memSize), static_cast<uint32_t>(ret));
     }
 
@@ -82,12 +82,12 @@ ERROR_FREE:
     if (hostTsMem != nullptr) {
         freeRet3 = deviceDrv->HostMemFree(hostTsMem);
     }
-    ERROR_RETURN_MSG_INNER(freeRet1, "Free online profiling memory[deviceMem] failed, "
-                 "retCode=%#x!", static_cast<uint32_t>(ret));
-    ERROR_RETURN_MSG_INNER(freeRet2, "Free online profiling memory[hostRtMem] failed, "
-                 "retCode=%#x!", static_cast<uint32_t>(ret));
-    ERROR_RETURN_MSG_INNER(freeRet3, "Free online profiling memory[hostTsMem] failed, "
-                 "retCode=%#x!", static_cast<uint32_t>(ret));
+    ERROR_RETURN(freeRet1, "Free online profiling memory[deviceMem] failed, addr=%p, retCode=%#x!",
+        deviceMem, static_cast<uint32_t>(ret));
+    ERROR_RETURN(freeRet2, "Free online profiling memory[hostRtMem] failed, addr=%p, retCode=%#x!",
+        hostRtMem, static_cast<uint32_t>(ret));
+    ERROR_RETURN(freeRet3, "Free online profiling memory[hostTsMem] failed, addr=%p, retCode=%#x!"
+        hostTsMem, static_cast<uint32_t>(ret));
     return ret;
 }
 
@@ -135,13 +135,13 @@ rtError_t OnlineProf::GetOnlineProfilingData(const Stream * const stm, rtProfDat
 {
     /* read memory out */
     void * const hostRtMem = stm->GetOnProfHostRtAddr();
-    NULL_PTR_RETURN_MSG(hostRtMem, RT_ERROR_PROF_HOST_MEM);
+    NULL_PTR_RETURN(hostRtMem, RT_ERROR_PROF_HOST_MEM);
 
     void * const hostTsMem = stm->GetOnProfHostTsAddr();
-    NULL_PTR_RETURN_MSG(hostTsMem, RT_ERROR_PROF_HOST_MEM);
+    NULL_PTR_RETURN(hostTsMem, RT_ERROR_PROF_HOST_MEM);
 
     void * const deviceMem = stm->GetOnProfDeviceAddr();
-    NULL_PTR_RETURN_MSG(deviceMem, RT_ERROR_PROF_DEVICE_MEM);
+    NULL_PTR_RETURN(deviceMem, RT_ERROR_PROF_DEVICE_MEM);
 
     uint64_t onlineProfAddr = RtPtrToValue(hostRtMem);
     rtProfDataInfo_t * const profRtSourceData = RtValueToPtr<rtProfDataInfo_t *>(onlineProfAddr + ONLINEPROF_HEAD_SIZE);
@@ -149,7 +149,7 @@ rtError_t OnlineProf::GetOnlineProfilingData(const Stream * const stm, rtProfDat
     uint64_t * const rtWriteAddr = RtValueToPtr<uint64_t *>(onlineProfAddr + (ONLINEPROF_HEAD_SIZE / 2U)); // 2:half head size
     rtError_t error = stm->Device_()->Driver_()->MemCopySync(hostTsMem, ONLINEPROF_MEM_SIZE,
         deviceMem, ONLINEPROF_MEM_SIZE, RT_MEMCPY_DEVICE_TO_HOST);
-    ERROR_RETURN_MSG_INNER(error, "Copy memory from ts to runtime failed, size=%u, kind=%d(RT_MEMCPY_DEVICE_TO_HOST), "
+    ERROR_RETURN(error, "Copy memory from ts to runtime failed, size=%u, kind=%d(RT_MEMCPY_DEVICE_TO_HOST), "
         "retCode=%#x!", ONLINEPROF_MEM_SIZE,
         static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
 
