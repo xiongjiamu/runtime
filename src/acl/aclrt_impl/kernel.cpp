@@ -230,6 +230,26 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     return ACL_SUCCESS;
 }
 
+aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params)
+{
+    const auto rtErr = rtTaskGetKernelParams(task, reinterpret_cast<rtTaskKernelParams_t*>(params));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Get kernel params failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params)
+{
+    const auto rtErr = rtTaskSetKernelParams(task, reinterpret_cast<rtTaskKernelParams_t*>(params));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Set kernel params failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtKernelArgsInitImpl(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHandle)
 {
     ACL_LOG_INFO("Start to execute aclrtKernelArgsInit");

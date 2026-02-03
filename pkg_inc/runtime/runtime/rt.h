@@ -20,7 +20,6 @@
 #include "mem.h"
 #include "rt_model.h"
 #include "stream.h"
-#include "task.h"
 #include "rt_stars.h"
 #include "rt_ffts.h"
 #include "rt_ffts_plus.h"
