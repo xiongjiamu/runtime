@@ -1942,6 +1942,11 @@ rtError_t Stream::AddTaskToStream(const TaskInfo * const tsk)
         COND_RETURN_WARN(taskPersistentHead_.Value() == ((taskPersistentTail_.Value() + 1U) % STREAM_TASK_BUFF_SIZE),
             RT_ERROR_STREAM_FULL, "task persistent buff full, stream_id=%d, task_id=%hu, tail=%u",
             streamId_, tsk->id, taskPersistentTail_.Value());
+        if (taskGroupStatus_ == StreamTaskGroupStatus::SAMPLE) {
+            const rtError_t ret = PackingTaskGroup(tsk, static_cast<uint16_t>(streamId_));
+            COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
+                "pack task group failed, stream_id=%d, task_id=%hu.", streamId_, tsk->id);
+        }
         taskPersistentBuff_[taskPersistentTail_.Value() % STREAM_TASK_BUFF_SIZE] = tsk->id;
         taskPersistentTail_.Set((taskPersistentTail_.Value() + 1U) % STREAM_TASK_BUFF_SIZE);
         delayRecycleTaskid_.push_back(tsk->id);
