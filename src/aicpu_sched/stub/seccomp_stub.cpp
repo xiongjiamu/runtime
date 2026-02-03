@@ -9,8 +9,7 @@
  */
 #include "seccomp.h"
 
-int seccomp_rule_add(scmp_filter_ctx ctx,
-		     uint32_t action, int syscall, unsigned int arg_cnt, ...)
+int seccomp_rule_add(scmp_filter_ctx ctx, uint32_t action, int syscall, unsigned int arg_cnt, ...)
 {
     return 0;
 }
@@ -21,6 +20,11 @@ scmp_filter_ctx seccomp_init(uint32_t def_action)
 }
 
 int seccomp_load(const scmp_filter_ctx ctx)
+{
+    return 0;
+}
+
+int seccomp_syscall_resolve_name(const char *name)
 {
     return 0;
 }
