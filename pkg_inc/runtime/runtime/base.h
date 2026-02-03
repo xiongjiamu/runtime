@@ -189,6 +189,11 @@ typedef enum tagRtCoreType {
     RT_CORE_TYPE_AIV,
 } rtCoreType_t;
 
+typedef enum tagRtStackType {
+    RT_STACK_TYPE_SCALAR = 0,
+    RT_STACK_TYPE_SIMT
+} rtStackType_t;
+
 typedef enum {
     RT_DEV_RES_CUBE_CORE = 0,
     RT_DEV_RES_VECTOR_CORE,

@@ -184,6 +184,11 @@ typedef struct rtArgsSizeInfo {
     uint32_t atomicIndex;
 } rtArgsSizeInfo_t;
 
+typedef enum tagRtStackType {
+    RT_STACK_TYPE_SCALAR = 0,
+    RT_STACK_TYPE_SIMT
+} rtStackType_t;
+
 typedef enum tagRtCoreType {
     RT_CORE_TYPE_AIC = 0,
     RT_CORE_TYPE_AIV,
