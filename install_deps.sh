@@ -42,30 +42,69 @@ version_ge() {
     return 0
 }
 
+#!/bin/bash
+
+detect_os_linux() {
+    echo "正在识别操作系统..."
+
+    if [ -f /etc/os-release ]; then
+        . /etc/os-release
+    else
+        echo "警告: 无法找到 /etc/os-release 文件，可能不是linux正式发行版。"
+        return 1
+    fi
+
+    case "$ID" in
+        ubuntu|debian|devuan)
+            echo "检测到 Debian/Ubuntu 系统 ($ID)..."
+            PKG_MANAGER="apt"
+            ;;
+        rhel|centos|fedora|ol|rocky|almalinux|euleros|openeuler)
+            echo "检测到 RHEL/CentOS/Fedora/Euler 系统 ($ID)..."
+            # 兼容 dnf (较新系统) 和 yum (较旧系统)
+            if command -v dnf >/dev/null; then
+                PKG_MANAGER="dnf"
+            else
+                PKG_MANAGER="yum"
+            fi
+            ;;
+        *)
+            echo "错误: 不支持的操作系统 ID: $ID"
+            echo "请查阅OS官网，手动安装。"
+            exit 1
+            ;;
+    esac
+    return 0
+}
+
 detect_os() {
     # 操作系统检查，支持debian(使用apt下载), rhel(使用dnf或者yum)，macos
     if [[ "$(uname -s)" == "Linux" ]]; then
-        if [[ -f /etc/debian_version ]]; then
-            OS="debian"
-            PKG_MANAGER="apt"
-        elif [[ -f /etc/redhat-release ]]; then
-            OS="rhel"
-            if command -v dnf &> /dev/null; then
-                PKG_MANAGER="dnf"
+        detect_os_linux
+        ret=$?
+        if [$ret -eq 1]; then
+            if [[ -f /etc/debian_version ]]; then
+                OS="debian"
+                PKG_MANAGER="apt"
+            elif [[ -f /etc/redhat-release ]]; then
+                OS="rhel"
+                if command -v dnf &> /dev/null; then
+                    PKG_MANAGER="dnf"
+                else
+                    PKG_MANAGER="yum"
+                fi
+            elif [[ -f /etc/euleros-release ]]; then
+                OS="rhel"
+                if command -v dnf &> /dev/null; then
+                    PKG_MANAGER="dnf"
+                else
+                    PKG_MANAGER="yum"
+                fi
             else
-                PKG_MANAGER="yum"
+                echo "自动安装脚本不支持该Linux发行版本，请手动安装依赖"
+                exit 1
             fi
-        elif [[ -f /etc/euleros-release ]]; then
-            OS="rhel"
-            if command -v dnf &> /dev/null; then
-                PKG_MANAGER="dnf"
-            else
-                PKG_MANAGER="yum"
-            fi
-        else
-            echo "自动安装脚本不支持该Linux发行版本，请手动安装依赖"
-            exit 1
-        fi
+        
     elif [[ "$(uname -s)" == "Darwin" ]]; then
         OS="macos"
         if ! command -v brew &> /dev/null; then
