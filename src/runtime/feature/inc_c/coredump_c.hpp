@@ -11,12 +11,13 @@
 #define __CCE_RUNTIME_COREDUMP_C_HPP__
 
 #include "task_info.hpp"
+#include "inner_kernel.h"
 
 namespace cce {
 namespace runtime {
 
 rtError_t ReadAICoreDebugInfo(const rtDebugMemoryParam_t * const param);
-rtError_t GetStackBufferInfo(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+rtError_t GetStackBufferInfo(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
     const void **stack, uint32_t *stackSize);
 
 }  // namespace runtime
