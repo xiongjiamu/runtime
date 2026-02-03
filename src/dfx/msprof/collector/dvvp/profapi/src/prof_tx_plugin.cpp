@@ -13,6 +13,7 @@
 #include "runtime/rts/rts_stream.h"
 
 using namespace analysis::dvvp::common::error;
+using namespace analysis::dvvp::common::utils;
 
 namespace ProfAPI {
 void ProfTxPlugin::ProftxApiInit(VOID_PTR handle)
@@ -221,12 +222,12 @@ size_t ProfTxPlugin::calculateDataSize(const aclprofTensorInfo* tensorInfo)
 
 void ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo, uint8_t* data) 
 {
-    errno_t err = memcpy_s(data, sizeof(tensorInfo->id), &tensorInfo->id, sizeof(tensorInfo->id));
+    errno_t err = memcpy_s(data, sizeof(tensorInfo->opNameId), &tensorInfo->opNameId, sizeof(tensorInfo->opNameId));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->id failed, result=%d.", err);
         return;
     }
-    data += sizeof(tensorInfo->id);
+    data += sizeof(tensorInfo->opNameId);
     err = memcpy_s(data, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->tensorNum failed, result=%d.", err);
