@@ -9,8 +9,8 @@
  */
 #include "prof_tx_plugin.h"
 #include "errno/error_code.h"
+#include "utils/utils.h"
 #include "runtime/rts/rts_stream.h"
-#include "utils.h"
 
 using namespace analysis::dvvp::common::error;
 
