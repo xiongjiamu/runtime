@@ -9,6 +9,7 @@
  */
 
 #include "runtime.hpp"
+#include "davinci_kernel_task.h"
 #include "stars_david.hpp"
 #include "stream_david.hpp"
 #include "stars_cond_isa_helper.hpp"
@@ -69,6 +70,57 @@ rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
         temp -= Runtime::macroValue_.rtsqDepth;
     }
     return RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
+}
+
+static uint32_t GetSchemMode(AicTaskInfo* const taskInfo, FusionTaskInfoAicPart* const aicPart)
+{
+    const Kernel *kernel = nullptr;
+    uint32_t schemMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    if (taskInfo != nullptr) {
+        kernel = taskInfo->kernel;
+        schemMode = taskInfo->schemMode;
+    } else if (aicPart != nullptr) {
+        kernel = aicPart->kernel;
+        schemMode = aicPart->schemMode;
+    }
+
+    // cfg配置的优先级最高 其次是meta section段配置 最后是默认的 normal mode
+    if (schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END)) {
+        if (kernel != nullptr) {
+            return kernel->GetSchedMode();
+        }
+    }
+    return schemMode;
+}
+
+static void CheckBlockDim(TaskInfo* const taskInfo, const RtDavidStarsAicAivKernelSqe* const sqe, bool is_fusion)
+{
+    uint32_t schemMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    uint16_t blockDim = 0U;
+    if (is_fusion == true) {
+        const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
+        const FusionTaskInfoAicPart *aicPart = &(fusionKernelTask->aicPart);
+        schemMode = GetSchemMode(nullptr, aicPart);
+        blockDim = aicPart->dim;
+    } else {
+        AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+        schemMode = GetSchemMode(aicTaskInfo, nullptr);
+        blockDim = aicTaskInfo->comm.dim;
+    }
+    if (schemMode != static_cast<uint32_t>(RT_SCHEM_MODE_BATCH)) {
+        return;
+    }
+
+    rtDevResLimitType_t coreType = RT_DEV_RES_TYPE_MAX;
+    if (sqe->header.type == RT_DAVID_SQE_TYPE_AIC) {
+        coreType = RT_DEV_RES_CUBE_CORE;
+    } else if (sqe->header.type == RT_DAVID_SQE_TYPE_AIV) {
+        coreType = RT_DEV_RES_VECTOR_CORE;
+    } else {
+        return;
+    }
+
+    CheckCoreLimit(taskInfo, coreType, blockDim);
 }
 
 void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
@@ -1183,8 +1235,9 @@ static void ConfigDieFriendly(const TaskInfo* taskInfo, RtDavidStarsAicAivKernel
 }
 
 template<typename T>
-static void ConstructAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr)
+static void ConstructAivSqePart(TaskInfo *taskInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr)
 {
+    AicTaskInfo *kernelInfo = &(taskInfo->u.aicTaskInfo);
     const uint64_t funcAddr = kernelInfo->funcAddr;
     uint32_t prefetchCnt1 = 0U;
     if (kernelInfo->kernel != nullptr) {
@@ -1210,8 +1263,8 @@ static void ConstructAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKe
     sqe->aivQos = kernelInfo->qos;
     sqe->aivWrrRd = RT_DAVID_AIV_WRR_RD;
     sqe->aivWrrWr = RT_DAVID_AIV_WRR_WR;
-    sqe->schem = kernelInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END) ?
-        static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL) : static_cast<uint16_t>(kernelInfo->schemMode);
+    CheckBlockDim(taskInfo, sqe, false);
+    sqe->schem = static_cast<uint16_t>(GetSchemMode(kernelInfo, nullptr));
     sqe->ratio = 1U;            // only ratio is 1.
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u", kernelInfo->schemMode, sqe->schem, sqe->ratio);
 
@@ -1414,8 +1467,9 @@ static void ConstructMixSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSq
 }
 
 template<typename T>
-static void ConstructAicSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr)
+static void ConstructAicSqePart(TaskInfo *taskInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr)
 {
+    AicTaskInfo *kernelInfo = &(taskInfo->u.aicTaskInfo);
     const uint64_t funcAddr = kernelInfo->funcAddr;
     uint32_t prefetchCnt1 = 0U;
     if (kernelInfo->kernel != nullptr) {
@@ -1441,8 +1495,8 @@ static void ConstructAicSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSq
     sqe->aivQos = 0U;
     sqe->aivWrrRd = 0U;
     sqe->aivWrrWr = 0U;
-    sqe->schem = kernelInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END) ?
-        static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL) : static_cast<uint16_t>(kernelInfo->schemMode);
+    CheckBlockDim(taskInfo, sqe, false);
+    sqe->schem = static_cast<uint16_t>(GetSchemMode(kernelInfo, nullptr));
     sqe->ratio = 1U;            // only ratio is 1.
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u", kernelInfo->schemMode, sqe->schem, sqe->ratio);
 
@@ -1479,9 +1533,8 @@ static void ConstructDavidAICoreSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe
 {
     ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
     RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    ConstructAicSqePart(aicTaskInfo, sqe, addr);
+    ConstructAicSqePart(taskInfo, sqe, addr);
 
     PrintDavidSqe(command, "AICore Task");
     return;
@@ -1491,9 +1544,8 @@ static void ConstructDavidAivSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
 {
     ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
     RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    ConstructAivSqePart(aicTaskInfo, sqe, addr);
+    ConstructAivSqePart(taskInfo, sqe, addr);
 
     PrintDavidSqe(command, "AIV Task");
     return;
@@ -1534,18 +1586,17 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
     }
 
     SetMixStartPcAndParam(taskInfo, command);
-    sqe->schem = aicTaskInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END) ?
-        static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL) : static_cast<uint16_t>(aicTaskInfo->schemMode);
+    CheckBlockDim(taskInfo, sqe, false);
+    sqe->schem = static_cast<uint16_t>(GetSchemMode(aicTaskInfo, nullptr));
     sqe->ratio = 1U;            // only ratio is 1.
-    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u", aicTaskInfo->schemMode, sqe->schem, sqe->ratio);
     if (sqe->mix == 1U) {
         sqe->ratio = taskRation;    // ratio from elf
         if ((sqe->header.type == RT_DAVID_SQE_TYPE_AIC) && (sqe->ratio == DEFAULT_TASK_RATION)) {
             sqe->loose = 0U;
         }
     }
-    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, taskType=%u, ratio=%u, mix=%u, loose=%u, piMix=%u, "
-        "aivSimtDcuSmSize=%u, featureFlag=0x%x.", aicTaskInfo->schemMode, taskInfo->type, sqe->ratio, sqe->mix, sqe->loose,
+    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, taskType=%u, ratio=%u, mix=%u, loose=%u, piMix=%u, "
+        "aivSimtDcuSmSize=%u, featureFlag=0x%x.", aicTaskInfo->schemMode, sqe->schem, taskInfo->type, sqe->ratio, sqe->mix, sqe->loose,
         sqe->piMix, sqe->aivSimtDcuSmSize, sqe->featureFlag);
 
     PrintDavidSqe(command, "MIX Task");
@@ -1711,8 +1762,8 @@ static void ConstructMixSubSqe(const TaskInfo *const taskInfo, rtDavidSqe_t * co
 
     SetMixStartPcAndParamForFusionKernel(taskInfo, sqeAddr);
 
-    sqe->schem = aicPart->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END) ?
-        static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL) : static_cast<uint16_t>(aicPart->schemMode);
+    CheckBlockDim(taskInfo, sqe, true);
+    sqe->schem = static_cast<uint16_t>(GetSchemMode(nullptr, aicPart));
     sqe->ratio = 1U;            // only ratio is 1.
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u", aicPart->schemMode, sqe->schem, sqe->ratio);
     if (sqe->mix == 1U) {

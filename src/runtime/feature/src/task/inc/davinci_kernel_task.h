@@ -16,6 +16,7 @@
 namespace cce {
 namespace runtime {
 constexpr const uint32_t ARGS_PER_STRING_MAX_LEN = 20U;
+void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim);
 void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq);
 void SetResultForDavinciTask(TaskInfo* taskInfo, const void *const data, const uint32_t dataSize);
 void DoCompleteSuccessForDavinciTask(TaskInfo* taskInfo, const uint32_t devId);
