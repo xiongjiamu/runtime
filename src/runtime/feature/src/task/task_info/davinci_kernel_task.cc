@@ -225,7 +225,7 @@ static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
     return taskInfo->schemMode;
 }
 
-static void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim)
+void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim)
 {
     const uint32_t coreNum = taskInfo->stream->Device_()->GetResInitValue(resType);
     COND_RETURN_VOID_WARN(blockDim > coreNum,
