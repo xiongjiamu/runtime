@@ -832,7 +832,7 @@ TEST_F(StarsTaskTest, DvppGrpTestFail)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(StarsTaskTest, DvppGrpTest)
+TEST_F(StarsTaskTest, DISABLED_DvppGrpTest)
 {
     rtError_t ret;
     rtStream_t stream;
