@@ -1709,6 +1709,9 @@ static rtError_t BinaryMemAdvise(void * const devMem, const uint32_t devSize, rt
     if (!readonly) {
         return RT_ERROR_NONE;
     }
+    if (false) {
+        RT_LOG(RT_LOG_INFO, "[ut test]");
+    } 
 
     uint32_t devId = device->Id_();
     Driver * const curDrv = device->Driver_();
@@ -1729,6 +1732,9 @@ TIMESTAMP_EXTERN(BinaryMemCpy);
 rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t size, void * const data,
     const Device * const device, const bool readonly)
 {
+    if (false) {
+        RT_LOG(RT_LOG_INFO, "[ut test]");
+    }   
     uint32_t devId = device->Id_();
     Driver * const curDrv = device->Driver_();
 
@@ -1749,6 +1755,9 @@ rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t size, v
         "type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x, device_id=%u.",
         size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error), devId);
     TIMESTAMP_END(BinaryMemCpy);
+    if (false) {
+        RT_LOG(RT_LOG_INFO, "[ut test]");
+    } 
 
     // after the host-to-device (H2D) transfer is completed, the memory needs to be set as read-only.
     error = BinaryMemAdvise(devMem, size, RT_ADVISE_ACCESS_READONLY, device, readonly);
