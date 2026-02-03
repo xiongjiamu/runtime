@@ -151,6 +151,7 @@ public:
     virtual rtError_t Setup();
 
     virtual rtError_t SetupWithoutBindSq();
+    virtual rtError_t CreateStreamArgRes();
 
     // init L2 addr
     rtError_t SetL2Addr();
@@ -540,7 +541,7 @@ public:
     }
 
     void InsertCacheStream();
-    void EraseCacheStream();
+    virtual void EraseCacheStream();
 
     bool IsStreamFull(const uint32_t head, const uint32_t tail, const uint32_t depth, const uint32_t addCnt);
 
