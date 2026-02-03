@@ -10,6 +10,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set -e
+set -x
 BASEPATH=$(cd "$(dirname $0)/.."; pwd)
 OUTPUT_PATH="${BASEPATH}/output"
 BUILD_PATH="${BASEPATH}/build"
@@ -263,11 +264,12 @@ run_ut() {
         exec_file_cnt=${exec_file_cnt+1}
     done < <(find "$ut_dir" -type f -executable -not -name "*.so")
 
+exec_file_cnt=$(find "$ut_dir" -type f -executable | wc -l)
+echo "Total processed files: $exec_file_cnt"
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
