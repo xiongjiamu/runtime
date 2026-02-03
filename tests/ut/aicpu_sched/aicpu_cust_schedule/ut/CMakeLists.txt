@@ -163,5 +163,5 @@ target_include_directories(aicpu_custom_schedule_utest_open PRIVATE
 target_link_libraries(aicpu_custom_schedule_utest_open PRIVATE
     $<BUILD_INTERFACE:intf_aicpu_llt_pub>
     $<BUILD_INTERFACE:slog_headers>
-    seccomp_headers
+    # seccomp_headers
 )

@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <unordered_set>
 #include <semaphore.h>
 #include <string>
 #include <thread>
@@ -43,6 +44,7 @@ private:
     int32_t SecureCompute(const uint32_t threadIndex);
     int32_t SetAffinityByPm(const size_t threadIndex);
     int32_t SetAffinityBySelf(const size_t threadIndex);
+    void ExpandSysCallList(std::unordered_set<int32_t> &filterSystemCalls) const;
 
     std::vector<std::thread> workers_;
     std::vector<sem_t> sems_;
