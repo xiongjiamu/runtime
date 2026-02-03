@@ -199,8 +199,7 @@ int32_t ProfTxPlugin::ProftxRangePop()
     if (static_cast<bool>(value.cacheOpInfoSwitch)) {
         return ReportCacheOpInfo2RT(tensorInfo);
     } else {
-        SHARED_PTR_ALIA<MsprofAdditionalInfo> addInfo;
-        MSVP_MAKE_SHARED0(addInfo, MsprofAdditionalInfo, return PROFILING_FAILED);
+        MsprofAdditionalInfo addInfo;
         addInfo.level = MSPROF_REPORT_NODE_LEVEL;
         addInfo.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
         addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
