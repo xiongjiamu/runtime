@@ -646,6 +646,7 @@ void Runtime::InitSocTypeFromADCVersion(const rtVersion_t ver, const int64_t har
 
 void Runtime::Init310PSocType(const int64_t vmAicoreNum)
 {
+    GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
     if (static_cast<uint32_t>(vmAicoreNum) == RT_AICORE_NUM_10) {
         socType_ = SOC_ASCEND310P1;
         return;

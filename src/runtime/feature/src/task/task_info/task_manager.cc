@@ -175,7 +175,8 @@ static TaskTypeRegisterInfo g_taskDesc[] = {
     {TS_TASK_TYPE_DQS_INTER_CHIP_PREPROC, "DQS_INTER_CHIP_PREPROC"},
     {TS_TASK_TYPE_DQS_INTER_CHIP_POSTPROC, "DQS_INTER_CHIP_POSTPROC"},
     {TS_TASK_TYPE_DQS_ADSPC, "DQS_ADSPC"},
-    {TS_TASK_TYPE_TSFW_AICPU_MSG_VERSION, "TSFW_AICPU_MSG_VERSION"}
+    {TS_TASK_TYPE_TSFW_AICPU_MSG_VERSION, "TSFW_AICPU_MSG_VERSION"},
+    {TS_TASK_TYPE_TASK_UPDATE, "TASK_UPDATE"}
 };
 
 #if F_DESC("pkgStat")
@@ -1108,6 +1109,7 @@ static void RegDoCompleteSuccFunc(void)
     g_doCompleteSuccFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &DoCompleteSuccess;
     g_doCompleteSuccFunc[TS_TASK_TYPE_IPC_RECORD] = &DoCompleteSuccessForIpcRecordTask;
     g_doCompleteSuccFunc[TS_TASK_TYPE_IPC_WAIT] = &DoCompleteSuccessForIpcWaitTask;
+    g_doCompleteSuccFunc[TS_TASK_TYPE_TASK_UPDATE] = &DoCompleteSuccess;
 }
 
 void RegTaskToCommandFunc(void)
@@ -1184,6 +1186,7 @@ void RegTaskToCommandFunc(void)
     g_toCommandFunc[TS_TASK_TYPE_COMMON_CMD] = nullptr;
     g_toCommandFunc[TS_TASK_TYPE_MEM_WRITE_VALUE] = nullptr;
     g_toCommandFunc[TS_TASK_TYPE_MEM_WAIT_VALUE] = nullptr;
+    g_toCommandFunc[TS_TASK_TYPE_TASK_UPDATE] = &ToCommandBodyForUpdateTask;
 }
 
 void TaskFuncReg(void)
