@@ -8,6 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
+include(${RUNTIME_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
 
 set(C_BASE_TESTED_SRC_DIR ${TOP_DIR}/src/runtime/c/c_base)
 set(C_MMPA_TESTED_SRC_DIR ${TOP_DIR}/src/runtime/c/c_mmpa)
@@ -96,6 +97,7 @@ target_link_libraries(c_feature_linux_utest
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:c_sec_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         c_sec
         -lgcov
     PUBLIC
@@ -148,6 +150,7 @@ target_link_libraries(c_feature_liteos_utest
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:c_sec_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         c_sec
         -lgcov
     PUBLIC
