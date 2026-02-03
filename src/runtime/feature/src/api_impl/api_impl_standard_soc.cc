@@ -198,9 +198,10 @@ rtError_t ApiImpl::StreamTaskClean(Stream * const stm)
 
 rtError_t ApiImpl::DeviceResourceClean(int32_t devId)
 {
-    UNUSED(devId);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+
 
 rtError_t ApiImpl::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList)
 {
