@@ -19,7 +19,6 @@
 extern "C" {
 #endif
 
-
 // If you need export the function of this library in Win32 dll, use __declspec(dllexport)
 #ifndef RTS_API
 #ifdef RTS_DLL_EXPORT
@@ -28,7 +27,6 @@ extern "C" {
 #define RTS_API
 #endif
 #endif
-
 
 typedef int32_t rtError_t;
 static const int32_t RT_ERROR_NONE = 0; // success

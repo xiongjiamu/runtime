@@ -770,6 +770,10 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+
+    // task
+    rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
+    rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
 };
 }
 }

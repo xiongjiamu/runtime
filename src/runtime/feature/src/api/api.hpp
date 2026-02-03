@@ -798,6 +798,11 @@ public:
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+    
+    // task
+    virtual rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
+    virtual rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
+
 };
 }
 }
