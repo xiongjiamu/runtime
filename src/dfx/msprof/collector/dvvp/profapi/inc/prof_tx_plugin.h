@@ -26,7 +26,7 @@ struct CacheOpInfoBasic {
     uint32_t opFlag;
     uint32_t tensorNum;
     MsrofTensorData tensorData[0];
-}
+};
 
 using ProftxCreateStampFunc = VOID_PTR(*)(void);
 using ProftxDestroyStampFunc = void (*)(VOID_PTR);
