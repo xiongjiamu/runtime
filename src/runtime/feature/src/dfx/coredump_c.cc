@@ -36,7 +36,7 @@ static const std::map<rtDebugMemoryType_t, uint64_t> debugMemSizeMap = {
 
 static rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
 {
-    NULL_PTR_RETURN_MSG(param, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN(param, RT_ERROR_INVALID_VALUE);
     const auto &iter = debugMemSizeMap.find(param->debugMemType);
     if (iter != debugMemSizeMap.end()) {
         const bool isValid = ((param->srcAddr + param->memLen) <= iter->second);
@@ -152,7 +152,7 @@ rtError_t ReadAICoreDebugInfo(const rtDebugMemoryParam_t * const param)
         param->elementSize, param->memLen, param->srcAddr, param->dstAddr);
 
     Driver * const devDrv = device->Driver_();
-    NULL_PTR_RETURN_MSG_OUTER(devDrv, RT_ERROR_DRV_PTRNULL);
+    NULL_PTR_RETURN(device, RT_ERROR_DRV_PTRNULL);
     const uint32_t deviceId = device->Id_();
     void *devMem = nullptr;
     ret = devDrv->DevMemAlloc(&devMem, COREDUMP_MEM_SIZE, RT_MEMORY_HBM, deviceId);
