@@ -1745,6 +1745,9 @@ void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
     uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFc, end);
     endOffset = endOffset / sizeof(uint32_t);
 
+    uint64_t loadSqTailOffset = offsetof(RtStarsMemWaitValueLastInstrFc, loadSqTail);
+    loadSqTailOffset = loadSqTailOffset / sizeof(uint32_t);
+
     // load devAddr data from hbm to r2
     ConstructLoadImm(r2, fcPara.devAddr, opFunc8, fc.loadValue);
 
@@ -1798,9 +1801,13 @@ void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
     ConstructLHWI(r3, fcPara.lastSqePos, fc.lhwi7);
     ConstructLLWI(r3, fcPara.lastSqePos, fc.llwi7);
 
+    // r2 == r3, goto loadSqTail, until sqTail != lastSqePos
+    ConstructSetJumpPcFc(r1, loadSqTailOffset, fc.jumpPc11);
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(loadSqTailOffset), fc.branch11);
+
     // r2 != r3, goto sqe next
-    ConstructSetJumpPcFc(r1, modifySqHeadNextOffset, fc.jumpPc11);
-    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(modifySqHeadNextOffset), fc.branch11);
+    ConstructSetJumpPcFc(r1, modifySqHeadNextOffset, fc.jumpPc12);
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(modifySqHeadNextOffset), fc.branch12);
 
     // end
     ConstructNop(fc.end);
@@ -1972,6 +1979,9 @@ void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
     uint64_t modifySqHeadNextOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, loadSqId2);
     modifySqHeadNextOffset = modifySqHeadNextOffset / sizeof(uint32_t);
 
+    uint64_t loadSqTailOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, ldr2);
+    loadSqTailOffset = loadSqTailOffset / sizeof(uint32_t);
+
     /* sqe next check */
     // load sqid from virtual addr to r3
     ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId3);
@@ -1996,9 +2006,13 @@ void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
     ConstructLHWI(r3, fcPara.lastSqePos, fc.lhwi10);
     ConstructLLWI(r3, fcPara.lastSqePos, fc.llwi10);
 
+    // r2 == r3, goto ldr2, until sqTail != lastSqePos
+    ConstructSetJumpPcFc(r1, loadSqTailOffset, fc.jumpPc11);
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(loadSqTailOffset), fc.branch11);
+
     // r2 != r3, goto sqe next
-    ConstructSetJumpPcFc(r1, modifySqHeadNextOffset, fc.jumpPc11);
-    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(modifySqHeadNextOffset), fc.branch11);
+    ConstructSetJumpPcFc(r1, modifySqHeadNextOffset, fc.jumpPc12);
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(modifySqHeadNextOffset), fc.branch12);
 }
 
 /* used for sofeware sq */

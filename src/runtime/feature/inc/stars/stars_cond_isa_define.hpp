@@ -366,7 +366,9 @@ struct RtStarsMemWaitValueLastInstrFc {
     RtStarsCondOpLHWI lhwi7;           // load lastSqePos to r3
     RtStarsCondOpLLWI llwi7;
     RtStarsSetCsrJumpPc jumpPc11;
-    RtStarsCondOpBranch branch11;      // r3 != r2, goto sqe next
+    RtStarsCondOpBranch branch11;      // r3 == r2, goto loadSqTail, until sqTail != lastSqePos
+    RtStarsSetCsrJumpPc jumpPc12;
+    RtStarsCondOpBranch branch12;      // r3 != r2, goto sqe next
     RtStarsCondOpNop end;
 };
 
@@ -444,10 +446,12 @@ struct RtStarsMemWaitValueLastInstrFcEx {
     RtStarsCondOpOp        op4;       // r4 = r4 + r3
     RtStarsCondOpLoad ldr1;           // LD_R: read sqRegAddr to r5,  from r4
     RtStarsCondOpLoad ldr2;           // LD_R: read sqTail to r2,  from r5 + offset(STARS_SIMPLE_SQ_TAIL_OFFSET)
-    RtStarsCondOpLHWI lhwi10;          // load lastSqePos to r3
+    RtStarsCondOpLHWI lhwi10;         // load lastSqePos to r3
     RtStarsCondOpLLWI llwi10;
     RtStarsSetCsrJumpPc jumpPc11;
-    RtStarsCondOpBranch branch11;      // r3 != r2, goto sqe next
+    RtStarsCondOpBranch branch11;     // r3 == r2, goto ldr2, until sqTail != lastSqePos
+    RtStarsSetCsrJumpPc jumpPc12;
+    RtStarsCondOpBranch branch12;     // r3 != r2, goto sqe next
     RtStarsCondOpNop end;
 };
 
