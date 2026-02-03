@@ -1270,6 +1270,8 @@ RTS_API rtError_t rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferT
  * @ingroup rt_kernel
  * @brief Get Stack Buffer
  * @param [in] binHandle    bin handle
+ * @param [in] deviceId     device id
+ * @param [in] stackType    stack type
  * @param [in] coreType     core type
  * @param [in] coreId       core id
  * @param [out] stack       stack buffer
@@ -1277,7 +1279,7 @@ RTS_API rtError_t rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferT
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                                    const void **stack, uint32_t *stackSize);
 
 /**
