@@ -1075,7 +1075,8 @@ rtError_t RawDevice::Start()
     Runtime::Instance()->RtTimeoutConfigInit();
 #endif
 
-    profSwitchAddr_ = AllocProfSwitchAddr();
+    error = AllocProfSwitchAddr();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "alloc prof switch addr failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 
@@ -1131,18 +1132,24 @@ void RawDevice::FreeSqIdMemAddr(const uint64_t sqIdAddr)
     return;
 }
 
-uint64_t RawDevice::AllocProfSwitchAddr(void)
+rtError_t RawDevice::AllocProfSwitchAddr(void)
 {
     void *addr = nullptr;
     rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, deviceId_);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, 0UL, "alloc mem failed, "
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "alloc mem failed, "
         "device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
-    return RtPtrToValue(addr);
+
+    profSwitchAddr_ = RtPtrToValue(addr);
+    ProfSwitchDisable();
+    return RT_ERROR_NONE;
 }
 
 void RawDevice::FreeProfSwitchAddr(void)
 {
-    (void)driver_->DevMemFree(RtValueToPtr<void *>(profSwitchAddr_), deviceId_);
+    if (profSwitchAddr_ != 0UL) {
+        (void)driver_->DevMemFree(RtValueToPtr<void *>(profSwitchAddr_), deviceId_);
+        profSwitchAddr_ = 0UL;
+    }
 
     return;
 }

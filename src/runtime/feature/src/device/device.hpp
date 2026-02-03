@@ -502,7 +502,7 @@ public:
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
-    virtual uint64_t AllocProfSwitchAddr(void) = 0;
+    virtual rtError_t AllocProfSwitchAddr(void) = 0;
     virtual void FreeProfSwitchAddr(void) = 0;
     virtual void ProfSwitchDisable() = 0;
     virtual void ProfSwitchEnable() = 0;

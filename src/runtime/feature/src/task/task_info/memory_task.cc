@@ -1648,8 +1648,10 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
 
     fcPara.profDisableAddr = memWaitValueTask->profDisableStausAddr;
 
-    RT_LOG(RT_LOG_ERROR, "sqHeadPre=%u, sqHeadNext=%u, lastSqePos=%u, profDisableAddr=0x%lx, profSwitchAddr=0x%lx, sqIdMemAddr=0x%lx, sqRegAddrArray=0x%lx.",
-        fcPara.sqHeadPre, fcPara.sqHeadNext, fcPara.lastSqePos, fcPara.profDisableAddr, fcPara.profSwitchAddr, fcPara.sqIdMemAddr, fcPara.sqRegAddrArray);
+    RT_LOG(RT_LOG_ERROR, "sqHeadPre=%u, sqHeadNext=%u, lastSqePos=%u, profDisableAddr=0x%lx, "
+        "profSwitchAddr=0x%lx, sqIdMemAddr=0x%lx, sqRegAddrArray=0x%lx.",
+        fcPara.sqHeadPre, fcPara.sqHeadNext, fcPara.lastSqePos, fcPara.profDisableAddr,
+        fcPara.profSwitchAddr, fcPara.sqIdMemAddr, fcPara.sqRegAddrArray);
 
     return;
 }
@@ -1680,8 +1682,10 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
         MemWaitTaskUnInit(taskInfo),
         "alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
 
+    uint64_t initValue = 0UL;
+    (void)stream->Device_()->Driver_()->MemCopySync(addr, sizeof(uint64_t), static_cast<const void *>(&initValue),
+                                                    sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);    
     memWaitValueTask->profDisableStausAddr = RtPtrToValue(addr);
-
     return RT_ERROR_NONE;
 }
 
