@@ -1573,7 +1573,12 @@ static rtError_t AllocFuncCallMemForMemWaitTask(TaskInfo* taskInfo)
     if (taskInfo->stream->IsSoftwareSqEnable()) {
         memWaitValueTask->funCallMemSize2 = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcEx));
     } else {
-        memWaitValueTask->funCallMemSize2 = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
+        if (taskInfo->stream->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF)) {
+            memWaitValueTask->funCallMemSize2 = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
+        } else {
+            memWaitValueTask->funCallMemSize2 =
+                static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcWithoutProf));
+        }
     }
 
     void *devMem = nullptr;
