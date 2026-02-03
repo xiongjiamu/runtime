@@ -1296,6 +1296,12 @@ public:
     {
         return captureLock_;
     }
+    bool IsSyncFinished()
+    {
+        return (executeEndTaskid_.Value() != MAX_UINT16_NUM) &&
+                (IsTaskExcuted(GetExecuteEndTaskId(), lastTaskId_)) &&
+                (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
+    }
 
     void SetTaskGroupErrCode(const rtError_t errorCode) const;
 
