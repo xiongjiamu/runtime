@@ -236,6 +236,14 @@ build_rts() {
   echo "build success!"
 }
 
+run_test() {
+  local ut_exec="$1"
+  local report_dir="$2"
+  filename=$(basename "$ut_exec")
+  echo "Executing: $filename"
+  "$ut_exec" --gtest_output=xml:"${report_dir}/${filename}.xml"
+}
+
 run_ut() {
   if [[ "X$ENABLE_UT" = "Xon" ]]; then
     if [[ "X$ENABLE_COV" != "Xon" ]]; then
@@ -267,7 +275,6 @@ run_ut() {
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
