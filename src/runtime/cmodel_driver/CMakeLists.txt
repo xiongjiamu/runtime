@@ -69,7 +69,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     endif()
 
     target_compile_options(npu_drv_${product_type} PRIVATE
-        -O0 -g
+        -O3
         -fno-common
         -fno-strict-aliasing
         -fsigned-char
@@ -107,7 +107,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
 
     if("${product_type}" STREQUAL "hi3796cv300es"  OR "${product_type}" STREQUAL "hi3796cv300cs")
         target_compile_options(npu_drv_pvmodel_${product_type} PRIVATE
-            -O0 -g
+            -O3
         )
     endif()
 
@@ -162,7 +162,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
 
     if("${product_type}" STREQUAL "hi3796cv300es"  OR "${product_type}" STREQUAL "hi3796cv300cs")
         target_compile_options(npu_drv_camodel_${product_type} PRIVATE
-            -O0 -g
+            -O3
         )
     endif()
 
