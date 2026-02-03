@@ -861,3 +861,242 @@ TEST_F(EventTestDavid, TestEvtResetSoftwareMode_Success) {
     rtEventDestroy(event);
     rtStreamDestroy(stream);
 }
+
+TEST_F(EventTestDavid, TestEvtRecordSoftwareMode_AllocExpandingPoolEventFailed) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    CaptureModel mockCaptureModel;
+    evt->captureStream_ = stm;
+    MOCKER_CPP_VIRTUAL(stm, &Stream::Model_).stubs().will(returnValue(&mockCaptureModel));
+
+    void *mockEventAddr = nullptr;
+    int32_t mockEventId = -1;
+    Device *dev = stm->Device_();
+    MOCKER_CPP_VIRTUAL(dev, &Device::AllocExpandingPoolEvent)
+        .stubs()
+        .with(outBoundP(&mockEventAddr, sizeof(mockEventAddr)), outBoundP(&mockEventId, sizeof(mockEventId)))
+        .will(returnValue(RT_ERROR_NO_MEMORY));
+    
+    error = EvtRecordSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_NO_MEMORY);
+    EXPECT_FALSE(evt->HasRecord());
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtRecordSoftwareMode_CheckTaskCanSendFailed) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_STREAM_NOT_READY));
+    
+    error = EvtRecordSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_STREAM_NOT_READY);
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtWaitSoftwareMode_EventAddrNull) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    evt->SetEventAddr(nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    error = EvtWaitSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_EVENT_RECORDER_NULL);
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtWaitSoftwareMode_MemWaitValueTaskInitFailed) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    void *mockEventAddr = reinterpret_cast<void*>(0x1000);
+    evt->SetEventAddr(mockEventAddr);
+    
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    TaskInfo mockTask;
+    uint32_t pos = 0;
+    MOCKER(AllocTaskInfoForCapture)
+        .stubs()
+        .with(outBoundP(&mockTask, sizeof(mockTask)), mockcpp::any(), outBound(pos), outBoundP(&stm, sizeof(stm)))
+        .will(returnValue(RT_ERROR_NONE));
+    
+    MOCKER(MemWaitValueTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    
+    error = EvtWaitSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtResetSoftwareMode_EventAddrNull) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    evt->SetEventAddr(nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    error = EvtResetSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_EVENT_RECORDER_NULL);
+    EXPECT_FALSE(evt->HasReset());
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtResetSoftwareMode_DavidSendTaskFailed) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    void *mockEventAddr = reinterpret_cast<void*>(0x1000);
+    evt->SetEventAddr(mockEventAddr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+
+    TaskInfo mockTask;
+    uint32_t pos = 0;
+    MOCKER(AllocTaskInfoForCapture)
+        .stubs()
+        .with(outBoundP(&mockTask, sizeof(mockTask)), mockcpp::any(), outBound(pos), outBoundP(&stm, sizeof(stm)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+    
+    error = EvtResetSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_DRV_ERR);
+    EXPECT_FALSE(evt->HasReset());
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestEvtResetSoftwareMode_SubmitTaskPostProcFailed) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+
+    void *mockEventAddr = reinterpret_cast<void*>(0x1000);
+    evt->SetEventAddr(mockEventAddr);
+    
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+
+    TaskInfo mockTask;
+    uint32_t pos = 0;
+    MOCKER(AllocTaskInfoForCapture)
+        .stubs()
+        .with(outBoundP(&mockTask, sizeof(mockTask)), mockcpp::any(), outBound(pos), outBoundP(&stm, sizeof(stm)))
+        .will(returnValue(RT_ERROR_NONE));
+    
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+    
+    error = EvtResetSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
+    EXPECT_TRUE(evt->HasReset()); 
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, TestSoftwareModeFullFlow) {
+    rtError_t error;
+    rtStream_t stream;
+    rtEvent_t event;
+    
+    rtStreamCreate(&stream, 0);
+    rtEventCreateEx(&event, RT_EVENT_SOFTWARE);
+    DavidEvent *evt = (DavidEvent *)event;
+    Stream *stm = (Stream *)stream;
+    
+    CaptureModel mockCaptureModel;
+    evt->captureStream_ = stm;
+    MOCKER_CPP_VIRTUAL(stm, &Stream::Model_).stubs().will(returnValue(&mockCaptureModel));
+    
+    void *mockEventAddr = reinterpret_cast<void*>(0x1000);
+    int32_t mockEventId = 123;
+    Device *dev = stm->Device_();
+    MOCKER_CPP_VIRTUAL(dev, &Device::AllocExpandingPoolEvent)
+        .stubs()
+        .with(outBoundP(&mockEventAddr, sizeof(mockEventAddr)), outBoundP(&mockEventId, sizeof(mockEventId)))
+        .will(returnValue(RT_ERROR_NONE));
+    
+    TaskInfo mockTask;
+    uint32_t pos = 0;
+    MOCKER(AllocTaskInfoForCapture)
+        .stubs()
+        .with(outBoundP(&mockTask, sizeof(mockTask)), mockcpp::any(), outBound(pos), outBoundP(&stm, sizeof(stm)))
+        .will(returnValue(RT_ERROR_NONE));
+    
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(MemWaitValueTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    error = EvtRecordSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(evt->GetEventAddr(), mockEventAddr);
+    EXPECT_EQ(evt->EventId_(), mockEventId);
+    EXPECT_TRUE(evt->HasRecord());
+
+    error = EvtWaitSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = EvtResetSoftwareMode(evt, stm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_TRUE(evt->HasReset());
+    
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
