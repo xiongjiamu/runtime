@@ -18,6 +18,12 @@
 namespace cce {
 namespace runtime {
 
+enum taskUpdateFlag : uint8_t {
+    RT_TASK_DEFAULT = 0,
+    RT_TASK_UPDATE,
+    RT_TASK_DISABLE
+};
+
 /**
  * @ingroup
  * @brief the struct define of task
@@ -40,6 +46,7 @@ typedef struct tagTaskInfoStru {
     uint16_t id;
     uint16_t flipNum;
     uint8_t profEn;
+    uint8_t updateFlag;
 
     uint8_t serial : 1;   // false
     uint8_t terminal : 1;

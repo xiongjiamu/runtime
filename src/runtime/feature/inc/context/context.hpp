@@ -112,9 +112,6 @@ public:
     rtError_t LaunchKernel(Kernel * const kernel, const uint32_t coreDim, const rtArgsEx_t *argsInfo, Stream *stm,
         const TaskCfg * const taskcfg = nullptr, const bool isLaunchVec = false);
 
-    rtError_t LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, const Program * const prog,
-        uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType) const;
-
     rtError_t LaunchKernelEx(const void * const args, const uint32_t argsSize, const uint32_t flags,
         Stream * const stm);
 
