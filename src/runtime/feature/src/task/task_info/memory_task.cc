@@ -1738,14 +1738,14 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
     if (taskInfo->stream->IsSoftwareSqEnable()) {
         RtStarsMemWaitValueLastInstrFcEx fcEx = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcEx));
-        ConstructMemWaitValueInstr2Ex(fcEx, fcPara);
+        ConstructMemWaitValueInstr2ExWithProf(fcEx, fcPara);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fcEx, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
     } else {
         RtStarsMemWaitValueLastInstrFc fc = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
-        ConstructMemWaitValueInstr2(fc, fcPara);
+        ConstructMemWaitValueInstr2WithProf(fc, fcPara);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fc, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
@@ -1792,7 +1792,7 @@ void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *
     sqe->post_p = 0U;
     sqe->wr_cqe = 0U;       // need write cqe for recycle task
     sqe->res0 = 0U;
-    sqe->task_type = 136;   // 先不定义枚举，避免频繁重复
+    sqe->task_type = TS_TASK_TYPE_MEM_WAIT_PROF;
     sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
     sqe->task_id = taskInfo->id;
     sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;

@@ -1609,6 +1609,92 @@ void ConvertOpToReverseOp(const rtStarsCondIsaBranchFunc3_t branchFunc,
     }
 }
 
+/* used for none-sofeware sq, and without prof */
+void ConstructMemWaitValueInstr2WithoutProf(RtStarsMemWaitValueLastInstrFcWithoutProf &fc,
+    const RtStarsMemWaitValueInstrFcPara &fcPara)
+{
+    constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+
+    rtStarsCondIsaBranchFunc3_t branchFunc = RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ;
+    rtStarsCondIsaBranchFunc3_t reverseBranchFunc = RT_STARS_COND_ISA_BRANCH_FUNC3_BNE;
+    rtStarsCondIsaOpFunc3_t opFunc3 = RT_STARS_COND_ISA_OP_FUNC3_OR;
+    RtStarsCondIsaOpFunc7 opFunc7 = RT_STARS_COND_ISA_OP_FUNC7_OR;
+    rtStarsCondIsaLoadImmFunc3_t opFunc8 = (fcPara.awSize == RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT) ?
+            RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LBU : RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD;
+    uint64_t value1 = 0ULL;
+    uint64_t value2 = fcPara.value;
+
+    ConvertConditionToOpAndBranchFunc(fcPara, branchFunc, opFunc3, opFunc7, value1, value2);
+    ConvertOpToReverseOp(branchFunc, reverseBranchFunc);
+
+    // init loop index, r3 = r0 + 0 = 0
+    ConstructOpImmAndi(r0, r3, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi0);
+
+    // read value2 to r5
+    ConstructLHWI(r5, value2, fc.lhwi1);
+    ConstructLLWI(r5, value2, fc.llwi1);
+
+    // init r4, r4 = r0 + 0 = 0
+    ConstructOpImmAndi(r0, r4, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
+
+    // load max loop num to r4
+    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.maxLoop), fc.llwi2);
+
+    uint64_t loadValueOffset = offsetof(RtStarsMemWaitValueLastInstrFcWithoutProf, loadValue);
+    loadValueOffset = loadValueOffset / sizeof(uint32_t);
+
+    uint64_t modifySqHeadOffset = offsetof(RtStarsMemWaitValueLastInstrFcWithoutProf, goto_i);
+    modifySqHeadOffset = modifySqHeadOffset / sizeof(uint32_t);
+
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcWithoutProf, end);
+    endOffset = endOffset / sizeof(uint32_t);
+
+    // load devAddr data from hbm to r2
+    ConstructLoadImm(r2, fcPara.devAddr, opFunc8, fc.loadValue);
+
+    // read value1 to r1
+    ConstructLHWI(r1, value1, fc.lhwi3);
+    ConstructLLWI(r1, value1, fc.llwi3);
+
+    // r2 = r2 op value1(r1)
+    ConstructOpOp(r2, r1, r2, opFunc3, opFunc7, fc.op);
+
+    // r2 == r5, goto endOffset
+    ConstructSetJumpPcFc(r1, endOffset, fc.jumpPc1);
+    ConstructBranch(r2, r5, branchFunc, static_cast<uint8_t>(endOffset), fc.branch1);
+
+    // r2 != r5, loop index++ r3 = r3 + 1
+    ConstructOpImmAndi(r3, r3, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi2);
+
+    // r3 >= r4, goto modifySqHeadOffset
+    ConstructSetJumpPcFc(r1, modifySqHeadOffset, fc.jumpPc2);
+    ConstructBranch(r3, r4, RT_STARS_COND_ISA_BRANCH_FUNC3_BGE, static_cast<uint8_t>(modifySqHeadOffset), fc.bge);
+
+    // nop
+    ConstructNop(fc.nop1);
+    ConstructNop(fc.nop2);
+
+    // r2 != r5, goto loadValueOffset, continue load devAddr data from hbm to r2
+    ConstructSetJumpPcFc(r1, loadValueOffset, fc.jumpPc3);
+    ConstructBranch(r2, r5, reverseBranchFunc, static_cast<uint8_t>(loadValueOffset), fc.branch2);
+
+    // modifySqHeadOffset
+    ConstructGotoI(r5, static_cast<uint16_t>(fcPara.sqId), static_cast<uint16_t>(fcPara.sqHeadPre), fc.goto_i);
+
+    // end
+    ConstructNop(fc.end);
+
+    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    for (size_t i = 0UL; i < (sizeof(RtStarsMemWaitValueLastInstrFcWithoutProf) / sizeof(uint32_t)); i++) {
+        RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, cmd[i]);
+    }
+}
+
 void MemWaitInstrWaitSuccessForNonSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
                                             const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
@@ -1692,8 +1778,8 @@ void MemWaitInstrWaitFailedForNonSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
 }
 
 /* used for none-sofeware sq */
-void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
-                                                     const RtStarsMemWaitValueInstrFcPara &fcPara)
+void ConstructMemWaitValueInstr2WithProf(RtStarsMemWaitValueLastInstrFc &fc,
+    const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -2016,8 +2102,8 @@ void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
 }
 
 /* used for sofeware sq */
-void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc,
-                                   const RtStarsMemWaitValueInstrFcPara &fcPara)
+void ConstructMemWaitValueInstr2ExWithProf(RtStarsMemWaitValueLastInstrFcEx &fc,
+    const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;

@@ -305,6 +305,30 @@ enum RtMemWaitValueType : std::uint32_t {
     MEM_WAIT_VALUE_TYPE_MAX = 4U
 };
 
+/* used for none-software sq, and without prof */
+struct RtStarsMemWaitValueLastInstrFcWithoutProf {
+    RtStarsCondOpImm addi0;           // init loop index, r3 = r0 + 0 = 0
+    RtStarsCondOpLHWI lhwi1;          // load value2 to r5
+    RtStarsCondOpLLWI llwi1;
+    RtStarsCondOpImm addi1;           // init r4, r4 = r0 + 0 = 0
+    RtStarsCondOpLLWI llwi2;          // load max loop num to r4
+    RtStarsCondOpLoadImm loadValue;   // load value(u64) from virtual addr to r2
+    RtStarsCondOpLHWI lhwi3;          // load value1 to r1
+    RtStarsCondOpLLWI llwi3;
+    RtStarsCondOpOp        op;        // r2 = r2 op value1(r1)
+    RtStarsSetCsrJumpPc jumpPc1;
+	RtStarsCondOpBranch branch1;      // r2 == r5, goto end
+	RtStarsCondOpImm addi2;           // loop index++ r3 = r3 + 1
+    RtStarsSetCsrJumpPc jumpPc2;
+	RtStarsCondOpBranch bge;          // r3 >= r4, goto modify sqHead
+	RtStarsCondOpNop  nop1;
+	RtStarsCondOpNop  nop2;
+    RtStarsSetCsrJumpPc jumpPc3;
+	RtStarsCondOpBranch branch2;      // r2 != r5, goto loadValue
+    RtStarsCondOpStreamGotoI goto_i;  // modify sq head;
+    RtStarsCondOpNop end;
+};
+
 /* used for none-software sq */
 struct RtStarsMemWaitValueLastInstrFc {
     RtStarsCondOpImm addi0;           // init loop index, r3 = r0 + 0 = 0

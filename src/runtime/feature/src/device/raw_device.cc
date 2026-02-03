@@ -1140,7 +1140,11 @@ rtError_t RawDevice::AllocProfSwitchAddr(void)
         "device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
 
     profSwitchAddr_ = RtPtrToValue(addr);
-    ProfSwitchDisable();
+
+    /* init value */
+    uint64_t profSwitch = 0UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+        sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
     return RT_ERROR_NONE;
 }
 
@@ -1156,6 +1160,10 @@ void RawDevice::FreeProfSwitchAddr(void)
 
 void RawDevice::ProfSwitchDisable()
 {
+    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+        return;
+    }
+
     uint64_t profSwitch = 0UL;
     (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
                                sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
@@ -1164,6 +1172,10 @@ void RawDevice::ProfSwitchDisable()
 
 void RawDevice::ProfSwitchEnable()
 {
+    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+        return;
+    }
+
     uint64_t profSwitch = 1UL;
     (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
                                sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
