@@ -1247,7 +1247,9 @@ rtError_t Runtime::Init()
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
         SetSatMode(RT_OVERFLOW_MODE_INFNAN);
     }
-
+    if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
+        GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
+    }
     error = InitApiImplies();
     Api *api = nullptr;
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
