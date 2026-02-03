@@ -2517,5 +2517,15 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
+rtError_t ApiDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskGetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskSetKernelParams(taskInfo, params);
+}
+
 }  // namespace runtime
 }  // namespace cce

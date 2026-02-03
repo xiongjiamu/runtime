@@ -31,7 +31,7 @@ typedef struct rtTaskKernelParams {
     uint8_t reserve[32];
     rtFuncHandle funcHandle;
     rtBinHandle binHandle;
-    rtTaskCfgInfo_t cfg;
+    rtKernelLaunchCfg_t* cfg;
     rtArgsHandle argsHandle;
     void* devArgs;
     size_t argsSize;
@@ -42,15 +42,12 @@ typedef struct rtTaskKernelParams {
     void* pExtend;
 } rtTaskKernelParams_t;
 
-RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTask_t *type);
+RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
-RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams *params);
-
-RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams *params);
+RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_KERNEL_H
-
+#endif // CCE_RUNTIME_KERNEL_H
