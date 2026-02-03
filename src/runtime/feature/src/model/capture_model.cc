@@ -67,6 +67,7 @@ CaptureModel::~CaptureModel() noexcept
     const std::list<Stream *> streamsCpy(StreamList_());
     // all stream need unbind first
     for (Stream * const streamObj : streamsCpy) {
+        (void)streamObj->ResetTaskGroup();
         (void)UnBindSqPerStream(streamObj);
         (void)DelStream(streamObj);
         Context_()->InsertStreamList(streamObj);
