@@ -78,11 +78,11 @@ using ACL_PROF_SUB_CONFIG_PTR = aclprofSubscribeConfig *;
 using ACL_PROF_SUB_CINFIG_CONST_PTR = const aclprofSubscribeConfig *;
 
 struct aclprofTensor {
-    uint32_t type;          // tensor类型, 0: input, 1: output
-    uint32_t format;        // format类型: aclFormat
-    uint32_t dataType;      // dataType类型 aclDataType
-    uint32_t shapeDim;      // shape dim <= 8
-    uint32_t shape[8];      // tensor内存大小
+    uint32_t type;                                        // tensor类型, 0: input, 1: output
+    uint32_t format;                                      // format类型: aclFormat
+    uint32_t dataType;                                    // dataType类型 aclDataType
+    uint32_t shapeDim;                                    // shape dim <= 8
+    uint32_t shape[MSPROF_GE_TENSOR_DATA_SHAPE_LEN];      // tensor内存大小
 };
 
 struct aclprofTensorInfo {

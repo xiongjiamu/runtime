@@ -9,7 +9,8 @@
  */
 #include "prof_tx_plugin.h"
 #include "errno/error_code.h"
-#include "prof_acl_api.h"
+#include "runtime/rts/rts_stream.h"
+#include "utils.h"
 
 using namespace analysis::dvvp::common::error;
 
@@ -166,27 +167,52 @@ int32_t ProfTxPlugin::ProftxSetStampPayload(VOID_PTR stamp, const int32_t type, 
 
 int32_t ProfTxPlugin::ProftxRangePushEx(ACLPROF_EVENT_ATTR_PTR attr)
 {
+    if (attr == nullptr) {
+        MSPROF_LOGE("Param attr is nullptr");
+        return ACL_ERROR_INVALID_PARAM;
+    }
     if (attr->messageType != MESSAGE_TYPE_TENSOR_INFO) {
         return PROFILING_SUCCESS;
     }
-    MSVP_MAKE_SHARED0(addInfo_, MsprofAdditionalInfo, return PROFILING_FAILED);
-    addInfo_.level = MSPROF_REPORT_NODE_LEVEL;
-    addInfo_.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
-    addInfo_.threadId = static_cast<uint32_t>(OsalGetTid());
-    addInfo_.dataLen = static_cast<uint32_t>(calculateDataSize(attr));
-    addInfo_.timeStamp = MsprofSysCycleTime();
-    copyToData(&attr, addInfo_.data);
-    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo_)), 256);
+    attr_ = attr;
+    timeStampPush_ = MsprofSysCycleTime();
+    return PROFILING_SUCCESS;
 }
 
-int32_t ProfTxPlugin::ProftxRangePop(ACLPROF_EVENT_ATTR_PTR attr)
+int32_t ProfTxPlugin::ProftxRangePop()
 {
-    
-    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
+    if (attr_ == nullptr) {
+        MSPROF_LOGE("Param attr is nullptr, Please call ProftxRangePushEx");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    uint64_t timeStampPop = MsprofSysCycleTime();
+    uint64_t timeStampPush = timeStampPush_;
+    rtStreamAttr stmAttrId = RT_STREAM_ATTR_CACHE_OP_INFO;
+    rtStreamAttrValue_t value;
+    const aclprofTensorInfo* tensorInfo = attr_->message.tensorInfo;
+    rtStream_t stream = static_cast<rtStream_t>(tensorInfo->stream);
+    int32_t ret = ProfAPI::ProfRuntimePlugin::instance()->ProfRtsStreamGetAttribute(stream, stmAttrId, &value);
+    if (ret != RT_ERROR_NONE) {
+        MSPROF_LOGE("Failed to execute rtsStreamGetAttribute, ret=%d", ret);
+        return PROFILING_FAILED;
+    }
+    if (static_cast<bool>(value.cacheOpInfoSwitch)) {
+        return ReportCacheOpInfo2RT(tensorInfo);
+    } else {
+        SHARED_PTR_ALIA<MsprofAdditionalInfo> addInfo;
+        MSVP_MAKE_SHARED0(addInfo, MsprofAdditionalInfo, return PROFILING_FAILED);
+        addInfo.level = MSPROF_REPORT_NODE_LEVEL;
+        addInfo.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
+        addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
+        addInfo.dataLen = static_cast<uint32_t>(calculateDataSize(tensorInfo));
+        addInfo.timeStamp = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
+        structData(&tensorInfo, addInfo.data);
+        return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
+    }
 }
 
-size_t calculateDataSize(const ACLPROF_EVENT_ATTR_PTR attr) {
-    const aclprofTensorInfo* tensorInfo = attr->message.tensorInfo;
+size_t ProfTxPlugin::calculateDataSize(const aclprofTensorInfo* tensorInfo)
+{
     size_t size = sizeof(tensorInfo->id) + sizeof(tensorInfo->tensorNum);
     for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
         size += sizeof(aclprofTensor);
@@ -194,8 +220,8 @@ size_t calculateDataSize(const ACLPROF_EVENT_ATTR_PTR attr) {
     return size;
 }
 
-void copyToData(const ACLPROF_EVENT_ATTR_PTR attr, uint8_t* data) {
-    const aclprofTensorInfo* tensorInfo = attr->message.tensorInfo;
+void ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo, uint8_t* data) 
+{
     errno_t err = memcpy_s(data, sizeof(tensorInfo->id), &tensorInfo->id, sizeof(tensorInfo->id));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->id failed, result=%d.", err);
@@ -210,37 +236,56 @@ void copyToData(const ACLPROF_EVENT_ATTR_PTR attr, uint8_t* data) {
     data += sizeof(tensorInfo->tensorNum);
     for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
-        err = memcpy_s(data, sizeof(tensor->type), &tensor->type, sizeof(tensor->type));
+        err = memcpy_s(data, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
         if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor->type failed, result=%d.", err);
+            MSPROF_LOGE("memcpy_s tensor failed, result=%d.", err);
             return;
         }
-        data += sizeof(tensor->type);
-        err = memcpy_s(data, sizeof(tensor->format), &tensor->format, sizeof(tensor->format));
-        if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor->format failed, result=%d.", err);
-            return;
-        }
-        data += sizeof(tensor->format);
-        err = memcpy_s(data, sizeof(tensor->dataType), &tensor->dataType, sizeof(tensor->dataType));
-        if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor->dataType failed, result=%d.", err);
-            return;
-        }
-        data += sizeof(tensor->dataType);
-        err = memcpy_s(data, sizeof(tensor->shapeDim), &tensor->shapeDim, sizeof(tensor->shapeDim));
-        if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor->shapeDim failed, result=%d.", err);
-            return;
-        }
-        data += sizeof(tensor->shapeDim);
-        err = memcpy_s(data, sizeof(tensor->shape), &tensor->shape, sizeof(tensor->shape));
-        if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor->shape failed, result=%d.", err);
-            return;
-        }
-        data += sizeof(tensor->shape);
+        data += sizeof(aclprofTensor);
     }
+}
+
+int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
+{
+    CacheOpInfoBasic cacheOpInfoBasic;
+    size_t infoSize = sizeof(CacheOpInfoBasic) + (sizeof(MsrofTensorData) * tensorInfo->tensorNum);
+    void *infoPtr = Utils::ProfMalloc(infoSize);
+    if (infoPtr == nullptr) {
+        MSPROF_LOGE("malloc CacheOpInfoBasic failed");
+        return PROFILING_FAILED;
+    }
+    uint8_t *dest = static_cast<uint8_t *>(infoPtr);
+    uint64_t destOffset = 0;
+    cacheOpInfoBasic.blockdim = tensorInfo->blockNums;
+    cacheOpInfoBasic.nodeId = tensorInfo->opNameId;
+    cacheOpInfoBasic.opType = tensorInfo->opTypeId;
+    cacheOpInfoBasic.tensorNum = tensorInfo->tensorNum;
+    errno_t err = memcpy_s(dest + destOffset, infoSize - destOffset, &cacheOpInfoBasic, sizeof(cacheOpInfoBasic));
+    if (err != EOK) {
+        MSPROF_LOGE("memcpy_s cacheOpInfoBasic failed, result=%d.", err);
+        return PROFILING_FAILED;
+    }
+    destOffset += sizeof(CacheOpInfoBasic);
+    for (size_t i = 0; i < tensorInfo->tensorNum; ++i) {
+        aclprofTensor& tensor = tensorInfo->tensors[i];
+        MsrofTensorData msTensor;
+        msTensor.tensorType = tensor->type;
+        msTensor.format = tensor->format;
+        msTensor.dataType = tensor->dataType;
+        msTensor.shape = tensor->shape;
+        err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
+        if (err != EOK) {
+            MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
+            return PROFILING_FAILED;
+        }
+        destOffset += sizeof(MsrofTensorData);
+    }
+    int32_t ret = ProfAPI::ProfRuntimePlugin::instance()->ProfRtCacheLastTaskOpInfo(infoPtr, infoSize);
+    if (ret != RT_ERROR_NONE) {
+        MSPROF_LOGE("Failed to execute rtCacheLastTaskOpInfo, ret=%d", ret);
+        return PROFILING_FAILED;
+    }
+    return PROFILING_SUCCESS;
 }
 
 void LoadProftxApiInit(VOID_PTR handle)
