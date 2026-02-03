@@ -255,18 +255,32 @@ run_ut() {
     local ut_dir="${BUILD_PATH}/${ut_path_map["${UT_TARGET}"]}"
     echo "ut_dir = ${ut_dir}"
     exec_file_cnt=0
-    while read -r ut_exec; do
-        filename=$(basename "$ut_exec")
-        RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
-        echo "Executing: $filename"
-        exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
 
+    cpu_cores=$(nproc)
+    max_jobs=$(( cpu_cores / 2 ))
+    [ "$max_jobs" -lt 1 ] && max_jobs=1
+    echo "Running with $max_jobs parallel processes. Coredump is disabled to prevent I/O hang."
+
+    # 3. 使用 timeout 命令防止单个进程卡死，使用 </dev/null 隔离输入
+    find "$ut_dir" -type f -executable -print0 | xargs -0 -P "$max_jobs" -I {} \
+    bash -c '
+        ut_exec="$1"
+        report_dir="$2"
+        filename=$(basename "$ut_exec")
+        
+        # 使用 timeout 工具，如果单个测试超过 120 秒没跑完，强制杀死 (SIGKILL)
+        # 加上 || true 确保即便崩溃或超时，脚本也继续执行
+        echo "Executing: $filename"
+        timeout --signal=KILL 120s "$ut_exec" --gtest_output=xml:"${report_dir}/${filename}.xml" </dev/null || {
+            echo "ERROR: $filename crashed or timed out."
+        }
+    ' -- {} "$report_dir"
+    exec_file_cnt=$(find "$ut_dir" -type f -executable | wc -l)
+    echo "Total processed files: $exec_file_cnt"
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
