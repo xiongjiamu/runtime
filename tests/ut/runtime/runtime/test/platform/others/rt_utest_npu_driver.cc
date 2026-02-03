@@ -23,6 +23,7 @@
 #include "thread_local_container.hpp"
 #undef private
 
+
 using namespace testing;
 using namespace cce::runtime;
 
