@@ -290,7 +290,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     void *eventAddr = davidEvt->GetEventAddr();
     COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
- 	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());//todo_qrm
+ 	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
 
     TaskInfo *tsk = nullptr;
     uint32_t pos = 0xFFFFU;
