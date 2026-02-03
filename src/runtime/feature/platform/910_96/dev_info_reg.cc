@@ -67,6 +67,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V5_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DEVICE_DCACHE_LOCK_DOT_ALLOC_STACK,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_MESSAGE_QUEUE,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_TSCH_PACAGE_COMPATABLE,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
     RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY,
     RtOptionalFeatureType::RT_FEATURE_STREAM_MAP_SQ_ADDR_TO_USER_SPACE,
     RtOptionalFeatureType::RT_FEATURE_STREAM_HUGE_DEPTH,

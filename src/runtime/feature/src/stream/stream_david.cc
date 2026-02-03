@@ -292,12 +292,12 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     uint16_t tail = 0U;
     uint32_t tryWaitCnt = 0U;
 
-    if (taskResMang_ == nullptr) {
+    if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
+        RecycleModelBindStreamAllTask(this, false);
         return RT_ERROR_NONE;
     }
 
-    if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
-        RecycleModelBindStreamAllTask(this, false);
+    if (taskResMang_ == nullptr) {
         return RT_ERROR_NONE;
     }
 
@@ -457,6 +457,23 @@ rtError_t DavidStream::AddTaskToList(const TaskInfo * const tsk)
     return RT_ERROR_NONE;
 }
 
+void DavidStream::StarsAclGraphAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
+{
+    const uint32_t rtsqDepth = GetSqDepth();
+    // 正常不会翻转，申请task的地方，如果task超规格会申请级联流
+    const uint32_t posTail = taskPersistentTail_.Value();
+    const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
+    taskPersistentTail_.Set(newPosTail);
+
+    posToTaskIdMapLock_.lock();
+    for (uint32_t i = 0U; i < sendSqeNum; ++i) {
+        posToTaskIdMap_[((posTail + i) % rtsqDepth)] = tsk->id;
+    }
+    posToTaskIdMapLock_.unlock();
+    taskInfo->pos = pos; // SetSqPos
+    return;
+}
+
 rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
     NULL_PTR_RETURN_MSG(tsk, RT_ERROR_TASK_NULL);
@@ -472,6 +489,7 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
         if ((this->Model_()!= nullptr) && (tsk->type != TS_TASK_TYPE_MODEL_MAINTAINCE)) {
             this->Model_()->SetKernelTaskId(tsk->taskSn, streamId_);
         }
+        delayRecycleTaskid_.push_back(tsk->id);
     }
     RT_LOG(RT_LOG_INFO, "%s stream, stream_id=%d, task_id=%hu, task_sn=%u, type=%d(%s), "
         "sqe_num=%u, device_id=%u", GetBindFlag() ? "model" : "single-operator", streamId_, tsk->id,
@@ -481,6 +499,11 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
         ((tsk->type == TS_TASK_TYPE_MEMCPY) && (tsk->u.memcpyAsyncTaskInfo.isConcernedRecycle))) {
         tsk->stream->latestConcernedTaskId.Set(tsk->id);
     }
+
+    if (IsSoftwareSqEnable()) {
+        StarsAclGraphAddTaskToStream(tsk, sendSqeNum);
+    }
+
     return RT_ERROR_NONE;
 }
 
@@ -813,6 +836,10 @@ void DavidStream::ResetDavidStreamConstruct()
 
 uint32_t DavidStream::GetDelayRecycleTaskSqeNum(void) const
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetDelayRecycleTaskSqeNum();
+    }
+
     if (taskResMang_ != nullptr) {
         return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskPosTail();
     }
@@ -1118,6 +1145,10 @@ bool DavidStream::IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t 
 
 rtError_t DavidStream::GetTaskIdByPos(const uint16_t pos, uint32_t &taskId)
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetTaskIdByPos(pos, taskId);
+    }
+
     COND_RETURN_DEBUG(taskResMang_ == nullptr, RT_ERROR_NONE, "taskResMang_ is null");
 
     TaskInfo *taskInfo = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(pos);
@@ -1171,6 +1202,14 @@ bool DavidStream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t
     }
 
     return false;
+}
+
+void DavidStream::EraseCacheStream()
+{
+    Profiler * const profilerPtr = Runtime::Instance()->Profiler_();
+    if (profilerPtr != nullptr) {
+        profilerPtr->EraseStream(this);
+    }
 }
 
 }  // namespace runtime
