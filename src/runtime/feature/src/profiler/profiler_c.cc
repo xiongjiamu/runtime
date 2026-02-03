@@ -30,7 +30,7 @@ rtError_t ProfTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t 
             RT_LOG(RT_LOG_DEBUG, "use online stream for model execute, model_id=%" PRIu64, modelId);
         } else {
             stm = ctx->DefaultStream_();
-            NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+            NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
             RT_LOG(RT_LOG_DEBUG, "use default stream for model execute, model_id=%" PRIu64, modelId);
         }
     }
