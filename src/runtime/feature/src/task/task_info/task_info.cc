@@ -879,6 +879,38 @@ void ToCommandForNopTask(TaskInfo *const taskInfo, rtCommand_t *const command)
     return;
 }
 
+rtError_t UpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->type = TS_TASK_TYPE_TASK_UPDATE;
+    taskInfo->typeName = "TASK_UPDATE";
+    AicTaskInfo *aicTaskInfo = &(updateTask->u.aicTaskInfo);
+    taskInfo->u.updateTask.funcPtr = aicTaskInfo->funcAddr;
+    taskInfo->u.updateTask.funcDesc = RtPtrToValue(aicTaskInfo->comm.args);
+    taskInfo->u.updateTask.literalSrcAddr = static_cast<uint64_t>(aicTaskInfo->blockDimOffset);
+    taskInfo->u.updateTask.literalSize = 0;
+    taskInfo->u.updateTask.literalSize |= static_cast<uint32_t>(aicTaskInfo->infMode);
+    taskInfo->u.updateTask.blockDim = aicTaskInfo->comm.dim;
+    taskInfo->u.updateTask.desStreamId = updateTask->stream->Id_();
+    taskInfo->u.updateTask.desTaskId = updateTask->id;
+    taskInfo->u.updateTask.schemMode = aicTaskInfo->schemMode;
+    return RT_ERROR_NONE;
+}
+
+void ToCommandBodyForUpdateTask(TaskInfo* taskInfo, rtCommand_t *const command)
+{
+    UpdateTaskInfo *updateTaskInfo = &(taskInfo->u.updateTask);
+    command->u.updateTask.funcPtr = updateTaskInfo->funcPtr;
+    command->u.updateTask.funcDesc = updateTaskInfo->funcDesc;
+    command->u.updateTask.literalSrcAddr = updateTaskInfo->literalSrcAddr;
+    command->u.updateTask.literalSize = updateTaskInfo->literalSize;
+    command->u.updateTask.blockDim = updateTaskInfo->blockDim;
+    command->u.updateTask.desStreamId = updateTaskInfo->desStreamId;
+    command->u.updateTask.desTaskId = updateTaskInfo->desTaskId;
+    command->u.updateTask.schemMode = updateTaskInfo->schemMode;
+    return;
+}
+
 void ToCommandBodyForModelUpdateTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
     MdlUpdateTaskInfo *mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
