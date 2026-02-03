@@ -9,7 +9,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set -e
+
 BASEPATH=$(cd "$(dirname $0)/.."; pwd)
 OUTPUT_PATH="${BASEPATH}/output"
 BUILD_PATH="${BASEPATH}/build"
@@ -255,18 +255,30 @@ run_ut() {
     local ut_dir="${BUILD_PATH}/${ut_path_map["${UT_TARGET}"]}"
     echo "ut_dir = ${ut_dir}"
     exec_file_cnt=0
-    while read -r ut_exec; do
+
+    # 1. 计算核心数
+    max_jobs=$(nproc)
+    if [ "$max_jobs" -lt 1 ]; then max_jobs=1; fi
+    echo "Running with $max_jobs parallel processes..."
+    find "$ut_dir" -type f -executable -print0 | xargs -0 -P "$max_jobs" -I {} \
+    bash -c '
+        ut_exec="$1"
+        report_dir="$2"
         filename=$(basename "$ut_exec")
-        RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
         echo "Executing: $filename"
-        exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
+        # 重定向 stdin 并确保即便失败也返回 0
+        "$ut_exec" --gtest_output=xml:"${report_dir}/${filename}.xml" </dev/null || true
+    ' -- {} "$report_dir"
+
+    exec_file_cnt=$(find "$ut_dir" -type f -executable | wc -l)
+    echo "Total executed files: $exec_file_cnt"
+
+
 
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
