@@ -7925,6 +7925,62 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
     return curCtx->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiImpl::ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
+        "model context is not current ctx, model_id=%u.", mdl->Id_());
+    return mdl->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    if (stm->GetBindFlag() != true) {
+        RT_LOG(RT_LOG_ERROR, "StreamGetTasks does not support non-model stream.");
+        return RT_ERROR_STREAM_MODEL;
+    }
+    return stm->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    rtTaskType taskType = RT_TASK_DEFAULT;
+    switch(task->type) {
+        case TS_TASK_TYPE_KERNEL_AICORE: 
+        case TS_TASK_TYPE_KERNEL_AIVEC:
+        case TS_TASK_TYPE_KERNEL_MIX_AIC:
+        case TS_TASK_TYPE_KERNEL_MIX_AIV: {
+            taskType = RT_TASK_KERNEL;
+            break;
+        }
+        case TS_TASK_TYPE_CAPTURE_WAIT:
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
+        case TS_TASK_TYPE_MEM_WAIT_VALUE: {
+            taskType = RT_TASK_EVENT_WAIT;
+            break;
+        }
+        case TS_TASK_TYPE_EVENT_RECORD:
+        case TS_TASK_TYPE_CAPTURE_RECORD: {
+            taskType = RT_TASK_EVENT_RECORD;
+            break;
+        }
+        case TS_TASK_TYPE_MEM_WRITE_VALUE: {
+            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : RT_TASK_DEFAULT;
+            break;
+        }
+        default: {
+            break;
+        }
+    }
+    *type = taskType;
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     Context * const curCtx = CurrentContext();

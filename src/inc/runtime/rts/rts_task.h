@@ -43,6 +43,8 @@ typedef struct rtTaskKernelParams {
     void* pExtend;
 } rtTaskKernelParams_t;
 
+RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
+
 RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
 RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams* params);

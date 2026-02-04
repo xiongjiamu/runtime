@@ -4748,5 +4748,34 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }
+
+// 仅支持查询模型流的tasks
+rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) const
+{
+    stm->StreamLock();
+    const uint32_t taskNum = static_cast<uint32_t>(delayRecycleTaskid_.size());
+    if (tasks == nullptr) {
+        *numTasks = taskNum;
+        stm->StreamUnLock();
+        return RT_ERROR_NONE;
+    }
+    if (*numTasks == 0) {
+        stm->StreamUnLock();
+        return RT_ERROR_NONE;
+    }
+    const uint32_t retTaskNum = std::min(*numTasks, taskNum);
+    *numTasks = retTaskNum;
+    for (uint32_t i = 0U; i < retTaskNum; i++) {
+        const uint16_t taskId = delayRecycleTaskid_[i];
+        TaskInfo *task = device_->GetTaskFactory()->GetTask(Id_(), taskId);
+        NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_RTS, task, RT_ERROR_INVALID_VALUE, stm->StreamUnLock());
+        tasks[i] = reinterpret_cast<void *>(task);
+    }
+    stm->StreamUnLock();
+    // todo：错误信息待评审
+    COND_RETURN_OUT_ERROR_MSG_CALL(*numTasks < taskNum, RT_ERROR_INVALID_VALUE,
+        "numTasks %u is less than taskNum %u", *numTasks, taskNum);
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce

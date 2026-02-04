@@ -156,7 +156,7 @@
 
 #define NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(MODULE_TYPE, PTR, ERR, PROC) \
     if (unlikely((PTR) == nullptr)) { \
-        PROC \
+        PROC; \
         RT_LOG_CALL_MSG(MODULE_TYPE, "Check param failed, " #PTR " can not be null.");     \
         return ERR; }
 
