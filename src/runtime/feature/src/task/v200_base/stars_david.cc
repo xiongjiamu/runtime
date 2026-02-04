@@ -252,7 +252,7 @@ static void CommonConstructDavidAICpuSqe(TaskInfo* const taskInfo, rtDavidSqe_t 
 
     /* word3 */
     sqe->sqeIndex = 0U; // useless
-    sqe->kernelCredit = static_cast<uint8_t>(GetAicpuKernelCredit(0UL));
+    sqe->kernelCredit = 253;
     sqe->res3 = 0U;
     sqe->sqeLength = 0U;
 

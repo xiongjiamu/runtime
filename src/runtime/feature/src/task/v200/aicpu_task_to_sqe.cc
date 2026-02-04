@@ -24,6 +24,12 @@ void ConstructDavidAICpuSqeForDavinciTask(TaskInfo *const taskInfo, rtDavidSqe_t
 
     RtDavidStarsAicpuKernelSqe *const sqe = &(davidSqe->aicpuSqe);
     PrintDavidSqe(davidSqe, "AICpuTask");
+    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(davidSqe);
+    for (size_t i = 0UL; i < (64 / sizeof(uint32_t)); i += 8U) {
+        RT_LOG(RT_LOG_DEBUG, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", "AICpuTask",
+            cmd[i], cmd[i + 1U], cmd[i + 2U], cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U],
+            cmd[i + 7U]);
+    }
     RT_LOG(RT_LOG_INFO, "topic_type=%hu, kernel_type=%u, dump_en=%u",
         sqe->topicType, sqe->kernelType,  sqe->debugDumpEn);
 
