@@ -1,16 +1,12 @@
-﻿/*
-**************************************************************************************
-*                      CopyRight (C) Hisilicon Co., Ltd.
-*
-*    Description:  source file
-*
-*        Version:  1.0
-*        Created:  2017-03-17 15:26:18
-*         Author:
-*
-*       Revision:  initial draft;
-**************************************************************************************/
-
+﻿/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
 #include <mockcpp/ChainingMockHelper.h>
@@ -34,7 +30,6 @@ INT32 pollFlag = 0;
 int pipeFlag = 0;
 int namedpipeFlag = 0;
 #define BUFFER 255
-//#define PERM S_IRUSR|S_IWUSR
 #define PERM S_IREAD | S_IWRITE
 char g_tmpStr[BUFFER+1] = "hello msg queue!";
 mmKey_t g_key = 0x12121212;
@@ -45,6 +40,7 @@ struct msgtype
     long mtype;
     char buffer[BUFFER+1];
 };
+
 int utFilter(const struct dirent *entry)
 {
     return entry->d_name[0] == 't';
@@ -54,6 +50,7 @@ void signal_action(int arg)
 {
    printf("Receive the shutdown singal\n");
 }
+
 void *thread_action(void* arg)
 {
     printf("install the signal slot\n");
@@ -64,8 +61,6 @@ void *thread_action(void* arg)
         sleep(1);
     }
 }
-
-
 
 VOID *tlsTestThread1(VOID *p)
 {
@@ -86,9 +81,9 @@ VOID *tlsTestThread1(VOID *p)
         printf("thread1 result is %s\n",ptrResult);
     }
 
-
     return NULL;
 }
+
 VOID *tlsTestThread2(VOID *p)
 {
     char thread_log_filename[20];
@@ -103,9 +98,9 @@ VOID *tlsTestThread2(VOID *p)
         printf("thread2 result is %s\n",ptrResult);
     }
 
-
     return NULL;
 }
+
 VOID* msgqueue_server(VOID* p)
 {
     struct msgtype msg;
@@ -126,6 +121,7 @@ VOID* msgqueue_server(VOID* p)
     mmMsgClose(msgid);
     return NULL;
 }
+
 VOID* msgqueue_client(VOID* p)
 {
     struct msgtype msg;
@@ -161,6 +157,7 @@ INT32 getIdleSocketid()
         }
     }
 }
+
 void pollDataCallback(pmmPollData pPolledData)
 {
     char szBuf[1024] = { 0 };
@@ -185,7 +182,6 @@ void pollDataCallback(pmmPollData pPolledData)
             break;
     }
 }
-
 
 VOID* UTtest_callback(VOID * pstArg)
 {
@@ -255,6 +251,7 @@ VOID* poll_server_pipe(VOID* p)
     return NULL;
 
 }
+
 VOID* poll_client_pipe(VOID* p)
 {
     char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/ut_readfifo","../tests/ut/mmpa/ut_writefifo"};
@@ -369,6 +366,7 @@ VOID* poll_server_namepipe(VOID* p)
     return NULL;
 
 }
+
 VOID* poll_client_namepipe(VOID* p)
 {
     char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/readpipe","../tests/ut/mmpa/writepipe"};
@@ -482,6 +480,7 @@ VOID* poll_server_socket(VOID* p)
     mmCloseSocket(listenfd);
     return NULL;
 }
+
 VOID* poll_client_socket(VOID* p)
 {
     mmSockHandle sockfd;
@@ -510,6 +509,7 @@ VOID* poll_client_socket(VOID* p)
     mmCloseSocket(sockfd);
     return NULL;
 }
+
 VOID* server_socket(VOID* p)
 {
     mmSockHandle listenfd, connfd;
@@ -602,33 +602,24 @@ VOID* thread_func_time(VOID *arg)
     struct node *p = NULL;
     INT32 ret = EN_OK;
     pthread_cleanup_push(cleanup_handler, p);
-
     mmMutexLock(&mtxfc);
     time_t t;
-	struct tm *timeinfo;  //结构体
+	struct tm *timeinfo;
 	time(&t);
 	timeinfo = localtime(&t);
-	printf("before mmCondTimedWait 时间：%s\n", asctime(timeinfo));  //以字符串形式输出localtime本地时间
-
-    ret = mmCondTimedWait(&cond, &mtxfc, 999); // 1/1000 概率 内部tv_nsec 不会进位
-
+	printf("before mmCondTimedWait 时间：%s\n", asctime(timeinfo));
+    ret = mmCondTimedWait(&cond, &mtxfc, 999);
 	time(&t);
 	timeinfo = localtime(&t);
-	printf("after mmCondTimedWait1 时间：%s\n", asctime(timeinfo));  //以字符串形式输出localtime本地时间
-
-    ret = mmCondTimedWait(&cond, &mtxfc, 999); // 1/1000 概率 内部tv_nsec 不会进位
-
+	printf("after mmCondTimedWait1 时间：%s\n", asctime(timeinfo));
+    ret = mmCondTimedWait(&cond, &mtxfc, 999);
 	time(&t);
 	timeinfo = localtime(&t);
-	printf("after mmCondTimedWait2 时间：%s\n", asctime(timeinfo));  //以字符串形式输出localtime本地时间
-
-
+	printf("after mmCondTimedWait2 时间：%s\n", asctime(timeinfo));
     mmMutexUnLock(&mtxfc);
-
     pthread_cleanup_pop(0);
     return NULL;
 }
-
 
 #ifdef __cplusplus
 #if __cplusplus
