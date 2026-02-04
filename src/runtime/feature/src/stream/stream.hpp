@@ -898,7 +898,15 @@ public:
     virtual rtError_t GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId);
     void *GetDvppRRTaskAddr(void);
     uint32_t GetMaxTryCount() const;
-
+    bool IsSyncFinished()
+    {
+        if (IsSeparateSendAndRecycle()) {
+            return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
+                (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
+        } else {
+            return GetPendingNum() == 0U;
+        }
+    }
     virtual RtSqAllocType GetTsSqAllocType() const
     {
         return SQ_ALLOC_TYPE_RT_DEFAULT;
