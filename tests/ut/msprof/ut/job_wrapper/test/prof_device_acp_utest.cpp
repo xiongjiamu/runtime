@@ -20,6 +20,7 @@
 #include "hdc/device_transport.h"
 #include "param_validation.h"
 #include "prof_channel_manager.h"
+#include "prof_inner_api.h"
 
 using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::message;
