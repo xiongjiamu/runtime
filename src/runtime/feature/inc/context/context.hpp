@@ -258,18 +258,12 @@ public:
 
     rtError_t RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm);
 
-    rtError_t StreamSwitchEx(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
-                             const Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType);
+    rtError_t StreamSwitch(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
+                           const Stream * const trueStream, Stream * const stm,
+                           const rtSwitchDataType_t dataType);
 
-    rtError_t StreamSwitchN(const void * const ptr, const uint32_t size, const void * const valuePtr,
-        Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm,
-        const rtSwitchDataType_t dataType);
-
-    rtError_t StreamActive(const Stream * const activeStream, Stream * const stm);
-
-    rtError_t LabelCreate(Label ** const result, Model * const mdl);
-
-    rtError_t LabelDestroy(const Label *delLabel) const;
+    rtError_t StreamSwitchTaskInitV2(TaskInfo * const task, const void *ptr, const rtCondition_t condition,
+                                     const Stream *trueStream, const void *valuePtr, const rtSwitchDataType_t dataType);
 
     rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm);
 

@@ -274,7 +274,9 @@ set(libruntime_v200_v201_common_src_files
     src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
-    src/launch/cond_c.cc
+    src/launch/cond_david.cc
+    src/launch/cond_stars.cc
+    src/launch/label_stars.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
     src/launch/memcpy_david.cc

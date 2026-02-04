@@ -139,6 +139,8 @@ set(common_src_files_cmodel
     src/common/dev_info_manage.cc
     src/common/global_state_manager.cc
     src/common/register_memory.cc
+    src/launch/cond_stars.cc
+    src/launch/label_stars.cc
 )
 
 set(libruntime_cmodel_context_src_files
@@ -419,7 +421,7 @@ set(libruntime_cmodel_v200_src_files
     src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
-    src/launch/cond_c.cc
+    src/launch/cond_david.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
     src/launch/memcpy_david.cc

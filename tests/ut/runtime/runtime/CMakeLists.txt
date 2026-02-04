@@ -122,7 +122,9 @@ set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/fast_recover.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_david.cc
     ${TOP_DIR}/src/runtime/feature/src/device/v200_base/device_error_proc_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/cond_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cond_david.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify_c.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event_c.cc
     ${TOP_DIR}/src/runtime/feature/src/model/model_c.cc
