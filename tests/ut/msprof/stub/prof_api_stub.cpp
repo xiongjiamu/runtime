@@ -8,8 +8,24 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "prof_api.h"
+#include "prof_acl_api.h"
 
 int32_t profSetStepInfo(const uint64_t indexId, const uint16_t tagId, void* const stream)
+{
+    return 0;
+}
+
+uint64_t ProfStr2Id(const char *hashInfo, size_t length)
+{
+    return 0;
+}
+
+int32_t ProfAclRangePushEx(ACLPROF_EVENT_ATTR_PTR attr)
+{
+    return 0;
+}
+
+int32_t ProfAclRangePop()
 {
     return 0;
 }
