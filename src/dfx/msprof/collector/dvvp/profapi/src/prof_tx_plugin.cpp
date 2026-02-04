@@ -173,7 +173,8 @@ int32_t ProfTxPlugin::ProftxRangePushEx(ACLPROF_EVENT_ATTR_PTR attr)
         return ACL_ERROR_INVALID_PARAM;
     }
     if (attr->messageType != MESSAGE_TYPE_TENSOR_INFO) {
-        return PROFILING_SUCCESS;
+        MSPROF_LOGE("Invalid message type, messageType=%d", attr->messageType);
+        return PROFILING_FAILED;
     }
     attr_ = attr;
     timeStampPush_ = MsprofSysCycleTime();
@@ -229,7 +230,7 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         return PROFILING_FAILED;
     }
     destOffset += sizeof(tensorInfo->tensorNum);
-    for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
+    for (uint32_t i = 0; i < tensorInfo->tensorNum && i <= 5; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
         err = memcpy_s(dest + destOffset, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
         if (err != EOK) {
@@ -252,12 +253,15 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
     }
     uint8_t *dest = static_cast<uint8_t *>(infoPtr);
     uint64_t destOffset = 0;
+    cacheOpInfoBasic.taskType = tensorInfo->kernalType;
     cacheOpInfoBasic.blockdim = tensorInfo->blockNums;
     cacheOpInfoBasic.nodeId = tensorInfo->opNameId;
     cacheOpInfoBasic.opType = tensorInfo->opTypeId;
     cacheOpInfoBasic.tensorNum = tensorInfo->tensorNum;
     errno_t err = memcpy_s(dest + destOffset, infoSize - destOffset, &cacheOpInfoBasic, sizeof(cacheOpInfoBasic));
     if (err != EOK) {
+        void *freeInfoPtr = static_cast<void *>(infoPtr);
+        Utils::ProfFree(freeInfoPtr);
         MSPROF_LOGE("memcpy_s cacheOpInfoBasic failed, result=%d.", err);
         return PROFILING_FAILED;
     }
@@ -273,6 +277,8 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
         }
         err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
+            void *freeInfoPtr = static_cast<void *>(infoPtr);
+            Utils::ProfFree(freeInfoPtr);
             MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
             return PROFILING_FAILED;
         }
@@ -280,6 +286,8 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
     }
     int32_t ret = ProfAPI::ProfRuntimePlugin::instance()->ProfRtCacheLastTaskOpInfo(infoPtr, infoSize);
     if (ret != RT_ERROR_NONE) {
+        void *freeInfoPtr = static_cast<void *>(infoPtr);
+        Utils::ProfFree(freeInfoPtr);
         MSPROF_LOGE("Failed to execute rtCacheLastTaskOpInfo, ret=%d", ret);
         return PROFILING_FAILED;
     }

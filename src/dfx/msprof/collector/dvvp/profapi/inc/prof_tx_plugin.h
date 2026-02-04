@@ -23,7 +23,7 @@ struct CacheOpInfoBasic {
     uint64_t opType;
     uint64_t attrId{0};
     uint64_t reserve2{0};
-    uint32_t opFlag;
+    uint32_t opFlag{0};
     uint32_t tensorNum;
     MsrofTensorData tensorData[0];
 };
