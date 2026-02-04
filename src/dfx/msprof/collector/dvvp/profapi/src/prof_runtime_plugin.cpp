@@ -93,7 +93,7 @@ int32_t ProfRuntimePlugin::ProfRtsStreamGetAttribute(
         MSPROF_LOGE("Failed to get api stub[rtsStreamGetAttribute] func.");
         return PROFILING_FAILED;
     }
-    rtError_t ret = reinterpret_cast<RtsStreamGetAttributeFunc>(func)(stm, stmAttrId, &attrValue);
+    rtError_t ret = reinterpret_cast<RtsStreamGetAttributeFunc>(func)(stm, stmAttrId, attrValue);
     if (ret != RT_ERROR_NONE) {
         MSPROF_LOGE("Failed to call rtsStreamGetAttribute, ret: %d.", ret);
         return PROFILING_FAILED;
