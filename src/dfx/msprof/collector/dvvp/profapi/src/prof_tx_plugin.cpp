@@ -238,7 +238,7 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         }
         destOffset += sizeof(aclprofTensor);
     }
-    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
+    return MsprofReportAdditionalInfo(0, (void *)(&addInfo), 256);
 }
 
 int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
@@ -262,13 +262,15 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
         return PROFILING_FAILED;
     }
     destOffset += sizeof(CacheOpInfoBasic);
-    for (size_t i = 0; i < tensorInfo->tensorNum; ++i) {
+    for (size_t i = 0; i < tensorInfo->tensorNum && i <= 5; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
         MsrofTensorData msTensor;
         msTensor.tensorType = tensor.type;
         msTensor.format = tensor.format;
         msTensor.dataType = tensor.dataType;
-        msTensor.shape = tensor.shape;
+        for (size_t j = 0; j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
+            msTensor.shape[j] = tensor.shape[j];
+        }
         err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
             MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
