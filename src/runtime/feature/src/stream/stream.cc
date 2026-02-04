@@ -1560,8 +1560,14 @@ bool Stream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t task
     constexpr uint16_t LARGER_THRESHOLD = 10U;
     constexpr uint16_t SLEEP_UNIT = 5U;
     constexpr uint16_t perSchedYield = 100U;
-
     uint16_t exeTaskId = (finishedId == MAX_UINT16_NUM) ? executeEndTaskid_.Value() : finishedId;
+    if (streamFastSync_) {
+        if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, 50), taskId)) {
+            std::this_thread::sleep_for(std::chrono::microseconds(50));
+        }
+        return false;
+    }
+
     if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, LARGER_THRESHOLD), taskId)) {
         std::this_thread::sleep_for(std::chrono::microseconds(LARGER_THRESHOLD * SLEEP_UNIT));
     } else if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, 1U), taskId)) {
