@@ -10,19 +10,19 @@
 #include "queue_schedule_feature_ctrl.h"
 
 namespace bqs {
-    typedef enum tagChipType {
+    enum class ChipType : int32_t {
         CHIP_ASCEND_910A = 1,
         CHIP_ASCEND_910B = 5,
         CHIP_ASCEND_950 = 15,
         CHIP_CLOUD_V5 = 16,
-    } ChipType_t;
+    };
 
     bool QSFeatureCtrl::IsSupportSetVisibleDevices(int64_t chip) {
-        ChipType_t g_chipType = static_cast<ChipType_t>(chip);
+        ChipType g_chipType = static_cast<ChipType>(chip);
         switch (g_chipType) {
-            case CHIP_ASCEND_910A:
-            case CHIP_ASCEND_910B:
-            case CHIP_ASCEND_950:
+            case ChipType::CHIP_ASCEND_910A:
+            case ChipType::CHIP_ASCEND_910B:
+            case ChipType::CHIP_ASCEND_950:
                 return true;
             default:
                 return false;

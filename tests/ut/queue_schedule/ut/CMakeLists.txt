@@ -56,6 +56,7 @@ set(LOCAL_SRC_FILES
     testcase/dynamic_sched_mgr_utest.cpp
     testcase/qs_proc_mem_statistic_utest.cpp
     testcase/bqs_log_utest.cpp
+    testcase/feature_ctrl_open_utest.cpp
     ../stub/dlopen_stub.cpp
     ../stub/easy_comm_stub.cpp
     ../stub/queue_api.cpp
