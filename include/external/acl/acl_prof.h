@@ -539,7 +539,7 @@ MSVP_PROF_API aclError aclprofMarkEx(const char *msg, size_t msgLen, aclrtStream
 * @retval ACL_SUCCESS The function is successfully executed.
 * @retval OtherValues Failure
 */
-MSVP_PROF_API aclError aclprofStr2Id(const char *message);
+MSVP_PROF_API uint64_t aclprofStr2Id(const char *message);
 
 /**
 * @ingroup AscendCL
