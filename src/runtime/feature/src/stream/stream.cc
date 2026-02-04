@@ -1560,8 +1560,8 @@ bool Stream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t task
     constexpr uint16_t LARGER_THRESHOLD = 10U;
     constexpr uint16_t SLEEP_UNIT = 5U;
     constexpr uint16_t perSchedYield = 100U;
-
     uint16_t exeTaskId = (finishedId == MAX_UINT16_NUM) ? executeEndTaskid_.Value() : finishedId;
+
     if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, LARGER_THRESHOLD), taskId)) {
         std::this_thread::sleep_for(std::chrono::microseconds(LARGER_THRESHOLD * SLEEP_UNIT));
     } else if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, 1U), taskId)) {
@@ -1586,8 +1586,8 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
-    const int32_t FAST_SYNC_TIMES = 20;
-    int32_t syncTimes = 0;
+    const uint64_t FAST_SYNC_TIMES = 20;
+    uint64_t syncTimes = 0;
     while (true) {
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
                           "Stream synchronize timeout, device_id=%u, stream_id=%d, timeout=%dms.",
@@ -1614,13 +1614,16 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         uint32_t finishedId = static_cast<uint16_t>(MAX_UINT16_NUM);
         RT_LOG(RT_LOG_DEBUG, "stream_id=%d, task_id=%u, sqHead=%u.", Id_(), taskId, sqHead);
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
-        if ((syncTimes > FAST_SYNC_TIMES) && SynchronizeDelayTime(finishedId, taskId, sqHead)) {
+        if ((syncTimes > FAST_SYNC_TIMES) && !streamFastSync_ && SynchronizeDelayTime(finishedId, taskId, sqHead)) {
             return RT_ERROR_NONE;
         }
-        syncTimes = syncTimes > FAST_SYNC_TIMES ? syncTimes : syncTimes + 1;
         COND_PROC((error != RT_ERROR_NONE || finishedId == static_cast<uint16_t>(MAX_UINT16_NUM)), continue);
         if (IsTaskExcuted(finishedId, taskId)) {
             return RT_ERROR_NONE;
+        }
+        syncTimes++;
+        if ((streamFastSync_) && (syncTimes % 1000U == 0)) {
+            std::this_thread::yield();
         }
     }
 }
