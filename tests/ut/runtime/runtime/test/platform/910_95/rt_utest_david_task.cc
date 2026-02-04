@@ -517,7 +517,13 @@ TEST_F(TaskTestDavid, read_aicore_mem)
     param.elementSize = 0U;
     param.srcAddr = 0U;
     param.dstAddr = reinterpret_cast<uint64_t>(&data[0U]);
+    param.memLen = 0U;
+    EXPECT_EQ(apiImpl.DebugReadAICore(&param), RT_ERROR_INVALID_VALUE);
+
     param.memLen = 8192U;
+    EXPECT_EQ(apiImpl.DebugReadAICore(&param), ACL_RT_SUCCESS);
+
+    param.debugMemType = RT_MEM_TYPE_REGISTER_DIRECT;
     EXPECT_EQ(apiImpl.DebugReadAICore(&param), ACL_RT_SUCCESS);
 
     param.debugMemType = RT_MEM_TYPE_REGISTER;
