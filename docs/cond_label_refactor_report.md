@@ -53,6 +53,7 @@
 |---|---|---|---|---|---|
 | **6.20** | `rtStreamSwitchEx` | `Context::StreamSwitchEx` | `CondStreamSwitchEx` | `CondStreamSwitchExForStars` | `CondStreamSwitchEx` |
 | **6.21** | `rtStreamSwitchN` | `Context::StreamSwitchN` | `(无直接对应, 或未实现)` | `CondStreamSwitchNForStars` | `(维持原状)` |
+| **14.7** | `rtStreamSwitch` | `Context::StreamSwitchEx` (映射) | `CondStreamSwitchEx` (映射) | `CondStreamSwitchExForStars` (映射) | `CondStreamSwitchEx` (映射) |
 | **14.8** | `rtStreamActive` | `Context::StreamActive` | `CondStreamActive` | `CondStreamActiveForStars` | `CondStreamActive` |
 | **14.9** | `rtLabelCreate` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
 | **14.10** | `rtLabelCreateV2` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
