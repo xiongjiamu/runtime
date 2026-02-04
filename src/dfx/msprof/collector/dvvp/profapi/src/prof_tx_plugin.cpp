@@ -200,12 +200,11 @@ int32_t ProfTxPlugin::ProftxRangePop()
     if (static_cast<bool>(value.cacheOpInfoSwitch)) {
         return ReportCacheOpInfo2RT(tensorInfo);
     } else {
-
-        return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
+        return ReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
     }
 }
 
-int32_t ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo)
+int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo)
 {
     MsprofAdditionalInfo addInfo;
     addInfo.level = MSPROF_REPORT_NODE_LEVEL;
@@ -220,13 +219,13 @@ int32_t ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo)
                            &tensorInfo->opNameId, sizeof(tensorInfo->opNameId));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->opNameId failed, result=%d.", err);
-        return;
+        return PROFILING_FAILED;
     }
     destOffset += sizeof(tensorInfo->opNameId);
     err = memcpy_s(dest + destOffset, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->tensorNum failed, result=%d.", err);
-        return;
+        return PROFILING_FAILED;
     }
     destOffset += sizeof(tensorInfo->tensorNum);
     for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
@@ -234,10 +233,11 @@ int32_t ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo)
         err = memcpy_s(dest + destOffset, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
         if (err != EOK) {
             MSPROF_LOGE("memcpy_s tensor failed, result=%d.", err);
-            return;
+            return PROFILING_FAILED;
         }
         destOffset += sizeof(aclprofTensor);
     }
+    return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
 }
 
 int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)

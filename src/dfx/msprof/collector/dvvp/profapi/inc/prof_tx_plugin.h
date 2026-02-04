@@ -65,8 +65,7 @@ public:
     int32_t ProftxSetStampPayload(VOID_PTR stamp, const int32_t type, VOID_PTR value);
     int32_t ProftxRangePushEx(ACLPROF_EVENT_ATTR_PTR attr);
     int32_t ProftxRangePop();
-    size_t calculateDataSize(const aclprofTensorInfo* tensorInfo);
-    void structData(const aclprofTensorInfo* tensorInfo, uint8_t* data);
+    int32_t ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo, uint8_t* data);
     int32_t ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo);
 private:
     ACLPROF_EVENT_ATTR_PTR attr_;
