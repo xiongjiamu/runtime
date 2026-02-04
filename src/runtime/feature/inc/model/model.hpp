@@ -179,6 +179,7 @@ public:
     uint32_t ModelGetNodes(void) const;
     rtError_t ModelDebugDotPrint(void) const;
     rtError_t ModelDebugJsonPrint(const char* path, const uint32_t flags) const;
+    rtError_t ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) const;
     rtError_t GetModelName(const uint32_t maxLen, char_t * const name) const;
     uint32_t GetStreamIdBySqId(const uint16_t sqId) const;
     rtError_t AddStream(Stream * const streamIn, const uint32_t flag);

@@ -1332,6 +1332,8 @@ public:
     {
         return argsHandle_;
     }
+
+    rtError_t StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) const;
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
