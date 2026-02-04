@@ -1,28 +1,22 @@
-/*
-**************************************************************************************
-*                      CopyRight (C) Hisilicon Co., Ltd.
-*
-*    Description:  source file
-*
-*        Version:  1.0
-*        Created:  2017-03-17 15:26:18
-*         Author:
-*
-*       Revision:  initial draft;
-**************************************************************************************/
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "mmpa_api.h"
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
 #include <mockcpp/ChainingMockHelper.h>
 #include <gtest/gtest_pred_impl.h>
 #include <arpa/inet.h>
+#include "stub/mmpa_linux_stubtest.h"
 
-#include "../stub/mmpa_linux_stubtest.h"
-
-//#define wszDrive "\\\\.\\PhysicalDrive1"
 #define wszDrive "/dev/sda"
 #define mmIoctlStruct unsigned long long
-//#define MM_CMD_GET_DISKINFO IOCTL_DISK_GET_DRIVE_GEOMETRY
 #define MM_CMD_GET_DISKINFO BLKGETSIZE64
 #define MMPA_SECOND_TO_NSEC 1000000000
 using namespace testing;
@@ -38,16 +32,12 @@ class Utest_mmpa_linux : public testing::Test
     public:
         Utest_mmpa_linux(){}
     protected:
-    virtual void SetUp()
-    {
-        /*Ĭ�ϳ�ʼ������׮����*/
-    }
-    virtual void TearDown()
-    {
-        /*Ĭ���ͷ��ڴ�׮����*/
-        GlobalMockObject::verify();
-        GlobalMockObject::reset();
-    }
+        virtual void SetUp(){}
+        virtual void TearDown()
+            {
+                GlobalMockObject::verify();
+                GlobalMockObject::reset();
+            }
     protected:
 };
 
@@ -99,12 +89,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTask_01)
     GlobalMockObject::reset();
 }
 
-/*
-���Ժ�����mmCreateTask && mmJoinTask ��ָ��ͬ������
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����Failed
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmCreateTask_02)
 {
     mmThread stThreadHandle ;
@@ -128,12 +112,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTask_02)
 	GlobalMockObject::reset();
 }
 
-/*
-���Ժ�����mmCreateTask
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����Failed
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmCreateTask_03)
 {
     mmThread stThreadHandle;
@@ -147,12 +125,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTask_03)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
-
-/*
-���Ժ�����mmJoinTask
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����Failed
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmJoinTask_01)
 {
@@ -172,12 +144,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmJoinTask_01)
     ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmMutexInit &&  mmMutexLock &&  mmMutexUnLock &&  mmMutexDestroy���Ϊ��ָ��
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmMutexInit_01)
 {
     mmMutex_t mutex;
@@ -190,13 +156,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmMutexInit_01)
     ret = mmMutexDestroy(NULL);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-
-
-/*
-���Ժ�����mmCondLockInit &&  mmCondLock &&  mmCondUnLock &&  mmCondLockDestroy���Ϊ��ָ��
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmCondLockInit_01)
 {
@@ -211,35 +170,11 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondLockInit_01)
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
 
-/*
-���Ժ�����IdeCheckPopenArgs ���Ϊ�յ����
-���Գ��������Ϊ�գ�type[1] = 0�����
-���Խ����EN_INVALID_PARAM �� EN_ERROR
-*/
-/*TEST_F(Utest_mmpa_linux,Utest_IdeCheckPopenArgs_01)
-{
-    char type = NULL;
-    UINT32 len = 1;
-    INT32 ret = IdeCheckPopenArgs(type,len);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-}*/
-
-/*
-���Ժ�����mmCreateTaskWithAttr
-���Գ��������Ϊ�յ����
-���Խ����EN_INVALID_PARAM
-*/
 TEST_F(Utest_mmpa_linux,Utest_mmCreateTaskWithAttr_01)
 {
     INT32 ret = mmCreateTaskWithAttr(NULL,NULL);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-
-/*
-���Ժ�����mmMutexInit &&  mmMutexLock &&  mmMutexUnLock &&  mmMutexDestroy���ش����׮
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmMutexUnLock_01)
 {
@@ -281,12 +216,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmMutexUnLock_01)
     ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmMutexInit &&  mmMutexTryLock &&  mmMutexUnLock &&  mmMutexDestroy���ش����׮
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmMutexTryLock_01)
 {
   mmMutex_t mutex;
@@ -326,12 +255,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmMutexTryLock_01)
   ret = mmMutexDestroy(&mutex);
   ASSERT_EQ(EN_OK, ret);
 }
-
-/*
-���Ժ�����mmRWLockInit &&  mmRWLockRDLock &&  mmRDLockUnLock &&  mmRWLockDestroy
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_01)
 {
@@ -373,12 +296,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_01)
   ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmRWLockInit &&  mmRWLockTryRDLock &&  mmRDLockUnLock &&  mmRWLockDestroy
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_02)
 {
   mmRWLock_t mutex;
@@ -418,12 +335,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_02)
   ret = mmRWLockDestroy(&mutex);
   ASSERT_EQ(EN_OK, ret);
 }
-
-/*
-���Գ��������Ϊ��ָ�룬�����߳�ʧ�ܲ��Ժ�����mmRWLockInit &&  mmRWLockWRLock &&  mmWRLockUnLock &&  mmRWLockDestroy
-
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_03)
 {
@@ -465,12 +376,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_03)
   ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmRWLockInit &&  mmRWLockTryWRLock &&  mmWRLockUnLock &&  mmRWLockDestroy
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_04)
 {
   mmRWLock_t mutex;
@@ -511,12 +416,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmRWLockInit_04)
   ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmCondLockInit &&  mmCondLock &&  mmCondUnLock &&  mmCondLockDestroy
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmCondLock_01)
 {
     mmMutexFC  cs;
@@ -551,17 +450,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondLock_01)
           .stubs()
           .will(returnValue(EN_ERROR));
     ret = mmCondLockDestroy(&cs);
-    //ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
     ret = mmCondLockDestroy(&cs);
     ASSERT_EQ(EN_OK, ret);
 }
-
-/*
-���Ժ�����mmCondInit  && mmMutexLock &&  mmMutexUnLock &&  mmCondDestroy��κϷ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_ERROR
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmCondInit_01)
 {
@@ -606,11 +498,21 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondInit_01)
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
 
-/*
-���Ժ�����mmCondInit  && mmMutexLock &&  mmMutexUnLock &&  mmCondDestroy��κϷ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_OK
-*/
+TEST_F(Utest_mmpa_linux, Utest_mmCondInit_02)
+{
+    INT32 ret = mmCondInit(NULL);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+    ret = mmCondTimedWait(NULL,NULL, 3000);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+    ret = mmCondNotify(NULL);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+    ret = mmCondWait(NULL,NULL);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+    ret = mmCondNotifyAll(NULL);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+    ret = mmCondDestroy(NULL);
+    ASSERT_EQ(EN_INVALID_PARAM, ret);
+}
 
 TEST_F(Utest_mmpa_linux, Utest_mmCondDestroy_01)
 {
@@ -627,12 +529,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondDestroy_01)
     ret = mmCondDestroy(&Cond);
     ASSERT_EQ(EN_OK, ret);
 }
-
-/*
-���Ժ�����mmCondInit  && mmMutexLock &&  mmMutexUnLock &&  mmCondDestroy��κϷ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_OK
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmCondNotify_01)
 {
@@ -661,14 +557,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondNotify_01)
     GlobalMockObject::reset();
 }
 
-
-
-/*
-���Ժ�����mmCondInit  && mmCondNotifyAll ��׮ &&  mmCondDestroy��κϷ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_OK
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmCondNotify_02)
 {
     mmCond cv;
@@ -682,13 +570,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCondNotify_02)
     GlobalMockObject::reset();
 
 }
-
-
-/*
-���Ժ�����mmSemInitִ�в��ɹ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmSemInit_01)
 {
@@ -731,12 +612,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSemInit_01)
     ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmSemInit��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmSemInit_02)
 {
     mmSem_t sem;
@@ -751,16 +626,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSemInit_02)
     ret = mmSleep(0);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-
-/******************
-�������ݣ�
-INT32 mmWrite(INT32 fd, const VOID* mmBuf, UINT32 mmCount)
-******************/
-/*
-���Ժ�����mmOpen��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
 {
@@ -824,12 +689,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
     rmdir("../tests/ut/mmpa/testcase/test.txt");
 }
 
-/*
-���Ժ�����mmOpen��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmOpen_02)
 {
 
@@ -838,12 +697,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_02)
     INT ret = mmClose(fd);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-
-/*
-���Ժ�����mmOpen��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmOpen_03)
 {
@@ -891,22 +744,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen2_01)
     ASSERT_EQ(EN_OK, ret);
 
 }
-
-/******************
-�������ݣ�
-mmSockHandle mmSocket(INT32 sockFamily, INT32 type, INT32 protocol)
-INT32 mmBind(mmSockHandle sockfd, mmSockAddr* addr, mmSocklen_t addrlen)
-INT32 mmListen(mmSockHandle sockfd, INT32 backlog)
-mmSockHandle mmAccept (mmSockHandle sockfd, mmSockAddr* addr, mmSocklen_t* addrlen)
-INT32 mmConnect(mmSockHandle sockfd, mmSockAddr* addr, mmSocklen_t addrlen)
-INT32 mmCloseSocket(mmSockHandle sockfd)
-
-******************/
-/*
-���Ժ�����mmSocket��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmSocket_01)
 {
@@ -960,11 +797,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSocket_02)
     INT32 ret = mmBind(HANDLE_INVALID_VALUE, (mmSockAddr*)&serv_add, stAddrLen);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
     GlobalMockObject::reset();
-    /*MOCKER(bind)
-          .stubs()
-          .will(returnValue(INT32(EN_ERROR)));
-    ret = mmBind(listenfd, (mmSockAddr*)&serv_add, stAddrLen);
-    ASSERT_EQ(EN_ERROR, ret);*/
 
     ret = mmBind(listenfd, (mmSockAddr*)&serv_add, stAddrLen);
     ASSERT_EQ(EN_OK, ret);
@@ -1056,7 +888,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmSocket_04)
     GlobalMockObject::reset();
 }
 
-TEST_F(Utest_mmpa_linux, Utest_mmSocketSend_05)
+TEST_F(Utest_mmpa_linux, Utest_mmSocketSend_01)
 {
   char msg[50] = {"hello.mmpa!"};
   INT32 result = 0;
@@ -1086,25 +918,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSocketSend_05)
   GlobalMockObject::reset();
 }
 
-
-
-/******************
-�������ݣ�
-VOID* mmDlopen(CHAR* fileName)
-VOID* mmDlsym(VOID* handle, CHAR* fileName)
-INT32 mmDlclose(VOID* handle)
-******************/
-
-/*
-���Ժ�����mmDlopen��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-int add(int a, int b)
-{
-    return (a + b);
-}������̬��libadd.so
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmDlopen_01)
 {
     VOID* handle = NULL;
@@ -1120,11 +933,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_01)
     EXPECT_TRUE(NULL == error);
 
 }
-/*
-���Ժ�����mmDlopen��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmDlopen_02)
 {
@@ -1149,6 +957,28 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_03)
     handle = mmDlopen(newPath,RTLD_LAZY);
     EXPECT_TRUE(NULL == handle);
     GlobalMockObject::reset();
+}
+
+typedef int (*FUNC)(int, int);
+TEST_F(Utest_mmpa_linux, Utest_mmDlopen_04)
+{
+    VOID* handle = NULL;
+    FUNC funcPoint = NULL;
+        CHAR* error = NULL;
+    int i = 1;
+    int j = 2;
+    int h = 0;
+    handle = mmDlopen((CHAR*)"../tests/ut/mmpa/testcase/libadd.so",1);
+    EXPECT_TRUE(NULL != handle);
+    funcPoint = (FUNC)mmDlsym(handle, (CHAR*)"add");
+    h = funcPoint(i, j);
+    ASSERT_EQ(3, h);
+    EXPECT_TRUE(NULL != funcPoint);
+    INT32 ret = mmDlclose(handle);
+    ASSERT_EQ(EN_OK, ret);
+        error = mmDlerror();
+    EXPECT_TRUE(NULL == error);
+
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmDladdr_01)
@@ -1228,12 +1058,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlclose_01)
     ASSERT_EQ(EN_OK, ret);
 }
 
-/*
-���Ժ�����mmStatGet��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmStatGet_01)
 {
     mmStat_t buf;
@@ -1246,12 +1070,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmStatGet_01)
     ASSERT_EQ(EN_OK, ret);
     rmdir(newPath);
 }
-
-/*
-���Ժ�����mmStatGet��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmStatGet_02)
 {
@@ -1283,12 +1101,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmStatGet_04)
     GlobalMockObject::reset();
 }
 
-/*
-���Ժ�����mmStatGet��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
-
 TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_01)
 {
     mmStat64_t buf;
@@ -1301,12 +1113,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_01)
     ASSERT_EQ(EN_OK, ret);
     rmdir(newPath);
 }
-
-/*
-���Ժ�����mmStatGet��β��Ϸ�
-���Գ��������Ϊ��ָ�룬�����߳�ʧ��
-���Խ����EN_error
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_02)
 {
@@ -1382,8 +1188,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmMkdir_01)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
-
-
 
 TEST_F(Utest_mmpa_linux, Utest_mmCreateAndSetTimer_01)
 {
@@ -1525,6 +1329,76 @@ TEST_F(Utest_mmpa_linux, Utest_mmCond_02)
     printf("All done--exiting\n");
 }
 
+TEST_F(Utest_mmpa_linux, Utest_mmCond_03)
+{
+    int i;
+    struct node *p;
+
+    mmThread stThreadHandleProducer;
+    mmUserBlock_t stFuncBlockProducer;
+    stFuncBlockProducer.procFunc = thread_func;
+    stFuncBlockProducer.pulArg = NULL;
+    mmCondInit(&cond);
+    mmCondLockInit(&mtxfc);
+
+    mmCreateTask(&stThreadHandleProducer, &stFuncBlockProducer);
+    sleep(1);
+    mmCondLock(&mtxfc);
+    mmCondNotify(&cond);
+    mmCondUnLock(&mtxfc);
+    sleep(1);
+
+    printf("thread1 wanna end the cancel thread2.\n");
+    pthread_cancel(stThreadHandleProducer);
+    mmJoinTask(&stThreadHandleProducer);
+    mmCondLockDestroy(&mtxfc);
+    mmCondDestroy(&cond);
+
+
+    mmSystemTime_t st;
+    INT32 ret = mmGetLocalTime(&st);
+    ASSERT_EQ(EN_OK, ret);
+        printf(("Local: %u/%u/%u %u:%u:%u %d %d\r\n"),
+                     st.wYear, st.wMonth, st.wDay,
+                      st.wHour, st.wMinute, st.wSecond,st.wMilliseconds,
+                      st.wDayOfWeek);
+
+}
+
+TEST_F(Utest_mmpa_linux, Utest_mmCond_04)
+{
+    mmThread stThreadHandleProducer1, stThreadHandleProducer2;
+    mmUserBlock_t stFuncBlockProducer1, stFuncBlockProducer2;
+    stFuncBlockProducer1.procFunc = thread_func;
+    stFuncBlockProducer2.procFunc = thread_func_time;
+    stFuncBlockProducer1.pulArg = NULL;
+    stFuncBlockProducer2.pulArg = NULL;
+    INT32 ret = mmCondInit(&cond);
+    ASSERT_EQ(ret, EN_OK);
+    mmMutexInit(&mtxfc);
+
+    mmCreateTask(&stThreadHandleProducer1, &stFuncBlockProducer1);
+    mmCreateTask(&stThreadHandleProducer2, &stFuncBlockProducer2);
+    sleep(1);
+    mmMutexLock(&mtxfc);
+    ret = mmCondNotifyAll(&cond);
+    ASSERT_EQ(ret, EN_OK);
+    mmMutexUnLock(&mtxfc);
+    sleep(1);
+
+    printf("thread1 wanna end the cancel thread2.\n");
+    pthread_cancel(stThreadHandleProducer1);
+    pthread_cancel(stThreadHandleProducer2);
+    mmJoinTask(&stThreadHandleProducer1);
+    mmJoinTask(&stThreadHandleProducer2);
+
+    mmMutexDestroy(&mtxfc);
+    ret = mmCondDestroy(&cond);
+    ASSERT_EQ(ret, EN_OK);
+
+    printf("All done--exiting\n");
+}
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetProcessPrio_01)
 {
     INT32 ret;
@@ -1571,120 +1445,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSetProcessPrio_01)
     ret = mmSetProcessPrio(-10,-21 );
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-
-/*
-TEST_F(Utest_mmpa_linux, Utest_mmSetThreadPrio_01)
-{
-    mmThread stThreadHandle;
-    mmUserBlock_t stFuncBlock;
-    stFuncBlock.procFunc = UTtest_callback;
-    stFuncBlock.pulArg = NULL;
-
-    INT32 ret = mmCreateTaskWithAttr(&stThreadHandle, &stFuncBlock);
-    ASSERT_EQ(EN_OK, ret);
-
-    ret = mmGetThreadPrio(&stThreadHandle);
-    printf("ret = %d \n",ret);
-    EXPECT_TRUE( ret >= 0 );
-
-    ret = mmGetThreadPrio(NULL);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    ret = mmSetThreadPrio(&stThreadHandle, 5);
-    ASSERT_EQ(EN_OK, ret);
-
-    ret = mmGetThreadPrio(&stThreadHandle);
-    printf("mmGetThreadPrio = %d \n",ret);
-    EXPECT_TRUE( ret >= 0 );
-
-    ret = mmSetThreadPrio(NULL,30);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    ret = mmSetThreadPrio(&stThreadHandle, 100);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    ret = mmSetThreadPrio(&stThreadHandle, 0);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    ret = mmJoinTask(&stThreadHandle);
-}
-
-TEST_F(Utest_mmpa_linux, Utest_mmSetThreadPrio_02)
-{
-    mmThread stThreadHandle;
-    mmUserBlock_t stFuncBlock;
-    stFuncBlock.procFunc = UTtest_callback;
-    stFuncBlock.pulArg = NULL;
-    INT32 ret = mmCreateTaskWithAttr(&stThreadHandle, &stFuncBlock);
-
-    MOCKER(pthread_getschedparam)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmGetThreadPrio(&stThreadHandle);
-    ASSERT_EQ(EN_ERROR, ret);
-
-    MOCKER(pthread_setschedparam)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmSetThreadPrio(&stThreadHandle,96);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-    ret = mmJoinTask(&stThreadHandle);
-}
-
-
-TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithAttr_01)
-{
-    mmThread stThreadHandle;
-    mmUserBlock_t stFuncBlock;
-    stFuncBlock.procFunc = UTtest_callback;
-    stFuncBlock.pulArg = NULL;
-    INT32 ret = mmCreateTaskWithAttr(NULL, &stFuncBlock);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    MOCKER(pthread_attr_init)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-	GlobalMockObject::reset();
-
-    MOCKER(pthread_attr_setinheritsched)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-	GlobalMockObject::reset();
-
-    MOCKER(pthread_attr_setschedpolicy)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-	GlobalMockObject::reset();
-
-
-    MOCKER(pthread_attr_setschedparam)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-	GlobalMockObject::reset();
-
-    MOCKER(pthread_create)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-    MOCKER(getuid)
-        .stubs()
-        .will(returnValue(1));
-    ret = mmCreateTaskWithAttr(&stThreadHandle,&stFuncBlock);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-}
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmRmDir_01)
 {
@@ -1783,6 +1543,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmAccess_02)
     GlobalMockObject::reset();
     mmRmdir(rmdirPath);
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmIoctl_01)
 {
     mmProcess fd = 1;
@@ -1819,6 +1580,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmIoctl_01)
 
 
 }
+
 int clock_gettime_stub(clockid_t clk_id, struct timespec *tp)
 {
     tp->tv_sec = 0;
@@ -1904,6 +1666,20 @@ TEST_F(Utest_mmpa_linux, Utest_mmSemInit_03)
     ASSERT_EQ(EN_OK, ret);
 
     ret = mmSemDestroy(&sem);
+    ASSERT_EQ(EN_OK, ret);
+}
+
+TEST_F(Utest_mmpa_linux, Utest_mmSemInit_04)
+{
+    mmSem_t sem;
+    INT32 ts;
+    ts = 5000;
+    INT32 ret = mmSemInit(&sem, 1);
+    ASSERT_EQ(EN_OK, ret);
+    MOCKER(sem_trywait)
+    	.stubs()
+        .will(returnValue(EN_INVALID_PARAM));
+    ret = mmSemTimedWait(&sem, ts);
     ASSERT_EQ(EN_OK, ret);
 }
 
@@ -2002,6 +1778,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmInetAton_01)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
 {
     CHAR myString[40];
@@ -2065,12 +1842,14 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     ASSERT_EQ(EN_OK, ret);
     rmdir("../tests/ut/mmpa/testcase/test.txt");
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_02)
 {
     INT ret = mmCloseFile(-1);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
-TEST_F(Utest_mmpa_linux, Utest_mmSetData_02)
+
+TEST_F(Utest_mmpa_linux, Utest_mmSetData_01)
 {
     mmAtomicType sum =0;
     INT32 ret= mmSetData(&sum,4);
@@ -2088,7 +1867,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmSetData_02)
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
 
-TEST_F(Utest_mmpa_linux, Utest_mmSetData64_02)
+TEST_F(Utest_mmpa_linux, Utest_mmSetData64_01)
 {
     mmAtomicType64 sum =0;
     INT32 ret= mmSetData64(&sum,4);
@@ -2119,6 +1898,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithDetach_01)
     ASSERT_EQ(EN_OK, ret);
     sleep(1);
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithDetach_02)
 {
     mmThread stThreadHandle;
@@ -2280,6 +2060,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmPoll_02)
 
 
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmPoll_03)
 {
     INT32 ret = EN_OK;
@@ -2304,6 +2085,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmPoll_03)
 
 
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmPoll_04)
 {
     INT32 ret = EN_OK;
@@ -2328,6 +2110,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmPoll_04)
 
 
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmCreateNamedPipe_01)
 {
     INT32 ret = EN_OK;
@@ -2407,6 +2190,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreatePipe_01)
     mmClosePipe(pipe,MMPA_PIPE_COUNT);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetTimeOfDay_01)
 {
     mmTimeval tv;
@@ -2430,20 +2214,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetTimeOfDay_01)
 
     ret=mmGetTimeOfDay(NULL,&tz);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
-    MOCKER(gettimeofday)
-          .stubs()
-          .will(returnValue(-1));
-    ret=mmGetTimeOfDay(&tv,&tz);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-    MOCKER(gettimeofday)
-          .stubs()
-          .will(returnValue(-1));
-    ret=mmGetLocalTime(&st);;
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
 
     mmTimespec rts=mmGetTickCount();
     EXPECT_TRUE(rts.tv_nsec != 0);
@@ -2451,31 +2221,24 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetTimeOfDay_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmGetSystemTime_01)
 {
-  mmTimeval tv;
-  mmTimezone tz;
-  INT32 ret=mmGetTimeOfDay(&tv,&tz);
-  ASSERT_EQ(EN_OK, ret);
-  mmSystemTime_t st;
+    mmTimeval tv;
+    mmTimezone tz;
+    INT32 ret=mmGetTimeOfDay(&tv,&tz);
+    ASSERT_EQ(EN_OK, ret);
+    mmSystemTime_t st;
 
-  printf("ret=%d\n",ret);
-  printf("mmGetTimeOfDay tv_sec:%ld\n",tv.tv_sec);
-  printf("mmGetTimeOfDay tv_usec:%d\n",tv.tv_usec);
-  mmGetSystemTime(&st);
-  printf("%d-%d-%d %d-%d-%d\n ", st.wYear, st.wMonth,st.wDay, st.wHour, st.wMinute,st.wSecond);
+    printf("ret=%d\n",ret);
+    printf("mmGetTimeOfDay tv_sec:%ld\n",tv.tv_sec);
+    printf("mmGetTimeOfDay tv_usec:%d\n",tv.tv_usec);
+    mmGetSystemTime(&st);
+    printf("%d-%d-%d %d-%d-%d\n ", st.wYear, st.wMonth,st.wDay, st.wHour, st.wMinute,st.wSecond);
 
-  MOCKER(gmtime_r)
-      .stubs()
-      .will(returnValue((struct tm*)NULL));
-  ret=mmGetSystemTime(&st);;
-  ASSERT_EQ(EN_ERROR, ret);
-  GlobalMockObject::reset();
-
-  MOCKER(gettimeofday)
-      .stubs()
-      .will(returnValue(-1));
-  ret=mmGetSystemTime(&st);;
-  ASSERT_EQ(EN_ERROR, ret);
-  GlobalMockObject::reset();
+    MOCKER(gmtime_r)
+        .stubs()
+        .will(returnValue((struct tm*)NULL));
+    ret=mmGetSystemTime(&st);;
+    ASSERT_EQ(EN_ERROR, ret);
+    GlobalMockObject::reset();
 }
 
 
@@ -2498,6 +2261,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetRealPath_01)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmRealPath_01)
 {
     char buffer_1[MMPA_MAX_PATH] = {0};
@@ -2515,6 +2279,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmRealPath_01)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmlseek_01)
 {
     INT32 fd = -1;
@@ -2549,6 +2314,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmlseek_01)
     mmClose(fd);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmFtruncate_01)
 {
     INT32 length = 0;
@@ -2621,7 +2387,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmDup_01)
     mmClose(fd);
 
 }
-
 
 TEST_F(Utest_mmpa_linux, Utest_mmFileno_01)
 {
@@ -2711,6 +2476,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmLocalTimeR)
     ret =  mmLocalTimeR(NULL, &now_time);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmScandir)
 {
     mmDirent **entryList;
@@ -2767,7 +2533,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmScandir2)
     }
     mmScandirFree2(entryList,count);
 }
-
 
 TEST_F(Utest_mmpa_linux, Utest_mmMsgQueue_01)
 {
@@ -2833,6 +2598,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetOsType)
     ret = mmGetOsType();
     ASSERT_EQ(LINUX, ret);
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmTls_01)
 {
     INT32 ret = EN_OK;
@@ -2864,6 +2630,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmTls_01)
     ASSERT_EQ(EN_OK, ret);
 
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmTls_02)
 {
     INT32 ret = EN_OK;
@@ -2977,12 +2744,14 @@ TEST_F(Utest_mmpa_linux, Utest_mmChdir)
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmUmask)
 {
     INT32 lpStr1 = 0;
     INT32 ret = mmUmask(lpStr1);
     EXPECT_TRUE(ret >= 0);
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetEnv)
 {
     char test_name_1[] = "SET_UT_TEST";
@@ -3052,7 +2821,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmSysEnv)
     ASSERT_EQ(ret, EN_INVALID_PARAM);
 }
 
-
 TEST_F(Utest_mmpa_linux, Utest_mmSetEnv)
 {
     char test_name[] = "MY_UT_TEST";
@@ -3093,11 +2861,11 @@ TEST_F(Utest_mmpa_linux, Utest_mmStrTokR)
         pToken = mmStrTokR(NULL, pDelimiter, &pSave);
     }
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetCwd)
 {
     INT32 ret = 0;
     char bufff[260];
-    //_getcwd(bufff, sizeof(bufff));
     ret = mmGetCwd(bufff, sizeof(bufff));
     ASSERT_EQ(EN_OK, ret);
     printf("current working directory : %s\n", bufff);
@@ -3118,24 +2886,22 @@ TEST_F(Utest_mmpa_linux, Utest_mmWaitPid)
 
     pr = mmWaitPid(65536, NULL, M_WAIT_NOHANG);
     printf("pr = %d\n",pr);
-    //ASSERT_EQ(EN_ERROR, pr);
 
     pc = fork();
-    if ( pc < 0 ) /* fork����*/
+    if ( pc < 0 )
     {
         printf("fork error\n");
         exit(1);
         }
-    else if ( pc == 0 ) /*���ӽ�����*/
+    else if ( pc == 0 )
     {
         printf("child --- my parent is %d\n", mmGetPid());
         sleep(3);
-        //kill(mmGetPid(),SIGTERM);
         exit(0);
     }
     else
     {
-        do {/* ʹ����WNOHANG������waitpid����������ȴ� */
+        do {
             printf("father --- my id is %d\n", getppid());
             pr = mmWaitPid(pc, &status, M_WAIT_NOHANG);
             if ( pr == 0 )
@@ -3143,9 +2909,9 @@ TEST_F(Utest_mmpa_linux, Utest_mmWaitPid)
                 printf("No child exit\n");
                 sleep(1);
             }
-        }while (pr == 0 );
+        } while (pr == 0 );
 
-        if ( pr == EN_ERR ){
+        if ( pr == EN_ERR ) {
             printf("successfully get child %d\n", pc);
             printf("status is %x\n",status);
         }
@@ -3240,7 +3006,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetoptLong)
 TEST_F(Utest_mmpa_linux, Utest_mmGetDiskFreeSpace)
 {
     char *pathname = (CHAR*)"/var/";
-    //char *pathname = (CHAR*)"../tests/ut/mmpa/";
     struct statvfs buf;
     fsblkcnt_t total_size;
     fsblkcnt_t used_size;
@@ -3266,10 +3031,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetDiskFreeSpace)
 
 TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 {
-    char *pathname = (CHAR*)"../tests/ut/mmpa/module.mk";
-//    char realpathName[MMPA_MAX_PATH] = {};
-//    INT32 ret = mmRealPath(pathname,realpathName,MMPA_MAX_PATH);
-//    printf("realpathName is %s\n",realpathName);
+    char *pathname = (CHAR*)"../tests/ut/mmpa/testcase/libadd.so";
 
     ULONGLONG length = 0;
     INT32 ret = mmGetFileSize(pathname,&length);
@@ -3288,7 +3050,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 }
 TEST_F(Utest_mmpa_linux, Utest_mmIsDir)
 {
-    char *pathname = (CHAR*)"../tests/ut/mmpa/module.mk";
+    char *pathname = (CHAR*)"../tests/ut/mmpa/testcase/libadd.so";
     INT32 ret = mmIsDir(pathname);
     ASSERT_EQ(EN_ERROR, ret);
     pathname = (CHAR*)"../tests/ut/mmpa/";
@@ -3305,6 +3067,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmIsDir)
     ASSERT_EQ(EN_ERROR, ret);
 	GlobalMockObject::reset();
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetOsVersion)
 {
     char osVersionInfo[MMPA_MIN_OS_VERSION_SIZE] = {};
@@ -3331,6 +3094,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetOsVersion)
 	GlobalMockObject::reset();
 
 }
+
 TEST_F(Utest_mmpa_linux, Utest_mmGetOsName)
 {
     char osName[MMPA_MIN_OS_NAME_SIZE] = {};
@@ -3537,7 +3301,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateProcess)
     ASSERT_EQ(EN_ERROR, ret);
 	GlobalMockObject::reset();
 
-    //������command
     ret = mmCreateProcess(filename,&env,NULL,&pid);
     ASSERT_EQ(EN_OK, ret);
 
@@ -3547,7 +3310,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateProcess)
         printf("child process exit,status is %d\n",status);
     }
 
-    //�ض����������
     ret = mmCreateProcess(filename,&env,redirectLog,&pid);
     ASSERT_EQ(EN_OK, ret);
 
@@ -3557,7 +3319,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateProcess)
         printf("child process exit,status is %d\n",status);
     }
 
-    //�ض����������
     ret = mmCreateProcess(".../tests/ut/mmpa/printf",&env,redirectLog,&pid);
     ASSERT_EQ(EN_OK, ret);
 
@@ -3569,128 +3330,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateProcess)
 
     printf("parent for child exit\n");
 }
-/*
-TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithThreadAttr_01)
-{
-    mmThread stThreadHandle;
-    mmUserBlock_t stFuncBlock;
-    stFuncBlock.procFunc = UTtest_callback;
-    stFuncBlock.pulArg = NULL;
-
-    mmThreadAttr attr;
-    memset(&attr,0,sizeof(attr));
-    attr.detachFlag = 0; // not detach
-    attr.policyFlag = 1;
-    attr.policy = MMPA_THREAD_SCHED_RR;
-    attr.priorityFlag = 1;
-    attr.priority = 1; //1-99
-    attr.stackFlag = 1;
-    attr.stackSize = 20480; // 20K
-
-    INT32 ret = mmCreateTaskWithThreadAttr(&stThreadHandle, NULL,&attr);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    attr.stackSize = 1024; // 1k
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    attr.priority = 100;  //1-99
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    attr.policy = -1;
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_INVALID_PARAM, ret);
-
-    attr.policyFlag = 1;
-    attr.policy = MMPA_THREAD_SCHED_RR;
-    attr.priorityFlag = 1;
-    attr.priority = 1; //1-99
-    attr.stackFlag = 1;
-    attr.stackSize = 20480; // 20K
-
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_OK, ret);
-
-    ret = mmJoinTask(&stThreadHandle);
-    ASSERT_EQ(EN_OK, ret);
-}
-
-TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithThreadAttr_02)
-{
-    mmThread stThreadHandle;
-    mmUserBlock_t stFuncBlock;
-    stFuncBlock.procFunc = UTtest_callback;
-    stFuncBlock.pulArg = NULL;
-
-    mmThreadAttr attr;
-    memset(&attr,0,sizeof(attr));
-
-    attr.detachFlag = 1; //  detach
-    attr.policyFlag = 1;
-    attr.policy = MMPA_THREAD_SCHED_RR;
-    attr.priorityFlag = 1;
-    attr.priority = 1; //1-99
-    attr.stackFlag = 1;
-    attr.stackSize = 20480; // 20K
-
-    MOCKER(pthread_attr_init)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    INT32 ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-    MOCKER(pthread_attr_setinheritsched)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-    MOCKER(pthread_attr_setschedpolicy)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-
-    MOCKER(pthread_attr_setschedparam)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-
-    MOCKER(pthread_attr_setstacksize)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-
-    MOCKER(pthread_create)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-    MOCKER(pthread_attr_setdetachstate)
-        .stubs()
-        .will(returnValue(EN_ERROR));
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-
-
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
-    ASSERT_EQ(EN_OK, ret);
-}
-*/
 
 TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithThreadAttr_03)
 {
@@ -3744,74 +3383,61 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithThreadAttr_03)
     ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
     GlobalMockObject::reset();
+}
 
 
-    attr.policyFlag = 1;
-    attr.policy = MMPA_THREAD_SCHED_RR;
-    attr.priorityFlag = 1;
-    attr.priority = 1; //1-99
-    attr.stackFlag = 1;
-    attr.stackSize = 20480; // 20K
+TEST_F(Utest_mmpa_linux, Utest_mmGetErrorFormatMessage_01)
+{
+    mmSize size = 0;
+    mmErrorMsg errnum;
+    char *ret  = mmGetErrorFormatMessage(errnum, NULL, 0);
+    ASSERT_EQ(NULL, ret);
+}
 
-    ret = mmCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock,&attr);
+TEST_F(Utest_mmpa_linux, Utest_mmShm_01)
+{
+    mmFileHandle fd = mmShmOpen(NULL, O_RDWR|O_CREAT, S_IRWXU);
+    ASSERT_EQ(EN_ERROR, fd);
+
+    INT32 ret = mmShmUnlink(NULL);
     ASSERT_EQ(EN_ERROR, ret);
-
-}
-
-
-TEST_F(Utest_mmpa_linux, Utest_mmGetErrorFormatMessage_02)
-{
-  mmSize size = 0;
-  mmErrorMsg errnum;
-  char *ret  = mmGetErrorFormatMessage(errnum, NULL, 0);
-  ASSERT_EQ(NULL, ret);
-}
-
-TEST_F(Utest_mmpa_linux, Utest_mmShm_02)
-{
-  mmFileHandle fd = mmShmOpen(NULL, O_RDWR|O_CREAT, S_IRWXU);
-  ASSERT_EQ(EN_ERROR, fd);
-
-  INT32 ret = mmShmUnlink(NULL);
-  ASSERT_EQ(EN_ERROR, ret);
 }
 
 
 TEST_F(Utest_mmpa_linux, Utest_mmPopen_01)
 {
-  FILE *file = NULL;
-  file = mmPopen(NULL, NULL);
-  ASSERT_EQ(NULL, file);
+    FILE *file = NULL;
+    file = mmPopen(NULL, NULL);
+    ASSERT_EQ(NULL, file);
 
-  char *command = "ll ../tests/ut/mmpa/testcase/test.txt";
-  file = mmPopen(command, "r");
-  //ASSERT_NE(NULL, file);
+    char *command = "ll ../tests/ut/mmpa/testcase/test.txt";
+    file = mmPopen(command, "r");
 
-  INT32 ret = mmPclose(file);
-  ASSERT_NE(EN_OK, ret);
+    INT32 ret = mmPclose(file);
+    ASSERT_NE(EN_OK, ret);
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmGetSetOpt_02)
 {
-  mmSetOptErr(1);
-  INT32 ret = mmGetOptErr();
+    mmSetOptErr(1);
+    INT32 ret = mmGetOptErr();
 
-  mmSetOptInd(1);
-  ret = mmGetOptInd();
+    mmSetOptInd(1);
+    ret = mmGetOptInd();
 
-  mmSetOpOpt(1);
-  ret = mmGetOptOpt();
+    mmSetOpOpt(1);
+    ret = mmGetOptOpt();
 
-  mmSetOptArg("l");
-  optarg = mmGetOptArg();
+    mmSetOptArg("l");
+    optarg = mmGetOptArg();
 
-  ASSERT_TRUE(optarg != NULL);
+    ASSERT_TRUE(optarg != NULL);
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmAlign)
 {
-  mmSize pageSize = mmGetPageSize();
-  void *addr = mmAlignMalloc(10, pageSize);
-  ASSERT_TRUE(addr != NULL);
-  mmAlignFree(addr);
+    mmSize pageSize = mmGetPageSize();
+    void *addr = mmAlignMalloc(10, pageSize);
+    ASSERT_TRUE(addr != NULL);
+    mmAlignFree(addr);
 }

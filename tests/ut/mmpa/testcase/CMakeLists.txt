@@ -1,16 +1,25 @@
+# -----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# -----------------------------------------------------------------------------------------------------------
 set(MMPA_UT_TEST_LIST
-    "mmpa_linux_unittest.cc"
-    "../stub/mmpa_linux_stubtest.cc"
-    "../../../../../src/mmpa/src/mmpa_linux.c"
-    "../../../../../src/mmpa/src/mmpa_linux_thread.c"
-    "../../../../../src/mmpa/src/mmpa_linux_file.c"
-    "../../../../../src/mmpa/src/mmpa_linux_time.c"
-    "../../../../../src/mmpa/src/mmpa_linux_atom.c"
-    "../../../../../src/mmpa/src/mmpa_linux_dlfcn.c"
-    "../../../../../src/mmpa/src/mmpa_linux_memory.c"
-    "../../../../../src/mmpa/src/mmpa_linux_message.c"
-    "../../../../../src/mmpa/src/mmpa_linux_option.c"
-    "../../../../../src/mmpa/src/mmpa_linux_env.c"
+    ${BASE_DIR}/tests/ut/mmpa/testcase/mmpa_linux_unittest.cc
+    ${BASE_DIR}/tests/ut/mmpa/stub/mmpa_linux_stubtest.cc
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_thread.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_file.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_time.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_atom.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_dlfcn.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_memory.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_message.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_option.c
+    ${BASE_DIR}/src/mmpa/src/mmpa_linux_env.c
 )
 
 add_executable(mmpa_cpp_utest
@@ -23,13 +32,9 @@ target_compile_definitions(mmpa_cpp_utest PRIVATE
 
 target_include_directories(mmpa_cpp_utest PRIVATE
     ${BASE_DIR}/pkg_inc/mmpa
+    ${BASE_DIR}/tests/ut/mmpa
     ${OPEN_SOURCE_DIR}/mockcpp_src/include
     ${OPEN_SOURCE_DIR}/boost-1.87.0
-)
-
-target_link_options(mmpa_cpp_utest PRIVATE
-    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
-    -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/c_sec/lib
 )
 
 target_link_libraries(mmpa_cpp_utest PRIVATE
