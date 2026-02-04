@@ -30,6 +30,7 @@ ut_path_map["msprof"]="/tests/ut/msprof"
 ut_path_map["adump"]="/tests/ut/adump"
 ut_path_map["tsd"]="/tests/ut/tsd"
 ut_path_map["error_manager"]="/tests/ut/error_manager"
+ut_path_map["mmpa"]="/tests/ut/mmpa"
 
 # print usage message
 usage() {

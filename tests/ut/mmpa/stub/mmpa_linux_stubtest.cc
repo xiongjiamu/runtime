@@ -202,7 +202,7 @@ VOID* UTtest_callback(VOID * pstArg)
 
 VOID* poll_server_pipe(VOID* p)
 {
-    char *fifo_name[MMPA_PIPE_COUNT] = {"./llt/abl/mmpa/ut/src/ut_readfifo","./llt/abl/mmpa/ut/src/ut_writefifo"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/ut_readfifo","../tests/ut/mmpa/ut_writefifo"};
 
     int res = 0;
     const int mode = 0;
@@ -257,7 +257,7 @@ VOID* poll_server_pipe(VOID* p)
 }
 VOID* poll_client_pipe(VOID* p)
 {
-    char *fifo_name[MMPA_PIPE_COUNT] = {"./llt/abl/mmpa/ut/src/ut_readfifo","./llt/abl/mmpa/ut/src/ut_writefifo"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/ut_readfifo","../tests/ut/mmpa/ut_writefifo"};
 
     int res = 0;
     const int mode = 0;
@@ -310,7 +310,7 @@ VOID* poll_client_pipe(VOID* p)
 
 VOID* poll_server_namepipe(VOID* p)
 {
-    char *fifo_name[MMPA_PIPE_COUNT] = {"./llt/abl/mmpa/ut/src/readpipe","./llt/abl/mmpa/ut/src/writepipe"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/readpipe","../tests/ut/mmpa/writepipe"};
 
     int res = 0;
     const int mode = 0;
@@ -371,7 +371,7 @@ VOID* poll_server_namepipe(VOID* p)
 }
 VOID* poll_client_namepipe(VOID* p)
 {
-    char *fifo_name[MMPA_PIPE_COUNT] = {"./llt/abl/mmpa/ut/src/readpipe","./llt/abl/mmpa/ut/src/writepipe"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {"../tests/ut/mmpa/readpipe","../tests/ut/mmpa/writepipe"};
     int count = 5;
     int res = 0;
     const int mode = 0;
