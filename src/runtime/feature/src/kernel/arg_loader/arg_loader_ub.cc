@@ -36,16 +36,19 @@ rtError_t UbArgLoader::Init()
 {
     argAllocator_ = new (std::nothrow) H2DCopyMgr(device_, UB_ARG_MAX_ENTRY_SIZE, UB_ARG_INIT_CNT,
         Runtime::macroValue_.maxSupportTaskNum, BufferAllocator::LINEAR, COPY_POLICY_UB);
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, argAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init ubArgLoader stage1 failed, new BufferAllocator failed.");
 
     superArgAllocator_ = new (std::nothrow) H2DCopyMgr(device_, UB_ARG_MAX_SUPER_ENTRY_SIZE, UB_ARG_SUPER_INIT_CNT,
         Runtime::macroValue_.maxSupportTaskNum, BufferAllocator::LINEAR, COPY_POLICY_UB);
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, superArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init ubArgLoader stage2 failed, new BufferAllocator failed.");
 
     handleAllocator_ = new (std::nothrow) BufferAllocator(static_cast<uint32_t>(sizeof(UbHandle)), UB_ARG_INIT_CNT,
         Runtime::macroValue_.maxSupportTaskNum);
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, handleAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init ubArgLoader stage3 failed, new BufferAllocator failed.");
     RT_LOG(RT_LOG_INFO, "new argAllocator and handleAllocator success.");
@@ -144,6 +147,7 @@ rtError_t UbArgLoader::AllocDynamic(const uint32_t size, UbHandle * const argHan
     }
 
     error = device_->Driver_()->HostMemAlloc(&tsegInfoAddr, sizeof(struct memTsegInfo), device_->Id_());
+    // 驱动接口已经上报过 待not support规则确认  改为plog
     ERROR_PROC_RETURN_MSG_INNER(error, (void)device_->Driver_()->HostMemFree(hostAddr);
                                        (void)device_->Driver_()->DevMemFree(devAddr, device_->Id_());,
                                        "Alloc mem for tseg info failed, retCode=%#x, size=%u, device_id=%u.",
@@ -152,6 +156,7 @@ rtError_t UbArgLoader::AllocDynamic(const uint32_t size, UbHandle * const argHan
     argHandle->memTsegInfo = (struct memTsegInfo *)tsegInfoAddr;
     error = GetMemTsegInfo(device_, devAddr, hostAddr, static_cast<uint64_t>(size), &(argHandle->memTsegInfo->devTsegInfo),
         &(argHandle->memTsegInfo->hostTsegInfo));
+    // 驱动接口已经上报过 待not support规则确认  改为plog
     ERROR_PROC_RETURN_MSG_INNER(error, (void)device_->Driver_()->HostMemFree(argHandle->memTsegInfo);
                                        argHandle->memTsegInfo = nullptr;,
                                        "get tseg info failed, retCode=%#x, size=%u, device_id=%u.",

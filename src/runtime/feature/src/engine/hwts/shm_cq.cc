@@ -37,7 +37,7 @@ rtError_t ShmCq::Init(Device * dev)
         RT_LOG(RT_LOG_INFO, "ShmCq is read only, no need init");
         return RT_ERROR_NONE;
     }
-
+    // 在setdevice的流程里面
     NULL_PTR_RETURN_MSG_OUTER(dev, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dev->Driver_(), RT_ERROR_INVALID_VALUE);
     driver_ = dev->Driver_();
@@ -50,8 +50,10 @@ rtError_t ShmCq::Init(Device * dev)
                static_cast<uint32_t>(error), deviceId_);
         return error;
     }
+    // 翻译一下 驱动接口有一些返回码会打屏上报
     ERROR_RETURN_MSG_INNER(error, "Failed to allocate virtual cq, retCode=%#x, deviceId=%u.",
         static_cast<uint32_t>(error), deviceId_);
+    // 翻译一下 驱动没有做返回值校验
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, (vSqBase_ == nullptr), RT_ERROR_INVALID_VALUE,
         "Failed to allocate virtual cq, deviceId=%u, vSqReadonly=%u.", dev->Id_(), vSqReadonly_);
     dev_ = dev;
@@ -67,10 +69,12 @@ rtError_t ShmCq::InitCqShm(const uint32_t streamId)
         return RT_ERROR_NONE;
     }
 
+    // 防御式编程 改为plog
     COND_RETURN_ERROR_MSG_INNER(streamShmTaskId_ == nullptr, RT_ERROR_DRV_MALLOC_FAIL, "Malloc failed!");
 
     COND_RETURN_ERROR_MSG_INNER(vSqBase_ == nullptr, RT_ERROR_DRV_PTRNULL,
                                 "Query cq shm failed, virtual SQ address is NULL.");
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER(streamId >= RT_MAX_STREAM_ID, RT_ERROR_INVALID_VALUE,
                                 "Query cq shm failed, stream id is too large, stream_id=%u", streamId);
 
@@ -95,9 +99,11 @@ rtError_t ShmCq::InitCqShm(const uint32_t streamId)
 
 rtError_t ShmCq::QueryLatestTaskId(const uint32_t streamId, uint32_t &taskId) const
 {
+    // 防御式编程 改为plog
     COND_RETURN_ERROR_MSG_INNER(vSqBase_ == nullptr, RT_ERROR_DRV_PTRNULL,
                                 "Query cq shm failed, virtual SQ address is NULL.");
-
+    
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER(streamId >= RT_MAX_STREAM_ID, RT_ERROR_INVALID_VALUE,
                                 "Query cq shm failed, stream id is too large, stream_id=%u", streamId);
 
@@ -127,8 +133,10 @@ TIMESTAMP_EXTERN(QueryCqShmData);
 rtError_t ShmCq::QueryCqShm(const uint32_t streamId, rtShmQuery_t &shareMemInfo)
 {
     TIMESTAMP_BEGIN(QueryCqShmData);
+    // 防御式编程 改为plog
     COND_RETURN_ERROR_MSG_INNER(vSqBase_ == nullptr, RT_ERROR_DRV_PTRNULL,
                                 "Query cq shm failed, virtual SQ address is NULL.");
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER(streamId >= RT_MAX_STREAM_ID, RT_ERROR_INVALID_VALUE,
                                 "Query cq shm failed, stream id is too large, stream_id=%u", streamId);
 

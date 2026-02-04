@@ -115,12 +115,15 @@ rtError_t StarsEngine::CreateMonitorThread()
 rtError_t StarsEngine::Start()
 {
     // check if engine is started.
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
                                 "StarsEngine had been started.");
 
+    // 报用户错误？ 新增错误码
     COND_RETURN_ERROR_MSG_INNER(CreateMonitorThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
                                 "stars create monitor thread failed.");
 #ifndef CFG_DEV_PLATFORM_PC
+    // 报用户错误？ 新增错误码
     COND_RETURN_ERROR_MSG_INNER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
                                 "stars create report ras thread failed.");
 #endif
@@ -431,6 +434,7 @@ rtError_t StarsEngine::FinishedTaskReclaim(Stream * const stm, const bool limite
 
     if (error != RT_ERROR_NONE) {
         if (errorLogFlag) {
+            // 翻译一下？
             COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get task id by postion failed, pos=%#x.", pos);
         } else {
             return error;
@@ -477,6 +481,7 @@ rtError_t StarsEngine::TaskReclaimByStm(Stream * const stm, const bool limited, 
 
     // get device rtsq head by drv interface
     error = dev->Driver_()->GetSqHead(devId, tsId, sqId, sqHead);
+    // 调用驱动接口 不能删除  不支持场景驱动接口没有打屏上报
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -490,6 +495,7 @@ rtError_t StarsEngine::TaskReclaimByStreamId(const uint32_t streamId, const bool
     Device *dev = GetDevice();
 
     const rtError_t error = dev->GetStreamSqCqManage()->GetStreamById(streamId, &stm);
+    // 翻译一下 （GetStreamById没有打屏上报）
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
         "Query stream failed, streamId=%u, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     if (stm->IsSeparateSendAndRecycle()) {
@@ -516,6 +522,7 @@ rtError_t StarsEngine::ProcessHeadTaskByStreamId(const uint16_t streamId)
     Stream *stm = nullptr;
     uint32_t taskId = 0U;
     rtError_t error = GetDevice()->GetStreamSqCqManage()->GetStreamById(streamId, &stm);
+    // 翻译一下 GetStreamById没有打屏上报）
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
         "Query stream failed, streamId=%hu, retCode=%#x.", streamId, static_cast<uint32_t>(error));
 
@@ -568,6 +575,7 @@ rtError_t StarsEngine::TaskReclaimAllForNoRes(const bool limited, uint32_t &task
     for (const auto streamLoop : allStreams) {
         std::shared_ptr<Stream> stm = nullptr;
         error = dev->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamLoop), stm);
+        // 翻译一下 GetStreamById没有打屏上报）
         COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
             "Query stream failed, streamId=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
         stm->StreamSyncLock();
@@ -649,6 +657,7 @@ rtError_t StarsEngine::ProcLogicCqUntilEmpty(const Stream * const stm, uint32_t 
         const rtError_t error = devDrv->LogicCqReportV2(waitInfo, RtPtrToPtr<uint8_t *>(reportInfo),
             allocCnt, cnt);
         const rtError_t ret = ReportHeartBreakProcV2();
+        // 调用驱动接口 需要再看看 更换为inner的宏？
         COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, ret == RT_ERROR_LOST_HEARTBEAT, RT_ERROR_LOST_HEARTBEAT,
             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(dev->Id_())});,
             "Device[%u] lost heartbeat.", dev->Id_());
@@ -753,6 +762,7 @@ rtError_t StarsEngine::TryRecycleTask(Stream * const stm)
     }
     // get device rtsq head by drv interface
     error = dev->Driver_()->GetSqHead(devId, tsId, sqId, sqHead);
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
         "Query sq head failed, retCode=%#x.", static_cast<uint32_t>(error));
 
@@ -798,6 +808,7 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
             RT_ERROR_DEVICE_ABORT_SEND_TASK_FAIL;
     }
     TIMESTAMP_END(TryRecycleTask);
+    // 翻译一下？
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -828,6 +839,7 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t sqId = stm->GetSqId();
     const uint32_t cqId = stm->GetCqId();
+    // 对driver的空指针校验 是否统一都改为plog? 扩散到device stream context event notify? 
     COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Can't find device driver.");
 
     stm->StreamLock();
@@ -949,6 +961,7 @@ rtError_t StarsEngine::RecycleTaskBySqHead(Stream * const stm, uint32_t &finishT
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     const rtError_t error = dev->Driver_()->GetSqHead(dev->Id_(), tsId, sqId, sqHead);
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -1360,6 +1373,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     int32_t getSqTimeout = (failStm->GetSyncRemainTime() == -1) ? (RT_GET_SQ_STATUS_TIMEOUT_TIME * 2) :
         (failStm->GetSyncRemainTime() * 1000);
     while (true) {
+        // 翻译一下？ 遇错即停
         COND_RETURN_ERROR_MSG_INNER((Runtime::Instance()->IsSupportOpTimeoutMs() &&
             (failStm->GetFailureMode() == ABORT_ON_FAILURE)), RT_ERROR_NONE,
             "stop scheduling in abort failure mode: stream_id=%hu, sq_id=%hu, sq_head=%hu"
@@ -1368,6 +1382,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
         if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
             queryCnt++;
             error = devDrv->GetSqEnable(devId, tsId, static_cast<uint32_t>(logicCq.sqId), enable);
+            // 调用驱动接口 不支持场景驱动接口没有打屏上报
             ERROR_RETURN_MSG_INNER(error, "Failed to get sq enable, stream_id=%d", logicCq.streamId);
             if ((cnt % RT_QUERY_CNT_NUM) == 0U) {
                 RT_LOG(RT_LOG_EVENT, "dev_id=%u, ts_id=%u, stream_id=%d, enable=%u",
@@ -1378,6 +1393,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
                 break;
             }
             abortStatus = failStm->GetAbortStatus();
+            // 翻译一下
             COND_RETURN_ERROR_MSG_INNER(
                 ((abortStatus == RT_ERROR_STREAM_ABORT) || (abortStatus == RT_ERROR_DEVICE_TASK_ABORT)),
                 abortStatus,
@@ -1396,6 +1412,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
         }
     }
     abortStatus = failStm->GetAbortStatus();
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER(((abortStatus == RT_ERROR_STREAM_ABORT) || (abortStatus == RT_ERROR_DEVICE_TASK_ABORT)),
         abortStatus,
         "Stream is in abort status, status=%d.",
@@ -1410,9 +1427,11 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     uint16_t sqTail = 0U;
 
     error = devDrv->GetSqHead(devId, tsId, static_cast<uint32_t>(logicCq.sqId), sqHead);
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     ERROR_RETURN_MSG_INNER(error, "get sq head failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
-
+    
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     error = devDrv->GetSqTail(devId, tsId, static_cast<uint32_t>(logicCq.sqId), sqTail);
     ERROR_RETURN_MSG_INNER(error, "get sq tail failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
@@ -1425,6 +1444,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     }
 
     error = devDrv->SetSqHead(devId, tsId, static_cast<uint32_t>(logicCq.sqId), head);
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     ERROR_RETURN_MSG_INNER(error, "set sq head failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
@@ -1435,6 +1455,7 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     }
 
     error = devDrv->EnableSq(devId, tsId, static_cast<uint32_t>(logicCq.sqId));
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     ERROR_RETURN_MSG_INNER(error, "Enable sq failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
@@ -1921,6 +1942,7 @@ rtError_t StarsEngine::TaskReclaimBySqHeadForSeparatedStm(Stream * const stm)
     uint16_t sqHead = 0U;
     uint32_t endTaskId = MAX_UINT16_NUM;
     rtError_t error = device_->Driver_()->GetSqHead(device_->Id_(), device_->DevGetTsId(), stm->GetSqId(), sqHead);
+    // 调用驱动接口 不支持场景驱动接口没有打屏上报
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
                                 static_cast<uint32_t>(error));
 

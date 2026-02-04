@@ -37,18 +37,19 @@ rtError_t XpuArgLoader::Init()
     const uint32_t argAllocatorSize = initCount;
     argAllocator_ = new (std::nothrow) H2HCopyMgr(itemSize_, argAllocatorSize,
         maxItemCount, BufferAllocator::LINEAR, H2HCopyPolicy::H2H_COPY_POLICY_SYNC);
-
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, argAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init xpu arg loader stage1 failed, new BufferAllocator failed.");
 
     randomAllocator_ = new (std::nothrow) H2HCopyMgr(H2HCopyPolicy::H2H_COPY_POLICY_SYNC);
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, randomAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init xpu arg loader stage2 failed, new BufferAllocator failed.");
 
     const uint32_t handleAllocatorSize = 1024U;
     handleAllocator_ = new (std::nothrow) BufferAllocator(static_cast<uint32_t>(sizeof(XpuHandle)), handleAllocatorSize,
         maxItemCount);
-
+    // 新增错误码 (new/alloc)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, handleAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
         "Init xpu arg loader stage3 failed, new BufferAllocator failed.");
     RT_LOG(RT_LOG_INFO, "new BufferAllocator handleAllocator_ ok, Runtime_alloc_size %zu", sizeof(BufferAllocator));

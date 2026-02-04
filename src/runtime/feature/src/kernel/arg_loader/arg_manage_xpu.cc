@@ -98,11 +98,13 @@ rtError_t XpuArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, vo
     rtError_t error = RT_ERROR_NONE;
     XpuHandle *handle = static_cast<XpuHandle *>(result->handle);
     if (handle != nullptr) {
-        error = handle->argsAlloc->H2DMemCopy(result->kerArgs, args, size);
+        error = handle->argsAlloc->H2DMemC  opy(result->kerArgs, args, size);
+        // 翻译一下
         ERROR_RETURN_MSG_INNER(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_HOST), static_cast<uint32_t>(error));
     } else {
         const errno_t ret = memcpy_s(result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size));
+        // 翻译一下
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
             "host memcpy failed, kind=%d, ret=%d.", RT_MEMCPY_HOST_TO_HOST, ret);
     }

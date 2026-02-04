@@ -97,6 +97,7 @@ rtError_t DirectHwtsEngine::Init()
     SetWaitTimeout(device_->GetDevProperties().reportWaitTimeout);
     Driver * const devDrv = device_->Driver_();
     bool isFastCq = false;
+    // 对driver的空指针校验 是否统一都改为plog? 扩散到device stream context event notify?
     COND_RETURN_ERROR_MSG_INNER((devDrv == nullptr), RT_ERROR_DRV_NULL, "Not found drv info.");
     rtError_t error = devDrv->LogicCqAllocate(device_->Id_(), device_->DevGetTsId(),
                                               MAX_UINT32_NUM, false, logicCqId_, isFastCq, false);
@@ -108,6 +109,7 @@ rtError_t DirectHwtsEngine::Init()
     if (error == RT_ERROR_DRV_INPUT) {
         return error;
     }
+    // 初始化失败 翻译？
     ERROR_RETURN_MSG_INNER(error, "shmCq_ Init failed, device id: %u retCode: %#x",
         device_->Id_(), static_cast<uint32_t>(error));
 
@@ -139,6 +141,7 @@ void DirectHwtsEngine::Run(const void * const param)
 rtError_t DirectHwtsEngine::Start()
 {
     // check if engine is started.
+    // 通过monitorThread_不为空判断重复启动
     COND_RETURN_ERROR_MSG_INNER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
                                 "DirectHwtsEngine already start.");
 
@@ -151,9 +154,11 @@ rtError_t DirectHwtsEngine::Start()
     threadName = (device_->DevGetTsId() == static_cast<uint32_t>(RT_TSC_ID)) ?
                  "MONITOR_0" : "MONITOR_1";
     monitorThread_ = OsalFactory::CreateThread(threadName, this, monitor);
+    // 报用户错误？ 新增错误码
     NULL_PTR_GOTO_MSG_INNER(monitorThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
     monitorThreadRunFlag_ = true;
     err = monitorThread_->Start();
+    // 线程启动失败？ start内部已经报出去了 删除降为 plog
     COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
         "monitor thread start failed");
 
@@ -165,6 +170,7 @@ rtError_t DirectHwtsEngine::Start()
             GetDevice()->SetIsChipSupportEventThread(true);
         }
         error = CreateRecycleThread();
+        // 翻译一下？第一现场没有打屏上报
         ERROR_GOTO_MSG_INNER(error, ERROR_RETURN, "create recycle thread failed");
     }
 
@@ -344,8 +350,10 @@ rtError_t DirectHwtsEngine::SyncTask(Stream * const stm, const uint32_t taskId,
     const uint32_t streamId = static_cast<uint32_t>(stm->Id_());
 
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
+    // setdevice流程中被申请 防御式变成 删除 改为plog
     COND_RETURN_ERROR_MSG_INNER(stmSqCqManage == nullptr, RT_ERROR_INVALID_VALUE, "Get manage fail.");
     rtError_t error = stmSqCqManage->AllocLogicCq(streamId, stm->IsSteamNeedFastCq(), cqId, isFastCq);
+    // 翻译一下？
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Alloc logic cq failed.");
     COND_PROC((!isFastCq) && (!isStreamSync), SyncTaskQueryShm(streamId, taskId, cqId))
 
@@ -395,12 +403,13 @@ rtError_t DirectHwtsEngine::SyncTask(Stream * const stm, const uint32_t taskId,
             ProcessFastCqTask(streamId, taskId);
             return error;
         }
-
+        
+        // driver的内部报错 不能删除  驱动有些逻辑不会打屏上报 更换为inner的宏？
         COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV,
             error == RT_ERROR_DRV_IOCTRL, RT_ERROR_DRV_IOCTRL,
             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(device_->Id_())});,
             "Device[%u] Ioctrl fail.", device_->Id_());
-
+        // driver的内部报错 不能删除  驱动有些逻辑不会打屏上报 更换为inner的宏？
         COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV,
             error == RT_ERROR_LOST_HEARTBEAT, RT_ERROR_LOST_HEARTBEAT,
             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(device_->Id_())});,
@@ -526,6 +535,7 @@ rtError_t DirectHwtsEngine::TaskReclaimAllForNoRes(const bool limited, uint32_t 
     for (const uint32_t streamLoop : allStreams) {
         std::shared_ptr<Stream> stm = nullptr;
         error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamLoop), stm);
+        // 翻译一下？
         COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
             "Query stream failed, stream_id=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
         stm->StreamSyncLock();
@@ -549,6 +559,7 @@ rtError_t DirectHwtsEngine::TryRecycleTask(Stream * const stm)
     if ((lastTaskId % TASK_QUERY_INTERVAL_NUM) == 0U) {
         rtShmQuery_t shareMemInfo;
         error = shmCq_.QueryCqShm(static_cast<uint32_t>(stm->Id_()), shareMemInfo);
+        // 日志打印不明确 和王璐瑶确认
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query Task status failed, retCode=%#x",
                                     static_cast<uint32_t>(error));
         const uint32_t taskIdVar = shareMemInfo.taskId;
@@ -1038,6 +1049,7 @@ void DirectHwtsEngine::ProcAicpuErrMsgReport(const rtLogicReport_t &logic) const
                    0, sizeof(exceptionInfo.expandInfo));
     // add for helper error aic or aiv
     const std::string kernelNameStr = GetKernelNameForAiCoreorAiv(exceptionInfo.streamid, exceptionInfo.taskid);
+    // 翻译一下？
     RT_LOG_INNER_MSG(RT_LOG_ERROR, "aicpu model retCode=%#x,[%s], task_id=%u, stream_id=%u, kernel_name=%s.",
                      static_cast<uint32_t>(rtErrCode), retDes, exceptionInfo.taskid, exceptionInfo.streamid,
                      kernelNameStr.c_str());
@@ -1051,6 +1063,7 @@ std::string DirectHwtsEngine::GetKernelNameForAiCoreorAiv(const uint32_t streamI
     TaskInfo * const workTask = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId),
                                                                    static_cast<uint16_t>(taskId));
     if (workTask == nullptr) {
+        // 翻译一下？
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "can't find task from factory, stream_id=%u, task_id=%u.", streamId, taskId);
         return "unknown";
     }
@@ -1138,6 +1151,7 @@ bool DirectHwtsEngine::ProcessReport(const rtTaskReport_t * const report,
             }
         }
     } else {  // parse task NULL
+        // 翻译一下？
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get null task from report stream_id=%hu, task_id=%hu",
                          streamId, report->taskID);
     }

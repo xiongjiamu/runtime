@@ -19,6 +19,7 @@ namespace runtime {
 
 rtError_t EvtRecord(Event * const evt, Stream * const stm)
 {
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = RT_ERROR_NONE;
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
@@ -27,12 +28,14 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     const bool oldHasRecord = davidEvt->HasRecord();
     TaskInfo *tsk = nullptr;
     error = CheckTaskCanSend(stm);
+    // 日志描述不够清晰 需细化日志
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // 翻译一下
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
 
@@ -46,6 +49,7 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     SetSqPos(tsk, pos);
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // 翻译一下
     ERROR_PROC_RETURN_MSG_INNER(error,
         davidEvt->SetRecord(oldHasRecord);
         davidEvt->SetHasReset(oldHasReset);
@@ -56,6 +60,7 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // 日志打印不明确 和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return error;
 }
@@ -63,6 +68,7 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
 rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
 {
     rtError_t error = CheckTaskCanSend(stm);
+    // 日志打印不明确 和王璐瑶确认
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "stream_id=%d check failed, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     uint32_t pos = 0xFFFFU;
@@ -77,6 +83,7 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
     if (lastHalfRecord == nullptr) {
         lastHalfRecord = new (std::nothrow) DavidEvent(stm->Device_(), RT_EVENT_STREAM_MARK, stm->Context_(), false);
         stm->SetLastHalfRecord(lastHalfRecord);
+        // 修改成用户错误码(new/alloc)
         COND_PROC_RETURN_ERROR_MSG_INNER((lastHalfRecord == nullptr),
                                          RT_ERROR_EVENT_NEW,
                                          stm->StreamUnLock();,
@@ -106,6 +113,7 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
         stm->SetNeedSyncFlag(true);
         return error;
     }
+    // 日志打印不明确 和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
@@ -113,6 +121,7 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
 
 rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
 {
+    // 入参校验 保持不变
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = RT_ERROR_NONE;
     Device * const dev = stm->Device_();
@@ -130,6 +139,7 @@ rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
         return RT_ERROR_INVALID_VALUE;
     }
     error = CheckTaskCanSend(stm);
+    // 日志打印不明确 和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     TaskInfo *tsk = nullptr;
     uint32_t pos = 0xFFFFU;
@@ -153,6 +163,7 @@ rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // 日志打印不明确 和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -165,6 +176,7 @@ rtError_t EvtReset(Event * const evt, Stream * const stm)
     const int32_t eventId = davidEvt->EventId_();
     uint32_t pos = 0xFFFFU;
     rtError_t error = CheckTaskCanSend(stm);
+    // 日志信息不准确 待和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     Stream *dstStm = stm;
@@ -185,6 +197,7 @@ rtError_t EvtReset(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     davidEvt->SetHasReset(true);
     error = SubmitTaskPostProc(dstStm, pos);
+    // 日志打印不准确 找王璐瑶
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }

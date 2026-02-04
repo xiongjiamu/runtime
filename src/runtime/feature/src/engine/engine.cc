@@ -167,6 +167,7 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
 {
     if  ((!workTask->stream->IsCtrlStream()) &&
         ((workTask->stream->Id_() == -1) || (workTask->stream->Id_() == MAX_INT32_NUM))) {
+        // ERR_MODULE_GE对应错误码EE9999 翻译一下 大小写 首字母大写 小驼峰stream_id
         RT_LOG_CALL_MSG(ERR_MODULE_GE, "stream is invalid, stream_id=%d.", workTask->stream->Id_());
         workTask->error = TASK_ERROR_SUBMIT_FAIL;
         return RT_ERROR_STREAM_INVALID;
@@ -178,6 +179,7 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
             rtCommand_t command;
             (void)memset_s(&command, sizeof(rtCommand_t), 0U, sizeof(rtCommand_t));
             ToCommand(workTask, &command);
+            // 对应错误码EE9999 逻辑可以往前挪一下 用户错误！ 绑定模型的错误码 aicpu的stream没有绑定模型 EE1007
             COND_RETURN_ERROR_MSG_INNER((workTask->stream->Model_() == nullptr),
                 RT_ERROR_MODEL_NULL,
                 "SubmitTask fail for model null, stream_id=%d,pendingNum=%u",
@@ -185,7 +187,7 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
                 workTask->stream->GetPendingNum());
             (void)workTask->stream->Model_()->SaveAicpuStreamTask(workTask->stream, &command);
         }
-        RT_LOG(RT_LOG_DEBUG, "aicpu stream,no need sent to ts,stream_id=%u,task_id=%u,task_type=%d (%s).",
+        RT_LOG(RT_LOG_DEBUG, "aicpu stream,no need send to ts,stream_id=%u,task_id=%u,task_type=%d (%s).",
                static_cast<uint32_t>(workTask->stream->Id_()), static_cast<uint32_t>(workTask->id),
                static_cast<int32_t>(workTask->type), workTask->typeName);
         Complete(workTask, RT_MAX_DEV_NUM);
@@ -506,6 +508,7 @@ bool Engine::ProcessTaskDavinciList(Stream * const stm,  const uint16_t endTaskI
 
         recycleTsk = GetRecycleWorkTask(stm, delTaskId);
         if (recycleTsk == nullptr) {
+            // 对应错误码EE9999 日志报错不明确！Can't find davinci task from factory
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Can't find davinci from factory, device_id=%u, stream_id=%d, "
                 "isHasPcieBar_=%d, hasTaskResMang_=%u, task_id=%u, endTaskId=%hu, pendingNum=%u, lastTaskId=%u",
                 deviceId, streamId, stm->isHasPcieBar_, (stm->taskResMang_ == nullptr) ? 0 : 1,
@@ -960,7 +963,7 @@ rtError_t Engine::SendFlipTask(uint16_t preTaskId, Stream *stm)
     }
     TIMESTAMP_END(ObserverSubmitted);
     error = SendTask(fliptask, taskId);
-
+    // EE9999
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
         "SendFlipTask failed, dev_id=%u, stream_id=%d, task_id=%hu, flipNumReport=%hu, retCode=%#x.",
         device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport, error);
@@ -1041,13 +1044,15 @@ TIMESTAMP_EXTERN(CommandOccupyNormal);
 rtError_t Engine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uint32_t * const flipTaskId)
 {
     Stream * const stm = workTask->stream;
+    // EE9999 打印信息不合理 不一定是Kernel launch + 缩进 send task failed
     COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U), RT_ERROR_STREAM_INVALID,
-    "Kernel launch with args failed, the stm[%u] can not be coprocessor stream flag=%u.",
+        "Kernel launch with args failed, the stm[%u] can not be coprocessor stream flag=%u.",
             stm->Id_(), stm->Flags());
 
     TIMESTAMP_BEGIN(TryRecycleTask);
     rtError_t error = TryRecycleTask(stm);
     TIMESTAMP_END(TryRecycleTask);
+    // EE9999 打印streamid 
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -1074,6 +1079,7 @@ rtError_t Engine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uint32_t
     const uint32_t cqId = stm->GetCqId();
     const uint32_t sendSqeNum = GetSendSqeNum(workTask);
     uint32_t pos = 0U;
+    // 防御式编程？打印成error日志？
     COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Can't find device driver.");
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
 
