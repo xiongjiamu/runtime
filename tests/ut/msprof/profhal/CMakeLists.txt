@@ -175,8 +175,10 @@ set(libmsprofHeaderDir
     ${TOP_DIR}/src/dfx/error_manager
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/pkg_inc/dump
+    ${TOP_DIR}/pkg_inc/profiling
     ${TOP_DIR}/pkg_inc/aicpu_sched
     ${TOP_DIR}/src/dfx/adump/inc/metadef/external
+    ${MSPROF_SOURCE_DIR}/inc/toolchain
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/inc
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/platform/closed
     ${MSPROF_SOURCE_DIR}/dvvp/common/config/closed
@@ -190,11 +192,9 @@ target_include_directories(prof_hal_utest PRIVATE
     ${libmsprofHeaderDir}
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/engine/include
     ${MSPROF_SOURCE_DIR}/dvvp/common/utils
-    ${TOP_DIR}/abl/msprof/inc/toolchain
     ../stub/
     ${TOP_DIR}/llt/abl/msprof/st/stub
     ${TOP_DIR}/abl/libc_sec/include
-    ${TOP_DIR}/abl/msprof/inc/toolchain
     ${TOP_DIR}/inc/external/acl
     ${MSPROF_SOURCE_DIR}/dvvp/analyze/inc
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/engine/include
