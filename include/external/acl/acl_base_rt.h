@@ -43,7 +43,6 @@ extern "C" {
 #define ACL_DEPRECATED_MESSAGE(message)
 #endif
 
-// test
 typedef void *aclrtStream;
 typedef void *aclrtTask;
 typedef void *aclrtEvent;
