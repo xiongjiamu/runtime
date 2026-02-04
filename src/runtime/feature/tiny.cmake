@@ -737,7 +737,7 @@ target_compile_options(static_runtime PRIVATE
 )
 
 target_include_directories(static_runtime PRIVATE
-    ${RUNTIME_INC_DIR}
+    ${RUNTIME_INC_DIR_TINY}
     ${RUNTIME_DIR}/include
 )
 
