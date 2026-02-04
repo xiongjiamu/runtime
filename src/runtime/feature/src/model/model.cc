@@ -2007,6 +2007,32 @@ rtError_t Model::ModelDebugJsonPrint(const char* path, const unsigned int flags)
     return RT_ERROR_NONE;
 }
 
+rtError_t Model::ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) const
+{
+    std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
+    const uint32_t mdlStreamNum = static_cast<uint32_t>(streams_.size());
+    if (streams == nullptr) {
+        *numStreams = mdlStreamNum;
+        return RT_ERROR_NONE;
+    }
+    if (*numStreams == 0U) {
+        return RT_ERROR_NONE;
+    }
+    const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
+    *numStreams = retStreamNum;
+    uint32_t count = 0U;
+    for (Stream * const stm : streams_) {
+        if (count >= retStreamNum) {
+            break;
+        }
+        streams[count++] = stm;
+    }
+    // todo：错误信息待评审
+    COND_RETURN_OUT_ERROR_MSG_CALL(*numStreams < mdlStreamNum, RT_ERROR_INVALID_VALUE,
+        "numStreams %u is less than mdlStreamNum %u", *numStreams, mdlStreamNum);
+    return RT_ERROR_NONE;
+}
+
 rtError_t Model::GetModelName(const uint32_t maxLen, char_t * const name) const
 {
     const errno_t error = memcpy_s(name, static_cast<size_t>(maxLen), name_.c_str(), name_.length() + 1U);

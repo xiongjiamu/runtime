@@ -212,6 +212,19 @@ rtError_t rtsModelAbort(rtModel_t mdl)
     return rtModelAbort(mdl);
 }
 
+VISIBILITY_DEFAULT
+rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t* streams, uint32_t* numStreams)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), RtPtrToPtr<Stream **>(streams), numStreams);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

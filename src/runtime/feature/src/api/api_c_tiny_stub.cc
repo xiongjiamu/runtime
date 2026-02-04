@@ -464,7 +464,6 @@ rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-
 VISIBILITY_DEFAULT
 rtError_t rtStreamBeginCapture(rtStream_t stm, const rtStreamCaptureMode mode)
 {
