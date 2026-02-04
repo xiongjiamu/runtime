@@ -200,48 +200,43 @@ int32_t ProfTxPlugin::ProftxRangePop()
     if (static_cast<bool>(value.cacheOpInfoSwitch)) {
         return ReportCacheOpInfo2RT(tensorInfo);
     } else {
-        MsprofAdditionalInfo addInfo;
-        addInfo.level = MSPROF_REPORT_NODE_LEVEL;
-        addInfo.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
-        addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
-        addInfo.dataLen = static_cast<uint32_t>(calculateDataSize(tensorInfo));
-        addInfo.timeStamp = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
-        structData(&tensorInfo, addInfo.data);
+
         return MsprofReportAdditionalInfo(0, static_cast<VOID_PTR>(const_cast<void *>(addInfo)), 256);
     }
 }
 
-size_t ProfTxPlugin::calculateDataSize(const aclprofTensorInfo* tensorInfo)
+int32_t ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo)
 {
-    size_t size = sizeof(tensorInfo->id) + sizeof(tensorInfo->tensorNum);
-    for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
-        size += sizeof(aclprofTensor);
-    }
-    return size;
-}
-
-void ProfTxPlugin::structData(const aclprofTensorInfo* tensorInfo, uint8_t* data) 
-{
-    errno_t err = memcpy_s(data, sizeof(tensorInfo->opNameId), &tensorInfo->opNameId, sizeof(tensorInfo->opNameId));
+    MsprofAdditionalInfo addInfo;
+    addInfo.level = MSPROF_REPORT_NODE_LEVEL;
+    addInfo.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
+    addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
+    addInfo.dataLen = sizeof(tensorInfo->opNameId) + sizeof(tensorInfo->tensorNum) + 
+                      (sizeof(aclprofTensor) * tensorInfo->tensorNum);
+    addInfo.timeStamp = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
+    uint8_t *dest = static_cast<uint8_t *>(addInfo.data);
+    uint64_t destOffset = 0;
+    errno_t err = memcpy_s(dest + destOffset, sizeof(tensorInfo->opNameId), 
+                           &tensorInfo->opNameId, sizeof(tensorInfo->opNameId));
     if (err != EOK) {
-        MSPROF_LOGE("memcpy_s tensorInfo->id failed, result=%d.", err);
+        MSPROF_LOGE("memcpy_s tensorInfo->opNameId failed, result=%d.", err);
         return;
     }
-    data += sizeof(tensorInfo->opNameId);
-    err = memcpy_s(data, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
+    destOffset += sizeof(tensorInfo->opNameId);
+    err = memcpy_s(dest + destOffset, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
     if (err != EOK) {
         MSPROF_LOGE("memcpy_s tensorInfo->tensorNum failed, result=%d.", err);
         return;
     }
-    data += sizeof(tensorInfo->tensorNum);
+    destOffset += sizeof(tensorInfo->tensorNum);
     for (uint32_t i = 0; i < tensorInfo->tensorNum; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
-        err = memcpy_s(data, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
+        err = memcpy_s(dest + destOffset, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
         if (err != EOK) {
             MSPROF_LOGE("memcpy_s tensor failed, result=%d.", err);
             return;
         }
-        data += sizeof(aclprofTensor);
+        destOffset += sizeof(aclprofTensor);
     }
 }
 
