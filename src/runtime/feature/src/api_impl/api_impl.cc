@@ -8900,7 +8900,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
 }
 
 static rtError_t UpdateTaskInfoWithArgsAndCfg(
-    TaskInfo* const taskInfo, const Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uin32_t blockDim)
+    TaskInfo* const taskInfo, Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uint32_t blockDim)
 {
     uint8_t mixType = NO_MIX;
     uint32_t prefetchCnt1 = 0U;
