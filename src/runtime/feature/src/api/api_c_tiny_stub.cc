@@ -31,12 +31,104 @@ rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * cons
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtsPersistentTaskClean(rtStream_t stm)
+{
+    (void)stm;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataOffset, const void **src,
+    uint64_t cnt, uint64_t srcDataOffset, rtMemcpyKind kind, rtStream_t stm)
+{
+    (void)dst;
+    (void)dstMax;
+    (void)dstDataOffset;
+    (void)src;
+    (void)cnt;
+    (void)srcDataOffset;
+    (void)kind;
+    (void)stm;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyRecordInfo_t *info)
+{
+    (void)cntNotify;
+    (void)stm;
+    (void)info;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyWaitInfo_t *info)
+{
+    (void)cntNotify;
+    (void)stm;
+    (void)info;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm)
+{
+    (void)cntNotify;
+    (void)stm;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtIpcMemImportPidInterServer(const char *key, const rtServerPid *serverPids, size_t num)
+{
+    (void)key;
+    (void)serverPids;
+    (void)num;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen)
+{
+    (void)label;
+    (void)key;
+    (void)val;
+    (void)maxLen;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtServerPid *serverPids, size_t num)
+{
+    (void)notify;
+    (void)serverPids;
+    (void)num;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtCntNotifyCreateServer(rtCntNotify_t * const cntNotify, uint64_t flags)
+{
+    (void)cntNotify;
+    (void)flags;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const stm,
                             const rtCntNtyRecordInfo_t * const info)
 {
     (void)inCntNotify;
     (void)stm;
     (void)info;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t *notifyId)
+{
+    (void)cntNotify;
+    (void)notifyId;
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
