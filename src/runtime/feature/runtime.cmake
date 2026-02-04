@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 include_guard(GLOBAL)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../inc/runtime/runtime_headers.cmake)
+include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(XPU_TPRT_INC_DIR
     ${RUNTIME_DIR}/src/runtime/tprt/inc/external
@@ -59,6 +59,8 @@ set(libruntime_api_src_files
     src/api/api_c_kernel.cc
     src/api/api_c_memory.cc
     src/api/api_c_stream.cc
+    src/api/api_c_task.cc
+    src/api/api_c_task.cc
     src/api/api_c_model.cc
     src/api/api_c_event.cc
     src/api/api_c_mbuf.cc
@@ -341,7 +343,8 @@ macro(add_runtime_common_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-O3>
         -fno-common
         -fno-strict-aliasing
         -Werror
@@ -430,7 +433,8 @@ macro(add_runtime_api_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-O3>
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -531,7 +535,8 @@ macro(add_runtime_v100_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-O3>
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing

@@ -163,6 +163,7 @@ TIMESTAMP_EXTERN(rtMemcpyAsync);
 TIMESTAMP_EXTERN(rtsMemcpyAsync);
 TIMESTAMP_EXTERN(rtMemcpyAsyncV2);
 TIMESTAMP_EXTERN(rtMemcpyAsyncWithCfg);
+TIMESTAMP_EXTERN(BinaryMemCpy);
 TIMESTAMP_EXTERN(rtMemcpyAsyncEx);
 TIMESTAMP_EXTERN(rtsSetMemcpyDesc);
 TIMESTAMP_EXTERN(rtsMemcpyAsyncWithDesc);
@@ -251,7 +252,7 @@ Context *ApiImpl::CurrentContext(const bool isNeedSetDevice, int32_t deviceId)
 
     // 异构场景不支持隐式setdevice
     if (RtIsHeterogenous()) {
-        RT_LOG(RT_LOG_DEBUG, "current ctx is nullptr, Heterogenous do not support set device.");
+        RT_LOG(RT_LOG_DEBUG, "current ctx is nullptr, Heterogenous does not support set device.");
         return nullptr;
     }
 
@@ -1889,14 +1890,14 @@ rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    const uint64_t failmode = (stmMode & 0x1U);
     Stream * const curStm = stm;
     if (curStm->GetBindFlag()) {
-        RT_LOG(RT_LOG_ERROR, "stream binded with model, do not support set failure mode stream_id=%d.",
+        RT_LOG(RT_LOG_ERROR, "stream binded with model, does not support set failure mode stream_id=%d.",
             curStm->Id_());
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
+    const uint64_t failmode = (stmMode & 0x1U);
     if (curStm->GetFailureMode() == failmode) {
         RT_LOG(RT_LOG_INFO, "input mode is same with the current mode which is %llu stream_id=%d.",
             failmode, curStm->Id_());
@@ -1904,14 +1905,14 @@ rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
     }
 
     if ((curStm->GetFailureMode() == STOP_ON_FAILURE) && (failmode == CONTINUE_ON_FAILURE)) {
-        RT_LOG(RT_LOG_ERROR, "input mode is %llu, the current mode is Stop, do not support change stream_id=%d.",
+        RT_LOG(RT_LOG_ERROR, "input mode is %llu, the current mode is Stop, does not support change stream_id=%d.",
             failmode, curStm->Id_());
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
     // GetMode取到的是配置的模式,不会改变为Abort,当stm状态是Abort，但是配置还是Continue时，需要支持接口配置为Stop.
     const bool isStopSet = ((curStm->GetMode() & STREAM_FAILURE_MODE_MASK) == STOP_ON_FAILURE);
     if ((curStm->GetFailureMode() == ABORT_ON_FAILURE) && isStopSet) {
-        RT_LOG(RT_LOG_ERROR, "input mode is %llu, the current mode is Abort, do not support change stream_id=%d.",
+        RT_LOG(RT_LOG_ERROR, "input mode is %llu, the current mode is Abort, does not support change stream_id=%d.",
             failmode, curStm->Id_());
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
@@ -3567,6 +3568,7 @@ void ApiImpl::DumpTimeStampPart2() const
     TIMESTAMP_DUMP(rtStreamDestroy_drvStreamIdFree);
     TIMESTAMP_DUMP(rtStreamDestroy_drvMemFreeManaged_arg);
     TIMESTAMP_DUMP(rtMemcpyAsyncWithCfg);
+    TIMESTAMP_DUMP(BinaryMemCpy);
     TIMESTAMP_DUMP(rtMemcpyAsync_drvDeviceGetTransWay);
     TIMESTAMP_DUMP(rtMemcpyAsync_drvMemConvertAddr);
     TIMESTAMP_DUMP(rtMemcpyAsync_drvMemDestroyAddr);
@@ -4531,7 +4533,6 @@ rtError_t ApiImpl::SetIpcNotifyPid(const char_t * const name, int32_t pid[], con
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const Runtime * const rtInstance = Runtime::Instance();
 
-    const rtChipType_t chipType = rtInstance->GetChipType();
     if (!curCtx->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_IPC_MEMORY)) {
         RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1005);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -7045,7 +7046,7 @@ rtError_t ApiImpl::ReleaseMemAddress(void* devPtr)
 rtError_t ApiImpl::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMemProp_t* prop, uint64_t flags)
 {
     /* 输出参数handle在上下文中作为一个整体使用, 内部的devid不用进行转换 */
-    RT_LOG(RT_LOG_INFO, "Start to MallocPhysical");
+    RT_LOG(RT_LOG_INFO, "Start to MallocPhysical, size=%zu", size);
     return NpuDriver::MallocPhysical(handle, size, prop, flags);
 }
 
@@ -8873,6 +8874,133 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     RT_LOG(RT_LOG_INFO, "Get func handle from exception info success, binHandle=%p, binHandle_id=%u, kernelName=%p",
         binHandle, binHandle->Id_(), kernelName);
     *funcHandle = kernelTmp;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+{
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    params->type = RT_TASK_KERNEL;
+    params->flag = 0U;
+    params->funcHandle = aicTaskInfo->kernel;
+    params->binHandle = aicTaskInfo->progHandle;
+    params->cfg = NULL;
+    params->argsHandle = NULL;
+    params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
+    params->argsSize = aicTaskInfo->comm.argsSize;
+    params->numBlocks = aicTaskInfo->comm.dim;
+
+    RT_LOG(
+        RT_LOG_INFO,
+        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, "
+        "blockDim=%u",
+        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
+        params->binHandle, params->devArgs, params->argsSize, params->numBlocks);
+    return RT_ERROR_NONE;
+}
+
+static rtError_t UpdateTaskInfoWithArgsAndCfg(
+    TaskInfo* const taskInfo, Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uint32_t blockDim)
+{
+    uint8_t mixType = NO_MIX;
+    uint32_t prefetchCnt1 = 0U;
+    uint32_t prefetchCnt2 = 0U;
+    Program* prog = kernel->Program_();
+    rtError_t error = GetPrefetchCntAndMixTypeWithKernel(kernel, prog->Machine(), prefetchCnt1, prefetchCnt2, mixType);
+    Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    Device* dev = stm->Device_();
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    uint32_t kernelType = kernel->KernelType_();
+    bool mixOpt = false;
+    ArgLoaderResult result = {};
+    // 这个可以考虑不使用LoadForMix
+    if ((mixType != NO_MIX) && (dev->ArgLoader_()->CheckPcieBar()) &&
+        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN))) {
+        // 这个传stm不合理
+        error = dev->ArgLoader_()->LoadForMix(kernelType, argsInfo, nullptr, stm, &result, mixOpt);
+        ERROR_RETURN(
+            error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
+            stm->Id_(), taskInfo->id);
+    } else {
+        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
+        error = dev->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
+        ERROR_RETURN(
+            error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
+            stm->Id_(), taskInfo->id);
+    }
+    // 这个cfg如何处理, set的时候，是否支持用户直接在原地址上修改，是否可以get的时候不返回
+    bool isNeedAllocSqeDevBuf = false;
+    AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
+    aicTask->mixOpt = mixOpt;
+    aicTask->kernel = kernel;
+    aicTask->progHandle = prog;
+
+    uint64_t kernelPc1 = 0ULL;
+    uint64_t kernelPc2 = 0ULL;
+    error = kernel->GetFunctionDevAddr(kernelPc1, kernelPc2);
+    ERROR_RETURN_MSG_INNER(error, "get function address failed.");
+    aicTask->funcAddr = kernelPc1;
+    aicTask->funcAddr1 = kernelPc2;
+    kernel->SetPrefetchCnt1_(prefetchCnt1);
+    kernel->SetPrefetchCnt2_(prefetchCnt2);
+
+    // 查看这个smArgs如何处理
+    if (result.handle != nullptr) {
+        SetAicoreArgs(taskInfo, result.kerArgs, argsInfo->argsSize, result.smArgs, 0, result.handle);
+        result.handle = nullptr;
+    }
+
+    RT_LOG(
+        RT_LOG_INFO,
+        "device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
+        "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize,
+        blockDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType,
+        aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
+        aicTask->inputArgsSize.atomicIndex);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+{
+    if (params->flag == 1U) {
+        taskInfo->updateFlag = RT_TASK_UPDATE;
+        Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
+        const RtArgsHandle* argHandle = RtPtrToPtr<RtArgsHandle*>(params->argsHandle);
+        const uint8_t phNum = argHandle->placeHolderNum;
+        TaskCfg taskCfg = {};
+        rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, params->cfg);
+        ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
+
+        rtArgsEx_t argsInfo = {};
+        if (phNum <= SPECIAL_ARGS_MAX_CNT) {
+            rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
+            error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
+            ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
+            error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
+            ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+        }
+
+        rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
+        COND_RETURN_ERROR(
+            hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
+        error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
+        error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
+        DELETE_A(hostArgsInfos);
+        ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+    } else if (params->flag == 0U) {
+        taskInfo->updateFlag = RT_TASK_DISABLE;
+    } else {
+    }
+
+    RT_LOG(
+        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u", taskInfo->stream->Id_(),
+        taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
     return RT_ERROR_NONE;
 }
 

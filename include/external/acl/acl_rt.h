@@ -500,6 +500,30 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
+typedef enum aclrtTaskType {
+    ACL_RT_TASK_DEFAULT,
+    ACL_RT_TASK_KERNEL,
+    ACL_RT_TASK_EVENT_RECORD,
+    ACL_RT_TASK_EVENT_WAIT,
+} aclrtTaskType;
+
+typedef struct aclrtTaskKernelParams {
+    aclrtTaskType type;
+    uint8_t flag;
+    uint8_t reserve[32];
+    aclrtFuncHandle funcHandle;
+    aclrtBinHandle binHandle;
+    aclrtLaunchKernelCfg* cfg;
+    aclrtArgsHandle argsHandle;
+    void* devArgs;
+    size_t argsSize;
+    void* opInfoPtr;
+    size_t opInfoSize;
+    uint32_t numBlocks;
+    uint32_t reserve1[8];
+    void* pExtend;
+} aclrtTaskKernelParams;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -3196,6 +3220,10 @@ ACL_FUNC_VISIBILITY aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandl
 ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlocks,
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
+
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+ 	 
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
 
 /**
  * @ingroup AscendCL
