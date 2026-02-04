@@ -12,6 +12,7 @@
 #define CCE_RUNTIME_TASK_H
 
 #include "base.h"
+#include "rts_kernel.h"
 
 #if defined(__cplusplus)
 extern "C" {

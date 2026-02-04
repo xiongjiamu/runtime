@@ -135,6 +135,7 @@ private:
     │   ├── api_c_model.cc
     │   ├── api_c_soc.cc
     │   ├── api_c_stream.cc
+    │   ├── api_c_task.cc
     │   ├── api_global_err.cc
     │   ├── api_global_err.h
     │   ├── api.hpp

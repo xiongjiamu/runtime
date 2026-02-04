@@ -8878,7 +8878,7 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
 
 rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
-    AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
     params->flag = 0U;
     params->funcHandle = aicTaskInfo->kernel;
@@ -8887,7 +8887,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->argsHandle = NULL;
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
-    params->numBlocks = aicTaskInfo->comm->dim;
+    params->numBlocks = aicTaskInfo->comm.dim;
 
     RT_LOG(
         RT_LOG_INFO,
@@ -8895,10 +8895,11 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
         "blockDim=%u",
         taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
         params->binHandle, params->devArgs, params->argsSize, params->numBlocks);
+    return RT_ERROR_NONE;
 }
 
 static rtError_t UpdateTaskInfoWithArgsAndCfg(
-    TaskInfo* const taskInfo, const Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg)
+    TaskInfo* const taskInfo, const Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uin32_t blockDim)
 {
     uint8_t mixType = NO_MIX;
     uint32_t prefetchCnt1 = 0U;
@@ -8929,7 +8930,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     }
     // 这个cfg如何处理, set的时候，是否支持用户直接在原地址上修改，是否可以get的时候不返回
     bool isNeedAllocSqeDevBuf = false;
-    AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(params->numBlocks), 0, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->mixOpt = mixOpt;
     aicTask->kernel = kernel;
@@ -8956,7 +8957,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
         "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
         "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
         dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize,
-        params->numBlocks, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType,
+        blockDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType,
         aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
         aicTask->inputArgsSize.atomicIndex);
 
@@ -8975,12 +8976,11 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
         ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
 
         rtArgsEx_t argsInfo = {};
-        rtError_t error = RT_ERROR_NONE;
         if (phNum <= SPECIAL_ARGS_MAX_CNT) {
             rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
             error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
             ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
-            error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg);
+            error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
             ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
         }
 
@@ -8989,7 +8989,7 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
             hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
         error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
-        error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg);
+        error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
         DELETE_A(hostArgsInfos);
         ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
     } else if (params->flag == 0U) {
