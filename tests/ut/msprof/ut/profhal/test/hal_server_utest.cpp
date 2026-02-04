@@ -22,6 +22,7 @@
 #include "hdc/hdc_transport.h"
 #include "param_validation.h"
 #include "adx_prof_api.h"
+#include "prof_common.h"
 
 #define protected public
 #define private public
