@@ -14,7 +14,6 @@
 #include <sched.h>
 
 #include "aicpusd_info.h"
-#include "prof_api.h"
 #include "tsd.h"
 #include "aicpu_async_event.h"
 
