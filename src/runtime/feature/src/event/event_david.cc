@@ -90,6 +90,7 @@ rtError_t DavidEvent::GenEventId()
 
     Runtime * const rt = Runtime::Instance();
     Driver *devDrv =  rt->driverFactory_.GetDriver(NPU_DRIVER);
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
 
     const uint32_t eventFlag = (eventFlag_ == RT_EVENT_MC2) ? RT_NOTIFY_MC2 : 0U;
@@ -224,7 +225,7 @@ rtError_t DavidEvent::QueryEventTask(rtEventStatus_t * const status)
     const uint32_t streamId = static_cast<uint32_t>(latestState.streamId);
     const uint32_t taskId = latestState.taskId;
     rtError_t error = device_->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(streamId), &stm);
-
+    // 日志信息打印不准确 调用的是GetStreamById 但是打印的是QueryEventTask
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, device_id=%u, stream_id=%u, retCode=%#x.",
                                 device_->Id_(), streamId, static_cast<uint32_t>(error));
@@ -258,6 +259,7 @@ rtError_t DavidEvent::WaitTask(const int32_t timeout)
     }
     std::shared_ptr<Stream> stm = nullptr;
     rtError_t error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamId), stm);
+    // 日志信息打印不准确 调用的是GetStreamSharedPtrById 但是打印的是QueryEventTask
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
@@ -333,6 +335,7 @@ rtError_t DavidEvent::QueryEventWaitStatus(const bool disableThread, bool &waitF
         Stream * const stm = waitMapItem.second.first;
         waitFlag = false;
         const rtError_t error = stm->QueryWaitTask(waitFlag, waitMapItem.second.second);
+        // 翻译一下？
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
             "Query wait status failed, device_id=%u, retCode=%#x.", device_->Id_(), static_cast<uint32_t>(error));
         if (!waitFlag) {

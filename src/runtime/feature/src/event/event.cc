@@ -285,6 +285,7 @@ rtError_t Event::CreateEventNotifier(Notifier* &notifier)
 {
     const std::lock_guard<std::mutex> initLock(initMutex_);
     notifier = OsalFactory::CreateNotifier();
+    // 修改为用户错误码(new/alloc)
     NULL_PTR_RETURN_MSG(notifier, RT_ERROR_NOTIFY_NEW);
     return RT_ERROR_NONE;
 }
@@ -351,6 +352,7 @@ rtError_t Event::GenEventId()
         return RT_ERROR_NONE;
     }
     devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
     const uint32_t eventFlag = ((eventFlag_ == RT_EVENT_MC2) &&
         (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DRIVER_EVENT_MC2))) ?
@@ -372,6 +374,7 @@ rtError_t Event::ReAllocId()
 
     Runtime * const rt = Runtime::Instance();
     Driver *devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
     const rtError_t error = devDrv->ReAllocResourceId(device_->Id_(), device_->DevGetTsId(), 0U,
         static_cast<uint32_t>(eventId_), DRV_EVENT_ID);
@@ -402,6 +405,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     Device * const dev = stm->Device_();
     TaskInfo submitTask = {};
     TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
+    // 翻译一下 stream_id小驼峰
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when event record, stream_id=%d.", stm->Id_());
     CaptureModel * const mdl = dynamic_cast<CaptureModel *>(captureStream_->Model_());
@@ -413,6 +417,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     };
     ScopeGuard tskErrRecycle(errRecycle);
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
+    // 日志打印不准确 和王璐瑶确认
     ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x!",
                             device_->Id_(), device_->DevGetTsId(), error);
     {
@@ -428,6 +433,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     memWriteValueTask->event = this;
     memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
     error = dev->SubmitTask(tsk);
+    // 打印增加stream id task id device id
     ERROR_RETURN_MSG_INNER(error, "Failed to submit capture task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
@@ -440,6 +446,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
 
 rtError_t Event::Record(Stream * const stm, const bool isApiCall)
 {
+    // 入参校验 保持现状
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     const std::lock_guard<std::mutex> lockRecord(eventLockForRecord_);
     if ((!GlobalContainer::IsEventHardMode()) && (captureStream_ != nullptr)) {
@@ -456,12 +463,14 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     int32_t newEventId = INVALID_EVENT_ID;
     rtTaskGenCallback callback = nullptr;
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
+    // stream id 小驼峰
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when event record, stream_id=%d.", stm->Id_());
     if (isNewMode_ || eventFlag_ == RT_EVENT_DEFAULT) {
         InitEventAllocFlag(stm->Id_());
         if (isIdAllocFromDrv_) {
             error = AllocEventIdResource(stm, newEventId);
+            // 翻译一下
             ERROR_GOTO_MSG_INNER(error, TASK_RECYCLE, "Event id alloc error, deviceId=%u, tsId=%u, retCode=%#x!",
                                  device_->Id_(), device_->DevGetTsId(), error);
         } else {
@@ -475,10 +484,12 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     {
         const std::lock_guard<std::mutex> lock(eventLock_);
         error = EventRecordTaskInit(tsk, this, false, newEventId);
+        // record task 翻译为 event record task
         ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to init record task, retCode=%#x.",
                              static_cast<uint32_t>(error));
     }
     error = UpdateEventTimeLine(tsk, this); // can not in task init because maybe deadlock
+    // 日志和函数功能不符合 找王璐瑶确认 建议和函数名保持一致
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Get timeline buffer failed, retCode=%#x.",
         static_cast<uint32_t>(error));
     callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
@@ -487,6 +498,7 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     if (error == RT_ERROR_NONE) {
         stm->InsertEventTask(tsk);
     }
+    // 翻译一下
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit record task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     if (isApiCall) {
@@ -557,6 +569,7 @@ rtError_t Event::CaptureWaitProcess(Stream * const stm)
     TaskInfo submitTask = {};
     rtError_t errorReason;
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_STREAM_WAIT_EVENT, errorReason, MEM_WAIT_SQE_NUM);
+    // 翻译一下
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
         "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
     std::function<void()> const errRecycle = [&dev, &tsk]() {
@@ -564,6 +577,7 @@ rtError_t Event::CaptureWaitProcess(Stream * const stm)
     };
     ScopeGuard tskErrRecycle(errRecycle);
     error = device_->FindExpandingEventAddrById(&eventAddr, eventId_);
+    // 翻译一下
     ERROR_RETURN_MSG_INNER(error, "Failed to find event addr, event_id=%d, retCode=%#x.",
                          eventId_, static_cast<uint32_t>(error));
 
@@ -575,6 +589,7 @@ rtError_t Event::CaptureWaitProcess(Stream * const stm)
     MemWaitValueTaskInfo *memWaitValueTask = &tsk->u.memWaitValueTask;
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
     error = dev->SubmitTask(tsk);
+    // 翻译一下
     ERROR_RETURN_MSG_INNER(error, "Failed to submit wait task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
@@ -586,6 +601,7 @@ rtError_t Event::CaptureWaitProcess(Stream * const stm)
 
 rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
 {
+    // 保持不变
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     if ((!GlobalContainer::IsEventHardMode()) && (captureStream_ != nullptr)) {
         return CaptureWaitProcess(stm);
@@ -598,6 +614,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
     const uint32_t recDevId = device_->Id_();
     if ((!isNotify_) && ((eventFlag_ & (RT_EVENT_DDSYNC_NS | RT_EVENT_EXTERNAL)) == 0U) &&
         (!HasRecord() || (eventId == INVALID_EVENT_ID))) {
+        // 归纳到EE1001 是否新增错误码？
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The wait event cannot be submitted before the record event. device_id=%u, "
             "stream_id=%d, flag=%" PRIu64 ", model=%s.",
             recDevId, stm->Id_(), eventFlag_, stm->GetModelNum() != 0 ? "yes" : "no");
@@ -614,6 +631,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
 
     tsk = isRemoteEventWait ? stm->AllocTask(&submitTask, TS_TASK_TYPE_REMOTE_EVENT_WAIT, errorReason) :
           stm->AllocTask(&submitTask, TS_TASK_TYPE_STREAM_WAIT_EVENT, errorReason);
+    // 翻译一下
     COND_PROC_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                      EventIdCountSub(eventId), "task alloc fail err:%#x",
                                      static_cast<uint32_t>(errorReason));
@@ -622,7 +640,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
     (void)EventWaitTaskInit(tsk, this, eventId, timeout);
     rtTaskGenCallback const callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
     error = dev->SubmitTask(tsk, callback);
-
+    // 翻译一下
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit wait task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
@@ -645,7 +663,7 @@ rtError_t Event::CaptureResetProcess(Stream * const stm)
     TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RESET, errorReason);
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "task alloc fail err:%#x",
-                                     static_cast<uint32_t>(errorReason));
+                                static_cast<uint32_t>(errorReason));
     std::function<void()> const errRecycle = [&dev, &tsk]() {
         (void)dev->GetTaskFactory()->Recycle(tsk);
     };
@@ -761,7 +779,7 @@ rtError_t Event::ReclaimTask(const bool evtWaitTask)
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<int32_t>(error));
 
         if (evtWaitTask) {
-            if (stm->GetAbortStatus() ==  RT_ERROR_STREAM_ABORT) {
+            if (stm->GetAbortStatus() == RT_ERROR_STREAM_ABORT) {
                 return RT_ERROR_STREAM_ABORT;
             }
             (void)stm->WaitTask(true, item.second.second);
@@ -783,6 +801,7 @@ rtError_t Event::QueryEventTask(rtEventStatus_t * const status)
     uint32_t streamId = latestState.streamId;
     uint32_t taskId = latestState.taskId;
     error = device_->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(streamId), &stm);
+    // 日志描述信息不准确 Query stream failed 实际上调用的是GetStreamById
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, device_id=%u, stream_id=%u, retCode=%#x.",
                                 device_->Id_(), streamId, static_cast<uint32_t>(error));
@@ -830,6 +849,7 @@ rtError_t Event::WaitTask(const int32_t timeout)
     }
     std::shared_ptr<Stream> stm = nullptr;
     error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamId), stm);
+    // 日志信息不准确 和王璐瑶确认一下
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
@@ -897,6 +917,7 @@ rtError_t Event::Setup()
     Runtime * const rt = Runtime::Instance();
     devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
 
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
     error = devDrv->EventIdAlloc(&eventId_, deviceId, tsId, 0, true);
     if (error != RT_ERROR_NONE) {
@@ -912,6 +933,7 @@ rtError_t Event::Setup()
 
 rtError_t Event::RecordForNotify(Stream * const stm)
 {
+    // 入参校验
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
 
     Device * const dev = stm->Device_();
@@ -1003,6 +1025,7 @@ rtError_t Event::Synchronize(int32_t timeout)
             return RT_ERROR_NONE;
         }
         error = CreateEventNotifier(newNotifer);
+        // 在CreateEventNotifier中上报过 改为plog
         COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error,
                                     "Notifier create failed, stream_id=%d, task_id=%u, retCode=%#x",
                                     streamId, taskId, static_cast<uint32_t>(error));

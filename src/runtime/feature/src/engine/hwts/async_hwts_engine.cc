@@ -62,6 +62,7 @@ rtError_t AsyncHwtsEngine::Init()
 {
     if (scheduler_ == nullptr) {
         scheduler_ = new (std::nothrow) FifoScheduler();
+        // 报用户错误？ 新增错误码
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, scheduler_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
             "Init engine failed, new FifoScheduler failed.");
         RT_LOG(RT_LOG_INFO, "new FifoScheduler ok,Runtime_alloc_size %zu.", sizeof(FifoScheduler));
@@ -72,6 +73,7 @@ rtError_t AsyncHwtsEngine::Init()
 rtError_t AsyncHwtsEngine::Start()
 {
     // check if engine is started.
+    // 通过判断notifier_是否为空指针 判断是否重复启动 日志打印信息错误！ 重复启动 notifier_不为空
     COND_RETURN_ERROR_MSG_INNER((notifier_ != nullptr), RT_ERROR_ENGINE_THREAD,
                                 "Engine start failed, notifier_ can not be nullptr.");
 
@@ -80,23 +82,28 @@ rtError_t AsyncHwtsEngine::Start()
     void *send = nullptr;
     void *recv = nullptr;
     notifier_ = OsalFactory::CreateNotifier();
+    // 报用户错误？ 新增错误码
     NULL_PTR_GOTO_MSG_INNER(notifier_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
 
     send = RtValueToPtr<void *>(THREAD_SENDING);
     sendThread_ = OsalFactory::CreateThread("RT_SEND", this, send);
+    // 报用户错误？ 新增错误码
     NULL_PTR_GOTO_MSG_INNER(sendThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
 
     recv = RtValueToPtr<void *>(THREAD_RECVING);
     receiveThread_ = OsalFactory::CreateThread("RT_RECV", this, recv);
+    // 报用户错误？ 新增错误码
     NULL_PTR_GOTO_MSG_INNER(receiveThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
 
     sendRunFlag_ = true;
     receiveRunFlag_ = true;
     err = sendThread_->Start();
+    // 线程启动失败？ 翻译一下
     COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
         "send thread start failed");
 
     err = receiveThread_->Start();
+    // 线程启动失败？ 翻译一下
     COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
         "receive thread start failed");
 
@@ -413,7 +420,8 @@ rtError_t AsyncHwtsEngine::SubmitPush(TaskInfo * const workTask, uint32_t * cons
 
     TIMESTAMP_END(PushTask);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Push task failed, stream_id=%d,task_id=%hu,task type=%d,task_name=%s,retCode=%#x.",
+        // 需要翻译 小驼峰+deviceid
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Push task failed, stream_id=%d, task_id=%hu, task type=%d, task_name=%s,retCode=%#x.",
             workTask->stream->Id_(), workTask->id, static_cast<int32_t>(workTask->type), workTask->typeName,
             static_cast<uint32_t>(error));
         workTask->error = TASK_ERROR_SUBMIT_FAIL;
@@ -441,6 +449,7 @@ rtError_t AsyncHwtsEngine::PushFlipTask(const uint16_t preTaskId, Stream *stm)
     error = SubmitPush(fliptask);
     RT_LOG(RT_LOG_INFO, "PushFlipTask dev_id=%u,stream_id=%d,task_id=%hu,flipNum=%hu",
         device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport);
+    // 需要翻译 submitpush被多处调用
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
         "PushFlipTask failed, dev_id=%u,stream_id=%d,task_id=%hu,flipNumReport=%hu,retCode=%#x.",
         device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport, error);

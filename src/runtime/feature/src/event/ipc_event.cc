@@ -29,6 +29,7 @@ rtError_t IpcEvent::IpcVaAndPaOperation(rtDrvMemProp_t *prop, uint64_t *deviceMe
     rtDrvMemHandle deviceMemPa = nullptr;
     // 1.2 halMemAddressReserve get deviceMemVa
     rtError_t error = NpuDriver::ReserveMemAddress(&deviceMemVa, IPC_EVENT_P2P_SIZE, 0, nullptr, 0);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     currentDeviceMem_ = deviceMemVa;
@@ -37,23 +38,28 @@ rtError_t IpcEvent::IpcVaAndPaOperation(rtDrvMemProp_t *prop, uint64_t *deviceMe
     // 1.3 halMemCreate alloc deviceMemPa  8k
     prop->devid = device_->Id_();
     error = NpuDriver::MallocPhysical(&deviceMemPa, IPC_EVENT_P2P_SIZE, prop, 0);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     deviceMemPa_ = deviceMemPa;
 
     // 1.4 halMemMap map va to pa size 8k
     error = NpuDriver::MapMem(deviceMemVa, IPC_EVENT_P2P_SIZE, 0, deviceMemPa, 0);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
-    mapFlag_ |= DEV_MEM_MAP_FLAG;;
+    mapFlag_ |= DEV_MEM_MAP_FLAG;
     error = device_->Driver_()->MemSetSync(deviceMemVa, IPC_EVENT_P2P_SIZE, 0U, IPC_EVENT_P2P_SIZE);
+    // 驱动已经打屏上报 删除？
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event MemSetSync failed, error=%#x.", static_cast<uint32_t>(error));
     // 1.5 halMemExportToShareableHandle pa for handle, SetMemShareHandleDisablePidVerify close whitelist
-    error = NpuDriver::ExportToShareableHandle(deviceMemPa, RT_MEM_HANDLE_TYPE_NONE, IPC_EVENT_P2P_NO_CHECK_FLAG, deviceMemHandle); 
+    error = NpuDriver::ExportToShareableHandle(deviceMemPa, RT_MEM_HANDLE_TYPE_NONE, IPC_EVENT_P2P_NO_CHECK_FLAG, deviceMemHandle);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     error = NpuDriver::SetMemShareHandleDisablePidVerify(*deviceMemHandle);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
 
@@ -64,6 +70,7 @@ rtError_t IpcEvent::IpcVaAndPaOperation(rtDrvMemProp_t *prop, uint64_t *deviceMe
     memAccessDesc.location.type = RT_MEMORY_LOC_HOST;
 
     error = NpuDriver::MemSetAccess(deviceMemVa, IPC_EVENT_P2P_SIZE, &memAccessDesc, MEM_SET_ACCESS_NUM);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "MemSetAccess success.");
@@ -79,6 +86,7 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
 
     // 2.1 halMemAddressReserve get ipcHandleVa
     rtError_t error = NpuDriver::ReserveMemAddress(&ipcHandleVa, ipcHandleSize, 0, nullptr, 0);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event ReserveMemAddress failed, error=%#x.", static_cast<uint32_t>(error));
     ipcHandleVa_ = RtPtrToPtr<IpcHandleVa*>(ipcHandleVa);
@@ -93,10 +101,12 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
 
     // 2.3 map ipcHandleVa to ipcHandlePa
     error = NpuDriver::MapMem(ipcHandleVa, ipcHandleSize, 0, ipcHandlePa, 0);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏 ipc event setup修改为ipc event   没有必要打印ipcevent?
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     mapFlag_ |= IPC_HANDLE_MAP_FLAG;
     error = device_->Driver_()->MemSetSync(ipcHandleVa, ipcHandleSize, 0U, ipcHandleSize);
+    // 翻译一下 首字母大写 驱动特性不支持没有上报打屏
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event MemSetSync failed, error=%#x.", static_cast<uint32_t>(error));
 
@@ -105,9 +115,11 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
 
     // 2.4 halMemExportToShareableHandle pa for ipcHandle, SetMemShareHandleDisablePidVerify close whitelist
     error = NpuDriver::ExportToShareableHandle(ipcHandlePa, RT_MEM_HANDLE_TYPE_NONE, IPC_EVENT_P2P_NO_CHECK_FLAG, ipcHandle);
+    // 描述不准确 应该打印出ExportToShareableHandle
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     error = NpuDriver::SetMemShareHandleDisablePidVerify(*ipcHandle);
+    // 描述不准确  应该打印出SetMemShareHandleDisablePidVerify
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     return error;
@@ -131,6 +143,7 @@ rtError_t IpcEvent::Setup()
     prop.module_id = static_cast<uint16_t>(RUNTIME);
     prop.pg_type = MEM_NORMAL_PAGE_TYPE;
     error = NpuDriver::GetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    // 打印信息不明确 需修改
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "GetAllocationGranularity success.");
@@ -141,6 +154,7 @@ rtError_t IpcEvent::Setup()
 
     // p2p proc
     error = IpcVaAndPaOperation(&prop, &deviceMemHandle);
+    // 和王璐瑶确认一个统一的描述再进行整改 建议ipc evnet xxx failed, retCode=%#x
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event IpcVaAndPaOperation failed, error=%#x.", static_cast<uint32_t>(error));
 
@@ -328,6 +342,7 @@ rtError_t IpcEvent::IpcEventRecord(Stream * const stm)
     Device * const dev = stm->Device_();
     TaskInfo submitTask = {};
     TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_IPC_RECORD, errorReason);
+    // 再打印出device id
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when ipc record, stream_id=%d.", stm->Id_());
     uint16_t curIndex = 0U;
@@ -353,6 +368,7 @@ rtError_t IpcEvent::IpcEventRecord(Stream * const stm)
     memWriteValueTask->event = this;
     memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
     error = dev->SubmitTask(tsk);
+    // 打印device id task id
     ERROR_RETURN_MSG_INNER(error, "Failed to submit ipc task, retCode=%#x.", static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
@@ -381,6 +397,7 @@ rtError_t IpcEvent::IpcEventWait(Stream * const stm)
     TaskInfo submitTask = {};
     rtError_t errorReason;
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_IPC_WAIT, errorReason, MEM_WAIT_SQE_NUM);
+    // 打印device is stream id  err->error 首字母大写  打印error 还是retCode 建议保持统一一下
     COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, tsk == nullptr, errorReason,
         IpcVaLock(); ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--; IpcVaUnLock(),
         "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
@@ -511,6 +528,7 @@ void IpcEvent::FreeMemForVaUse()
 rtError_t IpcEvent::ReleaseDrvResource()
 {
     const std::lock_guard<std::mutex> lock(eventResLock_);
+    // 防御式编程 改为plog
     NULL_PTR_RETURN_MSG(device_, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(device_->Driver_(), RT_ERROR_INVALID_VALUE);
     FreeMemForVaUse();

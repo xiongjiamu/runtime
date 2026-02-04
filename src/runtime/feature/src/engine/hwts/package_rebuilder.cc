@@ -40,6 +40,7 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
     const uint8_t packageReportNum = reportTask->pkgStat[report->packageType].packageReportNum;
     if (likely(packageReportNum == 1U)) {
         if (unlikely((report->SOP == 0U) || (report->EOP == 0U))) {
+            // 翻译一下 不清楚SOP和EOP的含义 和mde确认
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Report missing SOP/EOP flag, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu",
@@ -61,6 +62,7 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
 
     if (report->SOP != 0U) {
         if (report->MOP != 0U) {
+            // 翻译一下 不清楚SOP和EOP的含义 和mde确认
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Report invalid MOP flag, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu",
@@ -78,6 +80,7 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
 
         const size_t packageBufLen = (packageReportNum + 1U) * sizeof(uint32_t);
         pkgBuf = static_cast<rtPackageBuf_t *>(malloc(packageBufLen));
+        // 翻译一下 更换为inner的宏？
         COND_PROC_RETURN_ERROR(pkgBuf == nullptr, false,
                                RT_LOG_INNER_DETAIL_MSG(RT_SYSTEM_INNER_ERROR, {"target", "size"},
                                             {"pkgBuf", std::to_string(packageBufLen)});,
@@ -87,6 +90,7 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
                                report->payLoad, report->SQ_id, report->phase, report->SQ_head);
         const errno_t rc = memset_s(pkgBuf, packageBufLen, 0, packageBufLen);
         if (rc != EOK) {
+            // memset失败 是否新增一个错误码？ 修改成用户错误？
             RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Report rebuilder memory set zero fail, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu"
@@ -110,6 +114,7 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
 
     if (report->EOP != 0U) {
         if (pkgBuf == nullptr) {
+            // 翻译一下
             RT_LOG_INNER_MSG(RT_LOG_ERROR,
                 "Report rebuilder memory not found, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,payLoad=0x%x,"
