@@ -94,3 +94,9 @@ TEST_F(ApiTest, ADCProfiler_test_failed)
     error = rtStartADCProfiler(&addr, length);
     EXPECT_NE(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(ApiTest, StopADCProfiler_test_failed)
+{
+    rtError_t error = rtStopADCProfiler(nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
