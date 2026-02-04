@@ -1,3 +1,4 @@
+libgcov profiling error:/sda/work/AI/gitcode/cann/runtime_9634/build/tests/ut/mmpa/testcase/CMakeFiles/mmpa_cpp_utest.dir/mmpa_linux_unittest.cc.gcda:overwriting an existing profile data with a different timestamp
 ./test: invalid option -- ' '
 ./test: invalid option -- '-'
 ./test: invalid option -- 'b'
