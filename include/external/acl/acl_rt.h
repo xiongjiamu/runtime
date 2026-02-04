@@ -341,30 +341,6 @@ typedef void* aclrtFuncHandle;
 typedef void* aclrtArgsHandle;
 typedef void* aclrtParamHandle;
 
-typedef enum aclrtTaskType {
-    ACL_RT_TASK_DEFAULT,
-    ACL_RT_TASK_KERNEL,
-    ACL_RT_TASK_EVENT_RECORD,
-    ACL_RT_TASK_EVENT_WAIT,
-} aclrtTaskType;
-
-typedef struct aclrtTaskKernelParams {
-    aclrtTaskType type;
-    uint8_t flag;
-    uint8_t reserve[32];
-    aclrtFuncHandle funcHandle;
-    aclrtBinHandle binHandle;
-    aclrtLaunchKernelCfg* cfg;
-    aclrtArgsHandle argsHandle;
-    void* devArgs;
-    size_t argsSize;
-    void* opInfoPtr;
-    size_t opInfoSize;
-    uint32_t numBlocks;
-    uint32_t reserve1[8];
-    void* pExtend;
-} aclrtTaskKernelParams;
-
 typedef void *aclmdlRI;
 
 typedef enum {
@@ -523,6 +499,30 @@ typedef union {
     uint32_t cacheOpInfoSwitch;
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
+
+typedef enum aclrtTaskType {
+    ACL_RT_TASK_DEFAULT,
+    ACL_RT_TASK_KERNEL,
+    ACL_RT_TASK_EVENT_RECORD,
+    ACL_RT_TASK_EVENT_WAIT,
+} aclrtTaskType;
+
+typedef struct aclrtTaskKernelParams {
+    aclrtTaskType type;
+    uint8_t flag;
+    uint8_t reserve[32];
+    aclrtFuncHandle funcHandle;
+    aclrtBinHandle binHandle;
+    aclrtLaunchKernelCfg* cfg;
+    aclrtArgsHandle argsHandle;
+    void* devArgs;
+    size_t argsSize;
+    void* opInfoPtr;
+    size_t opInfoSize;
+    uint32_t numBlocks;
+    uint32_t reserve1[8];
+    void* pExtend;
+} aclrtTaskKernelParams;
 
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs

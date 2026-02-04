@@ -15,6 +15,7 @@
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rts/rts_model.h"
+#include "runtime/rts/rts_task.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -230,7 +231,7 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params)
+aclError aclrtTaskGetKernelParamsImpl(aclrtTask task, aclrtTaskKernelParams* params)
 {
     const auto rtErr = rtTaskGetKernelParams(task, reinterpret_cast<rtTaskKernelParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -240,7 +241,7 @@ aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params)
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params)
+aclError aclrtTaskSetKernelParamsImpl(aclrtTask task, aclrtTaskKernelParams* params)
 {
     const auto rtErr = rtTaskSetKernelParams(task, reinterpret_cast<rtTaskKernelParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
