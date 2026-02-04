@@ -239,7 +239,7 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         }
         destOffset += sizeof(aclprofTensor);
     }
-    return MsprofReportAdditionalInfo(0, (void *)(&addInfo), 256);
+    return MsprofReportAdditionalInfo(0, (void *)(&addInfo), sizeof(MsprofAdditionalInfo));
 }
 
 int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
