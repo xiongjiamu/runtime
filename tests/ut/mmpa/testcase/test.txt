@@ -1,6 +1,0 @@
-./test: invalid option -- ' '
-./test: invalid option -- '-'
-./test: invalid option -- 'b'
-./test: invalid option -- ' '
-./test: invalid option -- '-'
-sh: 1: ll: not found
