@@ -171,7 +171,7 @@ aclError aclprofRangeStop(uint32_t rangeId)
 
 uint64_t aclprofStr2Id(const char *message)
 {
-    return MsprofStr2Id(message, strlen(message));
+    return ProfStr2Id(message, strlen(message));
 }
 
 aclError aclprofRangePushEx(ACLPROF_EVENT_ATTR_PTR attr)

@@ -216,7 +216,7 @@ MSVP_PROF_API int32_t MsprofUnSubscribeRawData()
     return ret;
 }
 
-MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length)
+MSVP_PROF_API uint64_t ProfStr2Id(const char *hashInfo, size_t length)
 {
     return MsprofGetHashId(hashInfo, length);
 }
