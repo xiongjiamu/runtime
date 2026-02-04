@@ -253,7 +253,7 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
     }
     uint8_t *dest = static_cast<uint8_t *>(infoPtr);
     uint64_t destOffset = 0;
-    cacheOpInfoBasic.taskType = tensorInfo->kernalType;
+    cacheOpInfoBasic.taskType = tensorInfo->kernelType;
     cacheOpInfoBasic.blockdim = tensorInfo->blockNums;
     cacheOpInfoBasic.nodeId = tensorInfo->opNameId;
     cacheOpInfoBasic.opType = tensorInfo->opTypeId;
