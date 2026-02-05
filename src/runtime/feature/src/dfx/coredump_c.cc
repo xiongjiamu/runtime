@@ -51,7 +51,7 @@ static rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
     }
     if (param->debugMemType == RT_MEM_TYPE_REGISTER_DIRECT) {
         COND_RETURN_ERROR((param->memLen == 0U), RT_ERROR_INVALID_VALUE,
-            "CheckMemoryParam fail, memLen can not be 0.", param->debugMemType, param->srcAddr, param->memLen);
+            "CheckMemoryParam fail, memLen can not be 0, debugMemType=%d, memLen=%llu", param->debugMemType, param->memLen);
     }
     return RT_ERROR_NONE;
 }
