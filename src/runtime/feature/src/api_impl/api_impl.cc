@@ -7949,7 +7949,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    rtTaskType taskType = RT_TASK_DEFAULT;
+    rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
     switch(task->type) {
         case TS_TASK_TYPE_KERNEL_AICORE: 
         case TS_TASK_TYPE_KERNEL_AIVEC:
@@ -7970,7 +7970,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : RT_TASK_DEFAULT;
+            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_DEFAULT;
             break;
         }
         default: {
