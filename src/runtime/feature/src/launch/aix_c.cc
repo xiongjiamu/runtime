@@ -64,6 +64,66 @@ static rtError_t CheckDynSizeValid(TaskInfo* taskInfo, const Kernel * const kern
     return CheckAndGetTotalShareMemorySize(kernel, aicTaskInfo->dynamicShareMemSize, aicTaskInfo->simtDcuSmSize);
 }
 
+void CheckArgsCpyComplete(TaskInfo * tsk)
+{
+    if (tsk == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "tsk is nullptr");
+        return;
+    }
+
+    if ((tsk->type != TS_TASK_TYPE_KERNEL_AICORE) && (tsk->type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+
+    void *args = nullptr;
+    uint32_t argsSize = 0U;
+    void *soName = nullptr;
+    void *funcName = nullptr;
+    AicTaskInfo *aicTaskInfo = &(tsk->u.aicTaskInfo);
+    args = aicTaskInfo->comm.args;
+    argsSize = aicTaskInfo->comm.argsSize;
+
+    if ((args == nullptr) || (argsSize = 0U)) {
+        RT_LOG(RT_LOG_ERROR, "args is NULL");
+        return;
+    }
+
+    void *hostMem = nullptr;
+    const auto dev = tsk->stream->Device_();
+    rtError_t error = dev->Driver_()->HostMemAlloc(&hostMem, static_cast<uint64_t>(aicTaskInfo->comm.argsSize) + 1U,
+        dev->Id_());
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "host mem alloc fail");
+        return;
+    }
+
+    error = dev->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(argsSize),
+        args, static_cast<uint64_t>(argsSize), RT_MEMCPY_DEVICE_TO_HOST);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "MemCopySync fail");
+        (void)dev->Driver_()->HostMemFree(hostMem);
+        return;
+    }
+
+    RT_LOG(RT_LOG_ERROR, "stream_id=%u, task_id=%u. argsPtr=%#llx, argsSize=%#x(%u), soNameAddr=%#llx, funcNameAddr=%#llx.",
+        tsk->stream->Id_(), tsk->id, args, argsSize, soName, funcName);
+    // args info
+    const uint32_t totalLen = argsSize / static_cast<uint32_t>(sizeof(void *));
+    const uint32_t argsTimes = (totalLen % 20U > 0) ? ((totalLen / 20U) + 1U) : (totalLen / 20U);
+    for (uint32_t j = 1U; j <= argsTimes; j++) {
+        std::stringstream ss;
+        uint32_t i = 0U;
+        const uint32_t curLen = totalLen > (j * 20U) ? (j * 20U) : totalLen;
+        for (i = (j - 1U) * 20U; i < curLen; ++i) {
+            ss << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(hostMem) + i)) << ", ";
+        }
+        RT_LOG(RT_LOG_ERROR, "[args after copy] args(%u to %u) after execute:%s.",
+            (j - 1U) * 20U, curLen, ss.str().c_str());
+    }
+    (void)dev->Driver_()->HostMemFree(hostMem);
+    return ;
+}
+
 static void SetArgsAix(const rtArgsEx_t * const argsInfo, TaskInfo * const taskInfo, DavidArgLoaderResult * const result)
 {
     AicTaskInfo *aicTask = &(taskInfo->u.aicTaskInfo);
@@ -78,6 +138,7 @@ static void SetArgsAix(const rtArgsEx_t * const argsInfo, TaskInfo * const taskI
     taskInfo->stmArgPos = static_cast<DavidStream *>(taskInfo->stream)->GetArgPos();
     result->stmArgPos = UINT32_MAX;
     result->handle = nullptr;
+    CheckArgsCpyComplete(taskInfo);
 }
 
 static rtError_t UpdateDavidKernelPrepare(TaskInfo * const updateTask, void ** const hostAddr, const uint64_t allocSize)
