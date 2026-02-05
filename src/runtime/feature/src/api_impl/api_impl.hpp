@@ -24,7 +24,7 @@ enum SplitMode {
 typedef struct rtMemcopy2DCallbackParam {
     void * dst;
     uint64_t dstPitch;
-    void * src;
+    const void * src;
     uint64_t srcPitch;
     uint64_t width;
     uint64_t height;
