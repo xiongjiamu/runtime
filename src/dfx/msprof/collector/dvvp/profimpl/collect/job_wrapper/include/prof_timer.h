@@ -329,9 +329,13 @@ struct dcmi_network_pkt_stats_info {
 #endif
 
 using DcmiInitFunc = int (*)();
+using DcmiV2InitFunc = int (*)();
 using DcmiGetCardListFunc = int (*)(int *cardNum, int *cardList, int listLen);
 using DcmiGetDeviceNumInCardFunc_ = int (*)(int cardId, int *deviceNum);
+using DcmiV2GetDeviceListFunc_ = int (*)(int *deviceList, int *deviceCnt, int listLen);
 using DcmiGetNetdevPktStatsInfoFunc = int (*)(int cardId, int deviceId, int portId,
+    struct dcmi_network_pkt_stats_info *statsInfo);
+using DcmiV2GetNetdevPktStatsInfoFunc = int (*)(int deviceId, int portId,
     struct dcmi_network_pkt_stats_info *statsInfo);
 
 class NetDevStatsHandler : public TimerHandler {
@@ -354,6 +358,8 @@ private:
     std::unordered_map<uint32_t, std::pair<int, int>> GetCurDcmiCardDevIdMap();
 
     int32_t LoadDcmiApi();
+    int32_t LoadDcmiV1Api();
+    int32_t LoadDcmiV2Api();
 
 private:
     volatile bool isInited_;
@@ -370,9 +376,12 @@ private:
 
     VOID_PTR dcmiLibHandle_ = nullptr;
     DcmiInitFunc dcmiInit_ = nullptr;
+    DcmiV2InitFunc dcmiv2Init_ = nullptr;
     DcmiGetCardListFunc dcmiGetCardList_ = nullptr;
     DcmiGetDeviceNumInCardFunc_ dcmiGetDeviceNumInCard_ = nullptr;
+    DcmiV2GetDeviceListFunc_ dcmiV2GetDeviceList_ = nullptr;
     DcmiGetNetdevPktStatsInfoFunc dcmiGetNetdevPktStatsInfo_ = nullptr;
+    DcmiV2GetNetdevPktStatsInfoFunc dcmiV2GetNetdevPktStatsInfo_ = nullptr;
 };
 
 struct TimerParam {
