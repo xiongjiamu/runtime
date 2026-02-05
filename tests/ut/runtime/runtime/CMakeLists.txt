@@ -726,6 +726,7 @@ target_link_libraries(runtime_utest PRIVATE
      runtimeut_src_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
+    -rdynamic
 )
 
 ##### build ut target specific for camodel;
