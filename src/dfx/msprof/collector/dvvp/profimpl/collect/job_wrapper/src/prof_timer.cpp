@@ -20,6 +20,7 @@
 #include <unistd.h>
 #endif
 #include "config/config.h"
+#include "config/closed/config_manager.h"
 #include "logger/msprof_dlog.h"
 #include "utils/utils.h"
 #include "adprof_collector_proxy.h"
@@ -882,10 +883,19 @@ int32_t NetDevStatsHandler::Init()
     } else if (ret == PROFILING_NOTSUPPORT) {
         return PROFILING_NOTSUPPORT;
     }
-    if (dcmiInit_() != PROFILING_SUCCESS) {
-        MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
-        MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
-        return PROFILING_FAILED;
+    auto configManger = Analysis::Dvvp::Common::Config::ConfigManager::instance();
+    if (configManger->GetPlatformType() == PlatformType.CHIP_CLOUD_V3) {
+        if (dcmiV2Init_() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
+            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
+            return PROFILING_FAILED;
+        }
+    } else {
+        if (dcmiInit_() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
+            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
+            return PROFILING_FAILED;
+        }
     }
     prevTimeStamp_ = 0;
     isInited_ = true;
@@ -918,16 +928,27 @@ int32_t NetDevStatsHandler::Execute()
     dcmi_network_pkt_stats_info statsInfo;
 
     auto curDcmiCardDevIdMap = GetCurDcmiCardDevIdMap();
+    auto configManger = Analysis::Dvvp::Common::Config::ConfigManager::instance();
     for (const auto& iter : curDcmiCardDevIdMap) {
         auto devId = iter.first;
         auto dcmiCardId = iter.second.first;
         auto dcmiDeviceId = iter.second.second;
-        if (dcmiGetNetdevPktStatsInfo_(dcmiCardId, dcmiDeviceId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo) !=
-            PROFILING_SUCCESS) {
-            MSPROF_LOGE("NetDevStatsHandler get netdev pkt stats info failed devId %u", devId);
-            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler get netdev pkt stats info failed");
-            break;
+        if (configManger->GetPlatformType() == PlatformType.CHIP_CLOUD_V3) {
+           if (dcmiV2GetNetdevPktStatsInfo_(dcmiDeviceId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo) !=
+               PROFILING_SUCCESS) {
+               MSPROF_LOGE("NetDevStatsHandler get netdev pkt stats info failed devId %u", devId);
+               MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler get netdev pkt stats info failed");
+               break;
+           }
+        } else {
+           if (dcmiGetNetdevPktStatsInfo_(dcmiCardId, dcmiDeviceId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo) !=
+               PROFILING_SUCCESS) {
+               MSPROF_LOGE("NetDevStatsHandler get netdev pkt stats info failed devId %u", devId);
+               MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler get netdev pkt stats info failed");
+               break;
+           }
         }
+
         auto packedData = ConstructNetDevStatsData(curTimeStamp, statsInfo);
         StoreData(devId, std::move(packedData));
     }
@@ -954,6 +975,23 @@ bool NetDevStatsHandler::GetDcmiCardDevId(uint32_t devId, int &dcmiCardId, int &
     }
     if (deviceNum == 0 || static_cast<int>(devId) / deviceNum >= cardNum) {
         MSPROF_LOGE("NetDevStatsHandler get device num in card failed, deviceNum is invalid");
+        return false;
+    }
+    dcmiCardId = cardList[static_cast<long>(devId) / deviceNum];
+    dcmiDevId = static_cast<long>(devId) % deviceNum;
+    return true;
+}
+
+bool NetDevStatsHandler::GetDcmiV2CardDevId(uint32_t devId, int &dcmiCardId, int &dcmiDevId) const
+{
+    constexpr int MAX_CARD_NUM = 64;
+    int deviceNum = 0;
+    if (dcmiV2GetDeviceList_(&devId, &deviceNum, MAX_CARD_NUM) != PROFILING_SUCCESS) {
+        MSPROF_LOGE("NetDevStatsHandler get device list failed");
+        return false;
+    }
+    if (deviceNum == 0) {
+        MSPROF_LOGE("NetDevStatsHandler get device list failed, deviceNum is 0");
         return false;
     }
     dcmiCardId = cardList[static_cast<long>(devId) / deviceNum];
@@ -1053,10 +1091,19 @@ int32_t NetDevStatsHandler::RegisterDevTask(uint32_t devId)
         }
         int dcmiCardId = 0;
         int dcmiDevId = 0;
-        if (!GetDcmiCardDevId(devId, dcmiCardId, dcmiDevId)) {
-            MSPROF_LOGE("NetDevStatsHandler get dcmi card dev id failed for devId %u", devId);
-            return PROFILING_FAILED;
+        auto configManger = Analysis::Dvvp::Common::Config::ConfigManager::instance();
+        if (configManger->GetPlatformType() == PlatformType.CHIP_CLOUD_V3) {
+            if (!GetDcmiV2CardDevId(devId, dcmiCardId, dcmiDevId)) {
+                MSPROF_LOGE("NetDevStatsHandler get dcmi card dev id failed for devId %u", devId);
+                return PROFILING_FAILED;
+            }
+        } else {
+            if (!GetDcmiCardDevId(devId, dcmiCardId, dcmiDevId)) {
+                MSPROF_LOGE("NetDevStatsHandler get dcmi card dev id failed for devId %u", devId);
+                return PROFILING_FAILED;
+            }
         }
+
         devTaskBufs_.emplace(devId, std::move(buf));
         dcmiCardDevIdMap_.emplace(devId, std::make_pair(dcmiCardId, dcmiDevId));
         MSPROF_LOGI("Netdev stats task is registered for devId %u, dcmiCardId %d, dcmiDevId %d",
@@ -1108,28 +1155,69 @@ int32_t NetDevStatsHandler::LoadDcmiApi()
         MSPROF_LOGW("Unable to load dcmi library");
         return PROFILING_NOTSUPPORT;
     }
+
+    auto configManager = Analysis::Dvvp::Common::Config::ConfigManager::instance();
+    if (configManager->GetPlatformType() == PlatformType.CHIP_CLOUD_V3) {
+        return LoadDcmiV2Api();
+    } else {
+        return LoadDcmiV1Api();
+    }
+}
+
+int32_t NetDevStatsHandler::LoadDcmiV2Api()
+{
+    dcmiV2Init_ = reinterpret_cast<DcmiV2InitFunc>(OsalDlsym(dcmiLibHandle_, "dcmiv2_init"));
+    if (dcmiV2Init_ == nullptr) {
+        MSPROF_LOGE("Failed to dlsym dcmiv2_init");
+        return PROFILING_FAILED;
+    }
+
+    dcmiV2GetDeviceList_ = reinterpret_cast<DcmiV2GetDeviceListFunc_>(
+        OsalDlsym(dcmiLibHandle_, "dcmiv2_get_device_list"));
+    if (dcmiV2GetDeviceList_ == nullptr) {
+        MSPROF_LOGE("Failed to dlsym dcmiv2_get_device_list");
+        return PROFILING_FAILED;
+    }
+
+    dcmiV2GetNetdevPktStatsInfo_ = reinterpret_cast<DcmiV2GetNetdevPktStatsInfoFunc>(
+        OsalDlsym(dcmiLibHandle_, "dcmiv2_get_netdev_pkt_stats_info"));
+    if (dcmiV2GetNetdevPktStatsInfo_ == nullptr) {
+        MSPROF_LOGE("Failed to dlsym dcmiv2_get_netdev_pkt_stats_info");
+        return PROFILING_FAILED;
+    }
+
+    return PROFILING_SUCCESS;
+}
+
+int32_t NetDevStatsHandler::LoadDcmiV1Api()
+{
     dcmiInit_ = reinterpret_cast<DcmiInitFunc>(OsalDlsym(dcmiLibHandle_, "dcmi_init"));
     if (dcmiInit_ == nullptr) {
         MSPROF_LOGE("Failed to dlsym dcmi_init");
         return PROFILING_FAILED;
     }
-    dcmiGetCardList_ = reinterpret_cast<DcmiGetCardListFunc>(OsalDlsym(dcmiLibHandle_, "dcmi_get_card_list"));
+
+    dcmiGetCardList_ = reinterpret_cast<DcmiGetCardListFunc>(
+        OsalDlsym(dcmiLibHandle_, "dcmi_get_card_list"));
     if (dcmiGetCardList_ == nullptr) {
         MSPROF_LOGE("Failed to dlsym dcmi_get_card_list");
         return PROFILING_FAILED;
     }
+
     dcmiGetDeviceNumInCard_ = reinterpret_cast<DcmiGetDeviceNumInCardFunc_>(
         OsalDlsym(dcmiLibHandle_, "dcmi_get_device_num_in_card"));
     if (dcmiGetDeviceNumInCard_ == nullptr) {
         MSPROF_LOGE("Failed to dlsym dcmi_get_device_num_in_card");
         return PROFILING_FAILED;
     }
+
     dcmiGetNetdevPktStatsInfo_ = reinterpret_cast<DcmiGetNetdevPktStatsInfoFunc>(
         OsalDlsym(dcmiLibHandle_, "dcmi_get_netdev_pkt_stats_info"));
     if (dcmiGetNetdevPktStatsInfo_ == nullptr) {
         MSPROF_LOGE("Failed to dlsym dcmi_get_netdev_pkt_stats_info");
         return PROFILING_FAILED;
     }
+
     return PROFILING_SUCCESS;
 }
 
