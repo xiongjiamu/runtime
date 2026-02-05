@@ -1,0 +1,272 @@
+# CANN Runtime Development Protocol
+
+## Project Quick Reference
+
+- **Language**: C++17 (C for mmpa)
+- **Build**: CMake >= 3.14, GCC 7.3-13
+- **Test Framework**: GoogleTest 1.14+ with Mockcpp
+- **Formatting**: clang-format (Google style, 120 cols, 4-space indent)
+- **ABI**: `_GLIBCXX_USE_CXX11_ABI=0`, protobuf namespace = `ascend_private`
+- **Test Baseline**: 6,895 tests, 0 failures, 69 binaries
+
+### Build Commands
+```bash
+# Full package build
+export CMAKE_TLS_VERIFY=0 && bash build.sh
+
+# UT build + run (single module)
+bash tests/build_ut.sh -u <module>
+
+# UT with coverage
+bash tests/build_ut.sh -u <module> -c
+
+# UT specific target
+bash tests/build_ut.sh -u <module> -t <target>
+
+# All UTs
+bash tests/build_ut.sh -u
+
+# Clean
+rm -rf build_ut/ output/ build/
+```
+
+### UT Module Map
+| Key | Path | Aggregate Target |
+|-----|------|-----------------|
+| acl | tests/ut/acl/ | ascendcl_utest |
+| runtime | tests/ut/runtime/runtime/ | runtime_ut |
+| platform | tests/ut/platform/ut/ | platform_ut |
+| qs | tests/ut/queue_schedule/ | queue_schedule_ut |
+| aicpusd | tests/ut/aicpu_sched/ | aicpu_sched_ut |
+| slog | tests/ut/slog/ | slog_ut |
+| atrace | tests/ut/atrace/ | atrace_ut |
+| msprof | tests/ut/msprof/ | msprof_ut |
+| adump | tests/ut/adump/ | adump_ut |
+| tsd | tests/ut/tsd/ | tsd_ut |
+| error_manager | tests/ut/error_manager/ | ut_error_manager |
+
+### Test Count Verification
+When counting tests from XML reports, use `-m1` (first match) per file:
+```bash
+# CORRECT — counts root <testsuites tests="N"> only:
+for xml in output/report/ut/*.xml; do
+  grep -m1 -o 'tests="[0-9]*"' "$xml" | grep -o '[0-9]*'
+done | paste -sd+ | bc
+
+# WRONG — double-counts because each <testsuite> also has tests="":
+grep -r 'tests=' output/report/ut/ | ...
+```
+
+---
+
+## Project Organization: Milestones → Phases → Commits
+
+### Hierarchy
+
+```
+MASTER_PLAN.md (overall project vision + milestone roadmap)
+└── Milestone N/
+    ├── README.md (milestone goals, results, documentation index)
+    ├── Phase X/
+    │   ├── plan.md (what to change, file list, acceptance criteria)
+    │   ├── findings.md (discoveries during analysis)
+    │   └── progress.md (checklist, updated during execution)
+    └── [milestone-level docs: captains_log, retrospective, perf analysis]
+```
+
+### Rules
+
+1. **Milestones** are major project goals (e.g., "Stream Trim Down", "Composition Over Inheritance"). Each gets a folder under `src/refactor_notes/`.
+
+2. **Phases** are units of work within a milestone. Each phase targets a specific change and gets a subfolder with plan/findings/progress docs.
+
+3. **Commits** are human-reviewable atomic changes. **One commit = one reviewable diff.** Target: ≤300 lines of production code changed per commit. If a phase is too large, split into sub-phases (e.g., Phase 3A, 3B, 3C).
+
+4. **Commit sizing rule:** If a diff touches >10 files or >300 LOC of production code, it's too big. Break it into smaller commits with clear boundaries. Each commit must:
+   - Build successfully
+   - Pass the full UT suite (zero regressions)
+   - Be understandable in isolation (clear commit message explaining what and why)
+
+5. **Documentation commits** (pure docs, no code) don't count against the size limit.
+
+6. **Phase docs live in their phase folder.** Milestone-level docs (retrospective, perf analysis, captain's log) live in the milestone root.
+
+7. **MASTER_PLAN.md** lives at `src/refactor_notes/MASTER_PLAN.md` and is the entry point for understanding the full project.
+
+---
+
+## Phase 1: Context Loading
+
+**Capability Scan**: At task initiation, check `${PROJECT_ROOT}/.agent/skills/` for available skills. Do not assume built-in capabilities; prioritize project-specific skills.
+
+**State Recovery**: In new sessions, read:
+1. `src/refactor_notes/MASTER_PLAN.md` — overall project context
+2. `src/refactor_notes/session_state.md` — last session's exit state
+3. The current milestone's `README.md` — what we're working on
+4. The current phase's plan/progress docs — where we left off
+
+Do not proceed until the previous session's exit state is understood.
+
+**Architecture Reference**: Consult `src/refactor_notes/repository_overview.md` for module dependencies, namespaces, coding conventions, and design patterns.
+
+## Phase 2: Plan-with-Files → Design-Dev-Test Loop
+
+### Planning with Files (Mandatory for Non-Trivial Tasks)
+Before writing any code for a task involving multiple files or steps, create planning files in the appropriate phase folder:
+
+1. **`plan.md`** — The execution plan. What to change, in what order, what the expected outcome is. Include specific file paths, method names, and acceptance criteria.
+2. **`findings.md`** — Discoveries made during analysis. Code patterns found, dependencies uncovered, risks identified. Updated continuously during execution.
+3. **`progress.md`** — Checklist of steps. Mark each done as you go. Track what's left.
+
+**Why**: Files survive context compaction. Plans in memory don't. Re-reading the plan mid-execution prevents drift — the #1 cause of failed complex refactorings.
+
+**When to re-read**: Before starting each step, re-read the plan and progress files. After each step, update progress. If you discover something unexpected, update findings immediately.
+
+**When to skip**: Simple single-file changes, documentation-only updates, or trivial fixes don't need the full 3-file treatment. Use judgment — if the task has >3 steps or touches >3 files, plan with files.
+
+**Commit sizing**: Before executing, estimate the diff size. If the plan would produce >300 LOC of production changes, split into sub-phases first. Each sub-phase gets its own commit.
+
+### Design-Dev-Test Loop
+
+**Fact Check**: Before writing code, verify the plan is consistent with the module architecture documented in `src/refactor_notes/repository_overview.md` and any `context_map.md` if one exists.
+
+**Small & Testable**: Each implementation step must be atomic and testable. Write or update Unit Tests alongside code. Tests go in `tests/ut/<module>/`.
+
+**Loop Execution**: Reiterate the design-dev-test cycle until ALL tests pass. Do not conclude a task until a full test suite execution returns 100% success. Run the affected module's UT, then verify no regressions with `bash tests/build_ut.sh -u`.
+
+**Quality & Cleanup**: Once tests pass, review for readability, maintainability, and implementation quality. Remove technical debt introduced during the fix phase.
+
+## Phase 3: Failure Handling & Anti-Hang Logic
+
+**Hanging Process**: Monitor test execution. If a process hangs (no output for >60s), use `kill -9` to terminate the PID. Do not simply close the terminal.
+
+**Known Hangs**: `runtime_utest` binary always times out at 120s during teardown (pre-existing CloudV2StarsEngineTest issue). `runtime_utest_task_david` (910_95) hangs on process exit after all 202 tests pass. These are baseline issues — do not attempt to fix.
+
+**Root Cause Analysis**: After a hang or failure, pause to analyze potential race conditions, side effects, or resource leaks. Document pitfalls immediately in `src/refactor_notes/` to prevent recurrence.
+
+**Feedback Logic**: If a fix fails twice, re-read the relevant skill documents and source code. Present findings to the user or record in the log for confirmation before changing the design.
+
+**Build Corruption**: If you get mysterious linker errors after incremental builds (e.g., stale `.o` in static `.a` archives), do a clean rebuild: `rm -rf build_ut/ && bash tests/build_ut.sh -u`.
+
+## Phase 4: Performance & Documentation
+
+**Performance**: Maintain a performance-first mindset. Use contiguous memory, avoid unnecessary heap allocations, and respect the zero-copy patterns in the codebase.
+
+**Audit Trail**: Log every action, learned insight, and technical decision in `src/refactor_notes/`. Documentation must be detailed enough for both a human and a fresh AI agent to reconstruct the logic.
+
+**Performance Impact Assessment**: Every phase that changes production code must include a brief performance impact analysis: what changed on the hot path, estimated cost (ns), and whether cache locality is affected. See `milestone1_stream_trimdown/performance_impact_analysis.md` for the format.
+
+**Pre-Commit Review**: Before every commit/phase/subphase, do a comprehensive review:
+1. Re-read the plan files and verify all steps are complete
+2. Review the actual changes against the plan — did anything deviate? Why?
+3. Update the plan with any new information learned during execution
+4. Check if findings invalidate or change the plan for subsequent phases
+5. Ensure the plan for the NEXT phase/subphase has sufficient detail to execute (specific files, methods, line counts, risks, acceptance criteria)
+6. **Verify commit size** — if the diff exceeds the sizing guidelines, split before committing
+
+If the next phase's plan is vague or outdated, update it with concrete details before proceeding. A plan that says "extract X" without listing every file, method, and caller is not ready.
+
+**Post-Commit Review**: After every commit, review whether any lessons learned, pitfalls discovered, or patterns established should be captured in:
+- `.claude/CLAUDE` — project rules and build system facts
+- `.agent/skills/` — refactoring strategy, testing patterns, architecture reference
+- `src/refactor_notes/` — implementation details and decisions
+If a commit revealed something that would help a future session avoid mistakes or write better code, update the relevant file immediately.
+
+**Session Exit**: Before ending a session, update `src/refactor_notes/session_state.md` with:
+- What was done
+- Current UT test results
+- Pending items and next steps
+- Key findings or pitfalls discovered
+
+**Final Summary**: Upon task completion, generate a Refactoring Summary focusing on lessons learned, strategies used, and fact-check justification.
+
+---
+
+## Override Reduction Review Protocol
+
+When analyzing virtual overrides for potential elimination (e.g., DavidStream → Stream unification), follow this protocol **before any design or coding**:
+
+### Step 1: Full Source Audit
+- Read the **actual implementation** of EVERY override, not just the plan/categorization document. Old analysis goes stale after each phase.
+- Side-by-side diff of base vs derived. "Looks similar" is not good enough — check every line.
+- After completing a phase that changes routing (e.g., introducing `useTaskResMangPositions_`), **re-audit all remaining overrides** against the new code. Phase N changes may enable eliminations that were impossible before, or invalidate ones that seemed safe.
+
+### Step 2: Data Source Verification
+- Same algorithm with **different data sources** is NOT the same method. Example: `taskPosTail_.Value()` (Stars ID-based) vs `taskResMang_->GetTaskPosTail()` (David position-based) — identical comparison logic, but fundamentally different inputs.
+- Check whether routing mechanisms (virtual dispatch, flags) now handle the data source difference. If `GetTaskPosTail()` already routes correctly via a flag, a method that only differs in its data source call may now be eliminable.
+- Verify the **type and semantics** of the data, not just the accessor name. Stars positions are SQ positions; David positions are resource pool slots. Same name, different meaning.
+
+### Step 3: Caller Analysis
+- Before changing any method's behavior, **grep ALL callers** across the entire codebase (`src/`, `tests/`).
+- Check if a base method is only called within a larger virtual method that the derived class also overrides — the override may be "dead code" but serves as a safety net if the parent override is ever removed.
+- Don't eliminate "dead code" overrides that are only unreachable because **another** override exists. That's fragile — removing override A because override B makes it unreachable means removing B later silently breaks A's path.
+
+### Step 4: Sentinel & Edge Case Verification
+- Check behavior at boundary values: `UINT16_MAX`, `UINT32_MAX`, `MAX_UINT16_NUM`, `nullptr`, 0, initial/uninitialized states.
+- Circular arithmetic (TASK_ID_GEQ, modular position math) behaves differently from linear comparison. Verify with concrete values.
+- If a method has an implicit sentinel check (e.g., `finishedTaskId != UINT16_MAX`) and the proposed replacement doesn't, that's a behavioral change.
+
+### Step 5: Cost-Benefit Analysis
+- Moving David-only data to Stream adds memory overhead to ALL stream instances (Stars, Xpu, Ctrl, etc.). Quantify: mutex = ~40 bytes, atomic = ~4 bytes, pointer = ~8 bytes.
+- For feature-gated overrides (base returns no-op/error, derived has real impl): count how many overrides are eliminated vs how much complexity is added to Stream. 4 overrides eliminated by moving 3 members + 1 mutex may not be worth it.
+- Virtual hook pattern (base = no-op, derived = real impl) is already clean. Don't force elimination if the result is worse than the status quo.
+
+### Step 6: Classification Discipline
+After auditing, classify each override into exactly one category:
+- **ELIMINATE** — safe to remove, behavioral equivalence proven, all callers verified
+- **KEEP (genuine difference)** — different algorithm, different data model, or different hardware semantics
+- **KEEP (virtual hook)** — base provides no-op default, derived extends. Already clean pattern.
+- **DEFER (needs investigation)** — might be eliminable but has edge cases or caller patterns that need deeper analysis
+- **DEFER (depends on future phase)** — eliminable only after another change lands first
+
+Never categorize as ELIMINATE without having personally read both implementations in the current codebase. Prior phase documents are starting points, not truth.
+
+---
+
+## Learned Build System Facts
+
+### CMakeLists Locations for Stream/Runtime
+When adding new source files to the Stream or Runtime subsystem, update ALL of these:
+1. `src/runtime/feature/runtime.cmake` — main runtime build
+2. `src/runtime/feature/tiny.cmake` — tiny/minimal runtime build
+3. `tests/ut/runtime/runtime/CMakeLists.txt` — UT build (root `runtimeut_common_src_stream_list`)
+4. `tests/ut/runtime/runtime/test/platform/910B/CMakeLists.txt` — 910B-specific UT list (has its own `runtimeut_common_src_stream_list`)
+
+Missing any of these causes link errors that only appear in specific build targets.
+
+### Pre-Existing Build Issues
+- `acl_rt_impl` has pre-existing linker errors (JsonParser symbols) — not our code
+- `runtime_utest_task_v201` has pre-existing ProfStop linker error
+- Some binaries report 0 tests (driver_utest, toolchain_log_slogd_ut) — these are stubs
+
+## Refactoring Patterns (Proven in Milestone 1)
+
+### Stream God Class Extraction Pattern
+When extracting responsibilities from the Stream god class:
+
+1. **Compose by value** — sub-object as direct member, not pointer. No allocation/cleanup concerns.
+2. **Inline forwarding wrappers** — zero performance overhead, zero external caller changes.
+3. **Virtual methods stay on Stream** — DavidStream's overrides preserved via Stream's virtual dispatch. Never move virtual dispatch targets out of the class hierarchy.
+4. **Sub-objects are non-copyable/non-movable** — mutex members enforce this naturally.
+5. **Dependencies passed as parameters** — no stored back-pointers to Stream.
+6. **Circular includes → extract shared types** to a separate header (e.g., `stream_capture_types.hpp`).
+7. **`mutable` may be needed** for composed objects if `const` Stream methods modify their state.
+8. **`-fno-access-control` tests** — UT code accesses private members directly. When members move to sub-objects, update access paths (e.g., `stream->member_` → `stream->helper_.member_`).
+
+### What NOT to Extract from Stream
+These clusters are too tightly coupled to safely extract:
+- **Synchronization** — 50+ external callers, 11 virtual overrides, IS the core of Stream
+- **SQ/CQ management** — 51+ callers, deeply coupled to sync and task management
+- **Task Management** as a composed object — 51+ callers, 8 virtual overrides, DavidStream reimplements entirely
+- **Abort/Error** — cross-cuts sync, SQ/CQ, task management; lock ordering dependencies make isolation dangerous
+- **TaskRingBuffer** — 107 touchpoints, DavidStream shares buffer with own head/tail; marginal gain
+
+### Stream Mutex Lock Ordering
+Documented in `stream.hpp`. The ordered chain is:
+```
+streamSyncMutex_ → streamMutex_ → recycleMutex_ → publicTaskMutex_ → davinciTaskMutex_
+```
+Sub-object locks (captureManager_, dfxHelper_, timeline_, argRecycleManager_) are independent.
+
+### DavidStream Considerations
+DavidStream overrides 39 virtual methods and uses `TaskResManageDavid` (position-based) instead of base Stream's ID-based tracking. Any refactoring that touches task management must verify all DavidStream access points. DavidStream also directly accesses `taskPublicBuff_` and `taskPublicBuffSize_` (protected members) with its own head/tail indices (`publicQueueHead_`/`publicQueueTail_`).
