@@ -221,6 +221,9 @@ typedef struct rtAiCoreMemorySize {
  * @ingroup dvrt_mem
  * @brief memory type
  */
+#define RT_MEM_UVM_START 0x80000000000ULL
+#define RT_MEM_UVM_SIZE_RANGE 42 /* 4T */
+#define RT_MEM_UVM_RANGE (1ULL << RT_MEM_UVM_SIZE_RANGE) /* 4T */
 typedef enum tagRtMemoryType {
     RT_MEMORY_TYPE_HOST = 1,
     RT_MEMORY_TYPE_DEVICE = 2,

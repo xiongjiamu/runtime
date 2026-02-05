@@ -50,6 +50,7 @@
 #include "task_execute_time.h"
 #include "register_memory.hpp"
 #include "global_state_manager.hpp"
+#include "runtime/mem.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -6607,6 +6608,51 @@ rtError_t ApiImpl::MemCopy2DSync(void * const dst, const uint64_t dstPitch, cons
     return ret;
 }
 
+rtError_t ApiImpl::MemCopy2DSyncStatic(void * const dst, const uint64_t dstPitch, const void * const src,
+    const uint64_t srcPitch, const uint64_t width, const uint64_t height,
+    const rtMemcpyKind_t kind, Stream * stm, const rtMemcpyKind newKind)
+{
+    (void)newKind;
+    RT_LOG(RT_LOG_DEBUG, "Sync memcpy2d static, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64
+           ", height=%" PRIu64 ", kind=%d.", dstPitch, srcPitch, width, height, kind);
+    NULL_STREAM_PTR_RETURN_MSG(stm);
+    Context * const curCtx = stm->Context_();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
+        "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
+        InnerThreadLocalContainer::GetThreadCaptureMode(),
+        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
+
+    TIMESTAMP_BEGIN(MemCopy2D);
+    const rtError_t ret = curCtx->Device_()->Driver_()->MemCopy2D(dst, dstPitch, src, srcPitch, width, height, kind,
+        static_cast<uint32_t>(DEVMM_MEMCPY2D_SYNC), 0UL, nullptr);
+    TIMESTAMP_END(MemCopy2D);
+
+    return ret;
+}
+
+void ApiImpl::MemCopy2DAsyncCallbackWrapper(void *userData)
+{
+    RT_LOG(RT_LOG_DEBUG, "Memcopy2DAsync start callback.");
+    if (userData == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
+        return;
+    }
+    rtMemcopy2DCallbackParam *params = static_cast<rtMemcopy2DCallbackParam*>(userData);
+    rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
+    rtError_t error = MemCopy2DSyncStatic(params->dst, params->dstPitch, params->src, params->srcPitch,
+        params->width, params->height, kindCov, params->stm);
+
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Memcopy2D sync static failed with code %u %p %u %p %u %u %u %u",
+            static_cast<uint32_t>(error), params->dst, params->dstPitch, params->src, params->srcPitch,
+            params->width, params->height, static_cast<uint32_t>(kindCov));
+    }
+    delete params;
+    return;
+}
+
 rtError_t ApiImpl::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
     const uint64_t srcPitch, const uint64_t width, const uint64_t height, Stream * const stm,
     const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
@@ -6630,6 +6676,28 @@ rtError_t ApiImpl::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, con
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy2D async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+
+    uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
+    uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
+    bool isUvmPtr = (((srcPtr >= RT_MEM_UVM_START) && (srcPtr < RT_MEM_UVM_START + RT_MEM_UVM_RANGE) &&
+        (srcPtr + srcPitch * height < RT_MEM_UVM_START + RT_MEM_UVM_RANGE)) ||
+        ((dstPtr >= RT_MEM_UVM_START) && (dstPtr < RT_MEM_UVM_START + RT_MEM_UVM_RANGE) &&
+        (dstPtr + dstPitch * height < RT_MEM_UVM_START + RT_MEM_UVM_RANGE)));
+    // UVM类型的内存使用callback机制进行异步内存拷贝
+    if (isUvmPtr) {
+        rtMemcopy2DCallbackParam *params = new rtMemcopy2DCallbackParam;
+        params->dst = dst;
+        params->dstPitch = dstPitch;
+        params->src = src;
+        params->srcPitch = srcPitch;
+        params->width = width;
+        params->height = height;
+        params->kind = kind;
+        params->stm = curStm;
+        const rtError_t error = LaunchHostFunc(stm, ApiImpl::MemCopy2DAsyncCallbackWrapper, (void *)params);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Memcopy2DAsyncCallback failed.");
+        return RT_ERROR_NONE;
+    }
 
     while (remainSize > 0UL) {
         if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
