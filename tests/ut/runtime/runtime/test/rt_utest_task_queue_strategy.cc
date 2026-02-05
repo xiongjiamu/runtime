@@ -13,6 +13,7 @@
 #define private public
 #define protected public
 #include "standard_task_queue_strategy.hpp"
+#include "ringbuffer_task_queue_strategy.hpp"
 #undef private
 #undef protected
 
@@ -26,6 +27,18 @@ TaskInfo MakeTask(uint16_t id)
     TaskInfo task;
     (void)memset(&task, 0, sizeof(task));
     task.id = id;
+    return task;
+}
+
+// Helper: create a TaskInfo with 'id' and 'needPostProc' set.
+TaskInfo MakePostProcTask(uint16_t id)
+{
+    TaskInfo task;
+    (void)memset(&task, 0, sizeof(task));
+    task.id = id;
+    task.needPostProc = 1U;
+    task.type = static_cast<tsTaskType_t>(0);
+    task.typeName = "test";
     return task;
 }
 
@@ -231,4 +244,220 @@ TEST_F(StandardTaskQueueStrategyTest, DumpStateDoesNotCrash)
     TaskInfo task = MakeTask(1U);
     strategy_.Enqueue(&task, kStreamId);
     strategy_.DumpState(kStreamId);
+}
+
+// ===========================================================================
+// RingBufferTaskQueueStrategy tests (David/Xpu)
+// ===========================================================================
+
+class RingBufferTaskQueueStrategyTest : public testing::Test {
+protected:
+    void SetUp() override
+    {
+        (void)memset(buffer_, 0, sizeof(buffer_));
+        strategy_.Initialize(buffer_, kQueueSize, mutex_);
+    }
+
+    uint32_t buffer_[kQueueSize]{};
+    std::mutex mutex_;
+    RingBufferTaskQueueStrategy strategy_;
+};
+
+// --- Postproc-only filtering ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, SkipsTaskWithoutNeedPostProc)
+{
+    // needPostProc == 0: should NOT be enqueued
+    TaskInfo task = MakeTask(10U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+    EXPECT_TRUE(strategy_.IsEmpty());
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, EnqueuesTaskWithNeedPostProc)
+{
+    TaskInfo task = MakePostProcTask(10U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+    EXPECT_FALSE(strategy_.IsEmpty());
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, EmptyQueueReturnsEmpty)
+{
+    strategy_.SetTaskResTail(100U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(50U, &delTaskId, kStreamId), RT_ERROR_STREAM_EMPTY);
+}
+
+// --- Three-way comparison: Scenario 1 (tailTaskId < taskResTail) ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario1_TaskReadyWhenTailGEPos)
+{
+    // taskResTail=100, tailTaskId=50, relTaskPos=30
+    // tailTaskId < taskResTail: scenario 1
+    // tailTaskId(50) >= relTaskPos(30): ready
+    TaskInfo task = MakePostProcTask(30U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(100U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(50U, &delTaskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(delTaskId, 30U);
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario1_TaskReadyWhenPosGtResTail)
+{
+    // taskResTail=100, tailTaskId=50, relTaskPos=150
+    // tailTaskId < taskResTail: scenario 1
+    // relTaskPos(150) > taskResTail(100): ready (wrapped past resTail)
+    TaskInfo task = MakePostProcTask(150U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(100U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(50U, &delTaskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(delTaskId, 150U);
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario1_TaskNotReady)
+{
+    // taskResTail=100, tailTaskId=50, relTaskPos=80
+    // tailTaskId < taskResTail: scenario 1
+    // tailTaskId(50) < relTaskPos(80) AND relTaskPos(80) <= taskResTail(100): NOT ready
+    TaskInfo task = MakePostProcTask(80U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(100U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(50U, &delTaskId, kStreamId), RT_ERROR_STREAM_INVALID);
+}
+
+// --- Three-way comparison: Scenario 2 (tailTaskId > taskResTail) ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario2_TaskReadyWhenPosInRange)
+{
+    // taskResTail=50, tailTaskId=100, relTaskPos=80
+    // tailTaskId > taskResTail: scenario 2
+    // relTaskPos(80) <= tailTaskId(100) AND relTaskPos(80) > taskResTail(50): ready
+    TaskInfo task = MakePostProcTask(80U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(50U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(delTaskId, 80U);
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario2_TaskNotReadyBelowResTail)
+{
+    // taskResTail=50, tailTaskId=100, relTaskPos=30
+    // tailTaskId > taskResTail: scenario 2
+    // relTaskPos(30) <= taskResTail(50): NOT ready
+    TaskInfo task = MakePostProcTask(30U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(50U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_STREAM_INVALID);
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario2_TaskNotReadyAboveTail)
+{
+    // taskResTail=50, tailTaskId=100, relTaskPos=120
+    // tailTaskId > taskResTail: scenario 2
+    // relTaskPos(120) > tailTaskId(100): NOT ready
+    TaskInfo task = MakePostProcTask(120U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(50U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_STREAM_INVALID);
+}
+
+// --- Three-way comparison: Scenario 3 (tailTaskId == taskResTail) ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, Scenario3_EqualityReturnsInvalidValue)
+{
+    // tailTaskId == taskResTail: returns RT_ERROR_INVALID_VALUE
+    // This is active control flow — recyclers use it to set earlyBreakFlag
+    TaskInfo task = MakePostProcTask(10U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    strategy_.SetTaskResTail(75U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(75U, &delTaskId, kStreamId), RT_ERROR_INVALID_VALUE);
+}
+
+// --- Full queue ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, FullQueueReturnsStreamFull)
+{
+    for (uint16_t i = 0U; i < kQueueSize - 1U; ++i) {
+        TaskInfo task = MakePostProcTask(i);
+        EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+    }
+
+    TaskInfo task = MakePostProcTask(99U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_STREAM_FULL);
+}
+
+// --- Circular buffer wrap-around ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, CircularBufferWrapsAround)
+{
+    for (int round = 0; round < 3; ++round) {
+        for (uint16_t i = 0U; i < kQueueSize - 1U; ++i) {
+            TaskInfo task = MakePostProcTask(static_cast<uint16_t>(round * 10U + i));
+            EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+        }
+        // taskResTail=300, tailTaskId=200 — scenario 1 (tailTaskId < taskResTail)
+        // All IDs 0-26: tailTaskId(200) >= relTaskPos -> ready
+        strategy_.SetTaskResTail(300U);
+        for (uint16_t i = 0U; i < kQueueSize - 1U; ++i) {
+            uint16_t delTaskId = 0xFFFFU;
+            EXPECT_EQ(strategy_.GetHead(200U, &delTaskId, kStreamId), RT_ERROR_NONE);
+            EXPECT_EQ(delTaskId, static_cast<uint16_t>(round * 10U + i));
+            const std::lock_guard<std::mutex> lock(mutex_);
+            strategy_.PopHead(kStreamId);
+        }
+        EXPECT_TRUE(strategy_.IsEmpty());
+    }
+}
+
+// --- DumpState (just verify no crash) ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, DumpStateDoesNotCrash)
+{
+    strategy_.DumpState(kStreamId);
+
+    TaskInfo task = MakePostProcTask(1U);
+    strategy_.Enqueue(&task, kStreamId);
+    strategy_.SetTaskResTail(99U);
+    strategy_.DumpState(kStreamId);
+}
+
+// --- SetTaskResTail ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, SetTaskResTailUpdatesState)
+{
+    // Verify that SetTaskResTail changes the comparison value for GetHead
+    TaskInfo task = MakePostProcTask(80U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    // With taskResTail=50, tailTaskId=100: scenario 2, relTaskPos(80) in range -> ready
+    strategy_.SetTaskResTail(50U);
+    uint16_t delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(delTaskId, 80U);
+
+    // Pop and re-enqueue same task
+    {
+        const std::lock_guard<std::mutex> lock(mutex_);
+        strategy_.PopHead(kStreamId);
+    }
+    task = MakePostProcTask(80U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    // Now with taskResTail=100, tailTaskId=100: scenario 3 (equal) -> INVALID_VALUE
+    strategy_.SetTaskResTail(100U);
+    delTaskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_INVALID_VALUE);
 }

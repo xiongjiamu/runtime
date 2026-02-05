@@ -1,6 +1,6 @@
 # Phase 1 Progress Checklist
 
-## Status: Phase 1A COMPLETED, Phase 1B Next
+## Status: Phase 1B COMPLETED, Phase 1C Next
 
 Last updated: 2026-02-05
 
@@ -68,18 +68,21 @@ Pre-existing issues documented:
 - [x] Test: DumpState does not crash (DumpStateDoesNotCrash)
 - [x] Regression check: 2,095 pass, 1 flaky fail across 17 binaries (matches baseline)
 - [x] New tests: 12 PASS, 0 failures
-- [ ] Commit 1A
+- [x] Commit 1A (bb78bf1)
 
 ---
 
-## Phase 1B: RingBufferTaskQueueStrategy
+## Phase 1B: RingBufferTaskQueueStrategy (COMPLETED)
 
-- [ ] Create `ringbuffer_task_queue_strategy.hpp` implementation
-- [ ] Add SetTaskResTail() method for David context
-- [ ] Test: postproc-only filtering
-- [ ] Test: position comparison logic (tailTaskId < taskResTail)
-- [ ] Test: position comparison logic (tailTaskId > taskResTail)
-- [ ] Test: taskResTail equality guard (RT_ERROR_INVALID_VALUE)
+- [x] Create `ringbuffer_task_queue_strategy.hpp` implementation
+- [x] Add SetTaskResTail() method for David context
+- [x] Test: postproc-only filtering (SkipsTaskWithoutNeedPostProc, EnqueuesTaskWithNeedPostProc)
+- [x] Test: scenario 1 — tailTaskId < taskResTail (Scenario1_TaskReadyWhenTailGEPos, Scenario1_TaskReadyWhenPosGtResTail, Scenario1_TaskNotReady)
+- [x] Test: scenario 2 — tailTaskId > taskResTail (Scenario2_TaskReadyWhenPosInRange, Scenario2_TaskNotReadyBelowResTail, Scenario2_TaskNotReadyAboveTail)
+- [x] Test: scenario 3 — taskResTail equality guard (Scenario3_EqualityReturnsInvalidValue)
+- [x] Test: full queue, circular buffer wrap-around, DumpState, SetTaskResTail state change
+- [x] Regression check: 2,096 pass, 0 fail across 17 binaries (matches baseline)
+- [x] New tests: 26 PASS (12 Standard + 14 RingBuffer), 0 failures
 - [ ] Commit 1B
 
 ---

@@ -134,6 +134,49 @@
 1. Commit Phase 1A
 2. Begin Phase 1B: RingBufferTaskQueueStrategy (David/Xpu extraction)
 
+---
+
+## Session: 2026-02-05 (Phase 1B Implementation)
+
+### Work Completed
+
+1. **Phase 1B: RingBufferTaskQueueStrategy**
+   - Created `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp`
+     - Header-only, extracted from DavidStream::AddTaskToList (stream_david.cc:442-458)
+       and DavidStream::StarsGetPublicTaskHead (stream_david.cc:540-583)
+     - Postproc-only filtering: only enqueues tasks with `needPostProc == true`
+     - Three-way comparison in GetHead using `taskResTail_`:
+       - Scenario 1 (tailTaskId < taskResTail): position range check
+       - Scenario 2 (tailTaskId > taskResTail): wrap-around range check
+       - Scenario 3 (tailTaskId == taskResTail): returns RT_ERROR_INVALID_VALUE
+     - SetTaskResTail() updates comparison value (called by recycler before GetHead)
+     - INFO-level logging on successful enqueue (matches DavidStream original)
+     - ERROR-level logging on equality guard (matches DavidStream original)
+
+2. **14 RingBuffer Unit Tests Added**
+   - SkipsTaskWithoutNeedPostProc, EnqueuesTaskWithNeedPostProc
+   - Scenario1_TaskReadyWhenTailGEPos, Scenario1_TaskReadyWhenPosGtResTail, Scenario1_TaskNotReady
+   - Scenario2_TaskReadyWhenPosInRange, Scenario2_TaskNotReadyBelowResTail, Scenario2_TaskNotReadyAboveTail
+   - Scenario3_EqualityReturnsInvalidValue
+   - FullQueueReturnsStreamFull, CircularBufferWrapsAround, DumpStateDoesNotCrash, SetTaskResTailUpdatesState
+   - Total: 26 tests (12 Standard + 14 RingBuffer), all PASS
+
+3. **Regression Verified**
+   - 17 runtime binaries: 2,096 pass, 0 fail (all binaries clean this run)
+
+### Key Decisions
+
+1. **needPostProc check**: Uses `task->needPostProc != 1U` to match the original `tsk->needPostProc == true`
+   (needPostProc is a 1-bit field, so `true` == `1U`)
+2. **Log levels match original**: INFO on enqueue success, ERROR on equality guard, DEBUG elsewhere
+3. **buffer_[head_] not buffer_[head_ % size_]**: Matches DavidStream original which uses
+   `taskPublicBuff_[publicQueueHead_]` without modular arithmetic (head_ is already modded in PopHead)
+
+### Next Steps
+
+1. Commit Phase 1B
+2. Begin Phase 1C: Factory + Stream integration
+
 ### Risks Identified
 
 | Risk | Mitigation |
