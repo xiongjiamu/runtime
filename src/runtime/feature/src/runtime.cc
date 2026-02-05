@@ -51,7 +51,6 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "kernel.hpp"
-#include "printf.hpp"
 
 namespace cce {
 namespace runtime {
@@ -459,103 +458,103 @@ void Runtime::InitSocTypeFrom910Version(const int64_t hardwareVersion)
     const RtPGVersion pgVer = static_cast<RtPGVersion>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
     switch (pgVer) {
         case PG_VER_BIN0:
-            socType_ = SOC_ASCEND910_9599;
-            break;
-        case PG_VER_BIN1:
-            socType_ = SOC_ASCEND910_9589;
-            break;
-        case PG_VER_BIN2:
-            socType_ = SOC_ASCEND910_958A;
-            break;
-        case PG_VER_BIN3:
-            socType_ = SOC_ASCEND910_958B;
-            break;
-        case PG_VER_BIN4:
-            socType_ = SOC_ASCEND910_957B;
-            break;
-        case PG_VER_BIN5:
-            socType_ = SOC_ASCEND910_957D;
-            break;
-        case PG_VER_BIN6:
-            socType_ = SOC_ASCEND910_950Z;
-            break;
-        case PG_VER_BIN7:
-            socType_ = SOC_ASCEND910_9579;
-            break;
-        case PG_VER_BIN11:
-            socType_ = SOC_ASCEND910_9591;
-            break;
-        case PG_VER_BIN12:
-            socType_ = SOC_ASCEND910_9592;
-            break;
-        case PG_VER_BIN13:
-            socType_ = SOC_ASCEND910_9581;
-            break;
-        case PG_VER_BIN14:
-            socType_ = SOC_ASCEND910_9582;
-            break;
-        case PG_VER_BIN15:
-            socType_ = SOC_ASCEND910_9584;
-            break;
-        case PG_VER_BIN16:
-            socType_ = SOC_ASCEND910_9587;
-            break;
-        case PG_VER_BIN17:
-            socType_ = SOC_ASCEND910_9588;
-            break;
-        case PG_VER_BIN18:
-            socType_ = SOC_ASCEND910_9572;
-            break;
-        case PG_VER_BIN19:
-            socType_ = SOC_ASCEND910_9575;
-            break;
-        case PG_VER_BIN20:
-            socType_ = SOC_ASCEND910_9576;
-            break;
-        case PG_VER_BIN21:
-            socType_ = SOC_ASCEND910_9574;
-            break;
-        case PG_VER_BIN22:
-            socType_ = SOC_ASCEND910_9577;
-            break;
-        case PG_VER_BIN23:
-            socType_ = SOC_ASCEND910_9578;
-            break;
-        case PG_VER_BIN24:
-            socType_ = SOC_ASCEND910_957C;
-            break;
-        case PG_VER_BIN25:
-            socType_ = SOC_ASCEND910_95A1;
-            break;
-        case PG_VER_BIN26:
-            socType_ = SOC_ASCEND910_95A2;
-            break;
-        case PG_VER_BIN27:
-            socType_ = SOC_ASCEND910_9595;
-            break;
-        case PG_VER_BIN28:
-            socType_ = SOC_ASCEND910_9596;
-            break;
-        case PG_VER_BIN29:
-            socType_ = SOC_ASCEND910_9585;
-            break;
-        case PG_VER_BIN30:
-            socType_ = SOC_ASCEND910_9586;
-            break;
-        case PG_VER_BIN31:
-            socType_ = SOC_ASCEND910_9583;
-            break;
-        case PG_VER_BIN32:
-            socType_ = SOC_ASCEND910_9571;
-            break;
-        case PG_VER_BIN33:
-            socType_ = SOC_ASCEND910_9573;
-            break;
-        case PG_VER_BIN34:
-            socType_ = SOC_ASCEND910_950X;
-            break;
-        case PG_VER_BIN35:
-            socType_ = SOC_ASCEND910_950Y;
+ 	        socType_ = SOC_ASCEND950PR_9599;
+ 	        break;
+ 	    case PG_VER_BIN1:
+ 	        socType_ = SOC_ASCEND950PR_9589;
+ 	        break;
+ 	    case PG_VER_BIN2:
+ 	        socType_ = SOC_ASCEND950PR_958A;
+ 	        break;
+ 	    case PG_VER_BIN3:
+ 	        socType_ = SOC_ASCEND950PR_958B;
+ 	        break;
+ 	    case PG_VER_BIN4:
+ 	        socType_ = SOC_ASCEND950PR_957B;
+ 	        break;
+ 	    case PG_VER_BIN5:
+ 	        socType_ = SOC_ASCEND950PR_957D;
+ 	        break;
+ 	    case PG_VER_BIN6:
+ 	        socType_ = SOC_ASCEND950PR_950Z;
+ 	        break;
+ 	    case PG_VER_BIN7:
+ 	        socType_ = SOC_ASCEND950PR_9579;
+ 	        break;
+ 	    case PG_VER_BIN11:
+ 	        socType_ = SOC_ASCEND950DT_9591;
+ 	        break;
+ 	    case PG_VER_BIN12:
+ 	        socType_ = SOC_ASCEND950DT_9592;
+ 	        break;
+ 	    case PG_VER_BIN13:
+ 	        socType_ = SOC_ASCEND950DT_9581;
+ 	        break;
+ 	    case PG_VER_BIN14:
+ 	        socType_ = SOC_ASCEND950DT_9582;
+ 	        break;
+ 	    case PG_VER_BIN15:
+ 	        socType_ = SOC_ASCEND950DT_9584;
+ 	        break;
+ 	    case PG_VER_BIN16:
+ 	        socType_ = SOC_ASCEND950DT_9587;
+ 	        break;
+ 	    case PG_VER_BIN17:
+ 	        socType_ = SOC_ASCEND950DT_9588;
+ 	        break;
+ 	    case PG_VER_BIN18:
+ 	        socType_ = SOC_ASCEND950DT_9572;
+ 	        break;
+ 	    case PG_VER_BIN19:
+ 	        socType_ = SOC_ASCEND950DT_9575;
+ 	        break;
+ 	    case PG_VER_BIN20:
+ 	        socType_ = SOC_ASCEND950DT_9576;
+ 	        break;
+ 	    case PG_VER_BIN21:
+ 	        socType_ = SOC_ASCEND950DT_9574;
+ 	        break;
+ 	    case PG_VER_BIN22:
+ 	        socType_ = SOC_ASCEND950DT_9577;
+ 	        break;
+ 	    case PG_VER_BIN23:
+ 	        socType_ = SOC_ASCEND950DT_9578;
+ 	        break;
+ 	    case PG_VER_BIN24:
+ 	        socType_ = SOC_ASCEND950PR_957C;
+ 	        break;
+ 	    case PG_VER_BIN25:
+ 	        socType_ = SOC_ASCEND950DT_95A1;
+ 	        break;
+ 	    case PG_VER_BIN26:
+ 	        socType_ = SOC_ASCEND950DT_95A2;
+ 	        break;
+ 	    case PG_VER_BIN27:
+ 	        socType_ = SOC_ASCEND950DT_9595;
+ 	        break;
+ 	    case PG_VER_BIN28:
+ 	        socType_ = SOC_ASCEND950DT_9596;
+ 	        break;
+ 	    case PG_VER_BIN29:
+ 	        socType_ = SOC_ASCEND950DT_9585;
+ 	        break;
+ 	    case PG_VER_BIN30:
+ 	        socType_ = SOC_ASCEND950DT_9586;
+ 	        break;
+ 	    case PG_VER_BIN31:
+ 	        socType_ = SOC_ASCEND950DT_9583;
+ 	        break;
+ 	    case PG_VER_BIN32:
+ 	        socType_ = SOC_ASCEND950DT_9571;
+ 	        break;
+ 	    case PG_VER_BIN33:
+ 	        socType_ = SOC_ASCEND950DT_9573;
+ 	        break;
+ 	    case PG_VER_BIN34:
+ 	        socType_ = SOC_ASCEND950DT_950X;
+ 	        break;
+ 	    case PG_VER_BIN35:
+ 	        socType_ = SOC_ASCEND950DT_950Y;
             break;
         default:
             socType_ = SOC_END;
@@ -1157,7 +1156,7 @@ static rtError_t GetDcacheLockMixPath(std::string &binaryPath)
         diff = find - findr;
     }
     binaryPath = libPath.substr(findr + 1U, diff - 1U);
-    binaryPath = binaryPath + "/ascend910_95/";
+    binaryPath = binaryPath + "/ascend950/";
 
     RT_LOG(RT_LOG_INFO, "path:%s, diff:%u, find:%u, findr:%u, npos:%u.", binaryPath.c_str(), diff, find, findr,
            libPath.npos);
@@ -1490,7 +1489,7 @@ rtError_t Runtime::JudgeOffsetByMixType(Program * const prog, const void * const
     rtKernelContent aivInfo = {0, 0, false, 0};
     prog->KernelContent(mixAicName.c_str(), &aicInfo);
     prog->KernelContent(mixAivName.c_str(), &aivInfo);
-    info1->simtFlag = aivInfo.simtFlag;
+    info1->kernelVfType = aivInfo.kernelVfType;
     info1->shareMemSize = aivInfo.shareMemSize;
 
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, ((aicInfo.offset == UINT32_MAX) && (aivInfo.offset == UINT32_MAX)),
@@ -1529,7 +1528,7 @@ rtError_t Runtime::GetOffsetByCustomKernelType(Program *prog, const uint32_t ker
     rtKernelContent aivInfo = {UINT32_MAX, 0, false, 0};
     prog->KernelContent(mixAicName.c_str(), &aicInfo);
     prog->KernelContent(mixAivName.c_str(), &aivInfo);
-    info1->simtFlag = aivInfo.simtFlag;
+    info1->kernelVfType = aivInfo.kernelVfType;
     info1->shareMemSize = aivInfo.shareMemSize;
 
     if (kernelType == static_cast<uint32_t>(MIX_AIC)) {
@@ -1637,9 +1636,9 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         "Kernel register failed, new Kernel failed.");
 
     RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, type=%u, funcMode=%u, kernelInfoExt=%s, "
-        "offset1=%u, length1=%u, offset2=%u, length2=%u, mixType=%hhu, simtFlag=%d, shareMemSize=%u.",
+        "offset1=%u, length1=%u, offset2=%u, length2=%u, mixType=%hhu, kernelVfType=%u, shareMemSize=%u.",
         sizeof(Kernel), prog->Machine(), funcModeInner, RtPtrToPtr<const char_t *>(kernelInfoExt),
-        info1.offset, info1.length, info2.offset, info2.length, mixType, info1.simtFlag, info1.shareMemSize);
+        info1.offset, info1.length, info2.offset, info2.length, mixType, info1.kernelVfType, info1.shareMemSize);
 
     const uint32_t nameOffset = prog->AppendKernelName(RtPtrToPtr<const char_t *>(kernelInfoExt));
     kernelPtr->SetNameOffset(nameOffset);
@@ -1647,7 +1646,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     kernelPtr->SetKernelLength1(info1.length);
     kernelPtr->SetKernelLength2(info2.length);
     (void)GetPrefetchCnt(prog, kernelPtr);
-    kernelPtr->SetSimtFlag_(info1.simtFlag);
+    kernelPtr->SetKernelVfType_(info1.kernelVfType);
     kernelPtr->SetShareMemSize_(info1.shareMemSize);
     if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
@@ -1688,8 +1687,9 @@ static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKe
     kernel->SetElfDataFlag(rtKernel->elfDataFlag);
     kernel->SetKernelLength1(static_cast<uint32_t>(rtKernel->length));
     kernel->SetMinStackSize1(rtKernel->minStackSize);
-    kernel->SetSimtFlag_(rtKernel->simtFlag);
+    kernel->SetKernelVfType_(rtKernel->kernelVfType);
     kernel->SetShareMemSize_(rtKernel->shareMemSize);
+    kernel->SetSchedMode(rtKernel->schedMode);
 }
 
 bool IsKernelMatch(const char_t *kernelInfoExt, const char_t *kernelName)
@@ -1721,10 +1721,10 @@ rtError_t Runtime::AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const Rt
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
         "Mix kernel register failed, new Kernel failed.");
     RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, funcType=%u, kernel_name=%s, mix_type=%u, offset=%u, length=%u, "
-        "taskRation=%u, kernelType=%u, simtFlag=%d, shareMemSize=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u.",
+        "taskRation=%u, kernelType=%u, kernelVfType=%u, shareMemSize=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u.",
         sizeof(Kernel), kernel->funcType, kernel->name, mixType,
         static_cast<uint32_t>(kernel->offset), static_cast<uint32_t>(kernel->length),
-        kernel->taskRation, kernelType, kernel->simtFlag, kernel->shareMemSize,
+        kernel->taskRation, kernelType, kernel->kernelVfType, kernel->shareMemSize,
         RtPtrToValue(kernel->dfxAddr), kernel->dfxSize);
     SetKernelAttributes(prog, *kernelPtr, kernel, kernelType, kernelInfo);
     if (mixType != NO_MIX) {
@@ -1737,14 +1737,15 @@ rtError_t Runtime::AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const Rt
             (*kernelPtr)->SetKernelLength2(static_cast<uint32_t>(kernels[idx].length));
             (*kernelPtr)->SetMinStackSize2(kernels[idx].minStackSize);
             (*kernelPtr)->SetMixMinStackSize();
-            (*kernelPtr)->SetSimtFlag_((*kernelPtr)->SimtFlag_() || kernels[idx].simtFlag);
+            uint32_t vfType = (mixType == MIX_AIV) ? (*kernelPtr)->KernelVfType_() : kernels[idx].kernelVfType;
+            (*kernelPtr)->SetKernelVfType_(vfType);
             uint32_t shareMemSize = (mixType == MIX_AIV) ? (*kernelPtr)->ShareMemSize_() : kernels[idx].shareMemSize;
             (*kernelPtr)->SetShareMemSize_(shareMemSize);
             const uint8_t type = kernels[idx].funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
                 MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
             (*kernelPtr)->SetMixType(type);
-            RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
-                (*kernelPtr)->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type, (*kernelPtr)->SimtFlag_(), (*kernelPtr)->ShareMemSize_());
+            RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, kernelVfType=%u, shareMemSize=%u.",
+                (*kernelPtr)->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type, (*kernelPtr)->KernelVfType_(), (*kernelPtr)->ShareMemSize_());
             break;
         }
     }
@@ -1860,6 +1861,7 @@ void Runtime::InitKernel(
         } else {
             RT_LOG(RT_LOG_WARNING, "NO_MIX kernel prog->GetKernel fail");
         }
+        kernelPtr->SetSchedMode(kernel.schedMode);
     } else if (mixType == static_cast<uint8_t>(MIX_AIC)) {
         BuildMixKernel(prog, kernelInfoExt, kernelPtr, 0, true);
     } else if (mixType == static_cast<uint8_t>(MIX_AIV)) {
@@ -1890,6 +1892,7 @@ void Runtime::BuildMixKernel(
             kernelPtr->SetMinStackSize2(kernel.minStackSize);
             kernelPtr->SetMixMinStackSize();
         }
+        kernelPtr->SetSchedMode(kernel.schedMode);
     } else {
         RT_LOG(RT_LOG_WARNING, "mix kernel build prog->GetKernel fail");
     }
@@ -1948,16 +1951,17 @@ rtError_t Runtime::AllKernelRegister(Program * const prog, const bool isHostApiR
                 kernelPtrTmp->SetMinStackSize2(kernels[idx].minStackSize);
                 kernelPtrTmp->SetMixMinStackSize();
                 kernelPtrTmp->SetMixType(MIX_AIC_AIV_MAIN_AIC);
-                kernelPtrTmp->SetSimtFlag_(kernelPtrTmp->SimtFlag_() || kernels[idx].simtFlag);
+                uint32_t vfType = (mixType == MIX_AIV) ? kernels[idx].kernelVfType : kernelPtrTmp->KernelVfType_();
+                kernelPtrTmp->SetKernelVfType_(vfType);
                 uint32_t shareMemSize = (mixType == MIX_AIV) ? kernels[idx].shareMemSize : kernelPtrTmp->ShareMemSize_();
                 kernelPtrTmp->SetShareMemSize_(shareMemSize);
                 (void)GetPrefetchCnt(prog, kernelPtrTmp);
                 if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_INIT_BY_CTRL_CODE)) {
                     continue;
                 }
-                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, simtFlag=%d, shareMemSize=%u.",
+                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, kernelVfType=%u, shareMemSize=%u.",
                     kernelPtrTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length),
-                    kernelPtrTmp->SimtFlag_(), kernelPtrTmp->ShareMemSize_());
+                    kernelPtrTmp->KernelVfType_(), kernelPtrTmp->ShareMemSize_());
                 continue;
             }
         }
@@ -1966,11 +1970,11 @@ rtError_t Runtime::AllKernelRegister(Program * const prog, const bool isHostApiR
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
             "All kernel register failed, new Kernel failed.");
         RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, type=%u, kernel_name=%s, tilingkey=%" PRIu64
-               ", offset=%u, length=%u, dfxAddr=0x%llx, dfxSize=%u, simtFlag=%d, shareMemSize=%u.",
+               ", offset=%u, length=%u, dfxAddr=0x%llx, dfxSize=%u, kernelVfType=%u, shareMemSize=%u.",
                sizeof(Kernel), prog->Machine(), kernels[idx].name, kernelPtr->TilingKey(),
                static_cast<uint32_t>(kernels[idx].offset), static_cast<uint32_t>(kernels[idx].length),
                RtPtrToValue(kernels[idx].dfxAddr), kernels[idx].dfxSize,
-               kernels[idx].simtFlag, kernels[idx].shareMemSize);
+               kernels[idx].kernelVfType, kernels[idx].shareMemSize);
 
         SetKernelAttributes(prog, kernelPtr, &kernels[idx], kernelPtr->KernelType_(), nullptr);
         (void)GetPrefetchCnt(prog, kernelPtr);
@@ -1998,11 +2002,11 @@ rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const 
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
         "Mix kernel register failed, new Kernel failed.");
     RT_LOG(RT_LOG_INFO, "new kernel size %zu, funcType=%u, kernel_name=%s, mix_type=%u, offset=%u, length=%u, "
-        "taskRation=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u, kernelType=%u, simtFlag=%d, shareMemSize=%u.",
+        "taskRation=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u, kernelType=%u, kernelVfType=%u, shareMemSize=%u.",
         sizeof(Kernel), kernel->funcType, kernel->name, mixType,
         static_cast<uint32_t>(kernel->offset), static_cast<uint32_t>(kernel->length), kernel->taskRation,
         RtPtrToValue(kernel->dfxAddr), kernel->dfxSize,
-        kernelType, kernel->simtFlag, kernel->shareMemSize);
+        kernelType, kernel->kernelVfType, kernel->shareMemSize);
     const uint32_t nameOffset = prog->AppendKernelName(kernel->name);
     (*kernelPtr)->SetNameOffset(nameOffset);
     (*kernelPtr)->SetKernelType_(kernelType);
@@ -2011,8 +2015,9 @@ rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const 
     (*kernelPtr)->SetElfDataFlag(kernel->elfDataFlag);
     (*kernelPtr)->SetKernelLength1(static_cast<uint32_t>(kernel->length));
     (*kernelPtr)->SetMinStackSize1(kernel->minStackSize);
-    (*kernelPtr)->SetSimtFlag_(kernel->simtFlag);
+    (*kernelPtr)->SetKernelVfType_(kernel->kernelVfType);
     (*kernelPtr)->SetShareMemSize_(kernel->shareMemSize);
+    (*kernelPtr)->SetSchedMode(kernel->schedMode);
     (void)GetPrefetchCnt(prog, *kernelPtr);
     bool isRepeated = false;
     const rtError_t error = prog->AllKernelAdd(*kernelPtr, isRepeated);
@@ -2061,15 +2066,16 @@ bool Runtime::IsFoundKernelByTilingKey(Program * const prog, const RtKernel * co
         kernelTmp->SetKernelLength2(static_cast<uint32_t>(kernel->length));
         kernelTmp->SetMinStackSize2(kernel->minStackSize);
         kernelTmp->SetMixMinStackSize();
-        kernelTmp->SetSimtFlag_(kernelTmp->SimtFlag_() || kernel->simtFlag);
+        uint32_t vfType = (mixType == MIX_AIV) ? kernel->kernelVfType : kernelTmp->KernelVfType_();
+        kernelTmp->SetKernelVfType_(vfType);
         uint32_t shareMemSize = (mixType == MIX_AIV) ? kernel->shareMemSize : kernelTmp->ShareMemSize_();
         kernelTmp->SetShareMemSize_(shareMemSize);
         const uint8_t type = kernel->funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
             MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
         kernelTmp->SetMixType(type);
         (void)GetPrefetchCnt(prog, kernelTmp);
-        RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
-            kernelTmp->Offset2_(), static_cast<uint32_t>(kernel->length), type, kernelTmp->SimtFlag_(), kernelTmp->ShareMemSize_());
+        RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, kernelVfType=%u, shareMemSize=%u.",
+            kernelTmp->Offset2_(), static_cast<uint32_t>(kernel->length), type, kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
     }
     Runtime::Instance()->PutProgram(prog);
 
@@ -2382,16 +2388,17 @@ rtError_t Runtime::MixKernelRegister(Program * const prog)
                 kernelTmp->SetKernelLength2(static_cast<uint32_t>(kernels[idx].length));
                 kernelTmp->SetMinStackSize2(kernels[idx].minStackSize);
                 kernelTmp->SetMixMinStackSize();
-                kernelTmp->SetSimtFlag_(kernelTmp->SimtFlag_() || kernels[idx].simtFlag);
+                uint32_t vfType = (mixType == MIX_AIV) ? kernels[idx].kernelVfType : kernelTmp->KernelVfType_();
+                kernelTmp->SetKernelVfType_(vfType);
                 uint32_t shareMemSize = (mixType == MIX_AIV) ? kernels[idx].shareMemSize : kernelTmp->ShareMemSize_();
                 kernelTmp->SetShareMemSize_(shareMemSize);
                 const uint8_t type = kernels[idx].funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
                     MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
                 kernelTmp->SetMixType(type);
                 (void)GetPrefetchCnt(prog, kernelTmp);
-                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
+                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, kernelVfType=%u, shareMemSize=%u.",
                     kernelTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type,
-                    kernelTmp->SimtFlag_(), kernelTmp->ShareMemSize_());
+                    kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
                 continue;
             }
         }
@@ -2401,10 +2408,10 @@ rtError_t Runtime::MixKernelRegister(Program * const prog)
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
             "Mix kernel register failed, new Kernel failed.");
         RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, funcType=%u, kernel_name=%s, mix_type=%u, offset=%u, length=%u, "
-            "taskRation=%u, kernelType=%u, simtFlag=%d, shareMemSize=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u.",
+            "taskRation=%u, kernelType=%u, kernelVfType=%u, shareMemSize=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u.",
             sizeof(Kernel), kernels[idx].funcType, kernels[idx].name, mixType,
             static_cast<uint32_t>(kernels[idx].offset), static_cast<uint32_t>(kernels[idx].length),
-            kernels[idx].taskRation, kernelType, kernels[idx].simtFlag, kernels[idx].shareMemSize,
+            kernels[idx].taskRation, kernelType, kernels[idx].kernelVfType, kernels[idx].shareMemSize,
             RtPtrToValue(kernels[idx].dfxAddr), kernels[idx].dfxSize);
         SetKernelAttributes(prog, kernelPtr, &kernels[idx], kernelType, nullptr);
         (void)GetPrefetchCnt(prog, kernelPtr);
@@ -5119,6 +5126,21 @@ rtError_t Runtime::GetUserDevIdByDeviceId(const uint32_t deviceId, uint32_t * co
     return RT_ERROR_NONE;
 }
 
+static void BinaryMemFree(const Device * const device, Program * const prog, uint32_t alignSize)
+{
+    Driver * const curDrv = device->Driver_();
+
+    if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
+        device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(device->Id_()), alignSize);
+    } else {
+        (void)curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
+    }
+    prog->SetBinBaseAddr(nullptr, device->Id_());
+    prog->SetBinAlignBaseAddr(nullptr, device->Id_());
+
+    return;
+}
+
 rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
 {
     void *devMem = nullptr;
@@ -5128,6 +5150,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     uint32_t alignSize = 0U;
     rtError_t error = RT_ERROR_NONE;
     Driver * const curDrv = device->Driver_();
+    bool isPoolMem = true;
 
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
     size = prog->LoadSize();
@@ -5147,11 +5170,13 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_MEMORY_POOL)) {
         alignSize = (devSize + POOL_ALIGN_SIZE) & (~POOL_ALIGN_SIZE);
         devMem = device->GetKernelMemoryPool()->Allocate(static_cast<size_t>(alignSize), readonly);
+        isPoolMem = true;
     }
 
     if (devMem == nullptr) {
         error = curDrv->DevMemAlloc(&devMem, static_cast<uint64_t>(devSize + INSTR_ALIGN_SIZE),
             RT_MEMORY_HBM, device->Id_(), DEFAULT_MODULEID, true, readonly);
+        isPoolMem = false;
     }
     TIMESTAMP_END(rtBinaryLoad_DevMemAlloc);
 
@@ -5170,21 +5195,16 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     }
     prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
-    TIMESTAMP_BEGIN(rtBinaryLoad_MemCopySync);
-    error = curDrv->MemCopySync(devMem, static_cast<uint64_t>(size), data,
-        static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
-    TIMESTAMP_END(rtBinaryLoad_MemCopySync);
+    if (isPoolMem) {
+        error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
+    } else {
+        error = prog->BinaryMemCopySync(devMem, size, data, device, readonly);
+    }
+
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,  "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
-
-        if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
-            device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(device->Id_()), alignSize);
-        } else {
-            (void)curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
-        }
-        prog->SetBinBaseAddr(nullptr, device->Id_());
-        prog->SetBinAlignBaseAddr(nullptr, device->Id_());
+        BinaryMemFree(device, prog, alignSize);
         return error;
     }
 
@@ -5821,8 +5841,15 @@ void Runtime::ProcHBMRas(const uint32_t devId)
 void Runtime::ReportHBMRasProc(void)
 {
     if (hbmRasProcFlag_ == HBM_RAS_WAIT_PROC) {
-        // 上一次发现告警，此处已等待10ms，再等待190ms开始上报
-        (void)mmSleep(190U);
+        // 上一次发现告警，此处已等待10ms，每隔10ms唤醒回收线程，共等待190ms开始上报
+        for (uint32_t i = 0U; hbmRasThreadRunFlag_ == true && i < 19U; i++) {
+            Device *dev = GetDevice(rasInfo_.devId, 0U, false);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                RT_LOG(RT_LOG_DEBUG, "wake up the recycle thread to receive cqe.");
+                dev->WakeUpRecycleThread();
+            }
+            (void)mmSleep(10U);
+        }
         ProcHBMRas(rasInfo_.devId);
         hbmRasProcFlag_ = HBM_RAS_WORKING;
         return;
@@ -6096,19 +6123,21 @@ rtError_t Runtime::SubscribeCallback(const uint64_t threadId, Stream *stm, void 
 
 rtError_t Runtime::SetSimdPrintFifoSize(uint32_t val)
 {
-    constexpr uint32_t MIN_FIFO_PRINTF_SIZE = sizeof(BlockInfo) + sizeof(DumpInfoHead) + sizeof(BlockReadInfo) + sizeof(BlockWriteInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(val <= MIN_FIFO_PRINTF_SIZE, RT_ERROR_INVALID_VALUE, 
-    val, "greater than " + std::to_string(MIN_FIFO_PRINTF_SIZE));
-    printblockLen_ = val;
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((val < SIMD_MIN_FIFO_PRINTF_SIZE || val > MAX_FIFO_PRINTF_SIZE), RT_ERROR_INVALID_VALUE, 
+        val, "[" + std::to_string(SIMD_MIN_FIFO_PRINTF_SIZE) + ", " + std::to_string(MAX_FIFO_PRINTF_SIZE) + "]");
+    uint32_t assignVal = (val + PRINTF_FIFO_ASSIGN - 1) / PRINTF_FIFO_ASSIGN * PRINTF_FIFO_ASSIGN;
+    printblockLen_ = assignVal;
+    RT_LOG(RT_LOG_DEBUG, "Set simd printf fifo size succ, origin val=%u, assgin val=%u", val, printblockLen_);
     return RT_ERROR_NONE;
 }
 
 rtError_t Runtime::SetSimtPrintFifoSize(uint32_t val)
 {
-    constexpr uint32_t MIN_FIFO_PRINTF_SIZE = sizeof(BlockInfo) + sizeof(DumpInfoHead) + sizeof(BlockReadInfo) + sizeof(BlockWriteInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(val <= MIN_FIFO_PRINTF_SIZE, RT_ERROR_INVALID_VALUE, 
-    val, "greater than " + std::to_string(MIN_FIFO_PRINTF_SIZE));
-    simtPrintLen_ = val;
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((val < SIMT_MIN_FIFO_PRINTF_SIZE || val > MAX_FIFO_PRINTF_SIZE), RT_ERROR_INVALID_VALUE, 
+        val, "[" + std::to_string(SIMT_MIN_FIFO_PRINTF_SIZE) + ", " + std::to_string(MAX_FIFO_PRINTF_SIZE) + "]");
+    uint32_t assignVal = (val + PRINTF_FIFO_ASSIGN - 1) / PRINTF_FIFO_ASSIGN * PRINTF_FIFO_ASSIGN;
+    simtPrintLen_ = assignVal;
+    RT_LOG(RT_LOG_DEBUG, "Set simt printf fifo size succ, origin val=%u, assgin val=%u", val, simtPrintLen_);
     return RT_ERROR_NONE;
 }
 
