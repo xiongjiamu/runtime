@@ -316,5 +316,16 @@ enum class SaveType : int32_t {
 
 ADX_API int32_t AdumpSaveToFile(const char *data, size_t dataLen, const char *filename, SaveType type);
 
+enum DumpTypeEx {
+    AIC_ERR_BRIEF_DUMP = 1,         // lite exception dump
+    AIC_ERR_NORM_DUMP = 2,          // normal exception dump
+    AIC_ERR_DETAIL_DUMP = 3,        // coredump mode
+    DATA_DUMP = 4,                  // tensor data dump
+    OVERFLOW_DUMP = 5               // overflow dump
+};
+
+
+ADX_API std::string AdumpGetPath(DumpTypeEx dumpType);
+
 } // namespace Adx
 #endif

@@ -50,6 +50,26 @@ int32_t AdumpSaveToFile(const char *data, size_t dataLen, const char *filename, 
 {
     return DumpManager::Instance().SaveFile(data, dataLen, filename, type);
 }
+
+std::string AdumpGetPath(DumpTypeEx dumpType)
+{
+    const char* path = nullptr;
+    switch (dumpType) {
+        case DumpTypeEx::AIC_ERR_BRIEF_DUMP:
+        case DumpTypeEx::AIC_ERR_NORM_DUMP:
+        case DumpTypeEx::AIC_ERR_DETAIL_DUMP:
+            path = Adx::DumpManager::Instance().GetExceptionDumpPath();
+            break;
+        case DumpTypeEx::DATA_DUMP:
+        case DumpTypeEx::OVERFLOW_DUMP:
+            path = Adx::DumpManager::Instance().GetDataDumpPath();
+            break;
+        default:
+            path = nullptr;
+    }
+
+    return path != nullptr ? std::string(path) : std::string();
+}
 }  // namespace Adx
 
 /**
