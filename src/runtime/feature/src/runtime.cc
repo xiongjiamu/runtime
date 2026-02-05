@@ -1370,6 +1370,7 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         return RT_ERROR_INVALID_VALUE;
     }
 
+    prog->setElfMagic(bin->magic);
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NEW);
     const rtError_t error = prog->Register(bin->data, bin->length);
     if (error != RT_ERROR_NONE) {
@@ -1673,9 +1674,74 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     return RT_ERROR_NONE;
 }
 
+rtError_t SetKernelTypeByMetaInfo2(uint32_t funcType, Kernel *kernelOutput)
+{
+    switch (funcType) {
+        case KERNEL_FUNCTION_TYPE_AICORE:
+        case KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN:
+        case KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN:
+            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
+            break;
+        case KERNEL_FUNCTION_TYPE_AIC:
+        case KERNEL_FUNCTION_TYPE_AIC_ROLLBACK:
+            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
+            break;
+        case KERNEL_FUNCTION_TYPE_AIV:
+        case KERNEL_FUNCTION_TYPE_AIV_ROLLBACK:
+            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
+            break;
+        default:
+            // 走到这里表示没配置functype
+            return RT_ERROR_INVALID_VALUE;
+            break;
+    }
+
+    return RT_ERROR_NONE;
+}
+
+void AdaptKernelAttrType2(ElfProgram * const prog, const RtKernel * const kernelInput, Kernel *kernelOutput)
+{
+    std::string kernelName;
+    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
+    /* 这里只刷新算子第一次注册时的类型，肯定是非mix，mix算子的type在第二次刷新offset2时刷。
+     * 1、首先严格按照算子名中的_mix_aic/_mic_aiv进行匹配是哪种非mix算子
+     * 2、根据metainfo刷新，只关注枚举2、3，枚举4/5/6/7对应的kernel name肯定会带_mix_aic/_mic_aiv，在第一点中能匹配
+     * 3、根据magic字段匹配
+     */
+
+    kernelName = prog->AdjustKernelNameAndGetMixType(kernelInput, mixType);
+    if (mixType == static_cast<uint8_t>(MIX_AIC)) {
+        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
+        return;
+    } else if (mixType == static_cast<uint8_t>(MIX_AIV)) {
+        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
+        return;
+    }
+
+    if (prog->ContainsAscendMeta()) {
+        rtError_t error = SetKernelTypeByMetaInfo2(kernelInput->funcType, kernelOutput);
+        COND_RETURN_NORMAL(error == RT_ERROR_NONE, "funcType=%u", kernelInput->funcType);
+    }
+
+    uint32_t magic = prog->GetElfMagic();
+    if (magic == RT_DEV_BINARY_MAGIC_ELF) {
+        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
+    } else if (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) {
+        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
+    } else if (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC) {
+        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "adapt function type mixType=%hu, funtype=%u, magic=%u",
+        mixType, kernelInput->funcType, magic);
+    return;
+}
+
 static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKernel *rtKernel, const uint32_t kernelType,
     const char_t *kernelInfo)
 {
+    ElfProgram * elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
+    elfProg->AdaptKernelAttrType(rtKernel, kernel);
     const uint32_t nameOffset = prog->AppendKernelName(rtKernel->name);
     kernel->SetNameOffset(nameOffset);
     kernel->SetKernelType_(kernelType);
@@ -2396,6 +2462,7 @@ rtError_t Runtime::MixKernelRegister(Program * const prog)
                     MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
                 kernelTmp->SetMixType(type);
                 (void)GetPrefetchCnt(prog, kernelTmp);
+                kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
                 RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, kernelVfType=%u, shareMemSize=%u.",
                     kernelTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type,
                     kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
