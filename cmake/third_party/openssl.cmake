@@ -16,6 +16,12 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
         NO_DEFAULT_PATH)
     if (CRYPTO_LIB_PATH)
         message(STATUS "Use local libcrypto: ${CRYPTO_LIB_PATH}")
+        if (EXISTS "${OPEN_SOURCE_DIR}/lib_cache_ge/openssl/openssl/sha.h")
+            message(STATUS "local sha.h: ${OPEN_SOURCE_DIR}/lib_cache_ge/openssl/openssl/sha.h")
+            set(CRYPTO_INCLUDE_DIR "${OPEN_SOURCE_DIR}/lib_cache_ge/openssl")
+        else
+            set(CRYPTO_INCLUDE_DIR)
+        endif
     else()
         include(ExternalProject)
 
@@ -103,6 +109,7 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
             )
         endif()
         set(CRYPTO_LIB_PATH "${OPENSSL_INSTALL_LIBDIR}/libcrypto.a")
+        set(CRYPTO_INCLUDE_DIR "${OPENSSL_INSTALL_DIR}/include")
     endif()
 
     message(STATUS "libcrypto: ${CRYPTO_LIB_PATH}")
