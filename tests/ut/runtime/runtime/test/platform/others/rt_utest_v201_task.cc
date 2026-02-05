@@ -1681,7 +1681,7 @@ TEST_F(TaskTestV201, Test_Construct_Simt_Sqe)
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
-    task.u.aicTaskInfo.dynamicShareMemSize = 8192;
+    task.u.aicTaskInfo.dynUBufSize = 8192;
     ToConstructDavidSqe(&task, sqeAddr, stream_->GetSqBaseAddr());
     EXPECT_EQ(sqe->aicpuControlSqe.header.type, RT_DAVID_SQE_TYPE_AIC);
 
