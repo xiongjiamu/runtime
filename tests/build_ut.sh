@@ -261,7 +261,7 @@ run_ut() {
         echo "Executing: $filename"
         exec_file_cnt=${exec_file_cnt+1}
     done < <(find "$ut_dir" -type f -executable)
-
+    echo "exec_file_cnt = ${exec_file_cnt}"
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
