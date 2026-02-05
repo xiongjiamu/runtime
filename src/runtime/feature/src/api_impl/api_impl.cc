@@ -50,7 +50,7 @@
 #include "task_execute_time.h"
 #include "register_memory.hpp"
 #include "global_state_manager.hpp"
-#include "runtime/mem.h"
+#include "mem.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
