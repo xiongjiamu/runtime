@@ -168,7 +168,7 @@ rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
                 argsInfo->tilingDataOffset, argsInfo->argsSize);
             COND_RETURN_OUT_ERROR_MSG_CALL(argsInfo->tilingAddrOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE, 
                 "Parameter argsInfo->tilingAddrOffset should be less than parameter argsInfo->argsSize. "
-                "Parameter argsInfo->tilingAddrOffset = %u, parameter argsInfo->argsSize = %u.",              
+                "Parameter argsInfo->tilingAddrOffset = %u, parameter argsInfo->argsSize = %u.",           
                 argsInfo->tilingAddrOffset, argsInfo->argsSize);
         }
 
@@ -187,6 +187,21 @@ rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
                     i, i, argsInfo->hostInputInfoPtr[i].dataOffset, argsInfo->argsSize);
             }
         }
+    }
+    RT_LOG(RT_LOG_ERROR, "[ARGS_INFO] args receive, argsPtr=%#llx, size=%u, hostInputPtr=%#llx, tilingAddrOffset=%u,"
+        "tilingDataOffset=%u, hostInputInfoNum=%hu, hasTiling=%hhu, isNoNeedH2DCopy=%hhu", argsInfo->args,
+        argsInfo->argsSize, argsInfo->hostInputInfoPtr, argsInfo->tilingAddrOffset, argsInfo->tilingDataOffset,
+        argsInfo->hostInputInfoNum, argsInfo->hasTiling, argsInfo->isNoNeedH2DCopy);
+    const uint32_t totalLen = argsInfo->argsSize / static_cast<uint32_t>(sizeof(void *));
+    const uint32_t cnt = (totalLen % 20U > 0) ? ((totalLen / 20U) + 1U) : (totalLen / 20U);
+    for (uint32_t j = 1U; j <= cnt; j++) {
+        std::stringstream ss;
+        uint32_t i = 0U;
+        const uint32_t curLen = (totalLen > (j * 20U)) ? (j * 20U) : totalLen;
+        for (i = (j - 1U) * 20U; i < curLen; ++i) {
+            ss << reinterpret_cast<uint64_t *>(*(reinterpret_cast<uint64_t *>(argsInfo->args) + i)) << ", ";
+        }
+        RT_LOG(RT_LOG_ERROR, "[args receive] (%u to %u):%s ", (j - 1U) * 20U, curLen, ss.str().c_str());
     }
     return RT_ERROR_NONE;
 }
