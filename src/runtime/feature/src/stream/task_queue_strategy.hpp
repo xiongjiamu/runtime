@@ -1,0 +1,72 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#ifndef CCE_RUNTIME_STREAM_TASK_QUEUE_STRATEGY_HPP
+#define CCE_RUNTIME_STREAM_TASK_QUEUE_STRATEGY_HPP
+
+#include <cstdint>
+#include <mutex>
+
+namespace cce {
+namespace runtime {
+
+struct tagTaskInfoStru;
+typedef struct tagTaskInfoStru TaskInfo;
+
+// Interface for public queue management strategies.
+// Encapsulates the enqueue/dequeue algorithms that differ between Stars (Standard)
+// and David/Xpu (RingBuffer) platforms.
+//
+// Design principles:
+// - NO Stream* back-pointer — strategy is decoupled from Stream
+// - Buffer + size + mutex passed at Initialize — strategy owns indices, not buffer
+// - Mutex passed by reference — lock acquired INSIDE Enqueue/GetHead (preserves current behavior)
+// - streamId passed per-call for logging — no stored context
+class ITaskQueueStrategy {
+public:
+    virtual ~ITaskQueueStrategy() = default;
+
+    // Initialize with external buffer, size, and mutex reference.
+    // Strategy owns head/tail indices but NOT the buffer memory.
+    virtual void Initialize(uint32_t *buffer, uint16_t size, std::mutex &mutex) = 0;
+
+    // Enqueue a task into the public queue.
+    // Lock is acquired INSIDE this method.
+    // Returns RT_ERROR_STREAM_FULL if queue is full, RT_ERROR_NONE on success.
+    virtual int32_t Enqueue(const TaskInfo *task, int32_t streamId) = 0;
+
+    // Get next task ID to dequeue (does NOT pop — caller must call PopHead after processing).
+    // Lock is acquired INSIDE this method.
+    // tailTaskId: completion marker for comparison
+    // delTaskId: output — the task ID at queue head
+    // Returns RT_ERROR_NONE if a task is available,
+    //         RT_ERROR_STREAM_EMPTY if queue is empty,
+    //         RT_ERROR_STREAM_INVALID if head task is beyond tailTaskId,
+    //         RT_ERROR_INVALID_VALUE for David/Xpu equality guard.
+    virtual int32_t GetHead(uint16_t tailTaskId, uint16_t *delTaskId, int32_t streamId) = 0;
+
+    // Advance head pointer after successful dequeue.
+    // Caller MUST hold the mutex when calling this.
+    virtual void PopHead(int32_t streamId) = 0;
+
+    // Check if queue is empty (head == tail).
+    virtual bool IsEmpty() const = 0;
+
+    // DFX: dump queue state for diagnostics.
+    virtual void DumpState(int32_t streamId) const = 0;
+
+    // David/Xpu-specific: set taskResTail for three-way comparison.
+    // Default is no-op for Standard strategy.
+    virtual void SetTaskResTail(uint32_t taskResTail) { static_cast<void>(taskResTail); }
+};
+
+}  // namespace runtime
+}  // namespace cce
+
+#endif  // CCE_RUNTIME_STREAM_TASK_QUEUE_STRATEGY_HPP

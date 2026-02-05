@@ -15,62 +15,58 @@ Milestone 1: Queue Strategy Pattern Introduction
 
 ## Current Phase
 Phase 0: Baseline Check — COMPLETED
-Phase 1A: Interface + StandardTaskQueueStrategy — NEXT
+Phase 1A: Interface + StandardTaskQueueStrategy — COMPLETED
+Phase 1B: RingBufferTaskQueueStrategy — NEXT
 
 ## What Was Done This Session
 
-1. **Context Loading**
-   - Read project rules from `.claude/CLAUDE`
-   - Read refactoring skills from `.agent/skills/`
-   - Analyzed experimental repo findings (`~/runtime-dev_01202026_stream_consolidation/`)
+1. **Phase 1A Implementation**
+   - Created `task_queue_strategy.hpp` — ITaskQueueStrategy interface (lightweight, minimal includes)
+   - Created `standard_task_queue_strategy.hpp` — Stars queue extraction (header-only)
+   - Created `rt_utest_task_queue_strategy.cc` — 12 unit tests, all PASS
+   - Added `runtime_utest_task_queue_strategy` CMake target (minimal link, stubs only)
 
-2. **Codebase Analysis**
-   - Analyzed Stream class queue structures (stream.hpp:1367-1410)
-   - Analyzed DavidStream queue overrides (stream_david.hpp/cc)
-   - Analyzed XpuStream queue overrides (stream_xpu.hpp/cc) — identical to David
-   - Verified TASK_ID_GT macro semantics (pool.hpp:24-25)
-   - Documented algorithm differences between Stars and David
-   - Mapped all callers of AddTaskToList and StarsGetPublicTaskHead
-   - Identified RT_ERROR_INVALID_VALUE as active control flow (earlyBreakFlag in recyclers)
-
-3. **Planning Documents Created**
-   - `MASTER_PLAN.md` — Overall project vision and milestone roadmap
-   - `milestone1_queue_strategy/README.md` — Milestone goals and success criteria
-   - `milestone1_queue_strategy/phase1_introduction/plan.md` — Detailed 4-phase plan
-   - `milestone1_queue_strategy/phase1_introduction/findings.md` — Source code analysis
-   - `milestone1_queue_strategy/phase1_introduction/progress.md` — Execution checklist
-   - `milestone1_queue_strategy/captains_log.md` — Session log
-   - `milestone1_queue_strategy/pre_existing_failed_ut.md` — Baseline UT results
-
-4. **Baseline UT Check Completed**
-   - Built all runtime UT targets (25 binaries)
-   - Ran all with 120s timeout
-   - **15 binaries pass cleanly: 1,616 tests, 0 failures**
-   - 2 timeout, 1 crash, 1 test failure — all pre-existing
-   - Results documented in `pre_existing_failed_ut.md`
+2. **Regression Verified**
+   - 17 runtime binaries: 2,095 pass, 1 flaky fail (matches baseline)
+   - 12 new strategy tests: all PASS
+   - Total: 2,108 tests across 18 binaries
 
 ## Current UT Test Results
 
-**Runtime UTs (15 clean binaries): 1,616 passed, 0 failed**
+**Runtime UTs (17 binaries): 2,095-2,096 passed, 0-1 flaky failed**
+**New strategy tests (1 binary): 12 passed, 0 failed**
 
 Pre-existing issues (not caused by us):
 - `runtime_utest`: TIMEOUT at `StreamTest.stream_tearDown_fail` (9/873 pass)
-- `runtime_utest_api_normal`: TIMEOUT at `EngineTestWithDisableThread` (76/80 pass)
+- `runtime_utest_api_normal`: FLAKY TIMEOUT at `EngineTestWithDisableThread` (76-80/80 pass)
 - `runtime_utest_task_david`: CRASH at `DavidStreamTest.ResClear_02` (131/211 pass)
 - `runtime_utest_camodel`: 1 failure `DeviceTest.Eventid_FreeEventIdFromDrv` (83/84 pass)
+- `runtime_utest_api_others`: FLAKY `ApiEventNotifyTest.rtsEventTest` fails ~2/3 runs (343-344/344 pass)
+- `runtime_utest_engine`: FLAKY crash ~1/3 runs (101 pass when stable)
+- `runtime_utest_api_910B`: TIMEOUT at startup (0/1205 pass)
+
+## Files Created in Phase 1A
+
+- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Interface
+- `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars implementation
+- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — Unit tests
+- `tests/ut/runtime/runtime/CMakeLists.txt` — Modified (new target + RUNTIME_TARGET entry)
 
 ## Pending Items
 
-1. **Phase 1A**: Create ITaskQueueStrategy interface + StandardTaskQueueStrategy
-2. **Phase 1B**: Create RingBufferTaskQueueStrategy
+1. **Commit Phase 1A**
+2. **Phase 1B**: Create RingBufferTaskQueueStrategy (David/Xpu extraction)
 3. **Phase 1C**: Factory + Stream integration
-4. **Phase 1D**: Remove DavidStream queue overrides
+4. **Phase 1D**: Remove DavidStream/XpuStream queue overrides
 
 ## Next Steps
 
-1. Commit all planning documents + baseline results
-2. Start Phase 1A implementation
-3. Target: ≤200 LOC for interface + standard strategy
+1. Commit Phase 1A
+2. Start Phase 1B: RingBufferTaskQueueStrategy
+   - Extract DavidStream::AddTaskToList queue logic (postproc-only filter)
+   - Extract DavidStream::StarsGetPublicTaskHead (three-way comparison + RT_ERROR_INVALID_VALUE)
+   - SetTaskResTail() for David context
+   - Unit tests for David/Xpu-specific behavior
 
 ## Pitfalls to Avoid
 
@@ -79,3 +75,5 @@ Pre-existing issues (not caused by us):
 - Don't introduce platform checks in strategy implementations
 - Lock is acquired INSIDE Enqueue/GetHead — strategy receives mutex reference at Initialize
 - XpuStream has identical queue behavior to DavidStream — both use RingBufferStrategy
+- Forward declaration must use `struct tagTaskInfoStru; typedef struct tagTaskInfoStru TaskInfo;`
+  (not `struct TaskInfo;` which conflicts with C-style typedef)

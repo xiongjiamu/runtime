@@ -66,10 +66,73 @@
 5. **runtime_utest_camodel**: 1 test failure (`DeviceTest.Eventid_FreeEventIdFromDrv`) — device event ID issue
 6. **.claude/CLAUDE claimed 6,895 tests** — actual buildable test count is ~2,960 across all modules. The 6,895 figure may be stale or include CI-only tests.
 
+---
+
+## Session: 2026-02-05 (Phase 1A Implementation)
+
+### Work Completed
+
+1. **Phase 1A: Interface + StandardTaskQueueStrategy**
+   - Created `src/runtime/feature/src/stream/task_queue_strategy.hpp` — ITaskQueueStrategy interface
+     - Lightweight header: only `<cstdint>` and `<mutex>` includes
+     - Uses `int32_t` return types to avoid heavy `runtime/base.h` include chain
+     - Forward declaration: `struct tagTaskInfoStru; typedef struct tagTaskInfoStru TaskInfo;`
+       (matches C-style typedef in `task_info.hpp`)
+     - `SetTaskResTail()` virtual with default no-op for Standard strategy
+   - Created `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars queue extraction
+     - Header-only implementation
+     - Enqueue: all tasks, stores task->id, lock inside, RT_ERROR_STREAM_FULL on full
+     - GetHead: TASK_ID_GT comparison, lock inside, RT_ERROR_STREAM_INVALID / RT_ERROR_STREAM_EMPTY
+     - PopHead: caller must hold mutex
+     - Line-by-line extraction from Stream::AddTaskToList (stream.cc:1926-1932) and
+       Stream::StarsGetPublicTaskHead (stream.cc:3199-3217)
+
+2. **Unit Tests Created**
+   - `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 12 tests:
+     - EmptyQueueReturnsEmpty
+     - EnqueueAndGetHead
+     - EnqueueMultipleAndDequeueInOrder
+     - FullQueueReturnsStreamFull
+     - DequeueFreesSpaceForNewEnqueue
+     - GetHeadReturnsInvalidWhenTaskIdGtTailTaskId
+     - GetHeadSucceedsWhenTaskIdEqualsTailTaskId
+     - WrapAroundTaskIdGtCheck (id=5 vs tailTaskId=65530)
+     - WrapAroundTaskIdReady (id=65530 vs tailTaskId=5)
+     - CircularBufferWrapsAround (3 rounds of fill/drain)
+     - StoresTaskIdInBuffer
+     - DumpStateDoesNotCrash
+   - All 12 tests PASS
+
+3. **CMakeLists.txt Updated**
+   - Added `runtime_utest_task_queue_strategy` target
+   - Minimal link: `runtime_ut_stub_static_lib` + `rt_log.cc` only (no full runtime needed)
+   - Uses `GTest::gtest_main` from `runtime_utest_intf_pub` for main()
+   - Added to RUNTIME_TARGET list
+
+4. **Regression Verified**
+   - 17 runtime binaries: 2,095 pass, 1 flaky fail (matches baseline)
+   - Flaky: `ApiEventNotifyTest.rtsEventTest` in runtime_utest_api_others (pre-existing)
+   - 12 new strategy tests: all PASS
+
+### Issues Encountered
+
+1. **Forward declaration conflict**: `struct TaskInfo;` conflicted with `typedef struct tagTaskInfoStru {} TaskInfo;`
+   - Fix: Changed to `struct tagTaskInfoStru; typedef struct tagTaskInfoStru TaskInfo;`
+2. **Linker errors with full runtime**: `runtimeut_src_static_lib` has unresolved David/Xpu symbols
+   - Fix: Stripped to minimal link (stubs + rt_log.cc only)
+3. **Test bug in CircularBufferWrapsAround**: Used `0xFFFF` as tailTaskId which triggers TASK_ID_GT wrap-around
+   - Fix: Changed to `100U` which is always ahead of test task IDs (0-26)
+
+### Key Decisions
+
+1. **Lightweight test binary**: No need for full runtime, driver mocks, or rtSetDevice setup.
+   Strategy is header-only — test only needs logging stubs.
+2. **Forward declaration matches C-style typedef**: Required `struct tagTaskInfoStru;` not `struct TaskInfo;`
+
 ### Next Steps
 
-1. Commit all planning documents + baseline results
-2. Begin Phase 1A implementation
+1. Commit Phase 1A
+2. Begin Phase 1B: RingBufferTaskQueueStrategy (David/Xpu extraction)
 
 ### Risks Identified
 
