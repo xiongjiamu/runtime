@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "prof_api.h"
-#include "prof_acl_api.h"
+#include "prof_inner_api.h"
 
 int32_t profSetStepInfo(const uint64_t indexId, const uint16_t tagId, void* const stream)
 {

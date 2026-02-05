@@ -193,8 +193,8 @@ target_include_directories(prof_hal_utest PRIVATE
     ../stub/
     ${TOP_DIR}/llt/abl/msprof/st/stub
     ${TOP_DIR}/abl/libc_sec/include
-    ${TOP_DIR}/metadef/inc 
-    ${TOP_DIR}/metadef/inc/external 
+    ${TOP_DIR}/metadef/inc
+    ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/abl/msprof/inc/toolchain
     ${TOP_DIR}/inc/external/acl
     ${MSPROF_SOURCE_DIR}/dvvp/analyze/inc
