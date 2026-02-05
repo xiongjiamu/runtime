@@ -885,4 +885,4 @@ typedef int32_t(*MsprofRawDataCallback)(MsprofRawData* rawData);
 #ifdef __cplusplus
 }
 #endif
-#endif  // MSPROFILER_PROF_COMMON_H_
+#endif  // MSPROFILER_PROF_COMMON_H
