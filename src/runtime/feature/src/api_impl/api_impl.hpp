@@ -240,10 +240,10 @@ public:
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height,
         const rtMemcpyKind_t kind = RT_MEMCPY_RESERVED, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX) override;
-    static rtError_t ApiImpl::MemCopy2DSyncStatic(void * const dst, const uint64_t dstPitch, const void * const src,
+    static rtError_t MemCopy2DSyncStatic(void * const dst, const uint64_t dstPitch, const void * const src,
         const uint64_t srcPitch, const uint64_t width, const uint64_t height,
         const rtMemcpyKind_t kind, Stream * stm, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX);
-    static void ApiImpl::MemCopy2DAsyncCallbackWrapper(void *userData);
+    static void MemCopy2DAsyncCallbackWrapper(void *userData);
     rtError_t MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height, Stream * const stm,
         const rtMemcpyKind_t kind = RT_MEMCPY_RESERVED, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX) override;
