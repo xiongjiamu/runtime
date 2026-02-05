@@ -150,6 +150,7 @@ set(profilerSrcFile
     #test/msprof_reporter_utest.cpp
     #test/prof_acl_core_utest.cpp
     test/platform_utest.cpp
+    test/msprof_dynamic_utest.cpp
     test/msprofiler_adapter_utest.cpp
     ../stub/drv_stub.cpp
     ../stub/mmpa_stub.cpp
@@ -160,7 +161,6 @@ set(profilerSrcFile
     ../stub/hdc-api-stub.cpp
     ../stub/error_manager_stub2.cpp
     test/json_parser_utest.cpp
-    test/msprof_dynamic_utest.cpp
     ${profilerSrcList}
 )
 
@@ -180,10 +180,8 @@ set(libmsprofHeaderDir
     ${TOP_DIR}/src/dfx/error_manager
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/pkg_inc/dump
-    ${TOP_DIR}/pkg_inc/profiling
     ${TOP_DIR}/pkg_inc/aicpu_sched
     ${TOP_DIR}/src/dfx/adump/inc/metadef/external
-    ${MSPROF_SOURCE_DIR}/../inc/toolchain
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/inc
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/platform/closed
     ${MSPROF_SOURCE_DIR}/dvvp/common/config/closed
@@ -194,6 +192,7 @@ target_include_directories(msprofiler_utest PRIVATE
     ${libmsprofHeaderDir}
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/engine/include
     ${MSPROF_SOURCE_DIR}/dvvp/common/utils
+    ${TOP_DIR}/abl/msprof/inc/toolchain
     stub/
     ../stub/
     ${TOP_DIR}/llt/abl/msprof/st/stub

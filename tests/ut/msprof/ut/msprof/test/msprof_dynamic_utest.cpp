@@ -24,7 +24,6 @@
 #include "utils/utils.h"
 #include "msprofiler_impl.h"
 #include "prof_acl_mgr.h"
-#include "prof_common.h"
 
 using namespace Collector::Dvvp::DynProf;
 using namespace analysis::dvvp::common::cmdlog;
