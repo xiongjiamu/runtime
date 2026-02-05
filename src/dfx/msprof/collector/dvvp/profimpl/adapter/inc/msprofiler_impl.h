@@ -12,6 +12,7 @@
 
 #include "acl/acl_base.h"
 #include "data_dumper.h"
+#include "prof_common.h"
 #include "utils/utils.h"
 
 namespace Analysis {

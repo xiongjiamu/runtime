@@ -12,9 +12,9 @@
 
 #include <condition_variable>
 #include <memory>
+#include "prof_common.h"
 #include "statistics/perf_count.h"
 #include "utils/utils.h"
-#include "prof_common.h"
 
 using HashDataGenIdFuncPtr = uint64_t(const std::string &hashInfo);
 
