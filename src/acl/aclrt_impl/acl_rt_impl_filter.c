@@ -18,6 +18,9 @@
  * mechanism redirects to at runtime.
  */
 
+#ifdef FUNC_VISIBILITY
+#undef FUNC_VISIBILITY
+#endif
 #define FUNC_VISIBILITY __attribute__((visibility("default")))
 
 /* Device Management */
