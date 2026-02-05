@@ -155,13 +155,6 @@ typedef enum {
     ACL_RT_MEM_ATTR_VA_FLAG,
 } aclrtMallocAttrType;
 
-typedef enum aclrtTaskType {
-    ACL_RT_TASK_DEFAULT = 0,
-    ACL_RT_TASK_KERNEL,
-    ACL_RT_TASK_EVENT_RECORD,
-    ACL_RT_TASK_EVENT_WAIT,
-} aclrtTaskType;
-
 typedef union {
     uint16_t moduleId;
     uint32_t deviceId;
