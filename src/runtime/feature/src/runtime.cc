@@ -5154,6 +5154,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
 
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
     size = prog->LoadSize();
+    RT_LOG(RT_LOG_ERROR, "Program size = %u.", size);
     data = prog->Data();
     readonly = prog->IsReadOnly();
     error = prog->RefreshSymbolAddr();      // May differ from the initially registered binary, mainly due to the symbol address
@@ -5198,7 +5199,8 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     if (isPoolMem) {
         error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
     } else {
-        error = prog->BinaryMemCopySync(devMem, size, data, device, readonly);
+        uint32_t adviseSize = devSize + INSTR_ALIGN_SIZE;
+        error = prog->BinaryMemCopySync(devMem, adviseSize, size, data, device, readonly);
     }
 
     if (error != RT_ERROR_NONE) {
