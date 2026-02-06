@@ -11,14 +11,19 @@ The experimental repo failed this principle — this implementation will NOT.
 ---
 
 ## Current Milestone
-Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED**
+Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED** (commit 23e38ca)
+Milestone 2: Davinci Queue Extraction — **DEFERRED** (low value, see MASTER_PLAN.md)
+Milestone 3: Feature-Driven Factory — **NEXT**
 
-## Phase Status
+## Architectural Principle
+**Composable extraction, not premature merging.** Extract concerns into Lego-like composable pieces. Do NOT merge DavidStream into Stream or flatten the hierarchy. Manage complexity by making each piece small and self-contained.
+
+## Phase Status (Milestone 1)
 Phase 0: Baseline Check — COMPLETED
 Phase 1A: Interface + StandardTaskQueueStrategy — COMPLETED (commit bb78bf1)
 Phase 1B: RingBufferTaskQueueStrategy — COMPLETED (commit 806c49d)
 Phase 1C: Factory + Stream Integration — COMPLETED (commit 9c0d77f)
-Phase 1D: David/Xpu Stream Integration + Override Removal — COMPLETED (pending commit)
+Phase 1D: David/Xpu Stream Integration + Override Removal — COMPLETED (commit 23e38ca)
 
 ## What Was Done This Session (2026-02-06)
 
@@ -79,9 +84,9 @@ all see the same values that the strategy operates on.
 
 ## Pending Items
 
-Milestone 1 is COMPLETE. Future milestones:
-- Milestone 2: Davinci Queue Extraction
-- Milestone 3: Feature-Driven Factory
+Milestone 1 is COMPLETE.
+- Milestone 2: Davinci Queue Extraction — **DEFERRED** (simple, contained, Stars-only, no overrides — low value)
+- Milestone 3: Feature-Driven Factory — **NEXT** (replace platform identity checks with feature capability queries)
 
 ## Pitfalls to Avoid
 

@@ -342,6 +342,42 @@ Milestone 1 is complete. Future milestones:
 
 ---
 
+## Session: 2026-02-06 (Milestone 2 Assessment — Deferred)
+
+### Context
+
+After completing Milestone 1 (Phase 1D committed at 23e38ca), assessed Milestone 2 (Davinci Queue Extraction) for planning.
+
+### Analysis Performed
+
+1. **Full exploration of davinciTaskList_**: Mapped all 13 access points in stream.cc — constructor init, destructor delete, Setup allocation, AddTaskToList enqueue (lines 1923-1928), TryDelDavinciRecordedTask dequeue (lines 2129-2163), BatchDelDavinciRecordedTask batch finalize (lines 2166-2181), ResetStreamConstruct reset (lines 3881-3882), 2 DFX logging methods (lines 2817-2818, 2867-2869), ShowDfxInfo buffer dump (lines 2900-2927).
+2. **Verified David/Xpu don't use it**: `isSupportASyncRecycle_` is always false for David/Xpu. The davinci queue exists only in the base Stream class, zero subclass overrides.
+3. **Checked external callers**: Only engine.cc calls TryDelDavinciRecordedTask (line 573) and BatchDelDavinciRecordedTask (line 326).
+4. **Compared to public queue complexity**: Public queue had 2 strategy variants, 6 subclass overrides, and platform-specific comparison algorithms. Davinci queue has 1 algorithm, 0 overrides, 0 variants.
+
+### Decision: DEFER Milestone 2
+
+**Rationale**: The davinci queue is simple, contained, Stars-only code with no architectural debt to address. Extraction would add a class to replace ~60 lines of inline code with no improvement in testability or composability. Low return on investment.
+
+### Architectural Principle Established
+
+**Composable extraction, not premature merging.** The user clarified the guiding vision:
+
+- The goal is to extract concerns into **composable, self-contained pieces** — like Lego blocks
+- Each piece should be independently testable and combinable for complex applications
+- **Do NOT merge DavidStream into Stream** or flatten the hierarchy prematurely
+- Complexity is managed by making each piece small and understandable, not by reducing the number of pieces
+- The Stream/DavidStream/XpuStream hierarchy stays; what changes is how internal concerns are organized
+
+This principle was documented in MASTER_PLAN.md.
+
+### Key Decisions
+
+1. **Milestone 2 deferred, not cancelled**: If the davinci queue later becomes a blocker for other extractions, it can be revisited. Design sketch preserved in MASTER_PLAN.md.
+2. **Milestone 3 (Feature-Driven Factory) is next meaningful milestone**: Replaces platform identity checks with feature capability queries — higher architectural value.
+
+---
+
 ## Log Format
 
 Each session entry should include:

@@ -25,6 +25,17 @@ Transform the monolithic Stream class's queue management from inheritance-based 
 2. Elimination of DavidStream queue-related virtual overrides
 3. Foundation for future feature-driven platform abstraction
 
+## Architectural Principle: Composable Extraction, Not Premature Merging
+
+**The goal is to extract concerns into composable, self-contained pieces — like Lego blocks — that can be assembled for complex applications with manageable complexity.**
+
+This means:
+- **DO** extract queue algorithms, lifecycle concerns, and platform behaviors into separate components
+- **DO NOT** merge DavidStream into Stream or flatten the class hierarchy prematurely
+- Each extracted component should be independently testable and composable
+- The Stream/DavidStream/XpuStream class hierarchy remains intact; what changes is how their internal concerns are organized
+- Complexity is managed by making each piece small and understandable, not by reducing the number of pieces
+
 ## Current State (Baseline)
 
 - **Stream**: 1,530 lines header, 4,742 lines impl, ~130 data members, 65 virtual methods
@@ -63,8 +74,23 @@ Transform the monolithic Stream class's queue management from inheritance-based 
 - No external caller changes — VERIFIED
 - 31 strategy unit tests (12 Standard + 19 RingBuffer) — ALL PASS
 
-### Milestone 2: Davinci Queue Extraction (Future)
-Extract davinciTaskList_ management to separate strategy/component.
+### Milestone 2: Davinci Queue Extraction — DEFERRED
+
+**Status**: Deferred (2026-02-06)
+
+**Original scope**: Extract davinciTaskList_ management to separate strategy/component.
+
+**Justification for deferral**:
+
+The davinci queue was analyzed in detail and found to be low-value for extraction at this time:
+
+1. **Single algorithm, no variants**: Unlike the public queue (which needed two strategies for Stars vs David), the davinci queue has exactly one algorithm — a simple ring buffer with TASK_ID_GT comparison. No platform-specific variants exist.
+2. **Stars-only, no overrides**: `isSupportASyncRecycle_` is always false for David/Xpu. The davinci queue lives entirely in the base Stream class with zero subclass overrides.
+3. **Small, contained footprint**: 5 data members, ~60 lines of queue logic across 3 methods (enqueue in AddTaskToList, dequeue in TryDelDavinciRecordedTask, batch finalize in BatchDelDavinciRecordedTask). The DFX logging reads indices directly.
+4. **No architectural impediment**: The davinci queue's presence in Stream does not block any other refactoring. It doesn't create override proliferation or hidden semantic differences across platforms.
+5. **Cost vs benefit**: Extracting it would add a new class (~80 LOC) to replace ~60 LOC of inline code, with no reduction in complexity or improvement in testability. The existing code is already simple and correct.
+
+**If revisited**: Create a concrete `DavinciTaskQueue` class (no interface needed). Stream holds `unique_ptr<DavinciTaskQueue>`, created only when `isSupportASyncRecycle_` is true. External callers (engine.cc) continue calling Stream methods unchanged.
 
 ### Milestone 3: Feature-Driven Factory (Future)
 Replace platform identity checks with feature capability queries.
