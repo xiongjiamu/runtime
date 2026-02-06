@@ -68,7 +68,7 @@ VOID *tlsTestThread1(VOID *p)
     char *ptrResult= NULL;
     mmThreadKey keyTmp = 121212;
     char thread_log_filename[20];
-    sprintf (thread_log_filename, "tlsTestThread%d.log", 1);
+    sprintf_s(thread_log_filename, sizeof(thread_log_filename), "tlsTestThread%d.log", 1);
 
     mmTlsSet(keyTmp, thread_log_filename);
     ptrResult = (char*)mmTlsGet(keyTmp);
@@ -88,7 +88,7 @@ VOID *tlsTestThread2(VOID *p)
 {
     char thread_log_filename[20];
     char *ptrResult= NULL;
-    sprintf(thread_log_filename, "tlsTestThread%d.log", 2);
+    sprintf_s(thread_log_filename, sizeof(thread_log_filename), "tlsTestThread%d.log", 2);
 
     mmTlsSet(g_thread_log_key, thread_log_filename);
 
@@ -113,7 +113,7 @@ VOID* msgqueue_server(VOID* p)
         return NULL;
     }
     msg.mtype = 1;
-    strncpy(msg.buffer, g_tmpStr, BUFFER);
+    strncpy_s(msg.buffer, sizeof(msg.buffer), g_tmpStr, BUFFER);
     printf("server:start mmMsgSnd\n");
     mmMsgSnd(msgid, NULL, 0, M_MSG_NOWAIT);
     mmMsgSnd(msgid, &msg, sizeof(struct msgtype), M_MSG_NOWAIT);
@@ -148,7 +148,7 @@ INT32 getIdleSocketid()
     for(INT32 i=50000;i<=55000;i++)
     {
         CHAR port[50];
-        sprintf(port,"netstat -np| grep -v STREAM | grep %d",i);
+        sprintf_s(port,sizeof(port),"netstat -np| grep -v STREAM | grep %d",i);
         INT32 ret=system(port);
 	if(0 != ret)
 	{
@@ -212,12 +212,12 @@ VOID* poll_server_pipe(VOID* p)
     if(res != -1 || pipe[0] != 0)
     {
         mmPollfd fds[10];
-        memset(fds, 0, sizeof(fds));
+        memset_s(fds, sizeof(fds), 0, sizeof(fds));
         fds[0].handle = pipe[0];
         fds[0].pollType = pollTypeRead;
 
         mmPollData polledData;
-        memset(&polledData,0,sizeof(mmPollData));
+        memset_s(&polledData,sizeof(mmPollData),0,sizeof(mmPollData));
         char buf[1024] = {0};
         polledData.buf = buf;
         polledData.bufLen = 1024;
@@ -259,7 +259,7 @@ VOID* poll_client_pipe(VOID* p)
     int res = 0;
     const int mode = 0;
     char buffer[PIPE_BUF + 1];
-    memset(buffer, '\0', sizeof(buffer));
+    memset_s(buffer, sizeof(buffer), '\0', sizeof(buffer));
     mmPipeHandle pipe[MMPA_PIPE_COUNT];
 
     while(true)
@@ -273,7 +273,7 @@ VOID* poll_client_pipe(VOID* p)
 
     if(res != -1)
     {
-        snprintf(buffer,64,"the message :hello pipe!");
+        snprintf_s(buffer,sizeof(buffer),64,"the message :hello pipe!");
         res = write(pipe[0], buffer, strlen(buffer));
         if(res == -1)
         {
@@ -326,12 +326,12 @@ VOID* poll_server_namepipe(VOID* p)
     if(res != -1 && pipe[0] > 0)
     {
         mmPollfd fds[10];
-        memset(fds, 0, sizeof(fds));
+        memset_s(fds, sizeof(fds), 0, sizeof(fds));
         fds[0].handle = pipe[0];
         fds[0].pollType = pollTypeRead;
 
         mmPollData polledData;
-        memset(&polledData,0,sizeof(mmPollData));
+        memset_s(&polledData,sizeof(mmPollData),0,sizeof(mmPollData));
         char buf[1024] = {0};
         polledData.buf = buf;
         polledData.bufLen = 1024;
@@ -371,7 +371,7 @@ VOID* poll_client_namepipe(VOID* p)
     int res = 0;
     const int mode = 0;
     char buffer[PIPE_BUF + 1];
-    memset(buffer, '\0', sizeof(buffer));
+    memset_s(buffer, sizeof(buffer), '\0', sizeof(buffer));
     mmPipeHandle pipe[MMPA_PIPE_COUNT] = {0};
 
     while(count--)
@@ -389,7 +389,7 @@ VOID* poll_client_namepipe(VOID* p)
 
     if(res != -1)
     {
-        snprintf(buffer,64,"the message :hello namepipe!");
+        snprintf_s(buffer,sizeof(buffer),64,"the message :hello namepipe!");
         res = write(pipe[0], buffer, strlen(buffer));
         if(res == -1)
         {
@@ -427,7 +427,7 @@ VOID* poll_server_socket(VOID* p)
     INT32 recvResult = 0;
 
     listenfd = mmSocket(AF_INET, SOCK_STREAM, 0);
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
 
     serv_add.sin_family = AF_INET;
     serv_add.sin_addr.s_addr = 0;
@@ -442,12 +442,12 @@ VOID* poll_server_socket(VOID* p)
         if (connfd >= 0)
         {
             mmPollfd fds[10];
-            memset(fds, 0, sizeof(fds));
+            memset_s(fds, sizeof(fds), 0, sizeof(fds));
             fds[0].handle = connfd;
             fds[0].pollType = pollTypeRecv;
 
             mmPollData polledData;
-            memset(&polledData,0,sizeof(mmPollData));
+            memset_s(&polledData,sizeof(mmPollData),0,sizeof(mmPollData));
             char buf[1024] = {0};
             polledData.buf = buf;
             polledData.bufLen = 1024;
@@ -481,7 +481,7 @@ VOID* poll_client_socket(VOID* p)
     CHAR sendMsg[50] = {"hello.mmpa!"};
     INT32 sendResult = 0;
 
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
     serv_add.sin_family = AF_INET;
     inet_aton("127.0.0.1", (struct in_addr *)&serv_add.sin_addr);
     serv_add.sin_port = htons(*(INT32 *)p);
@@ -512,7 +512,7 @@ VOID* server_socket(VOID* p)
     INT32 recvResult = 0;
 
     listenfd = mmSocket(AF_INET, SOCK_STREAM, 0);
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
 
     serv_add.sin_family = AF_INET;
     serv_add.sin_addr.s_addr = 0;
@@ -546,7 +546,7 @@ VOID* client_socket(VOID* p)
     char sendMsg[50] = {"hello.mmpa!"};
     INT32 sendResult = 0;
 
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
     sockfd = mmSocket(AF_INET, SOCK_STREAM, 0);
     serv_add.sin_family = AF_INET;
     inet_aton("127.0.0.1", (struct in_addr *)&serv_add.sin_addr);
