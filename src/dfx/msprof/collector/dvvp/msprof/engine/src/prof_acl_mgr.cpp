@@ -2617,7 +2617,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
         return ret;
     }
 
-    ret = CheckConfigConsistency(config);
+    ret = CheckConfigConsistency(config, "stop");
     if (ret != ACL_SUCCESS) {
         return ret;
     }
@@ -2626,7 +2626,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
     return ACL_SUCCESS;
 }
 
-int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config)
+int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std::string action)
 {
     uint64_t dataTypeConfig = 0;
     int32_t ret;
@@ -2636,10 +2636,10 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config)
             continue;
         }
         if (dataTypeConfig != config->profSwitch) {
-            MSPROF_LOGE("DataTypeConfig stop: %" PRIu64 " different from start: %" PRIu64,
-                config->profSwitch, dataTypeConfig);
-            MSPROF_INNER_ERROR("EK0001", "DataTypeConfig stop: %" PRIu64 " different from"
-                " start: %" PRIu64, config->profSwitch, dataTypeConfig);
+            MSPROF_LOGE("DataTypeConfig %s: %" PRIu64 " different from start: %" PRIu64,
+                action.c_str(), config->profSwitch, dataTypeConfig);
+            MSPROF_INPUT_ERROR("EK0001", "DataTypeConfig %s: %" PRIu64 " different from"
+                " start: %" PRIu64, action.c_str(), config->profSwitch, dataTypeConfig);
             return ACL_ERROR_INVALID_PROFILING_CONFIG;
         }
     }
