@@ -66,6 +66,7 @@ Program::Program(const uint32_t progMachine)
 
 Program::~Program()
 {
+    RT_LOG(RT_LOG_ERROR, "start Program::~Program()...");
     kernelMapLock_.Lock();
     std::vector<const Kernel *> deletedKernels;
     for (uint32_t i = 0U; i < kernelPos_; i++) {
@@ -86,9 +87,13 @@ Program::~Program()
 
     kernelMapLock_.Unlock();
 
+    RT_LOG(RT_LOG_ERROR, "start free binary_=%p", binary_);
     if ((!isUserData_) && (binary_ != nullptr)) {
         char_t *buff = static_cast<char_t *>(binary_);
+        RT_LOG(RT_LOG_ERROR, "free binary_=%p", binary_);
+        DELETE_A(binary_);
         DELETE_A(buff);
+        RT_LOG(RT_LOG_ERROR, "end free binary_=%p", binary_);
     }
 
     if (progId_ < Runtime::maxProgramNum_) {
@@ -106,6 +111,7 @@ Program::~Program()
         (void)mmDlclose(binHandle_);
         binHandle_ = nullptr;
     }
+    RT_LOG(RT_LOG_ERROR, "end Program::~Program()...");
 }
 
 void Program::Dereference()
@@ -920,13 +926,16 @@ ElfProgram::ElfProgram(const uint32_t machine) : Program(machine)
     SetType(Program::ELF_PROGRAM);
     elfData_ = new (std::nothrow) rtElfData;
     if (elfData_ != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "start ElfProgram::ElfProgram, elfData_=%p", elfData_);
         const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
         COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
+        RT_LOG(RT_LOG_ERROR, "end ElfProgram::ElfProgram, elfData_=%p", elfData_);
     }
 }
 
 ElfProgram::~ElfProgram()
 {
+    RT_LOG(RT_LOG_ERROR, "start ElfProgram::~ElfProgram");
     if (elfData_ != nullptr) {
         for (uint32_t i = 0; i < elfData_->kernel_num; ++i) {
             if (kernels_ != nullptr) {
@@ -941,6 +950,7 @@ ElfProgram::~ElfProgram()
 
     delete [] kernels_;
     kernels_ = nullptr;
+    RT_LOG(RT_LOG_ERROR, "end ElfProgram::~ElfProgram");
 }
 
 rtError_t ElfProgram::ParserBinary()
