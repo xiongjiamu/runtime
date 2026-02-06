@@ -123,6 +123,7 @@ public:
 
     void *GetBinary() const
     {
+        (void)printf("GetBinary....");
         return binary_;
     }
 

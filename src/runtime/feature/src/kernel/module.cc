@@ -83,6 +83,7 @@ rtError_t Module::Load(Program * const prog)
     if (machineType == Program::MACH_AI_CPU) {
         size = prog->GetBinarySize();
         data = prog->GetBinary();
+        (void)printf("data = prog->GetBinary(), binary_=%p", data);
 
         const auto &progKernelName = prog->GetKernelNamesBuffer();
         if (!progKernelName.empty()) {
@@ -168,6 +169,7 @@ rtError_t Module::Load(Program * const prog)
             "type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
+    // baseAddrAlign_是binary_一样吗
     RT_LOG(RT_LOG_DEBUG, "Load on device addr=%p, size=%u(bytes), program id=%u.", baseAddrAlign_, size, prog->Id_());
     programId_ = prog->Id_();
     return RT_ERROR_NONE;

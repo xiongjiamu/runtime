@@ -3999,7 +3999,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRICaptureBegin(aclrtStream stream, aclmdlRICa
  * @ingroup AscendCL
  * @brief obtain the capture information of a stream
  * @param stream [IN] stream to be queried
- * @param status [OUT] return the stream status
+* @param status [OUT] return the stream status
  * @param modelRI [OUT] return the model runtime instance
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
