@@ -5193,7 +5193,11 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         const uintptr_t devMemAlign = (((RtPtrToPtr<uintptr_t>(devMem)) >> 12U) + 1UL) << 12U;
         devMem = RtPtrToPtr<void *>(devMemAlign);
     }
+
     prog->SetBinAlignBaseAddr(devMem, device->Id_());
+
+    uint32_t allocSize = devSize + INSTR_ALIGN_SIZE;
+    RT_LOG(RT_LOG_ERROR, "Program = %p, size = %u, devMem = %p, allocSize = %u.", prog, size, devMem, allocSize);
 
     if (isPoolMem) {
         error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
