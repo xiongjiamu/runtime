@@ -113,7 +113,7 @@ set(runtimeut_src_api_list
 
 set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/launch/aix_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_david.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_c.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/fusion_c.cc
 
@@ -383,6 +383,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
