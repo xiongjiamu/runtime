@@ -2645,12 +2645,12 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format config->profSwitch.");
             }
-            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfigbuf);
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfig);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
             }
-            std::string errorReason = std::string("DataTypeConfig") + action.c_str() + ":" + profSwitchbuf + 
-                                      "different from start:" + dataTypeConfigbuf;
+            std::string errorReason = std::string("DataTypeConfig ") + action.c_str() + ":" + profSwitchbuf + 
+                                      " different from start:" + dataTypeConfigbuf;
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
                 std::vector<std::string>({profSwitchbuf, "dataTypeConfig", errorReason}));
             return ACL_ERROR_INVALID_PROFILING_CONFIG;
