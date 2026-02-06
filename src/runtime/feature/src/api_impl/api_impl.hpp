@@ -701,7 +701,7 @@ public:
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
     rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-        void * const fnData, const bool needSubscribe, const uint64_t threadId);
+        void * const fnData, const bool needSubscribe, const uint64_t threadId) override;
     rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
 
     // event mode
