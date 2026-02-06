@@ -252,10 +252,11 @@ run_ut() {
     exec_file_cnt=0
     while read -r ut_exec; do
         filename=$(basename "$ut_exec")
+        echo "Execute: $filename"
         RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
         echo "Executing: $filename"
         exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
+    done < <(find "$ut_dir" -type f -executable -not -name "*.so")
 
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"

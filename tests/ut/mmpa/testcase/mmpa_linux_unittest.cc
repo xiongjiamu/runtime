@@ -923,7 +923,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_01)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     CHAR* error = NULL;
-    handle = mmDlopen((CHAR*)("../tests/ut/mmpa/testcase/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -949,7 +949,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_02)
 TEST_F(Utest_mmpa_linux, Utest_mmDlopen_03)
 {
     VOID* handle = NULL;
-    char* newPath = (char*)("../tests/ut/mmpa/testcase/libadd.so");
+    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
     VOID* expectValue = NULL;
     MOCKER(dlopen)
           .stubs()
@@ -968,7 +968,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_04)
     int i = 1;
     int j = 2;
     int h = 0;
-    handle = mmDlopen((CHAR*)"../tests/ut/mmpa/testcase/libadd.so",1);
+    handle = mmDlopen((CHAR*)"tests/ut/mmpa/add/libadd.so",1);
     EXPECT_TRUE(NULL != handle);
     funcPoint = (FUNC)mmDlsym(handle, (CHAR*)"add");
     h = funcPoint(i, j);
@@ -986,7 +986,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_01)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("../tests/ut/mmpa/testcase/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -1001,7 +1001,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_02)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("../tests/ut/mmpa/testcase/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -1015,7 +1015,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_03)
 {
     VOID* handle = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("../tests/ut/mmpa/testcase/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     INT32 ret = mmDladdr(reinterpret_cast<void *>(&add), &dlInfo);
     ASSERT_NE(EN_ERROR, ret);
@@ -1026,7 +1026,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_03)
 TEST_F(Utest_mmpa_linux, Utest_mmDlsym_01)
 {
     VOID* handle;
-    char* newPath = (char*)("../tests/ut/mmpa/testcase/libadd.so");
+    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
     VOID* expect_handle = NULL;
     MOCKER(dlsym)
           .stubs()
@@ -1044,7 +1044,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlsym_01)
 TEST_F(Utest_mmpa_linux, Utest_mmDlclose_01)
 {
     VOID* handle;
-    char* newPath = (char*)("../tests/ut/mmpa/testcase/libadd.so");
+    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
 
     MOCKER(dlclose)
           .stubs()
@@ -1147,7 +1147,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_04)
 TEST_F(Utest_mmpa_linux, Utest_mmFStatGet_01)
 {
   mmStat_t buf;
-  CHAR * newPath = (CHAR*)("../tests/ut/mmpa/testcase/libadd.so");
+  CHAR * newPath = (CHAR*)("tests/ut/mmpa/add/libadd.so");
 
   int32_t fd = mmOpen(newPath, O_RDWR);
   INT32 ret = mmFStatGet(fd, &buf);
@@ -3031,7 +3031,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetDiskFreeSpace)
 
 TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 {
-    char *pathname = (CHAR*)"../tests/ut/mmpa/testcase/libadd.so";
+    char *pathname = (CHAR*)"tests/ut/mmpa/add/libadd.so";
 
     ULONGLONG length = 0;
     INT32 ret = mmGetFileSize(pathname,&length);
@@ -3050,7 +3050,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 }
 TEST_F(Utest_mmpa_linux, Utest_mmIsDir)
 {
-    char *pathname = (CHAR*)"../tests/ut/mmpa/testcase/libadd.so";
+    char *pathname = (CHAR*)"tests/ut/mmpa/add/libadd.so";
     INT32 ret = mmIsDir(pathname);
     ASSERT_EQ(EN_ERROR, ret);
     pathname = (CHAR*)"../tests/ut/mmpa/";

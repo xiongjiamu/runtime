@@ -8,7 +8,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(testcase)
+add_subdirectory(add)
 set(MMPA_TARGET
     mmpa_cpp_utest
+    add
 )
 add_custom_target(mmpa_utest DEPENDS ${MMPA_TARGET})
