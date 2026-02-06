@@ -1079,115 +1079,6 @@ rtError_t NpuDriver::DeviceGetBareTgid(uint32_t * const pid) const
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::MemQueueExport(const int32_t devId, const uint32_t qid, const int32_t peerDevId,
-        const char * const shareName)
-{
-    COND_RETURN_WARN(&halQueueExport == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueExport does not exist.");
-    TIMESTAMP_NAME(__func__);
-    RT_LOG(RT_LOG_INFO, "Export mem queue, drv deviceId=%d, qid=%dm, peerDevId=%d .", 
-        devId, qid, peerDevId);
-
-    shareQueInfo queInfo = {};
-    queInfo.peerDevId = peerDevId;
-    errno_t ret = strcpy_s(queInfo.shareQueName, SHARE_QUEUE_NAME_LEN, shareName);
-    COND_RETURN_WARN(ret != EOK, RT_ERROR_INVALID_VALUE, "strcpy_s failed!");
-
-    const drvError_t drvRet = halQueueExport(devId, qid, &queInfo);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueExport failed: device_id=%d, qid=%d, peerDevId=%d.",
-            devId, qid, peerDevId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;    
-}
-
-rtError_t NpuDriver::MemQueueUnExport(const int32_t devId, const uint32_t qid, const int32_t peerDevId,
-        const char * const shareName)
-{
-    COND_RETURN_WARN(&halQueueUnexport == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueUnExport does not exist.");
-    TIMESTAMP_NAME(__func__);
-    RT_LOG(RT_LOG_INFO, "UnExport mem queue, drv deviceId=%d, qid=%dm, peerDevId=%d .", 
-        devId, qid, peerDevId);
-
-    shareQueInfo queInfo = {};
-    queInfo.peerDevId = peerDevId;
-    errno_t ret = strcpy_s(queInfo.shareQueName, SHARE_QUEUE_NAME_LEN, shareName);
-    COND_RETURN_WARN(ret != EOK, RT_ERROR_INVALID_VALUE, "strcpy_s failed!");
-
-    const drvError_t drvRet = halQueueUnexport(devId, qid, &queInfo);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueUnExport failed: device_id=%d, qid=%d, peerDevId=%d.",
-            devId, qid, peerDevId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;    
-}
-
-
-rtError_t NpuDriver::MemQueueImport(const int32_t devId, const int32_t peerDevId, const char * const shareName,
-        uint32_t * const qid)
-{
-    COND_RETURN_WARN(&halQueueImport == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueImport does not exist.");
-    TIMESTAMP_NAME(__func__);
-    RT_LOG(RT_LOG_INFO, "Import mem queue, drv deviceId=%d, peerDevId=%dm.", 
-        devId, peerDevId);
-
-    shareQueInfo queInfo = {};
-    queInfo.peerDevId = peerDevId;
-    errno_t ret = strcpy_s(queInfo.shareQueName, SHARE_QUEUE_NAME_LEN, shareName);
-    COND_RETURN_WARN(ret != EOK, RT_ERROR_INVALID_VALUE, "strcpy_s failed!");
-
-    const drvError_t drvRet = halQueueImport(devId, &queInfo, qid);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueImport failed: device_id=%d, peerDevId=%d.",
-            devId, peerDevId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;    
-}
-
-rtError_t NpuDriver::MemQueueUnImport(const int32_t devId, const uint32_t qid, const int32_t peerDevId, 
-        const char * const shareName)
-{
-    COND_RETURN_WARN(&halQueueUnimport == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueUnImport does not exist.");
-    TIMESTAMP_NAME(__func__);
-    RT_LOG(RT_LOG_INFO, "UnImport mem queue, drv deviceId=%d, qid=%dm, peerDevId=%d.", devId, qid, 
-        peerDevId);
-
-    shareQueInfo queInfo = {};
-    queInfo.peerDevId = peerDevId;
-    errno_t ret = strcpy_s(queInfo.shareQueName, SHARE_QUEUE_NAME_LEN, shareName);
-    COND_RETURN_WARN(ret != EOK, RT_ERROR_INVALID_VALUE, "strcpy_s failed!");
-
-    const drvError_t drvRet = halQueueUnimport(devId, qid, &queInfo);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueUnimport failed: device_id=%d, peerDevId=%d.",
-            devId, peerDevId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;    
-}
-
-rtError_t NpuDriver::MemQueueReset(const int32_t devId, const uint32_t qid)
-{
-    RT_LOG(RT_LOG_INFO, "drv devId=%d, qid=%u.", devId, qid);
-    COND_RETURN_WARN(&halQueueReset == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueReset does not exist.");
-    const drvError_t drvRet = halQueueReset(static_cast<uint32_t>(devId), qid);
-    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueReset does not support.");
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueReset failed: device_id=%d, qid=%u, drvRetCode=%d.",
-            devId, qid, static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;
-}
-
 bool NpuDriver::CheckIsSupportFeature(uint32_t devId, int32_t featureType)
 {
     if (&halSupportFeature == nullptr) {
@@ -1252,26 +1143,6 @@ rtError_t NpuDriver::MemQueueQueryInfo(const int32_t devId, const uint32_t qid, 
     queInfo->depth = static_cast<uint32_t>(memQueInfo.depth);
     queInfo->status = memQueInfo.status;
 
-    return RT_ERROR_NONE;
-}
-
-rtError_t NpuDriver::MemQueueGrant(const int32_t devId, const uint32_t qid, const int32_t pid,
-                                   const rtMemQueueShareAttr_t * const attr)
-{
-    RT_LOG(RT_LOG_INFO, "grant mem queue, drv devId=%d, qid=%u, pid=%d.", devId, qid, pid);
-
-    COND_RETURN_WARN(&halQueueGrant == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halQueueGrant does not exist.");
-    QueueShareAttr drvAttr = {};
-    drvAttr.manage = attr->manage;
-    drvAttr.read = attr->read;
-    drvAttr.write = attr->write;
-    const drvError_t drvRet = halQueueGrant(static_cast<uint32_t>(devId), static_cast<int32_t>(qid), pid, drvAttr);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halQueueGrant failed: device_id=%d, qid=%u, pid=%d, drvRetCode=%d.", devId,
-            qid, pid, static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
     return RT_ERROR_NONE;
 }
 
@@ -1693,12 +1564,31 @@ rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteD
 {
     rtError_t chipIdError = RT_ERROR_NONE;
     rtError_t dieIdError = RT_ERROR_NONE;
-    chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
-    dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
+    if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+        chipIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = GetPhyDevInfo(remotePhyId, MODULE_TYPE_SYSTEM, RT_PHY_INFO_TYPE_PHY_DIE_ID, &dieId);
+    } else {
+        chipIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
+        dieIdError = GetDevInfo(remoteDevId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
+    }
     ERROR_RETURN_MSG_INNER(chipIdError, "Get chipId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 
         chipIdError, devId, remoteDevId, remotePhyId);
     ERROR_RETURN_MSG_INNER(dieIdError, "Get dieId fail, retCode=%#x, devId=%u, deviceId=%u, phyId=%u", 
         dieIdError, devId, remoteDevId, remotePhyId);
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
+                                     const int32_t infoType, int64_t * const val)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
+        error = GetPairDevicesInfo(devId, remotePhyId, DEVS_INFO_TYPE_TOPOLOGY, val, true);
+    } else {
+        error = GetPairDevicesInfo(devId, remoteDevId, DEVS_INFO_TYPE_TOPOLOGY, val, false);
+    }
+    ERROR_RETURN_MSG_INNER(error, "Get topology type fail, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
+        error, remoteDevId, remotePhyId);
     return RT_ERROR_NONE;
 }
 }  // namespace runtime
