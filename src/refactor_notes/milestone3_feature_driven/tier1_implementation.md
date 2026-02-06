@@ -86,6 +86,23 @@ XpuStream uses `Device_()` (capital D, method call returning Device*) instead of
 ### Finding 5: P1 only affects base Stream
 DavidStream and XpuStream override `CreateStreamTaskRes()` with their own implementations that have no `IsStarsPlatform()` check. The P1 replacement only affects the base `Stream::CreateStreamTaskRes()` called by V100 platforms.
 
+### Finding 6: RingBuffer buffer_[*head_] without modulo is NOT a bug
+
+During comprehensive code review, `buffer_[*head_]` at lines 90 and 159 of `ringbuffer_task_queue_strategy.hpp` was flagged as missing modulo — potential out-of-bounds access. Investigation confirmed this is **correct behavior**, matching the original DavidStream code exactly.
+
+**Evidence**: The original DavidStream code (extracted into RingBuffer strategy) accesses the buffer as:
+```cpp
+const uint32_t fixTaskPos = taskPublicBuff_[publicQueueHead_];
+```
+No modulo on the index. This works because head/tail indices are **always kept in range [0, size_)** by applying modulo when the index is **advanced**, not when it is read:
+- `PopHead` (line 132): `*head_ = (*head_ + 1U) % size_`
+- `PopFront` (line 161): `*head_ = (*head_ + 1U) % size_`
+- `Enqueue` (line 63): `newTail = (*tail_ + 1U) % size_`
+
+The `Enqueue` method does use `buffer_[*tail_ % size_]` for the write — this matches the original DavidStream code (`taskPublicBuff_[publicQueueTail_ % taskPublicBuffSize_]`), where the original author was being defensive. The inconsistency between read (no modulo) and write (with modulo) is **cosmetic, not a bug** — both indices are always in range.
+
+**Conclusion**: The strategy preserves exact behavioral equivalence with the original DavidStream code, including this access pattern.
+
 ---
 
 ## Design Decisions

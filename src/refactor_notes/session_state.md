@@ -13,7 +13,9 @@ The experimental repo failed this principle — this implementation will NOT.
 ## Current Milestone
 Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED** (commit 23e38ca)
 Milestone 2: Davinci Queue Extraction — **DEFERRED** (low value, see MASTER_PLAN.md)
-Milestone 3: Feature-Driven Factory — **TIER 1 COMPLETE**, Tier 2 pending
+Milestone 3: Feature-Driven Factory — **TIER 1 COMPLETE**, Tier 2 deferred
+
+**PROJECT STATUS: CLOSED** — All milestones delivered or deferred with justification.
 
 ## Architectural Principle
 **Composable extraction, not premature merging.** Extract concerns into Lego-like composable pieces. Do NOT merge DavidStream into Stream or flatten the hierarchy. Manage complexity by making each piece small and self-contained.
@@ -122,3 +124,4 @@ Milestone 1 is COMPLETE.
 - Forward declaration must use `struct tagTaskInfoStru; typedef struct tagTaskInfoStru TaskInfo;`
   (not `struct TaskInfo;` which conflicts with C-style typedef)
 - Strategy MUST use external head/tail pointers, not internal copies (index divergence bug)
+- `buffer_[*head_]` without modulo is CORRECT — head/tail are always in [0, size_) because modulo is applied on advancement, not on read (matches original DavidStream pattern)

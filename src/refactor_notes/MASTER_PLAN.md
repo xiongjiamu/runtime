@@ -110,8 +110,18 @@ The davinci queue was analyzed in detail and found to be low-value for extractio
 - Registered across 10 platform dev_info_reg.cc files with bilateral verification
 - 2,066 tests passed, 0 new failures
 
-**Tier 2 candidates** (pending):
-- Synchronize/Query family (P5-P7, P10) — 4 checks, 1 proposed feature flag `RT_FEATURE_STREAM_DIRECT_SQ_SYNC`
+**Tier 2: Synchronize/Query family — DEFERRED**
+
+Candidates: P5 (Synchronize), P6 (Query), P7 (QueryWaitTask), P10 (GetLastFinishTaskId) — 4 checks replaceable with 1 feature flag `RT_FEATURE_STREAM_DIRECT_SQ_SYNC`.
+
+Justification for deferral:
+1. **Project vision fulfilled**: All 3 original goals (queue separation, override elimination, feature-driven foundation) are delivered by M1 + M3 Tier 1.
+2. **Pattern proven**: Tier 1 demonstrates the feature-flag replacement pattern end-to-end (3 flags, 10 platforms, bilateral verification). Tier 2 is mechanical repetition of the same pattern.
+3. **High risk, low architectural return**: The Synchronize/Query methods are the core sync hot path. Replacing their platform checks carries HIGH risk but doesn't unlock any new architectural capability — it's incremental cleanup.
+4. **Self-documenting handoff**: The audit document (`audit.md` Section 5, Tier 2) provides exact line numbers, proposed flag name, and platform mapping. Anyone can pick this up later.
+5. **Diminishing returns**: After Tier 1, 3 of 7 REPLACEABLE_NEW checks are done. The remaining 4 (plus 1 low-priority DFX check) don't block any downstream work.
+
+**PROJECT STATUS: CLOSED** — All milestones delivered or deferred with documented justification.
 
 ---
 
