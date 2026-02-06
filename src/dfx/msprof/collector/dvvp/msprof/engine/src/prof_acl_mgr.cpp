@@ -2638,8 +2638,21 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
         if (dataTypeConfig != config->profSwitch) {
             MSPROF_LOGE("DataTypeConfig %s: %" PRIu64 " different from start: %" PRIu64,
                 action.c_str(), config->profSwitch, dataTypeConfig);
-            MSPROF_INPUT_ERROR("EK0001", "DataTypeConfig %s: %" PRIu64 " different from"
-                " start: %" PRIu64, action.c_str(), config->profSwitch, dataTypeConfig);
+            const int32_t bufLength = 64;
+            char profSwitchbuf[bufLength] = {0};
+            char dataTypeConfigbuf[bufLength] = {0};
+            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, %" PRIu64 ", config->profSwitch);
+            if (ret == OSAL_EN_ERROR) {
+                MSPROF_LOGE("Unable to format config->profSwitch.");
+            }
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, %" PRIu64 ", dataTypeConfigbuf);
+            if (ret == OSAL_EN_ERROR) {
+                MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
+            }
+            std::string errorReason = "DataTypeConfig" + action.c_str() + ":" + profSwitchbuf + 
+                                      "different from start:" + dataTypeConfigbuf;
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({profSwitchbuf, "dataTypeConfig", errorReason}));
             return ACL_ERROR_INVALID_PROFILING_CONFIG;
         }
     }
