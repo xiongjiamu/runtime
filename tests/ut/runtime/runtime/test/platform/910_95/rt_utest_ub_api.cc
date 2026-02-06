@@ -1433,8 +1433,24 @@ TEST_F(ApiTestUb1, api_rts_rtsCallbackLaunch_david2)
     rtStream_t stream;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP(&Runtime::SubscribeCallback)
+        .stubs()
+        .will(returnValue(1));
+    
+    MOCKER(cce::runtime::CallbackLaunchForDavidWithBlock)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
     error = rtsLaunchHostFunc(stream, ApiTest_Stream_Cb, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsLaunchHostFunc(NULL, ApiTest_Stream_Cb, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamSynchronize(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
