@@ -136,6 +136,7 @@ int32_t DynProfServer::DynProfSrvCreate()
         MSPROF_LOGE("set server recv time out failed.");
         return PROFILING_FAILED;
     }
+
     MSPROF_LOGI("create server, key:%s, fd: %d.", key.c_str(), srvSockFd_);
     return PROFILING_SUCCESS;
 }
