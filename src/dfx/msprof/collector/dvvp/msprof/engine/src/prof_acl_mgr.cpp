@@ -2649,7 +2649,7 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
             }
-            std::string errorReason = "DataTypeConfig" + action.c_str() + ":" + profSwitchbuf + 
+            std::string errorReason = std::string("DataTypeConfig") + action.c_str() + ":" + profSwitchbuf + 
                                       "different from start:" + dataTypeConfigbuf;
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
                 std::vector<std::string>({profSwitchbuf, "dataTypeConfig", errorReason}));
