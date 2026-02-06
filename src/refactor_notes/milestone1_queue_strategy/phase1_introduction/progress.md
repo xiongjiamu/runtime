@@ -202,89 +202,128 @@ Binary size impact is unmeasurable at this stage — strategy headers are header
 | XpuStream forgotten | LOW | TRACKED | Added to Phase 1D checklist |
 | Pointer lifetime | LOW | MITIGATED | Strategy is unique_ptr member; head/tail are Stream members — same lifetime |
 
-### Recommendations for Phase 1D
+### Phase 1D Detailed Plan Review (2026-02-06)
 
-1. **Add `PeekHead` method to ITaskQueueStrategy**: DavidUpdatePublicQueue needs unconditional peek+pop without comparison logic. Current `GetHead` always does comparison. Options:
-   - (a) Add `PeekHead(uint16_t *taskId)` that returns head task without comparison — simplest
-   - (b) Add `PopFront(uint16_t *taskId)` that combines peek+pop — matches DavidUpdatePublicQueue's pattern exactly
-   - Recommend (b): `PopFront` matches the semantic of DavidUpdatePublicQueue and avoids separate PeekHead+PopHead calls
+#### Fact-Checked Findings
 
-2. **XpuStream also has XpuUpdatePublicQueue** (stream_xpu.cc:204-224) — identical to DavidUpdatePublicQueue. Must be addressed simultaneously.
+1. **AddTaskToList can be removed for David/Xpu** — CONFIRMED
+   - Base class routes: `isSupportASyncRecycle_ && !IsNeedPostProc(tsk)` → davinci queue, else → `queueStrategy_->Enqueue()`
+   - David/Xpu never set `isSupportASyncRecycle_` (only set in Stream::Setup for Stars)
+   - So base class always takes the else branch → `queueStrategy_->Enqueue()`
+   - RingBufferTaskQueueStrategy already has postproc-only filter
+   - **Result**: Remove override, base class + strategy handles it identically
 
-3. **DavidStream::StarsShowPublicQueueDfxInfo** (stream_david.cc:625-654) reads publicQueueHead_/publicQueueTail_ for diagnostics. After external pointers, this already works if strategy is integrated. But if we remove publicQueueHead_/publicQueueTail_ members, this method needs a different data source.
+2. **StarsGetPublicTaskHead needs thin override** — CANNOT fully remove
+   - David/Xpu override fetches `taskResTail` from `taskResMang_->GetTaskPosTail()` before queue comparison
+   - Base class delegates to `queueStrategy_->GetHead()` but doesn't fetch taskResTail
+   - Strategy needs `SetTaskResTail()` called before `GetHead()`
+   - Callers (task_recycle_common_base.cc, task_xpu_recycle.cc) call via `stm->StarsGetPublicTaskHead()` — changing callers violates "zero external caller changes"
+   - XpuStream has extra NULL check: `NULL_PTR_RETURN_MSG_OUTER(taskResMang_, RT_ERROR_INVALID_VALUE)`
+   - **Result**: Keep thin override that fetches taskResTail, sets it on strategy, then delegates to base class. ~5 lines each.
+   - David also ignores `(void)workTask; (void)isTaskBind;` — callers always pass isTaskBind=false for David/Xpu, so base class `!isTaskBind` branch is always taken. Thin override still correct.
 
-4. **ResetDavidStreamConstruct** (stream_david.cc:793-794) zeros publicQueueHead_/publicQueueTail_. If these members are removed, strategy needs a `Reset()` method, or the base class `ResetStreamConstruct` (which zeros taskHead_/taskTail_) handles it.
+3. **DavidUpdatePublicQueue needs PopFront** — CONFIRMED
+   - Does: lock, peek head, pop head, set `finishTaskId_` = peeked value
+   - Different from GetHead (no comparison logic, no taskResTail)
+   - `finishTaskId_` is base Stream member — strategy can't set it, caller must
+   - **Result**: Add `PopFront(uint16_t *taskId, int32_t streamId)` to strategy. Override becomes: call PopFront, set finishTaskId_.
 
-### Adjusted Plan for Phase 1D
+4. **publicQueueHead_/publicQueueTail_ CANNOT be removed** — PLAN CORRECTION
+   - These are the backing storage the strategy's external pointers point to
+   - Removing them would dangle the pointers
+   - StarsShowPublicQueueDfxInfo reads them directly for DFX — works as-is
+   - ResetDavidStreamConstruct zeros them directly — works as-is (strategy sees zeroed values via pointers)
+   - **Result**: Keep data members, only remove method overrides
 
-Original Phase 1D was scoped as "Remove DavidStream queue overrides" (≤200 LOC). Actual scope is larger:
+5. **StarsShowPublicQueueDfxInfo** — NO CHANGE NEEDED
+   - Reads publicQueueHead_/publicQueueTail_ and taskPublicBuff_ directly for DFX logging
+   - These members stay, so the method works as-is
+   - NOT replacing with strategy DumpState (DumpState doesn't dump buffer contents, DFX method does)
 
-**Phase 1D-1: Add PopFront to strategy interface**
-- Add `virtual int32_t PopFront(uint16_t *taskId, int32_t streamId)` to ITaskQueueStrategy
-- Implement in both strategies (Standard: unused/error, RingBuffer: peek+pop+set finishTaskId-like)
-- Add `virtual void Reset()` for ResetStreamConstruct/ResetDavidStreamConstruct
-- Add unit tests for PopFront and Reset
-- Estimated: ~60 LOC production, ~60 LOC tests
+6. **ResetDavidStreamConstruct** — NO CHANGE NEEDED
+   - Zeros publicQueueHead_/publicQueueTail_ directly
+   - Strategy sees zeroed values via external pointers — consistent
+   - No Reset() method needed on strategy
 
-**Phase 1D-2: Replace David/Xpu methods**
-- Replace DavidStream::AddTaskToList → strategy Enqueue
-- Replace DavidStream::StarsGetPublicTaskHead → strategy GetHead
-- Replace DavidUpdatePublicQueue → strategy PopFront
-- Replace XpuStream equivalents
-- Replace StarsShowPublicQueueDfxInfo → strategy DumpState
-- Estimated: ~20 LOC added, ~180 LOC removed
+7. **XpuStream strategy initialization** — NEEDED
+   - XpuStream::Setup (stream_xpu.cc:63-95) allocates taskPublicBuff_ at line 72
+   - Must add strategy init after buffer allocation (same pattern as DavidStream)
+   - XpuStream publicQueueHead_/publicQueueTail_ are `protected` (stream_xpu.hpp:77-78)
 
-**Phase 1D-3: Remove overrides and shadow members**
-- Remove override declarations from stream_david.hpp and stream_xpu.hpp
-- Remove publicQueueHead_/publicQueueTail_ from both
-- Verify regression
-- Estimated: ~0 LOC added, ~10 LOC removed
+8. **DavidUpdatePublicQueue in base class** — virtual with default `{ return RT_ERROR_NONE; }`
+   - Only overridden by DavidStream and XpuStream
+   - Once both overrides delegate to strategy PopFront, they're still thin wrappers (set finishTaskId_)
+   - Cannot move to base class because base class default is no-op (Stars doesn't use it)
 
-**Revised Phase 1D total: ~80 LOC added, ~190 LOC removed, net -110 lines**
+#### Revised Plan for Phase 1D
+
+Scope is **smaller** than initially estimated because:
+- No `Reset()` method needed (ResetDavidStreamConstruct works as-is via external pointers)
+- No StarsShowPublicQueueDfxInfo change needed (reads members directly, which stay)
+- publicQueueHead_/publicQueueTail_ stay (backing storage for strategy pointers)
+
+**Phase 1D-1: Add PopFront to strategy interface + XpuStream init**
+- Add `virtual int32_t PopFront(uint16_t *taskId, int32_t streamId)` to ITaskQueueStrategy (default no-op)
+- Implement PopFront in RingBufferTaskQueueStrategy (lock, peek, pop, return task ID)
+- StandardTaskQueueStrategy: default is fine (Stars never calls DavidUpdatePublicQueue)
+- Add strategy initialization to XpuStream::Setup
+- Add unit tests for PopFront
+- Estimated: ~25 LOC production, ~40 LOC tests
+
+**Phase 1D-2: Replace David/Xpu method bodies**
+- Remove DavidStream::AddTaskToList body → delete override (base class handles it)
+- Thin DavidStream::StarsGetPublicTaskHead → fetch taskResTail, SetTaskResTail, delegate to base
+- Thin DavidStream::DavidUpdatePublicQueue → call PopFront, set finishTaskId_
+- Remove XpuStream::AddTaskToList body → delete override (base class handles it)
+- Thin XpuStream::StarsGetPublicTaskHead → fetch taskResTail, SetTaskResTail, delegate to base (+ NULL check)
+- Thin XpuStream::DavidUpdatePublicQueue → call PopFront, set finishTaskId_
+- Estimated: ~30 LOC added, ~140 LOC removed
+
+**Phase 1D-3: Remove override declarations where fully removed**
+- Remove AddTaskToList override declaration from stream_david.hpp
+- Remove AddTaskToList override declaration from stream_xpu.hpp
+- Keep StarsGetPublicTaskHead (thin wrapper still needed)
+- Keep DavidUpdatePublicQueue (thin wrapper still needed)
+- Keep publicQueueHead_/publicQueueTail_ (backing storage for strategy pointers)
+- Regression check: all 21 binaries
+- Estimated: ~0 LOC added, ~4 LOC removed
+
+**Revised Phase 1D total: ~55 LOC added, ~144 LOC removed, net -89 lines**
 
 ---
 
 ## Phase 1D: David/Xpu Stream Integration + Override Removal
 
-### Phase 1D-1: Extend strategy interface
-- [ ] Add `PopFront(uint16_t *taskId, int32_t streamId)` to ITaskQueueStrategy (default: error)
-- [ ] Add `Reset()` to ITaskQueueStrategy (default: no-op)
-- [ ] Implement `PopFront` in RingBufferTaskQueueStrategy (peek+pop, no comparison)
-- [ ] Implement `Reset` in both strategies (zero head/tail)
-- [ ] Add unit tests for PopFront and Reset
-- [ ] Regression check
+### Phase 1D-1: Extend strategy interface + XpuStream init
+- [ ] Add `PopFront(uint16_t *taskId, int32_t streamId)` to ITaskQueueStrategy (default: RT_ERROR_STREAM_EMPTY)
+- [ ] Implement `PopFront` in RingBufferTaskQueueStrategy (lock, peek head, advance head)
+- [ ] Add strategy initialization to XpuStream::Setup (after taskPublicBuff_ allocation)
+- [ ] Add unit tests for PopFront (empty queue, basic pop, multiple pops)
+- [ ] Build and regression check
 
-### Phase 1D-2: Replace David/Xpu methods
-- [ ] Replace DavidStream::AddTaskToList with `queueStrategy_->Enqueue()`
-- [ ] Replace DavidStream::StarsGetPublicTaskHead with `queueStrategy_->GetHead()`
-- [ ] Replace DavidStream::DavidUpdatePublicQueue with `queueStrategy_->PopFront()`
-- [ ] Replace XpuStream::AddTaskToList with `queueStrategy_->Enqueue()`
-- [ ] Replace XpuStream::StarsGetPublicTaskHead with `queueStrategy_->GetHead()`
-- [ ] Replace XpuStream::XpuUpdatePublicQueue with `queueStrategy_->PopFront()`
-- [ ] Handle XpuStream strategy initialization (SetupByFlagAndCheck equivalent)
-- [ ] Replace DavidStream::StarsShowPublicQueueDfxInfo with `queueStrategy_->DumpState()`
-- [ ] Handle ResetDavidStreamConstruct → `queueStrategy_->Reset()` or rely on external pointers
-- [ ] Regression check (especially runtime_utest_api_david: 329, runtime_utest_xpu: 140)
+### Phase 1D-2: Replace David/Xpu method bodies
+- [ ] Remove DavidStream::AddTaskToList override entirely (base class + RingBuffer strategy handles it)
+- [ ] Thin DavidStream::StarsGetPublicTaskHead: fetch taskResTail → SetTaskResTail → call base class
+- [ ] Thin DavidStream::DavidUpdatePublicQueue: call queueStrategy_->PopFront() → set finishTaskId_
+- [ ] Remove XpuStream::AddTaskToList override entirely (same reasoning)
+- [ ] Thin XpuStream::StarsGetPublicTaskHead: NULL check + fetch taskResTail → SetTaskResTail → call base class
+- [ ] Thin XpuStream::DavidUpdatePublicQueue: call queueStrategy_->PopFront() → set finishTaskId_
+- [ ] Build and regression check (especially runtime_utest_api_david: 329, runtime_utest_xpu: 140)
 
-### Phase 1D-3: Remove overrides and shadow members
-- [ ] Remove AddTaskToList override from stream_david.hpp
-- [ ] Remove StarsGetPublicTaskHead override from stream_david.hpp
-- [ ] Remove DavidUpdatePublicQueue override from stream_david.hpp (if base becomes strategy call)
-- [ ] Remove publicQueueHead_ / publicQueueTail_ from stream_david.hpp
-- [ ] Remove AddTaskToList override from stream_xpu.hpp
-- [ ] Remove StarsGetPublicTaskHead override from stream_xpu.hpp
-- [ ] Remove publicQueueHead_ / publicQueueTail_ from stream_xpu.hpp
-- [ ] Regression check: all 21 binaries
+### Phase 1D-3: Clean up override declarations
+- [ ] Remove AddTaskToList declaration from stream_david.hpp (line 28)
+- [ ] Remove AddTaskToList declaration from stream_xpu.hpp (line 23)
+- [ ] Build and final regression check: all 21 binaries
 - [ ] Verify David tests pass (runtime_utest_api_david: 329)
 - [ ] Verify Xpu tests pass (runtime_utest_xpu: 140)
+- [ ] Update documentation (progress.md, captains_log.md, session_state.md)
 - [ ] Commit 1D
 
 ---
 
 ## Final Verification
 
-- [ ] 2,096 tests across 17 binaries (matches baseline)
-- [ ] Pre-existing issues unchanged (same timeouts, same crashes, same failures)
+- [ ] ~2,200 tests across 21 binaries (matches baseline)
 - [ ] No external caller changes
 - [ ] Strategy implementations have zero platform checks
 - [ ] Code review for style compliance (clang-format)

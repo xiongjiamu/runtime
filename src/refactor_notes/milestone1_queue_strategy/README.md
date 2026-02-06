@@ -87,14 +87,17 @@ See `phase1_introduction/findings.md` for complete lesson catalog.
 ## Success Criteria
 
 - [ ] All ~2,200 tests pass across 21 binaries (zero new regressions)
-- [ ] DavidStream::AddTaskToList removed
-- [ ] DavidStream::StarsGetPublicTaskHead removed
-- [ ] **XpuStream::AddTaskToList removed** (same pattern as David)
-- [ ] **XpuStream::StarsGetPublicTaskHead removed** (same pattern as David)
+- [ ] DavidStream::AddTaskToList override removed (base class + strategy handles it)
+- [ ] XpuStream::AddTaskToList override removed (same)
+- [ ] DavidStream::StarsGetPublicTaskHead reduced to thin wrapper (fetch taskResTail → delegate)
+- [ ] XpuStream::StarsGetPublicTaskHead reduced to thin wrapper (same)
+- [ ] DavidStream::DavidUpdatePublicQueue reduced to thin wrapper (PopFront → set finishTaskId_)
+- [ ] XpuStream::DavidUpdatePublicQueue reduced to thin wrapper (same)
 - [ ] No external caller changes to Stream API
 - [ ] Strategy implementations have zero platform checks internally
 - [ ] **David/Xpu postproc-only filtering preserved** (Lesson 1)
 - [ ] **David/Xpu taskResTail defensive guard preserved** (Lesson 2)
+- [ ] publicQueueHead_/publicQueueTail_ kept as backing storage (strategy external pointers)
 
 ## Documentation Index
 
