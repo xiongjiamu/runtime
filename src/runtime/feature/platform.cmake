@@ -12,6 +12,7 @@ include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 
 set(RUNTIME_INC_DIR_COMMON_PLATFORM
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
