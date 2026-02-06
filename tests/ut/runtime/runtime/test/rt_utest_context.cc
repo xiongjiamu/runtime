@@ -20,6 +20,7 @@
 #define protected public
 #include "runtime.hpp"
 #include "context.hpp"
+#include "aicpu_c.hpp"
 #include "context_protect.hpp"
 #include "raw_device.hpp"
 #include "kernel.hpp"
@@ -1103,7 +1104,8 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_TEST)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = (void*)&arg;
     argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
+    // error = ctx->LaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
+    error = StreamLaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -2338,7 +2340,7 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
     rtAicpuArgsEx_t argsInfo = {};
     argsInfo.args = (void*)&arg;
     argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, 0, 2, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete rawDrv;
@@ -2385,7 +2387,7 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
     rtAicpuArgsEx_t argsInfo = {};
     argsInfo.args = (void*)&arg;
     argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, 0, 2, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete rawDrv;
@@ -2423,7 +2425,7 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
     rtAicpuArgsEx_t argsInfo = {};
     argsInfo.args = (void*)&arg;
     argsInfo.argsSize = 7000;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, 0, 2, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete rawDrv;
@@ -2460,7 +2462,7 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_03)
     rtAicpuArgsEx_t argsInfo = {};
     argsInfo.args = (void*)&arg;
     argsInfo.argsSize = 47169;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, 0, 2, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete rawDrv;

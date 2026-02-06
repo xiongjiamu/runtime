@@ -292,6 +292,7 @@ set(libruntime_v100_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/launch/label.cc
+    src/launch/aicpu_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -343,6 +344,7 @@ set(libruntime_v100_src_files
 )
 
 set(RUNTIME_INC_DIR_TINY
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
