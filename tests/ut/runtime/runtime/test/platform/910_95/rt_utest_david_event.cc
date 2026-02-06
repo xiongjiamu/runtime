@@ -746,3 +746,26 @@ TEST_F(EventTestDavid, TestDavidUpdateAndTryToDestroyEvent1)
     evt->SetIsNeedDestroy(true);
     DavidUpdateAndTryToDestroyEvent(&task, &evtTmp, DavidTaskMapType::TASK_MAP_TYPE_WAIT_MAP);
 }
+
+TEST_F(EventTestDavid, event_recordnull)
+{
+    rtError_t error;
+    error = EvtRecordSoftwareMode(NULL, NULL);
+    EXPECT_NE(error,RT_ERROR_NONE);
+}
+
+TEST_F(EventTestDavid, event_waitnull)
+{
+    rtError_t error;
+    error = EvtWaitSoftwareMode(NULL, NULL);
+    EXPECT_NE(error,RT_ERROR_NONE);
+}
+
+TEST_F(EventTestDavid, event_resetnull)
+{
+    rtError_t error;
+    error = EvtResetSoftwareMode(NULL, NULL);
+    EXPECT_NE(error,RT_ERROR_NONE);
+}
+
+
