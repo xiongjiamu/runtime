@@ -378,6 +378,50 @@ This principle was documented in MASTER_PLAN.md.
 
 ---
 
+## Session: 2026-02-06 (Milestone 3 Audit — Feature-Driven Factory)
+
+### Context
+
+User chose "audit first" approach before any implementation. Goal: map the full landscape of platform identity checks vs feature capability checks in the stream subsystem.
+
+### Key Decision: Audit Before Implementation
+
+**Decision moment**: When presented with three scope options (narrow factory change, broad factory+stream creation, audit first), user chose audit. This was the right call — the exploration revealed that the stream subsystem has 34 check sites with very different characteristics. Rushing to replace `IsStarsPlatform()` with feature flags without understanding which checks are genuine hardware constraints vs replaceable behavior toggles would risk breaking SQ/CQ architecture invariants.
+
+### Audit Findings
+
+**20 platform identity checks** in stream subsystem:
+
+- **11 GENUINE_PLATFORM** (55%): SQ/CQ hardware architecture — 1:1 vs N:1 mapping, driver API version selection, memory-mapped SQ registers. These cannot be meaningfully replaced with feature flags without creating a 1:1 alias of `isStars`. They represent real hardware differences.
+
+- **7 REPLACEABLE_NEW** (35%): Behavior toggles that happen to correlate with platform but could be expressed as independent capabilities. Examples: SetFailMode (local vs TS task), Synchronize (direct SQ polling vs event-based), CreateStreamTaskRes (always vs fast-launch-only).
+
+- **3 HYBRID** (15%): Already partially capability-driven. IsSeparateSendAndRecycle combines `IsStarsPlatform()` with `GetIsChipSupportRecycleThread()` — the platform check is intentional, not redundant.
+
+### Key Decision: isStars Is Misleading
+
+**Discovery**: `isStars=true` is set for BOTH Stars platforms (910_B_93, 910_96) AND David platforms (950, mc62cm12a). The flag name suggests "Stars-only" but actually means "uses HWTS/Stars-style SQ architecture." This is important for feature flag design — a new flag like `RT_FEATURE_STREAM_DIRECT_SQ_SYNC` would need to be set on ALL `isStars=true` platforms, including David 950.
+
+### Key Decision: IsSeparateSendAndRecycle Is Intentionally Restricted
+
+**Discovery**: `GetIsChipSupportRecycleThread()` is set to true by both `stars_engine.cc` and `direct_hwts_engine.cc` (David HWTS). The `IsStarsPlatform()` check in `IsSeparateSendAndRecycle()` therefore INTENTIONALLY restricts the separate send/recycle path to Stars, even though David HWTS hardware supports recycle threads. This is NOT a candidate for feature-flag replacement — it's a deliberate platform restriction.
+
+### Key Decision: SQ/CQ Checks Are Genuine Hardware Architecture
+
+**Decision moment**: All 6 checks in stream_sqcq_manage.cc and 3 in stream.cc Setup/TearDown gate SQ/CQ allocation policies (1:1 vs reuse, LogicCqAllocateV2 vs LogicCqAllocate, StreamUnBindLogicCq paths). These reflect real hardware architecture differences — Stars has dedicated CQ per SQ, DC platforms share CQs. Replacing these with feature flags would just create a flag that means "isStars" — no architectural improvement.
+
+### Prioritization
+
+- **Tier 1** (do first): P11 SetFailMode + P1 CreateStreamTaskRes — safe, small blast radius, demonstrate the pattern
+- **Tier 2** (after Tier 1): P5-P7, P10 Synchronize/Query family — 4 checks, 1 shared flag, high impact but correctness-critical
+- **Tier 3** (skip/defer): SQ/CQ architecture (genuine), DFX format (low value), HYBRID checks (intentionally restricted)
+
+### Deliverable
+
+Created `src/refactor_notes/milestone3_feature_driven/audit.md` — full inventory with classifications, cross-references, and prioritized candidate list.
+
+---
+
 ## Log Format
 
 Each session entry should include:

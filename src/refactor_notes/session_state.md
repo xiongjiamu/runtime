@@ -13,7 +13,7 @@ The experimental repo failed this principle — this implementation will NOT.
 ## Current Milestone
 Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED** (commit 23e38ca)
 Milestone 2: Davinci Queue Extraction — **DEFERRED** (low value, see MASTER_PLAN.md)
-Milestone 3: Feature-Driven Factory — **NEXT**
+Milestone 3: Feature-Driven Factory — **AUDIT COMPLETE**, implementation pending
 
 ## Architectural Principle
 **Composable extraction, not premature merging.** Extract concerns into Lego-like composable pieces. Do NOT merge DavidStream into Stream or flatten the hierarchy. Manage complexity by making each piece small and self-contained.
@@ -27,10 +27,25 @@ Phase 1D: David/Xpu Stream Integration + Override Removal — COMPLETED (commit 
 
 ## What Was Done This Session (2026-02-06)
 
+### Milestone 1 Completion
 1. **Phase 1D-1**: Added PopFront API to strategy interface + XpuStream strategy init
 2. **Phase 1D-2**: Replaced David/Xpu method bodies (AddTaskToList removed, StarsGetPublicTaskHead/DavidUpdatePublicQueue thinned)
 3. **Phase 1D-3**: Cleaned up override declarations + fixed test mock reference
 4. **Full regression**: 1,862+ pass, 0 new failures across 21 binaries
+
+### Milestone 2 Assessment
+5. **Davinci queue analysis**: Found single algorithm, Stars-only, no overrides, ~60 LOC — low extraction value
+6. **Decision**: DEFERRED with documented justification
+7. **Architectural principle established**: Composable extraction, not premature merging
+
+### Milestone 3 Audit
+8. **Platform identity audit**: Inventoried all 20 `IsStarsPlatform()` checks in stream subsystem
+9. **Feature capability audit**: Inventoried all 13 `IsSupportFeature()` + 1 `CheckFeatureSupport()` checks
+10. **Cross-reference**: Verified `isStars` flag across all 15 platform dev_info_reg.cc files
+11. **Classification**: 11 GENUINE_PLATFORM, 7 REPLACEABLE_NEW, 3 HYBRID
+12. **Key discovery**: `isStars=true` includes David 950 platforms — flag name is misleading
+13. **Tier 1 candidates identified**: P11 (SetFailMode), P1 (CreateStreamTaskRes)
+14. **Tier 2 candidates identified**: P5-P7, P10 (Synchronize/Query family — 4 checks, 1 feature flag)
 
 ## Current UT Test Results
 
@@ -86,7 +101,9 @@ all see the same values that the strategy operates on.
 
 Milestone 1 is COMPLETE.
 - Milestone 2: Davinci Queue Extraction — **DEFERRED** (simple, contained, Stars-only, no overrides — low value)
-- Milestone 3: Feature-Driven Factory — **NEXT** (replace platform identity checks with feature capability queries)
+- Milestone 3: Feature-Driven Factory — **AUDIT COMPLETE** (see `milestone3_feature_driven/audit.md`)
+  - Next: Implement Tier 1 candidates (P11 SetFailMode + P1 CreateStreamTaskRes)
+  - Then: Implement Tier 2 candidates (P5-P7, P10 — Synchronize/Query family)
 
 ## Pitfalls to Avoid
 

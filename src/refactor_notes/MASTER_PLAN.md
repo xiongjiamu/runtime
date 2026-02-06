@@ -92,8 +92,18 @@ The davinci queue was analyzed in detail and found to be low-value for extractio
 
 **If revisited**: Create a concrete `DavinciTaskQueue` class (no interface needed). Stream holds `unique_ptr<DavinciTaskQueue>`, created only when `isSupportASyncRecycle_` is true. External callers (engine.cc) continue calling Stream methods unchanged.
 
-### Milestone 3: Feature-Driven Factory (Future)
-Replace platform identity checks with feature capability queries.
+### Milestone 3: Feature-Driven Factory
+**Goal**: Replace platform identity checks with feature capability queries where appropriate.
+
+**Status**: Audit complete. Implementation pending.
+
+**Audit findings** (see `milestone3_feature_driven/audit.md`):
+- 20 platform identity checks in stream subsystem, 13 feature checks, 1 TS feature check
+- 11 checks are GENUINE_PLATFORM (SQ/CQ hardware architecture) — keep as-is
+- 7 checks are REPLACEABLE_NEW (behavior toggles that could be feature flags) — candidates
+- 3 checks are HYBRID (partially capability-driven already) — defer
+- Tier 1 candidates: SetFailMode (P11), CreateStreamTaskRes (P1)
+- Tier 2 candidates: Synchronize/Query family (P5-P7, P10) — 4 checks, 1 feature flag
 
 ---
 
