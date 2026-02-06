@@ -295,7 +295,8 @@ rtError_t Stream::CreateStreamTaskRes(void)
 {
     // The fast launch flag is used to determine whether to apply for reserved resources.
     // In addition, streams with reserved resources cannot be bound to models.
-    if ((flags_ & RT_STREAM_FAST_LAUNCH) == 0U && !device_->IsStarsPlatform()) {
+    if ((flags_ & RT_STREAM_FAST_LAUNCH) == 0U &&
+        !device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_ALWAYS_TASK_RES)) {
         RT_LOG(RT_LOG_INFO, "Normal STREAM Setup stream_id=%d flags_=0x%x", streamId_, flags_);
         return RT_ERROR_NONE;
     }
@@ -585,7 +586,8 @@ rtError_t Stream::Setup()
         TIMESTAMP_END(rtStreamCreate_taskPublicBuff);
         COND_RETURN_ERROR(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
                           "new task public buffer failed, size=%hu", taskPublicBuffSize_);
-        queueStrategy_ = CreateQueueStrategy(QueueStrategyType::STANDARD);
+        queueStrategy_ = CreateQueueStrategy(
+            device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE));
         queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
                                    taskHead_, taskTail_);
     }
@@ -3604,12 +3606,12 @@ void* Stream::GetDvppRRTaskAddr(void)
 
 rtError_t Stream::SetFailMode(const uint64_t mode)
 {
-    if (device_->IsStarsPlatform()) {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_LOCAL_FAIL_MODE)) {
         SetFailureMode(mode);
         SetMode(GetMode() | (mode & STREAM_FAILURE_MODE_MASK));
         context_->SetCtxMode(STOP_ON_FAILURE);
         RT_LOG(RT_LOG_INFO, "stream_id=%d is updated from CONTINUE to STOP.", Id_());
-        // stars no need to send task
+        // local fail mode: no need to send task
         return RT_ERROR_NONE;
     }
     rtError_t errorCode = RT_ERROR_NONE;

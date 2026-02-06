@@ -431,3 +431,47 @@ Each session entry should include:
 - Key decisions made (and rationale)
 - Issues encountered (and resolution)
 - Next steps for following session
+
+---
+
+## Session: 2026-02-06 (Milestone 3 Tier 1 Implementation)
+
+### Context
+- Milestone 1 COMPLETE, Milestone 2 DEFERRED, Milestone 3 audit COMPLETE
+- Proceeding with Tier 1 implementation: feature-driven factory + P1/P11 replacements
+
+### Key Decisions
+
+**Decision: Factory takes bool, not device pointer**
+- Rationale: Avoids coupling factory header to device.hpp. Keeps factory lightweight for unit tests.
+- The caller computes `device_->IsSupportFeature()` and passes the boolean result.
+- Existing `QueueStrategyType` enum overload kept for 31 unit tests.
+
+**Decision: Initialize stays in each subclass**
+- Rationale: Head/tail pointers differ per stream class. Stream uses `taskHead_`/`taskTail_`, David/Xpu use `publicQueueHead_`/`publicQueueTail_`.
+- Centralizing would require moving `publicQueueHead_`/`publicQueueTail_` into base Stream — deferred.
+- Feature-driven factory handles TYPE selection; head/tail wiring is a separate concern.
+
+**Decision: RING_BUFFER maps to v200 library, not isStars**
+- Key finding: `isStars=true` includes both Stars (910_B_93) and David (950) platforms.
+- But only v200 platforms (950, mc62cm12a, 910_96) create DavidStream and need RING_BUFFER.
+- Stars-only platforms (mini_v3, tiny, etc.) use v100/base Stream — NO RING_BUFFER flag.
+- Verified via `REGISTER_PLATFORM_LIB_INFO` in all 10 platform files.
+
+**Decision: Comments on new feature flags**
+- Existing 212 enum entries have NO comments. User explicitly requested comments.
+- Establishes documentation convention for future additions.
+
+### Work Completed
+1. Added 3 feature flags to `feature_type.h` with comments
+2. Registered flags in 10 platform `dev_info_reg.cc` files (correct bilateral mapping)
+3. Added `CreateQueueStrategy(bool)` overload to factory
+4. Replaced 3 factory call sites with feature-flag-driven selection
+5. Replaced P1 (`CreateStreamTaskRes`) — `IsStarsPlatform()` → `IsSupportFeature(ALWAYS_TASK_RES)`
+6. Replaced P11 (`SetFailMode`) — `IsStarsPlatform()` → `IsSupportFeature(LOCAL_FAIL_MODE)`
+7. Full regression: 2,066 tests passed, 0 new failures (same pre-existing issues)
+8. Created `tier1_implementation.md` with findings, justifications, bilateral verification
+
+### Next Steps
+- Tier 2 candidates: P5-P7, P10 (Synchronize/Query family — 4 checks, 1 feature flag)
+- These are higher risk (core sync path) and should be approached carefully

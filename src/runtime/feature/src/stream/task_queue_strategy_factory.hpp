@@ -34,6 +34,14 @@ inline std::unique_ptr<ITaskQueueStrategy> CreateQueueStrategy(QueueStrategyType
     }
 }
 
+// Feature-driven overload: caller passes result of device->IsSupportFeature(RT_FEATURE_STREAM_RING_BUFFER_QUEUE)
+inline std::unique_ptr<ITaskQueueStrategy> CreateQueueStrategy(bool useRingBuffer)
+{
+    return useRingBuffer
+        ? std::make_unique<RingBufferTaskQueueStrategy>()
+        : std::make_unique<StandardTaskQueueStrategy>();
+}
+
 }  // namespace runtime
 }  // namespace cce
 

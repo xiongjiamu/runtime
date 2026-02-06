@@ -16,7 +16,8 @@ namespace runtime {
 REGISTER_PLATFORM_LIB_INFO(CHIP_XPU, "libruntime_v200.so");
 
 const std::unordered_set<RtOptionalFeatureType> CHIP_XPU_FEATURE{
-    RtOptionalFeatureType::RT_FEATURE_XPU};
+    RtOptionalFeatureType::RT_FEATURE_XPU,
+    RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE};
 REGISTER_CHIP_FEATURE_SET(CHIP_XPU, CHIP_XPU_FEATURE);
 }
 }

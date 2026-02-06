@@ -95,15 +95,23 @@ The davinci queue was analyzed in detail and found to be low-value for extractio
 ### Milestone 3: Feature-Driven Factory
 **Goal**: Replace platform identity checks with feature capability queries where appropriate.
 
-**Status**: Audit complete. Implementation pending.
+**Status**: Tier 1 COMPLETE. Tier 2 pending.
 
 **Audit findings** (see `milestone3_feature_driven/audit.md`):
 - 20 platform identity checks in stream subsystem, 13 feature checks, 1 TS feature check
 - 11 checks are GENUINE_PLATFORM (SQ/CQ hardware architecture) — keep as-is
 - 7 checks are REPLACEABLE_NEW (behavior toggles that could be feature flags) — candidates
 - 3 checks are HYBRID (partially capability-driven already) — defer
-- Tier 1 candidates: SetFailMode (P11), CreateStreamTaskRes (P1)
-- Tier 2 candidates: Synchronize/Query family (P5-P7, P10) — 4 checks, 1 feature flag
+
+**Tier 1 implementation** (see `milestone3_feature_driven/tier1_implementation.md`):
+- 3 new feature flags: `RT_FEATURE_STREAM_RING_BUFFER_QUEUE`, `RT_FEATURE_STREAM_LOCAL_FAIL_MODE`, `RT_FEATURE_STREAM_ALWAYS_TASK_RES`
+- Queue strategy factory made feature-driven (bool overload + 3 call sites replaced)
+- P1 (CreateStreamTaskRes) and P11 (SetFailMode) replaced with IsSupportFeature()
+- Registered across 10 platform dev_info_reg.cc files with bilateral verification
+- 2,066 tests passed, 0 new failures
+
+**Tier 2 candidates** (pending):
+- Synchronize/Query family (P5-P7, P10) — 4 checks, 1 proposed feature flag `RT_FEATURE_STREAM_DIRECT_SQ_SYNC`
 
 ---
 

@@ -360,7 +360,8 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
     COND_RETURN_ERROR_MSG_INNER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
         "new task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
-    queueStrategy_ = CreateQueueStrategy(QueueStrategyType::RING_BUFFER);
+    queueStrategy_ = CreateQueueStrategy(
+        device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE));
     queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
                                publicQueueHead_, publicQueueTail_);
     error = CreateArgRecycleList(static_cast<uint32_t>(taskPublicBuffSize_));

@@ -75,7 +75,8 @@ rtError_t XpuStream::Setup(void)
         RT_ERROR_STREAM_NEW,
         "New task pubic buffer failed, size=%hu.",
         taskPublicBuffSize_);
-    queueStrategy_ = CreateQueueStrategy(QueueStrategyType::RING_BUFFER);
+    queueStrategy_ = CreateQueueStrategy(
+        Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE));
     queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
                                publicQueueHead_, publicQueueTail_);
 

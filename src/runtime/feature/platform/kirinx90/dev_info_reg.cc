@@ -30,7 +30,10 @@ BATCH_REGISTER_DEV_INFO(DEV_INFO_KIRINX90, sizeof(DEV_INFO_KIRINX90) / sizeof(Rt
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_X90, "libruntime_v100.so");
 
-static const std::unordered_set<RtOptionalFeatureType> KIRINX90_FEATURE{};
+static const std::unordered_set<RtOptionalFeatureType> KIRINX90_FEATURE{
+    RtOptionalFeatureType::RT_FEATURE_STREAM_LOCAL_FAIL_MODE,
+    RtOptionalFeatureType::RT_FEATURE_STREAM_ALWAYS_TASK_RES
+};
 REGISTER_CHIP_FEATURE_SET(CHIP_X90, KIRINX90_FEATURE);
 
 constexpr uint32_t RT_KIRINX90_AICORE_NUM = 1U;

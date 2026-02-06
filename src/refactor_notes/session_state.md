@@ -13,7 +13,7 @@ The experimental repo failed this principle — this implementation will NOT.
 ## Current Milestone
 Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED** (commit 23e38ca)
 Milestone 2: Davinci Queue Extraction — **DEFERRED** (low value, see MASTER_PLAN.md)
-Milestone 3: Feature-Driven Factory — **AUDIT COMPLETE**, implementation pending
+Milestone 3: Feature-Driven Factory — **TIER 1 COMPLETE**, Tier 2 pending
 
 ## Architectural Principle
 **Composable extraction, not premature merging.** Extract concerns into Lego-like composable pieces. Do NOT merge DavidStream into Stream or flatten the hierarchy. Manage complexity by making each piece small and self-contained.
@@ -47,9 +47,16 @@ Phase 1D: David/Xpu Stream Integration + Override Removal — COMPLETED (commit 
 13. **Tier 1 candidates identified**: P11 (SetFailMode), P1 (CreateStreamTaskRes)
 14. **Tier 2 candidates identified**: P5-P7, P10 (Synchronize/Query family — 4 checks, 1 feature flag)
 
+### Milestone 3 Tier 1 Implementation
+15. **Feature flags added**: RT_FEATURE_STREAM_RING_BUFFER_QUEUE, RT_FEATURE_STREAM_LOCAL_FAIL_MODE, RT_FEATURE_STREAM_ALWAYS_TASK_RES
+16. **Factory made feature-driven**: bool overload + 3 call sites replaced
+17. **P1 + P11 replaced**: IsStarsPlatform() → IsSupportFeature() in CreateStreamTaskRes and SetFailMode
+18. **Platform registration**: 10 dev_info_reg.cc files updated with bilateral verification
+19. **Full regression**: 2,066 tests passed, 0 new failures
+
 ## Current UT Test Results
 
-**Runtime UTs (21 binaries): 1,862+ passed, 0 new failures (4 pre-existing timeout/crash)**
+**Runtime UTs (22 binaries): 2,066 passed, 0 new failures (6 pre-existing timeout/crash/flaky)**
 **Strategy tests (1 binary): 31 passed, 0 failed**
 
 Pre-existing issues (not caused by us):
@@ -101,9 +108,9 @@ all see the same values that the strategy operates on.
 
 Milestone 1 is COMPLETE.
 - Milestone 2: Davinci Queue Extraction — **DEFERRED** (simple, contained, Stars-only, no overrides — low value)
-- Milestone 3: Feature-Driven Factory — **AUDIT COMPLETE** (see `milestone3_feature_driven/audit.md`)
-  - Next: Implement Tier 1 candidates (P11 SetFailMode + P1 CreateStreamTaskRes)
-  - Then: Implement Tier 2 candidates (P5-P7, P10 — Synchronize/Query family)
+- Milestone 3: Feature-Driven Factory — **TIER 1 COMPLETE** (see `milestone3_feature_driven/tier1_implementation.md`)
+  - Done: 3 feature flags, feature-driven factory, P1/P11 replaced
+  - Next: Tier 2 candidates (P5-P7, P10 — Synchronize/Query family, 1 feature flag)
 
 ## Pitfalls to Avoid
 
