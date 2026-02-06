@@ -1315,8 +1315,8 @@ rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * con
         "Direct send failed, stream is not in current ctx.");
     COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT,
         "UbDirectSend not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
-        "the stream_id=%d is capturing, not support UbDirectSend.", curStm->Id_());
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	    "UbDirectSend tasks cannot be deliverd in capture mode.");
 
     return StreamUbDirectSend(wqeInfo, curStm);
 }
