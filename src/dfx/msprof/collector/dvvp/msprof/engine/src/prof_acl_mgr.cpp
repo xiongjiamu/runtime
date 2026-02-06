@@ -2641,11 +2641,11 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
             const int32_t bufLength = 64;
             char profSwitchbuf[bufLength] = {0};
             char dataTypeConfigbuf[bufLength] = {0};
-            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, %" PRIu64 ", config->profSwitch);
+            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "%" PRIu64, config->profSwitch);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format config->profSwitch.");
             }
-            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, %" PRIu64 ", dataTypeConfigbuf);
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfigbuf);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
             }
