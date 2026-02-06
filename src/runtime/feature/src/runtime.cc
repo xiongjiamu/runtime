@@ -1370,8 +1370,11 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         return RT_ERROR_INVALID_VALUE;
     }
 
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->SetElfMagic(bin->magic);
+    if ((bin->magic == RT_DEV_BINARY_MAGIC_ELF) || (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) || 
+        (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC) || (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICPU)) {
+        ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
+        elfProg->SetElfMagic(bin->magic);
+    }
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NEW);
     const rtError_t error = prog->Register(bin->data, bin->length);
     if (error != RT_ERROR_NONE) {
@@ -1382,8 +1385,7 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
     }
 
     RT_LOG(RT_LOG_INFO, "isSupportMix=%u, kernelType=%u", prog->GetSupportMix(), prog->Machine());
-    if ((prog->GetSupportMix()) &&
-        (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
+    if ((prog->GetSupportMix()) && (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
         prog->SetMachine(Program::MACH_AI_MIX_KERNEL);
     }
 
