@@ -61,7 +61,7 @@ static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
 {
     if (value) {
         if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_DAVID_910_9599;
+            *value = PLATFORMCONFIG_DAVID_950PR_9599;
         } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
             *value = g_device_driver_version_stub;
         } else {
@@ -76,10 +76,10 @@ protected:
     static void SetUpTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend910_9599";
+        char *socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any())
+            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
             .will(returnValue(DRV_ERROR_NONE));
         std::cout << "DavidStreamTest SetUP" << std::endl;
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -110,10 +110,10 @@ protected:
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend910_9599";
+        char *socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any())
+            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
             .will(returnValue(DRV_ERROR_NONE));
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
@@ -130,10 +130,10 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
 
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -745,4 +745,97 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
     EXPECT_EQ(res, RT_ERROR_NONE);
     res = rtStreamDestroy(stream);
     EXPECT_EQ(res, RT_ERROR_NONE);
+}
+
+TEST_F(DavidStreamTest, IsTaskExcuted_Test)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+    uint32_t executeEndTaskid = 10;
+    uint32_t taskId = 5;
+    bool result = stream->IsTaskExcuted(executeEndTaskid, taskId);
+    EXPECT_EQ(result, true);
+}
+ 
+TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+        .stubs()
+        .will(returnValue(true));
+
+    rtError_t error = stream->ResClear();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+ 
+TEST_F(DavidStreamTest, TestSeparateSendAndRecycle3) {
+    DavidStream *stream = (DavidStream *)stream_;
+    rtError_t ret;
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+        .stubs()
+        .will(returnValue(true));
+    stream->SetBindFlag(false);
+    ret = SubmitTaskPostProc(stream, 0, true, 100);
+
+    EXPECT_EQ(ret, RT_ERROR_NONE); 
+}
+ 
+TEST_F(DavidStreamTest, GetTaskPosHead_taskResMangIsNull)
+{
+    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
+    uint32_t posHead = stream->GetTaskPosHead();
+    EXPECT_EQ(posHead, 0U);
+    delete stream;
+}
+
+TEST_F(DavidStreamTest, GetTaskPosTail_taskResMangIsNull)
+{
+    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
+    uint32_t posTail = stream->GetTaskPosTail();
+    EXPECT_EQ(posTail, 0U);
+    delete stream;
+}
+
+TEST_F(DavidStreamTest, SeparateSendAndRecycleError2)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+        .stubs()
+        .will(returnValue(true));
+    
+    rtError_t error = stream->ResClear();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(DavidStreamTest, TestSeparateSendAndRecycle4)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+    rtError_t ret;
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+        .stubs()
+        .will(returnValue(true));
+    stream->SetBindFlag(false);
+    ret = SubmitTaskPostProc(stream, 0, true, 100);
+    EXPECT_EQ(ret, RT_ERROR_NONE); 
+}
+
+TEST_F(DavidStreamTest, TestSyncDelayTime)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+
+    uint16_t finishedId = 10U;
+    uint16_t taskId = 30U;
+    uint16_t sqHead = 0U;
+    bool isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
+    EXPECT_EQ(isFinish, false); 
+
+    finishedId = 25U;
+    isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
+    EXPECT_EQ(isFinish, true); 
+
+    sqHead = 1U;
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsTaskExcuted)
+        .stubs()
+        .will(returnValue(false));
+    isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
+    EXPECT_EQ(isFinish, false); 
 }

@@ -155,6 +155,7 @@ typedef enum tagRtLimitType {
     RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE = 2,
     RT_LIMIT_TYPE_STACK_SIZE = 3,  // max stack size for each core, bytes
     RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE = 4,
+    RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE = 5,
     RT_LIMIT_TYPE_RESERVED,
 } rtLimitType_t;
 
@@ -259,7 +260,7 @@ typedef struct rtFftsPlusExDetailInfo {
 #define UB_DB_SEND_MAX_NUM (4)
 #define FUSION_SUB_TASK_MAX_CCU_NUM (8U)
 #define RT_CCU_SQE_ARGS_LEN     (13U)
-#define MAX_CCU_EXCEPTION_INFO_SIZE (64U)
+#define MAX_CCU_EXCEPTION_INFO_SIZE (128U)
 
 typedef enum rtFusionType {
     RT_FUSION_AICORE_CCU,
@@ -290,13 +291,14 @@ typedef struct rtCCUExDetailInfo {
     uint8_t missionId;
     uint16_t instrId;
     uint64_t args[RT_CCU_SQE_ARGS_LEN];
-} rtCcuSqeDetailInfo_t;
+    uint8_t status;
+ 	uint8_t subStatus;
+ 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+} rtCcuMissionDetailInfo_t;
 
 typedef struct rtMultiCCUExDetailInfo {
-    uint16_t ccuTaskNum;        /* used for sqeInfo */
-    uint16_t panicLogNum;       /* used for panicLog */
-    rtCcuSqeDetailInfo_t sqeInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
-    uint8_t panicLog[FUSION_SUB_TASK_MAX_CCU_NUM][MAX_CCU_EXCEPTION_INFO_SIZE];
+    uint16_t ccuMissionNum;
+ 	rtCcuMissionDetailInfo_t missionInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 } rtMultiCCUExDetailInfo_t;
 
 typedef struct rtAicoreExDetailInfo {

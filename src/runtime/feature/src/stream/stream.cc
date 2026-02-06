@@ -36,8 +36,10 @@
 #include "capture_adapt.hpp"
 #include "memory_task.h"
 #include "sq_addr_memory_pool.hpp"
+#include "davinci_kernel_task.h"
 #include <thread>
 #include "ctrl_sq.hpp"
+#include <cstring>
 
 namespace cce {
 namespace runtime {
@@ -1426,7 +1428,7 @@ rtError_t Stream::GetSynchronizeError(rtError_t error)
     if (GetBindFlag() || context_ == nullptr) {
         return RT_ERROR_NONE;
     }
-    if (this == context_->DefaultStream_()) {
+    if (this == context_->GetCtrlSQStream()) {
         return RT_ERROR_NONE;
     }
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
@@ -1531,17 +1533,15 @@ rtError_t Stream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &fin
     const uint32_t posTail = GetTaskPosTail();
     const uint32_t posHead = GetTaskPosHead();
     if (((posTail + rtsqDepth - sqHead) % rtsqDepth) >= (posTail + rtsqDepth - posHead) % rtsqDepth) {
-        RT_LOG(RT_LOG_INFO, "stream_id=%d, sqHead=%u, posTail=%u, posHead=%u", this->Id_(), sqHead, posTail, posHead);
         return RT_ERROR_INVALID_VALUE;
     }
     uint32_t endTaskId = MAX_UINT16_NUM;
     uint32_t nextTaskId = MAX_UINT16_NUM;
     (void)GetTaskIdByPos(sqHead, nextTaskId); // sqhead is next executed task pos.
-    RT_LOG(RT_LOG_INFO, "sqHead=%u, nextTaskId=%u", sqHead, nextTaskId);
 
     const uint16_t finishedPos = static_cast<uint16_t>((sqHead + rtsqDepth - 1) % rtsqDepth);
     (void)GetTaskIdByPos(finishedPos, endTaskId); // sqhead-1 is finished pos.
-    RT_LOG(RT_LOG_INFO, "finishedPos=%u, endTaskId=%u", finishedPos, endTaskId);
+    RT_LOG(RT_LOG_INFO, "sqHead=%u, nextTaskId=%u, finishedPos=%u, endTaskId=%u", sqHead, nextTaskId, finishedPos, endTaskId);
 
     // In scenarios with multiple SQEs, ffts+, mem wait, determine whether a task has been completed.
     // If the task IDs before and after are the same, it is considered that the task has not been completed.
@@ -1588,6 +1588,8 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
+    const int32_t FAST_SYNC_TIMES = 20;
+    int32_t syncTimes = 0;
     while (true) {
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
                           "Stream synchronize timeout, device_id=%u, stream_id=%d, timeout=%dms.",
@@ -1614,9 +1616,10 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         uint32_t finishedId = static_cast<uint16_t>(MAX_UINT16_NUM);
         RT_LOG(RT_LOG_DEBUG, "stream_id=%d, task_id=%u, sqHead=%u.", Id_(), taskId, sqHead);
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
-        if (SynchronizeDelayTime(finishedId, taskId, sqHead)) {
+        if ((syncTimes > FAST_SYNC_TIMES) && SynchronizeDelayTime(finishedId, taskId, sqHead)) {
             return RT_ERROR_NONE;
         }
+        syncTimes = syncTimes > FAST_SYNC_TIMES ? syncTimes : syncTimes + 1;
         COND_PROC((error != RT_ERROR_NONE || finishedId == static_cast<uint16_t>(MAX_UINT16_NUM)), continue);
         if (IsTaskExcuted(finishedId, taskId)) {
             return RT_ERROR_NONE;
@@ -2559,6 +2562,16 @@ uint32_t Stream::GetMaxTryCount() const
     }
 
     return RT_QUERY_TIMES_THRESHOLD;
+}
+
+bool Stream::IsSyncFinished()
+{
+    if (IsSeparateSendAndRecycle()) {
+        return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
+            (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
+    } else {
+        return GetPendingNum() == 0U;
+    }
 }
 
 rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq, int32_t timeout)
@@ -4412,10 +4425,39 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
     oss << "\"args\":{";
     oss << "\"Model Id\":" << record.args.modelId << ",";
     oss << "\"Stream Id\":" << record.args.streamId << ",";
-    oss << "\"Task Id\":" << record.args.taskId;
+    oss << "\"Task Id\":" << record.args.taskId << ",";
+    oss << "\"Task Type\":\"" << record.args.taskType << "\"";
+    if (record.args.taskType.rfind("STREAM_ACTIVE", 0) == 0) {
+        oss << ",\"Active Stream Id\":" << record.args.activeStreamId;
+    }
+    if (record.args.numBlocks != -1) {
+        oss << ",\"numBlocks\":" << record.args.numBlocks;
+    }
+    if (record.args.taskType.rfind("KERNEL_MIX", 0) == 0) {
+        oss << ",\"Task Ration\":" << record.args.taskRation;
+    }
+    if (record.args.schemMode != static_cast<int>(RT_SCHEM_MODE_END)) {
+        oss << ",\"schemMode\":" << record.args.schemMode;
+    }
     oss << "}";
     oss << "}";
     return oss.str();
+}
+
+std::string Stream::GetTaskTypeForMixKernel(const uint8_t mixType, const std::string &originTaskType) const
+{
+    switch (mixType) {
+        case MIX_AIC:
+        case MIX_AIC_AIV_MAIN_AIC:
+            return "KERNEL_MIX_AIC";
+            
+        case MIX_AIV:
+        case MIX_AIC_AIV_MAIN_AIV:
+            return "KERNEL_MIX_AIV";
+            
+        default:
+            return originTaskType;
+    }
 }
 
 void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
@@ -4437,18 +4479,28 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         }
 
         std::string taskName;
+        std::string taskType = (task->typeName != nullptr) ? task->typeName : "Unknown";
         const Kernel *kernel = nullptr;
         if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             std::string kernelNameStr = "";
             AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
+            record.args.numBlocks = static_cast<int>(aicTaskInfo->comm.dim);
             kernel = aicTaskInfo->kernel;
+            record.args.taskRation = kernel->GetTaskRation();
+            record.args.schemMode = static_cast<int>(GetSchemMode(aicTaskInfo));
+            taskType = GetTaskTypeForMixKernel(kernel->GetMixType(), taskType);
             kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
             taskName = kernelNameStr;
         } else if (task->type == TS_TASK_TYPE_KERNEL_AICPU) {
             AicpuTaskInfo *aicpuTaskInfo = &(task->u.aicpuTaskInfo);
+            record.args.numBlocks = static_cast<int>(aicpuTaskInfo->comm.dim);
             kernel = aicpuTaskInfo->kernel;
             std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
             taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
+        } else if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) { 
+            StreamActiveTaskInfo *streamActiveTaskInfo = &(task->u.streamactiveTask);
+            record.args.activeStreamId = static_cast<int>(streamActiveTaskInfo->activeStreamId);
+            taskName = task->typeName;
         } else {
             taskName = task->typeName;
         }
@@ -4470,12 +4522,24 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.pid = std::to_string(pid) + " aclGraph";
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
-        taskDur += 10;
-        record.dur = 9.5;
+        if (taskType == "NOP") {
+            record.dur = 0.5f;
+            taskDur += 1;
+        } else if (taskType.find("RECORD") != std::string::npos) {
+            record.dur = 4.5f;
+            taskDur += 5;
+        } else if (taskType.find("WAIT") != std::string::npos) {
+            record.dur = 14.5f;
+            taskDur += 15;
+        } else {
+            record.dur = 9.5f;
+            taskDur += 10;
+        }
         record.ph =  "X";	
         record.args.modelId = modelId;
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
+        record.args.taskType = taskType;
         recordArray.emplace_back(record);
     }
 

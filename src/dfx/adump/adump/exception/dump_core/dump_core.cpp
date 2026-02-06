@@ -499,6 +499,7 @@ void DumpCore::DumpHostFile(const rtExceptionArgsInfo_t &argsInfo)
     std::string kernelName = collector.GetProcessedKernelName();
     IDE_CTRL_VALUE_FAILED(!kernelName.empty(), return, "Get kernel name failed.");
     IDE_LOGI("kernel name: %s", kernelName.c_str());
+    DumpKernelInfo(kernelName);
 
     for (const auto &path : searchPath) {
         std::string jsonFilePath = collector.SearchJsonFiles(path, kernelName);
@@ -531,6 +532,18 @@ void DumpCore::DumpHostFile(const std::string &filePath, uint32_t sectionType, c
     } while (0);
 
     file.close();
+}
+
+void DumpCore::DumpKernelInfo(const std::string &kernelName)
+{
+    std::string content;
+    uint32_t nameSize = static_cast<uint32_t>(kernelName.length());
+    content.append(reinterpret_cast<const char *>(&nameSize), sizeof(nameSize));
+    content.append(kernelName);
+    ELF::SectionPtr curSection = coreFile_.AddSection(ASCEND_SHTYPE_KERNEL_INFO, ASCEND_SHNAME_KERNEL_INFO);
+    IDE_CTRL_VALUE_FAILED_NODO(curSection != nullptr, return,
+        "Create %s section failed.",ASCEND_SHNAME_KERNEL_INFO.c_str());
+    curSection->SetData(content);
 }
 
 void DumpCore::DumpGlobalAuxInfo(const std::vector<GlobalMemInfo> &memInfoList)

@@ -163,11 +163,10 @@ struct starsOstTaskOneCoreInfo {
 
 struct DavidOneCoreErrorInfo {
     uint64_t coreId;
-    uint64_t aicError[3];
     uint64_t pcStart;
     uint64_t currentPC;
     uint64_t scErrInfo;
-    uint64_t suErrInfo[2];
+    uint64_t suErrInfo[4];
     uint64_t mteErrInfo;
     uint64_t vecErrInfo;
     uint64_t cubeErrInfo;
@@ -342,10 +341,18 @@ struct StarsHcclFftsplusTimeoutInfo {
     } contextInfo;
 };
 
+struct StarsCcuDfxInfo{
+ 	uint8_t dieId;
+ 	uint8_t missionId;
+ 	uint8_t status;
+ 	uint8_t subStatus;
+ 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+};
+
 struct StarsCcuErrorInfo {
     StarsErrorCommonInfo comm;
     rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX - 1U];
-    uint8_t panicLog[FUSION_SUB_TASK_MAX_CCU_NUM][MAX_CCU_EXCEPTION_INFO_SIZE];
+    StarsCcuDfxInfo dfxInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 };
 
 struct StarsFusionKernelErrorInfo {

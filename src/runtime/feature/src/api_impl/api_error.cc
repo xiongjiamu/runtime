@@ -111,6 +111,7 @@ rtError_t ApiErrorDecorator::FunctionRegister(Program * const prog, const void *
     NULL_PTR_RETURN_MSG_OUTER(stubName, RT_ERROR_INVALID_VALUE);
 
     const rtError_t error = impl_->FunctionRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
+    COND_PROC((error == RT_ERROR_KERNEL_DUPLICATE), return error;);
     ERROR_RETURN(error, "Register function failed, funcName=%s.", ((stubName != nullptr) ? stubName : "(none)"));
     return error;
 }
@@ -1483,7 +1484,7 @@ rtError_t ApiErrorDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegist
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, size_t size, uint32_t flag)
+rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_MSG_OUTER(size);

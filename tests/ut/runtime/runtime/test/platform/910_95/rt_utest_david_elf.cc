@@ -130,12 +130,8 @@ TEST_F(ELFTest, ELF_Process_Object_13)
     EXPECT_EQ(kernelInfo.funcType, KERNEL_FUNCTION_TYPE_AICORE);
     EXPECT_EQ(kernelInfo.crossCoreSync, FUNC_USE_SYNC);
 
-    EXPECT_EQ(kernelInfo.simtFlag, true);
-    EXPECT_EQ(kernelInfo.shareMemSizeFlag, true);
+    EXPECT_EQ(kernelInfo.kernelVfType, static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     EXPECT_EQ(kernelInfo.shareMemSize, 2048U);
-
-    bool valid = CheckShareMemSizeValid(&kernelInfo);
-    EXPECT_EQ(valid, true);
 
     delete elfData;
     elfData = nullptr;
@@ -201,12 +197,8 @@ TEST_F(ELFTest, ELF_Process_Object_SIMT_ERROR1)
 
     ElfKernelInfo kernelInfo = {0, 0};
     GetKernelTlvInfo(buf, totalLen, &kernelInfo);
-    EXPECT_EQ(kernelInfo.simtFlag, true);
-    EXPECT_EQ(kernelInfo.shareMemSizeFlag, false);
+    EXPECT_EQ(kernelInfo.kernelVfType, static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     EXPECT_EQ(kernelInfo.shareMemSize, 0);
-
-    bool valid = CheckShareMemSizeValid(&kernelInfo);
-    EXPECT_EQ(valid, false);
 
     delete elfData;
     elfData = nullptr;
@@ -279,12 +271,8 @@ TEST_F(ELFTest, ELF_Process_Object_SIMT_ERROR2)
 
     ElfKernelInfo kernelInfo = {0, 0};
     GetKernelTlvInfo(buf, totalLen, &kernelInfo);
-    EXPECT_EQ(kernelInfo.simtFlag, true);
-    EXPECT_EQ(kernelInfo.shareMemSizeFlag, true);
+    EXPECT_EQ(kernelInfo.kernelVfType, static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     EXPECT_EQ(kernelInfo.shareMemSize, 255 * 1024U);
-
-    bool valid = CheckShareMemSizeValid(&kernelInfo);
-    EXPECT_EQ(valid, false);
 
     delete elfData;
     elfData = nullptr;
@@ -633,4 +621,93 @@ unsigned char static_kernel_data[] = {
         kernels = NULL;
     }
     rtInstance->SetChipType(chipType);
+}
+
+TEST_F(ELFTest, SymbolAddressTest)
+{
+    const uint64_t numSyms = 4;
+    rtElfData    *elfData;
+    elfData = new rtElfData;
+    elfData->ascendMetaFlag = 0xF;
+    elfData->elf_header.e_shnum = 1;
+    elfData->obj_ptr_origin = nullptr;
+
+    elfData->section_headers = new Elf_Internal_Shdr[1];
+    elfData->section_headers[0].sh_offset = 0;
+    elfData->section_headers[0].sh_addr = 0;
+
+    string var1 = "g_sysFftsAddr";
+    string var2 = "g_opL2CacheHintCfg";
+    string var3 = "g_sysPrintFifoSpace";
+    string var4 = "g_sysSimtPrintFifoSpace";
+    const uint64_t strSize = var1.size() + 1U + var2.size() + 1U + var3.size() + 1U + var4.size() + 1U;
+    std::unique_ptr<char_t[]> strTbl(new (std::nothrow) char_t[strSize]);
+    memcpy_s(strTbl.get(), var1.size() + 1U + var2.size() + 1U + var3.size() + 1U + var4.size() + 1U, var1.c_str(), var1.size() + 1U);
+    memcpy_s(strTbl.get() + var1.size() + 1U, var2.size() + 1U + var3.size() + 1U + var4.size() + 1U, var2.c_str(), var2.size() + 1U);
+    memcpy_s(strTbl.get() + var1.size() + 1U + var2.size() + 1U, var3.size() + 1U + var4.size() + 1U, var3.c_str(), var3.size() + 1U);
+    memcpy_s(strTbl.get() + var1.size() + 1U + var2.size() + 1U + var3.size() + 1U, var4.size() + 1U, var4.c_str(), var4.size() + 1U);
+
+    std::unique_ptr<Elf_Internal_Sym[]> symTab(new (std::nothrow) Elf_Internal_Sym[numSyms]);
+    Elf_Internal_Sym *psym = symTab.get();
+
+    uint64_t g_sysFftsAddr = 0;
+    uint64_t g_opL2CacheHintCfg = 0;
+    uint64_t g_sysPrintFifoSpace = 0;
+    uint64_t g_sysSimtPrintFifoSpace = 0;
+
+    // 设置 g_sysFftsAddr 符号信息
+    psym->st_name = 0;
+    psym->st_value = reinterpret_cast<uint64_t>(&g_sysFftsAddr);
+    psym->st_shndx = 0;
+    psym->st_info = STT_OBJECT;
+
+    // 设置 g_opL2CacheHintCfg 符号信息
+    ++psym;
+    psym->st_name = var1.size() + 1U;
+    psym->st_value = reinterpret_cast<uint64_t>(&g_opL2CacheHintCfg);
+    psym->st_shndx = 0;
+    psym->st_info = STT_OBJECT;
+
+    // 设置 g_sysPrintFifoSpace 符号信息
+    ++psym;
+    psym->st_name = var1.size() + 1U +  var2.size() + 1U;
+    psym->st_value = reinterpret_cast<uint64_t>(&g_sysPrintFifoSpace);
+    psym->st_shndx = 0;
+    psym->st_info = STT_OBJECT;
+
+    // 设置 g_sysSimtPrintFifoSpace 符号信息
+    ++psym;
+    psym->st_name = var1.size() + 1U +  var2.size() + 1U +  var3.size() + 1U;
+    psym->st_value = reinterpret_cast<uint64_t>(&g_sysSimtPrintFifoSpace);
+    psym->st_shndx = 0;
+    psym->st_info = STT_OBJECT;
+
+    elfData->elf_header.e_shnum = 0;
+    SetSymbolAddress(strTbl.get(), symTab.get(), numSyms, elfData);
+
+    SetSymbolAddress(nullptr, symTab.get(), numSyms, elfData);
+
+    elfData->elf_header.e_shnum = 1;
+    SetSymbolAddress(strTbl.get(), symTab.get(), numSyms, elfData);
+
+    rtError_t error = rtDeviceSetLimit(0, RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE, 87);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtDeviceSetLimit(0, RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE, 4 * 1024 * 1024);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtDeviceSetLimit(0, RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE, 87);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtDeviceSetLimit(0, RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE, 4 * 1024 * 1024);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = RefreshSymbolAddress(elfData);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete[] elfData->section_headers;
+    elfData->section_headers = nullptr;
+ 
+    delete elfData;
+    elfData = nullptr;
 }

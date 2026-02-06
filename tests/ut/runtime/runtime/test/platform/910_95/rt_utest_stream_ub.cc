@@ -54,6 +54,7 @@
 #include "thread_local_container.hpp"
 #include "config_define.hpp"
 #include "task_recycle.hpp"
+#include "elf.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -62,7 +63,7 @@ static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
 {
     if (value) {
         if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_DAVID_910_9599;
+            *value = PLATFORMCONFIG_DAVID_950PR_9599;
         } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
             *value = g_device_driver_version_stub;
         } else {
@@ -78,8 +79,8 @@ protected:
     static void SetUpTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
         std::cout << "UbStreamTest SetUP" << std::endl;
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetDisableThread(true);
@@ -108,8 +109,8 @@ protected:
         MOCKER_CPP_VIRTUAL(driver,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
                 .stubs()
@@ -132,10 +133,10 @@ protected:
                 .will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
         
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -4759,6 +4760,7 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
 
     Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
     kernel->SetKernelType_(Program::MACH_AI_VECTOR);
+    kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
 
     error = rtLaunchKernelExByFuncHandle(func_handle, &launchConfig, argsHandle, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4833,8 +4835,8 @@ protected:
         MOCKER_CPP_VIRTUAL(driver,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
                 .stubs()
@@ -4854,10 +4856,10 @@ protected:
                 .will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
         
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -5259,8 +5261,8 @@ protected:
     static void SetUpTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
         std::cout << "UbStreamTestLite SetUP" << std::endl;
         oldApi_ = const_cast<Api *>(Runtime::Instance()->api_);
         Runtime::Instance()->api_= Runtime::Instance()->profiler_->apiProfileDecorator_;
@@ -5297,8 +5299,8 @@ protected:
         MOCKER_CPP_VIRTUAL(driver,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
                 .stubs()
@@ -5322,10 +5324,10 @@ protected:
                 .will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
         
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
     
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
@@ -9906,7 +9908,7 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     launchConfig.attrs = attrs;
 
     Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
-    kernel->SetSimtFlag_(true);
+    kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(2048);
     kernel->SetKernelType_(Program::MACH_AI_VECTOR);
 
@@ -10025,8 +10027,8 @@ protected:
     virtual void SetUp()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend910_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
+        char *socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
         int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
         Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL(driver,
@@ -10054,10 +10056,10 @@ protected:
                 .will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
         
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -14038,6 +14040,7 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     pTask->u.fusionKernelTask.aicPart.kernel->mixType_ = NO_MIX;
     error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
     stream_->UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     rtModelDestroy(model);
     taskResMng->ResetTaskRes();

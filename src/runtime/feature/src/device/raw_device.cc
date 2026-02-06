@@ -45,7 +45,6 @@
 namespace cce {
 namespace runtime {
 constexpr uint32_t FREE_EVENT_QUEUE_SIZE = 64U * 1024U;
-constexpr size_t PRINT_FIFO_DEFAULT_BLOCK_SIZE = 1024U * 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_INIT_COUNT = 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_MAX_COUNT = 32U * 1024U; /* stream is 32k */
 constexpr uint32_t WAIT_PRINTF_THREAD_TIME_MAX = 10U;
@@ -137,6 +136,11 @@ RawDevice::~RawDevice() noexcept
         if (printfAddr_ != nullptr) {
             (void)driver_->DevMemFree(printfAddr_, deviceId_);
             printfAddr_ = nullptr;
+        }
+        if (simtPrintfAddr_ != nullptr) {
+            (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
+            simtPrintfAddr_ = nullptr;
+            simtPrintTlvCnt_.Set(0U);
         }
         (void)driver_->DeviceClose(deviceId_, tsId_);
         driver_ = nullptr;
@@ -929,6 +933,51 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type & aicoreQosCfg)
+{
+    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type));
+    RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
+        deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
+    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
+        static_cast<void *>(&aicoreQosCfg), &bufSize);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support get aicore qos config.");
+    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type)))) {
+        RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
+            bufSize, sizeof(qos_master_config_type), static_cast<uint32_t>(error));
+        return RT_ERROR_DRV_ERR;
+    }
+    RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
+        aicoreQosCfg.type, aicoreQosCfg.mpamId, aicoreQosCfg.qos, aicoreQosCfg.pmg, aicoreQosCfg.mode);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::InitQosCfg()
+{
+    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
+    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_INS;
+    for(int i = 0; i < MAX_ACC_QOS_CFG_NUM; i++) {
+        rtError_t error = GetOneAicoreQosCfg(deviceId_, aicoreQosCfg[i]);
+        if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
+            RT_LOG(RT_LOG_WARNING, "Not support get aicore qos config.");
+            return RT_ERROR_NONE;
+        }
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "InitQosCfg failed, error=%#x, index=%d.", static_cast<uint32_t>(error), i);
+            return error;
+        }
+        error = SetQosCfg(aicoreQosCfg[i], i);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Set qos to device failed, drv devId=%u, index=%d.", deviceId_, i);
+            return error;
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::Start()
 {
     COND_RETURN_INFO(primaryStream_ != nullptr, RT_ERROR_NONE, "there has primaryStream");
@@ -965,11 +1014,11 @@ rtError_t RawDevice::Start()
     }
 
     if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
-        error = NpuDriver::GetAicoreQosCfg(this);
+        error = InitQosCfg();
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
             static_cast<uint32_t>(error), deviceId_);
     } else {
-        RT_LOG(RT_LOG_WARNING, "Driver do not support the FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
+        RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
     }
 
     error = engine_->Start();
@@ -1373,16 +1422,13 @@ rtError_t RawDevice::DevSetLimit(const rtLimitType_t type, const uint32_t val)
     if (type == RT_LIMIT_TYPE_LOW_POWER_TIMEOUT) {
         return RT_ERROR_NONE;
     }
-    if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE) {
-        return SetPrintFifoSize(val);
-    }
     RT_LOG(RT_LOG_WARNING, "limit type wrong!,type=%u", static_cast<uint32_t>(type));
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::DevSetTsId(const uint32_t taskSchId)
 {
-    RT_LOG(RT_LOG_INFO, "DevSetTsId, tsId=%u", taskSchId);
+    RT_LOG(RT_LOG_INFO, "tsId=%u", taskSchId);
     tsId_ = taskSchId;
     return RT_ERROR_NONE;
 }
@@ -2021,47 +2067,103 @@ rtError_t RawDevice::WriteDevValue(void * const dest, const size_t size, const v
 
 rtError_t RawDevice::InitPrintInfo()
 {
-    if (printblockLen_ == 0U) {
-        printblockLen_ = PRINT_FIFO_DEFAULT_BLOCK_SIZE;
-    }
-    rtError_t ret = driver_->DevMemAlloc(&printfAddr_, printblockLen_ * BLOCK_NUM, RT_MEMORY_HBM, deviceId_,
+    Runtime *rt = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
+    printblockLen_ = rt->GetSimdPrintFifoSize();
+    auto props = GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    rtError_t ret = driver_->DevMemAlloc(&printfAddr_, printblockLen_ * totalCoreNum, RT_MEMORY_HBM, deviceId_,
         DEFAULT_MODULEID);
-    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device id=%d, ret=%u.", deviceId_, ret);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device_id=%u, ret=%u.", deviceId_, ret);
 
     // 如果初始化失败，需要free后返回
     ret = InitPrintf(printfAddr_, printblockLen_, driver_);
     if (ret != RT_ERROR_NONE) {
         (void)driver_->DevMemFree(printfAddr_, deviceId_);
         printfAddr_ = nullptr;
-        RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device id=%d, ret=%u.", deviceId_, ret);
+        RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device_id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
+    RT_LOG(RT_LOG_DEBUG, "InitPrintInfo succ, device_id=%u, printfAddr_=%p, printblockLen_=%u.", deviceId_, printfAddr_, printblockLen_);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::InitSimtPrintInfo()
+{
+    Runtime *rt = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
+    simtPrintLen_ = rt->GetSimtPrintFifoSize();
+
+    rtError_t ret = driver_->DevMemAlloc(&simtPrintfAddr_, simtPrintLen_, RT_MEMORY_HBM, deviceId_,
+        DEFAULT_MODULEID);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device_id=%u, ret=%u.", deviceId_, ret);
+
+    // 如果初始化失败，需要free后返回
+    ret = InitSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_);
+    if (ret != RT_ERROR_NONE) {
+        (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
+        simtPrintfAddr_ = nullptr;
+        RT_LOG(RT_LOG_ERROR, "InitSimtPrintf failed, device_id=%u, ret=%u.", deviceId_, ret);
+        return ret;
+    }
+    RT_LOG(RT_LOG_DEBUG, "InitSimtPrintf succ, device_id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_, simtPrintfAddr_, simtPrintLen_);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::ParseSimtPrintInfo()
+{
+    std::unique_lock<std::mutex> l(printfMtx_);
+    if (!simtEnable_) {
+        return RT_ERROR_NONE;
+    }
+    rtError_t ret = RT_ERROR_NONE;
+    if (simtPrintfAddr_ == nullptr) {
+        RT_LOG(RT_LOG_EVENT, "Printf addr is nullptr when parse simt print info, device_id=%u", deviceId_);
+        ret = InitSimtPrintInfo();
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
+    }
+
+    ret = ParseSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_, this);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParseSimtPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::ParseSimdPrintInfo()
+{
+    std::unique_lock<std::mutex> l(printfMtx_);
+    if (!simdEnable_) {
+        return RT_ERROR_NONE;
+    }
+    rtError_t ret = RT_ERROR_NONE;
+    if (printfAddr_ == nullptr) {
+        RT_LOG(RT_LOG_EVENT, "Printf addr is nullptr when parse simd print info, device_id=%u", deviceId_);
+        ret = InitPrintInfo();
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
+    }
+
+    ret = ParsePrintf(printfAddr_, printblockLen_, driver_);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParsePrintf failed, device_id=%u, ret=%u.", deviceId_, ret);
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::ParsePrintInfo()
 {
-    std::unique_lock<std::mutex> l(printfMtx_);
-    rtError_t ret = RT_ERROR_NONE;
-    if (printfAddr_ == nullptr) {
-        ret = InitPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%d, ret=%u.", deviceId_, ret);
-    }
-    ret = ParsePrintf(printfAddr_, printblockLen_, driver_);
+    ParseSimdPrintInfo();
+    ParseSimtPrintInfo();
     ++parseCounter_;
-    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "ParsePrintf failed, device id=%d, ret=%u.", deviceId_, ret);
     return RT_ERROR_NONE;
 }
 
 void RawDevice::WaitForParsePrintf() const
 {
-    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread!");
     if (!engine_->isEnablePrintfThread()) {
         RT_LOG(RT_LOG_DEBUG, "The print thread is not enabled.");
         return;
     }
     uint64_t curParseCounter = parseCounter_;
     uint32_t i = 0;
+
+    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread!");
     while (curParseCounter == parseCounter_) {
         if (i == WAIT_PRINTF_THREAD_TIME_MAX) {
             break;
@@ -2073,28 +2175,38 @@ void RawDevice::WaitForParsePrintf() const
     RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss!");
 }
 
-rtError_t RawDevice::SetPrintFifoSize(const uint32_t value)
-{
-    std::unique_lock<std::mutex> l(printfMtx_);
-    constexpr uint32_t MIN_FIFO_PRINTF_SIZE = sizeof(BlockInfo) + sizeof(DumpInfoHead) + sizeof(BlockReadInfo) + sizeof(BlockWriteInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(value < MIN_FIFO_PRINTF_SIZE, RT_ERROR_INVALID_VALUE, 
-        value, "greater than and equal to " + std::to_string(MIN_FIFO_PRINTF_SIZE));
-    printblockLen_ = value;
-    return RT_ERROR_NONE;
-}
 
-rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr)
+rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t model)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
-    if (printfAddr_ == nullptr) {
-        ret = InitPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device id=%d, ret=%u.", deviceId_, ret);
-        ret = engine_->CreatePrintfThread();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret,
-            "CreatePrintfThread failed, device id=%d, ret=%u.", deviceId_, ret);
+    if (model == PRINT_SIMD) {
+        simdEnable_ = true;
+        if (printfAddr_ == nullptr) {
+            ret = InitPrintInfo();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
+                deviceId_, ret);
+            ret = engine_->CreatePrintfThread();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%y, ret=%u.", 
+                deviceId_, ret);
+        }
+        *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+    } else if (model == PRINT_SIMT) {
+        simtEnable_ = true;
+        if (simtPrintfAddr_ == nullptr) {
+            ret = InitSimtPrintInfo();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", 
+                deviceId_, ret);
+            ret = engine_->CreatePrintfThread();
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%u, ret=%u.",
+                deviceId_, ret);
+        }
+        *addr = RtPtrToPtr<uint64_t>(simtPrintfAddr_);
+    } else {
+        ret = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "Invalid parallelism model, model=%u, device_id=%u, ret=%u.", model, deviceId_, ret);
     }
-    *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+
     return ret;
 }
 
@@ -2303,11 +2415,15 @@ rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t in
     COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE,
                     "index is invalid, index=%u.", index);
 
-    aicoreQosCfg_[index].type = qosCfg.type;
-    aicoreQosCfg_[index].mpamId = qosCfg.mpamId;
-    aicoreQosCfg_[index].qos = qosCfg.qos;
-    aicoreQosCfg_[index].pmg = qosCfg.pmg;
-    aicoreQosCfg_[index].mode = qosCfg.mode;
+    aicoreQosCfgs_.aicoreQosCfg[index].type = qosCfg.type;
+    aicoreQosCfgs_.aicoreQosCfg[index].mpamId = qosCfg.mpamId;
+    aicoreQosCfgs_.aicoreQosCfg[index].qos = qosCfg.qos;
+    aicoreQosCfgs_.aicoreQosCfg[index].pmg = qosCfg.pmg;
+    aicoreQosCfgs_.aicoreQosCfg[index].mode = qosCfg.mode;
+    if (qosCfg.mode == 0) {
+        // 任意一个aicoreQosCfg被设置为0，就认为是需要更新sqe的场景
+        aicoreQosCfgs_.isAicoreQosConfiged = TRUE;
+    }
 
     return RT_ERROR_NONE;
 }

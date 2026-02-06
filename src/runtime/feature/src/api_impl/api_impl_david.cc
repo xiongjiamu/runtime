@@ -834,9 +834,17 @@ rtError_t ApiImplDavid::MemcpyAsync(void * const dst, const uint64_t destMax, co
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
-    const uint64_t sqSize = CalculateMemcpyAsyncSingleMaxSize(kind);
-
+    uint32_t transType = UINT32_MAX;
     rtError_t error = RT_ERROR_NONE;
+    if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
+        error = ConvertD2DCpyType(curStm, transType, src, dst);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "ConvertD2DCpyType failed, retCode=%#x.", static_cast<uint32_t>(error));
+            return error;
+        }
+    }
+    const uint64_t sqSize = CalculateMemcpyAsyncSingleMaxSize(kind, transType);
+
     uint64_t realSize = cnt;
     uint64_t remainSize = cnt;
     uint64_t doneSize = 0U;
@@ -1760,7 +1768,6 @@ rtError_t ApiImplDavid::DeviceSetLimit(const int32_t devId, const rtLimitType_t 
     rtError_t error = RT_ERROR_NONE;
     Runtime *rt = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    std::unique_lock<std::mutex> lock(rt->GetSimtStackMutex());
     Context * const curCtx = CurrentContext();
     if (type == RT_LIMIT_TYPE_LOW_POWER_TIMEOUT) {
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
@@ -1768,8 +1775,15 @@ rtError_t ApiImplDavid::DeviceSetLimit(const int32_t devId, const rtLimitType_t 
             static_cast<uint32_t>(type), val);
         return error;
     } else if (type == RT_LIMIT_TYPE_STACK_SIZE) {
+        std::unique_lock<std::mutex> lock(rt->GetSimtStackMutex());
         rt->SetDeviceCustomerStackSize(val);
         return RT_ERROR_NONE;
+    } else if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE) {
+        std::unique_lock<std::mutex> lock(rt->GetSimdFifoMutex());
+        return rt->SetSimdPrintFifoSize(val);
+    } else if (type == RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE) {
+        std::unique_lock<std::mutex> lock(rt->GetSimtFifoMutex());
+        return rt->SetSimtPrintFifoSize(val);
     } else {
         // no op
     }
@@ -2047,7 +2061,7 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
     UNUSED(stm);
     UNUSED(callBackFunc);
     UNUSED(fnData);;
-    RT_LOG(RT_LOG_WARNING, "ascend910_95 does not support rtsLaunchHostFunc.");
+    RT_LOG(RT_LOG_WARNING, "ascend950 does not support rtsLaunchHostFunc.");
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 

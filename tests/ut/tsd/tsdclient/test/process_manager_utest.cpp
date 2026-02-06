@@ -19,7 +19,6 @@
 #include "inc/process_mode_manager.h"
 #include "inc/hdc_client.h"
 #include "src/env_internal_api.h"
-#include "inc/domain_socket_client.h"
 #undef private
 #undef protected
 
@@ -612,9 +611,6 @@ TEST_F(ProcessManagerTest, TsdOpenCallSyncSucc)
     MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen)
         .stubs()
         .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceIdForChipMode)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -883,334 +879,12 @@ TEST_F(ProcessManagerTest, waitRspFail004)
     EXPECT_EQ(ret, tsd::TSD_ADD_AICPUSD_TO_CGROUP_FAILED);
 }
 
-TEST_F(ProcessManagerTest, InitDomainSocketClient_test)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&DomainSocketClient::Init)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&DomainSocketClient::TsdRecvData)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.InitDomainSocketClient();
-    ret = processModeManager.WaitHostRsp();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, SendOpenMsgInHost_test)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::ConstructOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.InitDomainSocketClient();
-    ret = processModeManager.SendOpenMsgInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, SendOpenMsgInHost_Fail_001)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::ConstructOpenMsg)
-        .stubs()
-        .will(returnValue(1));
-    auto ret = processModeManager.SendOpenMsgInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, SendOpenMsgInHost_Fail_002)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::ConstructOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(1));
-    auto ret = processModeManager.InitDomainSocketClient();
-    ret = processModeManager.SendOpenMsgInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, OpenInHost_fail_3)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitDomainSocketClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsgInHost)
-        .stubs()
-        .will(returnValue(1));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.OpenInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, OpenInHost_fail_4)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitDomainSocketClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(1));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.OpenInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, OpenInHost_test)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitDomainSocketClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.OpenInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, OpenInHost_fail_1)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(1));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitDomainSocketClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    auto ret = processModeManager.OpenInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, CloseInHost_test)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCloseMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    processModeManager.initHostFlag_ = true;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    auto ret = processModeManager.CloseInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, CloseInHost_fail_1)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(false));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    processModeManager.initHostFlag_ = true;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    auto ret = processModeManager.CloseInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, CloseInHost_fail_2)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCloseMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    processModeManager.initHostFlag_ = false;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    auto ret = processModeManager.CloseInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, CloseInHost_fail_3)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCloseMsgInHost)
-        .stubs()
-        .will(returnValue(1));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    processModeManager.initHostFlag_ = true;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    auto ret = processModeManager.CloseInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, CloseInHost_fail_4)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::IsHostEnvironment)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(access).stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCloseMsgInHost)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitHostRsp)
-        .stubs()
-        .will(returnValue(1));
-    processModeManager.rspCode_ = ResponseCode::SUCCESS;
-    processModeManager.initHostFlag_ = true;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    auto ret = processModeManager.CloseInHost();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, GetDeviceIdForChipMode_test)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER(halGetDeviceCountFromChip).stubs()
-        .will(returnValue(0));
-
-    MOCKER(halGetDeviceFromChip).stubs()
-        .will(returnValue(0));
-    auto ret = processModeManager.GetDeviceIdForChipMode();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, GetDeviceIdForChipMode_fail_1)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER(halGetDeviceCountFromChip).stubs()
-        .will(returnValue(1));
-    auto ret = processModeManager.GetDeviceIdForChipMode();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-TEST_F(ProcessManagerTest, GetDeviceIdForChipMode_fail_2)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER(halGetDeviceCountFromChip).stubs()
-        .will(returnValue(0));
-    MOCKER(halGetDeviceFromChip).stubs()
-        .will(returnValue(1));
-    auto ret = processModeManager.GetDeviceIdForChipMode();
-    EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
 TEST_F(ProcessManagerTest, ConstructCloseMsg_test)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     HDCMessage msg;
     auto ret = processModeManager.ConstructCloseMsg(msg);
     EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, SendCloseMsgInHost_01)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    HDCMessage msg;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    auto ret = processModeManager.SendCloseMsgInHost();
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
-
-TEST_F(ProcessManagerTest, SendCloseMsgInHost_02)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    HDCMessage msg;
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
-    MOCKER_CPP(&DomainSocketClient::SendMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::ConstructCloseMsg)
-        .stubs()
-        .will(returnValue(1));
-    auto ret = processModeManager.SendCloseMsgInHost();
-    EXPECT_NE(ret, tsd::TSD_OK);
 }
 
 TEST_F(ProcessManagerTest, ProcessQueueForAdc_001)
@@ -1225,7 +899,6 @@ TEST_F(ProcessManagerTest, ProcessQueueForAdc_001)
     MOCKER_CPP(&ProcessModeManager::SyncQueueAuthority)
         .stubs()
         .will(returnValue(1));
-    processModeManager.domainSocketClientPtr_ = DomainSocketClient::GetInstance(0U);
     auto ret = processModeManager.ProcessQueueForAdc();
     EXPECT_NE(ret, tsd::TSD_OK);
 }
@@ -2647,7 +2320,6 @@ TEST_F(ProcessManagerTest, CloseSuccess2)
     processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
     MOCKER_CPP(&ProcessModeManager::SendCloseMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
-    MOCKER_CPP(&ProcessModeManager::CloseInHost).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.Close(0);
     EXPECT_EQ(ret, TSD_OK);
@@ -3018,15 +2690,15 @@ TEST_F(ProcessManagerTest, OpenNetService_01)
 TEST_F(ProcessManagerTest, OpenNetService_02)
 {
     ProcessModeManager processModeManager(0U, 0);
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER_CPP(&HdcClient::Init).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::CreateHdcSession).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
         .stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
     NetServiceOpenArgs args;
-    args.extParamCnt = 1U;
     ProcExtParam extParamList;
+    args.extParamCnt = 1U;
     std::string extPam("levevl=5");
     extParamList.paramInfo = extPam.c_str();
     extParamList.paramLen = extPam.size();
@@ -3078,4 +2750,157 @@ TEST_F(ProcessManagerTest, LoadDriverExtendPkg_success)
     EXPECT_EQ(ret, tsd::TSD_OK);
     ret = processModeManager.LoadDriverExtendPkg();
     EXPECT_NE(ret, tsd::TSD_OK);
+}
+
+TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_failed)
+{
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
+        .stubs()
+        .will(returnValue(true));
+    MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(0));
+    MOCKER(drvHdcSendFileV2).stubs().will(returnValue(0));
+    MOCKER_CPP(&ClientManager::IsAdcEnv)
+        .stubs()
+        .will(returnValue(false));
+    ProcessModeManager processModeManager(deviceId, 0);
+    PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
+    std::string pkgName = "LoadPackageToDeviceByConfig_failed_test";
+    PackConfDetail packConfDetail;
+    packConfDetail.hostTruePath = "tmp123";
+    pkgConInst->configMap_[pkgName] = packConfDetail;
+    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg)
+        .stubs()
+        .will(returnValue(true));
+    std::string hashcode = "12345666";
+    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue)
+        .stubs()
+        .will(returnValue(hashcode));
+    MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg)
+        .stubs()
+        .will(returnValue(tsd::TSD_OK));
+    processModeManager.rspCode_ = ResponseCode::FAIL;
+    processModeManager.loadPackageErrorMsg_ = "test error";
+    auto ret = processModeManager.LoadPackageToDeviceByConfig();
+    EXPECT_EQ(ret, tsd::TSD_INTERNAL_ERROR);
+}
+
+TEST_F(ProcessManagerTest, CompareAndSendCommonSinkPkg_Success)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    MOCKER_CPP(&ProcessModeManager::SendHostPackageComplex).stubs().will(returnValue(TSD_OK));
+    EXPECT_EQ(processModeManager.CompareAndSendCommonSinkPkg("pkgPureName", "hostPkgHash", 0, "orgFile", "dstFile"),
+              TSD_OK);
+}
+
+TEST_F(ProcessManagerTest, SupportLoadPkg)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    EXPECT_TRUE(processModeManager.SupportLoadPkg("unknown_pkg"));
+
+    EXPECT_FALSE(processModeManager.SupportLoadPkg("cann-udf-compat.tar.gz"));
+
+    MOCKER_CPP(&ProcessModeManager::GetPlatInfoChipType).stubs().will(returnValue(static_cast<uint32_t>(tsd::CHIP_DC)));
+    EXPECT_TRUE(processModeManager.SupportLoadPkg("aicpu_hcomm.tar.gz"));
+    EXPECT_FALSE(processModeManager.SupportLoadPkg("cann-tsch-compat.tar.gz"));
+}
+
+TEST_F(ProcessManagerTest, LoadPakcageToDeviceByConfig_Fail_For_Unsupport)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(false));
+    EXPECT_EQ(processModeManager.LoadPackageToDeviceByConfig(), TSD_OK);
+}
+
+TEST_F(ProcessManagerTest, LoadPakcageToDeviceByConfig_Fail_For_Drv_Fail)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
+    MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(DRV_ERROR_NO_DEVICE));
+    EXPECT_EQ(processModeManager.LoadPackageToDeviceByConfig(), TSD_INTERNAL_ERROR);
+}
+
+TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_Success)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+
+    PackConfDetail detail = {};
+    PackageProcessConfig pkgConInst;
+    MOCKER_CPP(&PackageProcessConfig::GetInstance).stubs().will(returnValue(&pkgConInst));
+    pkgConInst.configMap_["cann-tsch-compat.tar.gz"] = detail;
+
+    std::string orgFile = "origin";
+    MOCKER_CPP(&PackageProcessConfig::GetPkgHostAndDeviceDstPath)
+        .stubs()
+        .with(mockcpp::any(), orgFile, mockcpp::any(), mockcpp::any())
+        .will(returnValue(TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg).stubs().will(returnValue(TSD_OK));
+
+    EXPECT_EQ(processModeManager.LoadPackageToDeviceByConfig(), TSD_OK);
+}
+
+TEST_F(ProcessManagerTest, GetCurHostMutexFile)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(false), "libqueue_schedule.so");
+
+    MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE)).then(returnValue(DRV_ERROR_NONE));
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(true), "libqueue_schedule.so");
+
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(true), "sink_file_mutex_0.cfg");
+}
+
+TEST_F(ProcessManagerTest, GetCurHostMutexFile_drvDeviceGetPhyIdByIndex_failed)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(false), "libqueue_schedule.so");
+    MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(true), "libqueue_schedule.so");
+}
+
+TEST_F(ProcessManagerTest, IsSupportCommonSink_No_With_hostSoPathEmpty)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string emptyPath = "";
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(returnValue(emptyPath));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(false));
+
+    EXPECT_FALSE(processModeManager.IsSupportCommonSink());
+}
+
+TEST_F(ProcessManagerTest, IsSupportCommonSink_No_With_hostSoPathInvalid)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string hostSoPath = "/usr/local/ascend/driver/";
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(returnValue(hostSoPath));
+    MOCKER(CheckRealPath).stubs().will(returnValue(false));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(false));
+
+    EXPECT_FALSE(processModeManager.IsSupportCommonSink());
+}
+
+TEST_F(ProcessManagerTest, IsSupportCommonSink_Yes_With_hostSoPathValid)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string hostSoPath = "/usr/local/ascend/driver/";
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(returnValue(hostSoPath));
+    MOCKER(CheckRealPath).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(false));
+
+    EXPECT_TRUE(processModeManager.IsSupportCommonSink());
+}
+
+TEST_F(ProcessManagerTest, IsSupportCommonSink_Yes_With_hostSoPathEmpty)
+{
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string emptyPath = "";
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(returnValue(emptyPath));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
+
+    EXPECT_TRUE(processModeManager.IsSupportCommonSink());
 }

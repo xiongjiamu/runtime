@@ -95,6 +95,11 @@ struct TraceArgs {
     int modelId;
     int streamId;
     int taskId;
+    std::string taskType;
+    int numBlocks = -1;
+    int taskRation = 0;
+    int schemMode = static_cast<int>(RT_SCHEM_MODE_END);
+    int activeStreamId = -1;
 };
 
 struct TraceEvent {
@@ -891,13 +896,14 @@ public:
     rtError_t StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq,
         int32_t timeout);
     virtual bool IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t taskId);
-    bool SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead);
+    virtual bool SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead);
     rtError_t SynchronizeImpl(const uint32_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout=-1);
     virtual rtError_t SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec &beginTime, int32_t timeout);
     rtError_t WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimespec &beginTime, int32_t timeout);
     virtual rtError_t GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId);
     void *GetDvppRRTaskAddr(void);
     uint32_t GetMaxTryCount() const;
+    bool IsSyncFinished();
 
     virtual RtSqAllocType GetTsSqAllocType() const
     {
@@ -1062,6 +1068,7 @@ public:
     void SingleStreamTerminateCapture();
     virtual void DebugDotPrintForModelStm();
     std::string TraceEventToJson(const TraceEvent &record) const;
+    std::string GetTaskTypeForMixKernel(const uint8_t mixType, const std::string &originTaskType) const;
     virtual void DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm);
 
     void MarkOrigCaptureStream(const bool flag)

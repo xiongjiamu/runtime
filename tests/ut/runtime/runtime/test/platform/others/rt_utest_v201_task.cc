@@ -203,6 +203,8 @@ protected:
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::SetSqHead).stubs().will(returnValue(RT_ERROR_NONE));
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
+
+        rtSetTSDevice(RT_TSV_ID);
         rtSetDevice(0);
 
         (void)rtSetSocVersion("MC62CM12AA");
@@ -390,9 +392,8 @@ TEST_F(TaskTestV201, Test_DqsTask_01)
     cfg.type = RT_DQS_TASK_DEQUEUE;
     rtError_t error = DqsLaunchTask(stm, &cfg);
     EXPECT_NE(error, RT_ERROR_NONE);
-    rtDqsPrepareCfg_t prepareCfg = {};
     cfg.type = RT_DQS_TASK_PREPARE_OUT;
-    cfg.cfg = &prepareCfg;
+    cfg.cfg = nullptr;
     error = DqsLaunchTask(stm, &cfg);
     EXPECT_NE(error, RT_ERROR_NONE);
 
@@ -1059,7 +1060,7 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithParamError)
 
     rtDqsTaskCfg_t cfg = {};
     cfg.type = RT_DQS_TASK_ADSPC;
-    rtDqsAdspcTaskParam_t param = {};
+    rtDqsAdspcTaskCfg_t param = {};
     cfg.cfg = &param;
     rtError_t error = DqsLaunchTask(stm, &cfg);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
@@ -1129,7 +1130,7 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithCqeDepthError)
 
     rtDqsTaskCfg_t cfg = {};
     cfg.type = RT_DQS_TASK_ADSPC;
-    rtDqsAdspcTaskParam_t param = {};
+    rtDqsAdspcTaskCfg_t param = {};
     param.cqDepth = 7U;
     cfg.cfg = &param;
     rtError_t error = DqsLaunchTask(stm, &cfg);
@@ -1278,6 +1279,9 @@ TEST_F(TaskTestV201, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
     TaskInfo *tmpTask = &task1;
     uint64_t addr = 0ULL;
     rtError_t error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    notify->adcDieId_ = 2;
+    error = GetIpcSqeWriteAddrForNotifyRecordTask(tmpTask, addr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     MOCKER(halMemAlloc).stubs().will(returnValue(DRV_ERROR_NONE));
     void *dptr = nullptr;
@@ -1662,7 +1666,7 @@ TEST_F(TaskTestV201, Test_Construct_Simt_Sqe)
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
     kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
-    kernel->SetSimtFlag_(true);
+    kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(8192);
 
     uint64_t sqBaseAddr = 0U;
