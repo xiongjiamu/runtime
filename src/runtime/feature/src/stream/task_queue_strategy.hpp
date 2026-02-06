@@ -25,16 +25,19 @@ typedef struct tagTaskInfoStru TaskInfo;
 //
 // Design principles:
 // - NO Stream* back-pointer — strategy is decoupled from Stream
-// - Buffer + size + mutex passed at Initialize — strategy owns indices, not buffer
+// - Buffer + size + mutex + head/tail passed at Initialize — strategy uses caller's indices
+// - Head/tail are external references — no index divergence with non-strategy code paths
 // - Mutex passed by reference — lock acquired INSIDE Enqueue/GetHead (preserves current behavior)
 // - streamId passed per-call for logging — no stored context
 class ITaskQueueStrategy {
 public:
     virtual ~ITaskQueueStrategy() = default;
 
-    // Initialize with external buffer, size, and mutex reference.
-    // Strategy owns head/tail indices but NOT the buffer memory.
-    virtual void Initialize(uint32_t *buffer, uint16_t size, std::mutex &mutex) = 0;
+    // Initialize with external buffer, size, mutex, and head/tail index references.
+    // Strategy does NOT own indices — it operates on the caller's head/tail fields
+    // so that all code (strategy and non-strategy paths) sees consistent state.
+    virtual void Initialize(uint32_t *buffer, uint16_t size, std::mutex &mutex,
+                            uint32_t &head, uint32_t &tail) = 0;
 
     // Enqueue a task into the public queue.
     // Lock is acquired INSIDE this method.

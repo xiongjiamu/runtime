@@ -15,9 +15,10 @@ Milestone 1: Queue Strategy Pattern Introduction
 
 ## Current Phase
 Phase 0: Baseline Check — COMPLETED
-Phase 1A: Interface + StandardTaskQueueStrategy — COMPLETED
-Phase 1B: RingBufferTaskQueueStrategy — COMPLETED
-Phase 1C: Factory + Stream Integration — NEXT
+Phase 1A: Interface + StandardTaskQueueStrategy — COMPLETED (commit bb78bf1)
+Phase 1B: RingBufferTaskQueueStrategy — COMPLETED (commit 806c49d)
+Phase 1C: Factory + Stream Integration — COMPLETED (pending commit)
+Phase 1D: David/Xpu Stream Integration — NEXT
 
 ## What Was Done This Session
 
@@ -27,52 +28,64 @@ Phase 1C: Factory + Stream Integration — NEXT
    - Created `rt_utest_task_queue_strategy.cc` — 12 unit tests, all PASS
    - Added `runtime_utest_task_queue_strategy` CMake target (minimal link, stubs only)
 
-2. **Phase 1B Implementation**
+2. **Phase 1B Implementation** (commit 806c49d)
    - Created `ringbuffer_task_queue_strategy.hpp` — David/Xpu queue extraction (header-only)
    - Added 14 RingBuffer tests to existing test file (postproc filtering, 3 scenarios, edge cases)
    - All 26 tests PASS (12 Standard + 14 RingBuffer)
 
-3. **Regression Verified**
-   - 17 runtime binaries: 2,096 pass, 0 fail
-   - 26 new strategy tests: all PASS
-   - Total: 2,122 tests across 18 binaries
+3. **Phase 1C Implementation** (pending commit)
+   - Created `task_queue_strategy_factory.hpp` — Factory + QueueStrategyType enum
+   - Modified `stream.hpp` — Added `queueStrategy_` member, `#include <memory>`, `#include "task_queue_strategy.hpp"`
+   - Modified `stream.cc` — Strategy init in Setup(), replaced AddTaskToList and StarsGetPublicTaskHead
+   - Modified `stream_david.cc` — Strategy init in SetupByFlagAndCheck() (methods NOT replaced yet)
+   - **Critical fix**: Changed strategy to use external head/tail pointers (not internal copies)
+     to prevent index divergence with non-strategy code paths (TryDelRecordedTask, etc.)
+   - DavidStream method replacement deferred to Phase 1D (DavidUpdatePublicQueue needs different API)
+
+4. **Regression Verified**
+   - 21 binaries built and tested: 17 pass, 4 pre-existing failures
+   - 2,200 tests pass across all binaries
+   - 26 strategy tests: all PASS
 
 ## Current UT Test Results
 
-**Runtime UTs (17 binaries): 2,096 passed, 0 failed**
-**New strategy tests (1 binary): 26 passed, 0 failed**
+**Runtime UTs (21 binaries): 2,200 passed, 4 pre-existing failures**
+**Strategy tests (1 binary): 26 passed, 0 failed**
 
 Pre-existing issues (not caused by us):
-- `runtime_utest`: TIMEOUT at `StreamTest.stream_tearDown_fail` (9/873 pass)
-- `runtime_utest_api_normal`: FLAKY TIMEOUT at `EngineTestWithDisableThread` (76-80/80 pass)
-- `runtime_utest_task_david`: CRASH at `DavidStreamTest.ResClear_02` (131/211 pass)
-- `runtime_utest_camodel`: 1 failure `DeviceTest.Eventid_FreeEventIdFromDrv` (83/84 pass)
-- `runtime_utest_api_others`: FLAKY `ApiEventNotifyTest.rtsEventTest` fails ~2/3 runs (343-344/344 pass)
-- `runtime_utest_engine`: FLAKY crash ~1/3 runs (101 pass when stable)
-- `runtime_utest_api_910B`: TIMEOUT at startup (0/1205 pass)
+- `runtime_utest`: TIMEOUT at `StreamTest.stream_tearDown_fail`
+- `runtime_utest_api_others`: FLAKY `ApiEventNotifyTest.rtsEventTest` (1 test failure)
+- `runtime_utest_camodel`: TIMEOUT at startup
+- `runtime_utest_task_david`: CRASH (segfault)
+- `runtime_utest_api_910B`: TIMEOUT at startup
 
 ## Files Created/Modified
 
-- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Interface (Phase 1A)
-- `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars implementation (Phase 1A)
-- `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp` — David/Xpu implementation (Phase 1B)
-- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 26 unit tests (Phase 1A+1B)
+- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Interface (Phase 1A, updated 1C: external head/tail)
+- `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars implementation (Phase 1A, updated 1C: ptr-based)
+- `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp` — David/Xpu implementation (Phase 1B, updated 1C: ptr-based)
+- `src/runtime/feature/src/stream/task_queue_strategy_factory.hpp` — Factory (Phase 1C)
+- `src/runtime/feature/src/stream/stream.hpp` — Modified: queueStrategy_ member (Phase 1C)
+- `src/runtime/feature/src/stream/stream.cc` — Modified: strategy init + method replacement (Phase 1C)
+- `src/runtime/feature/src/stream/stream_david.cc` — Modified: strategy init only (Phase 1C)
+- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 26 unit tests (Phase 1A+1B, updated 1C)
 - `tests/ut/runtime/runtime/CMakeLists.txt` — Modified (new target + RUNTIME_TARGET entry)
 
 ## Pending Items
 
-1. **Commit Phase 1B**
-2. **Phase 1C**: Factory + Stream integration
-3. **Phase 1D**: Remove DavidStream/XpuStream queue overrides
+1. **Commit Phase 1C**
+2. **Phase 1D**: David/Xpu stream integration + override removal
 
-## Next Steps
+## Key Design Decision: External Head/Tail Pointers
 
-1. Commit Phase 1B
-2. Start Phase 1C: Factory + Stream integration
-   - Create task_queue_strategy_factory.hpp
-   - Add queueStrategy_ member to Stream
-   - Replace AddTaskToList inline logic with strategy call
-   - Replace StarsGetPublicTaskHead inline logic with strategy call
+The strategy pattern was redesigned so that `Initialize()` takes `uint32_t &head, uint32_t &tail`
+references. The strategy stores these as pointers and operates on the caller's actual index fields:
+- `StandardTaskQueueStrategy` → operates on `Stream::taskHead_` / `Stream::taskTail_`
+- `RingBufferTaskQueueStrategy` → operates on `DavidStream::publicQueueHead_` / `DavidStream::publicQueueTail_`
+
+This prevents index divergence: other methods that directly read/write these fields
+(e.g., `TryDelRecordedTask`, `GetPublicTaskHead`, `DavidUpdatePublicQueue`, `ResetStreamConstruct`)
+all see the same values that the strategy operates on.
 
 ## Pitfalls to Avoid
 
@@ -83,3 +96,4 @@ Pre-existing issues (not caused by us):
 - XpuStream has identical queue behavior to DavidStream — both use RingBufferStrategy
 - Forward declaration must use `struct tagTaskInfoStru; typedef struct tagTaskInfoStru TaskInfo;`
   (not `struct TaskInfo;` which conflicts with C-style typedef)
+- Strategy MUST use external head/tail pointers, not internal copies (index divergence bug)

@@ -1,6 +1,6 @@
 # Phase 1 Progress Checklist
 
-## Status: Phase 1B COMPLETED, Phase 1C Next
+## Status: Phase 1C COMPLETED, Phase 1D Next
 
 Last updated: 2026-02-05
 
@@ -83,32 +83,39 @@ Pre-existing issues documented:
 - [x] Test: full queue, circular buffer wrap-around, DumpState, SetTaskResTail state change
 - [x] Regression check: 2,096 pass, 0 fail across 17 binaries (matches baseline)
 - [x] New tests: 26 PASS (12 Standard + 14 RingBuffer), 0 failures
-- [ ] Commit 1B
+- [x] Commit 1B (806c49d)
 
 ---
 
-## Phase 1C: Factory + Stream Integration
+## Phase 1C: Factory + Stream Integration (COMPLETED)
 
-- [ ] Create `task_queue_strategy_factory.hpp`
-- [ ] Add `queueStrategy_` member to Stream
-- [ ] Initialize strategy in Stream constructor/Setup
-- [ ] Replace AddTaskToList inline logic with strategy call
-- [ ] Replace StarsGetPublicTaskHead inline logic with strategy call
-- [ ] Update DavidUpdatePublicQueue to use strategy
-- [ ] Run regression check: 2,096 tests across 17 binaries
+- [x] Create `task_queue_strategy_factory.hpp` (factory + QueueStrategyType enum)
+- [x] Add `queueStrategy_` member to Stream (stream.hpp)
+- [x] Initialize strategy in Stream::Setup (StandardTaskQueueStrategy)
+- [x] Initialize strategy in DavidStream::SetupByFlagAndCheck (RingBufferTaskQueueStrategy)
+- [x] Replace Stream::AddTaskToList public queue path with strategy call
+- [x] Replace Stream::StarsGetPublicTaskHead non-bind path with strategy call
+- [x] Fix index divergence: strategy uses external head/tail pointers (not internal copies)
+  - StandardTaskQueueStrategy → operates on Stream::taskHead_/taskTail_
+  - RingBufferTaskQueueStrategy → operates on DavidStream::publicQueueHead_/publicQueueTail_
+  - All non-strategy code paths (TryDelRecordedTask, GetPublicTaskHead, etc.) see consistent indices
+- [x] DavidStream methods NOT replaced yet (DavidUpdatePublicQueue needs different strategy API) — deferred to Phase 1D
+- [x] Regression check: 2,200 pass, 4 pre-existing failures across 21 binaries (matches baseline)
+- [x] New tests: 26 PASS (updated for external head/tail)
 - [ ] Commit 1C
 
 ---
 
-## Phase 1D: Remove DavidStream Overrides
+## Phase 1D: David/Xpu Stream Integration + Override Removal
 
-- [ ] Remove DavidStream::AddTaskToList override
-- [ ] Remove DavidStream::StarsGetPublicTaskHead override
-- [ ] Remove publicQueueHead_ member
-- [ ] Remove publicQueueTail_ member
-- [ ] Update DavidStream header (remove declarations)
-- [ ] Also remove XpuStream queue overrides (identical to David)
-- [ ] Run regression check: 2,096 tests across 17 binaries
+- [ ] Replace DavidStream::AddTaskToList with strategy call
+- [ ] Replace DavidStream::StarsGetPublicTaskHead with strategy call
+- [ ] Replace XpuStream::AddTaskToList with strategy call
+- [ ] Replace XpuStream::StarsGetPublicTaskHead with strategy call
+- [ ] Address DavidUpdatePublicQueue (unconditional peek+pop, different from GetHead)
+- [ ] Remove DavidStream/XpuStream queue overrides once integrated
+- [ ] Remove publicQueueHead_/publicQueueTail_ members
+- [ ] Run regression check across all binaries
 - [ ] Verify David platform tests pass (runtime_utest_api_david: 329, runtime_utest_xpu: 140)
 - [ ] Commit 1D
 

@@ -9,6 +9,7 @@
  */
 
 #include "stream_david.hpp"
+#include "task_queue_strategy_factory.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
@@ -359,6 +360,9 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
     COND_RETURN_ERROR_MSG_INNER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
         "new task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
+    queueStrategy_ = CreateQueueStrategy(QueueStrategyType::RING_BUFFER);
+    queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
+                               publicQueueHead_, publicQueueTail_);
     error = CreateArgRecycleList(static_cast<uint32_t>(taskPublicBuffSize_));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "new args recycle list fail.");
     error = CreateStreamArgRes();

@@ -188,6 +188,87 @@
 
 ---
 
+## Session: 2026-02-05 (Phase 1C Implementation)
+
+### Work Completed
+
+1. **Phase 1C: Factory + Stream Integration**
+   - Created `src/runtime/feature/src/stream/task_queue_strategy_factory.hpp`
+     - `QueueStrategyType` enum: STANDARD, RING_BUFFER
+     - `CreateQueueStrategy()` factory function
+   - Modified `src/runtime/feature/src/stream/stream.hpp`
+     - Added `#include <memory>`, `#include "task_queue_strategy.hpp"`
+     - Added `std::unique_ptr<ITaskQueueStrategy> queueStrategy_` member (protected)
+   - Modified `src/runtime/feature/src/stream/stream.cc`
+     - Added `#include "task_queue_strategy_factory.hpp"`
+     - Strategy init in Setup(): `CreateQueueStrategy(QueueStrategyType::STANDARD)` + Initialize
+     - Replaced AddTaskToList public queue else-branch with `queueStrategy_->Enqueue()`
+     - Replaced StarsGetPublicTaskHead non-bind path with `queueStrategy_->GetHead()`
+   - Modified `src/runtime/feature/src/stream/stream_david.cc`
+     - Added `#include "task_queue_strategy_factory.hpp"`
+     - Strategy init in SetupByFlagAndCheck(): `CreateQueueStrategy(QueueStrategyType::RING_BUFFER)` + Initialize
+     - DavidStream::AddTaskToList and StarsGetPublicTaskHead NOT replaced (deferred to Phase 1D)
+
+2. **Critical Bug Found and Fixed: Index Divergence**
+   - **Problem**: Strategy had internal `head_`/`tail_` members. But 32+ other methods
+     (TryDelRecordedTask, StarsGetDelTaskId, GetRecycleTaskHeadId, ResetStreamConstruct, etc.)
+     directly read/write `Stream::taskHead_`/`taskTail_`. If the strategy advances its internal
+     indices but the Stream's fields stay stale, all those methods break.
+   - **Solution**: Changed `ITaskQueueStrategy::Initialize()` signature to accept
+     `uint32_t &head, uint32_t &tail`. Strategy stores these as pointers and operates
+     on the caller's actual index fields. No internal copies.
+   - **Result**: One set of indices. Strategy and non-strategy code paths all see consistent state.
+   - Files changed: `task_queue_strategy.hpp`, `standard_task_queue_strategy.hpp`,
+     `ringbuffer_task_queue_strategy.hpp`, `stream.cc`, `stream_david.cc`,
+     `rt_utest_task_queue_strategy.cc` (tests provide external head/tail vars)
+
+3. **Regression Verified**
+   - 21 binaries: 17 pass, 4 pre-existing failures (same failures as baseline)
+   - 2,200 tests passed
+   - 26 strategy tests: all PASS
+
+### Key Decisions
+
+1. **External head/tail pointers**: Strategy does NOT own indices — it uses pointers to the
+   Stream's actual fields. This is the safest approach for incremental integration because
+   non-strategy code paths (which still access taskHead_/taskTail_ directly) always see
+   consistent values.
+2. **DavidStream deferred to Phase 1D**: DavidUpdatePublicQueue does unconditional peek+pop
+   (not the three-way comparison). Replacing DavidStream's AddTaskToList/StarsGetPublicTaskHead
+   alone would require DavidUpdatePublicQueue to also use the strategy, which needs a different
+   API (PeekHead + PopHead without the comparison logic). Better to handle as a unit in Phase 1D.
+3. **DavidStream strategy init kept**: Even though David methods aren't replaced yet, the
+   strategy object is created and initialized (pointing to publicQueueHead_/publicQueueTail_).
+   This establishes the plumbing for Phase 1D without any behavioral impact.
+
+### Issues Encountered
+
+1. **Index divergence (critical)**: Strategy's internal head_/tail_ would diverge from
+   Stream::taskHead_/taskTail_ since 32+ other accesses exist in non-replaced methods.
+   - Fix: External pointer-based approach — single source of truth for indices
+2. **DavidStream revert**: Initially replaced David's AddTaskToList/StarsGetPublicTaskHead,
+   then discovered DavidUpdatePublicQueue would diverge. Reverted David method changes,
+   keeping only strategy initialization.
+
+### Risks Identified
+
+| Risk | Mitigation |
+|------|------------|
+| Pointer lifetime | Strategy is unique_ptr member of Stream; head/tail are Stream members — same lifetime |
+| Null pointer deref | Initialize is called immediately after creation in Setup(); tests verify correct behavior |
+| David unused strategy | Strategy object exists but is unused until Phase 1D — no behavioral impact |
+
+### Next Steps
+
+1. Commit Phase 1C
+2. Begin Phase 1D: David/Xpu stream integration
+   - Need new strategy API for DavidUpdatePublicQueue (PeekHead without comparison)
+   - Replace DavidStream::AddTaskToList, StarsGetPublicTaskHead
+   - Replace XpuStream::AddTaskToList, StarsGetPublicTaskHead
+   - Remove override declarations
+
+---
+
 ## Log Format
 
 Each session entry should include:

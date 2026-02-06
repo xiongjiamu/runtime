@@ -16,6 +16,7 @@
 #include <set>
 #include <fstream>
 #include <sstream>
+#include <memory>
 #include "base.hpp"
 #include "osal.hpp"
 #include "driver/ascend_hal.h"
@@ -26,6 +27,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
+#include "task_queue_strategy.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -1366,6 +1368,7 @@ protected:
     void *dvppRRTaskAddr_{nullptr};
     uint32_t *taskPublicBuff_{nullptr};
     uint16_t taskPublicBuffSize_{0};
+    std::unique_ptr<ITaskQueueStrategy> queueStrategy_;
     uint64_t sqRegVirtualAddr_{0ULL}; // virtual address of stars_simple_sq0_4k head, get from DRV by sq_id
     uint32_t finishTaskId_{MAX_UINT32_NUM};
     bool isNeedRecvCqe_{false};

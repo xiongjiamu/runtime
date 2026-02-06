@@ -34,13 +34,14 @@ public:
     RingBufferTaskQueueStrategy() = default;
     ~RingBufferTaskQueueStrategy() override = default;
 
-    void Initialize(uint32_t *buffer, uint16_t size, std::mutex &mutex) override
+    void Initialize(uint32_t *buffer, uint16_t size, std::mutex &mutex,
+                    uint32_t &head, uint32_t &tail) override
     {
         buffer_ = buffer;
         size_ = size;
         mutex_ = &mutex;
-        head_ = 0U;
-        tail_ = 0U;
+        head_ = &head;
+        tail_ = &tail;
     }
 
     // Extracted from DavidStream::AddTaskToList (stream_david.cc:442-458)
@@ -59,17 +60,17 @@ public:
             return RT_ERROR_NONE;
         }
         const std::lock_guard<std::mutex> lock(*mutex_);
-        const uint32_t newTail = (tail_ + 1U) % static_cast<uint32_t>(size_);
-        if (head_ == newTail) {
+        const uint32_t newTail = (*tail_ + 1U) % static_cast<uint32_t>(size_);
+        if (*head_ == newTail) {
             RT_LOG(RT_LOG_WARNING, "task public buff full, stream_id=%d, task_id=%hu, head=%u, tail=%u",
-                streamId, task->id, head_, tail_);
+                streamId, task->id, *head_, *tail_);
             return RT_ERROR_STREAM_FULL;
         }
-        buffer_[tail_ % static_cast<uint32_t>(size_)] = task->id;
-        tail_ = newTail;
+        buffer_[*tail_ % static_cast<uint32_t>(size_)] = task->id;
+        *tail_ = newTail;
         RT_LOG(RT_LOG_INFO, "public task, stream_id=%d, task_id=%hu, task_type=%d (%s), head=%u, "
             "tail=%u", streamId, task->id, static_cast<int32_t>(task->type), task->typeName,
-            head_, tail_);
+            *head_, *tail_);
         return RT_ERROR_NONE;
     }
 
@@ -85,8 +86,8 @@ public:
     int32_t GetHead(uint16_t tailTaskId, uint16_t *delTaskId, int32_t streamId) override
     {
         const std::lock_guard<std::mutex> lock(*mutex_);
-        if (head_ != tail_) {
-            const uint32_t fixTaskPos = buffer_[head_];
+        if (*head_ != *tail_) {
+            const uint32_t fixTaskPos = buffer_[*head_];
             const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
             if (tailTaskId < taskResTail_) {
                 if (tailTaskId >= relTaskPos || relTaskPos > taskResTail_) {
@@ -95,7 +96,7 @@ public:
                 }
                 RT_LOG(RT_LOG_DEBUG, "relTask is not executed in scenario 1, stream_id=%d, tailTaskId=%u, "
                     "relTaskPos=%u, publicHead=%u, publicTail=%u, taskResTail=%u.",
-                    streamId, tailTaskId, relTaskPos, head_, tail_, taskResTail_);
+                    streamId, tailTaskId, relTaskPos, *head_, *tail_, taskResTail_);
                 return RT_ERROR_STREAM_INVALID;
             } else if (tailTaskId > taskResTail_) {
                 if (relTaskPos <= tailTaskId && relTaskPos > taskResTail_) {
@@ -104,7 +105,7 @@ public:
                 }
                 RT_LOG(RT_LOG_DEBUG, "relTask is not executed in scenario 2, stream_id=%d, tailTaskId=%u, "
                     "relTaskPos=%u, publicHead=%u, publicTail=%u, taskResTail=%u.",
-                    streamId, tailTaskId, relTaskPos, head_, tail_, taskResTail_);
+                    streamId, tailTaskId, relTaskPos, *head_, *tail_, taskResTail_);
                 return RT_ERROR_STREAM_INVALID;
             } else {
                 // no operation
@@ -112,14 +113,14 @@ public:
 
             RT_LOG(RT_LOG_ERROR, "tailTaskId[%u] == taskResTail[%u] is invalid, stream_id=%d, "
                 "publicHead=%u, publicTail=%u, taskResTail=%u.",
-                tailTaskId, taskResTail_, streamId, head_, tail_, taskResTail_);
+                tailTaskId, taskResTail_, streamId, *head_, *tail_, taskResTail_);
             return RT_ERROR_INVALID_VALUE;
         } else {
             // no operation
         }
         RT_LOG(RT_LOG_DEBUG, "public task list null, stream_id=%d, tailTaskId=%u, publicHead=%u, "
             "publicTail=%u, taskResTail=%u",
-            streamId, static_cast<uint32_t>(tailTaskId), head_, tail_, taskResTail_);
+            streamId, static_cast<uint32_t>(tailTaskId), *head_, *tail_, taskResTail_);
         return RT_ERROR_STREAM_EMPTY;
     }
 
@@ -128,18 +129,18 @@ public:
     void PopHead(int32_t streamId) override
     {
         static_cast<void>(streamId);
-        head_ = (head_ + 1U) % static_cast<uint32_t>(size_);
+        *head_ = (*head_ + 1U) % static_cast<uint32_t>(size_);
     }
 
     bool IsEmpty() const override
     {
-        return head_ == tail_;
+        return *head_ == *tail_;
     }
 
     void DumpState(int32_t streamId) const override
     {
         RT_LOG(RT_LOG_INFO, "RingBufferTaskQueueStrategy: stream_id=%d, head=%u, tail=%u, size=%hu, "
-            "taskResTail=%u", streamId, head_, tail_, size_, taskResTail_);
+            "taskResTail=%u", streamId, *head_, *tail_, size_, taskResTail_);
     }
 
     // David/Xpu-specific: set taskResTail for three-way comparison.
@@ -153,8 +154,8 @@ private:
     uint32_t *buffer_{nullptr};
     uint16_t size_{0};
     std::mutex *mutex_{nullptr};
-    uint32_t head_{0U};
-    uint32_t tail_{0U};
+    uint32_t *head_{nullptr};
+    uint32_t *tail_{nullptr};
     uint32_t taskResTail_{0U};
 };
 

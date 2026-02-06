@@ -52,11 +52,15 @@ protected:
     void SetUp() override
     {
         (void)memset(buffer_, 0, sizeof(buffer_));
-        strategy_.Initialize(buffer_, kQueueSize, mutex_);
+        head_ = 0U;
+        tail_ = 0U;
+        strategy_.Initialize(buffer_, kQueueSize, mutex_, head_, tail_);
     }
 
     uint32_t buffer_[kQueueSize]{};
     std::mutex mutex_;
+    uint32_t head_{0U};
+    uint32_t tail_{0U};
     StandardTaskQueueStrategy strategy_;
 };
 
@@ -255,11 +259,15 @@ protected:
     void SetUp() override
     {
         (void)memset(buffer_, 0, sizeof(buffer_));
-        strategy_.Initialize(buffer_, kQueueSize, mutex_);
+        head_ = 0U;
+        tail_ = 0U;
+        strategy_.Initialize(buffer_, kQueueSize, mutex_, head_, tail_);
     }
 
     uint32_t buffer_[kQueueSize]{};
     std::mutex mutex_;
+    uint32_t head_{0U};
+    uint32_t tail_{0U};
     RingBufferTaskQueueStrategy strategy_;
 };
 
