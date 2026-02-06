@@ -114,7 +114,7 @@ public:
 
     rtError_t LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, const Program * const prog,
         uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType) const;
-
+    // TODO 没有用例
     rtError_t LaunchKernelEx(const void * const args, const uint32_t argsSize, const uint32_t flags,
         Stream * const stm);
 
