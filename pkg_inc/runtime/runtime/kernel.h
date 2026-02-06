@@ -402,9 +402,11 @@ typedef struct tagRtFunsionTaskInfo {
     rtFusionSubTaskInfo_t subTask[FUSION_SUB_TASK_MAX_NUM];
 } rtFunsionTaskInfo_t;
 
+//RT_FUNCTION_ATTR_KERNEL_RATION = 2,
 typedef enum {
     RT_FUNCTION_ATTR_KERNEL_TYPE = 1,
-    RT_FUNCTION_ATTR_MAX = 2,
+    RT_FUNCTION_ATTR_KERNEL_RATION,
+    RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
 typedef enum {
