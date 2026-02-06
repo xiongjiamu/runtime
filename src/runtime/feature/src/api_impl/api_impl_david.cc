@@ -1509,11 +1509,11 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
         "The stream used by this user's callback function is not registered to any thread, retCode=%#x",
         static_cast<uint32_t>(RT_ERROR_STREAM_NO_CB_REG));
     if (isBlock) {
-        const rtError_t ret = CallbackLaunchForDavidWithBlock(callBackFunc, fnData, curStm);
+        const rtError_t ret = CallbackLaunchForDavidWithBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
         ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
         return ret;
     }
-    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm);
+    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
 }
 
 rtError_t ApiImplDavid::ModelAbort(Model * const mdl)
@@ -2056,13 +2056,50 @@ rtError_t ApiImplDavid::GetExceptionRegInfo(const rtExceptionInfo_t * const exce
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImplDavid::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
+    void * const fnData, const bool needSubscribe, const uint64_t threadId)
+{
+    rtError_t ret = RT_ERROR_NONE;
+    Runtime * const rtInstance = Runtime::Instance();
+    if (needSubscribe && !(stm->IsCapturing())) {
+        Notify *curNotify = nullptr;
+        ret = NotifyCreate(static_cast<int32_t>(stm->Device_()->Id_()), &curNotify, RT_NOTIFY_DEFAULT);
+        ERROR_RETURN(ret, "Call NotifyCreate failed for callback, ret=%#x.", ret);
+        ret = rtInstance->SubscribeCallback(threadId, stm, static_cast<void *>(curNotify));
+        if (ret != RT_ERROR_NONE) {
+            (void)NotifyDestroy(curNotify);
+        }
+    }
+
+    return CallbackLaunchForDavidWithBlock(callBackFunc, fnData, stm, threadId);
+}
+
 rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
 {
-    UNUSED(stm);
-    UNUSED(callBackFunc);
-    UNUSED(fnData);;
-    RT_LOG(RT_LOG_WARNING, "ascend950 does not support rtsLaunchHostFunc.");
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Stream *curStm = stm;
+    if (curStm == nullptr) {
+        curStm = curCtx->DefaultStream_();
+        NULL_STREAM_PTR_RETURN_MSG(curStm);
+    }
+    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "Callback launch failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    Runtime * const rtInstance = Runtime::Instance();
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(dev, RT_ERROR_INVALID_VALUE);
+    // lock first Check whether the thread exists. If the thread does not exist, create a thread in context level.
+    curCtx->callbackTheadMutex_.lock();
+    if (!curCtx->GetCallBackThreadExistFlag()) {
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((curCtx->CreateContextCallBackThread() != RT_ERROR_NONE),
+            RT_ERROR_MEMORY_ALLOCATION, curCtx->callbackTheadMutex_.unlock(), "create callback thread failed.");
+        curCtx->SetCallBackThreadExistFlag();
+    }
+    curCtx->callbackTheadMutex_.unlock();
+    // if new stream should subscribe in map first; else launchcallback Directly
+    const bool isNeedSubscribe = rtInstance->JudgeNeedSubscribe(curCtx->GetCallBackThreadId(), curStm, dev->Id_());
+    
+    return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId());
 }
 
 rtError_t ApiImplDavid::GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
