@@ -641,7 +641,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
     fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
-    strcpy(myString, "hello, mmpa!\n");
+    strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
     length = strlen(myString);
 
     INT32 ret = mmWrite(HANDLE_INVALID_VALUE, myString, length);
@@ -671,7 +671,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
     ret = mmRead(fd, myString, length);
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
-    memset(myString, 0, 40);
+    memset_s(myString, sizeof(myString), 0, 40);
     ret = mmRead(fd, myString, length);
     EXPECT_TRUE(ret > 0);
 
@@ -788,7 +788,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmSocket_02)
 
     listenfd = mmSocket(AF_INET, SOCK_STREAM, 0);
     EXPECT_TRUE(listenfd >= 0);
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
     INT32 p = getIdleSocketid();
     serv_add.sin_family = AF_INET;
     serv_add.sin_addr.s_addr = 0;
@@ -842,7 +842,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmSocket_03)
 {
     mmSockHandle sockfd;
     struct sockaddr_in serv_add;
-    memset(&serv_add, '0', sizeof(serv_add));
+    memset_s(&serv_add, sizeof(serv_add), '0', sizeof(serv_add));
     sockfd = mmSocket(AF_INET, SOCK_STREAM, 0);
     EXPECT_TRUE(sockfd >= 0);
     INT32 p = getIdleSocketid();
@@ -1552,7 +1552,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmIoctl_01)
     CHAR newPath[256] = wszDrive;
 
     mmIoctlBuf bufStr;
-    memset(&bufStr,0,sizeof(bufStr));
+    memset_s(&bufStr,sizeof(bufStr),0,sizeof(bufStr));
     bufStr.inbuf = &iostrt;
     bufStr.inbufLen = sizeof(iostrt);
 
@@ -1698,13 +1698,13 @@ TEST_F(Utest_mmpa_linux, Utest_mmWritev_01)
     fd = mmOpen((CHAR*)"../tests/ut/mmpa/testcase/test.txt", O_CREAT | O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
-    strcpy(myString, "hello, mmpa!\n");
+    strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
     length = strlen(myString);
 
     char str0[10];
     char str1[10];
-    strcpy(str0, "hello \n");
-    strcpy(str1, "mmpa!\n");
+    strcpy_s(str0, sizeof(str0), "hello \n");
+    strcpy_s(str1, sizeof(str1), "mmpa!\n");
 
     mmIovSegment iov[2];
     INT32 ret = 0;
@@ -1794,7 +1794,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     fd = open((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
     EXPECT_TRUE(fd >= 0);
 
-    strcpy(myString, "hello, mmpa!\n");
+    strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
     length = strlen(myString);
 
     INT32 ret = mmWriteFile(HANDLE_INVALID_VALUE, myString, length);
@@ -1826,7 +1826,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     ret = mmReadFile(fd, myString, length);
     ASSERT_EQ(EN_ERROR, ret);
     GlobalMockObject::reset();
-    memset(myString, 0, 40);
+    memset_s(myString, sizeof(myString), 0, 40);
     ret = mmReadFile(fd, myString, length);
     EXPECT_TRUE(ret > 0);
 
@@ -1944,13 +1944,13 @@ TEST_F(Utest_mmpa_linux, Utest_mmPoll_01)
     ifr.ifr_ifindex = ia;
 
     mmPollfd eventfds[1];
-    memset(eventfds, 0, sizeof(eventfds));
+    memset_s(eventfds, sizeof(eventfds), 0, sizeof(eventfds));
     eventfds[0].handle = listenfd;
     eventfds[0].pollType = pollTypeIoctl;
     eventfds[0].ioctlCode = SIOCGIFNAME;
     mmCompletionHandle handleIOCP = mmCreateCompletionPort();
     mmPollData polledData;
-    memset(&polledData,0,sizeof(mmPollData));
+    memset_s(&polledData,sizeof(polledData),0,sizeof(mmPollData));
 
     polledData.buf = &ifr;
     polledData.bufLen = sizeof( struct ifreq );
@@ -2302,7 +2302,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmlseek_01)
 	printf("fd=%d\n",fd);
     EXPECT_TRUE(fd >= 0);
 
-    strcpy(myString, "hello, mmpa!\n");
+    strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
     length = strlen(myString);
 
     ret = mmWrite(fd, myString, length);
@@ -2340,7 +2340,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFtruncate_01)
     pfd = open((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
     EXPECT_TRUE(pfd >= 0);
 
-    strcpy(myString, "hello, mmpa!\n");
+    strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
     length = strlen(myString);
 
     ret = mmWriteFile(pfd, myString, length);
@@ -2681,7 +2681,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync)
 
 	pfd = open((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
 
-	strcpy(myString, "hello, mmpa!\n");
+	strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
 	length = strlen(myString);
 	ret = mmWriteFile(pfd, myString, length);
     ASSERT_EQ(strlen("hello, mmpa!\n"), ret);
@@ -2710,7 +2710,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync2)
 
   pfd = open((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
 
-  strcpy(myString, "hello, mmpa!\n");
+  strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
   length = strlen(myString);
   ret = mmWriteFile(pfd, myString, length);
   ASSERT_EQ(strlen("hello, mmpa!\n"), ret);
@@ -3339,7 +3339,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateTaskWithThreadAttr_03)
     stFuncBlock.pulArg = NULL;
 
     mmThreadAttr attr;
-    memset(&attr,0,sizeof(attr));
+    memset_s(&attr,sizeof(attr),0,sizeof(attr));
     attr.detachFlag = 0; // not detach
     attr.policyFlag = 1;
     attr.policy = MMPA_THREAD_SCHED_RR;
