@@ -12,8 +12,10 @@ The experimental repo lost David-specific behaviors during its refactoring:
 
 Every commit must:
 1. Build successfully
-2. Pass ALL 6,895 tests with zero failures
+2. Pass ALL ~2,200 tests across 21 binaries with zero new failures
 3. Preserve identical behavior for both Stars and David paths
+
+(Note: original 6,895 figure was stale; actual buildable test count verified at 2,200 across 21 binaries.)
 
 ---
 
@@ -84,7 +86,7 @@ See `phase1_introduction/findings.md` for complete lesson catalog.
 
 ## Success Criteria
 
-- [ ] All 6,895 tests pass (zero regressions)
+- [ ] All ~2,200 tests pass across 21 binaries (zero new regressions)
 - [ ] DavidStream::AddTaskToList removed
 - [ ] DavidStream::StarsGetPublicTaskHead removed
 - [ ] **XpuStream::AddTaskToList removed** (same pattern as David)

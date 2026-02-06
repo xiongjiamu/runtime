@@ -14,7 +14,7 @@ The strategy pattern introduction MUST preserve **exact behavioral equivalence**
 
 **The experimental repo FAILED this principle** — it lost David-specific behaviors. This implementation will NOT repeat that mistake.
 
-**Verification**: Every phase must run the full UT suite (6,895 tests) and verify zero behavioral regressions.
+**Verification**: Every phase must run the full UT suite (~2,200 tests across 21 binaries) and verify zero behavioral regressions. (Note: original 6,895 figure was stale; actual buildable test count verified at 2,200.)
 
 ---
 
@@ -43,16 +43,17 @@ Transform the monolithic Stream class's queue management from inheritance-based 
 ### Milestone 1: Queue Strategy Pattern Introduction
 **Goal**: Introduce ITaskQueueStrategy interface and extract public queue management
 
-| Phase | Description | Target LOC | Status |
-|-------|-------------|------------|--------|
-| 1A | Interface + StandardTaskQueueStrategy | ≤200 | Planned |
-| 1B | RingBufferTaskQueueStrategy (David) | ≤200 | Planned |
-| 1C | Factory + Stream integration | ≤300 | Planned |
-| 1D | Remove DavidStream queue overrides | ≤200 | Planned |
+| Phase | Description | Target LOC | Actual LOC | Status |
+|-------|-------------|------------|------------|--------|
+| 1A | Interface + StandardTaskQueueStrategy | ≤200 | 199 prod + 234 test | DONE (bb78bf1) |
+| 1B | RingBufferTaskQueueStrategy (David) | ≤200 | 165 prod + 237 test | DONE (806c49d) |
+| 1C | Factory + Stream integration | ≤300 | 53 prod + 0 test | DONE (9c0d77f) |
+| 1D | David/Xpu integration + override removal | ≤200 | ~80 prod, -190 removed (est.) | NEXT |
 
 **Success Criteria**:
-- All 6,895 tests pass
+- All ~2,200 tests pass across 21 binaries (zero regressions)
 - DavidStream::AddTaskToList and StarsGetPublicTaskHead removed
+- XpuStream::AddTaskToList and StarsGetPublicTaskHead removed
 - No external caller changes
 
 ### Milestone 2: Davinci Queue Extraction (Future)
