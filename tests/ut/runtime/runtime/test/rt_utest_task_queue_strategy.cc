@@ -469,3 +469,67 @@ TEST_F(RingBufferTaskQueueStrategyTest, SetTaskResTailUpdatesState)
     delTaskId = 0xFFFFU;
     EXPECT_EQ(strategy_.GetHead(100U, &delTaskId, kStreamId), RT_ERROR_INVALID_VALUE);
 }
+
+// --- PopFront (unconditional peek+pop for DavidUpdatePublicQueue) ---
+
+TEST_F(RingBufferTaskQueueStrategyTest, PopFrontEmptyReturnsEmpty)
+{
+    uint16_t taskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.PopFront(&taskId, kStreamId), RT_ERROR_STREAM_EMPTY);
+    EXPECT_TRUE(strategy_.IsEmpty());
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, PopFrontReturnsHeadAndAdvances)
+{
+    TaskInfo task = MakePostProcTask(42U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    uint16_t taskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.PopFront(&taskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(taskId, 42U);
+    EXPECT_TRUE(strategy_.IsEmpty());
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, PopFrontMultipleInOrder)
+{
+    for (uint16_t i = 10U; i < 15U; ++i) {
+        TaskInfo task = MakePostProcTask(i);
+        EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+    }
+
+    for (uint16_t i = 10U; i < 15U; ++i) {
+        uint16_t taskId = 0xFFFFU;
+        EXPECT_EQ(strategy_.PopFront(&taskId, kStreamId), RT_ERROR_NONE);
+        EXPECT_EQ(taskId, i);
+    }
+    EXPECT_TRUE(strategy_.IsEmpty());
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, PopFrontAfterEmptyReturnsEmpty)
+{
+    TaskInfo task = MakePostProcTask(99U);
+    EXPECT_EQ(strategy_.Enqueue(&task, kStreamId), RT_ERROR_NONE);
+
+    uint16_t taskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.PopFront(&taskId, kStreamId), RT_ERROR_NONE);
+    EXPECT_EQ(taskId, 99U);
+
+    // Second pop should return empty
+    taskId = 0xFFFFU;
+    EXPECT_EQ(strategy_.PopFront(&taskId, kStreamId), RT_ERROR_STREAM_EMPTY);
+}
+
+TEST_F(RingBufferTaskQueueStrategyTest, PopFrontDefaultReturnsEmpty)
+{
+    // Verify the default ITaskQueueStrategy::PopFront returns RT_ERROR_STREAM_EMPTY
+    // StandardTaskQueueStrategy inherits the default (Stars never calls DavidUpdatePublicQueue)
+    StandardTaskQueueStrategy stdStrategy;
+    uint32_t stdHead = 0U;
+    uint32_t stdTail = 0U;
+    uint32_t stdBuffer[kQueueSize]{};
+    std::mutex stdMutex;
+    stdStrategy.Initialize(stdBuffer, kQueueSize, stdMutex, stdHead, stdTail);
+
+    uint16_t taskId = 0xFFFFU;
+    EXPECT_EQ(stdStrategy.PopFront(&taskId, kStreamId), RT_ERROR_STREAM_EMPTY);
+}

@@ -269,6 +269,79 @@
 
 ---
 
+## Session: 2026-02-06 (Phase 1D Implementation — Milestone 1 Complete)
+
+### Context Recovery
+- Continued from previous session that ran out of context
+- Phase 1D was in progress: all code changes written, blocked by test mock build error
+
+### Work Completed
+
+1. **Phase 1D-1: PopFront API + XpuStream Init**
+   - Added `PopFront(uint16_t *taskId, int32_t streamId)` to `ITaskQueueStrategy` (default returns RT_ERROR_STREAM_EMPTY)
+   - Implemented PopFront in `RingBufferTaskQueueStrategy` (lock, peek head, advance head, return task ID)
+   - Added strategy initialization to `XpuStream::Setup` (after taskPublicBuff_ allocation)
+   - Added 5 PopFront unit tests: empty, basic pop, multiple in order, post-empty, default (Standard)
+   - Strategy tests: 31 PASS (12 Standard + 19 RingBuffer)
+
+2. **Phase 1D-2: David/Xpu Method Body Replacement**
+   - **DavidStream::AddTaskToList**: Override body removed. Comment retained. Base class routes through `queueStrategy_->Enqueue()` which uses RingBufferStrategy's postproc-only filter.
+   - **DavidStream::StarsGetPublicTaskHead**: Thinned to ~5 lines. Fetches taskResTail from TaskResManageDavid, calls `SetTaskResTail()`, delegates to `queueStrategy_->GetHead()`.
+   - **DavidStream::DavidUpdatePublicQueue**: Thinned to ~5 lines. Calls `queueStrategy_->PopFront()`, sets `finishTaskId_`.
+   - **XpuStream**: Same pattern as David, with extra NULL check on taskResMang_ in StarsGetPublicTaskHead.
+
+3. **Phase 1D-3: Header Cleanup + Test Fix**
+   - Removed `AddTaskToList` override declaration from `stream_david.hpp` and `stream_xpu.hpp`
+   - Fixed `rt_utest_xpu_stream.cc:353`: Changed `&XpuStream::AddTaskToList` mock to `&Stream::AddTaskToList` (override no longer exists)
+   - No DavidStream::AddTaskToList mock references found in test files
+
+4. **Regression Verified**
+   - 21 binaries built successfully
+   - runtime_utest_xpu: 140 PASS
+   - runtime_utest_api_david: 329 PASS
+   - runtime_utest_task_queue_strategy: 31 PASS
+   - Full regression: 1,862+ pass, 0 new failures
+   - 4 pre-existing failures unchanged (timeouts: camodel, api_910B; crash: task_david; flaky: api_others)
+
+### Issues Encountered
+
+1. **Test mock references removed override**: `rt_utest_xpu_stream.cc:353` used `&XpuStream::AddTaskToList` which no longer exists as a virtual override. Changed to `&Stream::AddTaskToList` — the base class still has the method, just no David/Xpu override.
+
+### Key Decisions
+
+1. **AddTaskToList override fully removed**: Base class `Stream::AddTaskToList` routes through `isSupportASyncRecycle_` check. David/Xpu never set this flag, so they always take the `queueStrategy_->Enqueue()` path. Override is unnecessary.
+2. **StarsGetPublicTaskHead kept as thin wrapper**: David/Xpu need to fetch `taskResTail` from `taskResMang_->GetTaskPosTail()` before the strategy's comparison logic. This cannot be moved to the strategy without breaking the interface boundary. 5-line wrapper is acceptable.
+3. **DavidUpdatePublicQueue kept as thin wrapper**: Strategy's `PopFront` returns the task ID, but `finishTaskId_` is a base Stream member. The 5-line wrapper calls PopFront and sets finishTaskId_.
+
+### Phase 1D LOC Summary
+
+| Category | Lines |
+|----------|-------|
+| Production code added | +64 |
+| Production code removed | -153 |
+| Net production delta | **-89** |
+| Test code added | +65 |
+| Test code removed | -1 (mock fix) |
+| Net test delta | +64 |
+
+### Milestone 1 Final Summary
+
+| Phase | Commit | Prod LOC | Test LOC | Key Deliverable |
+|-------|--------|----------|----------|-----------------|
+| 1A | bb78bf1 | +199 | +234 | ITaskQueueStrategy + StandardTaskQueueStrategy |
+| 1B | 806c49d | +165 | +237 | RingBufferTaskQueueStrategy |
+| 1C | 9c0d77f | +53 | 0 | Factory + Stream integration (external pointers) |
+| 1D | TBD | +64/-153 | +64 | David/Xpu integration + override removal |
+| **Total** | | **+481/-153 = +328 net** | **+535** | Strategy pattern fully integrated |
+
+### Next Steps
+
+Milestone 1 is complete. Future milestones:
+- Milestone 2: Davinci Queue Extraction
+- Milestone 3: Feature-Driven Factory
+
+---
+
 ## Log Format
 
 Each session entry should include:

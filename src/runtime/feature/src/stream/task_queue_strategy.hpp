@@ -64,6 +64,18 @@ public:
     // DFX: dump queue state for diagnostics.
     virtual void DumpState(int32_t streamId) const = 0;
 
+    // Unconditional peek-and-pop: returns head task ID and advances head.
+    // Lock is acquired INSIDE this method.
+    // Used by DavidUpdatePublicQueue (David/Xpu recycler path).
+    // Returns RT_ERROR_NONE with task ID in *taskId, or RT_ERROR_STREAM_EMPTY if queue is empty.
+    // Default returns RT_ERROR_STREAM_EMPTY (Stars never calls DavidUpdatePublicQueue).
+    virtual int32_t PopFront(uint16_t *taskId, int32_t streamId)
+    {
+        static_cast<void>(taskId);
+        static_cast<void>(streamId);
+        return 0x07030008;  // RT_ERROR_STREAM_EMPTY
+    }
+
     // David/Xpu-specific: set taskResTail for three-way comparison.
     // Default is no-op for Standard strategy.
     virtual void SetTaskResTail(uint32_t taskResTail) { static_cast<void>(taskResTail); }

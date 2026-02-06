@@ -143,6 +143,32 @@ public:
             "taskResTail=%u", streamId, *head_, *tail_, size_, taskResTail_);
     }
 
+    // Extracted from DavidStream::DavidUpdatePublicQueue (stream_david.cc:589-605)
+    // Original:
+    //   const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
+    //   if (publicQueueHead_ != publicQueueTail_) {
+    //       const uint32_t fixTaskPos = taskPublicBuff_[publicQueueHead_];
+    //       const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
+    //       publicQueueHead_ = ((publicQueueHead_ + 1U) % taskPublicBuffSize_);
+    //       finishTaskId_ = relTaskPos;  // caller sets finishTaskId_, not strategy
+    //   }
+    int32_t PopFront(uint16_t *taskId, int32_t streamId) override
+    {
+        const std::lock_guard<std::mutex> lock(*mutex_);
+        if (*head_ != *tail_) {
+            const uint32_t fixTaskPos = buffer_[*head_];
+            const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
+            *head_ = (*head_ + 1U) % static_cast<uint32_t>(size_);
+            *taskId = relTaskPos;
+            RT_LOG(RT_LOG_DEBUG, "public task list update, stream_id=%d, taskId=%u, head=%u, tail=%u",
+                streamId, relTaskPos, *head_, *tail_);
+            return RT_ERROR_NONE;
+        }
+        RT_LOG(RT_LOG_DEBUG, "public task list null, stream_id=%d, head=%u, tail=%u",
+            streamId, *head_, *tail_);
+        return RT_ERROR_STREAM_EMPTY;
+    }
+
     // David/Xpu-specific: set taskResTail for three-way comparison.
     // Called by recycler before GetHead, sourced from TaskResManageDavid::GetTaskPosTail().
     void SetTaskResTail(uint32_t taskResTail) override

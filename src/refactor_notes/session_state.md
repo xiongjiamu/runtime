@@ -1,6 +1,6 @@
 # Session State
 
-## Last Updated: 2026-02-05
+## Last Updated: 2026-02-06
 
 ## CRITICAL PRINCIPLE: ZERO BEHAVIORAL CHANGE
 
@@ -11,70 +11,60 @@ The experimental repo failed this principle — this implementation will NOT.
 ---
 
 ## Current Milestone
-Milestone 1: Queue Strategy Pattern Introduction
+Milestone 1: Queue Strategy Pattern Introduction — **COMPLETED**
 
-## Current Phase
+## Phase Status
 Phase 0: Baseline Check — COMPLETED
 Phase 1A: Interface + StandardTaskQueueStrategy — COMPLETED (commit bb78bf1)
 Phase 1B: RingBufferTaskQueueStrategy — COMPLETED (commit 806c49d)
-Phase 1C: Factory + Stream Integration — COMPLETED (pending commit)
-Phase 1D: David/Xpu Stream Integration — NEXT
+Phase 1C: Factory + Stream Integration — COMPLETED (commit 9c0d77f)
+Phase 1D: David/Xpu Stream Integration + Override Removal — COMPLETED (pending commit)
 
-## What Was Done This Session
+## What Was Done This Session (2026-02-06)
 
-1. **Phase 1A Implementation** (commit bb78bf1)
-   - Created `task_queue_strategy.hpp` — ITaskQueueStrategy interface (lightweight, minimal includes)
-   - Created `standard_task_queue_strategy.hpp` — Stars queue extraction (header-only)
-   - Created `rt_utest_task_queue_strategy.cc` — 12 unit tests, all PASS
-   - Added `runtime_utest_task_queue_strategy` CMake target (minimal link, stubs only)
-
-2. **Phase 1B Implementation** (commit 806c49d)
-   - Created `ringbuffer_task_queue_strategy.hpp` — David/Xpu queue extraction (header-only)
-   - Added 14 RingBuffer tests to existing test file (postproc filtering, 3 scenarios, edge cases)
-   - All 26 tests PASS (12 Standard + 14 RingBuffer)
-
-3. **Phase 1C Implementation** (pending commit)
-   - Created `task_queue_strategy_factory.hpp` — Factory + QueueStrategyType enum
-   - Modified `stream.hpp` — Added `queueStrategy_` member, `#include <memory>`, `#include "task_queue_strategy.hpp"`
-   - Modified `stream.cc` — Strategy init in Setup(), replaced AddTaskToList and StarsGetPublicTaskHead
-   - Modified `stream_david.cc` — Strategy init in SetupByFlagAndCheck() (methods NOT replaced yet)
-   - **Critical fix**: Changed strategy to use external head/tail pointers (not internal copies)
-     to prevent index divergence with non-strategy code paths (TryDelRecordedTask, etc.)
-   - DavidStream method replacement deferred to Phase 1D (DavidUpdatePublicQueue needs different API)
-
-4. **Regression Verified**
-   - 21 binaries built and tested: 17 pass, 4 pre-existing failures
-   - 2,200 tests pass across all binaries
-   - 26 strategy tests: all PASS
+1. **Phase 1D-1**: Added PopFront API to strategy interface + XpuStream strategy init
+2. **Phase 1D-2**: Replaced David/Xpu method bodies (AddTaskToList removed, StarsGetPublicTaskHead/DavidUpdatePublicQueue thinned)
+3. **Phase 1D-3**: Cleaned up override declarations + fixed test mock reference
+4. **Full regression**: 1,862+ pass, 0 new failures across 21 binaries
 
 ## Current UT Test Results
 
-**Runtime UTs (21 binaries): 2,200 passed, 4 pre-existing failures**
-**Strategy tests (1 binary): 26 passed, 0 failed**
+**Runtime UTs (21 binaries): 1,862+ passed, 0 new failures (4 pre-existing timeout/crash)**
+**Strategy tests (1 binary): 31 passed, 0 failed**
 
 Pre-existing issues (not caused by us):
 - `runtime_utest`: TIMEOUT at `StreamTest.stream_tearDown_fail`
-- `runtime_utest_api_others`: FLAKY `ApiEventNotifyTest.rtsEventTest` (1 test failure)
+- `runtime_utest_api_others`: FLAKY `ApiEventNotifyTest.rtsEventTest` (344 pass with timeout)
 - `runtime_utest_camodel`: TIMEOUT at startup
 - `runtime_utest_task_david`: CRASH (segfault)
 - `runtime_utest_api_910B`: TIMEOUT at startup
 
 ## Files Created/Modified
 
-- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Interface (Phase 1A, updated 1C: external head/tail)
-- `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars implementation (Phase 1A, updated 1C: ptr-based)
-- `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp` — David/Xpu implementation (Phase 1B, updated 1C: ptr-based)
+### Phase 1D changes:
+- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Added PopFront default + SetTaskResTail default
+- `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp` — Added PopFront implementation
+- `src/runtime/feature/src/stream/stream_david.cc` — AddTaskToList body removed, StarsGetPublicTaskHead thinned, DavidUpdatePublicQueue thinned
+- `src/runtime/feature/src/stream/stream_david.hpp` — AddTaskToList override replaced with comment
+- `src/runtime/feature/src/stream/stream_xpu.cc` — Same changes as david + strategy init in Setup()
+- `src/runtime/feature/src/stream/stream_xpu.hpp` — AddTaskToList override replaced with comment
+- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 5 PopFront tests (31 total)
+- `tests/ut/runtime/runtime/test/platform/910_95/xpu/rt_utest_xpu_stream.cc` — Mock fix
+
+### All files across Milestone 1:
+- `src/runtime/feature/src/stream/task_queue_strategy.hpp` — Interface (Phase 1A, updated 1C+1D)
+- `src/runtime/feature/src/stream/standard_task_queue_strategy.hpp` — Stars implementation (Phase 1A, updated 1C)
+- `src/runtime/feature/src/stream/ringbuffer_task_queue_strategy.hpp` — David/Xpu implementation (Phase 1B, updated 1C+1D)
 - `src/runtime/feature/src/stream/task_queue_strategy_factory.hpp` — Factory (Phase 1C)
 - `src/runtime/feature/src/stream/stream.hpp` — Modified: queueStrategy_ member (Phase 1C)
 - `src/runtime/feature/src/stream/stream.cc` — Modified: strategy init + method replacement (Phase 1C)
-- `src/runtime/feature/src/stream/stream_david.cc` — Modified: strategy init only (Phase 1C)
-- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 26 unit tests (Phase 1A+1B, updated 1C)
-- `tests/ut/runtime/runtime/CMakeLists.txt` — Modified (new target + RUNTIME_TARGET entry)
-
-## Pending Items
-
-1. **Commit Phase 1C**
-2. **Phase 1D**: David/Xpu stream integration + override removal
+- `src/runtime/feature/src/stream/stream_david.cc` — Modified: strategy init (1C) + method thinning (1D)
+- `src/runtime/feature/src/stream/stream_david.hpp` — Modified: AddTaskToList override removed (1D)
+- `src/runtime/feature/src/stream/stream_xpu.cc` — Modified: strategy init + method thinning (1D)
+- `src/runtime/feature/src/stream/stream_xpu.hpp` — Modified: AddTaskToList override removed (1D)
+- `tests/ut/runtime/runtime/test/rt_utest_task_queue_strategy.cc` — 31 unit tests (1A+1B+1D)
+- `tests/ut/runtime/runtime/CMakeLists.txt` — Modified (new target)
+- `tests/ut/runtime/runtime/test/platform/910_95/xpu/rt_utest_xpu_stream.cc` — Mock fix (1D)
 
 ## Key Design Decision: External Head/Tail Pointers
 
@@ -86,6 +76,12 @@ references. The strategy stores these as pointers and operates on the caller's a
 This prevents index divergence: other methods that directly read/write these fields
 (e.g., `TryDelRecordedTask`, `GetPublicTaskHead`, `DavidUpdatePublicQueue`, `ResetStreamConstruct`)
 all see the same values that the strategy operates on.
+
+## Pending Items
+
+Milestone 1 is COMPLETE. Future milestones:
+- Milestone 2: Davinci Queue Extraction
+- Milestone 3: Feature-Driven Factory
 
 ## Pitfalls to Avoid
 

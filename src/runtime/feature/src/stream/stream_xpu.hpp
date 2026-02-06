@@ -20,7 +20,7 @@ public:
     ~XpuStream() override;
     rtError_t Setup(void) override;
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
-    rtError_t AddTaskToList(const TaskInfo * const tsk) override;
+    // AddTaskToList override removed — base class routes to queueStrategy_->Enqueue()
     rtError_t StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum) override;
     rtError_t StarsGetPublicTaskHead(TaskInfo *workTask, const bool isTaskBind, const uint16_t tailTaskId,
         uint16_t * const delTaskId) override;
