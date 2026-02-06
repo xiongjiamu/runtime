@@ -6151,7 +6151,7 @@ TEST_F(ApiDavidTest, test_process_report_task_fail1)
     ApiImplDavid apiImpl;
     rtError_t error;
     MOCKER_CPP(&Runtime::GetGroupIdByThreadId).stubs().will(returnValue(RT_ERROR_SUBSCRIBE_THREAD));
-    error = apiImpl.ProcessReport(0);
+    error = apiImpl.ProcessReport(0, true);
     EXPECT_EQ(error, RT_ERROR_SUBSCRIBE_THREAD);
 }
 
@@ -6166,7 +6166,7 @@ TEST_F(ApiDavidTest, test_process_report_task_fail2)
         .stubs()
         .will(invoke(CurrentContextStub));
 
-    error = apiImpl.ProcessReport(0);
+    error = apiImpl.ProcessReport(0, true);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
 }
 
