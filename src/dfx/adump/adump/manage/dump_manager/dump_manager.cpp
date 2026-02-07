@@ -95,11 +95,13 @@ DumpManager &DumpManager::Instance()
 DumpManager::DumpManager()
 {
     // enable dump functions with environment variables
+    // 1. enable L0 exception dump by default, but not dump data to local path(like Fast Recovery)
     DumpConfig config;
-    // 1. check and enable L1 exception dump with NPU_COLLECT_PATH
-    if (DumpConfigConverter::EnabledExceptionWithEnv(config)) {
-        if (SetDumpConfig(DumpType::EXCEPTION, config) != ADUMP_SUCCESS) {
-            IDE_LOGW("Enable L1 exception dump with env[NPU_COLLECT_PATH] failed!");
+    DumpType dumpType;
+    // 2. enable exception dump with environment variables
+    if (DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType)) {
+        if (SetDumpConfig(dumpType, config) != ADUMP_SUCCESS) {
+            IDE_LOGW("Enable npu coredump failed. dumpType: %d", dumpType);
         }
     }
 }
@@ -208,7 +210,7 @@ int32_t DumpManager::SetDumpConfig(const char *dumpConfigData, size_t dumpConfig
     (void)dumpConfigInfo_.assign(dumpConfigData, dumpConfigSize);
     IDE_LOGI("Dump config info set: addr=%p, size=%zu", dumpConfigInfo_.data(), dumpConfigInfo_.size());
     ret = SetDumpConfig(dumpType, dumpConfig);
-    // 同步触发callbcak事件
+    // 同步触发callback事件
     for (auto& item : enableCallbackFunc_) {
         IDE_LOGI("SetDumpConfig HandleDumpEvent start for module [%zu]", item.first);
         HandleDumpEvent(item.first, DumpEnableAction::ENABLE);
@@ -568,6 +570,14 @@ int32_t DumpManager::HandleDumpEvent(uint32_t moduleId, DumpEnableAction action)
         IDE_LOGE("No registered callback for module %u", moduleId);
         return ADUMP_FAILED;
     }
+
+    // 通知组件开启了exception dump
+    if (exceptionDumper_.GetArgsExceptionStatus() || exceptionDumper_.GetCoredumpStatus()) {
+        callbackFunc(DUMP_SWITCH_L0_MACK | dumpSwitch, nullptr, 0);
+    } else if (exceptionDumper_.GetExceptionStatus()) {
+        callbackFunc(DUMP_SWITCH_L1_MACK | dumpSwitch, nullptr, 0);
+    }
+
     IDE_LOGI("HandleDumpEvent callbackFunc start for module [%zu]", moduleId);
     IDE_LOGI("HandleDumpEvent callbackFunc switch [%" PRIu64 "]", dumpSwitch);
     IDE_LOGI("HandleDumpEvent callbackFunc Dump config info: addr=%p, size=%zu", dumpConfigInfo_.data(), dumpConfigInfo_.size());
