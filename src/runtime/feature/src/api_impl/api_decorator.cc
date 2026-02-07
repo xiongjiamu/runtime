@@ -2224,6 +2224,11 @@ rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *typ
     return impl_->TaskGetType(task, type);
 }
 
+rtError_t ApiDecorator::ModelUpdate(Model* mdl)
+{
+    return impl_->ModelUpdate(mdl);
+}
+
 rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     return impl_->ThreadExchangeCaptureMode(mode);

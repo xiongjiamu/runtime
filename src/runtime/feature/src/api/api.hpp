@@ -515,6 +515,7 @@ public:
     virtual rtError_t ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) = 0;
     virtual rtError_t StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) = 0;
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
+    virtual rtError_t ModelUpdate(Model* mdl) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;

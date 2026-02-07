@@ -5779,6 +5779,12 @@ rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetType(task, type);
 }
+    
+rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelUpdate(mdl);
+}
 
 rtError_t ApiErrorDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {

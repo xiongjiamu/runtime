@@ -269,6 +269,11 @@ rtError_t Model::ClearMemory()
     }
     argLoaderRecord_.clear();
 
+    for (auto argHandle : argLoaderBackup_) {
+        (void)argLoaderObj->Release(argHandle);
+    }
+    argLoaderBackup_.clear();
+
     for (struct DMA_ADDR curDmaAddr : dmaAddrRecord_) {
         error = deviceDrv->MemDestroyAddr(&curDmaAddr);
         ERROR_RETURN_MSG_INNER(error, "Free dma addr failed after convert memory address, retCode=%#x!",
