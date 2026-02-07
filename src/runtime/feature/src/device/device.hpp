@@ -17,6 +17,7 @@
 #include <queue>
 #include <algorithm>
 #include <condition_variable>
+#include <chrono>
 #include "base.hpp"
 #include "engine.hpp"
 #include "reference.hpp"
@@ -37,6 +38,7 @@ constexpr uint32_t DMA_CPY_NUM_DEVICE_MAX = 5 * 1024U;
 #define STREAM_MESSAGE_QUEUE_SIZE (static_cast<uint16_t>(RT_MAX_STREAM_ID * 3U))
 constexpr uint32_t RT_DEFAULT_STACK_SIZE_32K = 32U * 1024U;
 constexpr uint32_t RT_DEFAULT_STACK_SIZE_16K = 16U * 1024U;
+constexpr uint32_t RES_POOL_SIZE = 8U;
 
 extern bool g_isAddrFlatDevice;
 
@@ -186,6 +188,8 @@ public:
         RAW_DEVICE,
         STUB_DEVICE
     };
+
+    std::mutex poolFlagMutex_; // lock for pool flag
 
     ~Device() noexcept override
     {
@@ -546,6 +550,23 @@ public:
         isDoingRecycling_ = flag;
     }
 
+      bool* GetPoolFlag()
+    {
+        return poolFlag_;
+    }
+
+    int64_t GetResTimestamp()
+    {
+        return resTimestamp_;
+    }
+
+    void UpdateResTimestamp()
+    {
+        auto now = std::chrono::system_clock::now();
+        resTimestamp_ = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+        std::cout << "[tmp print gjs] updateResTimestamp: " << resTimestamp_ << std::endl;
+    }
+
 private:
     bool isPageFault_{false};
     bool isDeviceRelease_{false};
@@ -554,6 +575,8 @@ private:
     std::mutex devErrProLock_;
     std::mutex argStreamMutex_;
     std::mutex hcclStreamIndexMutex_; // lock for hcclStreamSize_
+    bool poolFlag_[RES_POOL_SIZE] = {false}; // poolId for quotaCtx
+    int64_t resTimestamp_ = 0;
 };
 }
 }

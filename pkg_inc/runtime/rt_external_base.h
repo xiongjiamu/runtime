@@ -563,6 +563,16 @@ RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTask
  */
 RTS_API rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen);
 
+/**
+ * @ingroup dvrt_dev
+ * @brief get platform reftime
+ * @param [in] deviceId   the device id
+ * @param [out] timestamp   ref timestamp for the device
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp);
+
 #if defined(__cplusplus)
 }
 #endif

@@ -154,6 +154,61 @@ rtError_t aclStub::rtStreamAbort(rtStream_t stream)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t priority)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtQuotaCtxCreate(rtQuotaCtx_t *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtQuotaCtxSetCurrent(rtQuotaCtx_t ctx)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtQuotaCtxChange(rtQuotaCtx_t ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtQuotaCtxDestroy(rtQuotaCtx_t ctx)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtStreamGetQuotaCtx(rtStream_t stm, rtQuotaCtx_t *ctx)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtGetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtAicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtAicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtQuotaCtxGetDevResource(rtQuotaCtx_t ctx, rtDevResource_t *resource, rtDevResourceType_t type)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCtxCreateEx(rtContext_t *ctx, uint32_t flags, int32_t device)
 {
     return RT_ERROR_NONE;
@@ -2421,6 +2476,61 @@ rtError_t rtStreamWaitEventWithTimeout(rtStream_t stream, rtEvent_t event, uint3
 rtError_t rtStreamAbort(rtStream_t stream)
 {
     return MockFunctionTest::aclStubInstance().rtStreamAbort(stream);
+}
+
+rtError_t rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t priority)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxStreamCreate(stm, ctx, priority);
+}
+
+rtError_t rtQuotaCtxCreate(rtQuotaCtx_t *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxCreate(ctx, resource, nrRes);
+}
+
+rtError_t rtQuotaCtxSetCurrent(rtQuotaCtx_t ctx)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxSetCurrent(ctx);
+}
+
+rtError_t rtQuotaCtxChange(rtQuotaCtx_t ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxChange(ctx, resource, nrRes);
+}
+
+rtError_t rtQuotaCtxDestroy(rtQuotaCtx_t ctx)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxDestroy(ctx);
+}
+
+rtError_t rtStreamGetQuotaCtx(rtStream_t stm, rtQuotaCtx_t *ctx)
+{
+    return MockFunctionTest::aclStubInstance().rtStreamGetQuotaCtx(stm, ctx);
+}
+
+rtError_t rtGetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    return MockFunctionTest::aclStubInstance().rtGetDevResource(resource, deviceId, type);
+}
+
+rtError_t rtAicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    return MockFunctionTest::aclStubInstance().rtAicoreResGetCoreNr(coreRes, coreNr);
+}
+
+rtError_t rtAicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    return MockFunctionTest::aclStubInstance().rtAicoreResCut(input, output, coreNr);
+}
+
+rtError_t rtQuotaCtxGetDevResource(rtQuotaCtx_t ctx, rtDevResource_t *resource, rtDevResourceType_t type)
+{
+    return MockFunctionTest::aclStubInstance().rtQuotaCtxGetDevResource(ctx, resource, type);
+}
+
+rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp)
+{
+    return MockFunctionTest::aclStubInstance().rtGetPlatformRefTime(deviceId, timestamp);
 }
 
 rtError_t rtCtxCreateEx(rtContext_t *ctx, uint32_t flags, int32_t device)

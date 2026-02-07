@@ -411,6 +411,16 @@ RTS_API rtError_t rtGetDevice(int32_t *devId);
 
 /**
  * @ingroup dvrt_dev
+ * @brief get platform reftime
+ * @param [in] deviceId   the device id
+ * @param [out] timestamp   ref timestamp for the device
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp);
+
+/**
+ * @ingroup dvrt_dev
  * @brief reset all opened device
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input

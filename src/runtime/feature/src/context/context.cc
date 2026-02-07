@@ -1507,6 +1507,154 @@ ERROR_FREE:
     return error;
 }
 
+void *g_str_buffer;
+void *g_str_buffer_host;
+ 
+// #define LOG_SIZE_PER_CPU (1024 * 1024) // 1 MB
+#define LOG_SIZE_PER_CPU (4 * 256) // 1 MB
+#define CPU_NR 1
+#define TOTAL_LOG_SIZE (LOG_SIZE_PER_CPU * CPU_NR) // 2 MB
+ 
+rtError_t Context::PrepareQuotaMemory()
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (g_str_buffer != NULL) {
+        return error;
+    }
+    uint8_t *host_buffer;
+    uint8_t *device_buffer;
+    size_t byte_size = TOTAL_LOG_SIZE;
+ 
+    error = device_->Driver_()->HostMemAlloc((void **)(&host_buffer), byte_size, device_->Id_());
+    ERROR_RETURN(error, "Malloc host memory for quotaCtx aicpu failed, retCode=%#x.", error);
+ 
+    error = device_->Driver_()->DevMemAlloc((void **)(&device_buffer), byte_size, RT_MEMORY_TS, device_->Id_(),
+        MODULEID_RUNTIME, true, false, false);
+    ERROR_RETURN(error, "Malloc device memory for quotaCtx aicpu failed, retCode=%#x.", error);
+ 
+    const errno_t ret = memset_s(host_buffer, byte_size, 0, byte_size);
+    COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, host_buffer = nullptr,
+        "memset_s failed, retCode=%d", ret);
+ 
+    error = device_->Driver_()->MemCopySync(device_buffer, byte_size, host_buffer, byte_size,
+        RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN(error, "copy host buffer to device buffer failed, retCode=%#x.", error);
+ 
+    g_str_buffer = device_buffer;
+    g_str_buffer_host = host_buffer;
+    RT_LOG(RT_LOG_INFO, "g_str_buffer=%p, error=%d", g_str_buffer, error);
+ 
+    return error;
+}
+ 
+rtError_t Context::ReleaseQuotaMemory()
+{
+    rtError_t freeError = RT_ERROR_NONE;
+    if (g_str_buffer) {
+        freeError = device_->Driver_()->DevMemFree(g_str_buffer, device_->Id_());
+        COND_LOG(freeError != RT_ERROR_NONE, "free quota device buffer failed, retCode=%#x.", freeError); 
+        g_str_buffer = nullptr;
+    }
+    if (g_str_buffer_host) {
+        freeError = device_->Driver_()->HostMemFree(g_str_buffer_host);
+        COND_LOG(freeError != RT_ERROR_NONE, "free quota host buffer failed, retCode=%#x.", freeError); 
+        g_str_buffer_host = nullptr;
+    }
+    return freeError;
+}
+ 
+typedef struct {
+    char kernelName[32];
+    char soName[32];
+    uint32_t func_type;
+    uint32_t pool_id;
+    uint32_t bitmap;
+    uint32_t sq_id;
+    uint32_t device_id;
+    MyLogLevel log_level;
+    void *str_buffer;
+    char socVersion[32];
+} aicpu_param;
+ 
+struct run_op_input {
+    uint32_t func_type;
+    uint32_t pool_id;
+    uint32_t bitmap;
+    uint32_t sq_id;
+    uint32_t device_id;
+    MyLogLevel log_level;
+    Stream *stream;
+};
+ 
+rtError_t mega_launch_aicpu(aicpu_param *args, uint32_t aicpuBlockDim, Stream *aicpuStream) {
+    rtError_t error = RT_ERROR_NONE;
+ 
+    (void)aicpuBlockDim;  // 显式标记为未使用
+    (void)aicpuStream;    // 显式标记为未使用
+    rtAicpuArgsEx_t rtArgs;
+    const errno_t ret = memset_s(&rtArgs, sizeof(rtArgs), 0, sizeof(rtArgs));
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "memset_s failed, retCode=%d.", RT_ERROR_SEC_HANDLE);
+ 
+    rtArgs.args = args;
+    rtArgs.argsSize = sizeof(aicpu_param);
+    rtArgs.kernelNameAddrOffset = offsetof(aicpu_param, kernelName);
+    rtArgs.soNameAddrOffset = offsetof(aicpu_param, soName);
+    error = rtAicpuKernelLaunchExWithArgs(rtKernelType_t::KERNEL_TYPE_AICPU_KFC, "PK_AICPU", aicpuBlockDim, &rtArgs,
+        NULL, (rtStream_t)aicpuStream, 0);
+    return error;
+}
+ 
+rtError_t Context::ExecuteAicoreKernelDrive(MyLogLevel log_level, uint32_t func_type, uint32_t pool_id,
+    uint32_t bitmap, uint32_t sq_id, uint32_t device_id, Stream *stream)
+{
+    RT_LOG(RT_LOG_INFO, "excute aicore kernel drive, func_type=%d", pool_id);
+    rtError_t error;
+    run_op_input input;
+    input.log_level = log_level;
+    input.func_type = func_type;
+    input.pool_id = pool_id;
+    input.bitmap = bitmap;
+    input.sq_id = sq_id;
+    input.device_id = device_id;
+    input.stream = stream;
+    error = AicoreKernelDrive(&input);
+    ERROR_RETURN_MSG_INNER(error, "drive aicore kernel failed, retCode=%#x.", error);
+    return error;
+}
+ 
+rtError_t Context::AicoreKernelDrive(void *raw_input)
+{
+    const std::unique_lock<std::mutex> taskLock(device_->poolFlagMutex_);
+    run_op_input *input = (run_op_input *)raw_input;
+ 
+    rtError_t error;
+    Stream *stream = input->stream;
+    aicpu_param aicpu_arg = {};
+ 
+    error = PrepareQuotaMemory();
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "prepare quotaCtx buffer failed, retCode=%#x", error);
+ 
+    strcpy(aicpu_arg.kernelName, "aicpu_func");
+    strcpy(aicpu_arg.soName, "libaicpu_func.so");
+    aicpu_arg.str_buffer = g_str_buffer;
+    aicpu_arg.log_level = input->log_level;
+    aicpu_arg.func_type = input->func_type;
+    aicpu_arg.pool_id = input->pool_id;
+    aicpu_arg.bitmap = input->bitmap;
+    aicpu_arg.sq_id = input->sq_id;
+    aicpu_arg.device_id = input->device_id;
+    (void) rtGetSocVersion(aicpu_arg.socVersion, sizeof(aicpu_arg.socVersion));
+ 
+    error = mega_launch_aicpu(&aicpu_arg, 1, stream);
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "launch quotaCtx aicpu kernel failed, retCode=%#x", error);
+ 
+    error = stream->Synchronize();
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "quotaCtx stream synchonize failed, retCode=%#x", error);
+ERROR_FREE:
+    ReleaseQuotaMemory();
+    return error;
+}
+
 rtError_t Context::LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, const Program * const prog,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType) const
 {
@@ -2718,6 +2866,20 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
     newStream->SetContext(this);
+    if (curQuotaCtx_ != nullptr) {
+        // dispatch aicpu operator
+        error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_SQ_POOL_ID, curQuotaCtx_->poolId,
+            curQuotaCtx_->aicBitmap, newStream->GetSqId(), device_->Id_(), quotaStream_);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Stream set curQuotaCtx failed, curQuotaCtxId=%d, retCode=%#x.",
+                newStream->QuotaCtx_()->quotaCtxId, error);
+        } else {
+            newStream->SetQuotaCtx(curQuotaCtx_);
+            curQuotaCtx_->streams.push_back(newStream);
+            RT_LOG(RT_LOG_INFO, "set curQuotaCtx success, curQuotaCtxId: %d, aicBitmap: %d",
+                newStream->QuotaCtx_()->quotaCtxId, newStream->QuotaCtx_()->aicBitmap);
+        }
+    }
     if ((flag & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) {
         std::unique_lock<std::mutex> taskLock(streamLock_);
         streams_.push_back(newStream);
@@ -2733,11 +2895,202 @@ ERROR_RETURN:
     return error;
 }
 
+rtError_t Context::FindAvailablePoolId(uint32_t &poolId)
+{
+    const std::unique_lock<std::mutex> taskLock(device_->poolFlagMutex_);
+    for (uint32_t i = 1; i < RES_POOL_SIZE; ++i) {
+        if (device_->GetPoolFlag()[i] == false) {
+            device_->GetPoolFlag()[i] = true;
+            poolId = i;
+            return RT_ERROR_NONE;
+        }
+    }
+    return RT_ERROR_POOL_RESOURCE;
+}
+
+bool Context::UpdatePoolFlag(uint32_t poolId, bool flag)
+{
+    const std::unique_lock<std::mutex> taskLock(device_->poolFlagMutex_);
+    if (poolId >= RES_POOL_SIZE || poolId <= 0) {
+        return false;
+    }
+    device_->GetPoolFlag()[poolId] = flag;
+    return true;
+}
+ 
+uint64_t Context::CountBits(uint64_t bitmap) {
+    uint64_t count = 0;
+    while (bitmap) {
+        bitmap &= (bitmap - 1);
+        count++;
+    }
+    return count;
+}
+ 
+rtError_t Context::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    static_cast<void>(nrRes); // TODO: bindwidth will be uesed in the future
+    rtError_t error = RT_ERROR_NONE;
+ 
+    // check resource
+    if (CountBits(resource[0].aicoreRes.bitmap) != resource[0].aicoreRes.coreNr) {
+        error = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "The bitmap and nrRes do not match");
+        return error;
+    }
+    if (resource[0].aicoreRes.coreNr == 0) {
+        error = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "Resource number can not be zero");
+        return error;
+    }
+ 
+    // find available pool id
+    uint32_t poolId = 0;
+    error = FindAvailablePoolId(poolId);
+    COND_RETURN_ERROR((poolId == 0), error, "No available poolId, retCode=%#x", error);
+ 
+    // init quota context
+    uint64_t bitmap = resource[0].aicoreRes.bitmap;
+    uint32_t coreNr = resource[0].aicoreRes.coreNr;
+    uint32_t quotaCtxId = poolId;
+    uint32_t deviceId = device_->Id_();
+    QuotaCtx* newQuotaCtx = new QuotaCtx(quotaCtxId, poolId, deviceId, bitmap, coreNr, this);
+    quotaCtxs_.push_back(newQuotaCtx);
+ 
+    // create qouta stream
+    if (quotaStream_ == nullptr) {
+        error = StreamCreate(0U, RT_STREAM_DEFAULT, &quotaStream_);
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Create quotaStream failed, quotaCtxId=%d, retCode=%#x",
+            newQuotaCtx->quotaCtxId, error);
+    }
+ 
+    // dispatch aicpu operator
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+        quotaStream_);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Drive aicpu to create quotaCtx failed, quotaCtxId=%d, retCode=%#x",
+        newQuotaCtx->quotaCtxId, error);
+    
+    // set current quota context
+    SetCurQuotaCtx(newQuotaCtx);
+ 
+    *ctx = newQuotaCtx;
+ 
+    RT_LOG(RT_LOG_DEBUG, "create quotaCtx success, quotaCtxId=%d.", newQuotaCtx->quotaCtxId);
+    return error;
+ERROR_RECYCLE:
+    (void)QuotaCtxDestroy(newQuotaCtx);
+    return error;
+}
+ 
+rtError_t Context::SetCurQuotaCtx(QuotaCtx *quotaCtx)
+{
+    curQuotaCtx_ = quotaCtx;
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t WaitingAllStream(std::list<Stream *> &streams)
+{
+    rtError_t error = RT_ERROR_NONE;
+    for (Stream *stm : streams) {
+        error = stm->Synchronize();
+        ERROR_RETURN_MSG_INNER(error, "Failed to synchronize streams in quotaCtx, retCode=%#x", error);
+    }
+    return error;
+}
+ 
+rtError_t Context::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    static_cast<void>(nrRes); // TODO: bindwidth will be uesed in the future
+    rtError_t error = RT_ERROR_NONE;
+ 
+    ctx->aicBitmap = resource[0].aicoreRes.bitmap;
+    ctx->coreNr = resource[0].aicoreRes.coreNr;
+    error = WaitingAllStream(ctx->streams);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+    
+    // dispatch aicpu operator
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, ctx->poolId, ctx->aicBitmap, 1,
+        device_->Id_(), quotaStream_);
+    ERROR_RETURN_MSG_INNER(error, "Drive aicpu to change quotaCtx failed, retCode=%#x", error);
+    RT_LOG(RT_LOG_INFO, "Change quotaCtx success, poolId=%d, aicBitmap=%x",
+        ctx->poolId, ctx->aicBitmap);
+ 
+    return error;
+}
+ 
+rtError_t Context::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (ctx == nullptr)
+    {
+        RT_LOG(RT_LOG_WARNING, "QuotaCtx is nullptr");
+        return error;
+    }
+ 
+    // destroy Stream
+    std::unique_lock<std::mutex> taskLock(streamLock_);
+    for (Stream * const tdStream : ctx->streams) {
+        RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
+        streams_.remove(tdStream);
+        error = TearDownStream(tdStream);
+        ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
+    }
+    ctx->streams.clear();
+    taskLock.unlock();
+ 
+    // release poolId
+    int32_t poolId = ctx->poolId;
+    if (UpdatePoolFlag(poolId, false) == false) {
+        RT_LOG(RT_LOG_ERROR, "poolId out of bounds");
+    }
+ 
+    // set CurQuotaContext
+    if (curQuotaCtx_ == ctx) {
+        curQuotaCtx_ = nullptr;
+        RT_LOG(RT_LOG_DEBUG, "current quota context is nullptr");
+    }
+ 
+    ctx->context = nullptr;
+    quotaCtxs_.remove(ctx);
+    if (ctx != nullptr) {
+        delete ctx;
+        ctx = nullptr;
+    }
+ 
+    // dispatch aicpu operator
+    uint32_t bitmap = 0;
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+        quotaStream_);
+    ERROR_RETURN_MSG_INNER(error, "Failed destroy quotaCtx, retCode=%#x", error);
+    RT_LOG(RT_LOG_INFO, "destroy QuotaCtx success, quotaCtxId=%d", ctx->quotaCtxId);
+    return error;
+}
+ 
+// get quotaCtx bound to stream
+rtError_t Context::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    QuotaCtx* stmQuotaCtx = stm->QuotaCtx_();
+ 
+    if (stmQuotaCtx == nullptr) {
+        RT_LOG(RT_LOG_INFO, "the stream is not bound to a quotaCtx");
+    } else {
+        RT_LOG(RT_LOG_INFO, "success to get quotaCtx, quotaCtxId=%d", stmQuotaCtx->quotaCtxId);
+    }
+    *ctx = stmQuotaCtx;
+    return RT_ERROR_NONE;
+}
+
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
     rtError_t error;
+    QuotaCtx* quotaCtx = stm->QuotaCtx_();
     std::unique_lock<std::mutex> taskLock(streamLock_);
     streams_.remove(stm);
+    if (quotaCtx != nullptr) {
+        quotaCtx->streams.remove(stm);
+    }
     taskLock.unlock();
     error = TearDownStream(stm, flag);
     return error;

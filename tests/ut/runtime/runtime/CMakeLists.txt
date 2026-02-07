@@ -679,6 +679,7 @@ add_executable(runtime_utest
     test/rt_utest_ctrl_stream.cc
     test/rt_utest_kernellaunch.cc
     test/rt_utest_ctrl_res_pool.cc
+    # test/rt_utest_quota_ctx.cc
     test/rt_utest_stream.cc
     test/rt_utest_osal.cc
     test/rt_utest_module.cc
