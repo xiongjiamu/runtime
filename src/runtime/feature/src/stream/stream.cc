@@ -3069,7 +3069,7 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     return RT_ERROR_NONE;
 }
 
-rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, Model* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
+rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
@@ -3100,16 +3100,16 @@ rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, Model* model, uint8_t* sq
     return RT_ERROR_NONE;
 }
 
-rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, Model* model) 
+rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model) 
 {
     // 保存argsHandle
-    model->BackupArgHandle(streamId_, taskId);
+    model->BackupArgHandle(streamId_, warkTask->id);
     // 释放老的taskInfo 释放mix 任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
     return RT_ERROR_NONE; 
 }
 
-rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, Model* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
+rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
     // 这里是profiling的适配点
@@ -3141,8 +3141,9 @@ rtError_t Stream::UpdateALLTask()
     taskPersistentTail_.Set(0U);
     (void)memset_s(taskPersistentBuff_, sizeof(taskPersistentBuff_), 0U, sizeof(taskPersistentBuff_));
     cacheTrackTaskid_.clear(); // 这个看一下
-    Model* model = Model_();
-
+    Model* mdl = Model_();
+    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    CaptureModel* captureModel = dynamic_cast<captureModel*>(mdl);
     std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t))]);
     // 错误码重新定义下
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "new sqeBufferBackup failed, size=%u", oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
@@ -3160,22 +3161,22 @@ rtError_t Stream::UpdateALLTask()
             RT_ERROR_INVALID_VALUE, "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
         rtError_t error = RT_ERROR_NONE;
-        switch (warkTask->updateFlag) {
+        switch (workTask->updateFlag) {
             case RT_TASK_UPDATE:
-                error = HandleTaskUpdate(workTask, model, sqeBufferBackup.get(), sendSqeNum);
+                error = HandleTaskUpdate(workTask, captureModel, sqeBufferBackup.get(), sendSqeNum);
                 totalSendSqeNum += sendSqeNum;
                 break;
             case RT_TASK_DISABLE:
-                error = HandleTaskDisable(TaskInfo * workTask, Model * model);
+                error = HandleTaskDisable(workTask, captureModel);
                 break;
             case RT_TASK_DEFAULT:
-                error = HandleTaskDefault(workTask, model, sqeBufferBackup.get(), sendSqeNum);
+                error = HandleTaskDefault(workTask, captureModel, sqeBufferBackup.get(), sendSqeNum);
                 totalSendSqeNum += sendSqeNum;
                 break;
             default:
                 RT_LOG(
                     RT_LOG_ERROR, "Invalid updateFlag: upateFlag=%d, stream_id=%d, task_id=%hu", workTask->updateFlag,
-                    streamId_, workTask->id, workTask->type, );
+                    streamId_, workTask->id);
                 error = RT_ERROR_INVALID_VALUE;
                 break;
         }
