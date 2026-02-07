@@ -510,7 +510,7 @@ typedef enum aclrtTaskType {
 typedef enum aclrtTaskFlag {
     ACL_RT_TASK_INVALID,
     ACL_RT_TASK_VALID
-}
+} aclrtTaskFlag;
 
 typedef struct aclrtTaskKernelParams {
     aclrtTaskType type; // get的时候返回，set的时候暂时不变

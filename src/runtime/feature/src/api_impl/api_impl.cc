@@ -7983,7 +7983,8 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 
 rtError_t ApiImpl::ModelUpdate(Model* mdl)
 {
-    return mdl->Update();
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    return captureModel->Update();
 }
 
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
@@ -8942,7 +8943,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
 {
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
-    params->flag = 0U;
+    params->flag = RT_TASK_VALID;
     params->funcHandle = aicTaskInfo->kernel;
     params->binHandle = aicTaskInfo->progHandle;
     params->cfg = NULL;
@@ -8969,12 +8970,12 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     Device* dev = stm->Device_();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
-    if (aicTaskInfo->descBuf != nullptr) {
-        error = (dev->Driver_())->DevMemFree(aicTaskInfo->descBuf, dev->Id_());
+    if (aicTask->descBuf != nullptr) {
+        error = (dev->Driver_())->DevMemFree(aicTask->descBuf, dev->Id_());
         ERROR_RETURN(
             error, "free old descBuf failed, retCode=%#x, descBuf=%p, device_id=%u, stream_id=%d, task_id=%hu.", error,
-            icTaskInfo->descBuf, dev->Id_(), stm->Id_(), taskInfo->id);
-        aicTaskInfo->descBuf = nullptr;
+            aicTask->descBuf, dev->Id_(), stm->Id_(), taskInfo->id);
+        aicTask->descBuf = nullptr;
     }
 
     uint8_t mixType = NO_MIX;
@@ -9003,7 +9004,6 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     // 这个cfg如何处理, set的时候，是否支持用户直接在原地址上修改，是否可以get的时候不返回
     bool isNeedAllocSqeDevBuf = false;
     AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
-    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->mixOpt = mixOpt;
     aicTask->kernel = kernel;
     aicTask->progHandle = prog;

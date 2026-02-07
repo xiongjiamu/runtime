@@ -29,7 +29,7 @@ typedef enum
 typedef enum {
     RT_TASK_INVALID,
     RT_TASK_VALID
-} rtTaskFlag
+} rtTaskFlag;
 
 typedef struct rtTaskKernelParams {
     rtTaskType type;

@@ -87,6 +87,12 @@ CaptureModel::~CaptureModel() noexcept
          DELETE_O(notify);
     }
     executeNotifyList_.clear();
+
+    ArgLoader * const argLoaderObj = Context_()->Device_()->ArgLoader_();
+    for (auto argHandle : argLoaderBackup_) {
+        (void)argLoaderObj->Release(argHandle);
+    }
+    argLoaderBackup_.clear();
 }
 
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
@@ -798,15 +804,15 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
 rtError_t CaptureModel::Update(void)
 {
     rtError_t error = RT_ERROR_NONE;
-    for (Stream* stm : streams_) {
+    for (Stream* stm : StreamList_()) {
         error = stm->UpdateALLTask();
-        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", stm->Id_(), id_);
+        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", stm->Id_(), Id_());
     }
 
     if (isSqeSendFinish_) {
         isSqeSendFinish_ = false;
         error = SendSqe();
-        ERROR_RETURN(error, "send sqe failed, model_id=%d.", id_);
+        ERROR_RETURN(error, "send sqe failed, model_id=%d.", Id_());
     }
     return RT_ERROR_NONE;
 }
