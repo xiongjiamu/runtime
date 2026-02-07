@@ -60,6 +60,7 @@ class TaskResManage;
 class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
+struct QuotaCtx;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -363,6 +364,16 @@ public:
     uint32_t GetDrvErr() const
     {
         return drvErr_;
+    }
+
+    void SetQuotaCtx(QuotaCtx *ctx)
+    {
+        quotaCtx_ = ctx;
+    }
+
+    QuotaCtx *QuotaCtx_() const
+    {
+        return quotaCtx_;
     }
 
     bool NeedSaveTask(const TaskInfo * const tsk) const;
@@ -1390,7 +1401,6 @@ private:
     uint32_t checkTaskId_{MAX_UINT32_NUM};
     std::mutex persistentTaskMutex_;
     std::vector<uint16_t> persistentTaskid_;
-    class EngineStreamObserver;
     std::vector<void *> switchNArg_;
     void *onProfDeviceAddr_;
     void *onProfHostRtAddr_;
@@ -1475,6 +1485,7 @@ private:
     Atomic<uint16_t> recycleEndTaskId_{MAX_UINT16_NUM};
     Atomic<uint16_t> executeEndTaskid_{MAX_UINT16_NUM};
     Context *context_{nullptr};
+    QuotaCtx *quotaCtx_{nullptr};
     rtFloatOverflowMode_t satMode_{RT_OVERFLOW_MODE_SATURATION};
     std::array<uint32_t, RT_DEV_RES_TYPE_MAX> resLimitArray_{};  // resource limit for stream
     std::array<bool, RT_DEV_RES_TYPE_MAX> resLimitFlag_{};
