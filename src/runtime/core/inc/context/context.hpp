@@ -80,6 +80,7 @@ constexpr uint64_t MEM_BLOCK_SIZE = 64ULL * 1024ULL * 1024ULL; // 64MB:64 * 1024
 constexpr uint32_t TS_NUM_ADC = 2U;
 constexpr uint32_t OVERFLOW_ADDR_MAX_SIZE = 512U;
 extern bool g_isAddrFlatDevice;
+
 rtError_t LaunchAicpuKernelForCpuSo(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm);
 class ContextCallBack : public ThreadRunnable {
     void Run(const void * const param) override;
@@ -313,6 +314,16 @@ public:
         std::unique_lock<std::mutex> taskLock(streamLock_);
         try {
             streams_.push_back(stm);
+        } catch (std::exception &e) {
+            RT_LOG(RT_LOG_ERROR, "%s", e.what());
+        }
+    }
+
+    void RemoveStreamList(Stream * const stm)
+    {
+        std::unique_lock<std::mutex> taskLock(streamLock_);
+        try {
+            streams_.remove(stm);
         } catch (std::exception &e) {
             RT_LOG(RT_LOG_ERROR, "%s", e.what());
         }
@@ -569,6 +580,8 @@ private:
     rtError_t Init();
     rtError_t OnlineStreamInit(const rtChipType_t chipType);
 
+    rtError_t ConfigPCTraceTask(const Kernel * const registeredKernel, std::shared_ptr<PCTrace> &rtPCTrace,
+        const uint32_t coreDim, Stream * const stm, const uint16_t taskId, Module * const mdl);
     bool IsStreamNotSync(const uint32_t flags) const;
 
     void TryAllocFastCq();
