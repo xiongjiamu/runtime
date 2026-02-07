@@ -74,7 +74,6 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
     ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x",
         dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
-    CaptureModel * const mdl = dynamic_cast<CaptureModel *>(evt->GetCaptureStream()->Model_());
     {
         // const std::lock_guard<std::mutex> lock(eventLock_);  
         davidEvt->SetEventAddr(eventAddr);
