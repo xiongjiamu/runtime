@@ -243,7 +243,7 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
         stm->StreamUnLock();,
-        "Failed to submit record task, retCode=%#x.", static_cast<uint32_t>(error));
+        "Failed to submit wait task, retCode=%#x.", static_cast<uint32_t>(error));
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
@@ -317,7 +317,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
         stm->StreamUnLock();,
-        "Failed to submit record task, retCode=%#x.", static_cast<uint32_t>(error));
+        "Failed to submit reset task, retCode=%#x.", static_cast<uint32_t>(error));
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     davidEvt->SetHasReset(true);

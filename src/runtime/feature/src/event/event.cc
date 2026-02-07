@@ -426,7 +426,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     tsk->type = TS_TASK_TYPE_CAPTURE_RECORD;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
     memWriteValueTask->event = this;
-    memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
+    memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
     error = dev->SubmitTask(tsk);
     ERROR_RETURN_MSG_INNER(error, "Failed to submit capture task, retCode=%#x.",
                          static_cast<uint32_t>(error));
