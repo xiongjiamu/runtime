@@ -96,6 +96,17 @@ public:
     virtual rtError_t rtStreamGetFlags(rtStream_t stream, uint32_t *flags);
     virtual rtError_t rtStreamWaitEvent(rtStream_t stream, rtEvent_t event);
     virtual rtError_t rtStreamWaitEventWithTimeout(rtStream_t stream, rtEvent_t event, uint32_t timeout);
+    virtual rtError_t rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t priority);
+    virtual rtError_t rtQuotaCtxCreate(rtQuotaCtx_t *ctx, const rtDevResource_t *resource, uint32_t nrRes);
+    virtual rtError_t rtQuotaCtxSetCurrent(rtQuotaCtx_t ctx);
+    virtual rtError_t rtQuotaCtxChange(rtQuotaCtx_t ctx, const rtDevResource_t *resource, uint32_t nrRes);
+    virtual rtError_t rtQuotaCtxDestroy(rtQuotaCtx_t ctx);
+    virtual rtError_t rtStreamGetQuotaCtx(rtStream_t stm, rtQuotaCtx_t *ctx);
+    virtual rtError_t rtGetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type);
+    virtual rtError_t rtAicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr);
+    virtual rtError_t rtAicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr);
+    virtual rtError_t rtQuotaCtxGetDevResource(rtQuotaCtx_t ctx, rtDevResource_t *resource, rtDevResourceType_t type);
+    virtual rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp);
     virtual rtError_t rtIpcGetEventHandle(rtEvent_t event, rtIpcEventHandle_t *handle);
     virtual rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event);
     virtual rtError_t rtStreamAbort(rtStream_t stream);

@@ -77,7 +77,34 @@ enum TearDownStatus {
 constexpr uint64_t MEM_BLOCK_SIZE = 64ULL * 1024ULL * 1024ULL; // 64MB:64 * 1024 * 1024
 constexpr uint32_t TS_NUM_ADC = 2U;
 constexpr uint32_t OVERFLOW_ADDR_MAX_SIZE = 512U;
+constexpr uint32_t DEFAULT_SQ_ID = 9999U;
 extern bool g_isAddrFlatDevice;
+
+struct QuotaCtx {
+    uint32_t quotaCtxId;
+    uint32_t poolId;
+    uint32_t deviceId;
+    uint64_t aicBitmap;
+    uint32_t coreNr;
+    Context *context;
+    std::list<Stream *> streams;
+    QuotaCtx(uint32_t quotaCtxId, uint32_t poolId, uint32_t deviceId, uint64_t aicBitmap, uint32_t coreNr, Context *context)
+        : quotaCtxId(quotaCtxId), poolId(poolId), deviceId(deviceId), aicBitmap(aicBitmap), coreNr(coreNr), context(context) {}
+};
+
+typedef enum {
+    MY_LOG_DEBUG,
+    MY_LOG_INFO,
+    MY_LOG_WARNING,
+    MY_LOG_ERROR
+} MyLogLevel;
+
+typedef enum {
+    FUNC_SET_POOL_RES,
+    FUNC_SET_SQ_POOL_ID,
+    FUNC_BUTT,
+} func_type;
+
 rtError_t LaunchAicpuKernelForCpuSo(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm);
 class ContextCallBack : public ThreadRunnable {
     void Run(const void * const param) override;
@@ -400,6 +427,25 @@ public:
     rtError_t LaunchDvppTask(const void * const sqe, const uint32_t sqeLen, Stream * const stm, rtDvppCfg_t *cfg = nullptr);
     rtError_t LaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, Stream * const stm, const void *reserve) const;
 
+    bool UpdatePoolFlag(uint32_t poolId, bool flag); 
+    rtError_t ExecuteAicoreKernelDrive(MyLogLevel log_level, uint32_t func_type, uint32_t pool_id, uint32_t bitmap,  uint32_t sq_id, uint32_t device_id, Stream *stream);
+    rtError_t QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes);
+    rtError_t SetCurQuotaCtx(QuotaCtx *quotaCtx);
+    rtError_t QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes);
+    rtError_t QuotaCtxDestroy(QuotaCtx *ctx);
+    rtError_t FindAvailablePoolId(uint32_t &poolId);
+    rtError_t StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx);
+    uint64_t CountBits(uint64_t bitmap);
+    rtError_t LaunchWithArgs();
+    rtError_t AicoreKernelDrive(void *input);
+    rtError_t PrepareQuotaMemory();
+    rtError_t ReleaseQuotaMemory();
+
+    QuotaCtx *CurQuotaCtx_() const
+    {
+        return curQuotaCtx_;
+    }
+
     void ContextInUse()
     {
         count_++;
@@ -622,6 +668,10 @@ private:
     std::list<Stream *> streams_;
     SpinLock modelLock_;
     std::list<Model *> models_;
+
+    Stream *quotaStream_ = nullptr; // 用于下发自定义aicpu算子的流
+    std::list<QuotaCtx *> quotaCtxs_;
+    QuotaCtx* curQuotaCtx_ = nullptr;
 
     std::mutex moduleLock_;
     ObjAllocator<Module *> *moduleAllocator_;
