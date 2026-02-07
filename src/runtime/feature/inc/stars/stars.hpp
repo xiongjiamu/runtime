@@ -234,7 +234,7 @@ struct RtFlipTaskTag {
 };
 
 struct RtMemWaitTask {
-    uint16_t first_sqe_pos;
+    uint16_t dest_sqe_pos;
     uint8_t  reserved[46];
 };
 

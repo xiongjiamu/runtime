@@ -1801,7 +1801,7 @@ void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *
     sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
     sqe->task_id = taskInfo->id;
     sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
-    sqe->u.memWaitTask.first_sqe_pos = firstSqePos;
+    sqe->u.memWaitTask.dest_sqe_pos = firstSqePos;
 
     PrintSqe(command, "MemWaitValueTask ph sqe");
     RT_LOG(RT_LOG_INFO, "MemWaitValueTask ph sqe, stream_id:%d task_id:%u.",
