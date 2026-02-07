@@ -294,6 +294,16 @@ namespace acl {
         AclmdlRITaskSetParams,
         AclmdlRIUpdate,
         AclmdlRITaskDisable,
+        AclrtCreateQuotaCtx,
+        AclrtCreateQuotaCtxStream,
+        AclrtSetCurrentQuotaCtx,
+        AclrtChangeQuotaCtx,
+        AclrtDestroyQuotaCtx,
+        AclrtStreamGetQuotaCtx,
+        AclrtAicoreResGetCoreNr,
+        AclrtAicoreResCut,
+        AclrtGetDevResource,
+        AclrtQuotaCtxGetDevResource,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
