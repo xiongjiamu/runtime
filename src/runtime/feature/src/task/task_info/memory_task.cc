@@ -1552,10 +1552,10 @@ void MemWaitTaskUnInit(TaskInfo *taskInfo)
         memWaitValueTask->writeValueAddr = nullptr;
     }
 
-    if (memWaitValueTask->profDisableStausAddr != 0UL) {
+    if (memWaitValueTask->profDisableStatusAddr != 0UL) {
         const auto dev = taskInfo->stream->Device_();
-        (void)dev->Driver_()->DevMemFree(RtValueToPtr<void *>(memWaitValueTask->profDisableStausAddr), dev->Id_());
-        memWaitValueTask->profDisableStausAddr = 0UL;
+        (void)dev->Driver_()->DevMemFree(RtValueToPtr<void *>(memWaitValueTask->profDisableStatusAddr), dev->Id_());
+        memWaitValueTask->profDisableStatusAddr = 0UL;
     }
 
     memWaitValueTask->funCallMemSize2 = 0UL;
@@ -1651,7 +1651,7 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
         fcPara.sqTailRegAddr = stream->GetSqRegVirtualAddr() + fcPara.sqTailOffset;
     }
 
-    fcPara.profDisableAddr = memWaitValueTask->profDisableStausAddr;
+    fcPara.profDisableAddr = memWaitValueTask->profDisableStatusAddr;
 
     RT_LOG(RT_LOG_ERROR, "sqHeadPre=%u, sqHeadNext=%u, lastSqePos=%u, profDisableAddr=0x%lx, "
         "profSwitchAddr=0x%lx, sqIdMemAddr=0x%lx, sqRegAddrArray=0x%lx.",
@@ -1690,7 +1690,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     uint64_t initValue = 0UL;
     (void)stream->Device_()->Driver_()->MemCopySync(addr, sizeof(uint64_t), static_cast<const void *>(&initValue),
                                                     sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);    
-    memWaitValueTask->profDisableStausAddr = RtPtrToValue(addr);
+    memWaitValueTask->profDisableStatusAddr = RtPtrToValue(addr);
     return RT_ERROR_NONE;
 }
 
@@ -1793,9 +1793,9 @@ void ConstructPhSqeForMemWaitValueTask(TaskInfo * const taskInfo, rtStarsSqe_t *
     RtStarsPhSqe *const sqe = &(command->phSqe);
     sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
     sqe->ie = 0U;
-    sqe->pre_p = 1U; // for force recycle
+    sqe->pre_p = 1U;
     sqe->post_p = 0U;
-    sqe->wr_cqe = 0U;       // need write cqe for recycle task
+    sqe->wr_cqe = 0U;
     sqe->res0 = 0U;
     sqe->task_type = TS_TASK_TYPE_MEM_WAIT_PROF;
     sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
