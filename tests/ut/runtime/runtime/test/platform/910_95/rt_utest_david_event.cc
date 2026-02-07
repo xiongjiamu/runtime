@@ -785,6 +785,7 @@ TEST_F(EventTestDavid, GetCaptureEvent1)
     Event *curEvent = evt->GetCaptureEvent();
 
     rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
+    EXPECT_NE(error,RT_ERROR_NONE);
     rtEventDestroy(event);
     rtStreamDestroy(stream);
     delete curEvent;
@@ -807,6 +808,7 @@ TEST_F(EventTestDavid, GetCaptureEvent2)
     Event *curEvent = evt->GetCaptureEvent();
 
     rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
+    EXPECT_NE(error,RT_ERROR_NONE);
     rtEventDestroy(event);
     rtStreamDestroy(stream);
     delete curEvent;
@@ -828,6 +830,7 @@ TEST_F(EventTestDavid, CaptureResetEvent1)
     Stream* stm = (Stream *)stream;
 
     rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
+    EXPECT_NE(error,RT_ERROR_NONE);
     rtEventDestroy(event);
     rtStreamDestroy(stream);
 }
@@ -848,6 +851,7 @@ TEST_F(EventTestDavid, CaptureResetEvent2)
     Stream* stm = (Stream *)stream;
 
     rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
+    EXPECT_NE(error,RT_ERROR_NONE);
     rtEventDestroy(event);
     rtStreamDestroy(stream);
 }
