@@ -505,7 +505,6 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     if (GlobalContainer::IsEventHardMode()) {
         error = EvtRecord(captureEvt, stm);
     } else {
-        RT_LOG(RT_LOG_ERROR, "EvtRecordSoftwareMode0202-qrm.");
         error = EvtRecordSoftwareMode(captureEvt, stm);
     }
     
@@ -571,7 +570,6 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
     if (GlobalContainer::IsEventHardMode()) {
         error = EvtReset(captureEvt, stm);
     } else {
-        RT_LOG(RT_LOG_ERROR, "EvtResetSoftwareMode0202-qrm.");
         error = EvtResetSoftwareMode(captureEvt, stm);
     }
     if (error != RT_ERROR_NONE) {
@@ -649,7 +647,6 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
     if (GlobalContainer::IsEventHardMode()) {
         error = EvtWait(captureEvt, stm, timeout);
     } else {
-        RT_LOG(RT_LOG_ERROR, "EvtWaitSoftwareMode0202-qrm.");
         error = EvtWaitSoftwareMode(captureEvt, stm);
     }
     ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
