@@ -325,6 +325,16 @@
     _(aclError, aclrtDeviceGetHostAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t deviceId), (capabilities, operations, count, deviceId)) \
     _(aclError, aclrtDeviceGetP2PAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId), (capabilities, operations, count, srcDeviceId, dstDeviceId)) \
     _(aclError, aclrtMemMapSelectedLink, (void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx), (virPtrDst, size, virPtrSrc, linkIdx)) \
+    _(aclError, aclrtCreateQuotaCtxStream, (aclrtStream *stream, aclrtQuotaCtx ctx), (stream, ctx)) \
+    _(aclError, aclrtCreateQuotaCtx, (aclrtQuotaCtx *ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtSetCurrentQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtChangeQuotaCtx, (aclrtQuotaCtx ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtDestroyQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtStreamGetQuotaCtx, (aclrtStream stream, aclrtQuotaCtx *ctx), (stream, ctx)) \
+    _(aclError, aclrtAicoreResGetCoreNr, (const aclrtDevResource *coreRes, uint32_t *coreNr), (coreRes, coreNr)) \
+    _(aclError, aclrtAicoreResCut, (aclrtDevResource *input, aclrtDevResource *output, uint32_t coreNr), (input, output, coreNr)) \
+    _(aclError, aclrtGetDevResource, (aclrtDevResource *resource, uint32_t deviceId, aclrtDevResourceType type), (resource, deviceId, type)) \
+    _(aclError, aclrtQuotaCtxGetDevResource, (aclrtQuotaCtx ctx, aclrtDevResource *resource, aclrtDevResourceType type), (ctx, resource, type)) \
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \
