@@ -364,3 +364,66 @@ TEST_F(DumpConfigConverterUtest, TestConvertDataDump)
     ret = converter.Convert(dumpType, dumpConfig, IsNeedDump);
     EXPECT_EQ(ret, ADUMP_FAILED);
 }
+
+TEST_F(DumpConfigConverterUtest, TestEnableExceptionDumpWithEnv)
+{
+    DumpConfig config;
+    DumpType dumpType;
+    bool ret = false;
+    // 无环境变量
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量ASCEND_DUMP_SCENE，无效值，不使能exception dump
+    (void)setenv("ASCEND_DUMP_SCENE", "!aic_err_brief_dump", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量NPU_COLLECT_PATH，无效路径，不使能L1 exception dump
+    (void)setenv("NPU_COLLECT_PATH", "tmp", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量NPU_COLLECT_PATH，有效路径，使能L1 exception dump
+    (void)setenv("NPU_COLLECT_PATH", "/tmp", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "/tmp");
+
+    // 环境变量ASCEND_DUMP_SCENE，有效值，覆盖NPU_COLLECT_PATH
+    (void)setenv("ASCEND_DUMP_SCENE", "aic_err_brief_dump", 1);
+    // 路径优先级3：未配置路径环境变量，dump_path：默认值路径(./)
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./");
+
+    // 路径优先级2.1：生效ASCEND_WORK_PATH，无效路径，dump_path: 默认值路径(./)
+    (void)setenv("ASCEND_WORK_PATH", "tmp", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./");
+
+    // 路径优先级2.2：生效ASCEND_WORK_PATH，有效路径，dump_path: /tmp
+    (void)setenv("ASCEND_WORK_PATH", "/tmp", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "/tmp");
+
+    // 路径优先级1.1：生效ASCEND_WORK_PATH，无效路径，dump_path: /tmp（ASCEND_WORK_PATH）
+    (void)setenv("ASCEND_DUMP_PATH", "home", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "/tmp");
+
+    // 路径优先级1.2：生效ASCEND_WORK_PATH，有效路径，dump_path: /home
+    (void)setenv("ASCEND_DUMP_PATH", "/home", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "/home");
+}
