@@ -329,7 +329,8 @@ struct RtDavidStarsUbdmaDBmodeSqe {
     /* word2 */
     uint16_t mode : 1;
     uint16_t doorbellNum : 2;
-    uint16_t res0 : 13;
+    uint16_t source : 3;
+    uint16_t res0 : 10;
     uint16_t res1;
 
     /* word3 */

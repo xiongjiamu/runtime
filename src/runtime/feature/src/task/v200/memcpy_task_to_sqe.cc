@@ -107,12 +107,14 @@ static void ConstructDavidAsyncUbDbSqe(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->header.wrCqe = 0U;
     sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
     sqe->doorbellNum = UB_DOORBELL_NUM_MIN;
+    sqe->source = RT_UB_DOORBELL_MODEL_ASYNC;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->sqeLength = 0U;
     sqe->jettyId1 = memcpyAsyncTaskInfo->ubDma.jettyId;
     sqe->funcId1 = memcpyAsyncTaskInfo->ubDma.functionId;
     sqe->dieId1 = memcpyAsyncTaskInfo->ubDma.dieId;
     sqe->piValue1 = 1U;
+    sqe->
 
     PrintDavidSqe(command, "ModelByUb UbDbSend");
 

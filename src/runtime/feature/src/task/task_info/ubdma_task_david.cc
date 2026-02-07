@@ -65,7 +65,7 @@ void ConstructDavidSqeForUbDbSendTask(TaskInfo *taskInfo, rtDavidSqe_t * const c
     Stream * const stream = taskInfo->stream;
     sqe->header.type = RT_DAVID_SQE_TYPE_UBDMA;
     sqe->header.wrCqe = 0U;
-    sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
+    sqe->source = taskInfo->u.ubSendTask.source;
     sqe->doorbellNum = taskInfo->u.ubSendTask.dbNum;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->sqeLength = 0U;
