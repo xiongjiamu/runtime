@@ -305,6 +305,16 @@ namespace acl {
         AclrtMemcpyBatchV2,
         AclrtMemcpyBatchAsyncV2,
         AclrtCacheLastTaskExtendInfo,
+        AclrtCreateQuotaCtx,
+        AclrtCreateQuotaCtxStream,
+        AclrtSetCurrentQuotaCtx,
+        AclrtChangeQuotaCtx,
+        AclrtDestroyQuotaCtx,
+        AclrtStreamGetQuotaCtx,
+        AclrtAicoreResGetCoreNr,
+        AclrtAicoreResCut,
+        AclrtGetDevResource,
+        AclrtQuotaCtxGetDevResource,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
