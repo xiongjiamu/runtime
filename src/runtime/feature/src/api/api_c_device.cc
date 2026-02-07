@@ -112,6 +112,18 @@ rtError_t rtsGetDevice(int32_t *devId)
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->GetPlatformRefTime(deviceId, timestamp);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_CONTEXT_NULL, ACL_ERROR_RT_CONTEXT_NULL); // special state
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtGetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceId, int32_t * const visibleDeviceId)
 {
     Api * const apiInstance = Api::Instance();
