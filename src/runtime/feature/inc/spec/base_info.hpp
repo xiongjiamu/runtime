@@ -172,6 +172,12 @@ constexpr uint32_t RT_MILAN_TASK_ID_MAX = 65535U;
 constexpr uint32_t RT_MILAN_MAX_QUERY_CQE_NUM = 32U;
 constexpr uint16_t RT_MILAN_POSITION_NUM_MAX_MINIV3 = 2047U;   // RTSQ max positon
 constexpr uint32_t RT_MAX_OP_TIMEOUT_FOR_MS = 1000000U;  // 1000s
+
+constexpr int32_t RT_QUOTA_CONTEXT_RESOURCES_MIN = 1;
+constexpr int32_t RT_QUOTA_CONTEXT_RESOURCES_MAX = 2;
+constexpr int32_t RT_QUOTA_CONTEXT_AICORE_NUM_MIN = 1;
+constexpr int32_t RT_QUOTA_CONTEXT_AICORE_NUM_MAX = 64;
+
 enum TschId : uint8_t {
     RT_TSC_ID = 0U,
     RT_TSV_ID = 1U
