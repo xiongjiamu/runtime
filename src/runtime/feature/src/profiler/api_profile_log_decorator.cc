@@ -930,5 +930,60 @@ rtError_t ApiProfileLogDecorator::CacheLastTaskOpInfo(const void * const infoPtr
     return error;
 }
 
+rtError_t ApiProfileLogDecorator::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, const uint32_t flags, DvppGrp *grp)
+{
+    return impl_->QuotaCtxStreamCreate(stm, ctx, priority, flags, grp);
+}
+
+rtError_t ApiProfileLogDecorator::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return impl_->QuotaCtxCreate(ctx, resource, nrRes);
+}
+ 
+rtError_t ApiProfileLogDecorator::QuotaCtxSetCurrent(QuotaCtx* ctx)
+{
+    return impl_->QuotaCtxSetCurrent(ctx);
+}
+
+rtError_t ApiProfileLogDecorator::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return impl_->QuotaCtxChange(ctx, resource, nrRes);
+}
+
+rtError_t ApiProfileLogDecorator::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    return impl_->QuotaCtxDestroy(ctx);
+}
+
+rtError_t ApiProfileLogDecorator::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    return impl_->StreamGetQuotaCtx(stm, ctx);
+}
+
+rtError_t ApiProfileLogDecorator::AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    return impl_->AicoreResGetCoreNr(coreRes, coreNr);
+}
+
+rtError_t ApiProfileLogDecorator::AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    return impl_->AicoreResCut(input, output, coreNr);
+}
+
+rtError_t ApiProfileLogDecorator::GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    return impl_->GetDevResource(resource, deviceId, type);
+}
+
+rtError_t ApiProfileLogDecorator::QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource *resource, rtDevResourceType type)
+{
+    return impl_->QuotaCtxGetDevResource(ctx, resource, type);
+}
+
+rtError_t ApiProfileLogDecorator::GetPlatformRefTime(const int32_t devId, int64_t *timestamp)
+{
+    return impl_->GetPlatformRefTime(devId, timestamp);
+}
+
 }  // namespace runtime
 }  // namespace cce

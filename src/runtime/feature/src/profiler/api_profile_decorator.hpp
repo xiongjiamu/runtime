@@ -255,6 +255,19 @@ public:
     rtError_t SetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen) override;
     rtError_t GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active) override;
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
+    // quota context
+    rtError_t QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, 
+        const uint32_t flags, DvppGrp *grp) override;
+    rtError_t AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr) override;
+    rtError_t AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr) override;
+    rtError_t GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type) override;
+    rtError_t QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource_t *resource, rtDevResourceType_t type) override;
+    rtError_t QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes) override;
+    rtError_t QuotaCtxSetCurrent(QuotaCtx* ctx) override;
+    rtError_t QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes) override;
+    rtError_t QuotaCtxDestroy(QuotaCtx *ctx) override;
+    rtError_t StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx) override;
+    rtError_t GetPlatformRefTime(const int32_t devId, int64_t *timestamp) override;
 private:
     void CallApiBegin(const uint16_t profileType, const uint64_t dataSize = 0,
         const uint16_t cpyDirection = 0) const;
