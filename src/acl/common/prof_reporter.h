@@ -282,11 +282,24 @@ namespace acl {
         AclrtMemPoolDestroy,
         AclrtMemPoolSetAttr,
         AclrtMemPoolGetAttr,
+<<<<<<< HEAD
         AclmdlRIGetStreams,
         AclrtStreamGetTasks,
         AclrtTaskGetType,
         AclmdlRIDestroyRegisterCallback,
         AclmdlRIDestroyUnregisterCallback,
+=======
+        AclrtCreateQuotaCtx,
+        AclrtCreateQuotaCtxStream,
+        AclrtSetCurrentQuotaCtx,
+        AclrtChangeQuotaCtx,
+        AclrtDestroyQuotaCtx,
+        AclrtStreamGetQuotaCtx,
+        AclrtAicoreResGetCoreNr,
+        AclrtAicoreResCut,
+        AclrtGetDevResource,
+        AclrtQuotaCtxGetDevResource,
+>>>>>>> 5085a7dc (feat: quotaContext)
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

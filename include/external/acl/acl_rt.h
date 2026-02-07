@@ -577,6 +577,31 @@ typedef struct {
     uint32_t barrierId;
 } aclrtBarrierCmoInfo;
 
+typedef enum {
+    ACL_DEV_RESOURCE_TYPE_AICORE = 0,
+    ACL_DEV_RESOURCE_TYPE_BANDWITH = 1,
+    ACL_DEV_RESOURCE_TYPE_BUTT,
+} aclrtDevResourceType;
+
+typedef struct {
+    uint64_t bitmap;
+    uint32_t coreNr;
+} aclrtAicoreResource;
+
+typedef struct {
+    uint64_t bitmap;
+    uint32_t coreNr;
+} aclrtBindwidthResource;
+
+typedef struct {
+    aclrtDevResourceType type;
+    uint32_t devId;
+    union {
+        aclrtAicoreResource aicoreRes;
+        aclrtBindwidthResource bwRes;
+    };
+} aclrtDevResource;
+
 #define ACL_RT_CMO_MAX_BARRIER_NUM 6U
 
 typedef struct {
@@ -4991,16 +5016,90 @@ ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRange(void *ptr, void **pbase, si
 
 /**
  * @ingroup AscendCL
+<<<<<<< HEAD
  * @brief Used for memory mapping between devices within the same process
  * @param devPtr [IN]   Device memory address
  * @param size [IN]  Size of the memory
  * @param dstDevId [IN]  Device id to which the page table mapping is to be created
  * @param flags [IN]  Reserved param
+=======
+ * @brief  create stream instance with quotaCtx
+ *
+ * @param  stream [OUT]   the created stream
+ * @param  ctx [IN]   the quota context to bound
+>>>>>>> 5085a7dc (feat: quotaContext)
  *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
+<<<<<<< HEAD
 ACL_FUNC_VISIBILITY aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags);
+=======
+ACL_FUNC_VISIBILITY aclError aclrtCreateQuotaCtxStream(aclrtStream *stream, aclrtQuotaCtx ctx);
+
+/**
+ * @ingroup AscendCL
+ * @brief  create quota context instance
+ *
+ * @param  ctx [OUT]   the created quota context
+ * @param  resource [IN]   quota context resource
+ * @param  nrRes [IN]   quota context resource number
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtCreateQuotaCtx(aclrtQuotaCtx *ctx, const aclrtDevResource *resource, uint32_t nrRes);
+
+/**
+ * @ingroup AscendCL
+ * @brief  binds quota context to the context
+ *
+ * @param  ctx [IN]   quota context to bind
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtSetCurrentQuotaCtx(aclrtQuotaCtx ctx);
+
+/**
+ * @ingroup AscendCL
+ * @brief  change quota context resource
+ *
+ * @param  ctx [IN]   the quota context to change
+ * @param  resource [IN]   quota context resource
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtChangeQuotaCtx(aclrtQuotaCtx ctx, const aclrtDevResource *resource, uint32_t nrRes);
+
+/**
+ * @ingroup AscendCL
+ * @brief  destroy quota context instance
+ *
+ * @param  ctx [IN]   the quota context to destroy
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtDestroyQuotaCtx(aclrtQuotaCtx ctx);
+
+/**
+ * @ingroup AscendCL
+ * @brief  get quota context bound to the stream
+ *
+ * @param  stream [IN]   the stream to query
+ * @param  ctx [OUT]   the quota context associated with the stream
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetQuotaCtx(aclrtStream stream, aclrtQuotaCtx *ctx);
+
+ACL_FUNC_VISIBILITY aclError aclrtAicoreResGetCoreNr(const aclrtDevResource *coreRes, uint32_t *coreNr);
+
+ACL_FUNC_VISIBILITY aclError aclrtAicoreResCut(aclrtDevResource *input, aclrtDevResource *output, uint32_t coreNr);
+
+ACL_FUNC_VISIBILITY aclError aclrtGetDevResource(aclrtDevResource *resource, uint32_t deviceId, aclrtDevResourceType type);
+
+ACL_FUNC_VISIBILITY aclError aclrtQuotaCtxGetDevResource(aclrtQuotaCtx ctx, aclrtDevResource *resource, aclrtDevResourceType type);
+
+>>>>>>> 5085a7dc (feat: quotaContext)
 #ifdef __cplusplus
 }
 #endif

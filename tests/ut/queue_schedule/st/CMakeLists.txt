@@ -131,6 +131,7 @@ set(LOCAL_C_INCLUDES
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched
     ${RUNTIME_DIR}/pkg_inc/tsd
     ${RUNTIME_DIR}/pkg_inc/profiling
+    ${RUNTIME_DIR}/pkg_inc/runtime
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/include
     ${CMAKE_BINARY_DIR}/proto/aicpu

@@ -302,8 +302,21 @@
     _(aclError, aclrtMemPoolDestroy, (const aclrtMemPool memPool), (memPool)) \
     _(aclError, aclrtMemPoolSetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
     _(aclError, aclrtMemPoolGetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
+<<<<<<< HEAD
     _(aclError, aclrtStreamGetTasks, (aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks), (stream, tasks, numTasks)) \
     _(aclError, aclrtTaskGetType, (aclrtTask task, aclrtTaskType *type), (task, type)) \
+=======
+    _(aclError, aclrtCreateQuotaCtxStream, (aclrtStream *stream, aclrtQuotaCtx ctx), (stream, ctx)) \
+    _(aclError, aclrtCreateQuotaCtx, (aclrtQuotaCtx *ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtSetCurrentQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtChangeQuotaCtx, (aclrtQuotaCtx ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtDestroyQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtStreamGetQuotaCtx, (aclrtStream stream, aclrtQuotaCtx *ctx), (stream, ctx)) \
+    _(aclError, aclrtAicoreResGetCoreNr, (const aclrtDevResource *coreRes, uint32_t *coreNr), (coreRes, coreNr)) \
+    _(aclError, aclrtAicoreResCut, (aclrtDevResource *input, aclrtDevResource *output, uint32_t coreNr), (input, output, coreNr)) \
+    _(aclError, aclrtGetDevResource, (aclrtDevResource *resource, uint32_t deviceId, aclrtDevResourceType type), (resource, deviceId, type)) \
+    _(aclError, aclrtQuotaCtxGetDevResource, (aclrtQuotaCtx ctx, aclrtDevResource *resource, aclrtDevResourceType type), (ctx, resource, type)) \
+>>>>>>> 5085a7dc (feat: quotaContext)
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \
