@@ -76,7 +76,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
         dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
     CaptureModel * const mdl = dynamic_cast<CaptureModel *>(evt->GetCaptureStream()->Model_());
     {
-        // const std::lock_guard<std::mutex> lock(eventLock_);  // ymx todo 0126
+        // const std::lock_guard<std::mutex> lock(eventLock_);  
         davidEvt->SetEventAddr(eventAddr);
         davidEvt->SetEventId(newEventId);
     }
@@ -85,7 +85,8 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
+        "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
@@ -223,13 +224,15 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
+        "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, dstStm, pos);
     tsk->typeName = "EVENT_WAIT";
     tsk->type = TS_TASK_TYPE_CAPTURE_WAIT;
     error = MemWaitValueTaskInit(tsk, eventAddr, 1UL, 0U);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Task init failed, stream_id=%d, retCode=%#x.",
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
+        "Task init failed, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
     memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
@@ -297,7 +300,8 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
+        "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
