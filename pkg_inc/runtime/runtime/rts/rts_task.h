@@ -26,14 +26,19 @@ typedef enum
     RT_TASK_EVENT_WAIT,
 } rtTaskType;
 
+typedef enum {
+    RT_TASK_INVALID,
+    RT_TASK_VALID
+} rtTaskFlag
+
 typedef struct rtTaskKernelParams {
     rtTaskType type;
-    uint8_t flag;
-    uint8_t reserve[32];
+    rtTaskFlag flag;
     rtFuncHandle funcHandle;
     rtBinHandle binHandle;
     rtKernelLaunchCfg_t* cfg;
     rtArgsHandle argsHandle;
+    rtTaskGrp_t grpHandle;
     void* devArgs;
     size_t argsSize;
     void* opInfoPtr;

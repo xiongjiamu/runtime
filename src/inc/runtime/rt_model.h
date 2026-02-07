@@ -767,6 +767,8 @@ RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
  */
 RTS_API rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t* streams, uint32_t* numStreams);
 
+RTS_API rtError_t rtModelUpdate(rtModel_t mdl);
+
 #if defined(__cplusplus)
 }
 #endif

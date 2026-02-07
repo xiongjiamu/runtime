@@ -787,6 +787,30 @@ rtError_t CaptureModel::SendSqe(void)
     return RT_ERROR_NONE;
 }
 
+void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
+{
+    void* argHandle = GetArgHandle(streamId, taskId);
+    if (argHandle != nullptr) {
+        argLoaderBackup_.insert(argHandle);
+    }
+}
+
+rtError_t CaptureModel::Update(void)
+{
+    rtError_t error = RT_ERROR_NONE;
+    for (Stream* stm : streams_) {
+        error = stm->UpdateALLTask();
+        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", stm->Id_(), id_);
+    }
+
+    if (isSqeSendFinish_) {
+        isSqeSendFinish_ = false;
+        error = SendSqe();
+        ERROR_RETURN(error, "send sqe failed, model_id=%d.", id_);
+    }
+    return RT_ERROR_NONE;
+}
+
 void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
@@ -856,7 +880,7 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
     }
 
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
-
+    // 这里将shape info与taskInfo关联起来
     const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
     ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
  

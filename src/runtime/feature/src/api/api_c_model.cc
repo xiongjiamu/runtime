@@ -225,6 +225,15 @@ rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t* streams, uint32_t* numStr
     return ACL_RT_SUCCESS;
 }
 
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelUpdate(RtPtrToPtr<Model*>(mdl));
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
