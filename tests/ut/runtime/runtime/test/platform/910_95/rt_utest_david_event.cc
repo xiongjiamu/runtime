@@ -767,3 +767,88 @@ TEST_F(EventTestDavid, event_resetnull)
     error = EvtResetSoftwareMode(NULL, NULL);
     EXPECT_NE(error,RT_ERROR_NONE);
 }
+
+TEST_F(EventTestDavid, GetCaptureEvent1)
+{
+    MOCKER(GlobalContainer::IsEventHardMode)
+        .stubs()
+        .will(returnValue(false));
+
+    rtEvent_t event;
+    rtStream_t stream;
+    ApiImplDavid apiImpl;
+
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    rtStreamCreate(&stream, 0);
+    Stream* stm = (Stream *)stream;
+    Event *curEvent = evt->GetCaptureEvent();
+
+    rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+    delete curEvent;
+}
+
+TEST_F(EventTestDavid, GetCaptureEvent2)
+{
+    MOCKER(GlobalContainer::IsEventHardMode)
+        .stubs()
+        .will(returnValue(true));
+
+    rtEvent_t event;
+    rtStream_t stream;
+    ApiImplDavid apiImpl;
+
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    rtStreamCreate(&stream, 0);
+    Stream* stm = (Stream *)stream;
+    Event *curEvent = evt->GetCaptureEvent();
+
+    rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+    delete curEvent;
+}
+
+TEST_F(EventTestDavid, CaptureResetEvent1)
+{
+    MOCKER(GlobalContainer::IsEventHardMode)
+        .stubs()
+        .will(returnValue(false));
+
+    rtEvent_t event;
+    rtStream_t stream;
+    ApiImplDavid apiImpl;
+
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    rtStreamCreate(&stream, 0);
+    Stream* stm = (Stream *)stream;
+
+    rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
+TEST_F(EventTestDavid, CaptureResetEvent2)
+{
+    MOCKER(GlobalContainer::IsEventHardMode)
+        .stubs()
+        .will(returnValue(true));
+
+    rtEvent_t event;
+    rtStream_t stream;
+    ApiImplDavid apiImpl;
+
+    rtEventCreate(&event);
+    DavidEvent *evt = (DavidEvent *)event;
+    rtStreamCreate(&stream, 0);
+    Stream* stm = (Stream *)stream;
+
+    rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
+    rtEventDestroy(event);
+    rtStreamDestroy(stream);
+}
+
