@@ -311,6 +311,16 @@
     _(aclError, aclrtMemManagedGetAttr, (aclrtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize), (attribute, ptr, size, data, dataSize)) \
     _(aclError, aclrtMemManagedGetAttrs, (aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes), (attributes, numAttributes, ptr, size, data, dataSizes)) \
     _(aclError, aclrtMemManagedAdvise, (const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, aclrtMemManagedLocation location), (ptr, size, advise, location)) \
+    _(aclError, aclrtCreateQuotaCtxStream, (aclrtStream *stream, aclrtQuotaCtx ctx), (stream, ctx)) \
+    _(aclError, aclrtCreateQuotaCtx, (aclrtQuotaCtx *ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtSetCurrentQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtChangeQuotaCtx, (aclrtQuotaCtx ctx, const aclrtDevResource *resource, uint32_t nrRes), (ctx, resource, nrRes)) \
+    _(aclError, aclrtDestroyQuotaCtx, (aclrtQuotaCtx ctx), (ctx)) \
+    _(aclError, aclrtStreamGetQuotaCtx, (aclrtStream stream, aclrtQuotaCtx *ctx), (stream, ctx)) \
+    _(aclError, aclrtAicoreResGetCoreNr, (const aclrtDevResource *coreRes, uint32_t *coreNr), (coreRes, coreNr)) \
+    _(aclError, aclrtAicoreResCut, (aclrtDevResource *input, aclrtDevResource *output, uint32_t coreNr), (input, output, coreNr)) \
+    _(aclError, aclrtGetDevResource, (aclrtDevResource *resource, uint32_t deviceId, aclrtDevResourceType type), (resource, deviceId, type)) \
+    _(aclError, aclrtQuotaCtxGetDevResource, (aclrtQuotaCtx ctx, aclrtDevResource *resource, aclrtDevResourceType type), (ctx, resource, type)) \
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \
