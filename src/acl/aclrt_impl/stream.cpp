@@ -13,6 +13,7 @@
 
 #include "runtime/stream.h"
 #include "runtime/rts/rts_stream.h"
+#include "runtime/base.h"
 
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
@@ -459,5 +460,202 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtPersistentTaskClean");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtCreateQuotaCtxStreamImpl(aclrtStream *stream, aclrtQuotaCtx ctx)
+{
+    ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_STREAM);
+    ACL_LOG_INFO("start to execute aclrtCreateQuotaCtxStream");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
+ 
+    rtStream_t rtStream = nullptr;
+    const rtError_t rtErr = rtQuotaCtxStreamCreate(&rtStream, static_cast<rtQuotaCtx_t>(ctx),
+        static_cast<int32_t>(RT_STREAM_PRIORITY_DEFAULT));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("create quota context stream failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    *stream = static_cast<aclrtStream>(rtStream);
+    ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_STREAM);
+    ACL_LOG_INFO("successfully execute aclrtCreateQuotaCtxStream");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtCreateQuotaCtxImpl(aclrtQuotaCtx *ctx, const aclrtDevResource *resource, uint32_t nrRes)
+{
+    ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUOTA_CONTEXT);
+    ACL_LOG_INFO("start to execute aclrtCreateQuotaCtx");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(resource);
+    uint32_t minNrRes = 1;
+    uint32_t maxNrRes = 1;
+    ACL_CHECK_RANGE_INT(nrRes, minNrRes, maxNrRes);
+    if (resource[0].type == ACL_DEV_RESOURCE_TYPE_AICORE) {
+        uint32_t coreNr = resource[0].aicoreRes.coreNr;
+        uint32_t minCoreNr = 1;
+        uint32_t maxCoreNr = 64;
+        ACL_CHECK_RANGE_INT(coreNr, minCoreNr, maxCoreNr);
+    }
+
+    rtQuotaCtx_t rtQuotaCtx = nullptr;
+    const rtError_t rtErr = rtQuotaCtxCreate(&rtQuotaCtx, reinterpret_cast<const rtDevResource_t*>(resource), nrRes);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("create quota context failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    *ctx = static_cast<aclrtQuotaCtx>(rtQuotaCtx);
+    ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUOTA_CONTEXT);
+    ACL_LOG_INFO("successfully execute aclrtCreateQuotaCtx");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtSetCurrentQuotaCtxImpl(aclrtQuotaCtx ctx)
+{
+    ACL_LOG_INFO("start to execute aclrtSetCurrentQuotaCtx");
+
+    const rtError_t rtErr = rtQuotaCtxSetCurrent(static_cast<rtQuotaCtx_t>(ctx));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("set current quota context failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtSetCurrentQuotaCtx");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtChangeQuotaCtxImpl(aclrtQuotaCtx ctx, const aclrtDevResource *resource, uint32_t nrRes)
+{
+    ACL_LOG_INFO("start to execute aclrtChangeQuotaCtx");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(resource);
+    uint32_t minNrRes = 1;
+    uint32_t maxNrRes = 1;
+    ACL_CHECK_RANGE_INT(nrRes, minNrRes, maxNrRes);
+    if (resource[0].type == ACL_DEV_RESOURCE_TYPE_AICORE) {
+        uint32_t coreNr = resource[0].aicoreRes.coreNr;
+        uint32_t minCoreNr = 1;
+        uint32_t maxCoreNr = 64;
+        ACL_CHECK_RANGE_INT(coreNr, minCoreNr, maxCoreNr);
+    }
+
+    const rtError_t rtErr = rtQuotaCtxChange(static_cast<rtQuotaCtx_t>(ctx),reinterpret_cast<const rtDevResource_t *>(resource), nrRes);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("change quota context failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtChangeQuotaCtx");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtDestroyQuotaCtxImpl(aclrtQuotaCtx ctx)
+{
+    ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUOTA_CONTEXT);
+    ACL_LOG_INFO("start to execute aclrtDestroyQuotaCtx");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+
+    const rtError_t rtErr = rtQuotaCtxDestroy(static_cast<rtQuotaCtx_t>(ctx));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("set current quota context failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtDestroyQuotaCtx");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtStreamGetQuotaCtxImpl(aclrtStream stream, aclrtQuotaCtx *ctx)
+{
+    ACL_LOG_INFO("start to execute aclrtStreamGetQuotaCtx");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+
+    rtQuotaCtx_t rtQuotaCtx = nullptr;
+    const rtError_t rtErr = rtStreamGetQuotaCtx(static_cast<rtStream_t>(stream), &rtQuotaCtx);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("get the quota context failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    *ctx = static_cast<aclrtQuotaCtx>(rtQuotaCtx);
+    ACL_LOG_INFO("successfully execute aclrtStreamGetQuotaCtx");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtAicoreResGetCoreNrImpl(const aclrtDevResource *coreRes, uint32_t *coreNr)
+{
+    ACL_LOG_INFO("start to execute aclrtAicoreResGetCoreNrImpl");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(coreRes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(coreNr);
+
+    const rtError_t rtErr = rtAicoreResGetCoreNr(reinterpret_cast<const rtDevResource_t *>(coreRes), coreNr);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Aicore Res Get CoreNr failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtAicoreResGetCoreNrImpl");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtAicoreResCutImpl(aclrtDevResource *input, aclrtDevResource *output, uint32_t coreNr)
+{
+    ACL_LOG_INFO("start to execute aclrtAicoreResCutImpl");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(input);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(output);
+
+    const rtError_t rtErr = rtAicoreResCut(reinterpret_cast<rtDevResource_t *>(input),
+        reinterpret_cast<rtDevResource_t *>(output), coreNr);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Aicore Res Cut failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtAicoreResCutImpl");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtGetDevResourceImpl(aclrtDevResource *resource, uint32_t deviceId, aclrtDevResourceType type)
+{
+    ACL_LOG_INFO("start to execute aclrtGetDevResourceImpl");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(resource);
+    if (type != ACL_DEV_RESOURCE_TYPE_AICORE) {
+        ACL_LOG_ERROR("wrong resource type, only support ACL_DEV_RESOURCE_TYPE_AICORE");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const rtError_t rtErr = rtGetDevResource(reinterpret_cast<rtDevResource_t *>(resource),
+        deviceId, static_cast<rtDevResourceType_t>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("get dev resource failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtGetDevResourceImpl");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtQuotaCtxGetDevResourceImpl(aclrtQuotaCtx ctx, aclrtDevResource *resource, aclrtDevResourceType type)
+{
+    ACL_LOG_INFO("start to get QuotaCtx resource");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ctx);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(resource);
+    if (type != ACL_DEV_RESOURCE_TYPE_AICORE) {
+        ACL_LOG_ERROR("wrong resource type, only support ACL_DEV_RESOURCE_TYPE_AICORE");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const rtError_t rtErr = rtQuotaCtxGetDevResource(static_cast<rtQuotaCtx_t>(ctx),
+        reinterpret_cast<rtDevResource_t *>(resource), static_cast<rtDevResourceType_t>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("get QuotaCtx resource failed, runtime errorCode is %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtQuotaCtxGetDevResourceImpl");
     return ACL_SUCCESS;
 }

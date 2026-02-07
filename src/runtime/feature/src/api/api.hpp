@@ -798,6 +798,20 @@ public:
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+
+    // quota context
+    virtual rtError_t QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, 
+        const uint32_t flags, DvppGrp *grp) = 0;
+    virtual rtError_t QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes) = 0;
+    virtual rtError_t QuotaCtxSetCurrent(QuotaCtx* ctx) = 0;
+    virtual rtError_t QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes) = 0;
+    virtual rtError_t QuotaCtxDestroy(QuotaCtx *ctx) = 0;
+    virtual rtError_t AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr) = 0;
+    virtual rtError_t AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr) = 0;
+    virtual rtError_t GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type) = 0;
+    virtual rtError_t QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource_t *resource, rtDevResourceType_t type) = 0;
+    virtual rtError_t StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx) = 0;
+    virtual rtError_t GetPlatformRefTime(const int32_t devId, int64_t *timestamp) = 0;
 };
 }
 }

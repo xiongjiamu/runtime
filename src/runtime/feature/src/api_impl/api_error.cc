@@ -6256,5 +6256,130 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
+rtError_t ApiErrorDecorator::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, const uint32_t flags, DvppGrp *grp)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (priority < RT_STREAM_GREATEST_PRIORITY) || (priority > RT_STREAM_LEAST_PRIORITY),
+        RT_ERROR_INVALID_VALUE, "Invalid priority, current priority=%d, valid priority range is [%d, %d]",
+        priority, RT_STREAM_GREATEST_PRIORITY, RT_STREAM_LEAST_PRIORITY);
+ 
+    rtError_t ret = CheckStreamFlags(flags);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+    return impl_->QuotaCtxStreamCreate(stm, ctx, priority, flags, grp);
+}
+
+rtError_t ApiErrorDecorator::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ctx, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(resource, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (nrRes < RT_QUOTA_CONTEXT_RESOURCES_MIN) || (nrRes > RT_QUOTA_CONTEXT_RESOURCES_MAX),
+        RT_ERROR_INVALID_VALUE, "Invalid resource number, current priority=%d, valid priority range is [%d, %d]",
+        nrRes, RT_QUOTA_CONTEXT_RESOURCES_MIN, RT_QUOTA_CONTEXT_RESOURCES_MAX);
+    if (resource[0].type == DEV_RESOURCE_TYPE_AICORE) {
+        uint32_t coreNr = resource[0].aicoreRes.coreNr;
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (coreNr < RT_QUOTA_CONTEXT_AICORE_NUM_MIN) || (nrRes > RT_QUOTA_CONTEXT_AICORE_NUM_MAX),
+            RT_ERROR_INVALID_VALUE, "Invalid resource number, current priority=%d, valid priority range is [%d, %d]",
+            nrRes, RT_QUOTA_CONTEXT_AICORE_NUM_MIN, RT_QUOTA_CONTEXT_AICORE_NUM_MAX);
+    }
+    const rtError_t error = impl_->QuotaCtxCreate(ctx, resource, nrRes);
+    ERROR_RETURN(error, "create quota context failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::QuotaCtxSetCurrent(QuotaCtx* ctx)
+{
+    const rtError_t error = impl_->QuotaCtxSetCurrent(ctx);
+    ERROR_RETURN(error, "set current quota context failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ctx, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(resource, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (nrRes < RT_QUOTA_CONTEXT_RESOURCES_MIN) || (nrRes > RT_QUOTA_CONTEXT_RESOURCES_MAX),
+        RT_ERROR_INVALID_VALUE, "Invalid resource number, current priority=%d, valid priority range is [%d, %d]",
+        nrRes, RT_QUOTA_CONTEXT_RESOURCES_MIN, RT_QUOTA_CONTEXT_RESOURCES_MAX);
+    if (resource[0].type == DEV_RESOURCE_TYPE_AICORE) {
+        uint32_t coreNr = resource[0].aicoreRes.coreNr;
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (coreNr < RT_QUOTA_CONTEXT_AICORE_NUM_MIN) || (nrRes > RT_QUOTA_CONTEXT_AICORE_NUM_MAX),
+            RT_ERROR_INVALID_VALUE, "Invalid resource number, current priority=%d, valid priority range is [%d, %d]",
+            nrRes, RT_QUOTA_CONTEXT_AICORE_NUM_MIN, RT_QUOTA_CONTEXT_AICORE_NUM_MAX);
+    }
+    const rtError_t error = impl_->QuotaCtxChange(ctx, resource, nrRes);
+    ERROR_RETURN(error, "change quota context failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ctx, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->QuotaCtxDestroy(ctx);
+    ERROR_RETURN(error, "destroy quota context failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(coreRes, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(coreNr, RT_ERROR_INVALID_VALUE);
+    return impl_->AicoreResGetCoreNr(coreRes, coreNr);
+}
+
+rtError_t ApiErrorDecorator::AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(input, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(output, RT_ERROR_INVALID_VALUE);
+    return impl_->AicoreResCut(input, output, coreNr);
+}
+
+rtError_t ApiErrorDecorator::GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    NULL_PTR_RETURN_MSG_OUTER(resource, RT_ERROR_INVALID_VALUE);
+    if (type != DEV_RESOURCE_TYPE_AICORE) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return impl_->GetDevResource(resource, deviceId, type);
+}
+
+rtError_t ApiErrorDecorator::QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource_t *resource, rtDevResourceType_t type)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ctx, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(resource, RT_ERROR_INVALID_VALUE);
+    if (type != DEV_RESOURCE_TYPE_AICORE) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return impl_->QuotaCtxGetDevResource(ctx, resource, type);
+}
+
+rtError_t ApiErrorDecorator::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(ctx, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->StreamGetQuotaCtx(stm, ctx);
+    ERROR_RETURN(error, "destroy quota context failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::GetPlatformRefTime(const int32_t deviceId, int64_t *timestamp)
+{
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((deviceId < 0) || (deviceId >= static_cast<int32_t>(RT_MAX_DEV_NUM)), 
+        RT_ERROR_INVALID_VALUE, deviceId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");    
+    int32_t realDeviceId;
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
+        RtPtrToPtr<uint32_t *>(&realDeviceId));
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "input error devId:%d is err:%#x", deviceId, static_cast<uint32_t>(error));
+    error = impl_->GetPlatformRefTime(deviceId, timestamp);
+    ERROR_RETURN(error, "get platform refresh time failed, device_id=%d", deviceId);
+    return error;
+}
+
 }  // namespace runtime
 }  // namespace cce

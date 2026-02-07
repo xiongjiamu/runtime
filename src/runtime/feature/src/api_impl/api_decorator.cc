@@ -2517,5 +2517,60 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
+rtError_t ApiDecorator::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, const uint32_t flags, DvppGrp *grp)
+{
+    return impl_->QuotaCtxStreamCreate(stm, ctx, priority, flags, grp);
+}
+
+rtError_t ApiDecorator::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return impl_->QuotaCtxCreate(ctx, resource, nrRes);
+}
+
+rtError_t ApiDecorator::QuotaCtxSetCurrent(QuotaCtx* ctx)
+{
+    return impl_->QuotaCtxSetCurrent(ctx);
+}
+
+rtError_t ApiDecorator::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    return impl_->QuotaCtxChange(ctx, resource, nrRes);
+}
+
+rtError_t ApiDecorator::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    return impl_->QuotaCtxDestroy(ctx);
+}
+
+rtError_t ApiDecorator::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    return impl_->StreamGetQuotaCtx(stm, ctx);
+}
+
+rtError_t ApiDecorator::AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    return impl_->AicoreResGetCoreNr(coreRes, coreNr);
+}
+
+rtError_t ApiDecorator::AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    return impl_->AicoreResCut(input, output, coreNr);
+}
+
+rtError_t ApiDecorator::GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    return impl_->GetDevResource(resource, deviceId, type);
+}
+
+rtError_t ApiDecorator::QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource *resource, rtDevResourceType type)
+{
+    return impl_->QuotaCtxGetDevResource(ctx, resource, type);
+}
+
+rtError_t ApiDecorator::GetPlatformRefTime(const int32_t deviceId, int64_t *timestamp) 
+{
+    return impl_->GetPlatformRefTime(deviceId, timestamp);
+}
+
 }  // namespace runtime
 }  // namespace cce

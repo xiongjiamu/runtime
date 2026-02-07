@@ -339,9 +339,44 @@ typedef struct rtExceptionInfo {
 
 /**
  * @ingroup dvrt_base
+ * @brief Resource Type of Quota Context.
+ */
+typedef enum rtDevResourceType {
+    DEV_RESOURCE_TYPE_AICORE = 0,
+    DEV_RESOURCE_TYPE_BANDWITH = 1,
+    DEV_RESOURCE_TYPE_BUTT,
+} rtDevResourceType_t;
+
+typedef struct rtAicoreResource {
+    uint64_t bitmap;
+    uint32_t coreNr;
+} rtAicoreResource_t;
+
+typedef struct rtBindwidthResource {
+    uint64_t bitmap;
+    uint32_t coreNr;
+} rtBindwidthResource_t;
+
+typedef struct rtDevResource {
+    rtDevResourceType_t type;
+    uint32_t devId;
+    union {
+        rtAicoreResource_t aicoreRes;
+        rtBindwidthResource_t bwRes;
+    };
+} rtDevResource_t;
+
+/**
+ * @ingroup dvrt_base
  * @brief stream handle.
  */
 typedef void *rtStream_t;
+
+/**
+ * @ingroup dvrt_base
+ * @brief qouta context handle.
+ */
+typedef void *rtQuotaCtx_t;
 
 /**
  * @ingroup dvrt_base
