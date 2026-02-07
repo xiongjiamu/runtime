@@ -1743,14 +1743,14 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
     if (taskInfo->stream->IsSoftwareSqEnable()) {
         RtStarsMemWaitValueLastInstrFcEx fcEx = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcEx));
-        ConstructMemWaitValueInstr2ExWithProf(fcEx, fcPara);
+        ConstructMemWaitValueInstr2Ex(fcEx, fcPara);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fcEx, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
     } else {
         RtStarsMemWaitValueLastInstrFc fc = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
-        ConstructMemWaitValueInstr2WithProf(fc, fcPara);
+        ConstructMemWaitValueInstr2(fc, fcPara);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fc, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);

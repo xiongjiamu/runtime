@@ -45,8 +45,8 @@ void ConstructLabelSwitchByIndexFc(rtStarsLabelSwitchByIndexFc_t &fc, const rtSt
     const uint16_t currentStreamSqId);
 void ConstructMemWaitValueInstr2WithoutProf(RtStarsMemWaitValueLastInstrFcWithoutProf &fc,
     const RtStarsMemWaitValueInstrFcPara &fcPara);    
-void ConstructMemWaitValueInstr2WithProf(RtStarsMemWaitValueLastInstrFc &fc, const RtStarsMemWaitValueInstrFcPara &fcPara);
-void ConstructMemWaitValueInstr2ExWithProf(RtStarsMemWaitValueLastInstrFcEx &fc, const RtStarsMemWaitValueInstrFcPara &fcPara);
+void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc, const RtStarsMemWaitValueInstrFcPara &fcPara);
+void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc, const RtStarsMemWaitValueInstrFcPara &fcPara);
 void ConvertConditionToOpAndBranchFunc(const RtStarsMemWaitValueInstrFcPara &fcPara,
     rtStarsCondIsaBranchFunc3_t &branchFunc, rtStarsCondIsaOpFunc3_t &opFunc3, RtStarsCondIsaOpFunc7 &opFunc7,
     uint64_t &value1, uint64_t &value2);

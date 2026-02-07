@@ -1778,7 +1778,7 @@ void MemWaitInstrWaitFailedForNonSoftwareSq(RtStarsMemWaitValueLastInstrFc &fc,
 }
 
 /* used for none-sofeware sq */
-void ConstructMemWaitValueInstr2WithProf(RtStarsMemWaitValueLastInstrFc &fc,
+void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
     const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -2102,7 +2102,7 @@ void MemWaitInstrSqeNextCheckForSoftwareSq(RtStarsMemWaitValueLastInstrFcEx &fc,
 }
 
 /* used for sofeware sq */
-void ConstructMemWaitValueInstr2ExWithProf(RtStarsMemWaitValueLastInstrFcEx &fc,
+void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc,
     const RtStarsMemWaitValueInstrFcPara &fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
