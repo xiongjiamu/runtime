@@ -128,7 +128,6 @@ rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm)
 
 rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, uint32_t pos, Event *&eventPtr)
 {
-    RT_LOG(RT_LOG_ERROR, "GetCaptureEventFromTask0202-qrm.");
     if (dev != nullptr) {
         const TaskInfo * const task = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), static_cast<uint16_t>(pos));
         COND_RETURN_ERROR((task == nullptr),
