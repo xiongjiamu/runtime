@@ -234,6 +234,7 @@ public:
         return isSqeSendFinish_;
     }
 
+    void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
