@@ -63,13 +63,13 @@ VISIBILITY_DEFAULT void DestroyQuotaCtxManagerImpl()
     while (it != quotaMgr.quotaCtxs_.end()) {
         round++;
         RT_LOG(RT_LOG_DEBUG, "[Quota]DestroyQuotaCtxManagerImpl round=%u, quotaCtxs num=%u.", round, quotaMgr.quotaCtxs_.size());
-        QuotaCtx* ctx = *it;
+        // QuotaCtx* ctx = *it;
         ++it;
-        quotaMgr.QuotaCtxDestroy(ctx);
+        // quotaMgr.QuotaCtxDestroy(ctx);
     }
 
-    quotaMgr.ReleaseQuotaMemory();
-    quotaMgr.DestroyQuotaCtxManager();
+    // quotaMgr.ReleaseQuotaMemory();
+    // quotaMgr.DestroyQuotaCtxManager();
     RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
 }
 
