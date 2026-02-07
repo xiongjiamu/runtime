@@ -3103,7 +3103,7 @@ rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint
 rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model) 
 {
     // 保存argsHandle
-    model->BackupArgHandle(streamId_, warkTask->id);
+    model->BackupArgHandle(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix 任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
     return RT_ERROR_NONE; 
@@ -3143,7 +3143,7 @@ rtError_t Stream::UpdateALLTask()
     cacheTrackTaskid_.clear(); // 这个看一下
     Model* mdl = Model_();
     COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
-    CaptureModel* captureModel = dynamic_cast<captureModel*>(mdl);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t))]);
     // 错误码重新定义下
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "new sqeBufferBackup failed, size=%u", oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
