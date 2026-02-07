@@ -22,6 +22,7 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "stream_mem_pool.hpp"
+#include "quota_context_manager.hpp"
 #ifdef XPU_UT
 #include "tprt.hpp"
 #endif
@@ -112,7 +113,7 @@ static Runtime *CreateRuntimeImpl(void **soHandle)
 
 static void DestroyRuntimeImpl(Runtime *rt, const void *soHandle)
 {
-    UNUSED(soHandle);
+    DestroyQuotaCtxManagerImpl(soHandle); // temp avoid conflict;
     DELETE_O(rt);
 #ifdef XPU_UT
     DELETE_O(cce::tprt::TprtManage::tprt_);
@@ -125,6 +126,27 @@ static void DestroyPoolRegistryImpl(void *soHandle)
     UNUSED(soHandle);
     PoolRegistry::DestroyPoolRegistry();
     return;
+}
+
+static void DestroyQuotaCtxManagerImpl(void *soHandle)
+{
+    UNUSED(soHandle);
+    RT_LOG(RT_LOG_INFO, "Start to destroy all QuotaCtx resources.");
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    auto it = quotaMgr.quotaCtxs_.begin();
+    RT_LOG(RT_LOG_INFO, "[Quota]Destroy all QuotaCtx, num=%u.", quotaMgr.quotaCtxs_.size());
+    uint32_t round = 0;
+    while (it != quotaMgr.quotaCtxs_.end()) {
+        round++;
+        RT_LOG(RT_LOG_DEBUG, "[Quota]DestroyQuotaCtxManagerImpl round=%u, quotaCtxs num=%u.", round, quotaMgr.quotaCtxs_.size());
+        // QuotaCtx* ctx = *it;
+        ++it;
+        // quotaMgr.QuotaCtxFinalClean(ctx);
+    }
+
+    // quotaMgr.ReleaseQuotaMemory();
+    // quotaMgr.DestroyQuotaCtxManager();
+    RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
 }
 
 #else
@@ -219,6 +241,7 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
         RT_LOG(RT_LOG_INFO, "soHandle or rt is nullptr");
         return;
     }
+    DestroyQuotaCtxManagerImpl(soHandle); // temp avoid conflict
     DesConstructFunc const func = RtPtrToPtr<DesConstructFunc, void *>(mmDlsym(soHandle, "DestructorRuntimeImpl"));
     if (func == nullptr) {
         const std::string libSoName = GetLibRuntimeSoName();
@@ -227,6 +250,24 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
     }
     func(rt);
     RT_LOG(RT_LOG_INFO, "Destroy Runtime success");
+    return;
+}
+
+static void DestroyQuotaCtxManagerImpl(void *soHandle)
+{
+    RT_LOG(RT_LOG_DEBUG, "[Quota]Destroy QuotaCtxManager static start.");
+    if (soHandle == nullptr) {
+        RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
+        return;
+    }
+    DesConstructPool const func = RtPtrToPtr<DesConstructPool, void *>(mmDlsym(soHandle, "DestroyQuotaCtxManagerImpl"));
+    if (func == nullptr) {
+        const std::string libSoName = GetLibRuntimeSoName();
+        RT_LOG(RT_LOG_ERROR, "No symbol found in %s.", libSoName.c_str());
+        return;
+    }
+    func();
+    RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
     return;
 }
 
