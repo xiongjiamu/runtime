@@ -44,6 +44,7 @@ set(UT_FILES
     "compatibility/cast_to_other_check.cpp"
     "acl_common_unittest.cpp"
     "acl_capability_unittest.cpp"
+    # "acl_quotactx_unittest.cpp"
     "acl_toolchain_unittest.cpp"
     "acl_fp16_unittest.cpp"
     "acl_runtime_unittest.cpp"

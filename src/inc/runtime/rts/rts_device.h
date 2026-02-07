@@ -265,6 +265,8 @@ RTS_API rtError_t rtsDeviceGetBareTgid(uint32_t *pid);
  */
 RTS_API rtError_t rtsGetDevice(int32_t *devId);
 
+RTS_API rtError_t rtsGetPlatformRefTime(int32_t deviceId, int64_t *timestamp);
+
 /**
  * @ingroup rts_device
  * @brief Wait for compute device to finish and set timeout

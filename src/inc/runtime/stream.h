@@ -110,6 +110,99 @@ RTS_API rtError_t rtStreamCreate(rtStream_t *stm, int32_t priority);
 
 /**
  * @ingroup dvrt_stream
+ * @brief create stream instance with quota context
+ * @param [in|out] stm   created stream
+ * @param [in] ctx   the bound quota ctx
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t priority);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief create quota context instance
+ * @param [out] ctx   created quota context
+ * @param [in] resource   quota context resource
+ * @param [in] nrRes   quota context resource number
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtQuotaCtxCreate(rtQuotaCtx_t *ctx, const rtDevResource_t *resource, uint32_t nrRes);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief binds quota context to the context
+ * @param [in] ctx   quota context to bind
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtQuotaCtxSetCurrent(rtQuotaCtx_t ctx);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief change quota context resource
+ * @param [in|out] ctx   created quota context
+ * @param [in] resource   quota context resource
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtQuotaCtxChange(rtQuotaCtx_t ctx, const rtDevResource_t *resource, uint32_t nrRes);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief destroy quota context instance
+ * @param [in|out] ctx   quota context to destroy
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtQuotaCtxDestroy(rtQuotaCtx_t ctx);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief get quota context bound to the stream
+ * @param [in] stream   the stream to query
+ * @param [out] ctx   the quota context associated with the stream
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtStreamGetQuotaCtx(rtStream_t stm, rtQuotaCtx_t *ctx);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief get core num by aicore resource
+ * @param [in|out] resource   get resource from 
+ * @param [in] deviceId   core num
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief get core num by aicore resource
+ * @param [in] coreRes   aicore resource
+ * @param [out] coreRes   core num
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtAicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief cut aicore resource by core num
+ * @param [in|out] input   the aicore resource to be divided
+ * @param [in|out] output   the aicore resource that will contain the specified number of cores
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtAicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr);
+
+RTS_API rtError_t rtQuotaCtxGetDevResource(rtQuotaCtx_t ctx, rtDevResource_t *resource, rtDevResourceType_t type);
+
+RTS_API rtError_t rtGetPlatformRefTime(int32_t deviceId, int64_t *timestamp);
+
+/**
+ * @ingroup dvrt_stream
  * @brief create stream instance for external api
  * @param [in|out] stm   created stream
  * @param [in] priority   stream priority
