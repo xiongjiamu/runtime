@@ -76,6 +76,7 @@
 #include "aicpu_c.hpp"
 #include "event_task.h"
 #include "kernel_utils.hpp"
+#include "quota_context_manager.hpp" // temp avoid conflict put here
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
 #include "utils.h"
@@ -244,7 +245,17 @@ TIMESTAMP_EXTERN(TryRecycleTaskV1);
 TIMESTAMP_EXTERN(TryTaskReclaimV1);
 TIMESTAMP_EXTERN(rtHostRegisterV2);
 TIMESTAMP_EXTERN(rtHostGetDevicePointer);
-
+TIMESTAMP_EXTERN(rtAicoreResGetCoreNr);
+TIMESTAMP_EXTERN(rtAicoreResCut);
+TIMESTAMP_EXTERN(rtGetDevResource);
+TIMESTAMP_EXTERN(rtQuotaCtxGetDevResource);
+TIMESTAMP_EXTERN(rtQuotaCtxCreate);
+TIMESTAMP_EXTERN(rtQuotaCtxStreamCreate);
+TIMESTAMP_EXTERN(rtQuotaCtxSetCurrent);
+TIMESTAMP_EXTERN(rtQuotaCtxChange);
+TIMESTAMP_EXTERN(rtQuotaCtxDestroy);
+TIMESTAMP_EXTERN(rtStreamGetQuotaCtx);
+TIMESTAMP_EXTERN(rtGetPlatformRefTime);
 TIMESTAMP_EXTERN(TIMESTAMPs_DUMP);
 
 rtError_t ApiImpl::CheckCurCtxValid(const int32_t devId)
@@ -7747,8 +7758,9 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
 {
     const auto curResLimitStream = InnerThreadLocalContainer::GetCurrentResLimitStream();
     if (curResLimitStream != nullptr && curResLimitStream->GetResLimitFlag(type)) {
+        // [CHR] test / 2
         *value = curResLimitStream->GetResValue(type);
-        RT_LOG(RT_LOG_INFO, "stream_id=%d, type=%d, value=%u.", curResLimitStream->Id_(), type, *value);
+        RT_LOG(RT_LOG_INFO, "[CHR]stream_id=%d, type=%d, value=%u.", curResLimitStream->Id_(), type, *value);
     } else {
         Device* dev = InnerThreadLocalContainer::GetDevice();
         if (dev == nullptr) {
@@ -7757,8 +7769,9 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
             dev = curCtx->Device_();
 	        NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
         }
+        // [CHR] test / 2
         *value = dev->GetResValue(type);
-        RT_LOG(RT_LOG_INFO, "drv devId=%u, type=%d, value=%u.", dev->Id_(), type, *value);
+        RT_LOG(RT_LOG_INFO, "[CHR]drv devId=%u, type=%d, value=%u.", dev->Id_(), type, *value);
     }
     return RT_ERROR_NONE;
 }
@@ -9318,5 +9331,206 @@ rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), taskInfo->id);
     return RT_ERROR_NONE;
 }
+
+rtError_t ApiImpl::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, const int32_t priority, const uint32_t flags, DvppGrp *grp) 
+{
+    RT_LOG(RT_LOG_INFO, "qoutaCtxId=%d, aicBitmap=%d", ctx->quotaCtxId, ctx->aicBitmap);
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "quotaCtx stream create failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
+
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    QuotaCtx *curQuotaCtx = quotaMgr.CurQuotaCtx_();
+    quotaMgr.SetCurQuotaCtx(ctx);
+
+    rtError_t error = StreamCreate(stm, priority, flags, grp);
+
+    quotaMgr.SetCurQuotaCtx(curQuotaCtx);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Create stream by quotaCtx failed");
+    ERROR_RETURN(error, "Create stream by quotaCtx failed.");
+
+    RT_LOG(RT_LOG_INFO, "Success to create stream by quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes) 
+{
+    RT_LOG(RT_LOG_INFO, "resType=%d, aicBitmap=%llx", resource[0].type, resource[0].aicoreRes.bitmap);
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxCreate(ctx, resource, nrRes);
+
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Create quotaCtx failed");
+    ERROR_RETURN(error, "Create quotaCtx failed.");
+ 
+    RT_LOG(RT_LOG_INFO, "Success to create quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::QuotaCtxSetCurrent(QuotaCtx *ctx)
+{
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(ctx != nullptr && ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "set current quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
+
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.SetCurQuotaCtx(ctx);
+
+    RT_LOG(RT_LOG_INFO, "Success to set current quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "change quotaCtx resource failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
+ 
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxChange(ctx, resource, nrRes);
+ 
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+                     "change quota context failed");
+    ERROR_RETURN(error, "change quota context failed.");
+ 
+    RT_LOG(RT_LOG_INFO, "Success to change quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "destroy quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
+ 
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxDestroy(ctx);
+ 
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+                     "destroy quota context failed");
+    ERROR_RETURN(error, "destroy quota context failed.");
+ 
+    RT_LOG(RT_LOG_INFO, "Success to destroy quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::AicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    TIMESTAMP_NAME(__func__);
+    *coreNr = coreRes->aicoreRes.coreNr;
+    RT_LOG(RT_LOG_INFO, "Success, coreNr=%d", *coreNr);
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t ApiImpl::AicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    TIMESTAMP_NAME(__func__);
+    if (input->aicoreRes.coreNr < coreNr) {
+        RT_LOG(RT_LOG_ERROR, "Fail, input'coreNr < coreNr");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    output->devId = input->devId;
+    output->type = input->type;
+    output->aicoreRes.coreNr = coreNr;
+    input->aicoreRes.coreNr -= coreNr;
+    uint64_t bitmap = input->aicoreRes.bitmap;
+    input->aicoreRes.bitmap = input->aicoreRes.bitmap >> coreNr;
+    output->aicoreRes.bitmap = input->aicoreRes.bitmap ^ bitmap;
+    RT_LOG(RT_LOG_INFO, "Success, input has be cut");
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t ApiImpl::GetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    TIMESTAMP_NAME(__func__);
+ 
+    // 判断deviceId是否正确
+    Runtime * const rt = Runtime::Instance();
+    int32_t devCnt = 0;
+    Driver* const curDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
+    (void)curDrv->GetDeviceCount(&devCnt);
+    COND_RETURN_ERROR_MSG_INNER(deviceId >= static_cast<uint32_t>(devCnt), RT_ERROR_DEVICE_ID,
+        "Invalid drv devId, current drv device=%d, valid drv devId range is [0, %d)", deviceId, devCnt);
+    
+    resource->devId = deviceId;
+    resource->type = type;
+    uint32_t aicCnt = 0U;
+    auto rtErr = GetAiCoreCount(&aicCnt);
+    if (rtErr != RT_ERROR_NONE){
+        RT_LOG(RT_LOG_ERROR, "get aicore count fail");
+        return rtErr;
+    }
+    resource->aicoreRes.coreNr = aicCnt;
+    resource->aicoreRes.bitmap = (1ULL << aicCnt) - 1;
+    RT_LOG(RT_LOG_INFO, "Success, get device resource success");
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::QuotaCtxGetDevResource(QuotaCtx *ctx, rtDevResource_t *resource, rtDevResourceType_t type)
+{
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "get resource form quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
+ 
+    if (type == DEV_RESOURCE_TYPE_AICORE) {
+        resource->devId = ctx->deviceId;
+        resource->type = DEV_RESOURCE_TYPE_AICORE;
+        resource->aicoreRes.bitmap = ctx->aicBitmap;
+        resource->aicoreRes.coreNr = ctx->coreNr;
+    } else  {
+
+    }
+    RT_LOG(RT_LOG_INFO, "Success, input has be cut");
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    NULL_STREAM_PTR_RETURN_MSG(stm);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream get quota contxt, stream is not in current ctx, stream_id=%d.", stm->Id_());
+
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.StreamGetQuotaCtx(stm, ctx);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Get quotaCtx from stream failed");
+    ERROR_RETURN(error, "Get quotaCtx failed.");
+
+    RT_LOG(RT_LOG_INFO, "Success to Get quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
+rtError_t ApiImpl::GetPlatformRefTime(const int32_t devId, int64_t *timestamp)
+{
+    Runtime *const rt = Runtime::Instance();
+    Device *const dev = rt->GetDevice(devId, static_cast<uint32_t>(RT_TSC_ID));
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+ 
+    int64_t resTimestamp = dev->GetResTimestamp();
+    timestamp = &resTimestamp;
+    RT_LOG(RT_LOG_INFO, "Success to get plat form refresh time: %lld", *timestamp);
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }  // namespace cce

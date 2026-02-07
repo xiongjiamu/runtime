@@ -62,6 +62,7 @@
 #include "ctrl_sq.hpp"
 #include "raw_device.hpp"
 #include "cmo_task.h"
+#include "quota_context_manager.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_utils.hpp"
 #include "stars_arg_manager.hpp"
@@ -392,12 +393,16 @@ rtError_t Context::Init()
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, moduleAllocator_ == nullptr, RT_ERROR_MODULE_NEW,
         "Context init failed, moduleAllocator_ can not be null.");
 
-    const rtError_t error = moduleAllocator_->Init();
+    rtError_t error = moduleAllocator_->Init();
     ERROR_RETURN_MSG_INNER(error, "Context init failed, init moduleAllocator_ failed, retCode=%#x.", error);
 
     RT_LOG(RT_LOG_INFO, "Runtime_alloc_size is %zu.", sizeof(Module *) * DEFAULT_PROGRAM_NUMBER);
 
     sysParamOpt_.resize(SYS_OPT_RESERVED);
+
+    error = QuotaCtxManager::GetInstance().Init(this);
+    ERROR_RETURN_MSG_INNER(error, "QuotaContext Manager init failed, retCode=%#x.", error);
+
     return RT_ERROR_NONE;
 }
 
@@ -1274,6 +1279,9 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     const bool isSoftWareSqEnable, const bool isAutoSplitEnable)
 {
     rtError_t error = RT_ERROR_NONE;
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    QuotaCtx* curQuotaCtx = quotaMgr.CurQuotaCtx_();
+
     if ((flag & RT_STREAM_CP_PROCESS_USE) != 0U) {
         const bool isMc2SupportHccl = CheckSupportMC2Feature(device_);
         if (!isMc2SupportHccl) {
@@ -1310,6 +1318,24 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
+
+    //===============================quotaCtx change start=================================
+    newStream->SetContext(this);
+    if (curQuotaCtx != nullptr) {
+        // dispatch aicpu operator
+        error = quotaMgr.ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_SQ_POOL_ID, curQuotaCtx->poolId,
+            curQuotaCtx->aicBitmap, newStream->GetSqId(), device_->Id_(), quotaMgr.CurQuotaStream_());
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Stream set curQuotaCtx failed, curQuotaCtxId=%d, retCode=%#x.",
+                curQuotaCtx->quotaCtxId, error);
+        } else {
+            newStream->SetQuotaCtx(curQuotaCtx);
+            curQuotaCtx->streams.push_back(newStream);
+            RT_LOG(RT_LOG_INFO, "set curQuotaCtx success, curQuotaCtxId: %d, aicBitmap: %d",
+                curQuotaCtx->quotaCtxId, curQuotaCtx->aicBitmap);
+        }
+    }
+    //==============================quotaCtx change finish=================================
     if ((flag & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) {
         std::unique_lock<std::mutex> taskLock(streamLock_);
         streams_.push_back(newStream);
@@ -1328,8 +1354,17 @@ ERROR_RETURN:
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
     rtError_t error;
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    QuotaCtx* quotaCtx = nullptr;
+    quotaMgr.StreamGetQuotaCtx(stm, &quotaCtx);
+
     std::unique_lock<std::mutex> taskLock(streamLock_);
     streams_.remove(stm);
+
+    if (quotaCtx != nullptr) {
+        quotaCtx->streams.remove(stm);
+    }
+
     taskLock.unlock();
     error = TearDownStream(stm, flag);
     return error;
