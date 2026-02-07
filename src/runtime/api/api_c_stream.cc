@@ -28,6 +28,17 @@ TIMESTAMP_EXTERN(rtStreamDestroyForce);
 TIMESTAMP_EXTERN(rtStreamSynchronize);
 TIMESTAMP_EXTERN(rtStreamSynchronizeWithTimeout);
 TIMESTAMP_EXTERN(rtStreamCreateByGrp);
+TIMESTAMP_EXTERN(rtAicoreResGetCoreNr);
+TIMESTAMP_EXTERN(rtQuotaCtxGetDevResource);
+TIMESTAMP_EXTERN(rtAicoreResCut);
+TIMESTAMP_EXTERN(rtGetDevResource);
+TIMESTAMP_EXTERN(rtQuotaCtxCreate);
+TIMESTAMP_EXTERN(rtQuotaCtxStreamCreate);
+TIMESTAMP_EXTERN(rtQuotaCtxSetCurrent);
+TIMESTAMP_EXTERN(rtQuotaCtxChange);
+TIMESTAMP_EXTERN(rtQuotaCtxDestroy);
+TIMESTAMP_EXTERN(rtStreamGetQuotaCtx);
+TIMESTAMP_EXTERN(rtGetPlatformRefTime);
 }  // namespace runtime
 }  // namespace cce
 
@@ -746,6 +757,120 @@ rtError_t rtsGetResInCurrentThread(const rtDevResLimitType_t type, uint32_t *con
     Api *const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->GetResInCurrentThread(type, value);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t priority)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    TIMESTAMP_BEGIN(rtQuotaCtxStreamCreate);
+    const rtError_t ret = apiInstance->QuotaCtxStreamCreate(RtPtrToPtr<Stream **>(stm), RtPtrToPtr<QuotaCtx *>(ctx),
+        priority, RT_STREAM_DEFAULT, nullptr);
+    TIMESTAMP_END(rtQuotaCtxStreamCreate);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxCreate(rtQuotaCtx_t *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->QuotaCtxCreate(RtPtrToPtr<QuotaCtx **>(ctx), resource, nrRes);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxSetCurrent(rtQuotaCtx_t ctx)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->QuotaCtxSetCurrent(RtPtrToPtr<QuotaCtx *>(ctx));
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxChange(rtQuotaCtx_t ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->QuotaCtxChange(RtPtrToPtr<QuotaCtx *>(ctx), resource, nrRes);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxDestroy(rtQuotaCtx_t ctx)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->QuotaCtxDestroy(RtPtrToPtr<QuotaCtx *>(ctx));
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtStreamGetQuotaCtx(rtStream_t stream, rtQuotaCtx_t *ctx)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->StreamGetQuotaCtx(RtPtrToPtr<Stream *>(stream), RtPtrToPtr<QuotaCtx **>(ctx));
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtAicoreResGetCoreNr(const rtDevResource_t *coreRes, uint32_t *coreNr)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->AicoreResGetCoreNr(coreRes, coreNr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtAicoreResCut(rtDevResource_t *input, rtDevResource_t *output, uint32_t coreNr)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->AicoreResCut(input, output, coreNr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtGetDevResource(rtDevResource_t *resource, uint32_t deviceId, rtDevResourceType_t type)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->GetDevResource(resource, deviceId, type);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtQuotaCtxGetDevResource(rtQuotaCtx_t ctx, rtDevResource_t *resource, rtDevResourceType_t type)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
+    const rtError_t error = apiInstance->QuotaCtxGetDevResource(RtPtrToPtr<QuotaCtx *>(ctx), resource, type);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
