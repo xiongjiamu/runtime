@@ -69,6 +69,19 @@ static void ExceptionCallback(rtExceptionInfo *const exception)
     }
 }
 
+DumpManager::DumpManager()
+{
+    // enable dump functions with environment variables
+    DumpConfig config;
+    DumpType dumpType;
+    // 1. enable exception dump with environment variables
+    if (DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType)) {
+        if (SetDumpConfig(dumpType, config) != ADUMP_SUCCESS) {
+            IDE_LOGW("Enable npu coredump failed! dumpType: %d", dumpType);
+        }
+    }
+}
+
 DumpManager &DumpManager::Instance()
 {
     static DumpManager instance;
@@ -118,12 +131,6 @@ int32_t DumpManager::SetDumpConfig(DumpType dumpType, const DumpConfig &dumpConf
 int32_t DumpManager::SetDumpConfig(const char *dumpConfigData, size_t dumpConfigSize)
 {
     std::lock_guard<std::mutex> lk(resourceMtx2_);
-    DumpConfig config;
-    if (DumpConfigConverter::EnabledExceptionWithEnv(config)) {
-        IDE_CTRL_VALUE_FAILED(SetDumpConfig(DumpType::EXCEPTION, config) == ADUMP_SUCCESS,
-            return ADUMP_FAILED, "Set exception dump config failed");
-    }
-
     if ((dumpConfigData == nullptr) || (dumpConfigSize == 0U)) {
         IDE_LOGE("Set dump config failed. Config data is null or empty.");
         return ADUMP_FAILED;
@@ -368,6 +375,14 @@ int32_t DumpManager::HandleDumpEvent(uint32_t moduleId,DumpEnableAction action)
         IDE_LOGE("No registered callback for module %u", moduleId);
         return ADUMP_FAILED;
     }
+
+    // 通知组件开启了exception dump
+    if (exceptionDumper_.GetArgsExceptionStatus() || exceptionDumper_.GetCoredumpStatus()) {
+        callbackFunc(DUMP_SWITCH_L0_MACK | dumpSwitch, nullptr, 0);
+    } else if (exceptionDumper_.GetExceptionStatus()) {
+        callbackFunc(DUMP_SWITCH_L1_MACK | dumpSwitch, nullptr, 0);
+    }
+
     IDE_LOGI("HandleDumpEvent callbackFunc start for module [%zu]", moduleId);
     IDE_LOGI("HandleDumpEvent callbackFunc switch [%" PRIu64 "]", dumpSwitch);
     IDE_LOGI("HandleDumpEvent callbackFunc Dump config info: addr=%p, size=%zu", dumpConfigInfo_.data(), dumpConfigInfo_.size());
