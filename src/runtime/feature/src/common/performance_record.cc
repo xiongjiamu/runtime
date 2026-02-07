@@ -212,5 +212,15 @@ TIMESTAMP_DEFINE(AicoreLoad);
 TIMESTAMP_DEFINE(rtLaunchDvppTask);
 TIMESTAMP_DEFINE(rtMemcpyAsyncWithCfg);
 TIMESTAMP_DEFINE(BinaryMemCpy);
+TIMESTAMP_DEFINE(rtAicoreResGetCoreNr);
+TIMESTAMP_DEFINE(rtAicoreResCut);
+TIMESTAMP_DEFINE(rtGetDevResource);
+TIMESTAMP_DEFINE(rtQuotaCtxGetDevResource);
+TIMESTAMP_DEFINE(rtQuotaCtxCreate);
+TIMESTAMP_DEFINE(rtQuotaCtxStreamCreate);
+TIMESTAMP_DEFINE(rtQuotaCtxSetCurrent);
+TIMESTAMP_DEFINE(rtQuotaCtxChange);
+TIMESTAMP_DEFINE(rtQuotaCtxDestroy);
+TIMESTAMP_DEFINE(rtStreamGetQuotaCtx);
 }  // namespace runtime
 }  // namespace cce
