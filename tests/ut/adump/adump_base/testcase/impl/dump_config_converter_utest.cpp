@@ -364,3 +364,88 @@ TEST_F(DumpConfigConverterUtest, TestConvertDataDump)
     ret = converter.Convert(dumpType, dumpConfig, IsNeedDump);
     EXPECT_EQ(ret, ADUMP_FAILED);
 }
+
+TEST_F(DumpConfigConverterUtest, TestEnableExceptionDumpWithEnv)
+{
+    DumpConfig config;
+    DumpType dumpType;
+    bool ret = false;
+    // 无环境变量
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量ASCEND_DUMP_SCENE，无效值，不使能exception dump
+    (void)setenv("ASCEND_DUMP_SCENE", "!aic_err_brief_dump", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+    (void)system("rm -rf ./TestEnableExceptionDumpWithEnv");
+    (void)system("mkdir ./TestEnableExceptionDumpWithEnv");
+
+    // 环境变量NPU_COLLECT_PATH，无效路径，无法创建目录，不使能L1 exception dump
+    (void)system("mkdir ./TestEnableExceptionDumpWithEnv/NoPermission");
+    (void)system("chmod 400 ./TestEnableExceptionDumpWithEnv/NoPermission");
+    (void)setenv("NPU_COLLECT_PATH", "./TestEnableExceptionDumpWithEnv/NoPermission/npuCollectPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量NPU_COLLECT_PATH，无效路径，无权限，不使能L1 exception dump
+    (void)system("mkdir -p ./TestEnableExceptionDumpWithEnv/npuCollectPathNoPermission");
+    (void)system("chmod 400 ./TestEnableExceptionDumpWithEnv/npuCollectPathNoPermission");
+    (void)setenv("NPU_COLLECT_PATH", "./TestEnableExceptionDumpWithEnv/npuCollectPathNoPermission", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量NPU_COLLECT_PATH，无效路径，非目录，不使能L1 exception dump
+    (void)system("touch ./TestEnableExceptionDumpWithEnv/npuCollectPathIsFile");
+    (void)setenv("NPU_COLLECT_PATH", "./TestEnableExceptionDumpWithEnv/npuCollectPathIsFile", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, false);
+
+    // 环境变量NPU_COLLECT_PATH，有效路径，使能L1 exception dump
+    (void)setenv("NPU_COLLECT_PATH", "./TestEnableExceptionDumpWithEnv/npuCollectPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./TestEnableExceptionDumpWithEnv/npuCollectPath");
+
+    // 环境变量ASCEND_DUMP_SCENE，有效值，覆盖NPU_COLLECT_PATH
+    (void)setenv("ASCEND_DUMP_SCENE", "aic_err_brief_dump", 1);
+    // 路径优先级3：未配置路径环境变量，dump_path：默认值路径(./)
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./");
+
+    // 路径优先级2.1：生效ASCEND_WORK_PATH，无效路径，dump_path: 默认值路径(./)
+    (void)setenv("ASCEND_WORK_PATH", "./TestEnableExceptionDumpWithEnv/NoPermission/ascendWorkPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./");
+
+    // 路径优先级2.2：生效ASCEND_WORK_PATH，有效路径
+    (void)setenv("ASCEND_WORK_PATH", "./TestEnableExceptionDumpWithEnv/ascendWorkPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./TestEnableExceptionDumpWithEnv/ascendWorkPath");
+
+    // 路径优先级1.1：生效ASCEND_DUMP_PATH，无效路径
+    (void)setenv("ASCEND_DUMP_PATH", "./TestEnableExceptionDumpWithEnv/NoPermission/ascendDumpPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./TestEnableExceptionDumpWithEnv/ascendWorkPath");
+
+    // 路径优先级1.2：生效ASCEND_WORK_PATH，有效路径，dump_path: /home
+    (void)setenv("ASCEND_WORK_PATH", "./TestEnableExceptionDumpWithEnv/ascendDumpPath", 1);
+    ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(dumpType, DumpType::ARGS_EXCEPTION);
+    EXPECT_EQ(config.dumpPath, "./TestEnableExceptionDumpWithEnv/ascendDumpPath");
+    (void)system("rm -rf ./TestEnableExceptionDumpWithEnv");
+    (void)unsetenv("ASCEND_WORK_PATH");
+    (void)unsetenv("ASCEND_WORK_PATH");
+    (void)unsetenv("NPU_COLLECT_PATH");
+    (void)unsetenv("ASCEND_DUMP_SCENE");
+}
