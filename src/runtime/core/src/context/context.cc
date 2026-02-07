@@ -2384,6 +2384,193 @@ ERROR_RETURN:
     return error;
 }
 
+rtError_t Context::FindAvailablePoolId(uint32_t &poolId)
+{
+    const std::unique_lock<std::mutex> taskLock(device_->poolFlagMutex_);
+    for (uint32_t i = 1; i < RES_POOL_SIZE; ++i) {
+        if (device_->GetPoolFlag()[i] == false) {
+            device_->GetPoolFlag()[i] = true;
+            poolId = i;
+            return RT_ERROR_NONE;
+        }
+    }
+    return RT_ERROR_POOL_RESOURCE;
+}
+
+bool Context::UpdatePoolFlag(uint32_t poolId, bool flag)
+{
+    const std::unique_lock<std::mutex> taskLock(device_->poolFlagMutex_);
+    if (poolId >= RES_POOL_SIZE || poolId <= 0) {
+        return false;
+    }
+    device_->GetPoolFlag()[poolId] = flag;
+    return true;
+}
+ 
+uint64_t Context::CountBits(uint64_t bitmap) {
+    uint64_t count = 0;
+    while (bitmap) {
+        bitmap &= (bitmap - 1);
+        count++;
+    }
+    return count;
+}
+ 
+rtError_t Context::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    static_cast<void>(nrRes); // TODO: bindwidth will be uesed in the future
+    rtError_t error = RT_ERROR_NONE;
+ 
+    // check resource
+    if (CountBits(resource[0].aicoreRes.bitmap) != resource[0].aicoreRes.coreNr) {
+        error = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "The bitmap and nrRes do not match");
+        return error;
+    }
+    if (resource[0].aicoreRes.coreNr == 0) {
+        error = RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_ERROR, "Resource number can not be zero");
+        return error;
+    }
+ 
+    // find available pool id
+    uint32_t poolId = 0;
+    error = FindAvailablePoolId(poolId);
+    COND_RETURN_ERROR((poolId == 0), error, "No available poolId, retCode=%#x", error);
+ 
+    // init quota context
+    uint64_t bitmap = resource[0].aicoreRes.bitmap;
+    uint32_t coreNr = resource[0].aicoreRes.coreNr;
+    uint32_t quotaCtxId = poolId;
+    uint32_t deviceId = device_->Id_();
+    QuotaCtx* newQuotaCtx = new QuotaCtx(quotaCtxId, poolId, deviceId, bitmap, coreNr, this);
+    quotaCtxs_.push_back(newQuotaCtx);
+ 
+    // create qouta stream
+    if (quotaStream_ == nullptr) {
+        error = StreamCreate(0U, RT_STREAM_DEFAULT, &quotaStream_);
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Create quotaStream failed, quotaCtxId=%d, retCode=%#x",
+            newQuotaCtx->quotaCtxId, error);
+    }
+ 
+    // dispatch aicpu operator
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+        quotaStream_);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Drive aicpu to create quotaCtx failed, quotaCtxId=%d, retCode=%#x",
+        newQuotaCtx->quotaCtxId, error);
+    
+    // set current quota context
+    SetCurQuotaCtx(newQuotaCtx);
+ 
+    *ctx = newQuotaCtx;
+ 
+    RT_LOG(RT_LOG_DEBUG, "create quotaCtx success, quotaCtxId=%d.", newQuotaCtx->quotaCtxId);
+    return error;
+ERROR_RECYCLE:
+    (void)QuotaCtxDestroy(newQuotaCtx);
+    return error;
+}
+ 
+rtError_t Context::SetCurQuotaCtx(QuotaCtx *quotaCtx)
+{
+    curQuotaCtx_ = quotaCtx;
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t WaitingAllStream(std::list<Stream *> &streams)
+{
+    rtError_t error = RT_ERROR_NONE;
+    for (Stream *stm : streams) {
+        error = stm->Synchronize();
+        ERROR_RETURN_MSG_INNER(error, "Failed to synchronize streams in quotaCtx, retCode=%#x", error);
+    }
+    return error;
+}
+ 
+rtError_t Context::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes)
+{
+    static_cast<void>(nrRes); // TODO: bindwidth will be uesed in the future
+    rtError_t error = RT_ERROR_NONE;
+ 
+    ctx->aicBitmap = resource[0].aicoreRes.bitmap;
+    ctx->coreNr = resource[0].aicoreRes.coreNr;
+    error = WaitingAllStream(ctx->streams);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+    
+    // dispatch aicpu operator
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, ctx->poolId, ctx->aicBitmap, 1,
+        device_->Id_(), quotaStream_);
+    ERROR_RETURN_MSG_INNER(error, "Drive aicpu to change quotaCtx failed, retCode=%#x", error);
+    RT_LOG(RT_LOG_INFO, "Change quotaCtx success, poolId=%d, aicBitmap=%x",
+        ctx->poolId, ctx->aicBitmap);
+ 
+    return error;
+}
+ 
+rtError_t Context::QuotaCtxDestroy(QuotaCtx *ctx)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (ctx == nullptr)
+    {
+        RT_LOG(RT_LOG_WARNING, "QuotaCtx is nullptr");
+        return error;
+    }
+ 
+    // destroy Stream
+    std::unique_lock<std::mutex> taskLock(streamLock_);
+    for (Stream * const tdStream : ctx->streams) {
+        RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
+        streams_.remove(tdStream);
+        error = TearDownStream(tdStream);
+        ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
+    }
+    ctx->streams.clear();
+    taskLock.unlock();
+ 
+    // release poolId
+    int32_t poolId = ctx->poolId;
+    if (UpdatePoolFlag(poolId, false) == false) {
+        RT_LOG(RT_LOG_ERROR, "poolId out of bounds");
+    }
+ 
+    // set CurQuotaContext
+    if (curQuotaCtx_ == ctx) {
+        curQuotaCtx_ = nullptr;
+        RT_LOG(RT_LOG_DEBUG, "current quota context is nullptr");
+    }
+ 
+    ctx->context = nullptr;
+    quotaCtxs_.remove(ctx);
+    if (ctx != nullptr) {
+        delete ctx;
+        ctx = nullptr;
+    }
+ 
+    // dispatch aicpu operator
+    uint32_t bitmap = 0;
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+        quotaStream_);
+    ERROR_RETURN_MSG_INNER(error, "Failed destroy quotaCtx, retCode=%#x", error);
+    RT_LOG(RT_LOG_INFO, "destroy QuotaCtx success, quotaCtxId=%d", ctx->quotaCtxId);
+    return error;
+}
+ 
+// get quotaCtx bound to stream
+rtError_t Context::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
+{
+    QuotaCtx* stmQuotaCtx = stm->QuotaCtx_();
+ 
+    if (stmQuotaCtx == nullptr) {
+        RT_LOG(RT_LOG_INFO, "the stream is not bound to a quotaCtx");
+    } else {
+        RT_LOG(RT_LOG_INFO, "success to get quotaCtx, quotaCtxId=%d", stmQuotaCtx->quotaCtxId);
+    }
+    *ctx = stmQuotaCtx;
+    return RT_ERROR_NONE;
+}
+
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
     rtError_t error;
