@@ -22,6 +22,7 @@
 #include "adump_error_manager.h"
 #include "dump_config_converter.h"
 #include "common/json_parser.h"
+#include "common/path.h"
 
 namespace Adx {
 constexpr int32_t DECIMAL = 10;
@@ -36,6 +37,12 @@ const std::map<std::string, std::set<std::string>> dumpValidOptions = {
                         ADUMP_DUMP_EXCEPTION_AIC_ERR_NORM,
                         ADUMP_DUMP_EXCEPTION_AIC_ERR_DETAIL,
                         ADUMP_DUMP_WATCHER}},
+};
+
+const std::set<std::string> envDumpScenes = {
+    ADUMP_DUMP_EXCEPTION_AIC_ERR_BRIEF,
+    ADUMP_DUMP_EXCEPTION_AIC_ERR_NORM,
+    ADUMP_DUMP_EXCEPTION_AIC_ERR_DETAIL
 };
 
 static void from_json(const nlohmann::json &js, RawDumpConfig &config)
@@ -662,20 +669,28 @@ DumpConfig DumpConfigConverter::ConvertDumpConfig(const RawDumpConfig &rawDumpCo
 
 DumpType DumpConfigConverter::ConvertDumpType(const RawDumpConfig &rawDumpConfig) const
 {
-    if (rawDumpConfig.dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_BRIEF ||
-        rawDumpConfig.dumpScene == ADUMP_DUMP_LITE_EXCEPTION) {
-        return DumpType::ARGS_EXCEPTION;
-    }
-    if (rawDumpConfig.dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_NORM) {
-        return DumpType::EXCEPTION;
-    }
-    if (rawDumpConfig.dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_DETAIL) {
-        return DumpType::AIC_ERR_DETAIL_DUMP;
-    }
-    if (rawDumpConfig.dumpDebug == ADUMP_DUMP_STATUS_SWITCH_ON) {
+    DumpType dumpType;
+    if (ConvertDumpScene(rawDumpConfig.dumpScene, dumpType)) {
+        return dumpType;
+    } else if (rawDumpConfig.dumpDebug == ADUMP_DUMP_STATUS_SWITCH_ON) {
         return DumpType::OP_OVERFLOW;
+    } else{
+        return DumpType::OPERATOR;
     }
-    return DumpType::OPERATOR;
+}
+
+bool DumpConfigConverter::ConvertDumpScene(const std::string dumpScene, DumpType &dumpType)
+{
+    if (dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_BRIEF || dumpScene == ADUMP_DUMP_LITE_EXCEPTION) {
+        dumpType = DumpType::ARGS_EXCEPTION;
+    } else if (dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_NORM) {
+        dumpType = DumpType::EXCEPTION;
+    } else if (dumpScene == ADUMP_DUMP_EXCEPTION_AIC_ERR_DETAIL) {
+        dumpType = DumpType::AIC_ERR_DETAIL_DUMP;
+    } else {
+        return false;
+    }
+    return true;
 }
 
 bool DumpConfigConverter::NeedDump(const RawDumpConfig &rawDumpConfig) const
@@ -684,7 +699,7 @@ bool DumpConfigConverter::NeedDump(const RawDumpConfig &rawDumpConfig) const
     {
         IDE_LOGI("Dump list size: %zu", dumpJs_["dump_list"].size());
         return true;
-    }  
+    }
     IDE_LOGI("Dump list is not an array or does not exist.");
     if ((rawDumpConfig.dumpOpSwitch == ADUMP_DUMP_STATUS_SWITCH_ON) ||
         (rawDumpConfig.dumpDebug == ADUMP_DUMP_STATUS_SWITCH_ON) ||
@@ -733,21 +748,85 @@ int32_t DumpConfigConverter::Convert(DumpType &dumpType, DumpConfig &dumpConfig,
     return ADUMP_SUCCESS;
 }
 
-bool DumpConfigConverter::EnabledExceptionWithEnv(DumpConfig &dumpConfig)
+bool DumpConfigConverter::GetEnvVariable(const std::string &env, std::string &value)
 {
-    // Enable L1 exception dump with Env[NPU_COLLECT_PATH/NPU_COLLECT_PATH_EXE]
-    const char *npuCollectPath = nullptr;
-    MM_SYS_GET_ENV(MM_ENV_NPU_COLLECT_PATH, npuCollectPath);
-    if (npuCollectPath == nullptr) {
-        MM_SYS_GET_ENV(MM_ENV_NPU_COLLECT_PATH_EXE, npuCollectPath);
+    if (env.empty()) {
+        return false;
     }
-    if (npuCollectPath != nullptr && npuCollectPath[0] != '\0') {
-        dumpConfig.dumpPath = npuCollectPath;
-        dumpConfig.dumpStatus = "on";
-        IDE_LOGI("Get NPU_COLLECT_PATH: %s.", dumpConfig.dumpPath.c_str());
+    const char* val = getenv(env.c_str());
+    if (val != nullptr && val[0] != '\0') {
+        IDE_LOGI("Get Env[%s] is [%s]", env.c_str(), val);
+        value = val;
         return true;
     }
     return false;
 }
 
+bool DumpConfigConverter::CheckDumpPath(const std::string &param, const std::string dumpPath)
+{
+    Path path(dumpPath);
+    if (!path.RealPath()) {
+        std::string reason = "The dump path [" + dumpPath + "] is not a real path";
+        ReportInvalidArgumentError(param, dumpPath, reason);
+        return false;
+    }
+
+    constexpr uint32_t accessMode = static_cast<uint32_t>(M_R_OK) | static_cast<uint32_t>(M_W_OK);
+    if (!path.Asccess(accessMode)) {
+        std::string reason = "The dump path [" + dumpPath + "] does not have read and write permission";
+        ReportInvalidArgumentError(param, dumpPath, reason);
+        return false;
+    }
+
+    return true;
+}
+
+bool DumpConfigConverter::GetEnvDumpPath(const std::string &env, std::string &envPath)
+{
+    std::string tmpPath;
+    if (GetEnvVariable(env, tmpPath)) {
+        if (CheckDumpPath(env, tmpPath)) {
+            envPath = tmpPath;
+            return true;
+        }
+    }
+    return false;
+}
+
+void DumpConfigConverter::LoadDumpEnvVariables(DumpEnvVariable &dumpEnvVariable)
+{
+    std::string envAscendDumpScene;
+    if (GetEnvVariable(ADUMP_ENV_ASCEND_DUMP_SCENE, envAscendDumpScene)) {
+        if (envDumpScenes.find(envAscendDumpScene) != envDumpScenes.end()) {
+            dumpEnvVariable.ascendDumpScene = envAscendDumpScene;
+        } else {
+            IDE_LOGE("Value[%s] of Env[ASCEND_DUMP_SCENE] is invalid", envAscendDumpScene.c_str());
+        }
+    }
+
+    GetEnvDumpPath(ADUMP_ENV_ASCEND_DUMP_PATH, dumpEnvVariable.ascendDumpPath);
+    GetEnvDumpPath(ADUMP_ENV_NPU_COLLECT_PATH, dumpEnvVariable.npuCollectPath);
+    GetEnvDumpPath(ADUMP_ENV_ASCEND_WORK_PATH, dumpEnvVariable.ascendWorkPath);
+}
+
+bool DumpConfigConverter::EnableExceptionDumpWithEnv(DumpConfig &dumpConfig, DumpType &dumpType)
+{
+    DumpEnvVariable dumpEnvVariable;
+    LoadDumpEnvVariables(dumpEnvVariable);
+    if (ConvertDumpScene(dumpEnvVariable.ascendDumpScene, dumpType)) {
+        dumpConfig.dumpPath = !dumpEnvVariable.ascendDumpPath.empty()
+            ? dumpEnvVariable.ascendDumpPath
+            : (dumpEnvVariable.ascendWorkPath.empty() ? "./": dumpEnvVariable.ascendWorkPath);
+        dumpConfig.dumpStatus = ADUMP_DUMP_STATUS_SWITCH_ON;
+        return true;
+    } else if (!dumpEnvVariable.npuCollectPath.empty()) {
+        dumpType = DumpType::EXCEPTION;
+        dumpConfig.dumpPath = dumpEnvVariable.npuCollectPath;
+        dumpConfig.dumpStatus = ADUMP_DUMP_STATUS_SWITCH_ON;
+        return true;
+    } else {
+        IDE_LOGI("No Env enable exception dump");
+        return false;
+    }
+}
 }  // namespace Adx
