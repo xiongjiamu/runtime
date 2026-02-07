@@ -60,6 +60,7 @@ class TaskResManage;
 class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
+class CaptureModel;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -1343,6 +1344,9 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+    rtError_t HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
+    rtError_t HandleTaskDisable(TaskInfo* workTask, CaptureModel* model);
+    rtError_t HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
