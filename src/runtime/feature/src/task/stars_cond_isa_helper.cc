@@ -1819,9 +1819,6 @@ void ConstructMemWaitValueInstr2(RtStarsMemWaitValueLastInstrFc &fc,
     uint64_t modifySqHeadNextOffset = offsetof(RtStarsMemWaitValueLastInstrFc, goto_next);
     modifySqHeadNextOffset = modifySqHeadNextOffset / sizeof(uint32_t);
 
-    uint64_t nextCheckOffset = offsetof(RtStarsMemWaitValueLastInstrFc, loadSqTail);
-    nextCheckOffset = nextCheckOffset / sizeof(uint32_t);
-
     uint64_t waitSuccessOffset = offsetof(RtStarsMemWaitValueLastInstrFc, loadProfDisableStatus1);
     waitSuccessOffset = waitSuccessOffset / sizeof(uint32_t);
 
