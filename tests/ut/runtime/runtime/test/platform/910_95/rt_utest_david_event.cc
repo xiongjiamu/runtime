@@ -868,7 +868,7 @@ TEST_F(EventTestDavid, EvtRecordSoftwareMode1)
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo* fakeTask = new TaskInfo();
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     rtError_t error = EvtRecordSoftwareMode(evt, stm);
     EXPECT_NE(error,RT_ERROR_NONE);
 
