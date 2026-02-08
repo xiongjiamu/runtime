@@ -70,6 +70,51 @@ rtError_t LoadArgsInfoForAicoreKernelTask(TaskInfo *submitTask, Stream *stm, uin
             " retCode=%#x.", stm->Id_(), error);
         SetAicoreArgs(submitTask, result.kerArgs, argsInfo->argsSize, result.smArgs,
             submitTask->u.aicTaskInfo.smSize, result.handle);
+
+        const uint32_t totalLen = argsInfo->argsSize / static_cast<uint32_t>(sizeof(void *));
+        const uint32_t argsTimes = (totalLen % ARGS_PER_STRING_MAX_LEN > 0) ? ((totalLen / ARGS_PER_STRING_MAX_LEN) + 1U) :
+                (totalLen / ARGS_PER_STRING_MAX_LEN);
+        for (uint32_t j = 1UL; j <= argsTimes; j++) {
+            std::stringstream ss;
+            uint32_t i = 0U;
+            const uint32_t curLen = totalLen > (j * ARGS_PER_STRING_MAX_LEN) ? (j * ARGS_PER_STRING_MAX_LEN) : totalLen;
+            for (i = (j - 1U) * ARGS_PER_STRING_MAX_LEN; i < curLen - 1; ++i) {
+                ss << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(argsInfo->args) + i)) << ", ";
+            }
+            ss << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(argsInfo->args) + i));
+            RT_LOG(RT_LOG_ERROR, "xxxxxxxx1 LoadArgsInfoForAicoreKernelTask args(%u to %u) before execute:%s.",
+                (j - 1U) * ARGS_PER_STRING_MAX_LEN, curLen - 1U, ss.str().c_str());
+        }
+
+        void *hostMem = nullptr;
+        error = stm->Device_()->Driver_()->HostMemAlloc(&hostMem, static_cast<uint64_t>(argsInfo->argsSize) + 1U,
+            stm->Device_()->Id_());
+        ERROR_RETURN(error, "Malloc host memory for args failed, retCode=%#x",
+                    static_cast<uint32_t>(error));
+        error = stm->Device_()->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(argsInfo->argsSize + 1U),
+            result.kerArgs, static_cast<uint64_t>(argsInfo->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
+        COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)stm->Device_()->Driver_()->HostMemFree(hostMem);,
+            "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+            argsInfo->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+        // args info
+        const uint32_t totalLen1 = argsInfo->argsSize / static_cast<uint32_t>(sizeof(void *));
+        const uint32_t argsTimes1 = (totalLen1 % ARGS_PER_STRING_MAX_LEN > 0) ? ((totalLen1 / ARGS_PER_STRING_MAX_LEN) + 1U) :
+                (totalLen1 / ARGS_PER_STRING_MAX_LEN);
+        for (uint32_t j = 1UL; j <= argsTimes1; j++) {
+            std::stringstream ss1;
+            uint32_t i = 0U;
+            const uint32_t curLen = totalLen1 > (j * ARGS_PER_STRING_MAX_LEN) ? (j * ARGS_PER_STRING_MAX_LEN) : totalLen1;
+            for (i = (j - 1U) * ARGS_PER_STRING_MAX_LEN; i < curLen - 1; ++i) {
+                ss1 << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(hostMem) + i)) << ", ";
+            }
+            ss1 << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(hostMem) + i));
+            RT_LOG(RT_LOG_ERROR, "xxxxxx2 [AIC_INFO] args(%u to %u) after execute:%s.",
+                (j - 1U) * ARGS_PER_STRING_MAX_LEN, curLen - 1U, ss1.str().c_str());
+        }
+        RT_LOG(RT_LOG_ERROR, "xxxxxx3 print %u Times totalLen1=(%u*8), argsSize=%u, argsAddr=%p",
+            argsTimes1, totalLen1, argsInfo->argsSize, result.kerArgs);
+        (void)stm->Device_()->Driver_()->HostMemFree(hostMem);
+        
     }
     return error;
 }
