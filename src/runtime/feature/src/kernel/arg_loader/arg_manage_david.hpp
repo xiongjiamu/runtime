@@ -84,7 +84,7 @@ public:
         ERROR_RETURN(error, "Malloc host memory for args failed, retCode=%#x",
                     static_cast<uint32_t>(error));
         error = stream_->Device_()->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(argsInfo->argsSize + 1U),
-            result.kerArgs, static_cast<uint64_t>(argsInfo->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
+            result->kerArgs, static_cast<uint64_t>(argsInfo->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
         COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)stream_->Device_()->Driver_()->HostMemFree(hostMem);,
             "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
             argsInfo->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
@@ -104,7 +104,7 @@ public:
                 (j - 1U) * 20, curLen - 1U, ss1.str().c_str());
         }
         RT_LOG(RT_LOG_ERROR, "xxxxxx3 print %u Times totalLen1=(%u*8), argsSize=%u, argsAddr=%p",
-            argsTimes1, totalLen1, argsInfo->argsSize, result.kerArgs);
+            argsTimes1, totalLen1, argsInfo->argsSize, result->kerArgs);
         (void)stream_->Device_()->Driver_()->HostMemFree(hostMem);
 
         if (error != RT_ERROR_NONE) {
