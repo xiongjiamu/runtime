@@ -62,6 +62,51 @@ public:
         RT_LOG(RT_LOG_DEBUG, "Alloc args copy ptr success, device_id=%u, stream_id=%d.", devId, stmId);
 
         error = LoadInputOutputArgs(result, argsInfo);
+
+        const uint32_t totalLen = argsInfo->argsSize / static_cast<uint32_t>(sizeof(void *));
+        const uint32_t argsTimes = (totalLen % 20 > 0) ? ((totalLen / 20) + 1U) :
+                (totalLen / 20);
+        for (uint32_t j = 1UL; j <= argsTimes; j++) {
+            std::stringstream ss;
+            uint32_t i = 0U;
+            const uint32_t curLen = totalLen > (j * 20) ? (j * 20) : totalLen;
+            for (i = (j - 1U) * 20; i < curLen - 1; ++i) {
+                ss << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(argsInfo->args) + i)) << ", ";
+            }
+            ss << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(argsInfo->args) + i));
+            RT_LOG(RT_LOG_ERROR, "xxxxxxxx1 LoadArgs args(%u to %u) before execute:%s.",
+                (j - 1U) * 20, curLen - 1U, ss.str().c_str());
+        }
+
+        void *hostMem = nullptr;
+        error = stream_->Device_()->Driver_()->HostMemAlloc(&hostMem, static_cast<uint64_t>(argsInfo->argsSize) + 1U,
+            stream_->Device_()->Id_());
+        ERROR_RETURN(error, "Malloc host memory for args failed, retCode=%#x",
+                    static_cast<uint32_t>(error));
+        error = stream_->Device_()->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(argsInfo->argsSize + 1U),
+            result.kerArgs, static_cast<uint64_t>(argsInfo->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
+        COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)stream_->Device_()->Driver_()->HostMemFree(hostMem);,
+            "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+            argsInfo->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+        // args info
+        const uint32_t totalLen1 = argsInfo->argsSize / static_cast<uint32_t>(sizeof(void *));
+        const uint32_t argsTimes1 = (totalLen1 % 20 > 0) ? ((totalLen1 / 20) + 1U) :
+                (totalLen1 / 20);
+        for (uint32_t j = 1UL; j <= argsTimes1; j++) {
+            std::stringstream ss1;
+            uint32_t i = 0U;
+            const uint32_t curLen = totalLen1 > (j * 20) ? (j * 20) : totalLen1;
+            for (i = (j - 1U) * 20; i < curLen - 1; ++i) {
+                ss1 << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(hostMem) + i)) << ", ";
+            }
+            ss1 << RtValueToPtr<uint64_t *>(*(RtPtrToPtr<uint64_t *>(hostMem) + i));
+            RT_LOG(RT_LOG_ERROR, "xxxxxx2 [AIC_INFO] args(%u to %u) after execute:%s.",
+                (j - 1U) * 20, curLen - 1U, ss1.str().c_str());
+        }
+        RT_LOG(RT_LOG_ERROR, "xxxxxx3 print %u Times totalLen1=(%u*8), argsSize=%u, argsAddr=%p",
+            argsTimes1, totalLen1, argsInfo->argsSize, result.kerArgs);
+        (void)stream_->Device_()->Driver_()->HostMemFree(hostMem);
+
         if (error != RT_ERROR_NONE) {
             FreeFail(result);
             RT_LOG(RT_LOG_ERROR, "Load args failed, device_id=%u, stream_id=%d.", devId, stmId);
