@@ -28,7 +28,6 @@ extern "C" {
 #endif
 #endif
 
-
 typedef int32_t rtError_t;
 static const int32_t RT_ERROR_NONE = 0; // success
 
