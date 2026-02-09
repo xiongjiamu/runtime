@@ -30,7 +30,7 @@ constexpr uint8_t DSA_SQE_UPDATE_OFFSET = 16U;
 constexpr uint8_t MEM_WAIT_SQE_INDEX_0 = 0U;
 constexpr uint8_t MEM_WAIT_SQE_INDEX_1 = 1U;
 constexpr uint8_t MEM_WAIT_SQE_INDEX_2 = 2U;
-constexpr uint8_t MEM_WAIT_SQE_INDEX_3 = 2U;
+constexpr uint8_t MEM_WAIT_SQE_INDEX_3 = 3U;
 } // namespace
 
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvDeviceGetTransWay);
