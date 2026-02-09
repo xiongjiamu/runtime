@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 include_guard(GLOBAL)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../inc/runtime/runtime_headers.cmake)
+include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(xpu_tprt_api_file
     src/api_impl/api_error_xpu.cc
@@ -420,6 +420,16 @@ set(RUNTIME_INC_DIR_V201
 set(libruntime_v200_dev_info_src_files
     platform/950/dev_info_proc_func.cc
     platform/910_96/dev_info_proc_func.cc
+    platform/610_lite/dev_info_proc_func.cc
+    platform/910_B_93/dev_info_proc_func.cc
+    platform/as31xm1/dev_info_proc_func.cc
+    platform/cloud/dev_info_proc_func.cc
+    platform/dc/dev_info_proc_func.cc
+    platform/adc/dev_info_proc_func.cc
+    platform/mini/dev_info_proc_func.cc
+    platform/mini_v3/dev_info_proc_func.cc
+    platform/tiny/dev_info_proc_func.cc
+    platform/mc62cm12a/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
@@ -467,7 +477,8 @@ macro(add_runtime_v200_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-O3>
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -574,7 +585,8 @@ macro(add_runtime_v201_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        -O3
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-O3>
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing

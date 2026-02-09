@@ -11,8 +11,8 @@ set(msProfHeader
     ${RUNTIME_DIR}/src/dfx/error_manager
     ${RUNTIME_DIR}/include/external
     ${RUNTIME_DIR}/include/external/acl
-    ${RUNTIME_DIR}/src/inc
-    ${RUNTIME_DIR}/src/inc/external
+    ${RUNTIME_DIR}/pkg_inc/runtime
+    ${RUNTIME_DIR}/pkg_inc/runtime/runtime
     ${LIBC_SEC_HEADER}
     ../common
     ../common/logger
@@ -42,6 +42,9 @@ set(profApiCpp
     src/prof_acl_plugin.cpp
     src/prof_runtime_plugin.cpp
     src/prof_mstx_plugin.cpp
+    ../common/cmd_log/cmd_log.cpp
+    ../common/utils/utils.cpp
+    ${PROF_BASIC_DIR}/osal/osal.c
 )
 
 ####################### libprofapi static lib for windows  begin ###########################
@@ -124,7 +127,8 @@ target_compile_options(profapi_share PRIVATE
     -fvisibility-inlines-hidden
     -fno-common
     -Wall
-    -std=c++11
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++11>
+    $<$<COMPILE_LANGUAGE:C>:-std=c11>
     -Wextra
     -Wfloat-equal
     $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=2 -Os>

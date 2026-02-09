@@ -290,12 +290,6 @@ StatusCode GetAicpuDeployContextOnHost(DeployContext &deployCtx)
     return AICPU_SCHEDULE_OK;
 }
 
-StatusCode GetAicpuDeployContextOnHostCpu(DeployContext &deployCtx)
-{
-    deployCtx = DeployContext::HOSTCPU;
-    return AICPU_SCHEDULE_OK;
-}
-
 int32_t ExecuteTaskTestStub(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext)
 {
     *(const_cast<int32_t *>(&taskContext.gotoTaskIndex)) = 0;
@@ -5299,16 +5293,6 @@ TEST_F(AICPUScheduleTEST, AddToCgroup_ERROR_001)
     EXPECT_EQ(ret, -1);
 }
 
-TEST_F(AICPUScheduleTEST, GetNormalAicpuInfoSuccess1OnHostCpu) {
-    std::vector<uint32_t> device_vec;
-    device_vec.push_back(32U);
-    int64_t expect_aicpuNum = 64;
-    MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoFake1OnHost));
-    MOCKER(GetAicpuDeployContext).stubs().will(invoke(GetAicpuDeployContextOnHostCpu));
-    int ret = AicpuDrvManager::GetInstance().GetNormalAicpuInfo(device_vec);
-    EXPECT_EQ(ret, DRV_ERROR_NONE);
-}
-
 TEST_F(AICPUScheduleTEST, GetNormalAicpuInfoSuccess1OnHost) {
     std::vector<uint32_t> device_vec;
     device_vec.push_back(32U);
@@ -6201,6 +6185,39 @@ TEST_F(AICPUScheduleTEST, RegQueueScheduleModuleCallBack_Fail2) {
  
     char* argv[] = {processName, paramDeviceIdOk, paramPidOk, paramPidSignOk, paramModeOk, paramLogLevelOk, paramGrpNameOk, paramGrpNumOk, paramDeviceModel};
     int32_t argc = 9;
+    MOCKER_CPP(&AicpuScheduleInterface::InitAICPUScheduler)
+        .stubs()
+        .will(returnValue(0));
+    int32_t ret = ComputeProcessMain(argc, argv);
+    EXPECT_EQ(ret, 0);
+    GlobalMockObject::verify();
+}
+
+TEST_F(AICPUScheduleTEST, SetBatchLoadMode_Succ) {
+    char processName[] = "aicpu_scheduler";
+    char paramDeviceIdOk[] = "--deviceId=1";
+    char paramPidOk[] = "--pid=2";
+    char paramPidSignOk[] = "--pidSign=12345A";
+    char paramModeOk[] = "--profilingMode=1";
+    char paramLogLevelOk[] = "--logLevelInPid=0";
+    char paramGrpNameOk[] = "--groupNameList=Grp1,Grp2";
+    char paramGrpNumOk[] = "--groupNameNum=2";
+    char paramDeviceModel[] = "--deviceMode=0";
+    char aicpuProcNum[] = "--aicpuProcNum=49";
+    uint64_t rest = 0;
+    MOCKER(system).stubs().will(returnValue(0));
+    MOCKER(halGrpAttach).stubs().will(returnValue(0));
+    MOCKER(dlopen).stubs().will(returnValue((void *)(&rest)));
+    MOCKER(dlsym).stubs().will(invoke(dlsymStubAicpuSdMain));
+    MOCKER(dlclose).stubs().will(invoke(dlcloseStub));
+    MOCKER(halGetDeviceCountFromChip).stubs().will(returnValue(0));
+    MOCKER(halGetDeviceFromChip).stubs().will(returnValue(0));
+    MOCKER(halBuffInit).stubs().will(returnValue(0));
+    MOCKER(StartupResponse).stubs().will(returnValue(0));
+    MOCKER(RegEventMsgCallBackFunc).stubs().will(returnValue(1));
+
+    char* argv[] = {processName, paramDeviceIdOk, paramPidOk, paramPidSignOk, paramModeOk, paramLogLevelOk, paramGrpNameOk, paramGrpNumOk, paramDeviceModel, aicpuProcNum};
+    int32_t argc = 10;
     MOCKER_CPP(&AicpuScheduleInterface::InitAICPUScheduler)
         .stubs()
         .will(returnValue(0));

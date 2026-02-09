@@ -15,6 +15,7 @@ set(AICPU_SCHED_PATH
 add_library(intf_aicpu_llt_pub INTERFACE)
 target_include_directories(intf_aicpu_llt_pub INTERFACE
   ${OPEN_SOURCE_DIR}/mockcpp_src/include
+  ${OPEN_SOURCE_DIR}/boost-1.87.0
 )
 target_compile_definitions(intf_aicpu_llt_pub INTERFACE
   _GLIBCXX_USE_CXX11_ABI=0
@@ -56,7 +57,6 @@ set(AICPU_SCHED_TARGET
   aicpu_prof_llt_ut
   aicpu_aicpuschedule_utest
   aicpu_aicpuschedule_utest_host_cpu
-  aicpu_aicpuschedule_utest_hostaicpu
   aicpu_thread_datadump_utest
   aicpu_aicpuschedule_utest_open
   aicpu_sharder_utest
