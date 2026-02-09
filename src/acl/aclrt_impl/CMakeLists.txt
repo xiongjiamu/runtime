@@ -9,11 +9,20 @@
 # -----------------------------------------------------------------------------------------------------------
 
 ############ libacl_rt_impl.so ############
-# This library is now a "filter library" (DT_FILTER) that exclusively redirects
-# symbol resolution to libruntime.so. It contains no code itself.
+# This library provides runtime forwarding to libruntime.so using auto-generated stubs.
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp
+    COMMAND echo "Generating stub files:acl_rt_impl_stub.cpp."
+            && python3 ${CMAKE_CURRENT_LIST_DIR}/../../../scripts/package/runtime/scripts/gen_dynamic_stub.py
+            ${CMAKE_CURRENT_LIST_DIR}/../../../air/inc/external/acl
+            ${CMAKE_CURRENT_LIST_DIR}
+            ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp
+            && echo "Generating stub files end."
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
 
 add_library(acl_rt_impl SHARED
-    acl_rt_impl_filter.c
+    acl_rt_impl_stub.cpp
 )
 
 set(ACL_INC_EXTERNAL_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../include/external)
@@ -35,10 +44,8 @@ target_compile_definitions(acl_rt_impl PRIVATE
 
 # Use --filter to redirect all symbol lookups to libruntime.so
 target_link_options(acl_rt_impl PRIVATE
-    -Wl,--filter=libruntime.so
     -Wl,-Bsymbolic
     -Wl,--exclude-libs,ALL
-    -Wl,--no-undefined
 )
 
 target_link_libraries(acl_rt_impl PRIVATE
