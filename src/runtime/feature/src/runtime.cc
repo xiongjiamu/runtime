@@ -1680,8 +1680,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
 static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKernel *rtKernel, const uint32_t kernelType,
     const char_t *kernelInfo)
 {
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->AdaptKernelAttrType(rtKernel, kernel);
+    prog->AdaptKernelAttrType(rtKernel, kernel);
     const uint32_t nameOffset = prog->AppendKernelName(rtKernel->name);
     kernel->SetNameOffset(nameOffset);
     kernel->SetKernelType_(kernelType);
@@ -2027,8 +2026,7 @@ rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const 
     (*kernelPtr)->SetShareMemSize_(kernel->shareMemSize);
     (*kernelPtr)->SetSchedMode(kernel->schedMode);
     (void)GetPrefetchCnt(prog, *kernelPtr);
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->AdaptKernelAttrType(kernel, (*kernelPtr));
+    prog->AdaptKernelAttrType(kernel, (*kernelPtr));
     bool isRepeated = false;
     const rtError_t error = prog->AllKernelAdd(*kernelPtr, isRepeated);
     if ((error != RT_ERROR_NONE) || (isRepeated)) {
