@@ -113,7 +113,7 @@ set(runtimeut_src_api_list
 
 set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/launch/aix_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/v200/aicpu_c.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_c.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/fusion_c.cc
 
@@ -279,7 +279,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/feature/src/engine/hwts/shm_cq.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/v100/aicpu_c.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/fp16_t.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
@@ -384,7 +384,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/v100/aicpu_c.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
@@ -1032,7 +1032,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_tiny.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/tiny/aicpu_tiny_stub.cc
 )
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
