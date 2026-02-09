@@ -219,6 +219,74 @@ uint16_t CloudV2DeviceTest::g_sId = 0;
 uint16_t CloudV2DeviceTest::g_tId = 0;
 uint32_t CloudV2DeviceTest::g_printType = 0;
 
+TEST_F(CloudV2DeviceTest, STARS_FFTSPLUS_ERROR_PROC)
+{
+    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    bool oldDisableThread = rtInstance->GetDisableThread();
+    MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
+    Runtime::Instance()->SetDisableThread(true);
+    Stream *stm = new Stream(device, 1);
+    stm->streamId_ = 1;
+    rtError_t errCode = RT_ERROR_NONE;
+    TaskInfo * const tsk = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_FFTS_PLUS, errCode);
+    device->GetTaskFactory()->SetSerialId(stm, tsk);
+    tsk->u.fftsPlusTask.errInfo = new std::vector<rtFftsPlusTaskErrInfo_t>();
+    DevRingBufferCtlInfo *ctlInfo  = (DevRingBufferCtlInfo *)malloc(DEVICE_ERROR_EXT_RINGBUFFER_SIZE);
+    memset_s(ctlInfo, DEVICE_ERROR_EXT_RINGBUFFER_SIZE, 0, DEVICE_ERROR_EXT_RINGBUFFER_SIZE);
+        if (ctlInfo != nullptr) {
+        ctlInfo->tail = 1;
+        ctlInfo->head = 0;
+        ctlInfo->magic = RINGBUFFER_MAGIC;
+        ctlInfo->ringBufferLen  = RINGBUFFER_LEN;
+        uint64_t oneElementLen = sizeof(StarsDeviceErrorInfo) + sizeof(RingBufferElementInfo);
+        uintptr_t infoAddr = reinterpret_cast<uintptr_t>(ctlInfo) +
+                             sizeof(DevRingBufferCtlInfo) +
+                             ctlInfo->head * oneElementLen;
+        RingBufferElementInfo *info = (RingBufferElementInfo *)infoAddr;
+        StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
+        info->errorType = FFTS_PLUS_AICORE_ERROR;
+        errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AICORE_ERROR;
+        errorInfo->u.coreErrorInfo.comm.coreNum = 1;
+        errorInfo->u.coreErrorInfo.comm.streamId = stm->streamId_;
+        errorInfo->u.coreErrorInfo.comm.taskId = tsk->id;
+        errorInfo->u.coreErrorInfo.info[0].coreId = 1;
+        errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
+        errorInfo->u.coreErrorInfo.info[0].fsmThreadId = 0x6;
+        rtError_t error = errorProc->ProcessStarsOneElementInRingBuffer(ctlInfo, 0, 1);
+        info->errorType = FFTS_PLUS_SDMA_ERROR;
+        errorInfo->u.sdmaErrorInfo.comm.type = FFTS_PLUS_SDMA_ERROR;
+        errorInfo->u.sdmaErrorInfo.comm.coreNum = 1;
+        errorInfo->u.sdmaErrorInfo.comm.streamId = stm->streamId_;
+        errorInfo->u.sdmaErrorInfo.comm.taskId = tsk->id;
+        errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaChannelId = 1;
+        errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaCxtid = 0x6;
+        errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaThreadid = 0x6;
+        error = errorProc->ProcessStarsOneElementInRingBuffer(ctlInfo, 0, 1);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        info->errorType = FFTS_PLUS_AICPU_ERROR;
+        errorInfo->u.aicpuErrorInfo.comm.type = FFTS_PLUS_AICPU_ERROR;
+        errorInfo->u.aicpuErrorInfo.comm.coreNum = 1;
+        errorInfo->u.aicpuErrorInfo.comm.streamId = stm->streamId_;
+        errorInfo->u.aicpuErrorInfo.comm.taskId = tsk->id;;
+        errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuCxtid = 0x6;
+        errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuThreadid = 0x6;
+        error = errorProc->ProcessStarsOneElementInRingBuffer(ctlInfo, 0, 1);
+        info->errorType = AICORE_ERROR;
+        errorInfo->u.coreErrorInfo.comm.flag = 1U;
+        error = errorProc->ProcessStarsOneElementInRingBuffer(ctlInfo, 0, 1);
+        free(ctlInfo);
+        ctlInfo = nullptr;
+    }
+
+    (void)device->GetTaskFactory()->Recycle(tsk);
+    delete stm;
+    delete errorProc;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    Runtime::Instance()->SetDisableThread(oldDisableThread);
+}
+
 TEST_F(CloudV2DeviceTest, PrintStreamTimeoutSnapshotInfo_test)
 {
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);

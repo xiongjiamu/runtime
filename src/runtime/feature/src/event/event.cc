@@ -415,12 +415,8 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
     ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x!",
                             device_->Id_(), device_->DevGetTsId(), error);
-    {
-        const std::lock_guard<std::mutex> lock(eventLock_);
-        eventAddr_ = eventAddr;
-        eventId_ = newEventId;
-        RT_LOG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", eventId_);
-    }
+    eventAddr_ = eventAddr;
+    eventId_ = newEventId;
     (void)MemWriteValueTaskInit(tsk, eventAddr, static_cast<uint64_t>(1U));
     tsk->typeName = "EVENT_RECORD";
     tsk->type = TS_TASK_TYPE_CAPTURE_RECORD;

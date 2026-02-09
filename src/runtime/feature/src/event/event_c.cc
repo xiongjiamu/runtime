@@ -74,12 +74,8 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
     ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x",
         dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
-    {
-        // const std::lock_guard<std::mutex> lock(eventLock_);  
-        davidEvt->SetEventAddr(eventAddr);
-        davidEvt->SetEventId(newEventId);
-    }
-    RT_LOG(RT_LOG_INFO, "insert event id in capture model, event_id=%d.", newEventId);
+    davidEvt->SetEventAddr(eventAddr);
+    davidEvt->SetEventId(newEventId);
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
@@ -109,6 +105,8 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     davidEvt->SetRecord(true);
+    RT_LOG(RT_LOG_INFO, "capture event task submit success, device_id=%u, stream_id=%d, task_id=%hu, event_id=%d, taskpos=ox%x",
+        dev->Id_(), stm->Id_(), tsk->id, newEventId, pos);
     return error;
 }
 
@@ -214,6 +212,7 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
+    Device * const dev = stm->Device_();
     void *eventAddr = davidEvt->GetEventAddr();
     COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
@@ -247,6 +246,8 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_INFO, "capture wait task submit success, device_id=%u, stream_id=%d, task_id=%hu, event_id=%d, taskpos=ox%x",
+        dev->Id_(), stm->Id_(), tsk->id, davidEvt->EventId_(), pos);
     return RT_ERROR_NONE;
 }
 
@@ -290,6 +291,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
+    Device * const dev = stm->Device_();
     void *eventAddr = davidEvt->GetEventAddr();
     COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
@@ -322,6 +324,8 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     davidEvt->SetHasReset(true);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_INFO, "reset task submit success, device_id=%u, stream_id=%d, task_id=%hu, event_id=%d, taskpos=ox%x",
+        dev->Id_(), stm->Id_(), tsk->id, davidEvt->EventId_(), pos);
     return error;
 }
 }  // namespace runtime
