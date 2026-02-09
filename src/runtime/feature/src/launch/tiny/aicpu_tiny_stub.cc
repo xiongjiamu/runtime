@@ -25,7 +25,7 @@ rtError_t StreamLaunchKernelEx(const void * const args, const uint32_t argsSize,
 }
 
 rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const uint32_t coreDim, const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
+        const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
 {
     UNUSED(launchNames);
     UNUSED(coreDim);
