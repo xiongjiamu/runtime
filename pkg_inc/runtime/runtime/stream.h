@@ -486,6 +486,8 @@ RTS_API rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus *
  */
 RTS_API rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode *mode);
 
+RTS_API rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t* tasks, uint32_t* numTasks);
+
 #if defined(__cplusplus)
 }
 #endif

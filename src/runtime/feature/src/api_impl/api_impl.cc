@@ -7968,16 +7968,17 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
     switch(task->type) {
         case TS_TASK_TYPE_KERNEL_AICORE: 
-        case TS_TASK_TYPE_KERNEL_AIVEC:
-        case TS_TASK_TYPE_KERNEL_MIX_AIC:
-        case TS_TASK_TYPE_KERNEL_MIX_AIV: {
+        case TS_TASK_TYPE_KERNEL_AIVEC:{
             taskType = RT_TASK_KERNEL;
             break;
         }
         case TS_TASK_TYPE_CAPTURE_WAIT:
-        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-        case TS_TASK_TYPE_MEM_WAIT_VALUE: {
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:{
             taskType = RT_TASK_EVENT_WAIT;
+            break;
+        }
+        case TS_TASK_TYPE_MEM_WAIT_VALUE: {
+            taskType = RT_TASK_VALUE_WAIT;
             break;
         }
         case TS_TASK_TYPE_EVENT_RECORD:
@@ -7986,7 +7987,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_DEFAULT;
+            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_EVENT_RESET;
             break;
         }
         default: {
