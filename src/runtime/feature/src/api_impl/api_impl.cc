@@ -2547,7 +2547,7 @@ rtError_t ApiImpl::HostRegister(void *ptr, uint64_t size, rtHostRegisterType typ
         curCtx->Device_()->Id_());
 }
 
-rtError_t ApiImpl::HostRegisterV2(void *ptr, size_t size, uint32_t flag)
+rtError_t ApiImpl::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 {
     RT_LOG(RT_LOG_INFO, "MemSize=%" PRIu64 ", flag=%u.", size, flag);
     TIMESTAMP_NAME(__func__);
@@ -3627,9 +3627,10 @@ rtError_t ApiImpl::DeviceSetLimit(const int32_t devId, const rtLimitType_t type,
     if (type == RT_LIMIT_TYPE_STACK_SIZE) {
         Runtime *rt = Runtime::Instance();
         rt->SetDeviceCustomerStackSize(val);
-    } else if (type == RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE){
+    } else if (type == RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE) {
         RT_LOG(RT_LOG_WARNING, "limit type not support, type=%u", static_cast<uint32_t>(type));
-    } else if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE){
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    } else if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE) {
         Runtime *rt = Runtime::Instance();
         std::unique_lock<std::mutex> lock(rt->GetSimdFifoMutex());
         ret = rt->SetSimdPrintFifoSize(val);
@@ -4533,7 +4534,6 @@ rtError_t ApiImpl::SetIpcNotifyPid(const char_t * const name, int32_t pid[], con
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const Runtime * const rtInstance = Runtime::Instance();
 
-    const rtChipType_t chipType = rtInstance->GetChipType();
     if (!curCtx->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_IPC_MEMORY)) {
         RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1005);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
