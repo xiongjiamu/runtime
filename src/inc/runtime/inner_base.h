@@ -15,15 +15,6 @@
 extern "C" {
 #endif
 
-// If you need export the function of this library in Win32 dll, use __declspec(dllexport)
-#ifndef RTS_API
-#ifdef RTS_DLL_EXPORT
-#define RTS_API __declspec(dllexport)
-#else
-#define RTS_API
-#endif
-#endif
-
 typedef enum ErrRegInfoIdxV200 {
     RT_V200_SU_ERR_INFO_T0_0 = 0,
     RT_V200_SU_ERR_INFO_T0_1,
