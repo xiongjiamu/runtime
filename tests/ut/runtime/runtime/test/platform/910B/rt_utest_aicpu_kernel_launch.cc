@@ -55,6 +55,15 @@ void InitRtArgs(rtAicpuArgsEx_t& rtArgs)
     rtArgs.argsSize = sizeof(stubArgs);
 }
 
+void MockCopyAndDevAlloc(void* memBase, NpuDriver* rawDrv)
+{
+    MOCKER(memcpy_s).stubs().will(returnValue(nullptr));
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
+        .stubs()
+        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+}
+
 }
 
 class CloudV2AicpuKernelLaunchTest : public testing::Test {
@@ -140,12 +149,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
     rtError_t error = RT_ERROR_NONE;
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(nullptr));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+    MockCopyAndDevAlloc(memBase, rawDrv);
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
@@ -193,12 +197,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
     uint32_t supportPcieBar = 1;
-
-    MOCKER(memcpy_s).stubs().will(returnValue(nullptr));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+    MockCopyAndDevAlloc(memBase, rawDrv);
 
     MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::CheckSupportPcieBarCopy)
         .stubs()
@@ -245,12 +244,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
     rtError_t error = RT_ERROR_NONE;
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(nullptr));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
+    MockCopyAndDevAlloc(memBase, rawDrv);
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
