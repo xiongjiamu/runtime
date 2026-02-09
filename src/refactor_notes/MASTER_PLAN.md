@@ -158,6 +158,68 @@ The experimental repo (`~/runtime-dev_01202026_stream_consolidation/`) attempted
 4. **Defensive Guard**: David's `tailTaskId == taskResTail` returns `RT_ERROR_INVALID_VALUE` — MUST preserve
 5. **Interface Coupling**: Define narrow interface, avoid 15+ member friend access
 
+---
+
+## Post-Delivery Analysis: Strategy-Stream Coupling & Mismatch Risk
+
+### Current Scope Limitation
+
+The current strategy pattern extracts **queue algorithms** (enqueue/dequeue logic) but NOT **queue resources** (buffers, head/tail indices, mutexes). Each stream class still owns its own queue state:
+
+| Stream Class | Head/Tail Owned | Strategy Type | Shared State |
+|---|---|---|---|
+| Stream (V100) | `taskHead_` / `taskTail_` (private, stream.hpp:1400-1401) | Standard | `taskPublicBuff_`, `publicTaskMutex_` |
+| DavidStream | `publicQueueHead_` / `publicQueueTail_` (private, stream_david.hpp:103-104) | RingBuffer | Same buffer/mutex from base |
+| XpuStream | `publicQueueHead_` / `publicQueueTail_` (protected, stream_xpu.hpp:77-78) | RingBuffer | Same buffer/mutex from base |
+
+The strategy receives external pointers to the caller's head/tail via `Initialize()`. This prevents index divergence with bypass code, but it means the strategy and stream class are **implicitly coupled** — the wrong pairing will silently produce critical failures.
+
+### Strategy Behavioral Contract Differences
+
+| Behavior | StandardTaskQueueStrategy | RingBufferTaskQueueStrategy |
+|---|---|---|
+| Enqueue filter | All tasks | Only `needPostProc == 1U` |
+| GetHead comparison | TASK_ID_GT (int16 wrap-around) | Three-way position vs `taskResTail_` |
+| PopFront | No-op (returns STREAM_EMPTY) | Implemented (used by DavidUpdatePublicQueue) |
+| SetTaskResTail | No-op | Stores state for GetHead |
+
+### Mismatch Scenario Analysis
+
+**Scenario A: DavidStream + StandardStrategy** (if RING_BUFFER flag missing from a David platform):
+1. **Enqueue floods queue** — All tasks enqueued instead of postproc-only → premature queue full, wrong recycler behavior
+2. **GetHead uses wrong algorithm** — TASK_ID_GT instead of position comparison; `SetTaskResTail()` context lost (no-op) → tasks recycled out of order or recycling stalls
+3. **PopFront is dead** — `DavidUpdatePublicQueue()` calls `PopFront()` which returns STREAM_EMPTY unconditionally → `finishTaskId_` never updates → **task recycling stalls completely → resource exhaustion**
+
+**Scenario B: Base Stream + RingBufferStrategy** (if RING_BUFFER flag mistakenly set on a Stars platform):
+1. **Enqueue silently drops tasks** — Only postproc tasks enqueued; rest are lost → resource leak
+2. **GetHead with uninitialized taskResTail** — Base Stream never calls `SetTaskResTail()` → `taskResTail_` stays 0 → wrong dequeue decisions; `tailTaskId == 0` returns `RT_ERROR_INVALID_VALUE` which callers don't handle
+3. **Bypass methods see mismatched queue** — 6 methods in base Stream directly access `taskHead_`/`taskTail_`/`taskPublicBuff_` assuming all tasks were enqueued → inconsistent state
+
+**Both scenarios**: No immediate crash, but stream becomes non-functional (stall or resource exhaustion).
+
+### Bypass Surface (Code That Accesses Queue State Without Strategy)
+
+| Method | File | Lines | Access Pattern |
+|---|---|---|---|
+| `TryDelRecordedTask()` | stream.cc | 2038-2091 | Reads head, peeks buffer, advances head |
+| `GetPublicTaskHead()` | stream.cc | 2093-2129 | Reads head, peeks buffer |
+| `TryDelPublicRecordedTask()` | stream.cc | 3136-3164 | Reads, peeks, advances head |
+| `GetRecycleTaskHeadId()` | stream.cc | 2185-2198 | Reads earlyRecycleTaskHead_, peeks buffer |
+| `ShowStmDfxInfo()` | stream.cc | ~2817-2900 | DFX logging, reads around head/tail |
+| `ResetStreamConstruct()` | stream.cc | 3876-3894 | Resets head/tail to 0 |
+| `StarsShowPublicQueueDfxInfo()` | stream_david.cc | 573-599 | DFX logging |
+| `ResetDavidStreamConstruct()` | stream_david.cc | 738-741 | Resets head/tail to 0 |
+
+These methods are safe today because the external pointer design ensures strategy and bypass code operate on the same memory locations. But they represent the scope that would need migration for complete queue encapsulation.
+
+### Current Safety Net
+
+The mismatch is prevented solely by **correct platform flag registration**: `RT_FEATURE_STREAM_RING_BUFFER_QUEUE` must be registered on exactly V200+XPU platforms, never on V100. There is no compile-time or runtime assertion. The bilateral verification protocol (documented in `tier1_implementation.md`) is the procedural safeguard.
+
+### Scope Justification for Future Work
+
+Complete queue extraction (strategy owns buffer, indices, mutex, and all access paths) would eliminate the mismatch risk entirely. However, this requires migrating 8 bypass methods and moving buffer allocation into the strategy — a significantly larger scope. See `future_complete_queue_extraction.md` for a draft plan.
+
 ## References
 
 - Experimental repo analysis: `~/runtime-dev_01202026_stream_consolidation/src/refactor_notes/`
