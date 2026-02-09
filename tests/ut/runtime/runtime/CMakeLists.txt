@@ -279,6 +279,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/feature/src/engine/hwts/shm_cq.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/fp16_t.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
@@ -1024,6 +1025,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_tiny.cc
 )
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
