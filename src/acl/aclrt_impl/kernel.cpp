@@ -697,3 +697,13 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
     ACL_LOG_INFO("successfully execute aclrtGetFunctionAttribute");
     return ACL_SUCCESS;
 }
+
+aclError aclrtTaskGetTypeImpl(aclrtTask task, aclrtTaskType *type)
+{
+    const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtTaskGetType failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}

@@ -24,6 +24,9 @@ typedef enum
     RT_TASK_KERNEL,
     RT_TASK_EVENT_RECORD,
     RT_TASK_EVENT_WAIT,
+    RT_TASK_EVENT_RESET,
+    RT_TASK_VALUE_WRITE,
+    RT_TASK_VALUE_WAIT,
 } rtTaskType;
 
 typedef enum {
@@ -47,6 +50,8 @@ typedef struct rtTaskKernelParams {
     uint32_t reserve1[8];
     void* pExtend;
 } rtTaskKernelParams_t;
+
+RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
 
 RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
