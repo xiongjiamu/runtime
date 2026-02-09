@@ -2209,6 +2209,26 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams)
+{
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks)
+{
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiDecorator::ModelUpdate(Model* mdl)
+{
+    return impl_->ModelUpdate(mdl);
+}
+
 rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     return impl_->ThreadExchangeCaptureMode(mode);
@@ -2515,6 +2535,16 @@ rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *cal
 rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle)
 {
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskGetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskSetKernelParams(taskInfo, params);
 }
 
 }  // namespace runtime

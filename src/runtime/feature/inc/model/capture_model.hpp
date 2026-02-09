@@ -234,6 +234,8 @@ public:
         return isSqeSendFinish_;
     }
 
+    void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
+    rtError_t Update(void);
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
@@ -281,6 +283,7 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+    std::set<void *> argLoaderBackup_;
 };
 }
 }
