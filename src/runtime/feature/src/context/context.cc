@@ -4089,13 +4089,6 @@ rtError_t Context::CheckStatus(const Stream * const stm, const bool isBlockDefau
     status = device_->GetDeviceStatus();
     COND_RETURN_ERROR(status != RT_ERROR_NONE, status, "device_id=%d status=%d is abnormal.",
                       device_->Id_(), status);
-    if (device_->IsSupportStopOnStreamError()) {
-        COND_RETURN_ERROR((GetFailureError() != RT_ERROR_NONE) && (stm != nullptr) &&
-                          (stm != DefaultStream_()) && (stm->GetFailureMode() == STOP_ON_FAILURE),
-                          GetFailureError(),
-                          "device_id=%u, context is ABORT, stream_id=%d", stm->Device_()->Id_(), stm->Id_());
-        return status;
-    }
     Stream *ctrlStream = device_->GetCtrlStream(nullptr);
     if (!isBlockDefault && (stm != nullptr) &&
         ((stm == GetCtrlSQStream()) || (stm == device_->PrimaryStream_()) || stm == ctrlStream) &&
