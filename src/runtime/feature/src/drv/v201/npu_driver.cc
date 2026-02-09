@@ -29,8 +29,8 @@ rtError_t InitDrvEventThread(const uint32_t deviceId)
         "[drv api] halDrvEventThreadInit does not exist");
 
     const drvError_t err = halDrvEventThreadInit(deviceId);
-    COND_RETURN_ERROR_MSG_INNER(err != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(err),
-        "Failed to init drv event thread, error=%#x, devId=%u", RT_GET_DRV_ERRCODE(err), deviceId);
+    DRV_PROCESS_ERROR_RETURN(err, "Call driver api halDrvEventThreadInit failed, drvRetCode=%u, device id=%u.",
+        static_cast<uint32_t>(err), deviceId);
     return RT_GET_DRV_ERRCODE(err);
 }
 
@@ -41,11 +41,9 @@ rtError_t GetDrvSentinelMode(void)
     Driver *curDrv = nullptr;
     curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
     rtError_t err = curDrv->GetCentreNotify(11, &sentinelMode); /* index 11可以获取是否为哨兵模式 */
-    COND_RETURN_ERROR_MSG_INNER(err != RT_ERROR_NONE, err,
-        "Failed to get drv sentinel mode, error=%#x", err);
+    ERROR_RETURN(err, "Failed to get drv sentinel mode, error=%#x", err);
     err = curDrv->GetDevInfo(0, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM, &dieNum);
-    COND_RETURN_ERROR_MSG_INNER(err != RT_ERROR_NONE, err,
-        "Get Ddie_die_num failed! error=%#x", err);
+    ERROR_RETURN(err, "Get Ddie_die_num failed! error=%#x", err);
     // 1：to lowpower  3: lowpower
     bool mode = ((sentinelMode == 1) || (sentinelMode == 3) || (dieNum == 0)) ? true : false;
     Runtime::Instance()->SetSentinelMode(mode);

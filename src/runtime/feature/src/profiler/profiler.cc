@@ -219,7 +219,16 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
                 &trackData->compactInfo,
                 static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
             if (ret != MSPROF_ERROR_NONE) {
-                RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Profiling reporter report task_track failed, ret=%d.", ret);
+                RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Call MsprofReportCompactInfo failed, ret=%d, isModel=%u, "
+                    "threadId=%u, timeStamp=%llu, devId=%u, streamId=%u, taskId=%u, taskType=%u, kernelName=%llu.",
+                    ret, trackData->isModel,
+                    trackData->compactInfo.threadId,
+                    trackData->compactInfo.timeStamp,
+                    trackData->compactInfo.data.runtimeTrack.deviceId,
+                    trackData->compactInfo.data.runtimeTrack.streamId,
+                    trackData->compactInfo.data.runtimeTrack.taskId,
+                    trackData->compactInfo.data.runtimeTrack.taskType,
+                    trackData->compactInfo.data.runtimeTrack.kernelName);
                 return;
             }
         }
@@ -279,7 +288,16 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
             &trackData->compactInfo,
             static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
         if (ret != MSPROF_ERROR_NONE) {
-            RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Profiling reporter report task_track failed, ret=%d.", ret);
+            RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Call MsprofReportCompactInfo failed, ret=%d, isModel=%u, "
+                "threadId=%u, timeStamp=%llu, devId=%u, streamId=%u, taskId=%u, taskType=%u, kernelName=%llu.",
+                ret, trackData->isModel,
+                trackData->compactInfo.threadId,
+                trackData->compactInfo.timeStamp,
+                trackData->compactInfo.data.runtimeTrack.deviceId,
+                trackData->compactInfo.data.runtimeTrack.streamId,
+                trackData->compactInfo.data.runtimeTrack.taskId,
+                trackData->compactInfo.data.runtimeTrack.taskType,
+                trackData->compactInfo.data.runtimeTrack.kernelName);
             return;
         }
         trackMngInfo.taskNum = 0U;
@@ -309,7 +327,12 @@ void Profiler::ReportDestroyFlipTask(const Stream *const stm, const uint32_t dev
 
     const int32_t ret = MsprofReportCompactInfo(true, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
     if (ret != MSPROF_ERROR_NONE) {
-        RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Profiling reporter report task_track failed, ret=%d.", ret);
+        RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Call MsprofReportCompactInfo failed, ret=%d, "
+            "threadId=%u, timeStamp=%llu, devId=%u, streamId=%u", ret,
+            compactInfo.threadId,
+            compactInfo.timeStamp,
+            compactInfo.data.runtimeTrack.deviceId,
+            compactInfo.data.runtimeTrack.streamId);
         return;
     }
     return;
