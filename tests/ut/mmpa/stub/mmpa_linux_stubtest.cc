@@ -64,7 +64,6 @@ void *thread_action(void* arg)
 
 VOID *tlsTestThread1(VOID *p)
 {
-    int ret = 0;
     char *ptrResult= NULL;
     mmThreadKey keyTmp = 121212;
     char thread_log_filename[20];
@@ -104,7 +103,6 @@ VOID *tlsTestThread2(VOID *p)
 VOID* msgqueue_server(VOID* p)
 {
     struct msgtype msg;
-    mmKey_t key;
     mmMsgid msgid;
 
     if((msgid = mmMsgCreate(g_key, PERM|M_MSG_CREAT)) == (mmMsgid)EN_ERROR)
@@ -125,7 +123,6 @@ VOID* msgqueue_server(VOID* p)
 VOID* msgqueue_client(VOID* p)
 {
     struct msgtype msg;
-    mmKey_t key = g_key;
     mmMsgid msgid;
 
     if ((msgid = mmMsgOpen(g_key, PERM|M_MSG_CREAT)) == (mmMsgid)EN_ERROR)
@@ -160,7 +157,6 @@ INT32 getIdleSocketid()
 
 void pollDataCallback(pmmPollData pPolledData)
 {
-    char szBuf[1024] = { 0 };
     if (pPolledData == NULL || pPolledData->buf == NULL || pPolledData->bufRes <= 0)
     {
         printf("pPolledData is NULL\n");
@@ -188,8 +184,8 @@ VOID* UTtest_callback(VOID * pstArg)
     printf("UTtest_callback run success\n");
     char threadName[MMPA_THREADNAME_SIZE] = "UTCALLBACK";
     char getName[MMPA_THREADNAME_SIZE] = {};
-    int ret = mmSetCurrentThreadName(threadName);
-    ret = mmGetCurrentThreadName(getName,MMPA_THREADNAME_SIZE);
+    (void)mmSetCurrentThreadName(threadName);
+    (void)mmGetCurrentThreadName(getName,MMPA_THREADNAME_SIZE);
     printf("mmGetCurrentThreadName name is %s\n",getName);
     mmSleep(100);
     return NULL;
@@ -202,8 +198,6 @@ VOID* poll_server_pipe(VOID* p)
 
     int res = 0;
     const int mode = 0;
-    int bytes_sent = 0;
-    char buffer[64] = {};
 
     mmPipeHandle pipe[MMPA_PIPE_COUNT];
     res = mmCreateNamedPipe(pipe,fifo_name,mode);
@@ -221,7 +215,6 @@ VOID* poll_server_pipe(VOID* p)
         char buf[1024] = {0};
         polledData.buf = buf;
         polledData.bufLen = 1024;
-        INT32 bResult = 0;
         mmCompletionHandle handleIOCP = mmCreateCompletionPort();
         while(1)
         {

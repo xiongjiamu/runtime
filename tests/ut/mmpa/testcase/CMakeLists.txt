@@ -49,4 +49,5 @@ target_link_libraries(mmpa_cpp_utest PRIVATE
     GTest::gmock_main
     ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
     -lgcov
+    -ldl
 )
