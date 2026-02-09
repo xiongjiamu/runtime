@@ -5354,6 +5354,30 @@ rtError_t Runtime::BinaryGetFunction(const Program * const prog, const uint64_t 
     *funcHandle = const_cast<Kernel *>(kernel);
     return RT_ERROR_NONE;
 }
+#if 0
+void xxxx(Program * const prog)
+{
+    void *binHandle = mmDlopen(binPath.c_str(), RTLD_LAZY);
+    if (binHandle == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Can not dlopen lib %s, reason: %s.", binPath.c_str(), dlerror());
+        DELETE_O(prog);
+        return nullptr;
+    }
+
+    for(kernelInfo.key)
+    {
+            void *funcPc = mmDlsym(binHandle_, key.c_str());
+        if (unlikely(funcPc == nullptr)) {
+            RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", key.c_str());
+            DELETE_O(kernel);
+            kernelMapLock_.Unlock();
+            return RT_ERROR_INVALID_VALUE;
+        }
+        kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, 0U);
+    }
+    prog->SetIsNewBinaryLoadFlow(true);
+}
+#endif
 
 rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, const char *kernelName,
                                            Kernel ** const funcHandle) const
@@ -5361,19 +5385,20 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     const Program * const prog = binHandle;
     Program * const progTmp = const_cast<Program *>(prog);
 
+    rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
+    ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
+
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-    if (!IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
-        rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
-        ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        // progTmp->SetIsNewBinaryLoadFlow(true);
+        const Kernel *kernel = progTmp->GetKernelByName(kernelName);
+        COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
+            "Can not find kernel by name = %s.", kernelName);
+        *funcHandle = const_cast<Kernel *>(kernel);
     }
-
-    const Kernel *kernel = progTmp->GetKernelByName(kernelName);
-    COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
-        "Can not find kernel by name = %s.", kernelName);
-    *funcHandle = const_cast<Kernel *>(kernel);
     return RT_ERROR_NONE;
 }
 
