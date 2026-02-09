@@ -1098,6 +1098,22 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
+{
+    uint32_t funcSize1 = 0ULL;
+    uint32_t funcSize2 = 0ULL;
+    funcHandle->GetKernelLength(funcSize1, funcSize2);
+    if ((funcSize1 != 0ULL) && (funcSize2 == 0ULL) && (CheckVectorKernel(funcHandle))) {
+        // there is only one size, and the kernel is for vector core
+        *aivSize = (size_t)funcSize1;
+        *aicSize = (size_t)funcSize2;
+    } else {
+        *aicSize = (size_t)funcSize1;
+        *aivSize = (size_t)funcSize2;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t blockDim, const RtArgsHandle * const argHandle,
     Stream * const curStm, const TaskCfg &taskCfg)
 {
@@ -2547,7 +2563,7 @@ rtError_t ApiImpl::HostRegister(void *ptr, uint64_t size, rtHostRegisterType typ
         curCtx->Device_()->Id_());
 }
 
-rtError_t ApiImpl::HostRegisterV2(void *ptr, size_t size, uint32_t flag)
+rtError_t ApiImpl::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 {
     RT_LOG(RT_LOG_INFO, "MemSize=%" PRIu64 ", flag=%u.", size, flag);
     TIMESTAMP_NAME(__func__);
@@ -7981,6 +7997,12 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::ModelUpdate(Model* mdl)
+{
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    return captureModel->Update();
+}
+
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     Context * const curCtx = CurrentContext();
@@ -8859,21 +8881,82 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
 }
 
+static rtError_t compute_ration(uint16_t ration[2], uint32_t funcType, uint32_t taskRation) {
+    ration[0] = 0;
+    ration[1] = 0;
+    if(funcType >= KERNEL_FUNCTION_TYPE_MAX) {
+        RT_LOG(RT_LOG_ERROR, "kernel function type is invalid, funcType=%u.", funcType);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    if(funcType == KERNEL_FUNCTION_TYPE_AICORE 
+        || funcType == KERNEL_FUNCTION_TYPE_AIC 
+        || funcType == KERNEL_FUNCTION_TYPE_AIV 
+        || funcType == KERNEL_FUNCTION_TYPE_AIC_ROLLBACK
+        || funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK
+        || funcType == KERNEL_FUNCTION_TYPE_INVALID) {
+        return RT_ERROR_NONE;
+    }
+    switch (taskRation) {
+        case 2:
+            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
+                ration[0] = 1;
+                ration[1] = 2;
+            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
+                ration[0] = 2;
+                ration[1] = 1;
+            }
+            break;
+        case 1:
+            ration[0] = 1;
+            ration[1] = 1;
+            break;
+        case 0:
+            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
+                ration[0] = 0;
+                ration[1] = 1;
+            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
+                ration[0] = 1;
+                ration[1] = 0;
+            }
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "dont patch taskration. taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
+            break;
+    }
+    return RT_ERROR_NONE;
+    
+}
+
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
 
+    uint32_t taskRation = 0;
+    uint32_t funcType = 0;
+    uint16_t ration[2];
+    uint32_t combined = 0;
+    rtError_t error = RT_ERROR_NONE;
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE:
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
             COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
+            break;
+        case RT_FUNCTION_ATTR_KERNEL_RATION:
+            taskRation = kernel->GetTaskRation();
+            funcType = kernel->GetFuncType();
+            ration[2];
+            error = compute_ration(ration, funcType, taskRation);
+            ERROR_RETURN(error, "Call compute_ration failed, taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u", taskRation,funcType,ration[0],ration[1]);
+            combined = ((uint32_t)ration[0] << 16) | ration[1];
+            *attrValue = (int64_t)combined;
+            RT_LOG(RT_LOG_DEBUG, "taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
     }
 
-    return RT_ERROR_NONE;
+    return error;
 }
 
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
@@ -8937,7 +9020,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
 {
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
-    params->flag = 0U;
+    params->flag = RT_TASK_VALID;
     params->funcHandle = aicTaskInfo->kernel;
     params->binHandle = aicTaskInfo->progHandle;
     params->cfg = NULL;
@@ -8958,15 +9041,25 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
 static rtError_t UpdateTaskInfoWithArgsAndCfg(
     TaskInfo* const taskInfo, Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uint32_t blockDim)
 {
-    uint8_t mixType = NO_MIX;
-    uint32_t prefetchCnt1 = 0U;
-    uint32_t prefetchCnt2 = 0U;
-    Program* prog = kernel->Program_();
-    rtError_t error = GetPrefetchCntAndMixTypeWithKernel(kernel, prog->Machine(), prefetchCnt1, prefetchCnt2, mixType);
+    rtError_t error = RT_ERROR_NONE;
     Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
+    if (aicTask->descBuf != nullptr) {
+        error = (dev->Driver_())->DevMemFree(aicTask->descBuf, dev->Id_());
+        ERROR_RETURN(
+            error, "free old descBuf failed, retCode=%#x, descBuf=%p, device_id=%u, stream_id=%d, task_id=%hu.", error,
+            aicTask->descBuf, dev->Id_(), stm->Id_(), taskInfo->id);
+        aicTask->descBuf = nullptr;
+    }
+
+    uint8_t mixType = NO_MIX;
+    uint32_t prefetchCnt1 = 0U;
+    uint32_t prefetchCnt2 = 0U;
+    Program* prog = kernel->Program_();
+    error = GetPrefetchCntAndMixTypeWithKernel(kernel, prog->Machine(), prefetchCnt1, prefetchCnt2, mixType);
     uint32_t kernelType = kernel->KernelType_();
     bool mixOpt = false;
     ArgLoaderResult result = {};
@@ -8988,7 +9081,6 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     // 这个cfg如何处理, set的时候，是否支持用户直接在原地址上修改，是否可以get的时候不返回
     bool isNeedAllocSqeDevBuf = false;
     AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
-    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->mixOpt = mixOpt;
     aicTask->kernel = kernel;
     aicTask->progHandle = prog;
@@ -9023,7 +9115,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
 
 rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
-    if (params->flag == 1U) {
+    if (params->flag == RT_TASK_VALID) {
         taskInfo->updateFlag = RT_TASK_UPDATE;
         Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
         const RtArgsHandle* argHandle = RtPtrToPtr<RtArgsHandle*>(params->argsHandle);
@@ -9049,7 +9141,7 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
         error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
         DELETE_A(hostArgsInfos);
         ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
-    } else if (params->flag == 0U) {
+    } else if (params->flag == RT_TASK_INVALID) {
         taskInfo->updateFlag = RT_TASK_DISABLE;
     } else {
     }

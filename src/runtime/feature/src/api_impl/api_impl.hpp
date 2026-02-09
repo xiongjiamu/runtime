@@ -57,6 +57,7 @@ public:
     rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                  const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) override;
     rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) override;
+    rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) override;
     rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) override;
     rtError_t LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
         Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
@@ -428,6 +429,7 @@ public:
     rtError_t ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) override;
     rtError_t StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
+    rtError_t ModelUpdate(Model* mdl) override;
 
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;

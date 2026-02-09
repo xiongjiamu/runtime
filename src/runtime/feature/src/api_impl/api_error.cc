@@ -584,6 +584,19 @@ rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void *
     return error;
 }
 
+rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
+    const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
+    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
+    ERROR_RETURN(error, "Get func addr by function handle failed.");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                                           Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
@@ -1484,7 +1497,7 @@ rtError_t ApiErrorDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegist
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, size_t size, uint32_t flag)
+rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_MSG_OUTER(size);
@@ -5778,6 +5791,14 @@ rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType
 {
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    return impl_->ModelUpdate(mdl);
 }
 
 rtError_t ApiErrorDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)

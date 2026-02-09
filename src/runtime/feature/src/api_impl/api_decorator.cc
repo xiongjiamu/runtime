@@ -263,6 +263,11 @@ rtError_t ApiDecorator::FuncGetAddr(const Kernel * const funcHandle, void ** con
     return impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
 }
 
+rtError_t ApiDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    return impl_->FuncGetSize(funcHandle, aicSize, aivSize);
+}
+
 rtError_t ApiDecorator::LaunchKernel(Kernel * const kernel, const uint32_t blockDim, const rtArgsEx_t * const argsInfo,
     Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
@@ -2222,6 +2227,11 @@ rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void ** tasks, uint32
 rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
     return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiDecorator::ModelUpdate(Model* mdl)
+{
+    return impl_->ModelUpdate(mdl);
 }
 
 rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)

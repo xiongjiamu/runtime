@@ -507,20 +507,25 @@ typedef enum aclrtTaskType {
     ACL_RT_TASK_EVENT_WAIT,
 } aclrtTaskType;
 
+typedef enum aclrtTaskFlag {
+    ACL_RT_TASK_INVALID,
+    ACL_RT_TASK_VALID
+} aclrtTaskFlag;
+
 typedef struct aclrtTaskKernelParams {
-    aclrtTaskType type;
-    uint8_t flag;
-    uint8_t reserve[32];
-    aclrtFuncHandle funcHandle;
-    aclrtBinHandle binHandle;
-    aclrtLaunchKernelCfg* cfg;
-    aclrtArgsHandle argsHandle;
-    void* devArgs;
-    size_t argsSize;
-    void* opInfoPtr;
-    size_t opInfoSize;
-    uint32_t numBlocks;
-    uint32_t reserve1[8];
+    aclrtTaskType type; // get的时候返回，set的时候暂时不变
+    aclrtTaskFlag flag; // set的设置
+    aclrtFuncHandle funcHandle; // get的时候返回，set的设置
+    aclrtBinHandle binHandle; // get的时候返回，set的可以不设置
+    aclrtLaunchKernelCfg* cfg; // get的时候不返回，set时设置
+    aclrtArgsHandle argsHandle;// get的时候不返回，set时设置
+    aclrtTaskGrp taskGrp;// get的时候返回，superkernel判断是否要融合，如果不为空，不能融合
+    void* devArgs;// get的时候返回，set时不设置
+    size_t argsSize;// get的时候返回，set时不设置
+    void* opInfoPtr;// get的时候返回，set时需要设置
+    size_t opInfoSize;// get的时候返回，set时需要设置
+    uint32_t numBlocks;// get的时候返回，set时需要设置
+    uint32_t reserve1[8]; // 需要一个id表征不同流的task 下发时序
     void* pExtend;
 } aclrtTaskKernelParams;
 
@@ -736,6 +741,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
+    ACL_FUNC_ATTR_KERNEL_RATION = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3058,6 +3064,17 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel size
+ * @param [in] funcHandle
+ * @param [out] aicSize
+ * @param [out] aivSize
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
+
+/**
+ * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -3225,6 +3242,7 @@ ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskK
  	 
 ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
 
+ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**
  * @ingroup AscendCL
  * @brief Finalize kernel args

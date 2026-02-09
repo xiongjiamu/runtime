@@ -60,6 +60,7 @@ class TaskResManage;
 class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
+class CaptureModel;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -95,6 +96,11 @@ struct TraceArgs {
     int modelId;
     int streamId;
     int taskId;
+    std::string taskType;
+    int numBlocks = -1;
+    int taskRation = 0;
+    int schemMode = static_cast<int>(RT_SCHEM_MODE_END);
+    int activeStreamId = -1;
 };
 
 struct TraceEvent {
@@ -523,6 +529,8 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
+    rtError_t UpdateALLTask();
+
     void CacheBindTrackTaskId(const uint16_t taskId){
         cacheTrackTaskid_.push_back(taskId);
     }
@@ -898,6 +906,7 @@ public:
     virtual rtError_t GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId);
     void *GetDvppRRTaskAddr(void);
     uint32_t GetMaxTryCount() const;
+    bool IsSyncFinished();
 
     virtual RtSqAllocType GetTsSqAllocType() const
     {
@@ -1062,6 +1071,7 @@ public:
     void SingleStreamTerminateCapture();
     virtual void DebugDotPrintForModelStm();
     std::string TraceEventToJson(const TraceEvent &record) const;
+    std::string GetTaskTypeForMixKernel(const uint8_t mixType, const std::string &originTaskType) const;
     virtual void DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm);
 
     void MarkOrigCaptureStream(const bool flag)
@@ -1341,6 +1351,9 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+    rtError_t HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
+    rtError_t HandleTaskDisable(TaskInfo* workTask, CaptureModel* model);
+    rtError_t HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
