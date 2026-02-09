@@ -45,6 +45,7 @@ public:
     int32_t ProfRegisterReporter(MsprofReportHandle reporter);
     int32_t ProfRegisterCtrl(MsprofCtrlHandle handle);
     int32_t ProfRegisterDeviceNotify(MsprofSetDeviceHandle handle);
+    void ProfNotifyCacheDevice(MsprofSetDeviceHandle handle);
     int32_t ProfSetProfCommand(VOID_PTR command, uint32_t len);
     int32_t ProfGetDeviceIdByGeModelIdx(const uint32_t geModelIdx, uint32_t *deviceId);
     int32_t RegisterProfileCallback(int32_t callbackType, VOID_PTR callback, uint32_t len);
@@ -56,6 +57,7 @@ private:
     MsprofReportHandle reporter_{nullptr};
     MsprofCtrlHandle profCtrl_{nullptr};
     MsprofSetDeviceHandle profSetDevice_{nullptr};
+    MsprofSetDeviceHandle profSetDeviceC_{nullptr};
     ProfReportApiFunc profReportApi_{nullptr};
     ProfReportEventFunc profReportEvent_{nullptr};
     ProfReportCompactInfoFunc profReportCompactInfo_{nullptr};
@@ -72,6 +74,7 @@ private:
     ProfHostFreqIsEnableCFunc profHostFreqIsEnableC_{nullptr};
     std::map<uint32_t, uint32_t> deviceIdMaps_;  // (moduleId, deviceId)
     std::mutex atlasDeviceMapsMutex_;
+    std::map<uint64_t, bool> deviceStateMaps_;
     std::mutex atlasDeviceStateMutex_;
     ProfCommand command_;
 };
