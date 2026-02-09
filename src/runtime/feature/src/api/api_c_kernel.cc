@@ -75,7 +75,7 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
         argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     }
 
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType, 
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
         RtPtrToPtr<Stream *>(stm), cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
