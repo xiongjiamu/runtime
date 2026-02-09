@@ -42,6 +42,8 @@
 #undef private
 #include "ffts_task.h"
 #include "memcpy_c.hpp"
+#include "runtime/feature/inc_c/cond_c.hpp"
+#include "runtime/feature/inc_c/label_c.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -2363,10 +2365,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = ctx->LabelCreate((Label **)&label, NULL);
+    error = LabelCreateForStars((Label **)&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = ctx->LabelDestroy((Label *)label);
+    error = LabelDestroyForStars((Label *)label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3508,11 +3510,11 @@ TEST_F(CloudV2ContextTest, StreamSwitchN_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_->ArgLoader_(), &ArgLoader::LoadStreamSwitchNArgs).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchNForStars(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchExForStars(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

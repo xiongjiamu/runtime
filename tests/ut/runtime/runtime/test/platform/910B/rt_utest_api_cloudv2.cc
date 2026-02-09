@@ -55,6 +55,7 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "../../rt_utest_api.hpp"
+#include "runtime/feature/inc_c/cond_c.hpp"
 #undef protected
 #undef private
 
@@ -275,7 +276,7 @@ TEST_F(RtApiTest, capture_api_09)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::StreamActive)
+    MOCKER_CPP(&CondStreamActiveForStars)
                 .stubs()
                 .will(returnValue(RT_ERROR_INVALID_VALUE));
 
