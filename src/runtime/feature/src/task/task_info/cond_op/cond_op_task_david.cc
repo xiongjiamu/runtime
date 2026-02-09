@@ -192,16 +192,16 @@ void ConstructSecondDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t
 {
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
-    RtStarsMemWaitValueLastInstrFc fc = {};
+    RtStarsMemWaitValueLastInstrFcWithoutProf fc = {};
     MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
     RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
 
-    ConstructMemWaitValueInstr2(fc, fcPara);
+    ConstructMemWaitValueInstr2WithoutProf(fc, fcPara);
 
     Stream *stream = taskInfo->stream;
     Device *dev = stream->Device_();
     const rtError_t ret = dev->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
-        memWaitValueTask->funCallMemSize2, &fc, sizeof(RtStarsMemWaitValueLastInstrFc),
+        memWaitValueTask->funCallMemSize2, &fc, sizeof(RtStarsMemWaitValueLastInstrFcWithoutProf),
         RT_MEMCPY_HOST_TO_DEVICE);
     if (ret != RT_ERROR_NONE) {
         sqe.header.type = RT_DAVID_SQE_TYPE_INVALID;
@@ -214,7 +214,7 @@ void ConstructSecondDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t
     sqe.condsSubType = CONDS_SUB_TYPE_MEM_WAIT_VALUE;
 
     const uint64_t funcAddr = RtPtrToValue(memWaitValueTask->funcCallSvmMem2);
-    constexpr uint64_t funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
+    constexpr uint64_t funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcWithoutProf));
 
     // func call size is rs2[19:0]*4Byte
     ConstructFunctionCallInstr(funcAddr, (funcCallSize / 4UL), sqe);
