@@ -189,4 +189,26 @@ Virtual dispatch overhead is **0.5-2.2 ns absolute** per call. In production:
 - Device operations make this **<0.2%** of recycler loop iteration
 - The pre-refactoring code also used virtual dispatch (method overrides), so the **net change is zero**
 
-Both strategies achieve **>50,000 full cycles/sec** through the virtual interface. The architectural benefits (clean separation, testability, override elimination) come at no meaningful performance cost.
+Both strategies achieve **>50,000 full cycles/sec** through the virtual interface. The 0.5-2.2 ns cost buys concrete architectural benefits:
+
+### What The Refactoring Delivers
+
+**1. Readability — from override-chain tracing to single-file comprehension**
+
+Before: understanding RingBuffer queue behavior required tracing `DavidStream::AddTaskToList` → `Stream::AddTaskToList` (base, not called) → `DavidStream::StarsGetPublicTaskHead` overriding `Stream::StarsGetPublicTaskHead` → `DavidStream::DavidUpdatePublicQueue` — scattered across 3 files, with implicit override semantics. A reader had to mentally track which base method is overridden vs inherited.
+
+After: read `ringbuffer_task_queue_strategy.hpp` (~100 lines). All RingBuffer queue logic — Enqueue, GetHead, PopFront, SetResTail — is in one self-contained file with explicit method contracts.
+
+**2. Testability — from full-stack integration to isolated unit tests**
+
+Before: queue logic was embedded inside `Stream::AddTaskToList` etc., which required a constructed `Stream` object with mock `Device`, mock TS connection, initialized member variables. Practically untestable in isolation.
+
+After: 31 unit tests exercise both strategies directly by constructing `StandardTaskQueueStrategy` / `RingBufferTaskQueueStrategy` with a simple `TaskInfo` buffer — no `Stream`, no `Device`, no driver stack. Each edge case (full queue, empty queue, wrap-around, ID comparison) is tested independently.
+
+**3. Paves the way for stream consolidation**
+
+The queue behavior difference was one of the primary reasons `DavidStream` and `XpuStream` exist as separate subclasses. Now that queue logic is extracted into composable strategy objects and selected via feature flags (M3), queue behavior is no longer a reason for subclassing. The remaining subclass differences (head/tail pointer initialization, a few platform-specific overrides) can be similarly extracted in future milestones, moving toward eliminating `DavidStream`/`XpuStream` entirely.
+
+**4. Platform decoupling — feature flags instead of identity checks**
+
+Queue strategy selection went from hardcoded `QueueStrategyType::RING_BUFFER` in `DavidStream` / `QueueStrategyType::STANDARD` in `Stream` to `device_->IsSupportFeature(RT_FEATURE_STREAM_RING_BUFFER_QUEUE)`. A new platform adopts ring buffer queues by registering one feature flag in its `dev_info_reg.cc` — zero changes to stream code.
