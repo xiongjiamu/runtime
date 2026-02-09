@@ -27,6 +27,36 @@
 using namespace testing;
 using namespace cce::runtime;
 
+namespace {
+
+uint64_t stubArgs = 0x1234567890;
+PlainProgram stubProgram(Program::MACH_AI_CPU);
+int32_t stubFun = 0;
+
+Stream* GetDefaultStream()
+{
+    Context* ctx = nullptr;
+    Api* api = Api::Instance();
+    auto error = api->ContextGetCurrent(&ctx);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    return ctx->DefaultStream_();
+}
+
+void InitRtArgs(rtArgsEx_t& rtArgs)
+{
+    rtArgs.args = static_cast<void*>(&stubArgs);
+    rtArgs.argsSize = sizeof(stubArgs);
+}
+
+void InitRtArgs(rtAicpuArgsEx_t& rtArgs)
+{
+    rtArgs.args = static_cast<void*>(&stubArgs);
+    rtArgs.argsSize = sizeof(stubArgs);
+}
+
+}
+
 class CloudV2AicpuKernelLaunchTest : public testing::Test {
 protected:
     static void SetUpTestCase() {}
@@ -51,9 +81,7 @@ protected:
 
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
 {
-    rtError_t error = RT_ERROR_NONE;
-    Context* ctx = nullptr;
-    Stream* stream = nullptr;
+    rtError_t error = RT_ERROR_NONE;\
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
@@ -62,18 +90,12 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
         .then(returnValue(0))   // 第 2 次调用：返回 0
         .then(returnValue(-1)); // 第 3 次调用：返回 -1
 
-    Api* api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = ctx->DefaultStream_();
+    auto stream = GetDefaultStream();
     char soName[] = "libDvpp.so";
     char kernelName[] = "DvppResize";
     rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
-    argsInfo.args = static_cast<void*>(&arg);
-    argsInfo.argsSize = sizeof(arg);
+    InitRtArgs(argsInfo);
     error = StreamLaunchCpuKernel(&name, 1, &argsInfo, stream, RT_KERNEL_DEFAULT);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -87,8 +109,6 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context* ctx = nullptr;
-    Stream* stream = nullptr;
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
@@ -96,14 +116,10 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
         .will(returnValue(0))   // 第 1 次调用：返回 0
         .then(returnValue(-1)); // 第 2 次调用：返回 -1
 
-    Api* api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    auto stream = GetDefaultStream();
 
-    stream = ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    auto args = static_cast<void*>(&arg);
-    auto argsSize = sizeof(arg);
+    auto args = static_cast<void*>(&stubArgs);
+    auto argsSize = sizeof(stubArgs);
     error = StreamLaunchKernelEx(args, argsSize, RT_KERNEL_DEFAULT, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -122,9 +138,6 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context* ctx = nullptr;
-    Stream* stream = nullptr;
-    Api* api = Api::Instance();
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
 
@@ -142,14 +155,9 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
         .then(returnValue(0))   // 第 2 次调用：返回 0
         .then(returnValue(-1)); // 第 3 次调用：返回 -1
 
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
+    auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = static_cast<void*>(&arg);
-    argsInfo.argsSize = sizeof(arg);
+    InitRtArgs(argsInfo);
 
     error = StreamLaunchCpuKernelExWithArgs(
         1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
@@ -160,16 +168,14 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
         1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
-    Program* program = &stubProg;
-    int32_t fun1;
-    Kernel* k1 = new Kernel(&fun1, "f1", "", program, 1);
+    Kernel* k1 = new Kernel(&stubFun, "f1", "", &stubProgram, 1);
     error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
+    delete k1;
     delete rawDrv;
 }
 
@@ -184,9 +190,6 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context* ctx = nullptr;
-    Stream* stream = nullptr;
-    Api* api = Api::Instance();
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
     uint32_t supportPcieBar = 1;
@@ -210,30 +213,22 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
         .then(returnValue(0))   // 第 2 次调用：返回 0
         .then(returnValue(-1)); // 第 3 次调用：返回 -1
 
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
+    auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = static_cast<void*>(&arg);
-    argsInfo.argsSize = sizeof(arg);
+    InitRtArgs(argsInfo);
 
     error = StreamLaunchCpuKernelExWithArgs(
-        1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU,
-        nullptr);
+        1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
-    Program* program = &stubProg;
-    int32_t fun1;
-    Kernel* k1 = new Kernel(&fun1, "f1", "", program, 1);
-    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
+    Kernel* k2 = new Kernel(&stubFun, "f2", "", &stubProgram, 1);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k2, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k2, 1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
+    delete k2;
     delete rawDrv;
 }
 
@@ -248,9 +243,6 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context* ctx = nullptr;
-    Stream* stream = nullptr;
-    Api* api = Api::Instance();
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
 
@@ -267,13 +259,9 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
         .then(returnValue(0))   // 第 2 次调用：返回 0
         .then(returnValue(-1)); // 第 3 次调用：返回 -1
 
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
+    auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = static_cast<void*>(&arg);
+    InitRtArgs(argsInfo);
     argsInfo.argsSize = 7000;
 
     error = StreamLaunchCpuKernelExWithArgs(
@@ -282,15 +270,13 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     argsInfo.kernelNameAddrOffset = 1;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
-    Program* program = &stubProg;
-    int32_t fun1;
-    Kernel* k1 = new Kernel(&fun1, "f1", "", program, 1);
-    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
+    Kernel* k3 = new Kernel(&stubFun, "f3", "", &stubProgram, 1);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k3, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
+    error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k3, 1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
+    delete k3;
     delete rawDrv;
 }
