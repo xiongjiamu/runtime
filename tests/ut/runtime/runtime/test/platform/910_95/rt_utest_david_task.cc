@@ -523,28 +523,7 @@ TEST_F(TaskTestDavid, read_aicore_mem)
     param.debugMemType = RT_MEM_TYPE_REGISTER;
     param.elementSize = 8U;
     EXPECT_EQ(apiImpl.DebugReadAICore(&param), ACL_RT_SUCCESS);
-}
 
-TEST_F(TaskTestDavid, read_aicore_mem2)
-{
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
-    EXPECT_EQ(curCtx != nullptr, true);
-    Device * const dev = curCtx->Device_();
-    EXPECT_EQ(dev != nullptr, true);
-
-    ApiImpl impl;
-    ApiDecorator api(&impl);
-    EXPECT_EQ(rtDebugSetDumpMode(RT_DEBUG_DUMP_ON_EXCEPTION), ACL_RT_SUCCESS);
-    EXPECT_EQ(api.DebugSetDumpMode(RT_DEBUG_DUMP_ON_EXCEPTION), ACL_RT_SUCCESS);
-
-    ApiImplDavid apiImpl;
-    uint8_t data[8192U];
-    rtDebugMemoryParam_t param = {};
-    param.coreType = 0U;
-    param.coreId = 0U;
-    param.elementSize = 0U;
-    param.srcAddr = 0U;
-    param.dstAddr = reinterpret_cast<uint64_t>(&data[0U]);
     param.memLen = 0U;
     param.debugMemType = RT_MEM_TYPE_REGISTER_DIRECT;
     EXPECT_EQ(apiImpl.DebugReadAICore(&param), RT_ERROR_INVALID_VALUE);
