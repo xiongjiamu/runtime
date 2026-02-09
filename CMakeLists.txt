@@ -106,14 +106,18 @@ add_subdirectory(src/acl/acl_tdt_queue)
 add_subdirectory(src/acl/acl_tdt_channel)
 add_subdirectory(stub)
 
+include(version.cmake)
+check_pkg_build_deps("npu-runtime")
+add_version_info_targets()
+
 set(RUNTIME_VERSION_FILE ${CMAKE_CURRENT_BINARY_DIR}/version/version.info)
 add_custom_command(
     OUTPUT ${RUNTIME_VERSION_FILE}
     COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/scripts/update_version_info/update_version_info.sh
-            ${CMAKE_CURRENT_SOURCE_DIR}/version.info
+            ${CMAKE_BINARY_DIR}/version.npu-runtime.info
             ${RUNTIME_VERSION_FILE}
     DEPENDS 
-        ${CMAKE_CURRENT_SOURCE_DIR}/version.info
+        version_npu-runtime_info
     VERBATIM
 )
  
