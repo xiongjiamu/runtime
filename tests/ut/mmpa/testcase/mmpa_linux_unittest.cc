@@ -3075,7 +3075,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetOsVersion)
     ASSERT_EQ(EN_OK, ret);
     printf("osVersionInfo is %s\n",osVersionInfo);
 
-    ret = ret = mmGetOsVersion(NULL,MMPA_MIN_OS_VERSION_SIZE);
+    ret = mmGetOsVersion(NULL,MMPA_MIN_OS_VERSION_SIZE);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 
     MOCKER(uname)
@@ -3183,7 +3183,6 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetCpuInfo_02)
 {
     mmCpuDesc *desc = NULL;
     INT32 count = 0;
-    int i = 0;
     INT32 ret = 0;
 
     MOCKER(malloc)
