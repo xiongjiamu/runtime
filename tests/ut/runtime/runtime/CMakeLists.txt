@@ -1536,6 +1536,13 @@ target_compile_definitions(runtime_utest_task_queue_strategy_perf PUBLIC
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
+# Override UT default flags for the perf test source: enable -O2 and devirtualization
+# so that "direct" wrappers (concrete type) produce direct calls while "virtual" wrappers
+# (ITaskQueueStrategy*) produce vtable dispatch — measuring the actual difference.
+set_source_files_properties(test/rt_utest_task_queue_strategy_perf.cc PROPERTIES
+    COMPILE_FLAGS "-O2 -fdevirtualize"
+)
+
 target_link_libraries(runtime_utest_task_queue_strategy_perf PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     runtime_ut_stub_static_lib
