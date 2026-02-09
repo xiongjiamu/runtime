@@ -57,6 +57,10 @@
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
 
+using cce::runtime::LabelCreate;
+using cce::runtime::LabelDestroy;
+using cce::runtime::LabelListCpy;
+using cce::runtime::LabelSwitchByIndex;
 
 namespace {
 constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
@@ -4936,7 +4940,7 @@ rtError_t ApiImpl::LabelCreate(Label ** const lbl, Model * const mdl)
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
                                 "Label create failed, stream is not in current ctx.");
 
-    return ::cce::runtime::LabelCreate(lbl, mdl, curCtx);
+    return ::LabelCreate(lbl, mdl, curCtx);
 }
 
 rtError_t ApiImpl::LabelDestroy(Label * const lbl)
@@ -4947,7 +4951,7 @@ rtError_t ApiImpl::LabelDestroy(Label * const lbl)
 
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
                                 "Label is not in current ctx");
-    return ::cce::runtime::LabelDestroy(lbl);
+    return ::LabelDestroy(lbl);
 }
 
 rtError_t ApiImpl::LabelSet(Label * const lbl, Stream * const stm)
@@ -5314,7 +5318,7 @@ rtError_t ApiImpl::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, v
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
 
-    return ::cce::runtime::LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
+    return ::LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
 }
 
 rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
@@ -5366,7 +5370,7 @@ rtError_t ApiImpl::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, 
 
 
 
-    return ::cce::runtime::LabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
+    return ::LabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
 }
 
 rtError_t ApiImpl::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm)
@@ -5378,7 +5382,7 @@ rtError_t ApiImpl::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream *
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
                                 "Model is not in current ctx");
 
-    const rtError_t error = ::cce::runtime::LabelCreate(lbl, mdl, curCtx);
+    const rtError_t error = ::LabelCreate(lbl, mdl, curCtx);
     ERROR_RETURN_MSG_INNER(error, "Create label failed, retCode=%#x", static_cast<uint32_t>(error));
     NULL_PTR_RETURN_MSG(*lbl, error);
     return (*lbl)->SetStream(stm);

@@ -40,6 +40,12 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
+
+using cce::runtime::LabelCreate;
+using cce::runtime::LabelDestroy;
+using cce::runtime::LabelListCpy;
+using cce::runtime::LabelSwitchByIndex;
+
 namespace cce {
 namespace runtime {
 
@@ -1472,7 +1478,7 @@ rtError_t ApiImplDavid::LabelCreate(Label ** const lbl, Model * const mdl)
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
         "Label create failed, stream is not in current ctx.");
 
-    return ::cce::runtime::LabelCreate(lbl, mdl, curCtx);
+    return ::LabelCreate(lbl, mdl, curCtx);
 }
 
 rtError_t ApiImplDavid::LabelDestroy(Label * const lbl)
@@ -1482,7 +1488,7 @@ rtError_t ApiImplDavid::LabelDestroy(Label * const lbl)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT, "Label is not in current ctx");
-    return ::cce::runtime::LabelDestroy(lbl);
+    return ::LabelDestroy(lbl);
 }
 
 rtError_t ApiImplDavid::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
@@ -1514,7 +1520,7 @@ rtError_t ApiImplDavid::LabelListCpy(Label ** const lbl, const uint32_t labelNum
             "Label[%u] is not in same model, modelId=%u, error modelId=%u.", lbIdx, modelId, mdl->Id_());
     }
 
-    return ::cce::runtime::LabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
+    return ::LabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
 }
 
 rtError_t ApiImplDavid::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm)
@@ -1526,7 +1532,7 @@ rtError_t ApiImplDavid::LabelCreateEx(Label ** const lbl, Model * const mdl, Str
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
         "Model is not in current ctx");
 
-    const rtError_t error = ::cce::runtime::LabelCreate(lbl, mdl, curCtx);
+    const rtError_t error = ::LabelCreate(lbl, mdl, curCtx);
     ERROR_RETURN_MSG_INNER(error, "Create label failed, retCode=%#x", static_cast<uint32_t>(error));
     NULL_PTR_RETURN_MSG(*lbl, error);
     return (*lbl)->SetStream(stm);
@@ -1541,7 +1547,7 @@ rtError_t ApiImplDavid::LabelSwitchByIndex(void * const ptr, const uint32_t maxV
         "Label switch by index failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
-    return ::cce::runtime::LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
+    return ::LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
 }
 
 rtError_t ApiImplDavid::StreamActive(Stream * const activeStream, Stream * const stm)
