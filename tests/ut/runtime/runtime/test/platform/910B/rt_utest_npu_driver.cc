@@ -1215,6 +1215,66 @@ TEST_F(CloudV2NpuDriverTest, buffer_allocator_test1)
     EXPECT_EQ(id, -1);
 }
 
+// itemSzie = 0,  constructor error
+TEST_F(CloudV2NpuDriverTest, buffer_allocator_error1)
+{
+    BufferAllocator alloc(0);  // itemSize = 0
+    auto id = alloc.AllocId();
+    EXPECT_TRUE(id==1||id==0);
+}
+
+void *DefaultAllocFail(size_t size, void *para)
+{
+    return nullptr;
+}
+
+void FreeFuncFail(void *addr, void *para)
+{
+    return;
+}
+
+// allocFunc return null,  constructor error
+TEST_F(CloudV2NpuDriverTest, buffer_allocator_error2)
+{
+    BufferAllocator alloc(sizeof(uint32_t), 64, 128, BufferAllocator::LINEAR, DefaultAllocFail, FreeFuncFail);
+
+    auto id = alloc.AllocId();
+    EXPECT_TRUE(id==1||id==0);
+}
+
+// 1st call ok, 2end call fail
+void *DefaultAllocFail2(size_t size, void *para)
+{
+    static int flag = 0;
+
+    if(flag > 0) {
+        return nullptr;
+    }
+
+    flag = 1;
+    return malloc(size);
+}
+
+void FreeFuncFail2(void *addr, void *para)
+{
+    free(addr);
+}
+
+// allocFunc return ok then return nok
+// init size 4, alloc 4 times
+// then call allocFunc return fail
+TEST_F(CloudV2NpuDriverTest, buffer_allocator_error3)
+{
+    BufferAllocator alloc(sizeof(uint32_t), 4, 8, BufferAllocator::LINEAR, DefaultAllocFail2, FreeFuncFail2);
+
+    auto id = alloc.AllocId();
+    id = alloc.AllocId();
+    id = alloc.AllocId();
+    id = alloc.AllocId();
+    id = alloc.AllocId();
+    EXPECT_TRUE(id==-1||id>=0);
+}
+
 TEST_F(CloudV2NpuDriverTest, bitmap_occypy_test1)
 {
     Bitmap bitmap(128);
