@@ -418,7 +418,7 @@ set(libruntime_cmodel_v200_src_files
     src/task/v200_base/stars_david.cc
     src/notify/count_notify.cc
     src/launch/aix_c.cc
-    src/launch/aicpu_david.cc
+    src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
     src/launch/cond_c.cc
