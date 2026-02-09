@@ -61,7 +61,7 @@ static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
 {
     if (value) {
         if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_DAVID_910_9599;
+            *value = PLATFORMCONFIG_DAVID_950PR_9599;
         } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
             *value = g_device_driver_version_stub;
         } else {
@@ -76,10 +76,10 @@ protected:
     static void SetUpTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend910_9599";
+        char *socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any())
+            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
             .will(returnValue(DRV_ERROR_NONE));
         std::cout << "DavidStreamTest SetUP" << std::endl;
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -110,10 +110,10 @@ protected:
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend910_9599";
+        char *socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend910_9599")), mockcpp::any())
+            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
             .will(returnValue(DRV_ERROR_NONE));
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
@@ -130,10 +130,10 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
 
-        (void)rtSetSocVersion("Ascend910_9599");
+        (void)rtSetSocVersion("Ascend950PR_9599");
 
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_910_9599);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -557,7 +557,7 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_01)
 
     ((DavidStream *)stream)->SetBindFlag(true);
     rtError_t error = rtsStreamStop(stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -740,11 +740,15 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
         .stubs()
         .will(returnValue(0));
     MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
+        .stubs()
+        .will(returnValue(true));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_CP_PROCESS_USE);
     EXPECT_EQ(res, RT_ERROR_NONE);
     res = rtStreamDestroy(stream);
     EXPECT_EQ(res, RT_ERROR_NONE);
+    GlobalMockObject::verify();
 }
 
 TEST_F(DavidStreamTest, IsTaskExcuted_Test)
