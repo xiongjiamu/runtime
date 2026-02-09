@@ -1526,10 +1526,28 @@ target_link_libraries(runtime_utest_task_queue_strategy PRIVATE
 
 ###################################################################################################
 
+add_executable(runtime_utest_task_queue_strategy_perf
+    ${TOP_DIR}/src/runtime/feature/src/common/rt_log.cc
+    test/rt_utest_task_queue_strategy_perf.cc
+)
+
+target_compile_definitions(runtime_utest_task_queue_strategy_perf PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_link_libraries(runtime_utest_task_queue_strategy_perf PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    runtime_ut_stub_static_lib
+)
+
+###################################################################################################
+
 include(CMakePackageConfigHelpers)
 
 set(RUNTIME_TARGET
     runtime_utest_task_queue_strategy
+    runtime_utest_task_queue_strategy_perf
     runtime_utest_dfx
     runtime_utest_model
     runtime_utest_engine
