@@ -505,6 +505,9 @@ typedef enum aclrtTaskType {
     ACL_RT_TASK_KERNEL,
     ACL_RT_TASK_EVENT_RECORD,
     ACL_RT_TASK_EVENT_WAIT,
+    ACL_RT_TASK_EVENT_RESET,
+    ACL_RT_TASK_VALUE_WRITE,
+    ACL_RT_TASK_VALUE_WAIT,
 } aclrtTaskType;
 
 typedef enum aclrtTaskFlag {
@@ -741,6 +744,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
+    ACL_FUNC_ATTR_KERNEL_RATION = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3063,6 +3067,17 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel size
+ * @param [in] funcHandle
+ * @param [out] aicSize
+ * @param [out] aivSize
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
+
+/**
+ * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -3225,6 +3240,12 @@ ACL_FUNC_VISIBILITY aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandl
 ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlocks,
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
+
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
+
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
  	 

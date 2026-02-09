@@ -461,3 +461,13 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
     ACL_LOG_INFO("successfully execute aclrtPersistentTaskClean");
     return ACL_SUCCESS;
 }
+
+aclError aclrtStreamGetTasksImpl(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks)
+{
+    const rtError_t rtErr = rtStreamGetTasks(static_cast<rtStream_t>(stream), static_cast<rtTask_t *>(tasks), numTasks);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtStreamGetTasks failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}

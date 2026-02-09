@@ -201,6 +201,21 @@ aclError aclrtGetFunctionAddrImpl(aclrtFuncHandle funcHandle, void **aicAddr, vo
     return ACL_SUCCESS;
 }
 
+aclError aclrtGetFunctionSizeImpl(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    ACL_LOG_INFO("start to execute aclrtGetFunctionSize");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(funcHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(aicSize);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(aivSize);
+
+    const auto rtErr = rtFuncGetSize(funcHandle, aicSize, aivSize);
+    if (rtErr != RT_ERROR_NONE) {
+       ACL_LOG_CALL_ERROR("Get function size Failed, runtime result = %d", rtErr);
+       return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream,
                                          aclrtLaunchKernelCfg *cfg, aclrtArgsHandle argsHandle, void *reserve)
 {
@@ -680,5 +695,15 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
     }
 
     ACL_LOG_INFO("successfully execute aclrtGetFunctionAttribute");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtTaskGetTypeImpl(aclrtTask task, aclrtTaskType *type)
+{
+    const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtTaskGetType failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
     return ACL_SUCCESS;
 }

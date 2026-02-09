@@ -1098,6 +1098,22 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
+{
+    uint32_t funcSize1 = 0ULL;
+    uint32_t funcSize2 = 0ULL;
+    funcHandle->GetKernelLength(funcSize1, funcSize2);
+    if ((funcSize1 != 0ULL) && (funcSize2 == 0ULL) && (CheckVectorKernel(funcHandle))) {
+        // there is only one size, and the kernel is for vector core
+        *aivSize = (size_t)funcSize1;
+        *aicSize = (size_t)funcSize2;
+    } else {
+        *aicSize = (size_t)funcSize1;
+        *aivSize = (size_t)funcSize2;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t blockDim, const RtArgsHandle * const argHandle,
     Stream * const curStm, const TaskCfg &taskCfg)
 {
@@ -7952,16 +7968,17 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
     switch(task->type) {
         case TS_TASK_TYPE_KERNEL_AICORE: 
-        case TS_TASK_TYPE_KERNEL_AIVEC:
-        case TS_TASK_TYPE_KERNEL_MIX_AIC:
-        case TS_TASK_TYPE_KERNEL_MIX_AIV: {
+        case TS_TASK_TYPE_KERNEL_AIVEC:{
             taskType = RT_TASK_KERNEL;
             break;
         }
         case TS_TASK_TYPE_CAPTURE_WAIT:
-        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-        case TS_TASK_TYPE_MEM_WAIT_VALUE: {
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:{
             taskType = RT_TASK_EVENT_WAIT;
+            break;
+        }
+        case TS_TASK_TYPE_MEM_WAIT_VALUE: {
+            taskType = RT_TASK_VALUE_WAIT;
             break;
         }
         case TS_TASK_TYPE_EVENT_RECORD:
@@ -7970,7 +7987,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_DEFAULT;
+            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_EVENT_RESET;
             break;
         }
         default: {
@@ -8865,21 +8882,82 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
 }
 
+static rtError_t compute_ration(uint16_t ration[2], uint32_t funcType, uint32_t taskRation) {
+    ration[0] = 0;
+    ration[1] = 0;
+    if(funcType >= KERNEL_FUNCTION_TYPE_MAX) {
+        RT_LOG(RT_LOG_ERROR, "kernel function type is invalid, funcType=%u.", funcType);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    if(funcType == KERNEL_FUNCTION_TYPE_AICORE 
+        || funcType == KERNEL_FUNCTION_TYPE_AIC 
+        || funcType == KERNEL_FUNCTION_TYPE_AIV 
+        || funcType == KERNEL_FUNCTION_TYPE_AIC_ROLLBACK
+        || funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK
+        || funcType == KERNEL_FUNCTION_TYPE_INVALID) {
+        return RT_ERROR_NONE;
+    }
+    switch (taskRation) {
+        case 2:
+            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
+                ration[0] = 1;
+                ration[1] = 2;
+            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
+                ration[0] = 2;
+                ration[1] = 1;
+            }
+            break;
+        case 1:
+            ration[0] = 1;
+            ration[1] = 1;
+            break;
+        case 0:
+            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
+                ration[0] = 0;
+                ration[1] = 1;
+            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
+                ration[0] = 1;
+                ration[1] = 0;
+            }
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "dont patch taskration. taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
+            break;
+    }
+    return RT_ERROR_NONE;
+    
+}
+
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
 
+    uint32_t taskRation = 0;
+    uint32_t funcType = 0;
+    uint16_t ration[2];
+    uint32_t combined = 0;
+    rtError_t error = RT_ERROR_NONE;
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE:
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
             COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
+            break;
+        case RT_FUNCTION_ATTR_KERNEL_RATION:
+            taskRation = kernel->GetTaskRation();
+            funcType = kernel->GetFuncType();
+            ration[2];
+            error = compute_ration(ration, funcType, taskRation);
+            ERROR_RETURN(error, "Call compute_ration failed, taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u", taskRation,funcType,ration[0],ration[1]);
+            combined = ((uint32_t)ration[0] << 16) | ration[1];
+            *attrValue = (int64_t)combined;
+            RT_LOG(RT_LOG_DEBUG, "taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
     }
 
-    return RT_ERROR_NONE;
+    return error;
 }
 
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
