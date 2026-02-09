@@ -213,7 +213,7 @@ set(libruntime_v100_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/launch/label.cc
-    src/launch/aicpu_stars.cc
+    src/launch/v100/aicpu_c.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
