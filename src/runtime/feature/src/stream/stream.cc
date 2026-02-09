@@ -1436,7 +1436,7 @@ rtError_t Stream::GetSynchronizeError(rtError_t error)
     if (GetBindFlag() || context_ == nullptr) {
         return RT_ERROR_NONE;
     }
-    if (this == context_->DefaultStream_()) {
+    if (this == context_->GetCtrlSQStream()) {
         return RT_ERROR_NONE;
     }
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
@@ -2570,6 +2570,16 @@ uint32_t Stream::GetMaxTryCount() const
     }
 
     return RT_QUERY_TIMES_THRESHOLD;
+}
+
+bool Stream::IsSyncFinished()
+{
+    if (IsSeparateSendAndRecycle()) {
+        return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
+            (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
+    } else {
+        return GetPendingNum() == 0U;
+    }
 }
 
 rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq, int32_t timeout)
