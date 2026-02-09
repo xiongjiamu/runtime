@@ -40,15 +40,6 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
 rtError_t CaptureModel::UpdateAsyncDmaTask(void)
 {
     rtError_t error = RT_ERROR_NONE;
-<<<<<<< HEAD
-    for (auto stm : StreamList_()) {
-        DavidStream *davidStm = static_cast<DavidStream *>(stm);
-        const std::list<uint16_t> &taskIdList = davidStm->GetAsyncDmaTaskList();
-        for (const uint16_t taskId : taskIdList) {
-            TaskInfo * taskInfo = nullptr;
-            error = ConvertAsyncDma(taskInfo, nullptr);
-            ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", error);
-=======
     errno_t ret = 0U;
     TaskFactory * const taskFactory = Context_()->Device_()->GetTaskFactory();
     NULL_PTR_RETURN_MSG(taskFactory, RT_ERROR_INVALID_VALUE);
@@ -73,7 +64,6 @@ rtError_t CaptureModel::UpdateAsyncDmaTask(void)
                 sizeof(rtDavidSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(&sqe), sizeof(rtDavidSqe_t));
             COND_RETURN_ERROR_MSG_INNER((ret != EOK), RT_ERROR_INVALID_VALUE,
                 "Update async dma task, memcpy failed, retCode=%#x", static_cast<uint32_t>(ret));
->>>>>>> 4ba17dcf71dfad07469d3a9af18e09aa657890b2
         }
         davidStm->ClearAsyncDmaTaskList();
     }
