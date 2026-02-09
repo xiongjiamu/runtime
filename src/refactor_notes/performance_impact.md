@@ -133,11 +133,34 @@ In the recycler loop, the same virtual method is called repeatedly on the same o
 
 The recycler loop body involves device register reads, memory management, and task processing taking **microseconds**. The ~2 ns dispatch overhead is **<0.2%** of actual loop iteration time.
 
-### 4. The Direct Path Is Unrealistic
+### 4. The Direct Path Is Unrealistic — Why Not Use It In Production?
 
-The "direct" benchmark inlines the entire method body — zero function call overhead. This never happens in production because the strategy is called through `std::unique_ptr<ITaskQueueStrategy>`, which always uses vtable dispatch. The direct path represents an **unreachable theoretical lower bound**, not a comparison against actual pre-refactoring code.
+A natural question: if the direct path is faster, why not use concrete types instead of the interface pointer in production?
 
-In reality, the pre-refactoring code called these operations as regular virtual method overrides (e.g., `DavidStream::StarsGetPublicTaskHead` overriding `Stream::StarsGetPublicTaskHead`), which also used vtable dispatch. **The refactoring replaced one virtual dispatch with another** — the overhead change is zero.
+**Because direct dispatch eliminates the polymorphism that the refactoring exists for.** To use the direct path, the caller must know the concrete type at compile time:
+
+```cpp
+// Direct — caller must hardcode the concrete type
+StandardTaskQueueStrategy strategy;
+strategy.Enqueue(task, streamId);  // compiler inlines, no vtable
+
+// But then DavidStream needs different code:
+RingBufferTaskQueueStrategy strategy;
+strategy.Enqueue(task, streamId);  // different concrete type
+```
+
+This is exactly the pre-refactoring state — each subclass (`Stream`, `DavidStream`, `XpuStream`) had its own hardcoded queue logic. The strategy pattern exists so the base class can call `queueStrategy_->Enqueue()` without knowing which implementation it holds.
+
+**The only alternatives for zero-overhead polymorphism are:**
+
+| Approach | What It Requires | Practical? |
+|----------|-----------------|------------|
+| **CRTP / templates** | Make `Stream` a template: `Stream<StandardTaskQueueStrategy>`. Propagates template parameter through every function taking `Stream*`. | No — massive codebase-wide change for 0.5-2.2 ns |
+| **No polymorphism** | Put queue logic back inline in each subclass. | No — this is what we refactored away from (override chain, code duplication) |
+
+**The critical insight: the pre-refactoring code also used virtual dispatch.** `DavidStream::StarsGetPublicTaskHead` overriding `Stream::StarsGetPublicTaskHead` is a virtual method override — the CPU does the same `mov (%rdi),%rax → jmp *%rax` vtable lookup. The refactoring replaced one virtual dispatch (method override) with another (strategy interface). **The net overhead change is zero.**
+
+The "direct" path in the benchmark is a **theoretical lower bound that never existed in production** — neither before nor after the refactoring. It exists only in the test to isolate and measure the cost of vtable dispatch itself.
 
 ---
 
