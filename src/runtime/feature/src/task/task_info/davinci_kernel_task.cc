@@ -91,6 +91,7 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->inputArgsSize.infoAddr = nullptr;
     aicTaskInfo->inputArgsSize.atomicIndex = 0U;
     aicTaskInfo->oldArgHandle = nullptr;
+
     if (taskInfo->isUpdateSinkSqe == 0U) {
         aicTaskInfo->descBuf = nullptr;
         aicTaskInfo->descAlignBuf = nullptr;
@@ -169,7 +170,8 @@ void AicTaskInit(TaskInfo *taskInfo, const uint32_t mach, const uint16_t dimNum,
     // never timeout need ts agent support
     const bool isSupportOpNeverTimeout = (taskInfo->stream != nullptr) &&
         (taskInfo->stream->Device_() != nullptr) &&
-        (taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS));
+        (taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS) ||
+         taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_AICORE_NEVER_TIMEOUT));
     COND_PROC(((aicTaskInfo->timeout == MAX_UINT64_NUM) && (!isSupportOpNeverTimeout)), aicTaskInfo->timeout -= 1UL);
 
     return;
@@ -214,7 +216,7 @@ rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2)
     return RT_ERROR_NONE;
 }
 
-static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
+uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
 {
     // cfg配置的优先级最高 其次是meta section段配置 最后是默认的 normal mode
     if (taskInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END)) {
@@ -227,8 +229,6 @@ static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
 
 static void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim)
 {
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-
     const uint32_t coreNum = taskInfo->stream->Device_()->GetResInitValue(resType);
     COND_RETURN_VOID_WARN(blockDim > coreNum,
         "blockDim exceeds coreNum, drv devId=%u, resType=%d, blockDim=%hu, coreNum=%u",
@@ -319,7 +319,6 @@ void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 
     command->u.kernelTask.isConvertAddr = 0U;
     bool needConvert = true;
-    Runtime *const rtInstance = Runtime::Instance();
     uint8_t l2Size = 0U;
     needConvert = false;
 
