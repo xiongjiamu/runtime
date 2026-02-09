@@ -357,10 +357,6 @@ public:
                                 const uint32_t profDataNum) const;
 
     rtError_t AdcProfiler(Stream * const stm, const uint64_t addr, const uint32_t length);
-    rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
-                                 Stream * const stm);
-    rtError_t LabelListCpy(Label ** const labelList, const uint32_t labelNumber, void * const dst,
-        const uint32_t dstMax);
     rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const;
 
     rtError_t StarsLaunchDvppRRProcess(Stream * const stm);

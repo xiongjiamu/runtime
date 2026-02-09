@@ -21,14 +21,14 @@ class Context;
 class Device;
 class Stream;
 
-rtError_t LabelCreateForStars(Label ** const result, Model * const mdl, Context * const ctx);
+rtError_t LabelCreate(Label ** const result, Model * const mdl, Context * const ctx);
 
-rtError_t LabelDestroyForStars(const Label *delLabel);
+rtError_t LabelDestroy(const Label *delLabel);
 
-rtError_t LabelListCpyForStars(Label ** const labelList, const uint32_t labelNumber, void * const dst,
+rtError_t LabelListCpy(Label ** const labelList, const uint32_t labelNumber, void * const dst,
     const uint32_t dstMax, Device * const device);
 
-rtError_t LabelSwitchByIndexForStars(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
+rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
     Stream * const stm);
 
 }  // namespace runtime

@@ -232,6 +232,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc

@@ -1,76 +1,274 @@
-# Cond & Label 接口重构报告
+# Cond & Label 接口归一重构报告（基线：`b51b182c93cb7823e7d8296ce89012325dbcf235`）
 
-## 1. 背景
-为了更好地支持不同平台（David 和 Stars）的差异化实现，同时保持代码结构的清晰和统一，我们需要对 Cond 和 Label 相关的 API 进行重构。主要目标是将特定的实现从通用的 `Context` 类中解耦出来，改为使用全局函数接口，并根据平台区分源文件。
+## 1. 报告范围与口径
 
-## 2. 主要修改内容
+- 重构前基线固定为提交：`b51b182c93cb7823e7d8296ce89012325dbcf235`。
+- 重构后对比对象为当前工作区代码。
+- 本报告中的 `OBP` 指 Stars 路径（`ApiImpl`）。
+- 本报告中的 `David` 指 David 路径（`ApiImplDavid`）。
+- 严格按 11 个接口序号展开，且每个接口都给出：
+- 重构前 OBP 实现
+- 重构前 David 实现
+- 重构后 OBP 实现
+- 重构后 David 实现
 
-### 2.1 文件重命名与创建
-*   **重命名**: 将 `src/launch/cond_c.cc` 重命名为 `src/launch/cond_david.cc`，用于存放 David 平台的 Cond 接口实现。
-*   **新建**:
-    *   `src/launch/cond_stars.cc`: 用于存放 Stars 平台的 Cond 接口实现。
-    *   `src/launch/label_stars.cc`: 用于存放 Stars 平台的 Label 接口实现。
-    *   `inc_c/label_c.hpp`: 新增 Label 相关的全局接口声明。
-*   **更新**:
-    *   `inc_c/cond_c.hpp`: 更新了 Cond 相关的全局接口声明，包括 `CondStreamActive` 等。
+## 2. 总体架构变化
 
-### 2.2 API 重构 (Context -> 全局函数)
-将原属于 `Context` 类的成员函数迁移为全局函数，并在不同平台的源文件中进行差异化实现。
+- 重构前，OBP 的 Cond/Label 主逻辑主要在 `Context` 成员函数中（如 `Context::StreamSwitchEx`、`Context::LabelCreate`）。
+- 重构后，11 个接口对应逻辑迁移为统一全局函数入口：
+- Cond 统一入口：`CondStreamSwitchEx`、`CondStreamSwitchN`、`CondStreamActive`
+- Label 统一入口：`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelSwitchByIndex`
+- 重构后，OBP 与 David 在 `ApiImpl` 层都调用同名全局函数；平台差异放在 `src/runtime/feature/src/launch/` 的不同文件中。
+- Label 中公共实现已抽到 `src/runtime/feature/src/launch/label_common.cc`，避免重复定义。
+- `Context` 中目标成员函数已移除（`context.hpp`/`context.cc` 无 `StreamSwitchEx/StreamSwitchN/StreamActive/LabelCreate/LabelDestroy/LabelListCpy/LabelSwitchByIndex` 声明与实现）。
 
-*   **StreamActive 迁移**:
-    *   原调用: `ctx->StreamActive(...)`
-    *   新接口: `CondStreamActive(...)`
-    *   说明: `stream.cc` 中的调用已更新为 `CondStreamActive`，并添加了 `cond_c.hpp` 头文件引用。
-*   **Label 接口迁移**:
-    *   `LabelCreate` / `LabelCreateV2` / `LabelCreateEx` / `LabelCreateExV2`
-    *   `LabelDestroy`
-    *   `LabelListCpy`
-    *   `LabelSwitchByIndex`
-*   **StreamSwitch 接口迁移**:
-    *   `StreamSwitchEx`
-    *   `StreamSwitchN`
+## 2.1 接口对比总表（12x9）
 
-### 2.3 Context 类清理
-*   移除了 `inc/context/context.hpp` 中上述已迁移的成员函数声明。
-*   移除了 `src/context/context.cc` 中对应的函数实现。
+| 序号 | 接口名称 | 重构前 OBP 实现 | 重构前 David 实现 | 重构后 OBP 实现 | 重构后 David 实现 | 重构前是否使用了 Context | 实现是否一致 | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| 6.20 | `rtStreamSwitchEx` | `ApiImpl::StreamSwitchEx -> curCtx->StreamSwitchEx -> Context::StreamSwitchEx` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(cond_c.cc)` | `ApiImpl::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | 是（OBP） | 否 | 已统一同名入口，平台文件分离 |
+| 6.21 | `rtStreamSwitchN` | `ApiImpl::StreamSwitchN -> curCtx->StreamSwitchN -> Context::StreamSwitchN` | `ApiImplDavid::StreamSwitchN` 参数校验后直接 `RT_ERROR_NONE` | `ApiImpl::StreamSwitchN -> CondStreamSwitchN(..., curCtx)` | `ApiImplDavid::StreamSwitchN -> CondStreamSwitchN(..., curCtx)`（David 仍 no-op） | 是（OBP） | 否 | David 保留历史 no-op 语义 |
+| 14.7 | `rtStreamSwitch` | `rtsSwitchStream -> rtStreamSwitchEx -> Context::StreamSwitchEx` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | 是（经 6.20） | 否 | 实际复用 6.20 链路 |
+| 14.8 | `rtStreamActive` | `ApiImpl::StreamActive -> curCtx->StreamActive -> Context::StreamActive` | `ApiImplDavid::StreamActive -> CondStreamActive(cond_c.cc)` | `ApiImpl::StreamActive -> CondStreamActive(..., curCtx)` | `ApiImplDavid::StreamActive -> CondStreamActive(..., curCtx)` | 是（OBP） | 否 | David 实现中 `ctx` 为并集参数，当前未使用 |
+| 14.9 | `rtLabelCreate` | C API 直接 `RT_ERROR_FEATURE_NOT_SUPPORT`（内部可执行创建逻辑在 V2） | 同 OBP（C API 不支持） | C API 仍不支持；内部统一为 `LabelCreate(..., curCtx)` | C API 仍不支持；`ApiImplDavid::LabelCreate -> LabelCreate(..., curCtx)` | 否（C API不走） | 是（对外行为） | 需结合 14.10/14.12 观察可执行路径 |
+| 14.10 | `rtLabelCreateV2` | `ApiImpl::LabelCreate -> Context::LabelCreate` | 继承基类实现，最终 `Context::LabelCreate` | `ApiImpl::LabelCreate -> LabelCreate(..., curCtx)` | `ApiImplDavid::LabelCreate -> LabelCreate(..., curCtx)` | 是 | 是 | `LabelCreate` 统一到 `label_common.cc` |
+| 14.11 | `rtLabelCreateEx` | C API 直接 `RT_ERROR_FEATURE_NOT_SUPPORT`；内部 `ApiImpl::LabelCreateEx` 走 `curCtx->LabelCreate` | C API 不支持；内部沿用基类 `LabelCreateEx` | C API 仍不支持；内部改为 `LabelCreate(..., curCtx) + SetStream` | C API 仍不支持；新增 `ApiImplDavid::LabelCreateEx`，同样 `LabelCreate + SetStream` | 否（C API不走） | 是（对外行为） | 结构已统一，外部能力不变 |
+| 14.12 | `rtLabelCreateExV2` | `ApiImpl::LabelCreateEx -> curCtx->LabelCreate + SetStream` | 沿用基类 `ApiImpl::LabelCreateEx` | `ApiImpl::LabelCreateEx -> LabelCreate(..., curCtx) + SetStream` | `ApiImplDavid::LabelCreateEx -> LabelCreate(..., curCtx) + SetStream` | 是 | 是 | 可执行扩展创建入口 |
+| 14.13 | `rtLabelListCpy` | `ApiImpl::LabelListCpy -> curCtx->LabelListCpy -> Context::LabelListCpy` | 沿用基类，最终 `Context::LabelListCpy` | `ApiImpl::LabelListCpy -> LabelListCpy(..., device)` | `ApiImplDavid::LabelListCpy -> LabelListCpy(..., device)` | 是 | 是 | 公共实现在 `label_common.cc` |
+| 14.14 | `rtLabelDestroy` | `ApiImpl::LabelDestroy -> curCtx->LabelDestroy -> Context::LabelDestroy` | 沿用基类，最终 `Context::LabelDestroy` | `ApiImpl::LabelDestroy -> LabelDestroy` | `ApiImplDavid::LabelDestroy -> LabelDestroy` | 是 | 是 | 公共实现在 `label_common.cc` |
+| 14.16 | `rtLabelSwitchByIndex` | `ApiImpl::LabelSwitchByIndex -> curCtx->LabelSwitchByIndex -> Context::LabelSwitchByIndex` | `ApiImplDavid::LabelSwitchByIndex -> CondLabelSwitchByIndex(cond_c.cc)` | `ApiImpl::LabelSwitchByIndex -> LabelSwitchByIndex(label_stars.cc)` | `ApiImplDavid::LabelSwitchByIndex -> LabelSwitchByIndex(label_david.cc) -> CondLabelSwitchByIndex` | 是（OBP） | 否 | 对外统一同名入口，David 复用 Cond 任务实现 |
 
-### 2.4 调用点更新
-*   更新了 `src/api_impl/api_impl.cc`，将原来对 `Context` 成员函数的调用替换为新的全局函数调用。
-*   修正了 `src/launch/label_stars.cc` 中因为 `goto` 语句导致的变量作用域 (`Context *ctx`) 问题。
+## 3. 接口逐项对比
 
-### 2.5 构建系统更新
-更新了 CMake 脚本以适配文件变更，并确保正确的头文件包含路径：
-*   **src/runtime/feature/v200.cmake**: 包含 `cond_david.cc` 等文件。
-*   **src/runtime/feature/tiny.cmake**: 包含 `cond_david.cc` 等文件。
-*   **src/runtime/feature/cmodel.cmake**: 添加了 `cond_stars.cc` 和 `label_stars.cc`，并确保包含 `inc_c` 目录。
-*   **src/runtime/feature/runtime.cmake**: 为 `runtime_v100` 添加了 `inc_c` 头文件包含路径。
+### 6.20 `rtStreamSwitchEx`
 
-### 2.6 API 变更对比 (OBP vs David)
+重构前 OBP 实现：
+- `rtStreamSwitchEx` -> `apiInstance->StreamSwitchEx` -> `ApiImpl::StreamSwitchEx` -> `curCtx->StreamSwitchEx` -> `Context::StreamSwitchEx`。
+- `Context::StreamSwitchEx` 在 `src/runtime/feature/src/context/context.cc` 中完成 `TaskInfo` 分配、`StreamSwitchTaskInitV2`、`device_->SubmitTask`。
 
-下表详细列出了 Cond & Label 相关 API 在重构前后的实现路径变化。
+重构前 David 实现：
+- `rtStreamSwitchEx` -> `ApiImplDavid::StreamSwitchEx` -> `CondStreamSwitchEx`。
+- `CondStreamSwitchEx` 位于 `src/runtime/feature/src/launch/cond_c.cc`，采用 David 任务分配/回滚/`DavidSendTask` 路径。
 
-| 序号 | rt接口名称 | 修改前 OBP 实现 | 修改前 David 实现 | 修改后 OBP 实现 | 修改后 David 实现 |
-|---|---|---|---|---|---|
-| **6.20** | `rtStreamSwitchEx` | `Context::StreamSwitchEx` | `CondStreamSwitchEx` | `CondStreamSwitchExForStars` | `CondStreamSwitchEx` |
-| **6.21** | `rtStreamSwitchN` | `Context::StreamSwitchN` | `(无直接对应, 或未实现)` | `CondStreamSwitchNForStars` | `(维持原状)` |
-| **14.7** | `rtStreamSwitch` | `Context::StreamSwitchEx` (映射) | `CondStreamSwitchEx` (映射) | `CondStreamSwitchExForStars` (映射) | `CondStreamSwitchEx` (映射) |
-| **14.8** | `rtStreamActive` | `Context::StreamActive` | `CondStreamActive` | `CondStreamActiveForStars` | `CondStreamActive` |
-| **14.9** | `rtLabelCreate` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
-| **14.10** | `rtLabelCreateV2` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
-| **14.11** | `rtLabelCreateEx` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
-| **14.12** | `rtLabelCreateExV2` | `Context::LabelCreate` | `Context::LabelCreate` (继承) | `LabelCreateForStars` | `Context::LabelCreate` (继承) |
-| **14.13** | `rtLabelListCpy` | `Context::LabelListCpy` | `Context::LabelListCpy` (继承) | `LabelListCpyForStars` | `Context::LabelListCpy` (继承) |
-| **14.14** | `rtLabelDestroy` | `Context::LabelDestroy` | `Context::LabelDestroy` (继承) | `LabelDestroyForStars` | `Context::LabelDestroy` (继承) |
-| **14.16** | `rtLabelSwitchByIndex` | `Context::LabelSwitchByIndex` | `CondLabelSwitchByIndex` | `LabelSwitchByIndexForStars` | `CondLabelSwitchByIndex` |
+重构后 OBP 实现：
+- `rtStreamSwitchEx` -> `ApiImpl::StreamSwitchEx` -> `CondStreamSwitchEx(..., curCtx)`。
+- `CondStreamSwitchEx` 的 OBP 实现在 `src/runtime/feature/src/launch/cond_stars.cc`，执行 `AllocTask -> StreamSwitchTaskInitV2 -> SubmitTask`。
 
-**说明：**
-*   **OBP (Stars)**: 修改前主要依赖 `Context` 类的成员函数；修改后全面迁移至 `src/launch/cond_stars.cc` 和 `src/launch/label_stars.cc` 中的全局函数（`ForStars` 后缀）。
-*   **David**: 修改前部分接口（如 `StreamActive`）已通过 `CondXXX` 全局函数实现（在 `cond_c.cc`）；修改后这些实现被移动到 `src/launch/cond_david.cc`，函数名保持不变，文件位置发生变更。未被 Override 的接口（如 `LabelCreate`）在 David 上通常沿用基类或通用实现。
+重构后 David 实现：
+- `rtStreamSwitchEx` -> `ApiImplDavid::StreamSwitchEx` -> `CondStreamSwitchEx(..., curCtx)`。
+- `CondStreamSwitchEx` 的 David 实现在 `src/runtime/feature/src/launch/cond_david.cc`，`ctx` 入参未使用（`UNUSED(ctx)`），逻辑仍走 David 发送链路。
 
-## 3. 验证结果
-通过 `build.sh`及 `make` 命令验证了重构后的代码编译通过：
-*   **runtime_v100**: 编译成功 (对应 David/通用 路径)。
-*   **runtime_model_v200**: 编译成功 (对应 Stars/Model 路径)。
+实现说明：
+- 该接口完成了“同名统一入口 + 平台实现分离”。
+- OBP 不再通过 `Context::StreamSwitchEx` 承载主逻辑。
 
-## 4. 结论
-Cond & Label 接口的重构工作已完成。代码结构实现了平台解耦，API 调用方式已统一更新，且构建验证通过。
+### 6.21 `rtStreamSwitchN`
+
+重构前 OBP 实现：
+- `rtStreamSwitchN` -> `ApiImpl::StreamSwitchN` -> `curCtx->StreamSwitchN` -> `Context::StreamSwitchN`。
+- `Context::StreamSwitchN` 执行 `LoadStreamSwitchNArgs`、`StreamSwitchNTaskInit`、`SubmitTask`。
+
+重构前 David 实现：
+- `ApiImplDavid::StreamSwitchN` 仅做上下文/参数检查，随后直接 `return RT_ERROR_NONE`，无 task 下发。
+- 基线提交中 David 无独立 `CondStreamSwitchN` 实现入口。
+
+重构后 OBP 实现：
+- `rtStreamSwitchN` -> `ApiImpl::StreamSwitchN` -> `CondStreamSwitchN(..., curCtx)`。
+- `CondStreamSwitchN` 在 `src/runtime/feature/src/launch/cond_stars.cc` 中实现完整 Stars 任务流程。
+
+重构后 David 实现：
+- `rtStreamSwitchN` -> `ApiImplDavid::StreamSwitchN` -> `CondStreamSwitchN(..., curCtx)`。
+- `CondStreamSwitchN` 在 `src/runtime/feature/src/launch/cond_david.cc` 中当前为 no-op（`UNUSED(...) + RT_ERROR_NONE`），与重构前 David 语义保持一致（不下发任务）。
+
+实现说明：
+- 调用链已统一到同名入口。
+- David 的“无具体下发实现”是保留旧语义，不是本次重构新增行为。
+
+### 14.7 `rtStreamSwitch`
+
+重构前 OBP 实现：
+- `rtsSwitchStream` 在 `api_c_stream.cc` 里直接复用 `rtStreamSwitchEx`，最终走 OBP `Context::StreamSwitchEx`。
+
+重构前 David 实现：
+- `rtsSwitchStream` 复用 `rtStreamSwitchEx`，最终走 `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx`。
+
+重构后 OBP 实现：
+- 仍由 `rtsSwitchStream` 复用 `rtStreamSwitchEx`，最终走 `ApiImpl::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)`（Stars 文件实现）。
+
+重构后 David 实现：
+- 仍复用 `rtStreamSwitchEx`，最终走 `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)`（David 文件实现）。
+
+实现说明：
+- 该接口本质是 6.20 的别名路径，归一结果与 6.20 一致。
+
+### 14.8 `rtStreamActive`
+
+重构前 OBP 实现：
+- `rtStreamActive` -> `ApiImpl::StreamActive` -> `curCtx->StreamActive` -> `Context::StreamActive`。
+
+重构前 David 实现：
+- `rtStreamActive` -> `ApiImplDavid::StreamActive` -> `CondStreamActive`（`cond_c.cc`）。
+
+重构后 OBP 实现：
+- `rtStreamActive` -> `ApiImpl::StreamActive` -> `CondStreamActive(..., curCtx)` -> `cond_stars.cc`。
+
+重构后 David 实现：
+- `rtStreamActive` -> `ApiImplDavid::StreamActive` -> `CondStreamActive(..., curCtx)` -> `cond_david.cc`（`ctx` 未使用）。
+
+实现说明：
+- OBP 主逻辑从 `Context` 迁出，David 逻辑保持原有任务发送语义。
+
+### 14.9 `rtLabelCreate`
+
+重构前 OBP 实现：
+- C API `rtLabelCreate` 本身返回 `RT_ERROR_FEATURE_NOT_SUPPORT`（未进入 `ApiImpl::LabelCreate`）。
+- 可执行的创建路径实际是 `rtLabelCreateV2 -> ApiImpl::LabelCreate -> Context::LabelCreate`。
+
+重构前 David 实现：
+- `rtLabelCreate` 同样不支持。
+- `rtLabelCreateV2` 在 David 下未单独 override，沿用基类 `ApiImpl::LabelCreate -> Context::LabelCreate`。
+
+重构后 OBP 实现：
+- `rtLabelCreate` 仍不支持。
+- `rtLabelCreateV2` 对应 `ApiImpl::LabelCreate -> LabelCreate(..., curCtx)`，实现位于 `label_common.cc`。
+
+重构后 David 实现：
+- `rtLabelCreate` 仍不支持。
+- `ApiImplDavid::LabelCreate` 已显式 override，并调用同名统一函数 `LabelCreate(..., curCtx)`（`label_common.cc`）。
+
+实现说明：
+- 接口号保留，但需明确 C API 14.9 不可执行；可执行创建链路在 14.10/14.12 中验证。
+
+### 14.10 `rtLabelCreateV2`
+
+重构前 OBP 实现：
+- `rtLabelCreateV2` -> `ApiImpl::LabelCreate` -> `Context::LabelCreate`。
+
+重构前 David 实现：
+- `rtLabelCreateV2` -> `ApiImplDavid`（继承基类实现）-> `ApiImpl::LabelCreate` -> `Context::LabelCreate`。
+
+重构后 OBP 实现：
+- `rtLabelCreateV2` -> `ApiImpl::LabelCreate` -> `LabelCreate(..., curCtx)` -> `label_common.cc`。
+
+重构后 David 实现：
+- `rtLabelCreateV2` -> `ApiImplDavid::LabelCreate` -> `LabelCreate(..., curCtx)` -> `label_common.cc`。
+
+实现说明：
+- David 从“继承基类”切到“显式 override + 同名全局函数”，结构与 OBP 完全对齐。
+
+### 14.11 `rtLabelCreateEx`
+
+重构前 OBP 实现：
+- C API `rtLabelCreateEx` 本身返回 `RT_ERROR_FEATURE_NOT_SUPPORT`。
+- 内部可复用逻辑由 `ApiImpl::LabelCreateEx` 提供：`curCtx->LabelCreate` 后再 `SetStream`。
+
+重构前 David 实现：
+- C API 同样不支持。
+- `LabelCreateEx` 无 David override，沿用 `ApiImpl::LabelCreateEx`。
+
+重构后 OBP 实现：
+- C API 仍不支持。
+- `ApiImpl::LabelCreateEx` 改为 `LabelCreate(..., curCtx)` + `SetStream`。
+
+重构后 David 实现：
+- C API 仍不支持。
+- 新增 `ApiImplDavid::LabelCreateEx` override，同样 `LabelCreate(..., curCtx)` + `SetStream`。
+
+实现说明：
+- 14.11 仍是“对外不支持接口”；但其内部实现路径已与统一全局函数保持一致。
+
+### 14.12 `rtLabelCreateExV2`
+
+重构前 OBP 实现：
+- `rtLabelCreateExV2` -> `apiInstance->LabelCreateEx` -> `ApiImpl::LabelCreateEx` -> `curCtx->LabelCreate` + `SetStream`。
+
+重构前 David 实现：
+- `rtLabelCreateExV2` 在 David 下无 override，走 `ApiImpl::LabelCreateEx`（同 OBP 路径）。
+
+重构后 OBP 实现：
+- `rtLabelCreateExV2` -> `ApiImpl::LabelCreateEx` -> `LabelCreate(..., curCtx)` + `SetStream`。
+
+重构后 David 实现：
+- `rtLabelCreateExV2` -> `ApiImplDavid::LabelCreateEx` -> `LabelCreate(..., curCtx)` + `SetStream`。
+
+实现说明：
+- 该接口是 LabelCreate 统一后的关键可执行入口，OBP/David 已同构。
+
+### 14.13 `rtLabelListCpy`
+
+重构前 OBP 实现：
+- `rtLabelListCpy` -> `ApiImpl::LabelListCpy`（校验）-> `curCtx->LabelListCpy` -> `Context::LabelListCpy`。
+
+重构前 David 实现：
+- 无 David override，沿用 `ApiImpl::LabelListCpy -> Context::LabelListCpy`。
+
+重构后 OBP 实现：
+- `rtLabelListCpy` -> `ApiImpl::LabelListCpy`（校验）-> `LabelListCpy(..., device)` -> `label_common.cc`。
+
+重构后 David 实现：
+- `rtLabelListCpy` -> `ApiImplDavid::LabelListCpy`（校验）-> `LabelListCpy(..., device)` -> `label_common.cc`。
+
+实现说明：
+- `LabelListCpy` 完整抽为公共实现，消除双平台重复代码。
+
+### 14.14 `rtLabelDestroy`
+
+重构前 OBP 实现：
+- `rtLabelDestroy` -> `ApiImpl::LabelDestroy` -> `curCtx->LabelDestroy` -> `Context::LabelDestroy`。
+
+重构前 David 实现：
+- 无 David override，沿用 `ApiImpl::LabelDestroy -> Context::LabelDestroy`。
+
+重构后 OBP 实现：
+- `rtLabelDestroy` -> `ApiImpl::LabelDestroy` -> `LabelDestroy` -> `label_common.cc`。
+
+重构后 David 实现：
+- `rtLabelDestroy` -> `ApiImplDavid::LabelDestroy` -> `LabelDestroy` -> `label_common.cc`。
+
+实现说明：
+- `LabelDestroy` 收敛为单一公共实现，OBP/David 共用。
+
+### 14.16 `rtLabelSwitchByIndex`
+
+重构前 OBP 实现：
+- `rtLabelSwitchByIndex` -> `ApiImpl::LabelSwitchByIndex` -> `curCtx->LabelSwitchByIndex` -> `Context::LabelSwitchByIndex`。
+
+重构前 David 实现：
+- `rtLabelSwitchByIndex` -> `ApiImplDavid::LabelSwitchByIndex` -> `CondLabelSwitchByIndex`（`cond_c.cc`）。
+
+重构后 OBP 实现：
+- `rtLabelSwitchByIndex` -> `ApiImpl::LabelSwitchByIndex` -> `LabelSwitchByIndex`（`label_stars.cc`）。
+
+重构后 David 实现：
+- `rtLabelSwitchByIndex` -> `ApiImplDavid::LabelSwitchByIndex` -> `LabelSwitchByIndex`（`label_david.cc`）-> `CondLabelSwitchByIndex`（`cond_david.cc`）。
+
+实现说明：
+- 对外统一成同名 `LabelSwitchByIndex`。
+- David 端复用原 Cond David 的底层任务实现，外层仅做统一入口封装。
+
+## 4. 关键文件变更归档
+
+重构前关键实现位置（基线 commit）：
+- `src/runtime/feature/src/context/context.cc`
+- `src/runtime/feature/src/launch/cond_c.cc`
+- `src/runtime/feature/src/api_impl/api_impl.cc`
+- `src/runtime/feature/src/api_impl/api_impl_david.cc`
+
+重构后关键实现位置：
+- `src/runtime/feature/src/launch/cond_stars.cc`
+- `src/runtime/feature/src/launch/cond_david.cc`
+- `src/runtime/feature/src/launch/label_common.cc`
+- `src/runtime/feature/src/launch/label_stars.cc`
+- `src/runtime/feature/src/launch/label_david.cc`
+- `src/runtime/feature/src/api_impl/api_impl.cc`
+- `src/runtime/feature/src/api_impl/api_impl_david.cc`
+- `src/runtime/feature/inc_c/cond_c.hpp`
+- `src/runtime/feature/inc_c/label_c.hpp`
+
+## 5. 结论
+
+- 以 `b51b182c93cb7823e7d8296ce89012325dbcf235` 为基线，11 个接口已完成“同名全局函数归一 + 平台实现拆分”。
+- OBP 路径已从 `Context` 成员主实现迁移到 `launch` 全局函数。
+- David 路径已在 `ApiImplDavid` 层与 OBP 对齐为同名全局函数调用。
+- `LabelCreate/LabelDestroy/LabelListCpy` 已抽为 `label_common.cc` 公共实现。
+- `StreamSwitchN` 在 David 侧当前仍保持重构前 no-op 语义（无具体 task 下发实现），调用入口已归一。

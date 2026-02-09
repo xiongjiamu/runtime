@@ -276,7 +276,7 @@ TEST_F(RtApiTest, capture_api_09)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&CondStreamActiveForStars)
+    MOCKER_CPP(&CondStreamActive)
                 .stubs()
                 .will(returnValue(RT_ERROR_INVALID_VALUE));
 

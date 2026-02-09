@@ -163,6 +163,7 @@ set(libruntime_common_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
     src/launch/cond_stars.cc
+    src/launch/label_common.cc
     src/launch/label_stars.cc
 
     # for V100

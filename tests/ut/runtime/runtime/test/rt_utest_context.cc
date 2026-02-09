@@ -3141,10 +3141,10 @@ TEST_F(ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = LabelCreateForStars((Label **)&label, NULL, ctx);
+    error = LabelCreate((Label **)&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = LabelDestroyForStars((Label *)label);
+    error = LabelDestroy((Label *)label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4480,7 +4480,7 @@ TEST_F(ContextTest, StreamSwitchN_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_->ArgLoader_(), &ArgLoader::LoadStreamSwitchNArgs).stubs().will(returnValue(1));
-    error = CondStreamSwitchNForStars(nullptr, 0, nullptr, (Stream **)&stream, 0, stream, RT_SWITCH_INT32, ctx);
+    error = CondStreamSwitchN(nullptr, 0, nullptr, (Stream **)&stream, 0, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
