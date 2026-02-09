@@ -35,6 +35,7 @@
 #include "error_code.h"
 #include "task_execute_time.h"
 #include "ffts_task.h"
+#include "printf.hpp"
 
 namespace cce {
 namespace runtime {
@@ -90,6 +91,7 @@ static void AicTaskInitCommon(TaskInfo *taskInfo, const uint32_t mach, const uin
     aicTaskInfo->inputArgsSize.infoAddr = nullptr;
     aicTaskInfo->inputArgsSize.atomicIndex = 0U;
     aicTaskInfo->oldArgHandle = nullptr;
+
     if (taskInfo->isUpdateSinkSqe == 0U) {
         aicTaskInfo->descBuf = nullptr;
         aicTaskInfo->descAlignBuf = nullptr;
@@ -168,7 +170,8 @@ void AicTaskInit(TaskInfo *taskInfo, const uint32_t mach, const uint16_t dimNum,
     // never timeout need ts agent support
     const bool isSupportOpNeverTimeout = (taskInfo->stream != nullptr) &&
         (taskInfo->stream->Device_() != nullptr) &&
-        (taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS));
+        (taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS) ||
+         taskInfo->stream->Device_()->CheckFeatureSupport(TS_FEATURE_AICORE_NEVER_TIMEOUT));
     COND_PROC(((aicTaskInfo->timeout == MAX_UINT64_NUM) && (!isSupportOpNeverTimeout)), aicTaskInfo->timeout -= 1UL);
 
     return;
@@ -213,7 +216,7 @@ rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2)
     return RT_ERROR_NONE;
 }
 
-static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
+uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
 {
     // cfg配置的优先级最高 其次是meta section段配置 最后是默认的 normal mode
     if (taskInfo->schemMode == static_cast<uint8_t>(RT_SCHEM_MODE_END)) {
@@ -226,8 +229,6 @@ static uint32_t GetSchemMode(AicTaskInfo* const taskInfo)
 
 static void CheckCoreLimit(TaskInfo* const taskInfo, const rtDevResLimitType_t resType, const uint16_t blockDim)
 {
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-
     const uint32_t coreNum = taskInfo->stream->Device_()->GetResInitValue(resType);
     COND_RETURN_VOID_WARN(blockDim > coreNum,
         "blockDim exceeds coreNum, drv devId=%u, resType=%d, blockDim=%hu, coreNum=%u",
@@ -318,7 +319,6 @@ void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 
     command->u.kernelTask.isConvertAddr = 0U;
     bool needConvert = true;
-    Runtime *const rtInstance = Runtime::Instance();
     uint8_t l2Size = 0U;
     needConvert = false;
 
@@ -1532,6 +1532,45 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
     return RT_ERROR_NONE;
 }
 
+void HandleSimtPrintErrorInfo(Device * const dev) { 
+    const uint32_t fifoSize = dev->GetSimtPrintLen(); 
+    void* simtPrintfAddr = dev->GetSimtPrintfAddr(); 
+    if (simtPrintfAddr == nullptr) { 
+        RT_LOG(RT_LOG_WARNING, "Simt printf addr is nullptr, device_id=%u", dev->Id_()); 
+        return; 
+    } 
+    void *hostBlockSrc = nullptr; 
+    rtError_t error = dev->Driver_()->HostMemAlloc(&hostBlockSrc, fifoSize, dev->Id_()); 
+    if (error != RT_ERROR_NONE) { 
+        RT_LOG(RT_LOG_ERROR, "Malloc host memory for fifo d2h failed, retCode=%#x, device_id=%u",  
+            static_cast<uint32_t>(error), dev->Id_()); 
+        return; 
+    } 
+
+    // D2H拷贝 
+    error = dev->Driver_()->MemCopySync(hostBlockSrc, fifoSize, simtPrintfAddr, fifoSize,   
+        RT_MEMCPY_DEVICE_TO_HOST, false); 
+    if (error != RT_ERROR_NONE) { 
+        (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x," 
+            " device_id=%u", fifoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST),  
+            static_cast<uint32_t>(error), dev->Id_()); 
+        return; 
+    } 
+
+    // 解析头部信息 
+    const uint8_t * const blockAddr = RtPtrToPtr<const uint8_t * const>(hostBlockSrc); 
+    const BlockReadInfo *readInfo = RtPtrToPtr<const BlockReadInfo *>(blockAddr + sizeof(BlockInfo)); 
+    const BlockWriteInfo *writeInfo = 
+        RtPtrToPtr<const BlockWriteInfo *>(blockAddr + fifoSize - sizeof(BlockWriteInfo)); 
+
+    RT_LOG(RT_LOG_ERROR, "simt fifo block info, device_id=%u, simt readIdx=%llu, simt writeIdx=%llu," 
+        " write packIdx=%llu, simt print tlvCnt=%llu", dev->Id_(), readInfo->readIdx, writeInfo->writeIdx, 
+        writeInfo->packIdx, dev->GetSimtPrintTlvCnt()); 
+    (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
+    return; 
+}
+
 void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
 {
     const uint32_t taskId = taskInfo->id;
@@ -1599,6 +1638,11 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
             "flip_num=%hu, fault kernel_name=%s, fault kernel info ext=%s, program id=%u, hash=%s.", devId, streamId,
             reportStream->Id_(), taskId, taskInfo->flipNum, kernelNameStr.c_str(), kernelInfoExt.c_str(),
             programPtr->Id_(), hashInfo.c_str());
+ 
+        Device * const dev = RtPtrToPtr<Device*>(taskInfo->stream->Device_()); 
+        if (dev->GetPrintSimtEnable()) { 
+            HandleSimtPrintErrorInfo(dev); 
+        }
     }
 }
 

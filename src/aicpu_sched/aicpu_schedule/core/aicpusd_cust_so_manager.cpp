@@ -186,7 +186,7 @@ namespace AicpuSchedule {
         }
 
         // delete so
-        return DeleteSoFile(custSoDirName_, fileName, realSoName);
+        return DeleteSoFile(custSoDirName_, fileName);
     }
 
     int32_t AicpuCustSoManager::CheckAndDeleteCustSoDir()
@@ -550,9 +550,7 @@ namespace AicpuSchedule {
         return AICPU_SCHEDULE_OK;
     }
 
-    int32_t AicpuCustSoManager::DeleteSoFile(const std::string &dirName,
-                                             const std::string &soFullPath,
-                                             const std::string &realSoName)
+    int32_t AicpuCustSoManager::DeleteSoFile(const std::string &dirName, const std::string &soFullPath)
     {
         const std::lock_guard<std::mutex> soFileLock(soFileMutex_);
         const int32_t ret = RemoveSoFile(dirName, soFullPath);
@@ -605,11 +603,6 @@ namespace AicpuSchedule {
     bool HashCalculator::GetSameFileInfo(const FileInfo &fileInfo, FileHashInfo &existedFileHashInfo) {
         UpdateCache();
 
-        if (GetSameSizeFileFromCache(fileInfo.size, existedFileHashInfo)) {
-            aicpusd_info("The file has same existed file, so=%s, size=%lu", fileInfo.name.c_str(), fileInfo.size);
-            return true;
-        }
-
         const uint64_t hashValue = GetQuickHash(fileInfo.data, fileInfo.size);
         if (GetSameHashFileFromCache(hashValue, existedFileHashInfo)) {
             aicpusd_info("The file has same existed file after hash compare, so=%s, hash=%lu",
@@ -650,18 +643,6 @@ namespace AicpuSchedule {
                 AddHashInfoToCache(hashInfo);
             }
         }
-    }
-
-    bool HashCalculator::GetSameSizeFileFromCache(const size_t fileSize, FileHashInfo &existedFileHashInfo) const
-    {
-        for (const auto &hashInfo : cache_) {
-            if (fileSize == hashInfo.fileSize) {
-                existedFileHashInfo = hashInfo;
-                return true;
-            }
-        }
-
-        return false;
     }
 
     bool HashCalculator::GetSameHashFileFromCache(const uint64_t hashValue, FileHashInfo &existedFileHashInfo) const
