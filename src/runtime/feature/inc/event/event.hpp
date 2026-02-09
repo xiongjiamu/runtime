@@ -283,7 +283,7 @@ private:
     Event            *captureEvent_{nullptr};   // only for single-operator event
     Stream           *captureStream_{nullptr};  // only for capture event
     std::set<Stream *> waitTskStreamList_;      // only for capture event
-    void *eventAddr_{nullptr}; // // only for capture event in software mode
+    void *eventAddr_{nullptr}; // only for capture event in software mode
     std::mutex captureMutex_;
     std::mutex waitStmMutex_;
     std::unordered_map<int32_t, uint32_t> idMap_;
