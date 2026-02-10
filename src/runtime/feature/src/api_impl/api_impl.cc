@@ -9149,5 +9149,65 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType != RT_TASK_EVENT_RECORD && taskType != RT_TASK_EVENT_WAIT &&
+        taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
+        "current taskType is invalid, taskType=%d", taskType);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType != RT_TASK_EVENT_RECORD && taskType != RT_TASK_EVENT_WAIT &&
+        taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
+        "current taskType is invalid, taskType=%d", taskType);
+
+    COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
+        "the operation is not valid, only flag set to invalid is permitted now");
+
+    taskInfo->updateFlag = params->flag;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
+        "current taskType is invalid, taskType=%d", taskType);
+
+    params->type = taskType;
+    params->flag = RT_TASK_VALID;
+    if (taskType == RT_TASK_VALUE_WRITE) {
+        // TS_TASK_TYPE_MEM_WRITE_VALUE
+    }
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
+        "current taskType is invalid, taskType=%d", taskType);
+
+    COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
+        "the operation is not valid, only flag set to invalid is permitted now");
+
+    taskInfo->updateFlag = params->flag;
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }  // namespace cce
