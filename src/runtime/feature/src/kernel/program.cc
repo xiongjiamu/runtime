@@ -1627,14 +1627,21 @@ rtError_t Program::CopySoAndNameToCurrentDevice()
         }
         kernelMapLock_.Lock();
         for (auto item : kernelNameMap_) {
-            // Aicpu算子注册时，把KernelName, soname存储至device侧，并把devAddr记录至kernel，从而args区无须填入kernelName, soname
             Kernel *kernel = item.second;
-            ret = StoreKernelLiteralNameToDevice(kernel);
+
+            if (IS_SUPPORT_CHIP_FEATURE(device->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+                // xpu Aicpu算子注册时，仅把devAddr记录至kernel
+                ret = XpuSetKernelLiteralNameDevAddr(kernel);
+            } else {
+                // Aicpu算子注册时，把KernelName, soname存储至device侧，并把devAddr记录至kernel，从而args区无须填入kernelName, soname
+                ret = StoreKernelLiteralNameToDevice(kernel);
+            }
             if (unlikely(ret != RT_ERROR_NONE)) {
                 RT_LOG(RT_LOG_ERROR, "fail to store kernel %s literal name to device_id=%d, retCode=%#x", item.first.c_str(), device->Id_(), ret);
                 delete kernel;
                 kernelNameMap_.erase(item.first);
             }
+
         }
         kernelMapLock_.Unlock();
 

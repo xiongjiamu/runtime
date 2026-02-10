@@ -5363,6 +5363,7 @@ void xxxx(Program * const prog)
         DELETE_O(prog);
         return nullptr;
     }
+    prog->SetBinHandle(binHandle);
 
     for(kernelInfo.key)
     {
@@ -5393,7 +5394,6 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     const Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
-        // progTmp->SetIsNewBinaryLoadFlow(true);
         const Kernel *kernel = progTmp->GetKernelByName(kernelName);
         COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
             "Can not find kernel by name = %s.", kernelName);

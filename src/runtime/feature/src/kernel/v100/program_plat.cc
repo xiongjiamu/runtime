@@ -17,5 +17,11 @@ rtError_t Program::XpuRegisterCpuKernel(const std::vector<CpuKernelInfo> &kernel
     return RT_ERROR_NONE;
 }
 
+rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *const kernel)
+{
+    UNUSED(kernel);
+    return RT_ERROR_NONE;
+}
+
 }
 }

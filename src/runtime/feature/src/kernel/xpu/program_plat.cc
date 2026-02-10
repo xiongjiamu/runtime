@@ -51,5 +51,22 @@ rtError_t Program::XpuRegisterCpuKernel(const std::vector<CpuKernelInfo> &kernel
     return RT_ERROR_NONE;
 }
 
+
+rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *const kernel)
+{
+    RT_LOG(RT_LOG_DEBUG, "cpu kernel info: functionName[%s]", kernel->Name_().c_str());
+
+    void *funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
+    if (unlikely(funcPc == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
+        DELETE_O(kernel);
+        kernelMapLock_.Unlock();
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, 0U);
+    return RT_ERROR_NONE;
+}
+
 }
 }
