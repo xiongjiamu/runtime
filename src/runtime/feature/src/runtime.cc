@@ -5395,7 +5395,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
         ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
     }
 
-    const Kernel *kernel = progTmp->GetKernelByName(kernelName);
+    Kernel *kernel = progTmp->GetKernelByName(kernelName);
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
         "Can not find kernel by name = %s.", kernelName);
     *funcHandle = const_cast<Kernel *>(kernel);
