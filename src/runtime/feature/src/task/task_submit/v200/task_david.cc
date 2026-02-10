@@ -425,7 +425,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
     }
     ToConstructDavidSqe(taskInfo, sqeAddr, sqBaseAddr);
     // update the host-side head and tail
-    const rtError_t error = AddTaskToPublicQueue(taskInfo, taskInfo->sqeNum);
+    rtError_t error = AddTaskToPublicQueue(taskInfo, taskInfo->sqeNum);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Add task failed stream_id=%d, task_id=%u.", stm->Id_(), taskInfo->id);
         return error;
@@ -433,19 +433,19 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
 
     if (stm->IsSoftwareSqEnable()) {
         const auto ret = memcpy_s(RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos),
-            taskInfo->sqeNum * sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtStarsSqe_t *>(sqeAddr), 
+            taskInfo->sqeNum * sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(sqeAddr), 
             taskInfo->sqeNum * sizeof(rtStarsSqe_t));
         if (ret != EOK) {
             RT_LOG(RT_LOG_ERROR, "memcpy_s failed, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u,"
                 " stream_id=%d, task_id=%hu, task_type=%u(%s), error=%d",
                 devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id,
                 static_cast<uint32_t>(taskInfo->type), taskInfo->typeName, ret);
-            error = RT_ERROR_TASK_BASE;
+            error = RT_ERROR_INVALID_VALUE;
         }
 
-        RT_LOG(RT_LOG_INFO, "device_id=%u, ts_id=%u, sq_id=%u, stream_id=%d, task_id=%hu, flip_num=%u, task_sn=%u, task_type=%u(%s),"
-            " ret=%d.", devId, tsId, sqId, stm->Id_(), taskInfo->id, stm->GetTaskIdFlipNum(), taskInfo->taskSn,
-            static_cast<uint32_t>(taskInfo->type), GetTaskDescByType(taskInfo->type), ret);
+        RT_LOG(RT_LOG_INFO, "device_id=%u, ts_id=%u, sq_id=%u, stream_id=%d, task_id=%hu, flip_num=%u, task_sn=%u, task_type=%u(%s)",
+            devId, tsId, sqId, stm->Id_(), taskInfo->id, stm->GetTaskIdFlipNum(), taskInfo->taskSn,
+            static_cast<uint32_t>(taskInfo->type), GetTaskDescByType(taskInfo->type));
         return error;
     }
 
