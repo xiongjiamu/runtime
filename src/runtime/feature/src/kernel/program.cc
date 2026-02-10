@@ -180,6 +180,7 @@ rtError_t Program::Register(const void *data, const uint64_t length, const bool 
         "Register program failed, bin size can not be 0.");
 
     SaveBinaryData(data, length, isLoadFromFile);
+    RT_LOG(RT_LOG_INFO, "binary_=%p", binary_);
     rtError_t error = ParserBinary();
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "parse binary failed, retCode=%#x", error);
     error = Runtime::Instance()->AddProgramToPool(this);
