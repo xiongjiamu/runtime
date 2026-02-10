@@ -104,7 +104,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     davidEvt->SetRecord(true);
-    RT_LOG(RT_LOG_INFO, "capture event task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, taskpos=%d",
+    RT_LOG(RT_LOG_INFO, "capture event task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
         dev->Id_(), stm->Id_(), dstStm->Id_(), tsk->id, newEventId, pos);
     return error;
 }
@@ -245,7 +245,7 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_INFO, "capture wait task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, taskpos=%d",
+    RT_LOG(RT_LOG_INFO, "capture wait task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
         dev->Id_(), stm->Id_(), dstStm->Id_(), tsk->id, davidEvt->EventId_(), pos);
     return RT_ERROR_NONE;
 }
@@ -323,7 +323,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     davidEvt->SetHasReset(true);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_INFO, "reset task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, taskpos=ox%x",
+    RT_LOG(RT_LOG_INFO, "reset task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
         dev->Id_(), stm->Id_(), dstStm->Id_(), tsk->id, davidEvt->EventId_(), pos);
     return error;
 }
