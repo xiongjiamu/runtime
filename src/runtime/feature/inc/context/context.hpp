@@ -483,7 +483,7 @@ public:
         uint32_t &prefetchCnt2);
     rtError_t LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
                                  ArgLoaderResult &result, const uint32_t smArgsSize, const Program * const programPtr);
-    rtError_t SyncStreamsWithTimeout(const std::list<Stream *> &streams, int32_t timeout, const mmTimespec start) const;
+    rtError_t SyncStreamsWithTimeout(int32_t timeout, const mmTimespec start);
     void LaunchKernelRecycle(ArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog) const;
     void GetStreamlist(rtStreamlistType_t type, rtStreamlist_t *stmList);
     void GetModelList(rtModelList_t *mdlList);
