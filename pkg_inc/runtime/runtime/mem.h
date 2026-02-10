@@ -1407,6 +1407,18 @@ RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, 
  * @return RT_ERROR_DRV_ERR for driver error
  */
 RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief Used for inter-card memory mapping within the same process
+ * @param devPtr [IN]   Device memory address
+ * @param size [IN]  Size of the memory
+ * @param dstDevId [IN]  Device id to which the page table mapping is to be created
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ * @return RT_ERROR_DRV_ERR for driver error
+ */
+RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
 #if defined(__cplusplus)
 }
 #endif
