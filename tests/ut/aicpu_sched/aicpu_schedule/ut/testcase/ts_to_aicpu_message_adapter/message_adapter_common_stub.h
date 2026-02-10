@@ -76,6 +76,7 @@ using namespace AicpuSchedule;
 using namespace aicpu;
 inline TsAicpuMsgInfo expMsg_;
 inline TsAicpuSqe expSqe_;
+constexpr int32_t MAX_MSG_LEN = 128;
 // tsDevSendMsgAsync
 inline int32_t SqetsDevSendMsgAsyncStub(unsigned int devId, unsigned int tsId, char *msg, unsigned int msgLen, unsigned handleId)
 {
