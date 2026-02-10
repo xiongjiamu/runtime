@@ -142,16 +142,14 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
         Context * const ctx = stm->Context_();
         if (ctx == nullptr) {
             stm->SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.",
-                stm->Device_()->Id_(), stm->Id_());
+            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.", stm->Device_()->Id_(), stm->Id_());
             return RT_ERROR_CONTEXT_NULL;
         }
         error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             stm->SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.",
-                stm->Device_()->Id_(), stm->Id_());
+            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", stm->Device_()->Id_(), stm->Id_());
             return error;
         }
         stm->UpdateCascadeCaptureStreamInfo(newCaptureStream, curCaptureStream);
@@ -159,8 +157,7 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
     }
     dstStm = curCaptureStream;
     taskResMang = RtPtrToPtr<TaskResManageDavid *, TaskResManage *>(curCaptureStream->taskResMang_);
-    ret =  taskResMang->AllocTaskInfoAndPos(sqeNum, pos, taskInfo);
-    if (ret == RT_ERROR_NONE) {
+    if (taskResMang->AllocTaskInfoAndPos(sqeNum, pos, taskInfo) == RT_ERROR_NONE) {
         Runtime::Instance()->AllocTaskSn((*taskInfo)->taskSn);
     } else {
         stm->SingleStreamTerminateCapture();
