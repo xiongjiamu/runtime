@@ -699,6 +699,11 @@ public:
     rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
     rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
 
+    rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
+    rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
+    rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
+    rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
+
 protected:
     Api *impl_;
 };
