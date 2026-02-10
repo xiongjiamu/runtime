@@ -21,6 +21,7 @@
 #include "ctrl_stream.hpp"
 #include "stub_task.hpp"
 #include "context_manage.hpp"
+#include "davinci_kernel_task.h"
 
 namespace cce {
 namespace runtime {
