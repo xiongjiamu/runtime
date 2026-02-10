@@ -7997,12 +7997,6 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::ModelUpdate(Model* mdl)
-{
-    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    return captureModel->Update();
-}
-
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     Context * const curCtx = CurrentContext();
@@ -9016,8 +9010,33 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
+static rtError_t CheckAclGraphSupportModelUpdate(const Device* dev) {
+    NULL_PTR_RETURN(device, RT_ERROR_DEVICE_NULL);
+    if (!(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE))) {
+        const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+        RT_LOG(RT_LOG_WARNING, "chipType=%d does not support", chipType);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    if (!(dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE))) {
+        RT_LOG(RT_LOG_WARNING, "tsfw does not support");
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    if (!(NpuDriver::CheckIsSupportFeature(dev->Id_(), FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND))) {
+        RT_LOG(RT_LOG_WARNING, "drv does not support");
+        return RT_ERROR_DRV_NOT_SUPPORT;
+    }
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm == nullptr, RT_ERROR_STREAM_NULL);
+    const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
     params->flag = RT_TASK_VALID;
@@ -9045,7 +9064,8 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
-    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    const auto error = CheckAclGraphSupportModelUpdate(dev);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     if (aicTask->descBuf != nullptr) {
         error = (dev->Driver_())->DevMemFree(aicTask->descBuf, dev->Id_());
@@ -9150,6 +9170,16 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
         RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u", taskInfo->stream->Id_(),
         taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::ModelUpdate(Model* mdl)
+{
+    const Stream* stm = mdl->StreamList_().back();
+    NULL_PTR_RETURN(stm == nullptr, RT_ERROR_STREAM_NULL);
+    const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    return captureModel->Update();
 }
 
 }  // namespace runtime
