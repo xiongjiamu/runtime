@@ -7989,7 +7989,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_EVENT_RECORD : rtTaskType::RT_TASK_EVENT_RESET;
+            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
             break;
         }
         default: {
@@ -9158,6 +9158,38 @@ rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParam
         taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
         "current taskType is invalid, taskType=%d", taskType);
 
+    params->type = taskType;
+    params->flag = RT_TASK_VALID;
+    if (taskType == RT_TASK_EVENT_WAIT) {
+        if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+            params->eventType = RT_EVENT_MEMORY;
+            const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
+            params->eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+            params->value = memWaitValueTaskInfo->value;
+            params->valueSize = memWaitValueTaskInfo->awSize;
+            params->waitFlag = memWaitValueTaskInfo->flag;
+        } else {
+            params->eventType = RT_EVENT_NORMAL;
+            const EventWaitTaskInfo *eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
+            params->eventId = eventWaitTaskInfo->eventId;
+        }
+    } else if (taskType == RT_TASK_EVENT_RECORD) {
+        if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD) {
+            params->eventType = RT_EVENT_MEMORY;
+            const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
+            params->eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+            params->value = memWriteValueTaskInfo->value;
+            params->valueSize = memWriteValueTaskInfo->awSize;
+        } else {
+            params->eventType = RT_EVENT_NORMAL;
+            const EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
+            params->eventId = eventRecordTaskInfo->eventid;
+        }
+    } else {
+        params->eventType = RT_EVENT_NORMAL;
+        const EventResetTaskInfo *eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
+        params->eventId = eventResetTaskInfo->eventid;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -9188,9 +9220,18 @@ rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValu
     params->type = taskType;
     params->flag = RT_TASK_VALID;
     if (taskType == RT_TASK_VALUE_WRITE) {
-        // TS_TASK_TYPE_MEM_WRITE_VALUE
+        const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
+        params->valueAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+        params->value = memWriteValueTaskInfo->value;
+        params->valueSize = memWriteValueTaskInfo->awSize;
+        return RT_ERROR_NONE;
     }
-    
+
+    const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
+    params->valueAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+    params->value = memWaitValueTaskInfo->value;
+    params->valueSize = memWaitValueTaskInfo->awSize;
+    params->waitFlag = memWaitValueTaskInfo->flag;
     return RT_ERROR_NONE;
 }
 
