@@ -950,8 +950,8 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
     *funcHandle = nullptr;
     const Program * const prog = binHandle;
     Program * const progTmp = const_cast<Program *>(prog);
-    rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
-    ERROR_RETURN(ret, "copy program failed retCode=%#x.", ret);
+    // rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
+    // ERROR_RETURN(ret, "copy program failed retCode=%#x.", ret);
     const Kernel * const kernelTmp = progTmp->GetKernelByTillingKey(funcEntry);
     if (kernelTmp == nullptr) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "BinaryGetFunctionByEntry failed, funcEntry=%" PRIu64, funcEntry);
