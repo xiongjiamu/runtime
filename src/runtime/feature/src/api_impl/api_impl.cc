@@ -8886,82 +8886,74 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
 }
 
-static rtError_t compute_ration(uint16_t ration[2], uint32_t funcType, uint32_t taskRation) {
-    ration[0] = 0;
-    ration[1] = 0;
-    if(funcType >= KERNEL_FUNCTION_TYPE_MAX) {
-        RT_LOG(RT_LOG_ERROR, "kernel function type is invalid, funcType=%u.", funcType);
-        return RT_ERROR_INVALID_VALUE;
+static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) {
+    ratio[0] = 0;
+    ratio[1] = 0;
+
+    if(mixType == NO_MIX 
+        || mixType == MIX_AIC 
+        || mixType == MIX_AIV) {
+        return;
     }
-    if(funcType == KERNEL_FUNCTION_TYPE_AICORE 
-        || funcType == KERNEL_FUNCTION_TYPE_AIC 
-        || funcType == KERNEL_FUNCTION_TYPE_AIV 
-        || funcType == KERNEL_FUNCTION_TYPE_AIC_ROLLBACK
-        || funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK
-        || funcType == KERNEL_FUNCTION_TYPE_INVALID) {
-        return RT_ERROR_NONE;
-    }
-    switch (taskRation) {
+    
+    switch (taskRatio) {
         case 2:
-            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
-                ration[0] = 1;
-                ration[1] = 2;
-            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
-                ration[0] = 2;
-                ration[1] = 1;
+            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
+                ratio[0] = 1;
+                ratio[1] = 2;
+            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
+                ratio[0] = 2;
+                ratio[1] = 1;
             }
             break;
         case 1:
-            ration[0] = 1;
-            ration[1] = 1;
+            ratio[0] = 1;
+            ratio[1] = 1;
             break;
         case 0:
-            if(funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) {
-                ration[0] = 0;
-                ration[1] = 1;
-            } else if (funcType == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN) {
-                ration[0] = 1;
-                ration[1] = 0;
+            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
+                ratio[0] = 0;
+                ratio[1] = 1;
+            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
+                ratio[0] = 1;
+                ratio[1] = 0;
             }
             break;
         default:
-            RT_LOG(RT_LOG_INFO, "dont patch taskration. taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
+            RT_LOG(RT_LOG_INFO, "dont patch taskratio. taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.",taskRatio, mixType, ratio[0], ratio[1]);
             break;
     }
-    return RT_ERROR_NONE;
-    
 }
 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
 
-    uint32_t taskRation = 0;
-    uint32_t funcType = 0;
-    uint16_t ration[2];
+    uint32_t taskRatio = 0;
+    uint32_t mixType = 0;
+    uint16_t ratio[2];
     uint32_t combined = 0;
-    rtError_t error = RT_ERROR_NONE;
+    uint16_t* ratioArr;
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE:
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
             COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
             break;
-        case RT_FUNCTION_ATTR_KERNEL_RATION:
-            taskRation = kernel->GetTaskRation();
-            funcType = kernel->GetFuncType();
-            ration[2];
-            error = compute_ration(ration, funcType, taskRation);
-            ERROR_RETURN(error, "Call compute_ration failed, taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u", taskRation,funcType,ration[0],ration[1]);
-            combined = ((uint32_t)ration[0] << 16) | ration[1];
-            *attrValue = (int64_t)combined;
-            RT_LOG(RT_LOG_DEBUG, "taskRation=%u, funcType=%u, ration[0]=%u, ration[1]=%u.",taskRation,funcType,ration[0],ration[1]);
+        case RT_FUNCTION_ATTR_KERNEL_RATIO:
+            taskRatio = kernel->GetTaskRation();
+            mixType = kernel->GetMixType();
+            (void)compute_ratio(ratio, mixType, taskRatio);
+            ratioArr = reinterpret_cast<uint16_t*>(attrValue);
+            ratioArr[0] = ratio[0];
+            ratioArr[1] = ratio[1];
+            RT_LOG(RT_LOG_DEBUG, "taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.", taskRatio, mixType, ratio[0], ratio[1]);
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
     }
 
-    return error;
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)

@@ -593,7 +593,7 @@ rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t
     COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
         ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
     const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
-    ERROR_RETURN(error, "Get func addr by function handle failed.");
+    ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
 }
 
