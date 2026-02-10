@@ -1621,7 +1621,8 @@ rtError_t Program::CopySoAndNameToCurrentDevice()
             RT_LOG(RT_LOG_INFO, "device_id=%d, handle=%p already copy.", device->Id_(), this);
             return ret;
         }
-        if (!isLazyLoad_ && (kernelRegType_ == RT_KERNEL_REG_TYPE_NON_CPU)) {
+        if (!isLazyLoad_ && (kernelRegType_ == RT_KERNEL_REG_TYPE_NON_CPU)
+            && (!IS_SUPPORT_CHIP_FEATURE(device->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU))) {
             ret = Load2Device();
             ERROR_RETURN(ret, "load program to device_id=%d failed, retCode=%#x", device->Id_(), ret);
         }
@@ -1641,7 +1642,6 @@ rtError_t Program::CopySoAndNameToCurrentDevice()
                 delete kernel;
                 kernelNameMap_.erase(item.first);
             }
-
         }
         kernelMapLock_.Unlock();
 

@@ -58,7 +58,7 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *const kernel)
         RT_LOG(RT_LOG_ERROR, "Set xpu kernel litera name device addr failed.");
         return RT_ERROR_INVALID_VALUE;
     }
-    RT_LOG(RT_LOG_DEBUG, "cpu kernel info: functionName[%s]", kernel->Name_().c_str());
+    RT_LOG(RT_LOG_DEBUG, "Set xpu kernel litera name device addr: functionName[%s]", kernel->Name_().c_str());
 
     void *funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
     if (unlikely(funcPc == nullptr)) {
