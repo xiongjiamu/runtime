@@ -22,6 +22,7 @@
 #include "event_david.hpp"
 #include "model_c.hpp"
 #include "cond_c.hpp"
+#include "label_c.hpp"
 #include "profiler_c.hpp"
 #include "coredump_c.hpp"
 #include "thread_local_container.hpp"
@@ -39,6 +40,12 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
+
+using cce::runtime::LabelCreate;
+using cce::runtime::LabelDestroy;
+using cce::runtime::LabelListCpy;
+using cce::runtime::LabelSwitchByIndex;
+
 namespace cce {
 namespace runtime {
 
@@ -906,10 +913,6 @@ rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
 rtError_t ApiImplDavid::StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
     Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm, const rtSwitchDataType_t dataType)
 {
-    UNUSED(ptr);
-    UNUSED(size);
-    UNUSED(valuePtr);
-    UNUSED(dataType);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -923,7 +926,7 @@ rtError_t ApiImplDavid::StreamSwitchN(void * const ptr, const uint32_t size, voi
                                 "Stream switchN failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
-    return RT_ERROR_NONE;  
+    return CondStreamSwitchN(ptr, size, valuePtr, trueStreamPtr, elementSize, stm, dataType, curCtx);
 }
 
 rtError_t ApiImplDavid::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
@@ -1467,6 +1470,74 @@ rtError_t ApiImplDavid::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stre
     return MdlTaskUpdate(desStm, desTaskId, sinkStm, para);
 }
 
+rtError_t ApiImplDavid::LabelCreate(Label ** const lbl, Model * const mdl)
+{
+    RT_LOG(RT_LOG_INFO, "label create.");
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
+        "Label create failed, stream is not in current ctx.");
+
+    return ::LabelCreate(lbl, mdl, curCtx);
+}
+
+rtError_t ApiImplDavid::LabelDestroy(Label * const lbl)
+{
+    RT_LOG(RT_LOG_INFO, "label destroy.");
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT, "Label is not in current ctx");
+    return ::LabelDestroy(lbl);
+}
+
+rtError_t ApiImplDavid::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
+    const uint32_t dstMax)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    const Stream *stm = lbl[0]->Stream_();
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_LABEL_STREAM);
+
+    const Model *mdl = stm->Model_();
+    COND_RETURN_ERROR_MSG_INNER(mdl == nullptr, RT_ERROR_STREAM_MODEL,
+        "Model is nullptr, stream is not in model");
+
+    const uint32_t modelId = mdl->Id_();
+
+    for (uint32_t lbIdx = 0U; lbIdx < labelNumber; lbIdx++) {
+        COND_RETURN_ERROR_MSG_INNER(lbl[lbIdx]->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
+            "Label[%u] is not in current ctx.", lbIdx);
+        COND_RETURN_ERROR_MSG_INNER(lbl[lbIdx]->Stream_() == nullptr, RT_ERROR_LABEL_STREAM,
+            "Label[%u] not set to stream.", lbIdx);
+        COND_RETURN_ERROR_MSG_INNER(lbl[lbIdx]->Stream_()->Model_() == nullptr,
+            RT_ERROR_LABEL_MODEL, "Label[%u] not in model.", lbIdx);
+
+        stm = lbl[lbIdx]->Stream_();
+        mdl = stm->Model_();
+        COND_RETURN_ERROR_MSG_INNER(mdl->Id_() != modelId, RT_ERROR_LABEL_MODEL,
+            "Label[%u] is not in same model, modelId=%u, error modelId=%u.", lbIdx, modelId, mdl->Id_());
+    }
+
+    return ::LabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
+}
+
+rtError_t ApiImplDavid::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "Label create(extend) failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
+        "Model is not in current ctx");
+
+    const rtError_t error = ::LabelCreate(lbl, mdl, curCtx);
+    ERROR_RETURN_MSG_INNER(error, "Create label failed, retCode=%#x", static_cast<uint32_t>(error));
+    NULL_PTR_RETURN_MSG(*lbl, error);
+    return (*lbl)->SetStream(stm);
+}
+
 rtError_t ApiImplDavid::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
     Stream * const stm)
 {
@@ -1476,7 +1547,7 @@ rtError_t ApiImplDavid::LabelSwitchByIndex(void * const ptr, const uint32_t maxV
         "Label switch by index failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
-    return CondLabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
+    return ::LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
 }
 
 rtError_t ApiImplDavid::StreamActive(Stream * const activeStream, Stream * const stm)
@@ -1489,7 +1560,7 @@ rtError_t ApiImplDavid::StreamActive(Stream * const activeStream, Stream * const
         0, "activeStream->modelNum", "The stream is not bound to a model");
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Stream active failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return CondStreamActive(activeStream, stm);
+    return CondStreamActive(activeStream, stm, curCtx);
 }
 
 rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
@@ -1558,7 +1629,7 @@ rtError_t ApiImplDavid::StreamSwitchEx(void * const ptr, const rtCondition_t con
         0, "stm->modelNum", "The stream is not bound to a model");
     COND_RETURN_AND_MSG_OUTER(trueStream->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
         0, "trueStream->modelNum", "The stream is not bound to a model");
-    return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType);
+    return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType, curCtx);
 }
 
 rtError_t ApiImplDavid::LabelSet(Label * const lbl, Stream * const stm)

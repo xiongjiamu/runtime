@@ -114,8 +114,13 @@ public:
     rtError_t SubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stream *sinkStm,
         rtMdlTaskUpdateInfo_t *para) override;
+    rtError_t LabelCreate(Label ** const lbl, Model * const mdl) override;
+    rtError_t LabelDestroy(Label * const lbl) override;
     rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
         Stream * const stm) override;
+    rtError_t LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
+        const uint32_t dstMax) override;
+    rtError_t LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm) override;
     rtError_t CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) override;
     rtError_t StreamActive(Stream * const activeStream, Stream * const stm) override;
