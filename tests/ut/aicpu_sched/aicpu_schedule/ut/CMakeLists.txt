@@ -230,6 +230,10 @@ set(LOCAL_SRC_FILES
     ${SRC_PATH}/common/aicpusd_feature_ctrl_open_source.cpp
     ${SRC_PATH}/common/feature_ctrl_common.cpp
     ${SRC_PATH}/common/aicpusd_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_msg_info_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter_factory.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter.cpp
     ${SRC_PATH}/core/aicpusd_drv_manager.cpp
     ${SRC_PATH}/core/aicpusd_event_manager.cpp
     ${SRC_PATH}/core/aicpusd_event_process.cpp
@@ -278,8 +282,8 @@ set(LOCAL_SRC_FILES
 
     testcase/aicpu_context.cc
     testcase/aicpu_schedule_test.cc
-    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_test.cc
-    testcase/ts_to_aicpu_message_adapter/sqe_message_adapter_test.cc
+    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_process_ctrl_event_test.cc
+    testcase/ts_to_aicpu_message_adapter/sqe_adapter_process_ctrl_event_test.cc
     testcase/aicpusd_args_parser_test.cc
     testcase/aicpusd_queue_event_process_test.cc
     testcase/aicpusd_drv_manager_test.cc
@@ -337,6 +341,10 @@ add_executable(aicpu_aicpuschedule_utest_host_cpu
     ${SRC_PATH}/common/aicpusd_feature_ctrl_open_source.cpp
     ${SRC_PATH}/common/feature_ctrl_common.cpp
     ${SRC_PATH}/common/aicpusd_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_msg_info_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter_factory.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter.cpp
     ${SRC_PATH}/core/aicpusd_interface_process.cpp
     ${SRC_PATH}/core/aicpusd_event_manager.cpp
     ${SRC_PATH}/core/aicpusd_event_process.cpp
@@ -372,6 +380,10 @@ add_executable(aicpu_aicpuschedule_utest_host_cpu
     testcase/aicpu_context_stub_test.cc
     testcase/host_cpu_driver_stub_test.cc
     testcase/host_cpu_scheduler_stub_test.cc
+    testcase/ts_to_aicpu_message_adapter/msg_adapter_factory_test.cpp
+    testcase/ts_to_aicpu_message_adapter/msg_adapter_test.cpp
+    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_test.cpp
+    testcase/ts_to_aicpu_message_adapter/sqe_adapter_test.cpp
     ${PROTO_SRCS}
     ${statistic_src_file}
     ${operator_kernel_src_file}
@@ -397,6 +409,10 @@ target_link_libraries(aicpu_aicpuschedule_utest_host_cpu PRIVATE
 add_executable(aicpu_thread_datadump_utest
     ${SRC_PATH}/datadump/datadump_interface.cpp
     ${SRC_PATH}/common/aicpusd_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_msg_info_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_aicpu_sqe_adapter.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter_factory.cpp
+    ${SRC_PATH}/common/ts_to_aicpu_msg_adapter/ts_msg_adapter.cpp
     ${SRC_PATH}/datadump/datadump_interface_process.cpp
     ${SRC_PATH}/datadump/datadump_event_manager.cpp
     ${SRC_PATH}/datadump/datadump_event_process.cpp
