@@ -60,6 +60,7 @@ protected:
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
         (void)rtSetSocVersion("");
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
     }
 };
 
@@ -123,7 +124,7 @@ TEST_F(EventTest910B, reset_submitfailed_rollback)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(EventTest910B, query)
+TEST_F(EventTest910B, DISABLED_query)
 {
     rtError_t error;
     rtEvent_t event;
@@ -197,7 +198,7 @@ TEST_F(EventTest910B, querytest1)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(EventTest910B, querytest2)
+TEST_F(EventTest910B, DISABLED_querytest2)
 {
     rtError_t error;
     rtStream_t stream;

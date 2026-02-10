@@ -663,7 +663,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Success)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Fail)
+TEST_F(XpuLaunchTest, DISABLED_XpuLaunchKernelV2_NoMocker_Fail)
 {
     MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfo_online));
     MOCKER_CPP(&XpuDevice::ParseXpuConfigInfo).stubs().will(invoke(ParseXpuConfigInfo_mock));

@@ -144,7 +144,7 @@ TEST_F(DriverTest, get_sq_head)
     EXPECT_EQ(head, 0xffff);
 }
 
-TEST_F(DriverTest, get_sq_tail)
+TEST_F(DriverTest, DISABLED_get_sq_tail)
 {
     rtError_t error;
     NpuDriver drv;

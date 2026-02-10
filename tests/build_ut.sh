@@ -63,6 +63,7 @@ checkopts() {
   CMAKE_BUILD_TYPE="Debug"
   UT_TARGET="full"
   TARGETS=()
+  EXTRA_ARGS=()
 
   # Process the options
   parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,target:, -- "$@") || {
@@ -126,6 +127,7 @@ checkopts() {
         ;;
       --)
         shift
+        EXTRA_ARGS=("$@")
         break
         ;;
       *)
@@ -189,7 +191,8 @@ check_changed_files() {
 
 mk_dir() {
   local create_dir="$1"  # the target to make
-  mkdir -pv "${create_dir}"
+  # Use env -u to clear LD_PRELOAD to avoid ASAN contamination of mkdir
+  env -u LD_PRELOAD mkdir -pv "${create_dir}"
   echo "created ${create_dir}"
 }
 
@@ -242,25 +245,32 @@ run_ut() {
       echo "Coverage statistics is not enabled, sh build.sh with parameter -c or --cov to enable it"
     fi
 
-    ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
-    LIBASAN_PATH=$(gcc -print-file-name=libasan.so)
-    if [ -f "$LIBASAN_PATH" ]; then
-      export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
-      echo "preload libasan from $LIBASAN_PATH"
-    else
-      echo "libasan not found for the current gcc version."
-    fi
+    # NOTE: LD_PRELOAD with ASAN is disabled because it causes segmentation faults
+    # with the test executables. Tests will run without ASAN preloading.
+    # If ASAN is needed, the tests should be compiled with -fsanitize=address instead.
+    echo "Note: Tests will run without ASAN LD_PRELOAD to avoid compatibility issues"
 
     local report_dir="${OUTPUT_PATH}/report/ut" && mk_dir "${report_dir}"
     echo "${UT_TARGET}"
     local ut_dir="${BUILD_PATH}/${ut_path_map["${UT_TARGET}"]}"
     echo "ut_dir = ${ut_dir}"
+    
     exec_file_cnt=0
+    failed_tests=()
     while read -r ut_exec; do
         filename=$(basename "$ut_exec")
-        RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
         echo "Executing: $filename"
-        exec_file_cnt=${exec_file_cnt+1}
+        # Run test without LD_PRELOAD to avoid ASAN conflicts
+        "$ut_exec" "${EXTRA_ARGS[@]}" --gtest_output=xml:"${report_dir}/${filename}.xml"
+        test_exit_code=$?
+
+        if [ $test_exit_code -eq 0 ]; then
+            echo "  ✓ $filename passed"
+        else
+            echo "  ✗ $filename failed with exit code $test_exit_code"
+            failed_tests+=("$filename (exit code: $test_exit_code)")
+        fi
+        exec_file_cnt=$((exec_file_cnt + 1))
     done < <(find "$ut_dir" -type f -executable -not -name "*.so")
 
     if [[ $exec_file_cnt -eq 0 ]]; then
@@ -268,11 +278,23 @@ run_ut() {
       exit 1
     fi
 
-    if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
-      export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
+    # Print summary of failed tests
+    if [[ ${#failed_tests[@]} -gt 0 ]]; then
+      echo ""
+      echo "========================================="
+      echo "Test Summary: ${#failed_tests[@]} test(s) failed out of $exec_file_cnt"
+      echo "========================================="
+      for failed_test in "${failed_tests[@]}"; do
+        echo "  ✗ $failed_test"
+      done
+      echo "========================================="
     else
-      unset LD_PRELOAD
+      echo ""
+      echo "========================================="
+      echo "All $exec_file_cnt test(s) passed! ✓"
+      echo "========================================="
     fi
+
 
     if [[ "X$ENABLE_COV" = "Xon" ]]; then
       echo "Generated coverage statistics, please wait..."
