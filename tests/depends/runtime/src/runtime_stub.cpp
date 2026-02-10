@@ -876,6 +876,10 @@ rtError_t aclStub::rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize) 
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
@@ -3162,6 +3166,10 @@ rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMem
 
 rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize) {
     return MockFunctionTest::aclStubInstance().rtMemGetAddressRange(ptr, pbase, psize);
+}
+
+rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId) {
+    return MockFunctionTest::aclStubInstance().rtMemPrefetchToDevice(devPtr, len, devId) ;
 }
 
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
