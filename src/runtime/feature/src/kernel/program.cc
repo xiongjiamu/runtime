@@ -541,11 +541,54 @@ rtError_t Program::DavidBuildTilingTblForNewFlow(TilingTablForDavid **tilingTab,
     return RT_ERROR_NONE;
 }
 
+rtError_t Program::DavidBuildTilingTblForNewFlowV2(TilingTablForDavid **tilingTab, uint32_t *kernelLen)
+{
+    RT_LOG(RT_LOG_INFO, "kernelPos_ = %u tilingTab size=%u.", kernelPos_, sizeof(TilingTablForDavid));
+    if (kernelPos_ == 0) {
+        RT_LOG(RT_LOG_ERROR, "kernelPos_ == 0.");
+        return RT_ERROR_PROGRAM_SIZE;
+    }
+
+    kernelMapLock_.Lock();
+    const uint32_t size = kernelPos_;
+    TilingTablForDavid* tilingTabInfo = (TilingTablForDavid*)malloc(sizeof(TilingTablForDavid) * size);
+    if (tilingTabInfo == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "malloc fail size = %u.", (sizeof(TilingTablForDavid) * size));
+        kernelMapLock_.Unlock();
+        return RT_ERROR_PROGRAM_SIZE;
+    }
+    uint64_t function1 = 0ULL;
+    uint64_t function2 = 0ULL;
+    rtError_t err = RT_ERROR_NONE;
+    for (uint32_t i = 0; i < size; i++) {
+        err = kernel->GetFunctionDevAddr(function1, function2);
+        COND_PROC(err != RT_ERROR_NONE, continue);
+        tilingTabInfo[i].tilingKey = KernelTable_[i].TilingKey;
+        tilingTabInfo[i].pcInfo[0] = function1;
+        tilingTabInfo[i].pcInfo[1] = function2;
+        tilingTabInfo[i].taskRation = kernel->GetTaskRation();
+        tilingTabInfo[i].mixType = KernelTable_[i].kernel->GetMixType();
+        tilingTabInfo[i].rsv = {0U};
+        tilingTabInfo[i].u.tilingInfoExt.kernelVfType = KernelTable_[i].kernel->KernelVfType_();
+        tilingTabInfo[i].u.tilingInfoExt.shareMemSize = KernelTable_[i].kernel->ShareMemSize_();
+        RT_LOG(
+            RT_LOG_INFO,
+            "tilingKey=%" PRIu64 ",function1=%#" PRIu64 ",function2=%#" PRIu64 ",taskRation=%u,mixType=%u,i=%u.",
+            tilingTabInfo[i].tilingKey, tilingTabInfo[i].pcInfo[0], tilingTabInfo[i].pcInfo[1],
+            tilingTabInfo[i].taskRation, tilingTabInfo[i].mixType, i);
+    }
+
+    *tilingTab = tilingTabInfo;
+    *kernelLen = size;
+    kernelMapLock_.Unlock();
+    return RT_ERROR_NONE
+}
+
 rtError_t Program::BuildTilingTblForDavid(const Module *mdl, TilingTablForDavid **tilingTab, uint32_t *kernelLen)
 {
     // 新的注册流程 binHandle中不包含module信息，需要走兼容分支
     if (IsNewBinaryLoadFlow()) {
-        return DavidBuildTilingTblForNewFlow(tilingTab, kernelLen);
+        return DavidBuildTilingTblForNewFlowV2(tilingTab, kernelLen);
     }
 
     NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODULE_NULL);
