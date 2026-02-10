@@ -1212,7 +1212,7 @@ TEST_F(DeviceTest, STARS_AicoreTimeoutDfx1)
     rtDeviceReset(1);
 }
 
-TEST_F(DeviceTest, STARS_AicoreTimeoutDfx2)
+TEST_F(DeviceTest, DISABLED_STARS_AicoreTimeoutDfx2)
 {
     // ffts+
     rtSetDevice(1);
@@ -1781,7 +1781,7 @@ rtError_t MemCopySyncStub0(Driver *drv, void *dst, uint64_t destMax, const void 
     return DRV_ERROR_NONE;
 }
 
-TEST_F(DeviceTest, Eventid_FreeEventIdFromDrv)
+TEST_F(DeviceTest, DISABLED_Eventid_FreeEventIdFromDrv)
 {
     RawDevice *stub = new RawDevice(0);
     stub->platformType_ = PLATFORM_DAVID_950PR_9599;

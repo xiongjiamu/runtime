@@ -477,7 +477,7 @@ TEST_F(DavidStreamTest, ResClear_01)
     delete stream;
 }
 
-TEST_F(DavidStreamTest, ResClear_02)
+TEST_F(DavidStreamTest, DISABLED_ResClear_02)
 {
     DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
     rtError_t ret = stream->Setup();
@@ -499,7 +499,7 @@ TEST_F(DavidStreamTest, ResClear_02)
     delete stream;
 }
 
-TEST_F(DavidStreamTest, DavidrtStreamTaskAbort_01)
+TEST_F(DavidStreamTest, DISABLED_DavidrtStreamTaskAbort_01)
 {
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);

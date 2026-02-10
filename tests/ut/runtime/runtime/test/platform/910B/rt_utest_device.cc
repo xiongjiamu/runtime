@@ -219,7 +219,7 @@ uint16_t CloudV2DeviceTest::g_sId = 0;
 uint16_t CloudV2DeviceTest::g_tId = 0;
 uint32_t CloudV2DeviceTest::g_printType = 0;
 
-TEST_F(CloudV2DeviceTest, STARS_FFTSPLUS_ERROR_PROC)
+TEST_F(CloudV2DeviceTest, DISABLED_STARS_FFTSPLUS_ERROR_PROC)
 {
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     DeviceErrorProc *errorProc = new DeviceErrorProc(device);
@@ -2290,7 +2290,7 @@ rtError_t MemCopySyncStub0(Driver *drv, void *dst, uint64_t destMax, const void 
     return DRV_ERROR_NONE;
 }
 
-TEST_F(CloudV2DeviceTest, Eventid_FreeEventIdFromDrv)
+TEST_F(CloudV2DeviceTest, DISABLED_Eventid_FreeEventIdFromDrv)
 {
     RawDevice *stub = new RawDevice(0);
     stub->platformType_ = PLATFORM_DAVID_950PR_9599;

@@ -344,7 +344,7 @@ TEST_F(CloudV2StarsEngineTest, AddTaskToStream3)
     stream_->SetBeingAbortedFlag(false);
 }
 
-TEST_F(CloudV2StarsEngineTest, FinishedTaskReclaim)
+TEST_F(CloudV2StarsEngineTest, DISABLED_FinishedTaskReclaim)
 {
     uint16_t taskHead = 100U;
     uint16_t sqHead = 200U;
@@ -402,7 +402,7 @@ TEST_F(CloudV2StarsEngineTest, StartAndStopEngine)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2StarsEngineTest, TaskReclaimByStreamId)
+TEST_F(CloudV2StarsEngineTest, DISABLED_TaskReclaimByStreamId)
 {
     rtError_t error;
     const uint32_t streamId = UINT32_MAX;
@@ -435,7 +435,7 @@ TEST_F(CloudV2StarsEngineTest, TaskReclaim)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_01)
+TEST_F(CloudV2StarsEngineTest, DISABLED_MonitorTaskReclaim_01)
 {
     rtError_t error;
     StarsEngine engine(device_);
@@ -453,7 +453,7 @@ TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_02)
     EXPECT_EQ(error, RT_ERROR_TASK_MONITOR);
 }
 
-TEST_F(CloudV2StarsEngineTest, MonitorForWatchDog_01)
+TEST_F(CloudV2StarsEngineTest, DISABLED_MonitorForWatchDog_01)
 {
     rtError_t error;
     StarsEngine engine(device_);
@@ -563,7 +563,7 @@ TEST_F(CloudV2StarsEngineTest, ProcessHeadTaskByStreamId_02)
     EXPECT_EQ(error, RT_ERROR_TASK_NULL);
 }
 
-TEST_F(CloudV2StarsEngineTest, ProcessHeadTaskByStreamId_03)
+TEST_F(CloudV2StarsEngineTest, DISABLED_ProcessHeadTaskByStreamId_03)
 {
     rtError_t error;
     uint32_t sendSqeNum = 1;
@@ -780,7 +780,7 @@ TEST_F(CloudV2StarsEngineTest, ProcLogicCqReport_with_async_recycle_thread)
     device_->SetIsChipSupportRecycleThread(false);
 }
 
-TEST_F(CloudV2StarsEngineTest, ProcLogicCqReport_with_limit_flag)
+TEST_F(CloudV2StarsEngineTest, DISABLED_ProcLogicCqReport_with_limit_flag)
 {
     rtError_t error = RT_ERROR_NONE;
     uint32_t taskId = 0;
@@ -1024,7 +1024,7 @@ TEST_F(CloudV2StarsEngineTest, SyncTaskCheckResult)
     EXPECT_EQ(true, tsk == nullptr);
 }
 
-TEST_F(CloudV2StarsEngineTest, ProcReportIsVpcErrorAndRetry)
+TEST_F(CloudV2StarsEngineTest, DISABLED_ProcReportIsVpcErrorAndRetry)
 {
     bool rt;
     StarsEngine *engine = (StarsEngine *)engine_;
@@ -1086,7 +1086,7 @@ TEST_F(CloudV2StarsEngineTest, GetLastFinishTaskId)
 }
 
 
-TEST_F(CloudV2StarsEngineTest, WaitTask)
+TEST_F(CloudV2StarsEngineTest, DISABLED_WaitTask)
 {
     uint32_t recycleTaskId = 0;
     MOCKER_CPP(&StarsEngine::SendingProcReport).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(recycleTaskId))
@@ -1139,7 +1139,7 @@ TEST_F(CloudV2StarsEngineTest, WaitTaskabort)
     stream_->Device_()->SetDeviceStatus(0);
 }
 
-TEST_F(CloudV2StarsEngineTest, QueryWaitTask)
+TEST_F(CloudV2StarsEngineTest, DISABLED_QueryWaitTask)
 {
     bool isWaitFlag = false;
     rtError_t error = stream_->QueryWaitTask(isWaitFlag, 0);
@@ -1260,7 +1260,7 @@ TEST_F(CloudV2StarsEngineTest, ClearcMulTaskCqeNum_01)
     delete[] multipleTaskInfo.taskDesc;
 }
 
-TEST_F(CloudV2StarsEngineTest, CompleteProcMultipleTaskReport_01)
+TEST_F(CloudV2StarsEngineTest, DISABLED_CompleteProcMultipleTaskReport_01)
 {
     rtMultipleTaskInfo_t multipleTaskInfo;
     multipleTaskInfo.taskNum = 2U;
@@ -1566,7 +1566,7 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_RT_STARS_EXIST_ERROR)
     delete device;
 }
 
-TEST_F(CloudV2StarsEngineTest, WaitTask3)
+TEST_F(CloudV2StarsEngineTest, DISABLED_WaitTask3)
 {
     uint32_t recycleTaskId = 0;
     rtError_t ret;

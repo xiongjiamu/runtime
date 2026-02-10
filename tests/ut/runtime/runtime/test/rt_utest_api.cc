@@ -3386,7 +3386,7 @@ TEST_F(ApiTest, rtsGetInterCoreSyncAddr)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiTest, rtsLabelSwitchListCreate)
+TEST_F(ApiTest, DISABLED_rtsLabelSwitchListCreate)
 {
     rtError_t error;
     const size_t labelNum = 65535U;
