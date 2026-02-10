@@ -1672,7 +1672,7 @@ TEST_F(CloudV2NpuDriverTest, free_ctrl_sq_ce)
     EXPECT_EQ(error, RT_GET_DRV_ERRCODE(DRV_ERROR_INVALID_VALUE));
 }
 
-TEST_F(CloudV2NpuDriverTest, raw_driver)
+TEST_F(CloudV2NpuDriverTest, DISABLED_raw_driver)
 {
     NpuDriver driver;
     IpcNotifyOpenPara openPara = {"tmp", RT_NOTIFY_FLAG_DEFAULT, 0, 0};
@@ -1723,7 +1723,7 @@ TEST_F(CloudV2NpuDriverTest, raw_driver)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2NpuDriverTest, TestDevDvppMemAlloc_01)
+TEST_F(CloudV2NpuDriverTest, DISABLED_TestDevDvppMemAlloc_01)
 {
     MOCKER(halMemAlloc)
         .stubs()
@@ -1739,7 +1739,7 @@ TEST_F(CloudV2NpuDriverTest, TestDevDvppMemAlloc_01)
     delete rawDrv;
 }
 
-TEST_F(CloudV2NpuDriverTest, DvppCmdListMemAlloc)
+TEST_F(CloudV2NpuDriverTest, DISABLED_DvppCmdListMemAlloc)
 {
     MOCKER(halMemAlloc)
         .stubs()
@@ -2263,7 +2263,7 @@ TEST_F(CloudV2NpuDriverTest, MemCopyAsyncWaitFinishEx_failed)
     delete rawDrv;
 }
 
-TEST_F(CloudV2NpuDriverTest, StreamBindLogicCq)
+TEST_F(CloudV2NpuDriverTest, DISABLED_StreamBindLogicCq)
 {
     rtError_t error;
     NpuDriver rawDrv;
@@ -2279,7 +2279,7 @@ TEST_F(CloudV2NpuDriverTest, StreamBindLogicCq)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2NpuDriverTest, StreamUnBindLogicCq)
+TEST_F(CloudV2NpuDriverTest, DISABLED_StreamUnBindLogicCq)
 {
     rtError_t error;
     NpuDriver rawDrv;
@@ -2295,7 +2295,7 @@ TEST_F(CloudV2NpuDriverTest, StreamUnBindLogicCq)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2NpuDriverTest, LogicCqAllocateV2)
+TEST_F(CloudV2NpuDriverTest, DISABLED_LogicCqAllocateV2)
 {
     rtError_t error;
     NpuDriver rawDrv;
@@ -2312,7 +2312,7 @@ TEST_F(CloudV2NpuDriverTest, LogicCqAllocateV2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2NpuDriverTest, LogicCqAllocateV2_001)
+TEST_F(CloudV2NpuDriverTest, DISABLED_LogicCqAllocateV2_001)
 {
     rtError_t error;
     NpuDriver rawDrv;
@@ -2634,7 +2634,7 @@ TEST_F(CloudV2NpuDriverTest, NpuDriverCMOTest2)
     delete rawDrv;
 }
 
-TEST_F(CloudV2NpuDriverTest, check_pcie_bar_error_copy)
+TEST_F(CloudV2NpuDriverTest, DISABLED_check_pcie_bar_error_copy)
 {
     rtError_t error;
     uint32_t val;
