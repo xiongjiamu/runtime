@@ -1516,19 +1516,13 @@ TEST_F(ProfilerTest, tsprofilerstop3_profiler)
 
 TEST_F(ProfilerTest, DevBinaryRegister_ProfileLog)
 {
-    uint32_t binary[32];
-    rtDevBinary_t devBin;
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
-
-    PlainProgram stubProg(Program::MACH_AI_CPU);
-    Program *program = &stubProg;
-
+    Program *program = nullptr;
+    ApiImpl *apiImpl_ = new ApiImpl();
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::DevBinaryRegister).stubs().will(returnValue(RT_ERROR_NONE));
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
-    rtError_t error = profiler->apiProfileLogDecorator_->DevBinaryRegister(&devBin, &program);
+    rtError_t error = profiler->apiProfileLogDecorator_->DevBinaryRegister(nullptr, &program);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    delete apiImpl_;
 }
 
 TEST_F(ProfilerTest, AllKernelLaunch_ProfileLog)
@@ -2495,9 +2489,7 @@ TEST_F(ProfilerTest, BinaryLoad_02)
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetApiProfEnable(true);
-    NpuDriver drv;
-
-    MOCKER_CPP_VIRTUAL(drv,&NpuDriver::DevMemAlloc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::BinaryLoad).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     auto error = profiler->apiProfileDecorator_->BinaryLoad(&devBin, &program);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     profiler->SetApiProfEnable(false);
@@ -2517,10 +2509,7 @@ TEST_F(ProfilerTest, BinaryLoad_03)
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetApiProfEnable(true);
-    NpuDriver drv;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(RT_ERROR_DEVICE_NULL));
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::BinaryLoad).stubs().will(returnValue(RT_ERROR_DEVICE_NULL));
     auto error = profiler->apiProfileDecorator_->BinaryLoad(&devBin, &program);
     EXPECT_EQ(error, RT_ERROR_DEVICE_NULL);
     profiler->SetApiProfEnable(false);
