@@ -443,11 +443,11 @@ rtError_t ApiImplDavid::EventDestroy(Event *evt)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt)
+rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt)
 {
     std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
     Event *curEvent = evt->GetCaptureEvent();
-    if (curEvent != nullptr) {
+    if ((!isNewEvt) && (curEvent != nullptr)) {
         RT_LOG(RT_LOG_INFO, "Capture event has been created, event_id=[%d->%d].",
             evt->EventId_(), curEvent->EventId_());
         *captureEvt = curEvent;
@@ -493,9 +493,10 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
             stm->Id_(), evt->EventId_(), error);
+    bool isNewEvt = true;
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt);
+    error = GetCaptureEvent(stm, evt, &captureEvt, isNewEvt);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
