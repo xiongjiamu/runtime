@@ -371,12 +371,15 @@ bool FileSlice::CreateDoneFile(const std::string &absolutePath, const std::strin
 
 bool FileSlice::FileSliceFlush()
 {
-    if (!needSlice_) {
-        return true;
-    }
+    MSPROF_LOGI("FileSliceFlush begin:%d", needSlice_);
+    //if (!needSlice_) {
+    //    return true;
+    //}
     std::map<std::string, uint64_t>::iterator it;
     std::unique_lock<std::mutex> lk(sliceFileMtx_);
     for (it = sliceNum_.begin(); it != sliceNum_.end(); ++it) {
+        MSPROF_EVENT("jyq[FileSliceFlush]file:%s, total_size_file:%" PRIu64" bytes",
+                        Utils::BaseName(it->first).c_str(), totalSize_[it->first]);
         const std::string absolutePath = it->first + std::to_string(it->second);
         if (Utils::IsFileExist(absolutePath)) {
             MSPROF_EVENT("[FileSliceFlush]file:%s, total_size_file:%" PRIu64" bytes",
@@ -400,6 +403,7 @@ bool FileSlice::FileSliceFlush()
         writeFilePerfCount_->OutPerfInfo("FileSliceFlush");
         perfPrint = true;
     }
+    MSPROF_LOGI("FileSliceFlush done:%d");
     return true;
 }
 
