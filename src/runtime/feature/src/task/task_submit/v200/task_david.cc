@@ -85,7 +85,12 @@ void TaskRollBack(Stream * const stm, uint32_t pos)
             return;
         }
 
-        (void)dev->GetTaskFactory()->Recycle(taskInfo);
+        if (taskInfo->isUpdateSinkSqe == 0U) {
+            (void)dev->GetTaskFactory()->Recycle(taskInfo);
+            taskInfo = nullptr;
+        } else {
+            taskInfo->isUpdateSinkSqe = 0U;
+        }
         return;
     }
 
@@ -127,6 +132,7 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
            ret, stm->Device_()->Id_(), stm->Id_(), sqeNum);
 
         pos = (*taskInfo)->id; // 这里返回task id作为pos，主要是为了任务下发失败时的任务回收。
+        dstStm = curCaptureStream;
         return RT_ERROR_NONE;
     }
 

@@ -556,6 +556,10 @@ void DavidStream::GetCntNotifyId(int32_t &newEventId)
 
 uint32_t DavidStream::GetCurSqPos() const
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetCurSqPos();
+    }
+
     TaskResManageDavid *taskRes = RtPtrToPtr<TaskResManageDavid *>(taskResMang_);
     return static_cast<uint32_t>(taskRes->GetTaskPosTail());
 }
