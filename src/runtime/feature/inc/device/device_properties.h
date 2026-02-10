@@ -21,7 +21,8 @@ constexpr uint32_t TS_WITH_HBM = 0x4U;
 constexpr uint32_t SVM_HOST_AGENT = 0x8U;
 constexpr uint32_t P2P_ALIGNED = 0x10U;
 constexpr uint32_t DEFAULT = 0U;
-constexpr uint32_t DEVICE_RINGBUFFER_SIZE = 2U * 1024U * 1024U;
+constexpr uint32_t DEVICE_RINGBUFFER_SIZE = 2U * 1024U * 1024U; // 2M
+constexpr uint32_t DEVICE_RINGBUFFER_SIZE_ON_95_96 = 4U * 1024U * 1024U; // 4M
 constexpr uint32_t PREFETCH_CNT_8 = 8U;
 constexpr uint32_t PREFETCH_CNT_10 = 10U;
 constexpr int32_t MAX_GROUP_ID = 3;
@@ -131,10 +132,10 @@ enum class CheckArchVersionCompatibility : uint8_t {
     Arch_Version_Compat_DEFAULT,
 };
 
-enum class DcacheLockMixPathSourceType : uint8_t {
-    DCACHE_LOCK_MIX_PATH_FROM_DEFAULT,
-    DCACHE_LOCK_MIX_PATH_FROM_LIB,
-    DCACHE_LOCK_MIX_PATH_FROM_ENV,
+enum class DcacheLockMixType : uint8_t {
+    DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
+    DCACHE_LOCK_MIX_TYPE_FROM_910_B_93,
+    DCACHE_LOCK_MIX_TYPE_FROM_STARS_V2,
 };
 
 enum class KernelFuncType : uint8_t {
@@ -274,7 +275,7 @@ struct DevProperties final {
     bool opExecuteTimeout; // true for ms, false for s.
     OMArchVersion omArchVersion;
     CheckArchVersionCompatibility checkArchVersionCompatibility;
-    DcacheLockMixPathSourceType dcacheLockMixPathSourceType;
+    DcacheLockMixType dcacheLockMixType;
     KernelFuncType kernelFuncType;
     bool taskPoolSizeFromMacroValue;
     uint16_t taskPoolSize;

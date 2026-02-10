@@ -7,31 +7,30 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <stdio.h>
 
-#ifndef CCE_RUNTIME_RTS_DFX_H
-#define CCE_RUNTIME_RTS_DFX_H
-
-#include <stdlib.h>
+<<<<<<< HEAD:src/inc/runtime/rts/rts.h
+#ifndef CCE_RUNTIME_RTS_H
+#define CCE_RUNTIME_RTS_H
 
 #include "base.h"
+#include "rts_device.h"
+#include "rts_context.h"
+#include "rts_event.h"
+#include "rts_mem.h"
+#include "rts_stream.h"
+#include "rts_task.h"
+#include "rts_kernel.h"
+#include "rts_model.h"
+#include "rts_stars.h"
+#include "rts_ffts.h"
+#include "rts_dfx.h"
+#include "rts_snapshot.h"
 
-#if defined(__cplusplus)
-extern "C" {
-#endif
-
-/**
- * @ingroup rts_profiling
- * @brief Support users customized profiling breakpoint at specified network locations.
- * @param [in] userdata the user data.
- * @param [in] length the data length.
- * @param [in] stream the stream.
- * @return RT_ERROR_NONE for ok.
- * @return other for error.
- */
-RTS_API rtError_t rtsProfTrace(void *userdata,  int32_t length , rtStream_t stream);
-
-#if defined(__cplusplus)
+#endif  // CCE_RUNTIME_RTS_H
+=======
+int add(int a, int b) 
+{
+    return (a + b);
 }
-#endif
-
-#endif  // CCE_RUNTIME_RTS_DFX_H
+>>>>>>> master:tests/ut/mmpa/add/add.c
