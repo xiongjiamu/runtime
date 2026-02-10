@@ -158,7 +158,7 @@ set(runtimeut_src_common_list
 
 set(runtimeut_platform_list
     ${TOP_DIR}/src/runtime/feature/platform/610_lite/dev_info_reg.cc
-    ${TOP_DIR}/src/runtime/feature/platform/910_95/dev_info_reg.cc
+    ${TOP_DIR}/src/runtime/feature/platform/950/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/feature/platform/910_B_93/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/feature/platform/as31xm1/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/feature/platform/bs9sx1a/dev_info_reg.cc
@@ -175,7 +175,7 @@ set(runtimeut_platform_list
     ${TOP_DIR}/src/runtime/feature/platform/kirinx90/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/feature/platform/kirin9030/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/feature/platform/610_lite/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/feature/platform/910_95/dev_info_proc_func.cc
+    ${TOP_DIR}/src/runtime/feature/platform/950/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/feature/platform/910_B_93/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/feature/platform/as31xm1/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/feature/platform/cloud/dev_info_proc_func.cc
@@ -1003,8 +1003,8 @@ target_link_libraries(runtime_utest_dfx PRIVATE
 target_include_directories(runtime_utest_dfx PRIVATE
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/inc/external
-    ${TOP_DIR}/src/inc/runtime
-    ${TOP_DIR}/src/inc/runtime/rts
+    ${TOP_DIR}/pkg_inc/runtime/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
 )
@@ -1136,8 +1136,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
-    ${TOP_DIR}/src/inc/runtime/rts
-    ${TOP_DIR}/src/inc/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${C_SEC_INCLUDE}

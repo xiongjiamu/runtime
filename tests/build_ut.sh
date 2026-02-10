@@ -30,13 +30,14 @@ ut_path_map["msprof"]="/tests/ut/msprof"
 ut_path_map["adump"]="/tests/ut/adump"
 ut_path_map["tsd"]="/tests/ut/tsd"
 ut_path_map["error_manager"]="/tests/ut/error_manager"
+ut_path_map["mmpa"]="/tests/ut/mmpa"
 
 # print usage message
 usage() {
   echo "Usage:"
   echo "  sh build_ut.sh --pkg [-h | --help] [-v | --verbose] [-j<N>]"
   echo "                 [-t | --target <target1> <target2> ...]"
-  echo "                 [-u | --ut] [-c | --cov]"
+  echo "                 [-u | --ut] [-c | --cov] [--cann_3rd_lib_path=<PATH>]"
   echo ""
   echo "Options:"
   echo "    -h, --help     Print usage"
@@ -46,6 +47,8 @@ usage() {
   echo "                   Build and execute ut, if specific_ut is provided, run only the specified unit test"
   echo "    -c, --cov      Build ut with coverage tag"
   echo "    -t, --target   Build only the selected target and run"
+  echo "    --cann_3rd_lib_path=<PATH>"
+  echo "                   Set ascend third_party package install path, default ./output/third_party"
   echo ""
 }
 
@@ -62,7 +65,7 @@ checkopts() {
   TARGETS=()
 
   # Process the options
-  parsed_args=$(getopt -o j:hvu::ct: -l help,ut::,verbose,target:, -- "$@") || {
+  parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,target:, -- "$@") || {
     usage
     exit 1
   }
@@ -82,6 +85,10 @@ checkopts() {
       -v | --verbose)
         VERBOSE="VERBOSE=1"
         shift
+        ;;
+      --cann_3rd_lib_path)
+        ASCEND_3RD_LIB_PATH="$2"
+        shift 2
         ;;
       -u | --ut)
         ENABLE_UT="on"
@@ -108,6 +115,15 @@ checkopts() {
             shift
         done
         ;;
+      -f)
+        CHANGED_FILES_FILE="$2"
+        if [ ! -f "$CHANGED_FILES_FILE" ]; then
+          echo "Error: File $CHANGED_FILES_FILE not found"
+          exit 1
+        fi
+        CHANGED_FILES=$(cat "$CHANGED_FILES_FILE")
+        shift 2
+        ;;
       --)
         shift
         break
@@ -119,6 +135,56 @@ checkopts() {
         ;;
     esac
   done
+}
+
+# check if changed files only include docs/, example/ or README.md
+# usage: check_changed_files "file1 file2 file3"
+check_changed_files() {
+  local changed_files="$1"
+  local skip_build=true
+
+  # if no changed files provided, return false (don't skip build)
+  if [ -z "$changed_files" ]; then
+    return 1
+  fi
+
+  # check each changed file
+  for file in $changed_files; do
+    # remove leading/trailing spaces and quotes
+    file=$(echo "$file" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//')
+
+    # check if file is README.md (case insensitive)
+    if echo "$file" | grep -qi "^README\.md$"; then
+      continue
+    fi
+
+    # check if file is CONTRIBUTING.md (case insensitive)
+    if echo "$file" | grep -qi "^CONTRIBUTING\.md$"; then
+      continue
+    fi
+
+    # check if file is in docs/ directory
+    if echo "$file" | grep -q "^docs/"; then
+      continue
+    fi
+
+    # check if file is in example/ directory
+    if echo "$file" | grep -q "^example/"; then
+      continue
+    fi
+
+    # if any file doesn't match the above patterns, don't skip build
+    skip_build=false
+    break
+  done
+
+  if [ "$skip_build" = true ]; then
+    echo "[INFO] Changed files only contain docs/, example/, README.md or CONTRIBUTING.md, skipping test."
+    echo "[INFO] Changed files: $changed_files"
+    return 0
+  fi
+
+  return 1
 }
 
 mk_dir() {
@@ -195,7 +261,7 @@ run_ut() {
         RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
         echo "Executing: $filename"
         exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
+    done < <(find "$ut_dir" -type f -executable -not -name "*.so")
 
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
@@ -227,6 +293,13 @@ run_ut() {
 
 main() {
   checkopts "$@"
+
+  # check if changed files only contain docs/, example/ or README.md
+  if [ -n "$CHANGED_FILES" ]; then
+    if check_changed_files "$CHANGED_FILES"; then
+      exit 200
+    fi
+  fi
 
   # build start
   echo "---------------- build start ----------------"

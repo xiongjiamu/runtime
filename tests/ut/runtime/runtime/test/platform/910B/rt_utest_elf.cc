@@ -1410,7 +1410,7 @@ TEST_F(CloudV2ELFTest, UpdateKernelsInfo)
     kernelInfoMap[kernelName] = kernelInfo;
 
     rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData, &isSupportMix);
-    EXPECT_EQ(rtn, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(rtn, RT_ERROR_NONE);
     delete [] newKernels.name;
     delete kernelInfo;
     kernelInfo = NULL;
@@ -1604,7 +1604,7 @@ TEST_F(CloudV2ELFTest, UnifiedOneKernelRegister_Function_Entry)
     ElfProgram prog;
     RtKernel kernel;
     kernel.name = "symbol";
-    kernel.simtFlag = false;
+    kernel.kernelVfType = 0U;
     kernel.funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY;
     MOCKER_CPP(&ElfProgram::CreateNewKernel).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = prog.UnifiedOneKernelRegister(&kernel);
@@ -1616,4 +1616,16 @@ TEST_F(CloudV2ELFTest, UnifiedOneKernelRegister_Function_Entry)
     MOCKER_CPP(&ElfProgram::MixKernelAdd).stubs().will(returnValue(RT_ERROR_NONE));
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ELFTest, ElfParseTlvInfo_Sched_Mode)
+{
+    ElfKernelSchedModeInfo kernelSchedModeInfo;
+    kernelSchedModeInfo.head.type = FUNC_META_TYPE_SCHED_MODE_INFO;
+    kernelSchedModeInfo.head.length = sizeof(kernelSchedModeInfo) - sizeof(ElfTlvHead);
+    kernelSchedModeInfo.schedMode = 1;
+    ElfKernelInfo tlvInfo;
+
+    GetKernelTlvInfo(RtPtrToPtr<uint8_t *>(&kernelSchedModeInfo), sizeof(ElfKernelSchedModeInfo), &tlvInfo);
+    EXPECT_EQ(tlvInfo.schedMode, 1);
 }

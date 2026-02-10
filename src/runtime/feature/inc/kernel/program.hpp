@@ -33,7 +33,7 @@ struct rtKernelArray_t final {
 
 struct TilingInfoExt {
     uint32_t shareMemSize; // for david tiling key
-    bool simtFlag; // for david tiling key
+    uint32_t kernelVfType; // for david tiling key
 };
 
 struct TilingTabl final {
@@ -328,6 +328,10 @@ public:
     void SetProgramInvalidToDevice(const uint32_t deviceId);
     void SetDeviceSoAndNameInvalid(const uint32_t deviceId);
     bool IsDeviceSoAndNameValid(const uint32_t deviceId);
+    rtError_t BinaryMemCopySync(void * const devMem, const uint32_t adviseSize, const uint32_t size, void * const data,
+        const Device * const device, const bool readonly);
+    rtError_t BinaryPoolMemCopySync(void * const devMem, const uint32_t size, void * const data,
+        const Device * const device, const bool readonly);
 
     rtKernelArray_t *KernelTable_;
     uint32_t kernelCount_;
@@ -412,6 +416,7 @@ public:
 
     rtError_t UnifiedKernelRegister();
     void DegenerateMixType(uint8_t &mixType) const;
+    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput);
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -456,7 +461,6 @@ protected:
     rtError_t ParserBinary() override;
 
 private:
-    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput);
     bool FindAndProcMixKernel(const RtKernel * const kernel, const std::string &kernelName, const uint8_t mixType,
                               const uint32_t mixProcVersion);
     void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType);

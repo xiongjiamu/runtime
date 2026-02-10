@@ -1539,6 +1539,8 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
         auto exist = std::find(ACLJSON_CONFIG_VECTOR.begin(), ACLJSON_CONFIG_VECTOR.end(), iter->first);
         if (exist == ACLJSON_CONFIG_VECTOR.end()) {
             MSPROF_LOGE("Invalid acl json config: %s", iter->first.c_str());
+            MSPROF_INPUT_ERROR("EK0005", std::vector<std::string>({"param"}),
+                std::vector<std::string>({iter->first.c_str()}));
             return MSPROF_ERROR_CONFIG_INVALID;
         }
         if (iter->first == "hccl") {
@@ -2615,7 +2617,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
         return ret;
     }
 
-    ret = CheckConfigConsistency(config);
+    ret = CheckConfigConsistency(config, "stop");
     if (ret != ACL_SUCCESS) {
         return ret;
     }
@@ -2624,7 +2626,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
     return ACL_SUCCESS;
 }
 
-int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config)
+int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std::string action)
 {
     uint64_t dataTypeConfig = 0;
     int32_t ret;
@@ -2634,10 +2636,23 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config)
             continue;
         }
         if (dataTypeConfig != config->profSwitch) {
-            MSPROF_LOGE("DataTypeConfig stop: %" PRIu64 " different from start: %" PRIu64,
-                config->profSwitch, dataTypeConfig);
-            MSPROF_INNER_ERROR("EK0001", "DataTypeConfig stop: %" PRIu64 " different from"
-                " start: %" PRIu64, config->profSwitch, dataTypeConfig);
+            MSPROF_LOGE("DataTypeConfig %s: %" PRIu64 " different from start: %" PRIu64,
+                action.c_str(), config->profSwitch, dataTypeConfig);
+            const int32_t bufLength = 64;
+            char profSwitchbuf[bufLength] = {0};
+            char dataTypeConfigbuf[bufLength] = {0};
+            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "%" PRIu64, config->profSwitch);
+            if (ret == OSAL_EN_ERROR) {
+                MSPROF_LOGE("Unable to format config->profSwitch.");
+            }
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfig);
+            if (ret == OSAL_EN_ERROR) {
+                MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
+            }
+            std::string errorReason = std::string("DataTypeConfig ") + action.c_str() + ":" + profSwitchbuf + 
+                                      " different from start:" + dataTypeConfigbuf;
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({profSwitchbuf, "dataTypeConfig", errorReason}));
             return ACL_ERROR_INVALID_PROFILING_CONFIG;
         }
     }
@@ -2929,6 +2944,8 @@ void ProfAclMgr::ChangeProfWarmupToStart(const std::vector<uint32_t> &devIds) co
     for (auto &devId : devIds) {
         ProfAclMgr::instance()->DumpStartInfoFile(devId);
     }
+    // flush drv data
+    ProfChannelManager::instance()->FlushChannel();
     UploaderMgr::instance()->SetUploadDataIfStart(true);
 }
 }   // namespace Api
