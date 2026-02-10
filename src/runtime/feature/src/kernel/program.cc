@@ -180,6 +180,7 @@ rtError_t Program::Register(const void *data, const uint64_t length, const bool 
         "Register program failed, bin size can not be 0.");
 
     SaveBinaryData(data, length, isLoadFromFile);
+    RT_LOG(RT_LOG_INFO, "binary_=%p", binary_);
     rtError_t error = ParserBinary();
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "parse binary failed, retCode=%#x", error);
     error = Runtime::Instance()->AddProgramToPool(this);
@@ -761,14 +762,26 @@ PlainProgram::~PlainProgram()
 
 uint32_t PlainProgram::SymbolOffset(const void * const symbol, uint32_t &length)
 {
-    const auto symOffset = RtPtrToPtr<uintptr_t>(symbol);
-    if (symOffset >= binarySize_) {
-        length = 0U;
-        return UINT32_MAX;
-    } else {
-        length = static_cast<uint32_t>(binarySize_ - symOffset);
-        return static_cast<uint32_t>(symOffset);
-    }
+    RT_LOG(RT_LOG_INFO, "PlainProgram::SymbolOffset");
+    printf("PlainProgram::SymbolOffset");
+
+    // const auto symOffset = RtPtrToPtr<uintptr_t>(symbol);
+    // if (symOffset >= binarySize_) {
+    //     RT_LOG(
+    //         RT_LOG_INFO, "symOffset=%u, binarySize_=%u", static_cast<uint32_t>(symOffset),
+    //         static_cast<uint32_t>(binarySize_));
+    //     RT_LOG(RT_LOG_INFO, "length=0U, offset=UINT32_MAX");
+    //     length = 0U;
+    //     return UINT32_MAX;
+    // } else {
+    //     RT_LOG(
+    //         RT_LOG_INFO, "length=%u, offset=%u", static_cast<uint32_t>(binarySize_ - symOffset),
+    //         static_cast<uint32_t>(symOffset));
+    //     length = static_cast<uint32_t>(binarySize_ - symOffset);
+    //     return static_cast<uint32_t>(symOffset);
+    // }
+    length = 0U;
+    return 0U;
 }
 
 void PlainProgram::KernelContent(const void * const symbol,  rtKernelContent *info)
@@ -811,6 +824,7 @@ bool PlainProgram::HasMixKernel()
 
 void *PlainProgram::Data()
 {
+    RT_LOG(RT_LOG_INFO, "PlainProgram::Data");
     return binary_;
 }
 
@@ -991,17 +1005,23 @@ rtError_t ElfProgram::ParserBinary()
 
 uint32_t ElfProgram::SymbolOffset(const void * const symbol, uint32_t &length)
 {
+    RT_LOG(RT_LOG_INFO, "ElfProgram::SymbolOffset");
+    printf("ElfProgram::SymbolOffset");
+
     NULL_PTR_RETURN_MSG(elfData_, 0U);
     NULL_PTR_RETURN_MSG(symbol, UINT32_MAX);
     length = 0U;
-    for (uint32_t idx = 0U; idx < elfData_->kernel_num; idx++) {
-        if (kernels_ != nullptr) {
-            if (strncmp(kernels_[idx].name, RtPtrToPtr<const char_t *>(symbol), NAME_MAX_LENGTH) == 0) {
-                length = static_cast<uint32_t>(kernels_[idx].length);
-                return static_cast<uint32_t>(kernels_[idx].offset);
-            }
-        }
-    }
+    // for (uint32_t idx = 0U; idx < elfData_->kernel_num; idx++) {
+    //     if (kernels_ != nullptr) {
+    //         if (strncmp(kernels_[idx].name, RtPtrToPtr<const char_t *>(symbol), NAME_MAX_LENGTH) == 0) {
+    //             RT_LOG(
+    //                 RT_LOG_INFO, "length=%u, offset=%u", static_cast<uint32_t>(kernels_[idx].length),
+    //                 static_cast<uint32_t>(kernels_[idx].offset));
+    //             length = static_cast<uint32_t>(kernels_[idx].length);
+    //             return static_cast<uint32_t>(kernels_[idx].offset);
+    //         }
+    //     }
+    // }
     return UINT32_MAX;
 }
 
@@ -1089,6 +1109,8 @@ rtError_t ElfProgram::LoadExtract(void * const output, const uint32_t size)
 
 void *ElfProgram::Data()
 {
+    RT_LOG(RT_LOG_INFO, "ElfProgram::Data");
+    RT_LOG(RT_LOG_INFO, "binary_: %p, text_offset: %ld", binary_, elfData_->text_offset);
     return ((binary_ != nullptr) && (elfData_ != nullptr)) ?
         (RtPtrToPtr<char_t *>(binary_) + elfData_->text_offset) : nullptr;
 }
