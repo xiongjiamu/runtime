@@ -5400,7 +5400,9 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
         "Can not find kernel by name = %s.", kernelName);
     *funcHandle = const_cast<Kernel *>(kernel);
 
-    void *funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
+    void *binHandle = progTmp->GetBinHandle();
+    NULL_PTR_RETURN_MSG(binHandle, RT_ERROR_INVALID_VALUE);
+    void *funcPc = mmDlsym(binHandle, kernel->Name_().c_str());
     if (unlikely(funcPc == nullptr)) {
         RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
         return RT_ERROR_INVALID_VALUE;
