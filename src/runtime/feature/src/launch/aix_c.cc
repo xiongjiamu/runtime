@@ -117,6 +117,7 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
 
 rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64_t allocSize, void *srcHostAddr)
 {
+    Driver * const curDrv = stm->Device_()->Driver_();
     TaskInfo *rtMemcpyAsyncTask = nullptr;
     uint32_t pos = 0xFFFFU;
     std::function<void()> const errRecycle = [&rtMemcpyAsyncTask, &stm, &pos, &srcHostAddr]() {
@@ -127,7 +128,7 @@ rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64
 
     // 申请memcpyAsync task
     const uint32_t sqeNum = GetSqeNumForMemcopyAsync(RT_MEMCPY_HOST_TO_DEVICE);
-    error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
+    rtError_t error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
     ERROR_PROC_RETURN_MSG_INNER(error, (void)curDrv->HostMemFree(srcHostAddr);,
                                 "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                 stm->Id_(), static_cast<uint32_t>(error));
@@ -169,7 +170,6 @@ rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64
 
 rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
 {
-    Driver * const curDrv = stm->Device_()->Driver_();
     void *srcHostAddr = nullptr;
     uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
     // 扩流适配update sqe场景, 如果已绑定sq, 流程不变, 否则加到队列里等待模型执行时刷新sqe
