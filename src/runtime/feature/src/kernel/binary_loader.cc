@@ -439,6 +439,7 @@ PlainProgram *BinaryLoader::LoadCpuMode1Program()
 
     prog->RegCpuProgInfo(binaryBuffer_, binarySize_, soName_, cpuKernelMode_, isLoadFromFile_);
     prog->SetBinHandle(binHandle);
+    RT_LOG(RT_LOG_INFO, "zxcvb SetBinHandle %p, prog: %p.", binHandle, prog);
 
     return prog;
 }

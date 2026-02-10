@@ -5403,6 +5403,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
 
     void *funcPc = nullptr;
     void *fileHandle = progTmp->GetBinHandle();
+    RT_LOG(RT_LOG_INFO, "zxcvb GetBinHandle %p, prog: %p.", fileHandle, progTmp);
     if (fileHandle != nullptr) {
         RT_LOG(RT_LOG_DEBUG, "Get kernel name[%s] in bin file", kernel->Name_().c_str());
         void *funcPc = mmDlsym(fileHandle, kernel->Name_().c_str());
