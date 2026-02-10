@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "../../inc_c/memcpy_c.hpp"
+#include "memcpy_c.hpp"
 #include "inner_thread_local.hpp"
 #include "context.hpp"
 #include "stream.hpp"

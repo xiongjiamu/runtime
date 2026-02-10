@@ -12,11 +12,10 @@
 
 #include "stream.hpp"
 #include "label.hpp"
+#include "context.hpp"
 
 namespace cce {
 namespace runtime {
-
-    class Context;
 
     rtError_t CondStreamActive(const Stream * const activeStream, Stream * const stm,
         Context * const ctx = nullptr);

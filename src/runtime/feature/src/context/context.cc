@@ -12,7 +12,7 @@
 #include <queue>
 #include <thread>
 #include "securec.h"
-#include "../../inc_c/memcpy_c.hpp"
+#include "memcpy_c.hpp"
 #include "runtime.hpp"
 #include "coprocessor_stream.hpp"
 #include "event.hpp"

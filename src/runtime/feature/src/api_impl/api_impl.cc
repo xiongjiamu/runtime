@@ -44,7 +44,7 @@
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "stars_engine.hpp"
-#include "../../inc_c/memcpy_c.hpp"
+#include "memcpy_c.hpp"
 #include "binary_loader.hpp"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"

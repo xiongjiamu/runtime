@@ -16,7 +16,7 @@
 #include "inner_thread_local.hpp"
 #include "error_message_manage.hpp"
 #include "uma_arg_loader.hpp"
-#include "../../inc_c/memcpy_c.hpp"
+#include "memcpy_c.hpp"
 
 namespace cce {
 namespace runtime {

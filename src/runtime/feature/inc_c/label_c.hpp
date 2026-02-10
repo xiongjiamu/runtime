@@ -12,14 +12,14 @@
 #define RUNTIME_FEATURE_INC_C_LABEL_C_HPP
 
 #include "runtime/base.h"
+#include "label.hpp"
+#include "model.hpp"
+#include "context.hpp"
+#include "device.hpp"
+#include "stream.hpp"
 
 namespace cce {
 namespace runtime {
-class Label;
-class Model;
-class Context;
-class Device;
-class Stream;
 
 rtError_t LabelCreate(Label ** const result, Model * const mdl, Context * const ctx);
 
