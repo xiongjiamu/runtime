@@ -178,6 +178,10 @@
     _(aclError, aclrtTaskGetType, (aclrtTask task, aclrtTaskType *type), (task, type)) \
     _(aclError, aclrtTaskGetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
     _(aclError, aclrtTaskSetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
+    _(aclError, aclrtTaskGetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
+    _(aclError, aclrtTaskSetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
+    _(aclError, aclrtTaskGetMemValueParams, (aclrtTask task, aclrtTaskMemValueParams *params), (task, params)) \
+    _(aclError, aclrtTaskSetMemValueParams, (aclrtTask task, aclrtTaskMemValueParams *params), (task, params)) \
     _(aclError, aclrtKernelArgsFinalize, (aclrtArgsHandle argsHandle), (argsHandle)) \
     _(aclError, aclrtValueWrite, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \
     _(aclError, aclrtValueWait, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \

@@ -808,6 +808,11 @@ public:
     virtual rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
     virtual rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
 
+    virtual rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
+    virtual rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
+    virtual rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
+    virtual rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
+
 };
 }
 }
