@@ -470,7 +470,7 @@ void DavidStream::StarsAclGraphAddTaskToStream(TaskInfo * const tsk, const uint3
         posToTaskIdMap_[((posTail + i) % rtsqDepth)] = tsk->id;
     }
     posToTaskIdMapLock_.unlock();
-    taskInfo->pos = pos; // SetSqPos
+    tsk->pos = posTail; // SetSqPos
     return;
 }
 
@@ -1210,6 +1210,35 @@ void DavidStream::EraseCacheStream()
     if (profilerPtr != nullptr) {
         profilerPtr->EraseStream(this);
     }
+}
+
+void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
+{
+    TaskFactory* factory = device_->GetTaskFactory();
+    NULL_PTR_RETURN_DIRECTLY(factory);
+
+    StreamSyncLock();
+    for (const uint16_t taskId : delayRecycleTaskid_) {
+        TaskInfo* recycleTask = factory->GetTask(streamId_, taskId);
+        if (recycleTask == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "can't find task from factory, stream_id=%d task_id=%u", streamId_, taskId);
+            continue;
+        }
+        (void)factory->Recycle(recycleTask);
+    }
+
+    delayRecycleTaskid_.clear();
+    taskPersistentHead_.Set(0U);
+    taskPersistentTail_.Set(0U);
+    StreamSyncUnLock();
+    posToTaskIdMapLock_.lock();
+    (void)memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0xFFU,
+        posToTaskIdMapSize_ * sizeof(uint16_t));
+    posToTaskIdMapLock_.unlock();
+
+    // lastTaskId_ 审视下要不要清，原流程没清
+
+    return;
 }
 
 }  // namespace runtime
