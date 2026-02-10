@@ -763,7 +763,7 @@ TEST_F(DavidStreamTest, IsTaskExcuted_Test)
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
 {
     DavidStream *stream = (DavidStream *)stream_;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &Stream::IsSeparateSendAndRecycle)
         .stubs()
         .will(returnValue(true));
 
@@ -774,7 +774,7 @@ TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
 TEST_F(DavidStreamTest, TestSeparateSendAndRecycle3) {
     DavidStream *stream = (DavidStream *)stream_;
     rtError_t ret;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &Stream::IsSeparateSendAndRecycle)
         .stubs()
         .will(returnValue(true));
     stream->SetBindFlag(false);
@@ -802,7 +802,7 @@ TEST_F(DavidStreamTest, GetTaskPosTail_taskResMangIsNull)
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError2)
 {
     DavidStream *stream = (DavidStream *)stream_;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &Stream::IsSeparateSendAndRecycle)
         .stubs()
         .will(returnValue(true));
     
@@ -814,7 +814,7 @@ TEST_F(DavidStreamTest, TestSeparateSendAndRecycle4)
 {
     DavidStream *stream = (DavidStream *)stream_;
     rtError_t ret;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &Stream::IsSeparateSendAndRecycle)
         .stubs()
         .will(returnValue(true));
     stream->SetBindFlag(false);
