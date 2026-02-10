@@ -279,6 +279,11 @@ static void newSigHandler(int signum) {
     MSPROF_LOGI("delete all uploader to flush files");
     UploaderMgr::instance()->UInitAllUploader();
     UploaderMgr::instance()->DelAllUploader();
+    if(oldSigHandler && oldSigHandler != SIG_IGN) {
+        MSPROF_LOGI("old SignalHandler start");
+        oldSigHandler(signum);
+        MSPROF_LOGI("old SignalHandler end");
+    }
 }
 
 static void RegisterSiganlHandler(void ) {

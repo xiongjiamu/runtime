@@ -49,6 +49,7 @@ int32_t Uploader::Uinit()
 {
     if (isInited_) {
         (void)Stop(true);
+        transport_.WriteDone();
         transport_.reset();
         if (pipeTransport_ != nullptr) {
             pipeTransport_->CloseSession();

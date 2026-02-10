@@ -32,7 +32,7 @@ public:
     virtual int32_t SendBuffer(CONST_VOID_PTR buffer, int32_t length) = 0;
     virtual int32_t SendBuffer(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq) = 0;
     virtual int32_t CloseSession() = 0;
-    virtual void WriteDone() = 0;
+    virtual void WriteDone() {};
     virtual void SetDevId(const std::string & /* devIdStr */){};
     virtual void SetType(const uint32_t /* type */){};
     virtual void SetHelperDir(const std::string & /* id */, const std::string & /* helperPath */){};
