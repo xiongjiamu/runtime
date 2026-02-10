@@ -50,6 +50,7 @@ protected:
     {
         SetProfilerOn();
         oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
+        apiImpl_ =  new ApiImpl();
         Runtime::runtime_->api_ = Runtime::runtime_->profiler_->apiProfileDecorator_;
         Runtime::runtime_->profiler_->profCfg_.isRtsProfEn = 1;
 
@@ -82,11 +83,18 @@ protected:
         Runtime::runtime_->api_ = oldApi_;
         oldApi_->ContextGetCurrent(&context);
         SetEnvVarOff();
+        delete apiImpl_;
         rtDeviceReset(0);
     }
 
     virtual void SetUp()
     {
+        MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamSynchronize).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamDestroy).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventSynchronize).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::DeviceSynchronize).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchKernel).stubs().will(returnValue(RT_ERROR_NONE));
+
     }
 
     virtual void TearDown()
@@ -109,6 +117,7 @@ protected:
     }
 
 public:
+    static ApiImpl *apiImpl_;
     static Api        *oldApi_;
     static rtStream_t stream_;
     static rtEvent_t  event_;
@@ -117,6 +126,7 @@ public:
     static uint32_t   binary_[32];
 };
 
+ApiImpl* ProfileApiTest::apiImpl_ = NULL;
 Api * ProfileApiTest::oldApi_ = NULL;
 rtStream_t ProfileApiTest::stream_ = NULL;
 rtEvent_t ProfileApiTest::event_ = NULL;
