@@ -1882,7 +1882,7 @@ int32_t ProfAclMgr::MsprofInitGeOptions(VOID_PTR data, uint32_t len)
 
 int32_t ProfAclMgr::MsprofInitAclEnv(const std::string &envValue)
 {
-    MSPROF_EVENT("Init profiling for CommandLine ...");
+    MSPROF_EVENT("Init profiling for CommandLine");
     std::lock_guard<std::mutex> lk(mtx_);
     int32_t ret = CallbackInitPrecheck();
     if (ret != PROFILING_SUCCESS) {
