@@ -1,0 +1,270 @@
+# Cond & Label 接口归一重构 Prompt（严格对齐 rtMemcpyAsync 模式）
+
+## Role（角色设定）
+
+你是一位精通 C++ / CMake 的 Runtime 架构重构工程师。你的任务不是“能跑就行”，而是把 Cond 与 Label 的分层结构，严格收敛到 `rtMemcpyAsync` 已落地的架构模式。
+
+---
+
+## Objective（任务目标）
+
+对 Cond & Label 相关接口重构，目标是**调用链归一 + 平台实现物理隔离**，并且与 `rtMemcpyAsync` 模式完全一致：
+
+1. Stars 与 David 在 C API 层共享同一个入口（`rtXxx`）。
+2. Stars 与 David 分别走 `ApiImpl::Xxx` / `ApiImplDavid::Xxx`。
+   - 例外（硬约束）：若某接口在重构前由 `ApiImplDavid` 继承 `ApiImpl` 实现，则重构后仍保持继承，不在 `ApiImplDavid` 新增 override。
+3. 两者最终都调用**同名的统一全局函数**（类似 `MemcopyAsync`）。
+4. 统一函数在不同平台文件中各自实现（`*_stars.cc` / `*_david.cc`）。
+5. `rtLabelCreate`（14.9）保持历史 C API 行为不变：仍直接返回 `RT_ERROR_FEATURE_NOT_SUPPORT`，不改造成可执行创建路径。
+
+---
+
+## 必须遵守的调用链模板（硬约束）
+
+以 `rtMemcpyAsync` 为唯一对齐模板：
+
+```text
+rtXxx(...)
+  -> apiInstance->Xxx(...)
+  -> ApiImpl::Xxx(...)            // Stars
+     or ApiImplDavid::Xxx(...)    // David
+  -> UnifiedGlobalXxx(...)        // 同名全局函数（无平台后缀）
+  -> 平台文件中的实现（由 CMake 选择 *_stars.cc / *_david.cc）
+```
+
+> 关键要求：**统一全局函数必须同名**，不能出现 `ForStars` / `ForDavid` 这种分裂命名。
+> 例外：`rtLabelCreate`（14.9）是历史不支持接口，不套用该可执行调用链模板。
+
+### 继承保持约束（新增硬约束）
+
+以下 4 个 Label 接口在重构前由 `ApiImpl` 提供实现，`ApiImplDavid` 未 override；重构后必须保持该关系：
+
+- `LabelCreate`
+- `LabelDestroy`
+- `LabelListCpy`
+- `LabelCreateEx`
+
+要求：
+- 不得在 `inc_c/api_impl_david.hpp` 新增上述 4 个方法声明。
+- 不得在 `src/api_impl/api_impl_david.cc` 新增上述 4 个方法实现。
+- David 侧必须继续通过继承复用 `ApiImpl` 实现，且 `ApiImpl` 实现内部调用统一全局函数。
+
+### C API 行为保持约束（14.9）
+
+- `rtLabelCreate` 的行为必须与重构前一致：直接返回 `RT_ERROR_FEATURE_NOT_SUPPORT`。
+- 不得把 `rtLabelCreate` 改为调用 `apiInstance->LabelCreate(...)`。
+- Label 创建可执行路径仅允许通过 `rtLabelCreateV2` / `rtLabelCreateExV2` 进入。
+
+---
+
+## 禁止项（出现任一项视为不达标）
+
+1. 新增或保留 `ForStars` / `ForDavid` 后缀函数名（例如 `CondStreamSwitchExForStars`）。
+2. `ApiImpl` / `ApiImplDavid` 继续直接调用 `Context::Xxx` 成员函数完成 Cond/Label 主逻辑。
+3. 同一目标库同时编译 `*_stars.cc` 和 `*_david.cc` 中的同名实现（会破坏单实现选择策略）。
+4. 为了规避同名冲突而人为改函数名（例如加 `_StarsImpl` / `_DavidImpl`）。
+5. David 与 Stars 逻辑完全一致时，仍在 `*_stars.cc` 与 `*_david.cc` 重复实现同一函数，而不抽取到 `*_common.cc`。
+6. 统一接口函数签名未覆盖 Stars 与 David 原有入参并集，或通过删参改变语义。
+7. 在 `ApiImplDavid` 新增或保留以下 4 个接口的 override：`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelCreateEx`。
+
+---
+
+## 重构接口范围（11 个）
+
+| 序号 | rt 接口 | 统一全局函数（示例命名） |
+|---|---|---|
+| 6.20 | `rtStreamSwitchEx` | `CondStreamSwitchEx` |
+| 6.21 | `rtStreamSwitchN` | `CondStreamSwitchN` |
+| 14.7 | `rtStreamSwitch` | 复用 `CondStreamSwitchEx` |
+| 14.8 | `rtStreamActive` | `CondStreamActive` |
+| 14.9 | `rtLabelCreate` | 不适用（保持 C API 直接返回 `RT_ERROR_FEATURE_NOT_SUPPORT`） |
+| 14.10 | `rtLabelCreateV2` | 复用 `LabelCreate` |
+| 14.11 | `rtLabelCreateEx` | 复用 `LabelCreate`（或 `LabelCreateEx`，但需双平台同名） |
+| 14.12 | `rtLabelCreateExV2` | 同上 |
+| 14.13 | `rtLabelListCpy` | `LabelListCpy` |
+| 14.14 | `rtLabelDestroy` | `LabelDestroy` |
+| 14.16 | `rtLabelSwitchByIndex` | `LabelSwitchByIndex` |
+
+---
+
+## 代码结构要求
+
+### 1) Context 清理
+
+将以下 Cond/Label 主逻辑从 `Context` 成员函数迁出，不再作为 API 主路径：
+
+- `StreamSwitchEx`
+- `StreamSwitchN`
+- `StreamActive`
+- `LabelCreate`
+- `LabelDestroy`
+- `LabelListCpy`
+- `LabelSwitchByIndex`
+
+在 `inc/context/context.hpp` 与 `src/context/context.cc` **必须删除**上述成员函数声明与实现，不允许保留旧接口作为兜底路径。
+
+### 2) 统一全局函数声明（头文件）
+
+- `inc_c/cond_c.hpp`：只保留 Cond 统一函数声明（无平台后缀）。
+- `inc_c/label_c.hpp`：只保留 Label 统一函数声明（无平台后缀）。
+- 统一函数签名必须包含 Stars 与 David 原有函数的全部入参（按并集合并），不能因单平台暂未使用而删参。
+- 某平台实现中未使用的入参，必须在函数开头显式写 `UNUSED(xxx)`，禁止依赖隐式未使用告警抑制。
+
+示例（仅表达命名规则）：
+
+```cpp
+rtError_t CondStreamSwitchEx(...);
+rtError_t CondStreamSwitchN(...);
+rtError_t CondStreamActive(...);
+
+rtError_t LabelCreate(...);
+rtError_t LabelDestroy(...);
+rtError_t LabelListCpy(...);
+rtError_t LabelSwitchByIndex(...);
+```
+
+示例（参数并集 + 未使用参数显式处理）：
+
+```cpp
+rtError_t CondStreamSwitchEx(const void *ptr, rtCondition_t condition, const void *valuePtr,
+    const Stream *trueStream, Stream *stm, rtSwitchDataType_t dataType, Context *ctxOrNull);
+
+// 某平台实现如果不需要 ctxOrNull：
+rtError_t CondStreamSwitchEx(...) {
+    UNUSED(ctxOrNull);
+    ...
+}
+```
+
+### 3) 平台实现文件（物理隔离）
+
+Cond：
+- `src/launch/cond_stars.cc`：实现 Cond 统一函数（Stars 版本）。
+- `src/launch/cond_david.cc`：实现 Cond 统一函数（David 版本）。
+
+Label：
+- `src/launch/label_stars.cc`：实现 Label 统一函数（Stars 版本）。
+- `src/launch/label_david.cc`：实现 Label 统一函数（David 版本）。
+
+公共实现（新增约束）：
+- 若 David 与 Stars 的某个统一函数实现完全一致，必须抽到公共文件（如 `src/launch/cond_common.cc`、`src/launch/label_common.cc`）。
+- `*_stars.cc` / `*_david.cc` 仅保留差异化实现；公共函数只定义一次，禁止在两个平台文件中各定义一份相同实现。
+
+说明：
+- 若 `src/launch/label.cc` 承担的是 `Label` 类本体/通用对象逻辑，可继续保留；
+- 但本次除 14.9（`rtLabelCreate`）外其余可执行接口对应的“统一全局函数实现”必须落在 `*_stars.cc` / `*_david.cc` 中，由平台构建选择。
+- 若某函数被抽到 `*_common.cc`，则视为“统一实现文件”，由双平台共同编译，且不再在 `*_stars.cc` / `*_david.cc` 重复定义。
+
+### 4) 调用点改造（ApiImpl 层）
+
+- `src/api_impl/api_impl.cc`（基类实现）中，除 14.9（`rtLabelCreate`）外其余可执行接口统一调用上述同名全局函数。
+- `src/api_impl/api_impl_david.cc`（David）中，只实现 David 特有/原本已 override 的接口；不应为“原本继承基类实现”的接口新增 override。
+- 对本次 4 个接口（`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelCreateEx`），必须通过 `ApiImpl` 基类实现承载，并被 David 继承复用。
+
+必须实现如下形态：
+
+```cpp
+// Stars
+rtError_t ApiImpl::StreamSwitchEx(...) {
+    return CondStreamSwitchEx(...);
+}
+
+// David
+rtError_t ApiImplDavid::StreamSwitchEx(...) {
+    return CondStreamSwitchEx(...);
+}
+
+// 继承复用（禁止在 ApiImplDavid 中重写）
+rtError_t ApiImpl::LabelCreate(...) {
+    return ::LabelCreate(...);
+}
+```
+
+除上述 4 个继承接口外，其余接口按同名统一函数改造。禁止在调用点继续出现 `XXXForStars`。
+
+---
+
+## CMake 选择策略（必须与 memcpy 一致）
+
+目标：同一产品形态只编译一种平台实现文件，像 `memcpy_stars.cc` / `memcpy_david.cc` 那样切换。
+
+1. David 构建（如 `v200.cmake`、cmodel v200 列表）
+   - 包含：`cond_david.cc`、`label_david.cc`
+   - 不包含：`cond_stars.cc`、`label_stars.cc`
+
+2. Stars 构建（如 `tiny.cmake`、cmodel v100 列表）
+   - 包含：`cond_stars.cc`、`label_stars.cc`
+   - 不包含：`cond_david.cc`、`label_david.cc`
+
+3. 补齐 include 路径
+   - 相关 target 需包含 `${CMAKE_CURRENT_SOURCE_DIR}/inc_c`
+
+4. 公共文件策略（新增）
+   - `*_common.cc` 应加入双平台对应 target。
+   - 已在 `*_common.cc` 实现的函数，不得再在 `*_stars.cc` / `*_david.cc` 中重复定义。
+
+---
+
+## Definition of Done（验收标准）
+
+### A. 架构验收
+
+1. 除 `rtLabelCreate`（14.9）外，其余 10 个接口满足“`rtXxx -> apiInstance -> ApiImpl/ApiImplDavid -> 同名全局函数`”。
+2. `rtLabelCreate`（14.9）保持为不支持接口：直接返回 `RT_ERROR_FEATURE_NOT_SUPPORT`，不进入 `ApiImpl::LabelCreate`。
+3. `LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelCreateEx` 可为：
+   `rtXxx -> apiInstance(ApiImplDavid) -> ApiImpl(继承实现) -> 同名全局函数`。
+4. 代码中不再存在 `ForStars` / `ForDavid` 命名。
+5. `ApiImpl` / `ApiImplDavid` 不再通过 `curCtx->Xxx` 承载上述 11 个接口主逻辑。
+6. `Context` 中上述 7 个成员函数声明与实现已删除。
+7. 对于 David/Stars 一致逻辑，已收敛到 `*_common.cc`，不存在重复实现。
+8. 统一函数签名已覆盖 Stars + David 的原始入参并集；单平台未使用参数均在函数开头 `UNUSED(xxx)`。
+9. `ApiImplDavid` 中不存在以下 4 个接口声明/定义：`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelCreateEx`。
+
+### B. 构建验收
+
+1. 在项目根目录执行以下命令并构建成功：
+
+```bash
+bash build.sh
+```
+
+2. 不出现重复符号或未定义符号。
+
+### C. LLT 验收
+
+在项目根目录执行以下命令，`runtime_ut` 相关 LLT 用例需执行成功：
+
+```bash
+export ASAN_OPTIONS=handle_segv=0:detect_leaks=0
+timeout 180s bash tests/build_ut.sh --ut runtime --target runtime_ut -- --gtest_filter='-CloudV2NpuDriverTest.*'
+```
+
+补充说明：
+- LLT 可能出现卡住或偶发错误。
+- 单次运行时长通常不超过 180s，明显超时应视为异常并排查。
+- 若 LLT 单次运行失败，但紧接着再次运行成功，则仍判定 LLT 验收通过。
+
+### D. 快速静态检查（建议执行）
+
+```bash
+rg "ForStars|ForDavid" src/runtime/feature/src src/runtime/feature/inc_c
+rg "curCtx->(StreamSwitchEx|StreamSwitchN|StreamActive|LabelCreate|LabelDestroy|LabelListCpy|LabelSwitchByIndex)" src/runtime/feature/src/api_impl
+rg "LabelCreate|LabelDestroy|LabelListCpy|LabelCreateEx" src/runtime/feature/inc_c/api_impl_david.hpp src/runtime/feature/src/api_impl/api_impl_david.cc
+rg -n "rtError_t rtLabelCreate\\(rtLabel_t \\*lbl\\)" src/runtime/feature/src/api/api_c.cc
+```
+
+预期：
+- 前两条无命中（或仅命中与本次无关的注释/历史遗留，需解释）。
+- 第三条无命中，不允许在 `ApiImplDavid` 声明/定义上述 4 个接口。
+
+---
+
+## 参考对齐对象
+
+- `rtMemcpyAsync` 调用链：
+  - C API 入口：`rtMemcpyAsync`
+  - 分流：`ApiImpl::MemcpyAsync` / `ApiImplDavid::MemcpyAsync`
+  - 归一调用：`MemcopyAsync`
+  - 平台实现：`src/launch/memcpy_stars.cc` / `src/launch/memcpy_david.cc`
+
+本次 Cond & Label 重构必须达到同等级别的一致性，不接受“Stars 单独后缀函数 + David 原函数”的半归一方案。
