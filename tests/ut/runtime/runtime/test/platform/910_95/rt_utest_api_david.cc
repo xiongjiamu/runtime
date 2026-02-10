@@ -7748,8 +7748,8 @@ TEST_F(ApiDavidTest, modelCaptureApi)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiDavidTest, modelDebugDotPrintApi) 
-{ 
+TEST_F(ApiDavidTest, modelDebugDotPrintApi)
+{
     rtContext_t current = NULL;
     rtError_t error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7781,10 +7781,11 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     task->sqeNum = 1;
     task->u.davidEventRecordTaskInfo.isCountNotify = 1;
     Event *getEvent = nullptr;
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent);
+    CaptureCntNotify cntInfo = {0, 0U};
+    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    TaskInfo *task1 = nullptr;
+   TaskInfo *task1 = nullptr;
     error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(pos, 1);
@@ -7796,7 +7797,7 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     error = rtModelGetNodes(model, &num);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(num, 2);
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent);
+    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo);
     EXPECT_EQ(error, RT_ERROR_STREAM_UNJOINED);
 
     TaskInfo *task2 = nullptr;
@@ -7830,7 +7831,7 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     task5->type = TS_TASK_TYPE_KERNEL_AICORE;
     task5->id = pos;
     task5->sqeNum = 1;
-    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos+1, getEvent);
+    error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, ((Stream *)stream)->Id_(), pos+1, getEvent, cntInfo);
     EXPECT_EQ(error, RT_ERROR_TASK_NULL);
 
     error = ctx->ModelDebugDotPrint(model);
@@ -7850,6 +7851,7 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
 
 TEST_F(ApiDavidTest, captureStreamCascade)
 {

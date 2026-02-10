@@ -36,15 +36,26 @@ uint32_t GetCaptureStreamFlag()
     return RT_STREAM_PERSISTENT;
 }
 
-bool IsCaptureEventWaitNonOp(const Stream * const stm, Event * const evt)
+rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, uint32_t pos, Event *&eventPtr, CaptureCntNotify &cntInfo)
 {
-    Event * const captureEvt = evt->GetCaptureEvent();
-    bool isNonOp = (captureEvt == nullptr) ? true : false;
-    if (isNonOp) {
-        RT_LOG(RT_LOG_INFO, "No-op wait, stream_id=%d, event_id=%d.",
-            stm->Id_(), ((captureEvt != nullptr) ? captureEvt->EventId_() : evt->EventId_()));
+    UNUSED(cntInfo);
+    if (dev != nullptr) {
+        TaskInfo *taskInfo = GetTaskInfo(dev, streamId, pos);
+        COND_RETURN_ERROR((taskInfo == nullptr),
+            RT_ERROR_TASK_NULL,
+            "Get task failed, stream_id=%u, task_id=%u.", streamId, pos);
+        COND_RETURN_ERROR(!((taskInfo->type == TS_TASK_TYPE_DAVID_EVENT_RECORD) || (taskInfo->type ==TS_TASK_TYPE_CAPTURE_RECORD)),
+            RT_ERROR_STREAM_UNJOINED,
+            "The last task type is not event record, stream_id=%u, task_id=%u.",
+            streamId, pos);
+        if (task->type == TS_TASK_TYPE_DAVID_EVENT_RECORD) {
+            eventPtr = task->u.davidEventRecordTaskInfo.event;
+        } else {
+            eventPtr = task->u.memWriteValueTask.event;
+        }
+        return RT_ERROR_NONE;
     }
-    return isNonOp;
+    return RT_ERROR_DEVICE_NULL;
 }
 
 rtError_t ResetCaptureEventsProc(const CaptureModel * const captureModel, Stream * const stm)
