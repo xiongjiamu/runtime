@@ -950,20 +950,26 @@ int32_t DrvProfFlush(uint32_t deviceId, uint32_t channelId, uint32_t &bufSize)
 #if (defined(linux) || defined(__linux__))
     MSPROF_LOGI("Begin to flush drv buff. deviceId=%u, channelId=%u", deviceId, channelId);
     int32_t ret = halProfDataFlush(deviceId, channelId, &bufSize);
-    // The ret value should be consistent with the interface return of halProfDataFlush.
-    if (ret == DRV_ERROR_NONE) {
+    if (ret == PROF_OK) {
         MSPROF_LOGI("End to flush drv buff. deviceId=%u, channelId=%u, bufSize=%ubytes", deviceId, channelId, bufSize);
         return PROFILING_SUCCESS;
-    } else if (ret != DRV_ERROR_NOT_SUPPORT) {
+    }
+    if (ret == PROF_STOPPED_ALREADY) {
+        MSPROF_LOGE("Failed to halProfDataFlush, channel already closed.deviceId=%u, channelId=%u", deviceId,
+                    channelId);
+        MSPROF_CALL_ERROR("EK9999", "Failed to halProfDataFlush, channel already closed.deviceId=%u, channelId=%u",
+                          deviceId, channelId);
+        return PROFILING_FAILED;
+    } else {
         MSPROF_LOGE("Failed to halProfDataFlush.deviceId=%u, channelId=%u, ret=%d", deviceId, channelId, ret);
         MSPROF_CALL_ERROR("EK9999", "Failed to halProfDataFlush.deviceId=%u, channelId=%u, ret=%d", deviceId, channelId,
                           ret);
         return PROFILING_FAILED;
     }
-#endif
-    // If ret is DRV_ERROR_NOT_SUPPORT, should record warning logs, return success
+#else
     MSPROF_LOGW("Function halProfDataFlush not supported, deviceId=%u, channelId=%u", deviceId, channelId);
-    return PROFILING_SUCCESS;
+    return PROFILING_FAILED;
+#endif
 }
 }  // namespace driver
 }  // namespace dvvp

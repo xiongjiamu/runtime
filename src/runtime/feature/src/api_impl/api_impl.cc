@@ -59,7 +59,6 @@ namespace {
 constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
 constexpr uint32_t MEM_TYPE_MASK = 0xFF00U;
 constexpr int32_t MEMCPY_BATCH_ASYNC_FEATURE = 3;
-constexpr uint32_t NUMA_TYPE = 4U;
 
 }
 
@@ -3644,10 +3643,9 @@ rtError_t ApiImpl::DeviceSetLimit(const int32_t devId, const rtLimitType_t type,
     if (type == RT_LIMIT_TYPE_STACK_SIZE) {
         Runtime *rt = Runtime::Instance();
         rt->SetDeviceCustomerStackSize(val);
-    } else if (type == RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE) {
+    } else if (type == RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE){
         RT_LOG(RT_LOG_WARNING, "limit type not support, type=%u", static_cast<uint32_t>(type));
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    } else if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE) {
+    } else if (type == RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE){
         Runtime *rt = Runtime::Instance();
         std::unique_lock<std::mutex> lock(rt->GetSimdFifoMutex());
         ret = rt->SetSimdPrintFifoSize(val);
@@ -8592,8 +8590,7 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     rtError_t error = PtrGetAttributes(dst, &dstAttr);
     ERROR_RETURN(error, "get dst attribute failed, error=%#x", error);
     memType = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
-    rtMemLocationType inputDstType = (memAttr.dstLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.dstLoc.type;
-    COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputDstType) ||
+    COND_RETURN_OUT_ERROR_MSG_CALL(((memType != memAttr.dstLoc.type) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (dstAttr.location.id != memAttr.dstLoc.id))), RT_ERROR_INVALID_VALUE,
         "The real memory type of dst is %d, but the input type is %d. Or the real device ID is %d, but the input ID is %d.",
         memType, memAttr.dstLoc.type, dstAttr.location.id, memAttr.dstLoc.id);
@@ -8601,8 +8598,7 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     error = PtrGetAttributes(src, &srcAttr);
     ERROR_RETURN(error, "get src attribute failed, error=%#x.", error);
     memType = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
-    rtMemLocationType inputSrcType = (memAttr.srcLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.srcLoc.type;
-    COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputSrcType) ||
+    COND_RETURN_OUT_ERROR_MSG_CALL(((memType != memAttr.srcLoc.type) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (srcAttr.location.id != memAttr.srcLoc.id))), RT_ERROR_INVALID_VALUE,
         "The real memory type of src is %d, but the input type is %d. Or the real device ID is %d, but the input ID is %d.",
         memType, memAttr.srcLoc.type, srcAttr.location.id, memAttr.srcLoc.id);
