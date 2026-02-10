@@ -4117,7 +4117,8 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = ctx->StreamActive(newCaptureStream, curCaptureStream);
+        Api *const apiInstance = Runtime::Instance()->Api_();
+        error = apiInstance->StreamActive(newCaptureStream, curCaptureStream); // david与obp流程不一样
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
