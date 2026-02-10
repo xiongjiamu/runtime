@@ -1863,6 +1863,7 @@ static ProfSignalHandler oldSigHandler = nullptr;
 static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
     MSPROF_LOGI("Msprof SignalHandler start");
+    /*
     PROF_CONFIG_CONST_PTR config = ProfSetDefaultConfig();
     aclError aclRet = ProfStop(ACL_API_TYPE, config);
     if (aclRet == ACL_SUCCESS) {
@@ -1874,7 +1875,7 @@ static void newSigHandler(int signum) {
         MSPROF_LOGI("old SignalHandler start");
         oldSigHandler(signum);
         MSPROF_LOGI("old SignalHandler end");
-    }
+    }*/
 }
 
 static void RegisterSiganlHandler(void ) {
