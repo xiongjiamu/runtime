@@ -284,16 +284,6 @@ static void newSigHandler(int signum) {
     MSPROF_LOGI("FlushChannel start");
     ProfChannelManager::instance()->FlushChannel();
     MSPROF_LOGI("FlushChannel end");
-    // flush parserTransport
-    SHARED_PTR_ALIA<Uploader> uploader = nullptr;
-    UploaderMgr::instance()->GetUploader(devId, uploader);
-    if (uploader != nullptr) {
-        uploader->Flush();
-        auto transport = uploader->GetTransport();
-        if (transport != nullptr) {
-            transport->WriteDone();
-        }
-    }
     UploaderMgr::instance()->UInitAllUploader();
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("old SignalHandler start");
