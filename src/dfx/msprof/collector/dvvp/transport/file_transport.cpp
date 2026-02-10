@@ -30,6 +30,8 @@ FILETransport::FILETransport(const std::string &storageDir, const std::string &s
 
 FILETransport::~FILETransport()
 {
+    MSPROF_LOGI("file transport write done.");
+    WriteDone();
     helperStorageMap_.clear();
 }
 
