@@ -91,7 +91,6 @@ public:
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
-    Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
 protected:
     bool isHasArgPool_{false};
 
