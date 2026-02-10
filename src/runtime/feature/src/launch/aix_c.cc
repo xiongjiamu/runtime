@@ -116,25 +116,8 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
     stm->Device_()->Driver_()->HostMemFree(hostAddr);
 }
 
-rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
+rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64_t allocSize, void *srcHostAddr)
 {
-    Driver * const curDrv = stm->Device_()->Driver_();
-    void *srcHostAddr = nullptr;
-    uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
-    // 扩流适配update sqe场景, 如果已绑定sq, 流程不变, 否则加到队列里等待模型执行时刷新sqe
-    if (updateTask->stream->IsSoftwareSqEnable() && updateTask->stream->GetSqBaseAddr() == 0ULL) {
-        DavidStream* davidStm = static_cast<DavidStream*>(updateTask->stream);
-        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
-        return RT_ERROR_NONE;
-    }
-    // 将updateTask转成sqe，并拷贝放到host svm内存中
-    rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "prepare failed, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
-            stm->Device_()->Id_(), stm->Id_(), allocSize, static_cast<uint32_t>(error));
-        return error;
-    }
-
     TaskInfo *rtMemcpyAsyncTask = nullptr;
     uint32_t pos = 0xFFFFU;
     std::function<void()> const errRecycle = [&rtMemcpyAsyncTask, &stm, &pos, &srcHostAddr]() {
@@ -178,12 +161,33 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
         memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
         updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
     }
-
     error = DavidSendTask(rtMemcpyAsyncTask, stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
         stm->Id_(), pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     return RT_ERROR_NONE;
+}
+
+rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
+{
+    Driver * const curDrv = stm->Device_()->Driver_();
+    void *srcHostAddr = nullptr;
+    uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
+    // 扩流适配update sqe场景, 如果已绑定sq, 流程不变, 否则加到队列里等待模型执行时刷新sqe
+    if (updateTask->stream->IsSoftwareSqEnable() && updateTask->stream->GetSqBaseAddr() == 0ULL) {
+        DavidStream* davidStm = static_cast<DavidStream*>(updateTask->stream);
+        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
+        return RT_ERROR_NONE;
+    }
+    // 将updateTask转成sqe，并拷贝放到host svm内存中
+    rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "prepare failed, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
+            stm->Device_()->Id_(), stm->Id_(), allocSize, static_cast<uint32_t>(error));
+        return error;
+    }
+
+    return SendUpdateTask(updateTask, stm, allocSize, srcHostAddr);
 }
 
 static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, const Kernel * const kernel,
