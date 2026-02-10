@@ -5400,6 +5400,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
         "Can not find kernel by name = %s.", kernelName);
     *funcHandle = const_cast<Kernel *>(kernel);
 
+    const uint32_t devId = static_cast<uint32_t>(dev->Id_());
     void *fileHandle = progTmp->GetBinHandle();
     NULL_PTR_RETURN_MSG(fileHandle, RT_ERROR_INVALID_VALUE);
     void *funcPc = mmDlsym(fileHandle, kernel->Name_().c_str());
@@ -5408,7 +5409,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
         return RT_ERROR_INVALID_VALUE;
     }
 
-    kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, 0U);
+    kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, devId);
 
     return RT_ERROR_NONE;
 }
