@@ -1935,3 +1935,19 @@ aclError aclrtMemGetAddressRangeImpl(void *ptr, void **pbase, size_t *psize)
     ACL_LOG_INFO("successfully execute aclrtMemGetAddressRange");
     return ACL_SUCCESS;
 }
+
+aclError aclrtMemP2PMapImpl(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags)
+{
+    ACL_PROFILING_REG(acl::AclProfType::aclrtMemP2PMap);
+    ACL_LOG_DEBUG("start to execute aclrtMemP2PMap");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
+    ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM, "size in aclrtMemP2PMap must be large than 0 !");
+    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemP2PMap must be 0 !");
+    const rtError_t rtErr = rtMemPrefetchToDevice(devPtr, size, dstDevId);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call  aclrtMemP2PMap failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtMemP2PMap");
+    return ACL_SUCCESS;
+}
