@@ -8516,8 +8516,9 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     rtMemLocationType inputDstType = (memAttr.dstLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.dstLoc.type;
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputDstType) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (dstAttr.location.id != memAttr.dstLoc.id))), RT_ERROR_INVALID_VALUE,
-        "The real memory type of dst is %d, but the input type is %d. Or the real device ID is %d, but the input ID is %d.",
-        memType, memAttr.dstLoc.type, dstAttr.location.id, memAttr.dstLoc.id);
+        "The real memory type of dst is %d(%s), but the input type is %d(%s). Or the real device ID is %d, "
+        "but the input ID is %d.", memType(ENUM_TO_STR(memType)), memAttr.dstLoc.type(ENUM_TO_STR(memAttr.dstLoc.type)),
+        dstAttr.location.id, memAttr.dstLoc.id);
 
     error = PtrGetAttributes(src, &srcAttr);
     ERROR_RETURN(error, "get src attribute failed, error=%#x.", error);
