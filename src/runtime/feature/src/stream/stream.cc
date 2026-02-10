@@ -4760,5 +4760,10 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }
+
+void Stream::ExpandStreamRecycleModelBindStreamAllTask()
+{
+    return;
+}
 }  // namespace runtime
 }  // namespace cce
