@@ -262,6 +262,12 @@ void ProcCqReportException(Device * const dev, rtLogicCqReport_t &logicCq,
         } else {
             (void)dev->ProcDeviceErrorInfo();
         }
+
+        while (1) {
+            sleep(1);
+            RT_LOG(RT_LOG_ERROR, "STUB NOT RET");
+        }
+        
     } else if ((errType & (RT_STARS_EXIST_ERROR | RT_STARS_EXIST_WARNING)) != static_cast<uint8_t>(0U)) {
         // error bit indicates overflow of debug model or endofsquence here
         RT_LOG(RT_LOG_WARNING,
