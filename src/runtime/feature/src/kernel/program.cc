@@ -1639,7 +1639,7 @@ rtError_t Program::CopySoAndNameToCurrentDevice()
             }
             if (unlikely(ret != RT_ERROR_NONE)) {
                 RT_LOG(RT_LOG_ERROR, "fail to store kernel %s literal name to device_id=%d, retCode=%#x", item.first.c_str(), device->Id_(), ret);
-                delete kernel;
+                // delete kernel;
                 kernelNameMap_.erase(item.first);
             }
         }
