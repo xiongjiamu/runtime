@@ -42,8 +42,9 @@ static rtError_t CondStreamActiveForAicpuStream(const Stream * const activeStrea
     return RT_ERROR_NONE;
 }
 
-rtError_t CondStreamActive(const Stream * const activeStream, Stream * const stm)
+rtError_t CondStreamActive(const Stream * const activeStream, Stream * const stm, Context * const ctx)
 {
+    UNUSED(ctx);
     const uint32_t activeStreamId = static_cast<uint32_t>(activeStream->Id_());
     const uint32_t activeStrFlag = activeStream->Flags();
     const uint32_t strFlag = stm->Flags();
@@ -123,8 +124,10 @@ rtError_t CondLabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void
 }
 
 rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
-    const Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType)
+    const Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType,
+    Context * const ctx)
 {
+    UNUSED(ctx);
     const int32_t streamId = stm->Id_();
     TaskInfo *rtStreamSwitchTask = nullptr;
     uint32_t pos = 0xFFFFU;
@@ -151,6 +154,21 @@ rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t conditi
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(streamId, rtStreamSwitchTask->taskSn);
     return error;
+}
+
+rtError_t CondStreamSwitchN(const void * const ptr, const uint32_t size,
+    const void * const valuePtr, Stream ** const trueStreamPtr, const uint32_t elementSize,
+    Stream * const stm, const rtSwitchDataType_t dataType, Context * const ctx)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(valuePtr);
+    UNUSED(trueStreamPtr);
+    UNUSED(elementSize);
+    UNUSED(stm);
+    UNUSED(dataType);
+    UNUSED(ctx);
+    return RT_ERROR_NONE;
 }
 
 rtError_t CondLabelSet(Label * const lbl, Stream * const stm)
