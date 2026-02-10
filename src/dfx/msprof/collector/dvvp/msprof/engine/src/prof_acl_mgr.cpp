@@ -54,6 +54,9 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
+using ProfSignalHandler = void (*)(int);
+
+static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
@@ -271,12 +274,28 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
+static void newSigHandler(int signum) {
+    MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
+    MSPROF_LOGI("delete all uploader to flush files");
+    UploaderMgr::instance()->UInitAllUploader();
+    UploaderMgr::instance()->DelAllUploader();
+}
+
+static void RegisterSiganlHandler(void ) {
+    oldSigHandler = signal(SIGINT, newSigHandler);
+    MSPROF_LOGI("RegisterSiganlHandler done");
+    if(oldSigHandler && oldSigHandler != SIG_IGN) {
+        MSPROF_LOGI("Store oldSigHandler");
+    }
+}
+
 /**
  * Init resources for acl api call
  */
 int32_t ProfAclMgr::Init()
 {
     MSPROF_LOGI("ProfAclMgr Init");
+    RegisterSiganlHandler();
     if (isReady_) {
         return PROFILING_SUCCESS;
     }
@@ -1856,40 +1875,9 @@ int32_t ProfAclMgr::MsprofInitGeOptions(VOID_PTR data, uint32_t len)
     return MSPROF_ERROR_NONE;
 }
 
-using ProfSignalHandler = void (*)(int);
-
-static ProfSignalHandler oldSigHandler = nullptr;
-
-static void newSigHandler(int signum) {
-    MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
-    MSPROF_LOGI("Msprof SignalHandler start");
-    /*
-    PROF_CONFIG_CONST_PTR config = ProfSetDefaultConfig();
-    aclError aclRet = ProfStop(ACL_API_TYPE, config);
-    if (aclRet == ACL_SUCCESS) {
-        MSPROF_LOGI("Msprof SignalHandler ok");
-    } else {
-        MSPROF_LOGE("Msprof SignalHandler failed");
-    }
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
-        MSPROF_LOGI("old SignalHandler start");
-        oldSigHandler(signum);
-        MSPROF_LOGI("old SignalHandler end");
-    }*/
-}
-
-static void RegisterSiganlHandler(void ) {
-    oldSigHandler = signal(SIGINT, newSigHandler);
-    MSPROF_LOGI("RegisterSiganlHandler done");
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
-        MSPROF_LOGI("Store oldSigHandler");
-    }
-}
-
 int32_t ProfAclMgr::MsprofInitAclEnv(const std::string &envValue)
 {
     MSPROF_EVENT("Init profiling for CommandLine ...");
-    RegisterSiganlHandler();
     std::lock_guard<std::mutex> lk(mtx_);
     int32_t ret = CallbackInitPrecheck();
     if (ret != PROFILING_SUCCESS) {
