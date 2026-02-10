@@ -48,7 +48,7 @@ rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, u
             RT_ERROR_STREAM_UNJOINED,
             "The last task type is not event record, stream_id=%u, task_id=%u.",
             streamId, pos);
-        if (task->type == TS_TASK_TYPE_DAVID_EVENT_RECORD) {
+        if (taskInfo->type == TS_TASK_TYPE_DAVID_EVENT_RECORD) {
             eventPtr = task->u.davidEventRecordTaskInfo.event;
         } else {
             eventPtr = task->u.memWriteValueTask.event;
