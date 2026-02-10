@@ -15,6 +15,7 @@
 #include "model_c.hpp"
 #include "event_david.hpp"
 #include "stream_c.hpp"
+#include "stream_sqcq_manage.hpp"
 
 namespace cce {
 namespace runtime {

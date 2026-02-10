@@ -230,37 +230,15 @@ static void RecycleLabelInfoWithModel(TaskInfo* labeltask)
     }
 }
 
-void ExpandStreamRecycleModelBindStreamAllTask(Stream *const stm)
-{
-    TaskInfo *recycleTask = nullptr;
-    Device * const dev = stm->Device_();
-
-    std::vector<uint16_t>& taskIds = stm->GetDelayRecycleTaskId();
-    while (!taskIds.empty()) {
-        const uint16_t taskId = taskIds.back();
-        recycleTask = dev->GetTaskFactory()->GetTask(stm->Id_(), taskId);
-        if (recycleTask == nullptr) {
-            RT_LOG(RT_LOG_WARNING, "can't find task from factory, stream_id=%d task_id=%u", stm->Id_(), taskId);
-            taskIds.pop_back();
-            continue;
-        }
-
-        (void)dev->GetTaskFactory()->Recycle(recycleTask);
-        taskIds.pop_back();
-    }
-
-    return;
-}
-
 void RecycleModelBindStreamAllTask(Stream *const stm, const bool cleanFlag)
 {
     if (stm->IsSoftwareSqEnable()) {
-        ExpandStreamRecycleModelBindStreamAllTask(stm);
+        stm->ExpandStreamRecycleModelBindStreamAllTask();
         return;
     }
 
     if (stm->taskResMang_ == nullptr) {
-        return RT_ERROR_NONE;
+        return;
     }
 
     uint16_t head = 0U;
