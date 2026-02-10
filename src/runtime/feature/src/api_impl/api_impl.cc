@@ -8517,7 +8517,7 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputDstType) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (dstAttr.location.id != memAttr.dstLoc.id))), RT_ERROR_INVALID_VALUE,
         "The real memory type of dst is %d(%s), but the input type is %d(%s). Or the real device ID is %d, "
-        "but the input ID is %d.", memType(ENUM_TO_STR(memType)), memAttr.dstLoc.type(ENUM_TO_STR(memAttr.dstLoc.type)),
+        "but the input ID is %d.", memType, (ENUM_TO_STR(memType)), memAttr.dstLoc.type, (ENUM_TO_STR(memAttr.dstLoc.type)),
         dstAttr.location.id, memAttr.dstLoc.id);
 
     error = PtrGetAttributes(src, &srcAttr);
@@ -8526,8 +8526,9 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     rtMemLocationType inputSrcType = (memAttr.srcLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.srcLoc.type;
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputSrcType) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (srcAttr.location.id != memAttr.srcLoc.id))), RT_ERROR_INVALID_VALUE,
-        "The real memory type of src is %d, but the input type is %d. Or the real device ID is %d, but the input ID is %d.",
-        memType, memAttr.srcLoc.type, srcAttr.location.id, memAttr.srcLoc.id);
+        "The real memory type of src is %d(%s), but the input type is %d(%s). Or the real device ID is %d, "
+        "but the input ID is %d.", memType, (ENUM_TO_STR(memType)), memAttr.srcLoc.type, (ENUM_TO_STR(memAttr.srcLoc.type)),
+        srcAttr.location.id, memAttr.srcLoc.id);
 
     return RT_ERROR_NONE;
 }
