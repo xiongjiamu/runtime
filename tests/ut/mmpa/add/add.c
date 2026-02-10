@@ -9,28 +9,7 @@
  */
 #include <stdio.h>
 
-<<<<<<< HEAD:src/inc/runtime/rts/rts.h
-#ifndef CCE_RUNTIME_RTS_H
-#define CCE_RUNTIME_RTS_H
-
-#include "base.h"
-#include "rts_device.h"
-#include "rts_context.h"
-#include "rts_event.h"
-#include "rts_mem.h"
-#include "rts_stream.h"
-#include "rts_task.h"
-#include "rts_kernel.h"
-#include "rts_model.h"
-#include "rts_stars.h"
-#include "rts_ffts.h"
-#include "rts_dfx.h"
-#include "rts_snapshot.h"
-
-#endif  // CCE_RUNTIME_RTS_H
-=======
 int add(int a, int b) 
 {
     return (a + b);
 }
->>>>>>> master:tests/ut/mmpa/add/add.c
