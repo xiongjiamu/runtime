@@ -278,7 +278,7 @@ static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
     MSPROF_LOGI("delete all uploader to flush files");
     UploaderMgr::instance()->UInitAllUploader();
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
+    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("old SignalHandler start");
         oldSigHandler(signum);
         MSPROF_LOGI("old SignalHandler end");
@@ -288,7 +288,7 @@ static void newSigHandler(int signum) {
 static void RegisterSiganlHandler(void ) {
     oldSigHandler = signal(SIGINT, newSigHandler);
     MSPROF_LOGI("RegisterSiganlHandler done");
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
+    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("Store oldSigHandler");
     }
 }
