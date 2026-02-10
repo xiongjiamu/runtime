@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api_c.h"
+#include <chrono>
+#include <cstdio>
 #include "api.hpp"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
@@ -68,6 +70,8 @@ rtError_t rtMalloc(void **devPtr, uint64_t size, rtMemType_t type, const uint16_
 VISIBILITY_DEFAULT
 rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config)
 {
+    auto startTime = std::chrono::high_resolution_clock::now();
+    
     GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
     if (config != nullptr) {
@@ -80,6 +84,11 @@ rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
+    
+    auto endTime = std::chrono::high_resolution_clock::now();
+    auto durationNs = std::chrono::duration_cast<std::chrono::nanoseconds>(endTime - startTime).count();
+    RT_LOG(RT_LOG_ERROR, "rtsMemcpy2D other cost time: %ld ns", durationNs);
+
     const rtError_t error = apiInstance->MemCopy2DSync(params->dst, params->dstPitch,
         params->src, params->srcPitch, params->width, params->height, RT_MEMCPY_RESERVED, params->kind);
     (void)AwdStopThreadWatchdog(watchDogHandle);
@@ -118,6 +127,7 @@ rtError_t rtMallocHost(void **hostPtr, uint64_t size, const uint16_t moduleId)
 VISIBILITY_DEFAULT
 rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config, rtStream_t stm)
 {
+    auto start = std::chrono::high_resolution_clock::now();
     GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
     if (config != nullptr) {
@@ -131,6 +141,10 @@ rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config,
 
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
+
+    auto end = std::chrono::high_resolution_clock::now();
+    auto durationNs = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "rtsMemcpy2DAsync other cost time: %ld ns", durationNs);
     const rtError_t error = apiInstance->MemCopy2DAsync(params->dst, params->dstPitch, params->src,
         params->srcPitch, params->width, params->height, exeStream, RT_MEMCPY_RESERVED, params->kind);
     (void)AwdStopThreadWatchdog(watchDogHandle);
