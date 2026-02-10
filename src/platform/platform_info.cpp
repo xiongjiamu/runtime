@@ -1164,6 +1164,12 @@ uint32_t PlatformInfoManager::Finalize() {
 
 uint32_t PlatformInfoManager::GetRuntimePlatformInfosByDevice(const uint32_t &device_id,
     PlatFormInfos &platform_infos, bool need_deep_copy) {
+
+  PF_LOGI("InitRuntimePlatformInfos KirinX90 start");
+  std::string socVersion = "KirinX90";
+  InitRuntimePlatformInfos(socVersion);
+  PF_LOGI("InitRuntimePlatformInfos KirinX90 end");
+
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   const auto it = runtime_device_platform_infos_map_.find(device_id);
   PlatFormInfos device_platform_infos;
