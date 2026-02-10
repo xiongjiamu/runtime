@@ -36,6 +36,8 @@ typedef enum {
     RT_HOST_REGISTER_MAX
 } rtHostRegisterType;
 
+#define ENUM_TO_STR(x) #x
+
 typedef enum {
     RT_MEMORY_LOC_HOST = 0,
     RT_MEMORY_LOC_DEVICE,
