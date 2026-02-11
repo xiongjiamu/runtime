@@ -41,18 +41,22 @@ protected:
 TEST_F(MemoryTypeManagerTest, memory_type_test)
 {
     rtMemLocationType type = RT_MEMORY_LOC_HOST;
-    char_t* type = MemLocationTypeToStr(srcLocationType);
-    EXPECT_EQ(type, "RT_MEMORY_LOCATION_HOST");
+    char_t* convertedType = MemLocationTypeToStr(type);
+    EXPECT_EQ(convertedType, "RT_MEMORY_LOCATION_HOST");
+
     type = RT_MEMORY_LOC_DEVICE;
-    type = MemLocationTypeToStr(srcLocationType);
-    EXPECT_EQ(type, "RT_MEMORY_LOCATION_DEVICE");
+    convertedType = MemLocationTypeToStr(type);
+    EXPECT_EQ(convertedType, "RT_MEMORY_LOCATION_DEVICE");
+
     type = RT_MEMORY_LOC_UNREGISTERED;
-    type = MemLocationTypeToStr(srcLocationType);
-    EXPECT_EQ(type, "RT_MEMORY_LOCATION_UNREGISTERED");
+    convertedType = MemLocationTypeToStr(type);
+    EXPECT_EQ(convertedType, "RT_MEMORY_LOCATION_UNREGISTERED");
+
     type = RT_MEMORY_LOC_MANAGED;
-    type = MemLocationTypeToStr(srcLocationType);
-    EXPECT_EQ(type, "RT_MEMORY_LOCATION_MANAGED");
+    convertedType = MemLocationTypeToStr(type);
+    EXPECT_EQ(convertedType, "RT_MEMORY_LOCATION_MANAGED");
+    
     type = RT_MEMORY_LOC_MAX;
-    type = MemLocationTypeToStr(srcLocationType);
-    EXPECT_EQ(type, "RT_MEMORY_LOCATION_MAX");
+    convertedType = MemLocationTypeToStr(type);
+    EXPECT_EQ(convertedType, "RT_MEMORY_LOCATION_MAX");
 }
