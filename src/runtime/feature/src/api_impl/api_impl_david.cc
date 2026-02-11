@@ -640,7 +640,6 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
 
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
- 
     if (GlobalContainer::IsEventHardMode()) {
         error = EvtWait(captureEvt, stm, timeout);
     } else {
