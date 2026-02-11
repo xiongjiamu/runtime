@@ -262,6 +262,7 @@ static void RegisterSiganlHandler(void ) {
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
+    MSPROF_LOGE("ProfStart config %p", profilerConfig);
     RegisterSiganlHandler();
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
@@ -278,6 +279,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     cfg.profSwitch = config->dataTypeConfig;
     cfg.devNums = config->devNums;
     cfg.metrics = static_cast<uint32_t>(config->aicoreMetrics);
+    MSPROF_LOGE("ProfStop config devNums", config->devNums);
     for (uint32_t i = 0; i < cfg.devNums; ++i) {
         cfg.devIdList[i] = config->devIdList[i];
         devIds.push_back(config->devIdList[i]);
@@ -312,6 +314,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 
 aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
+    MSPROF_LOGE("ProfStop config %p", profilerConfig);
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
         config = ProfGetCurrentConfig();
@@ -331,6 +334,7 @@ aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     cfg.profSwitch = config->dataTypeConfig;
     cfg.devNums = config->devNums;
     cfg.metrics = static_cast<uint32_t>(config->aicoreMetrics);
+    MSPROF_LOGE("ProfStop config devNums", config->devNums);
     for (uint32_t i = 0; i < cfg.devNums; ++i) {
         cfg.devIdList[i] = config->devIdList[i];
     }
