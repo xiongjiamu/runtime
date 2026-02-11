@@ -306,7 +306,7 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr) {
 int32_t ProfAclMgr::Init()
 {
     MSPROF_LOGI("ProfAclMgr Init");
-    RegisterSiganlHandler();
+    RegisterSiganlHandler(this);
     if (isReady_) {
         return PROFILING_SUCCESS;
     }
