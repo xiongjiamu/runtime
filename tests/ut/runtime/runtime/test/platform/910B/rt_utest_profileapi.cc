@@ -48,8 +48,6 @@ class ProfileApiTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        origThreadFlag = Runtime::Instance()->GetDisableThread();
-        Runtime::Instance()->SetDisableThread(true);
         SetProfilerOn();
         oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
         Runtime::runtime_->api_ = Runtime::runtime_->profiler_->apiProfileDecorator_;
@@ -77,7 +75,6 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime::Instance()->SetDisableThread(origThreadFlag);
         Context *context = NULL;
 
         rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
@@ -118,7 +115,6 @@ public:
     static void      *binHandle_;
     static char       function_;
     static uint32_t   binary_[32];
-    static bool   origThreadFlag;
 };
 
 Api * ProfileApiTest::oldApi_ = NULL;
@@ -127,7 +123,6 @@ rtEvent_t ProfileApiTest::event_ = NULL;
 void* ProfileApiTest::binHandle_ = NULL;
 char  ProfileApiTest::function_ = 'a';
 uint32_t ProfileApiTest::binary_[32] = {};
-bool ProfileApiTest::origThreadFlag = false;
 
 TEST_F(ProfileApiTest, stream_create_and_destroy)
 {
