@@ -5406,7 +5406,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     RT_LOG(RT_LOG_INFO, "zxcvb GetBinHandle %p, prog: %p.", fileHandle, progTmp);
     if (fileHandle != nullptr) {
         RT_LOG(RT_LOG_DEBUG, "Get func symbol[%s] in bin file", kernel->Name_().c_str());
-        void *funcPc = mmDlsym(fileHandle, kernel->Name_().c_str());
+        funcPc = mmDlsym(fileHandle, kernel->Name_().c_str());
         if (funcPc == nullptr) {
             RT_LOG(RT_LOG_INFO, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
         }
