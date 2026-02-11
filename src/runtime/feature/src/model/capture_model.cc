@@ -814,6 +814,7 @@ rtError_t CaptureModel::Update(void)
         error = SendSqe();
         ERROR_RETURN(error, "send sqe failed, model_id=%d.", Id_());
     }
+    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u.", Id_());
     return RT_ERROR_NONE;
 }
 
