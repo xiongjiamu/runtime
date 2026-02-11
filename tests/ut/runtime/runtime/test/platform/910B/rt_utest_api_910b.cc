@@ -1332,6 +1332,7 @@ TEST_F(CloudV2ApiTest910b, rtsStreamStop) {
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtsStreamStop(stream);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
