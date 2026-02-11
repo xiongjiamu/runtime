@@ -31,6 +31,7 @@ static rtError_t XpuStreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, cons
     Kernel *newKernel =  new (std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(), kernel->GetCpuOpType());
     NULL_PTR_RETURN_MSG(newKernel, RT_ERROR_KERNEL_NEW);
     newKernel->SetKernelLiteralNameDevAddr(nullptr, kernel->GetFuncNameDevAddr(stm->Device_()->Id_()), stm->Device_()->Id_());
+    RT_LOG(RT_LOG_INFO, "zxcvb XpuStreamLaunchCpuKernelExWithArgs, FuncNameDevAddr=%p.", kernel->GetFuncNameDevAddr(stm->Device_()->Id_()));
 
     bool useArgPool = true;
     if ((!xpuStm->GetIsHasArgPool()) || (argsInfo->argsSize > XPU_ARG_POOL_COPY_SIZE)) {
