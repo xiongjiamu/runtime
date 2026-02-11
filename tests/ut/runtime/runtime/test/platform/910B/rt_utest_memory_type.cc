@@ -30,11 +30,6 @@
 using namespace testing;
 using namespace cce::runtime;
 
-extern "C"
-{
-#include "runtime/stars_interface.h"
-}
-
 class MemoryTypeManagerTest : public testing::Test
 {
 public:
