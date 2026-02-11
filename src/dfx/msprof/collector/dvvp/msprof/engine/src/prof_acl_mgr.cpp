@@ -57,6 +57,7 @@ using namespace Collector::Dvvp::Mstx;
 using ProfSignalHandler = void (*)(int);
 
 static ProfSignalHandler oldSigHandler = nullptr;
+static ProfAclMgr* profAclMgrObjPtr = NULL;
 
 namespace Msprofiler {
 namespace Api {
@@ -274,20 +275,17 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
-
 static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
-    MSPROF_LOGI("delete all uploader to flush files");
     if (profAclMgrObjPtr != NULL) {
+        MSPROF_LOGD("call MsprofFinalizeHandle", signum);
         profAclMgrObjPtr->MsprofFinalizeHandle();
     } else {
-        MSPROF_LOGI("profAclMgrObjPtr is NULL");
+        MSPROF_LOGD("profAclMgrObjPtr is NULL");
     }
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        MSPROF_LOGI("old SignalHandler start");
         oldSigHandler(signum);
-        MSPROF_LOGI("old SignalHandler end");
+        MSPROF_LOGD("call old SignalHandler done");
     }
 }
 
@@ -295,9 +293,6 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr) {
     oldSigHandler = signal(SIGINT, newSigHandler);
     profAclMgrObjPtr = ptr;
     MSPROF_LOGI("RegisterSiganlHandler done");
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        MSPROF_LOGI("Store oldSigHandler");
-    }
 }
 
 /**

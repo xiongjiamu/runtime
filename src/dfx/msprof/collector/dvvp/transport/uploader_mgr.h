@@ -46,7 +46,6 @@ public:
     void GetUploader(const std::string &id, SHARED_PTR_ALIA<Uploader> &uploader);
     void DelUploader(const std::string &id);
     void DelAllUploader();
-    void UInitAllUploader();
     void SetAllUploaderTransportStopped();
     int32_t SetAllUploaderRegisterPipeTransportCallback(MsprofRawDataCallback callback);
     int32_t SetAllUploaderUnRegisterPipeTransportCallback();

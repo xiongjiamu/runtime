@@ -142,15 +142,6 @@ void UploaderMgr::DelAllUploader()
     uploaderMap_.clear();
 }
 
-void UploaderMgr::UInitAllUploader()
-{
-    MSPROF_LOGI("UinitAllUploader");
-    for (auto iter = uploaderMap_.begin(); iter != uploaderMap_.end(); iter++) {
-        MSPROF_LOGI("uploader %s uinit", iter->first.c_str());
-        iter->second->Uinit();
-    }
-}
-
 void UploaderMgr::SetAllUploaderTransportStopped()
 {
     MSPROF_LOGI("SetAllUploaderTransportStopped");
