@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "stream.hpp"
+#include "task_queue_strategy_factory.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
@@ -294,7 +295,8 @@ rtError_t Stream::CreateStreamTaskRes(void)
 {
     // The fast launch flag is used to determine whether to apply for reserved resources.
     // In addition, streams with reserved resources cannot be bound to models.
-    if ((flags_ & RT_STREAM_FAST_LAUNCH) == 0U && !device_->IsStarsPlatform()) {
+    if ((flags_ & RT_STREAM_FAST_LAUNCH) == 0U &&
+        !device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_ALWAYS_TASK_RES)) {
         RT_LOG(RT_LOG_INFO, "Normal STREAM Setup stream_id=%d flags_=0x%x", streamId_, flags_);
         return RT_ERROR_NONE;
     }
@@ -584,6 +586,10 @@ rtError_t Stream::Setup()
         TIMESTAMP_END(rtStreamCreate_taskPublicBuff);
         COND_RETURN_ERROR(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
                           "new task public buffer failed, size=%hu", taskPublicBuffSize_);
+        queueStrategy_ = CreateQueueStrategy(
+            device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE));
+        queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
+                                   taskHead_, taskTail_);
     }
 
     if (CheckASyncRecycle() && !IsSeparateSendAndRecycle()) {
@@ -1922,12 +1928,7 @@ rtError_t Stream::AddTaskToList(const TaskInfo * const tsk)
             davinciTaskList_[davinciTaskTail_ % davinciTaskListSize_] = tsk->id;
             davinciTaskTail_ = ((davinciTaskTail_ + 1U) % davinciTaskListSize_);
     } else {
-        const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
-        COND_RETURN_WARN(taskHead_ == ((taskTail_ + 1U) % taskPublicBuffSize_),
-            RT_ERROR_STREAM_FULL, "task public buff full, stream_id=%d, task_id=%hu, tail=%u",
-            streamId_, tsk->id, taskTail_);
-            taskPublicBuff_[taskTail_ % taskPublicBuffSize_] = tsk->id;
-            taskTail_ = ((taskTail_ + 1U) % taskPublicBuffSize_);
+        return static_cast<rtError_t>(queueStrategy_->Enqueue(tsk, streamId_));
     }
 
     return RT_ERROR_NONE;
@@ -3204,24 +3205,7 @@ rtError_t Stream::StarsGetPublicTaskHead(TaskInfo *workTask, const bool isTaskBi
     NULL_PTR_RETURN_MSG(delTaskId, RT_ERROR_TASK_NULL);
 
     if (!isTaskBind) {
-        const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
-        if (taskHead_ != taskTail_) {
-            const uint32_t fixTaskId = taskPublicBuff_[taskHead_ % taskPublicBuffSize_];
-            const uint16_t relTaskId = static_cast<uint16_t>(fixTaskId & 0xFFFFU);
-            if (TASK_ID_GT(relTaskId, tailTaskId)) {
-                RT_LOG(RT_LOG_DEBUG, "delTaskId is larger than tailTaskId, stream_id=%d, tailTaskId=%u, relTaskId=%u, "
-                    "head=%u, tail=%u", streamId_, static_cast<uint32_t>(tailTaskId), static_cast<uint32_t>(relTaskId),
-                    taskHead_, taskTail_);
-                return RT_ERROR_STREAM_INVALID;
-            }
-
-            *delTaskId = relTaskId;
-            return RT_ERROR_NONE;
-        } else {
-            RT_LOG(RT_LOG_DEBUG, "public task list null, stream_id=%d, task_id=%u, head=%u, tail=%u",
-                streamId_, static_cast<uint32_t>(tailTaskId), taskHead_, taskTail_);
-            return RT_ERROR_STREAM_EMPTY;
-        }
+        return static_cast<rtError_t>(queueStrategy_->GetHead(tailTaskId, delTaskId, streamId_));
     }
 
     // the flow is the proc for taskBind
@@ -3631,12 +3615,12 @@ void* Stream::GetDvppRRTaskAddr(void)
 
 rtError_t Stream::SetFailMode(const uint64_t mode)
 {
-    if (device_->IsStarsPlatform()) {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_LOCAL_FAIL_MODE)) {
         SetFailureMode(mode);
         SetMode(GetMode() | (mode & STREAM_FAILURE_MODE_MASK));
         context_->SetCtxMode(STOP_ON_FAILURE);
         RT_LOG(RT_LOG_INFO, "stream_id=%d is updated from CONTINUE to STOP.", Id_());
-        // stars no need to send task
+        // local fail mode: no need to send task
         return RT_ERROR_NONE;
     }
     rtError_t errorCode = RT_ERROR_NONE;

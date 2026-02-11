@@ -9,6 +9,7 @@
  */
 
 #include "stream_david.hpp"
+#include "task_queue_strategy_factory.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
@@ -359,6 +360,10 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
     COND_RETURN_ERROR_MSG_INNER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
         "new task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
+    queueStrategy_ = CreateQueueStrategy(
+        device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_RING_BUFFER_QUEUE));
+    queueStrategy_->Initialize(taskPublicBuff_, taskPublicBuffSize_, publicTaskMutex_,
+                               publicQueueHead_, publicQueueTail_);
     error = CreateArgRecycleList(static_cast<uint32_t>(taskPublicBuffSize_));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "new args recycle list fail.");
     error = CreateStreamArgRes();
@@ -439,23 +444,9 @@ rtError_t DavidStream::Setup()
     return RT_ERROR_NONE;
 }
 
-rtError_t DavidStream::AddTaskToList(const TaskInfo * const tsk)
-{
-    if (tsk->needPostProc == true) {
-        const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
-        const uint32_t tail = (publicQueueTail_ + 1U) % taskPublicBuffSize_;
-        COND_RETURN_WARN(publicQueueHead_ == tail,
-            RT_ERROR_STREAM_FULL, "task public buff full, stream_id=%d, task_id=%hu, head=%u, tail=%u",
-            streamId_, tsk->id, publicQueueHead_, publicQueueTail_);
-        taskPublicBuff_[publicQueueTail_ % taskPublicBuffSize_] = tsk->id;
-        publicQueueTail_ = tail;
-        RT_LOG(RT_LOG_INFO, "public task, stream_id=%d, task_id=%hu, task_type=%d (%s), head=%u, "
-            "tail=%u", streamId_, tsk->id, static_cast<int32_t>(tsk->type), tsk->typeName,
-            publicQueueHead_, publicQueueTail_);
-    }
-
-    return RT_ERROR_NONE;
-}
+// AddTaskToList override removed — base class routes to queueStrategy_->Enqueue()
+// which uses RingBufferTaskQueueStrategy (postproc-only filtering preserved).
+// isSupportASyncRecycle_ is always false for David, so base class always takes the else branch.
 
 rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
@@ -545,59 +536,18 @@ rtError_t DavidStream::StarsGetPublicTaskHead(TaskInfo *workTask, const bool isT
     NULL_PTR_RETURN_MSG(delTaskId, RT_ERROR_TASK_NULL);
     TaskResManageDavid *taskRes = RtPtrToPtr<TaskResManageDavid *>(taskResMang_);
     const uint32_t taskResTail = taskRes->GetTaskPosTail();
-    const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
-    if (publicQueueHead_ != publicQueueTail_) {
-        const uint32_t fixTaskPos= taskPublicBuff_[publicQueueHead_];
-        const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
-        if (tailTaskId < taskResTail) {
-            if (tailTaskId >= relTaskPos || relTaskPos > taskResTail) {
-                *delTaskId = relTaskPos;
-                return RT_ERROR_NONE;
-            }
-            RT_LOG(RT_LOG_DEBUG, "relTask is not executed in scenario 1, stream_id=%d, tailTaskId=%u, relTaskPos=%u, "
-                   "publicHead=%u, publicTail=%u, taskResTail=%u.", streamId_, tailTaskId, relTaskPos,
-                   publicQueueHead_, publicQueueTail_, taskResTail);
-            return RT_ERROR_STREAM_INVALID;
-        } else if (tailTaskId > taskResTail) {
-            if (relTaskPos <= tailTaskId && relTaskPos > taskResTail) {
-                *delTaskId = relTaskPos;
-                return RT_ERROR_NONE;
-            }
-            RT_LOG(RT_LOG_DEBUG, "relTask is not executed in scenario 2, stream_id=%d, tailTaskId=%u, relTaskPos=%u, "
-                "publicHead=%u, publicTail=%u, taskResTail=%u.", streamId_, tailTaskId, relTaskPos,
-                publicQueueHead_, publicQueueTail_, taskResTail);
-            return RT_ERROR_STREAM_INVALID;
-        } else {
-            // no operation
-        }
-
-        RT_LOG(RT_LOG_ERROR, "tailTaskId[%u] == taskResTail[%u] is invalid, stream_id=%d, publicHead=%u, publicTail=%u, "
-            "taskResTail=%u.", tailTaskId, taskResTail, streamId_, publicQueueHead_, publicQueueTail_, taskResTail);
-        return RT_ERROR_INVALID_VALUE;
-    } else {
-        // no operation
-    }
-    RT_LOG(RT_LOG_DEBUG, "public task list null, stream_id=%d, tailTaskId=%u, publicHead=%u, publicTail=%u, taskResTail=%u",
-        streamId_, static_cast<uint32_t>(tailTaskId), publicQueueHead_, publicQueueTail_, taskResTail);
-    return RT_ERROR_STREAM_EMPTY;
+    queueStrategy_->SetTaskResTail(taskResTail);
+    return static_cast<rtError_t>(queueStrategy_->GetHead(tailTaskId, delTaskId, streamId_));
 }
 
 rtError_t DavidStream::DavidUpdatePublicQueue()
 {
-    const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
-    if (publicQueueHead_ != publicQueueTail_) {
-        const uint32_t fixTaskPos= taskPublicBuff_[publicQueueHead_];
-        const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
-        publicQueueHead_ = ((publicQueueHead_ + 1U) % taskPublicBuffSize_);
-        finishTaskId_ = relTaskPos;
-        RT_LOG(RT_LOG_DEBUG, "public task list update, stream_id=%d, finishTaskId_=%u, head=%u, tail=%u",
-            streamId_, finishTaskId_, publicQueueHead_, publicQueueTail_);
-        return RT_ERROR_NONE;
-    } else {
-        RT_LOG(RT_LOG_DEBUG, "public task list null, stream_id=%d, head=%u, tail=%u",
-            streamId_, publicQueueHead_, publicQueueTail_);
-        return RT_ERROR_STREAM_EMPTY;
+    uint16_t taskId = 0U;
+    const int32_t ret = queueStrategy_->PopFront(&taskId, streamId_);
+    if (ret == RT_ERROR_NONE) {
+        finishTaskId_ = taskId;
     }
+    return static_cast<rtError_t>(ret);
 }
 
 rtError_t DavidStream::CreateStreamTaskRes(void)

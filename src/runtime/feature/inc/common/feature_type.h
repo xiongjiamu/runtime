@@ -210,6 +210,12 @@ enum class RtOptionalFeatureType : std::uint32_t {
     RT_FEATURE_UPDATE_SQE_TILING_KEY,
     RT_FEATURE_HOST_CPU_MODEL_INFO_FROM_FILE,
     RT_FEATURE_XPU,
+    // Use position-based ring buffer queue strategy for public task queue (David/Xpu platforms)
+    RT_FEATURE_STREAM_RING_BUFFER_QUEUE,
+    // Set stream fail mode locally without submitting maintenance task to TS
+    RT_FEATURE_STREAM_LOCAL_FAIL_MODE,
+    // Always create TaskResManage regardless of fast-launch stream flag
+    RT_FEATURE_STREAM_ALWAYS_TASK_RES,
     RT_FEATURE_TYPE_MAX
 };
 

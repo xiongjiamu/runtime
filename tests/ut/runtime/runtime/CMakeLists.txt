@@ -1511,9 +1511,52 @@ target_link_libraries(runtime_utest_api_others PRIVATE
 
 ###################################################################################################
 
+add_executable(runtime_utest_task_queue_strategy
+    ${TOP_DIR}/src/runtime/feature/src/common/rt_log.cc
+    test/rt_utest_task_queue_strategy.cc
+)
+
+target_compile_definitions(runtime_utest_task_queue_strategy PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_link_libraries(runtime_utest_task_queue_strategy PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    runtime_ut_stub_static_lib
+)
+
+###################################################################################################
+
+add_executable(runtime_utest_task_queue_strategy_perf
+    ${TOP_DIR}/src/runtime/feature/src/common/rt_log.cc
+    test/rt_utest_task_queue_strategy_perf.cc
+)
+
+target_compile_definitions(runtime_utest_task_queue_strategy_perf PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+# Override UT default flags for the perf test source: enable -O2 and devirtualization
+# so that "direct" wrappers (concrete type) produce direct calls while "virtual" wrappers
+# (ITaskQueueStrategy*) produce vtable dispatch — measuring the actual difference.
+set_source_files_properties(test/rt_utest_task_queue_strategy_perf.cc PROPERTIES
+    COMPILE_FLAGS "-O2 -fdevirtualize"
+)
+
+target_link_libraries(runtime_utest_task_queue_strategy_perf PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    runtime_ut_stub_static_lib
+)
+
+###################################################################################################
+
 include(CMakePackageConfigHelpers)
 
 set(RUNTIME_TARGET
+    runtime_utest_task_queue_strategy
+    runtime_utest_task_queue_strategy_perf
     runtime_utest_dfx
     runtime_utest_model
     runtime_utest_engine

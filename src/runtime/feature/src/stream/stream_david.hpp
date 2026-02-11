@@ -25,7 +25,7 @@ public:
     uint32_t GetPendingNum() const override;
     rtError_t PrintStmDfxAndCheckDevice(uint64_t& beginCnt, uint64_t& endCnt, uint16_t& checkCount, uint32_t tryCount) override;
     rtError_t StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum) override;
-    rtError_t AddTaskToList(const TaskInfo * const tsk) override;
+    // AddTaskToList override removed — base class routes to queueStrategy_->Enqueue()
     rtError_t CreateStreamTaskRes(void) override;
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
     bool IsSeparateSendAndRecycle() override;

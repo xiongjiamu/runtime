@@ -350,7 +350,7 @@ TEST_F(XpuStreamTest, stars_add_task_to_stream_error)
         .with(eq((uint32_t)1), eq((uint32_t)1))
         .will(returnValue(RT_ERROR_NONE));
     TaskInfo * tsk;
-    MOCKER_CPP_VIRTUAL(stream, &XpuStream::AddTaskToList).stubs().will(returnValue(1));
+    MOCKER_CPP_VIRTUAL(stream, &Stream::AddTaskToList).stubs().will(returnValue(1));
     stream->StarsAddTaskToStream(tsk, 100);
     delete argManage;
     delete stream->taskResMang_;
