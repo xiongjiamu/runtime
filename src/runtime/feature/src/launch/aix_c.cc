@@ -115,20 +115,9 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
     stm->Device_()->Driver_()->HostMemFree(hostAddr);
 }
 
-rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
+rtError_t SendUpdateTask(TaskInfo * const updateTask, Stream * const stm, uint64_t allocSize, void *srcHostAddr)
 {
     Driver * const curDrv = stm->Device_()->Driver_();
-    void *srcHostAddr = nullptr;
-    uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
-
-    // 将updateTask转成sqe，并拷贝放到host svm内存中
-    rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "prepare failed, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
-            stm->Device_()->Id_(), stm->Id_(), allocSize, static_cast<uint32_t>(error));
-        return error;
-    }
-
     TaskInfo *rtMemcpyAsyncTask = nullptr;
     uint32_t pos = 0xFFFFU;
     std::function<void()> const errRecycle = [&rtMemcpyAsyncTask, &stm, &pos, &srcHostAddr]() {
@@ -139,7 +128,7 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
 
     // 申请memcpyAsync task
     const uint32_t sqeNum = GetSqeNumForMemcopyAsync(RT_MEMCPY_HOST_TO_DEVICE);
-    error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
+    rtError_t error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
     ERROR_PROC_RETURN_MSG_INNER(error, (void)curDrv->HostMemFree(srcHostAddr);,
                                 "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                 stm->Id_(), static_cast<uint32_t>(error));
@@ -156,26 +145,48 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     memcpyAsyncTaskInfo->src = srcHostAddr;
     memcpyAsyncTaskInfo->isSqeUpdateH2D = true;
     memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
-
-    // PCIE场景下通过驱动将目标更新的sqe addr转成dmaAddr，UB场景下通过驱动获取DWQE
+    /*  
+        PCIE场景下通过驱动将目标更新的sqe addr转成dmaAddr，UB场景下通过驱动获取DWQE
+        updateTask: 在updateTask里更新成原来的task
+        rtMemcpyAsyncTask：会下到launch的stm上，变成h2d拷贝用于更新updateTask
+    */
     error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
     ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", static_cast<uint32_t>(error));
-    rtMemcpyAsyncTask->needPostProc = true;
+    rtMemcpyAsyncTask->needPostProc = true;	 
 
     if (updateTask->type == TS_TASK_TYPE_FUSION_KERNEL) {
-       memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.fusionKernelTask.oldArgHandle;
+        memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.fusionKernelTask.oldArgHandle;
         updateTask->u.fusionKernelTask.oldArgHandle = nullptr;
     } else {
-       memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
+        memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.aicTaskInfo.oldArgHandle;
         updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
     }
-
     error = DavidSendTask(rtMemcpyAsyncTask, stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
         stm->Id_(), pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
-
     return RT_ERROR_NONE;
+}
+
+rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
+{
+    void *srcHostAddr = nullptr;
+    uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
+    // 扩流适配update sqe场景, 如果已绑定sq, 流程不变, 否则加到队列里等待模型执行时刷新sqe
+    if (updateTask->stream->IsSoftwareSqEnable() && updateTask->stream->GetSqBaseAddr() == 0ULL) {
+        DavidStream* davidStm = static_cast<DavidStream*>(updateTask->stream);
+        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
+        return RT_ERROR_NONE;
+    }
+    // 将updateTask转成sqe，并拷贝放到host svm内存中
+    rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "prepare failed, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
+            stm->Device_()->Id_(), stm->Id_(), allocSize, static_cast<uint32_t>(error));
+        return error;
+    }
+
+    return SendUpdateTask(updateTask, stm, allocSize, srcHostAddr);
 }
 
 static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, const Kernel * const kernel,
@@ -213,7 +224,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
 {
     uint32_t kernelType = 0U;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr, 0U};
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
     uint8_t mixType = NO_MIX;
@@ -314,7 +325,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
 
     uint32_t kernelType = 0U;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr, 0U};
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
@@ -445,7 +456,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     uint64_t kernelPc2 = 0ULL;
     const uint8_t mixType = kernel->GetMixType();
     const uint32_t kernelType = kernel->KernelType_();
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr, 0U};
     TaskInfo *kernelTask = nullptr;
 
     COND_RETURN_ERROR((extendAgrs == nullptr), RT_ERROR_INVALID_VALUE, "Launch kernel failed, extendAgrs is nullptr.");

@@ -756,6 +756,11 @@ void Stream::ResetSqCq(void)
     return;
 }
 
+rtError_t Stream::CreateStreamArgRes()
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t Stream::SetupWithoutBindSq()
 {
     rtError_t error;
@@ -771,6 +776,9 @@ rtError_t Stream::SetupWithoutBindSq()
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+
+    error = CreateStreamArgRes(); // only for david
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
 
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
     error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
@@ -4118,7 +4126,8 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = CondStreamActive(newCaptureStream, curCaptureStream);
+        Api *const apiInstance = Runtime::Instance()->Api_();
+        error = apiInstance->StreamActive(newCaptureStream, curCaptureStream); // david与obp流程不一样
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
@@ -4136,10 +4145,12 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
+        Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
     } else {
         SingleStreamTerminateCapture();
         return errCode;
     }
+
     RT_LOG(RT_LOG_INFO,
         "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
         device_->Id_(), Id_(), curCaptureStream->Id_());
@@ -4361,7 +4372,10 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
         SetSqMemOrderType(memOrderType);
-        SetSqDepth(sqDepthAfterUpdate);
+
+        // david要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
+        // 可以保证这里再减7也能放的下全部的sqe，同时满足david的要求。
+        SetSqDepth(sqDepthAfterUpdate - 7U);
     }
 
     return ret;
@@ -4756,6 +4770,11 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->DefaultStream_());
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
+}
+
+void Stream::ExpandStreamRecycleModelBindStreamAllTask()
+{
+    return;
 }
 }  // namespace runtime
 }  // namespace cce
