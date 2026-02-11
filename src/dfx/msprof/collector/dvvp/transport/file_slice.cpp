@@ -371,7 +371,6 @@ bool FileSlice::CreateDoneFile(const std::string &absolutePath, const std::strin
 
 bool FileSlice::FileSliceFlush()
 {
-    MSPROF_LOGI("FileSliceFlush begin:%d", needSlice_);
     if (!needSlice_) {
         return true;
     }
