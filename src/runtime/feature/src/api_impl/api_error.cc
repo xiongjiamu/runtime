@@ -7,6 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <chrono>
+#include <cinttypes>
 #include "api_error.hpp"
 #include "osal.hpp"
 #include "program.hpp"
@@ -2128,6 +2130,7 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
     const void *const src, const void *const dst, bool isUserRequireToCheckPinnedMem,
     bool &isD2HorH2DInvolvePageableMemory) const
 {
+    auto start = std::chrono::high_resolution_clock::now();
     Context *curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
@@ -2149,8 +2152,12 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
 
     rtError_t error = RT_ERROR_NONE;
     const rtMemcpyKind_t kind = copyKind;
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemcpyAsyncCheckLocation::CheckContext cost: %" PRId64 " ns", static_cast<int64_t>(duration));
 
     /* 1) get location type of src and dst ptr */
+    start = std::chrono::high_resolution_clock::now();
     rtMemLocationType srcLocationType = RT_MEMORY_LOC_MAX;
     rtMemLocationType dstLocationType = RT_MEMORY_LOC_MAX;
     rtMemLocationType srcRealLocation = RT_MEMORY_LOC_MAX;
@@ -2158,23 +2165,38 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
     error = GetLocationType(src, dst, srcLocationType, srcRealLocation, dstLocationType, dstRealLocation);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error != RT_ERROR_NONE, error,
         "GetLocationType Failed, retCode=%#x, src=%p, dst=%p", static_cast<uint32_t>(error), src, dst);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemcpyAsyncCheckLocation::GetLocationType cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     
     /* 2) check memory copy kind and real location */
+    start = std::chrono::high_resolution_clock::now();
     const uint32_t runMode = curCtx->Device_()->Driver_()->GetRunMode();
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemcpyAsyncCheckLocation::GetRunMode cost: %" PRId64 " ns", static_cast<int64_t>(duration));
+    start = std::chrono::high_resolution_clock::now();
     if ((checkKind) && (runMode == RT_RUN_MODE_ONLINE)) {
         error = MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &copyKind);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
             "Memory async check kind and loc failed, retCode=%#x, copyKind=%d, srcLoc=%d, dstLoc=%d",
             static_cast<uint32_t>(error), copyKind, srcLocationType, dstLocationType);
     }
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemcpyAsyncCheckLocation::MemcpyKindAutoCorrectBlock cost: %" PRId64 " ns", static_cast<int64_t>(duration));
 
     /* 3) check whether involve pageable host memory */
+    start = std::chrono::high_resolution_clock::now();
     isD2HorH2DInvolvePageableMemory = JudgeIsInvolvePageableMemory(checkKind, copyKind, srcLocationType, dstLocationType);
 
     RT_LOG(RT_LOG_INFO, "kind=%d, checkKind= %d, copyKind=%d, srcLocType=%d, srcRealLocType=%d, dstLocType=%d, "
         "dstRealLocType=%d, isSupportUserMem=%d, isD2HorH2DInvolvePageableMemory=%d.", kind, checkKind, copyKind,
         srcLocationType, srcRealLocation, dstLocationType, dstRealLocation, isSupportUserMem,
         isD2HorH2DInvolvePageableMemory);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemcpyAsyncCheckLocation::JudgeIsInvolvePageableMemory cost: %" PRId64 " ns", static_cast<int64_t>(duration));
 
     return error;
 }
@@ -2296,12 +2318,17 @@ rtError_t ApiErrorDecorator::MemCopy2DSync(void * const dst, const uint64_t dstP
     const uint64_t srcPitch, const uint64_t width, const uint64_t height,
     const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
+    auto start = std::chrono::high_resolution_clock::now();
     const auto curKind = GetMemCpyKind(kind, newKind);
     rtError_t error = MemCopy2DCheckParam(dst, dstPitch, src, srcPitch, width, height, curKind);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DSync：GetMemCpyKind&MemCopy2DCheckParam cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
     COND_RETURN_WARN(((curKind != RT_MEMCPY_DEFAULT) && (curKind != RT_MEMCPY_HOST_TO_DEVICE) &&
         (curKind != RT_MEMCPY_DEVICE_TO_HOST)), RT_ERROR_FEATURE_NOT_SUPPORT,
         "this memcpy2d feature only support kind is host2device or device2host.");
+    start = std::chrono::high_resolution_clock::now();
     rtMemcpyKind_t copyKind = curKind;
     rtMemLocationType srcLocationType = RT_MEMORY_LOC_MAX;
     rtMemLocationType dstLocationType = RT_MEMORY_LOC_MAX;
@@ -2313,11 +2340,18 @@ rtError_t ApiErrorDecorator::MemCopy2DSync(void * const dst, const uint64_t dstP
 
     /* MemcpyKindAutoUpdate需使用realLocation */
     error = MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &copyKind);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DSync::GetLocationType&MemcpyKindAutoCorrect cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     COND_RETURN_OUT_ERROR_MSG_CALL((error != RT_ERROR_NONE) || ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) &&
         (copyKind != RT_MEMCPY_DEVICE_TO_HOST)), RT_ERROR_INVALID_VALUE,
         "Memcpy2d sync only support h2d or d2h, srcLocType=%d, srcLocType=%d, dstLocType=%d, dstRealLocType=%d, copyKind=%d, "
         "is invalid in default kind!", srcLocationType, srcRealLocation, dstLocationType, dstRealLocation, copyKind);
+    start = std::chrono::high_resolution_clock::now();
     error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DSync::impl_->MemCopy2DSync cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     ERROR_RETURN(error, "Memcpy2d sync failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
                  ", width=%" PRIu64 ", height=%" PRIu64 ", kind=%d", dstPitch, srcPitch, width, height, copyKind);
     return error;
@@ -2327,15 +2361,27 @@ rtError_t ApiErrorDecorator::MemCopy2DAsync(void * const dst, const uint64_t dst
     const uint64_t srcPitch, const uint64_t width, const uint64_t height, Stream * const stm,
     const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
+    auto start = std::chrono::high_resolution_clock::now();
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DAsync::GetCurStream cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    start = std::chrono::high_resolution_clock::now();
     rtMemcpyKind_t copyKind = GetMemCpyKind(kind, newKind);
     rtError_t error = MemCopy2DCheckParam(dst, dstPitch, src, srcPitch, width, height, copyKind);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DAsync::GetMemCpyKind&MemCopy2DCheckParam cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
 
     bool isD2HorH2DInvolvePageableMemory = false;
+    start = std::chrono::high_resolution_clock::now();
     error = MemcpyAsyncCheckLocation(true, copyKind, src, dst, false, isD2HorH2DInvolvePageableMemory);  /* 会更新copykind */
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DAsync::MemcpyAsyncCheckLocation cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "MemcpyAsync check src or dst location failed, stream_id=%d.", curStm->Id_());
     COND_RETURN_OUT_ERROR_MSG_CALL((error != RT_ERROR_NONE) ||
@@ -2350,10 +2396,18 @@ rtError_t ApiErrorDecorator::MemCopy2DAsync(void * const dst, const uint64_t dst
 
     if (isD2HorH2DInvolvePageableMemory ) {
         /* 把异步拷贝转化为隐式流同步 + 同步拷贝，以避免异步访问pageable内存引起的PA异常 */
+        start = std::chrono::high_resolution_clock::now();
         error = StreamSynchronize(curStm, -1);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", curStm->Id_());
+        end = std::chrono::high_resolution_clock::now();
+        duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+        RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DAsync::StreamSynchronize cost: %" PRId64 " ns", static_cast<int64_t>(duration));
 
+        start = std::chrono::high_resolution_clock::now();
         error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind, newKind);
+        end = std::chrono::high_resolution_clock::now();
+        duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+        RT_LOG(RT_LOG_ERROR, "ApiErrorDecorator::MemCopy2DAsync::impl_->MemCopy2DSync cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     } else {
         error = impl_->MemCopy2DAsync(dst, dstPitch, src, srcPitch, width, height, curStm, copyKind, newKind);
     }

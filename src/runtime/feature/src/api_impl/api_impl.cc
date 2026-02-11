@@ -7,6 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <chrono>
+#include <cinttypes>
 #include "api_impl.hpp"
 #include "base.hpp"
 #include "stream.hpp"
@@ -6586,6 +6588,7 @@ rtError_t ApiImpl::MemCopy2DSync(void * const dst, const uint64_t dstPitch, cons
     const uint64_t srcPitch, const uint64_t width, const uint64_t height,
     const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
+    auto start = std::chrono::high_resolution_clock::now();
     (void)newKind;
     RT_LOG(RT_LOG_DEBUG, "sync memcpy2d, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64
            ", height=%" PRIu64 ", kind=%d.", dstPitch, srcPitch, width, height, kind);
@@ -6596,10 +6599,17 @@ rtError_t ApiImpl::MemCopy2DSync(void * const dst, const uint64_t dstPitch, cons
         "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
         InnerThreadLocalContainer::GetThreadCaptureMode(),
         InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
+    auto end = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiImpl::MemCopy2DSync::PreCheck cost: %" PRId64 " ns", static_cast<int64_t>(duration));
 
     TIMESTAMP_BEGIN(MemCopy2D);
+    start = std::chrono::high_resolution_clock::now();
     const rtError_t ret = curCtx->Device_()->Driver_()->MemCopy2D(dst, dstPitch, src, srcPitch, width, height, kind,
         static_cast<uint32_t>(DEVMM_MEMCPY2D_SYNC), 0UL, nullptr);
+    end = std::chrono::high_resolution_clock::now();
+    duration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    RT_LOG(RT_LOG_ERROR, "ApiImpl::MemCopy2DSync::MemCopy2D cost: %" PRId64 " ns", static_cast<int64_t>(duration));
     TIMESTAMP_END(MemCopy2D);
 
     return ret;
