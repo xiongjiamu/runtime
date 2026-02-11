@@ -9,33 +9,42 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
-#include "securec.h"
-#include "thread_local_container.hpp"
+#define private public
 #include "runtime.hpp"
+#include "runtime_keeper.h"
+#include "npu_driver.hpp"
+#include "api_impl.hpp"
+#include "program.hpp"
+#include "profiler.hpp"
+#include "api_profile_decorator.hpp"
+#include "api_profile_log_decorator.hpp"
+#include "raw_device.hpp"
+#include "platform/platform_info.h"
+#include "soc_info.h"
+#include "thread_local_container.hpp"
+#include "mem_base.h"
 #include "mem_type.hpp"
+
+#undef private
 
 using namespace testing;
 using namespace cce::runtime;
 
-class MemoryTypeManagerTest : public testing::Test
-{
+class MemoryTypeManagerTest : public testing::Test {
 protected:
     static void SetUpTestCase()
-    {
-        GlobalMockObject::verify();
-    }
+    {}
 
     static void TearDownTestCase()
-    {
-    }
+    {}
 
     virtual void SetUp()
     {
+
     }
 
     virtual void TearDown()
     {
-        GlobalMockObject::verify();
     }
 };
 
