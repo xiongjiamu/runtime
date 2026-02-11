@@ -57,7 +57,6 @@ using namespace Collector::Dvvp::Mstx;
 using ProfSignalHandler = void (*)(int);
 
 static ProfSignalHandler oldSigHandler = nullptr;
-static ProfAclMgr* profAclMgrObjPtr = NULL;
 
 namespace Msprofiler {
 namespace Api {
@@ -274,6 +273,8 @@ bool ProfAclMgr::IsPureCpuMode()
     }
     return false;
 }
+
+static ProfAclMgr* profAclMgrObjPtr = NULL;
 
 static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
