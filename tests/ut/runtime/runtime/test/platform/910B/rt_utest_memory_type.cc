@@ -85,18 +85,18 @@ rtError_t DevMemTypeAllocStubxx(void ** const dptr, const uint64_t size, const r
 TEST_F(MemoryTypeManagerTest, memory_type_test)
 {
     rtMemLocationType type = RT_MEMORY_LOC_HOST;
-    char_t type = MemLocationTypeToStr(srcLocationType);
+    char_t* type = MemLocationTypeToStr(srcLocationType);
     EXPECT_EQ(type, "RT_MEMORY_LOCATION_HOST");
     type = RT_MEMORY_LOC_DEVICE;
-    char_t type = MemLocationTypeToStr(srcLocationType);
+    type = MemLocationTypeToStr(srcLocationType);
     EXPECT_EQ(type, "RT_MEMORY_LOCATION_DEVICE");
     type = RT_MEMORY_LOC_UNREGISTERED;
-    char_t type = MemLocationTypeToStr(srcLocationType);
+    type = MemLocationTypeToStr(srcLocationType);
     EXPECT_EQ(type, "RT_MEMORY_LOCATION_UNREGISTERED");
     type = RT_MEMORY_LOC_MANAGED;
-    char_t type = MemLocationTypeToStr(srcLocationType);
+    type = MemLocationTypeToStr(srcLocationType);
     EXPECT_EQ(type, "RT_MEMORY_LOCATION_MANAGED");
     type = RT_MEMORY_LOC_MAX;
-    char_t type = MemLocationTypeToStr(srcLocationType);
+    type = MemLocationTypeToStr(srcLocationType);
     EXPECT_EQ(type, "RT_MEMORY_LOCATION_MAX");
 }
