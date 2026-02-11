@@ -51,7 +51,10 @@
 #include "register_memory.hpp"
 #include "global_state_manager.hpp"
 #include "mem_type.hpp"
+<<<<<<< HEAD
 #include "inner_kernel.h"
+=======
+>>>>>>> 392caf9... fix erorr log about memType
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
