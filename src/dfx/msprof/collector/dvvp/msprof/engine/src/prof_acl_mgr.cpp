@@ -2348,6 +2348,7 @@ int32_t ProfAclMgr::StartUploaderDumper() const
 int32_t ProfAclMgr::ProfStartCommon(const uint32_t *devIdList, uint32_t devNums)
 {
     MSPROF_LOGI("Start profiling for common task.");
+    MSPROF_LOGI("[zly]ProfStartCommon devNums %u", devNums);
     // check device notified
     std::vector<uint32_t> notifyList = {};
     if (!GetDevicesNotify(devIdList, devNums, notifyList)) {
@@ -2414,6 +2415,7 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
         MSPROF_LOGI("Profiling is already stopped, stop common task useless.");
         return ACL_SUCCESS;
     }
+    MSPROF_LOGI("[zly]ProfStartCommon devNums %u", config->devNums);
     MSPROF_LOGI("Stop profiling for common task.");
     uint64_t profSwitch = config->profSwitch;
     const uint64_t profSwitchHi = GetProfSwitchHi(profSwitch);
@@ -2841,6 +2843,7 @@ SHARED_PTR_ALIA<ProfSubscribeKey> ProfAclMgr::GenerateSubscribeKey(const MsprofC
 
 void ProfAclMgr::SetDeviceNotifyAclApi(const uint32_t *deviceId, uint32_t devNums)
 {
+    MSPROF_LOGI("[zly]SetDeviceNotifyAclApi devNums %u", devNums);
     std::lock_guard<std::mutex> lk(mtx_);
     for (uint32_t i = 0; i < devNums; ++i) {
         aclApiDevSet_.emplace(deviceId[i]);
