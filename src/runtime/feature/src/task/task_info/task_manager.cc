@@ -572,9 +572,11 @@ void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionAr
     argsInfo->exceptionKernelInfo.kernelNameSize = kernelNameStr.length();
     argsInfo->exceptionKernelInfo.bin = programPtr;
     argsInfo->exceptionKernelInfo.binSize = programPtr->GetBinarySize();
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelNameSize=%u, binSize=%u.",
+    argsInfo->exceptionKernelInfo.regkernelName = kernel->Name_();
+    RT_LOG(RT_LOG_INFO, "kernelName=%s, kernelNameSize=%u, regkernelName=%s, binSize=%u.",
             argsInfo->exceptionKernelInfo.kernelName,
             argsInfo->exceptionKernelInfo.kernelNameSize,
+            argsInfo->exceptionKernelInfo.regkernelName.c_str(),
             argsInfo->exceptionKernelInfo.binSize);
 }
 

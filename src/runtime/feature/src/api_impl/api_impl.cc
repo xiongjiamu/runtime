@@ -8859,28 +8859,28 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     Kernel *kernelTmp = nullptr;
     *funcHandle = nullptr;
     Program *binHandle;
-    const char_t *kernelName = nullptr;
+    std::string kernelName;
     rtError_t error;
 
     if (info->expandInfo.type == RT_EXCEPTION_AICORE) {
         binHandle = RtPtrToPtr<Program *>(info->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin);
-        kernelName = info->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName;
+        kernelName = info->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regkernelName;
     } else if (info->expandInfo.type == RT_EXCEPTION_FUSION && info->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU) {
         binHandle = RtPtrToPtr<Program *>(info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin);
-        kernelName = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.kernelName;
+        kernelName = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.regkernelName;
     } else {
         binHandle = nullptr;
     }
     
-    if (binHandle == nullptr || kernelName == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Get func handle from exception info failed, binHandle=%p, kernelName=%p", binHandle, kernelName);
+    if (binHandle == nullptr || kernelName.empty()) {
+        RT_LOG(RT_LOG_ERROR, "Get func handle from exception info failed, binHandle=%p, kernelName=%s", binHandle, kernelName.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
 
-    error = Runtime::Instance()->BinaryGetFunctionByName(binHandle, kernelName, &kernelTmp);
+    error = Runtime::Instance()->BinaryGetFunctionByName(binHandle, kernelName.c_str(), &kernelTmp);
     ERROR_RETURN(error, "Get func handle from exception info failed, ret=%#x", error);
-    RT_LOG(RT_LOG_INFO, "Get func handle from exception info success, binHandle=%p, binHandle_id=%u, kernelName=%p",
-        binHandle, binHandle->Id_(), kernelName);
+    RT_LOG(RT_LOG_INFO, "Get func handle from exception info success, binHandle=%p, binHandle_id=%u, kernelName=%s",
+        binHandle, binHandle->Id_(), kernelName.c_str());
     *funcHandle = kernelTmp;
     return RT_ERROR_NONE;
 }
