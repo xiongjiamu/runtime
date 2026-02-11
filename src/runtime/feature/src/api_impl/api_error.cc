@@ -30,9 +30,9 @@ constexpr int16_t MODEL_SCH_GROUP_ID_MAX = 4;
 constexpr uint32_t TASK_ABORT_TIMEOUT_MAX = (36 * 60 * 1000U); // 36min
 constexpr uint32_t HUGE1G_PAGE = 2U;
 constexpr size_t MAX_SHAPE_INFO_SIZE = 1024U * 64U;
-constexpr uint32_t DEVICE_TYPE = 1;
-constexpr uint32_t NUMA_TYPE = 4;
-constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2;
+constexpr uint32_t DEVICE_TYPE = 1U;
+constexpr uint32_t NUMA_TYPE = 4U;
+constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2U;
 constexpr int32_t FEATURE_SVM_VMM_NORMAL_GRANULARITY = 6; // check drv is support alloc mem via numa id
 
 ApiErrorDecorator::ApiErrorDecorator(Api * const impl) : ApiDecorator(impl)
@@ -593,7 +593,7 @@ rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t
     COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
         ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
     const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
-    ERROR_RETURN(error, "Get func addr by function handle failed.");
+    ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
 }
 
@@ -991,9 +991,8 @@ rtError_t ApiErrorDecorator::StreamDestroy(Stream * const stm, bool flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
 
-    if (stm->IsCapturing()) {
-        return RT_ERROR_STREAM_CAPTURED;
-    }
+    COND_RETURN_ERROR_MSG_INNER(stm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
+        "stream is in capture mode, stream_id=%d.", stm->Id_());
 
     return impl_->StreamDestroy(stm, flag);
 }
@@ -3271,11 +3270,12 @@ rtError_t ApiErrorDecorator::DebugRegisterForStream(Stream * const stm, const ui
 
     const int32_t id = curStm->Id_();
     RT_LOG(RT_LOG_INFO, "stream_id = %d, flag = %u", id, flag);
-    if (curStm->IsCapturing()) {
-        return RT_ERROR_STREAM_CAPTURED;
-    }
+
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	    "Debug registration for stream tasks cannot be delivered in capture mode.");
+
     const rtError_t error = impl_->DebugRegisterForStream(curStm, flag, addr, streamId, taskId);
-    ERROR_RETURN(error, "Register debug for stream failed, stream_id=%d, flag=%u, "
+    ERROR_RETURN(error, "Debug registration for stream failed, stream_id=%d, flag=%u, "
         "streamId=%u, taskId=%u.", id, flag, *streamId, *taskId);
     return error;
 }
@@ -3286,11 +3286,12 @@ rtError_t ApiErrorDecorator::DebugUnRegisterForStream(Stream * const stm)
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const int32_t id = curStm->Id_();
     RT_LOG(RT_LOG_INFO, "stream_id=%d.", id);
-    if (curStm->IsCapturing()) {
-        return RT_ERROR_STREAM_CAPTURED;
-    }
+
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	    "Debug unregistration for stream tasks cannot be delivered in capture mode.");
+
     const rtError_t error = impl_->DebugUnRegisterForStream(curStm);
-    ERROR_RETURN(error, "Unregister debug for stream failed, stream_id=%u.", id);
+    ERROR_RETURN(error, "Debug unregistration for stream failed, stream_id=%u.", id);
     return error;
 }
 
@@ -5157,6 +5158,12 @@ rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccess
 {
     NULL_PTR_RETURN_MSG(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(desc, RT_ERROR_INVALID_VALUE);
+    // convert acl location type to drv side
+    for (size_t i = 0; i < count; ++i) {
+        if (desc[i].location.type == NUMA_TYPE) {
+            desc[i].location.type = static_cast<rtMemLocationType>(DRV_MEM_HOST_NUMA_SIDE);
+        }
+    }
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
@@ -5252,13 +5259,19 @@ rtError_t ApiErrorDecorator::GetAllocationGranularity(rtDrvMemProp_t *prop, rtDr
     size_t *granularity)
 {
     NULL_PTR_RETURN_MSG(prop, RT_ERROR_INVALID_VALUE);
-    uint32_t userDeviceId = prop->devid;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
-    error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    if (prop->side == DEVICE_TYPE) {
+        uint32_t userDeviceId = prop->devid;
+        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
+            "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+        error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+            "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    }
+    if (prop->side == NUMA_TYPE) {
+        // rt location type covert drv location type
+        prop->side = DRV_MEM_HOST_NUMA_SIDE;
+    }
     return impl_->GetAllocationGranularity(prop, option, granularity);
 }
 
@@ -6296,6 +6309,33 @@ rtError_t ApiErrorDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTa
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
     return impl_->TaskSetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetEventParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetEventParams(taskInfo, params);
+}
+rtError_t ApiErrorDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetMemValueParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetMemValueParams(taskInfo, params);
 }
 
 }  // namespace runtime

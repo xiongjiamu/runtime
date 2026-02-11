@@ -505,6 +505,9 @@ typedef enum aclrtTaskType {
     ACL_RT_TASK_KERNEL,
     ACL_RT_TASK_EVENT_RECORD,
     ACL_RT_TASK_EVENT_WAIT,
+    ACL_RT_TASK_EVENT_RESET,
+    ACL_RT_TASK_VALUE_WRITE,
+    ACL_RT_TASK_VALUE_WAIT,
 } aclrtTaskType;
 
 typedef enum aclrtTaskFlag {
@@ -528,6 +531,35 @@ typedef struct aclrtTaskKernelParams {
     uint32_t reserve1[8]; // 需要一个id表征不同流的task 下发时序
     void* pExtend;
 } aclrtTaskKernelParams;
+
+typedef enum aclrtEventType {
+    ACL_RT_EVENT_NORMAL,        // 普通Event
+    ACL_RT_EVENT_MEMORY         // Event转内存语义
+} aclrtEventType;
+
+typedef struct aclrtTaskEventParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    aclrtEventType eventType;   // 区分是内存语义还是普通event
+    uint32_t eventId;           // 普通event的id
+    void *eventAddr;            // 内存语义的device地址
+    uint64_t value;             // 当前默认是写1
+    uint32_t valueSize;         // 当前默认是1字节
+    uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskEventParams;
+
+typedef struct aclrtTaskMemValueParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    void *valueAddr;            // 内存语义的device地址
+    uint64_t value;             // 用户写入的值
+    uint32_t valueSize;         // 当前默认是8字节
+    uint32_t waitFlag;          // 按已有枚举值直接返回
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskMemValueParams;
 
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
@@ -741,7 +773,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
-    ACL_FUNC_ATTR_KERNEL_RATION = 2,
+    ACL_FUNC_ATTR_KERNEL_RATIO = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3238,9 +3270,63 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
 
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
+
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
+
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
- 	 
+
 ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get event param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set event param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
 
 ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**

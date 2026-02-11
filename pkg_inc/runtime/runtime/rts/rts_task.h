@@ -24,6 +24,9 @@ typedef enum
     RT_TASK_KERNEL,
     RT_TASK_EVENT_RECORD,
     RT_TASK_EVENT_WAIT,
+    RT_TASK_EVENT_RESET,
+    RT_TASK_VALUE_WRITE,
+    RT_TASK_VALUE_WAIT,
 } rtTaskType;
 
 typedef enum {
@@ -48,9 +51,48 @@ typedef struct rtTaskKernelParams {
     void* pExtend;
 } rtTaskKernelParams_t;
 
+typedef enum {
+    RT_EVENT_NORMAL,        // 普通Event
+    RT_EVENT_MEMORY         // Event转内存语义
+} rtEventType;
+
+typedef struct rtTaskEventParams {
+    rtTaskType type;            // task类型
+    rtTaskFlag flag;            // 当前Task融合时是否删除
+    rtEventType eventType;      // 区分是内存语义还是普通event
+    uint32_t eventId;           // 普通event的id
+    void *eventAddr;            // 内存语义的device地址
+    uint64_t value;             // 当前默认是写1
+    uint32_t valueSize;         // 当前默认是1字节
+    uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} rtTaskEventParams_t;
+
+typedef struct rtTaskMemValueParams {
+    rtTaskType type;            // task类型
+    rtTaskFlag flag;            // 当前Task融合时是否删除
+    void *valueAddr;            // 内存语义的device地址
+    uint64_t value;             // 用户写入的值
+    uint32_t valueSize;         // 当前默认是8字节
+    uint32_t waitFlag;          // 按已有枚举值直接返回
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} rtTaskMemValueParams_t;
+
+RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
+
 RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
 RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams* params);
+
+RTS_API rtError_t rtTaskGetEventParams(rtTask_t task, rtTaskEventParams_t *params);
+
+RTS_API rtError_t rtTaskSetEventParams(rtTask_t task, rtTaskEventParams_t *params);
+
+RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params);
+
+RTS_API rtError_t rtTaskSetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params);
 
 #if defined(__cplusplus)
 }
