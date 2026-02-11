@@ -499,6 +499,7 @@ add_executable(runtime_utest_task_910B
     rt_utest_api_test6.cc
     rt_utest_api_device.cc
     rt_utest_api_kernel.cc
+    rt_utest_memory_type.cc
     rt_api_test.cc
     rt_utest_api_memory.cc
     rt_utest_api_mbuf_queue.cc
