@@ -391,6 +391,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/watchdog
     ${TOP_DIR}/pkg_inc/profiling
     ${TOP_DIR}/abl/atrace/inc/awatchdog/
+    ${TOP_DIR}/src/runtime/feature/src/task/
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
