@@ -24,7 +24,6 @@
 #include "count_notify.hpp"
 #include "ffts_task.h"
 #include "kernel.hpp"
-#include "binary_loader_c.hpp"
 #include "binary_loader.hpp"
 #include "program_common.hpp"
 #undef protected

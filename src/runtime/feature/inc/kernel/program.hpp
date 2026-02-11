@@ -268,7 +268,7 @@ public:
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
-    rtError_t XpuRegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
+    rtError_t XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t devId);
     // register only cpu kernel by single cpu info
     rtError_t RegisterSingleCpuKernel(const char *const funcName, const char *const kernelName,
         Kernel **kernelHandle);
