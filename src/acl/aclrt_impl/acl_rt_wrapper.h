@@ -179,6 +179,7 @@
     _(aclError, aclrtTaskGetType, (aclrtTask task, aclrtTaskType *type), (task, type)) \
     _(aclError, aclrtTaskGetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
     _(aclError, aclrtTaskSetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
+    _(aclError, aclmdlRIUpdate, (aclmdlRI modelRI), (modelRI)) \
     _(aclError, aclrtTaskGetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
     _(aclError, aclrtTaskSetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
     _(aclError, aclrtTaskGetMemValueParams, (aclrtTask task, aclrtTaskMemValueParams *params), (task, params)) \

@@ -3097,6 +3097,7 @@ rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     // 这个排查一下，是否可以直接将argsHandle放到模型中，不要掉complete方法
     Complete(workTask, device_->Id_());
+    RT_LOG(RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE;
 }
 
@@ -3106,6 +3107,7 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
     model->BackupArgHandle(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix 任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
+    RT_LOG(RT_LOG_INFO, "disable task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE; 
 }
 
@@ -3129,6 +3131,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
         ret != EOK, RT_ERROR_INVALID_VALUE,
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
+    RT_LOG(RT_LOG_INFO, "handle default task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE;
 }
 
@@ -3197,7 +3200,7 @@ rtError_t Stream::UpdateALLTask()
     } else {
         // 解绑流，并且销毁流
     }
-
+    RT_LOG(RT_LOG_INFO, "update all task finish, stream_id=%d, totalSendSqeNum=%u.", streamId_, totalSendSqeNum);
     return RT_ERROR_NONE;
 }
 
