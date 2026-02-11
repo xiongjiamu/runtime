@@ -569,12 +569,24 @@ void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionAr
     COND_PROC_RETURN_ERROR((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName);,
         "strcpy_s failed, size=%zu, retCode=%d!", buffSize, ret);
 
+    const std::string regKernelNameStr = kernel->Name_();
+    buffSize = regKernelNameStr.length() + 1U;
+    argsInfo->exceptionKernelInfo.regkernelName = new(std::nothrow) char[buffSize];
+    COND_RETURN_VOID(argsInfo->exceptionKernelInfo.regkernelName == nullptr, "regKernelName malloc failed");
+    ret = strcpy_s(const_cast<char *>(argsInfo->exceptionKernelInfo.regKernelName),
+        buffSize, regKernelNameStr.c_str());
+    COND_PROC_RETURN_ERROR((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.regKernelName);,
+        "strcpy_s failed, size=%zu, retCode=%d!", buffSize, ret);
+
     argsInfo->exceptionKernelInfo.kernelNameSize = kernelNameStr.length();
     argsInfo->exceptionKernelInfo.bin = programPtr;
     argsInfo->exceptionKernelInfo.binSize = programPtr->GetBinarySize();
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelNameSize=%u, binSize=%u.",
+    argsInfo->exceptionKernelInfo.regKernelNameSize = regKernelNameStr.length();
+    RT_LOG(RT_LOG_INFO, "kernelName=%s, kernelNameSize=%u, regkernelName=%s, regKernelNameSize=%u, binSize=%u.",
             argsInfo->exceptionKernelInfo.kernelName,
             argsInfo->exceptionKernelInfo.kernelNameSize,
+            argsInfo->exceptionKernelInfo.regkernelName,
+            argsInfo->exceptionKernelInfo.regKernelNameSize,
             argsInfo->exceptionKernelInfo.binSize);
 }
 
@@ -677,6 +689,8 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     if (exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName != nullptr) {
         delete[] exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName;
     }
+    COND_PROC(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regKernelName != nullptr,
+        delete[] exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regKernelName;);
 }
 
 void ToCommand(TaskInfo *taskInfo, rtCommand_t *const command)

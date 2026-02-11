@@ -84,6 +84,8 @@ void HwtsEngine::ProcessNullTaskOverFlowReport(const uint32_t streamId,
     if (exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName != nullptr) {
         delete[] exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName;
     }
+    COND_PROC(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regKernelName != nullptr,
+        delete[] exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regKernelName;);
 }
 
 void HwtsEngine::ReportReceive(const rtTaskReport_t * const report, TaskInfo * const reportTask)
