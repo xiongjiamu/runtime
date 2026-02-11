@@ -199,6 +199,7 @@ typedef struct rtExceptionKernelInfo {
     rtBinHandle bin; // binHandle
     uint32_t kernelNameSize;
     const char *kernelName;
+    const std::string regkernelName;
     const void *dfxAddr;
     uint16_t dfxSize;
     uint8_t reserved[2]; // 填补空间以保持四字节对齐
