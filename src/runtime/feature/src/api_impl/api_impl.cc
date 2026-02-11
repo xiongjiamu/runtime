@@ -7965,6 +7965,8 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* n
 
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
+    RT_LOG(RT_LOG_INFO, "get task type, streamId=%d, taskId=%hu, taskType=%d, taskName=%s.", task->stream->Id_(),
+        task->id, task->type, task->typeName);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
@@ -7988,6 +7990,10 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             taskType = RT_TASK_EVENT_RECORD;
             break;
         }
+        case TS_TASK_TYPE_EVENT_RESET: {
+            taskType = RT_TASK_EVENT_RESET;
+            break;
+        }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
             taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
             break;
@@ -7997,6 +8003,8 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
         }
     }
     *type = taskType;
+    RT_LOG(RT_LOG_INFO, "get task type, streamId=%d, taskId=%hu, taskType=%d, taskName=%s, rtTaskType=%d.", task->stream->Id_(),
+        task->id, task->type, task->typeName, taskType);
     return RT_ERROR_NONE;
 }
 
