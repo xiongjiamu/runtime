@@ -274,17 +274,16 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
+static ProfAclMgr* profAclMgrObjPtr = NULL;
+
 static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
     MSPROF_LOGI("delete all uploader to flush files");
-    // flush ai stack data
-    Msprof::Engine::FlushAllModule();
-    ::Dvvp::Collect::Report::ProfReporterMgr::GetInstance().FlushAllReporter();
-    // flush drv data
-    MSPROF_LOGI("FlushChannel start");
-    ProfChannelManager::instance()->FlushChannel();
-    MSPROF_LOGI("FlushChannel end");
-    UploaderMgr::instance()->UInitAllUploader();
+    if (profAclMgrObjPtr != NULL) {
+        profAclMgrObjPtr->MsprofFinalizeHandle();
+    } else {
+        MSPROF_LOGI("profAclMgrObjPtr is NULL");
+    }
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("old SignalHandler start");
         oldSigHandler(signum);
@@ -292,8 +291,9 @@ static void newSigHandler(int signum) {
     }
 }
 
-static void RegisterSiganlHandler(void ) {
+static void RegisterSiganlHandler(ProfAclMgr* ptr) {
     oldSigHandler = signal(SIGINT, newSigHandler);
+    profAclMgrObjPtr = ptr;
     MSPROF_LOGI("RegisterSiganlHandler done");
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("Store oldSigHandler");
