@@ -26,6 +26,7 @@ struct DavidArgLoaderResult {
     uint32_t stmArgPos; // used for stm arg pool
     void *devTsegInfo;
     void *hostTsegInfo;
+    uint32_t type;
 };
 
 struct UbHandle {
@@ -42,6 +43,7 @@ constexpr uint32_t UB_ARG_SUPER_INIT_CNT = 128U;
 
 constexpr uint32_t DAVID_ARG_ADDR_ALIGN_LEN = 8U;
 constexpr uint32_t DAVID_ARG_ADDR_ALIGN_BIT = 3U;
+constexpr uint32_t UB_ARG_COPY_SOFTWARE_SQ = 0x1U;
 
 class UbArgLoader : public NoCopy {
 public:
