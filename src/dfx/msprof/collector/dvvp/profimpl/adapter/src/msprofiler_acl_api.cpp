@@ -262,7 +262,9 @@ static void RegisterSiganlHandler(void ) {
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
+    MSPROF_LOGI("[zly]ProfStart config %p", profilerConfig);
     RegisterSiganlHandler();
+    MSPROF_LOGI("[zly]ProfStart config devNums : %u", profilerConfig->devNums);
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
         config = ProfSetDefaultConfig();
@@ -281,6 +283,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     for (uint32_t i = 0; i < cfg.devNums; ++i) {
         cfg.devIdList[i] = config->devIdList[i];
         devIds.push_back(config->devIdList[i]);
+        MSPROF_LOGI("[zly]ProfStart devId %u", config->devIdList[i]);
     }
 
     int32_t ret = ProfAclMgr::instance()->CheckConfigConsistency(static_cast<const MsprofConfig *>(&cfg), "start");
@@ -312,7 +315,9 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 
 aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
+    MSPROF_LOGI("[zly]ProfStop config %p", profilerConfig);
     PROF_CONFIG_CONST_PTR config = profilerConfig;
+    MSPROF_LOGI("[zly]ProfStop config devNums: %u", config->devNums);
     if (profilerConfig == nullptr) {
         config = ProfGetCurrentConfig();
         if (config->devNums == 0) {
@@ -333,6 +338,7 @@ aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     cfg.metrics = static_cast<uint32_t>(config->aicoreMetrics);
     for (uint32_t i = 0; i < cfg.devNums; ++i) {
         cfg.devIdList[i] = config->devIdList[i];
+        MSPROF_LOGI("[zly]ProfStop devId %u", config->devIdList[i]);
     }
 
     MSPROF_LOGI("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
