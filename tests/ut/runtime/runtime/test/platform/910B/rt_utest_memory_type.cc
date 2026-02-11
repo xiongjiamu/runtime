@@ -10,72 +10,34 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "securec.h"
-#include "driver/ascend_hal.h"
-#include "runtime/rt.h"
-#define private public
-#include "kernel.hpp"
-#include "program.hpp"
-#include "uma_arg_loader.hpp"
-#include "raw_device.hpp"
-#include "memory_pool.hpp"
-#include "memory_pool_manager.hpp"
-#undef private
-#include "runtime.hpp"
-#include "event.hpp"
-#include "npu_driver.hpp"
-#include "api.hpp"
-#include "cmodel_driver.h"
 #include "thread_local_container.hpp"
+#include "runtime.hpp"
 #include "mem_type.hpp"
+
 using namespace testing;
 using namespace cce::runtime;
 
 class MemoryTypeManagerTest : public testing::Test
 {
-public:
-    static rtError_t rtDeviceResetStub(int32_t device)
-    {
-        return RT_ERROR_NONE;
-    }
-
 protected:
     static void SetUpTestCase()
     {
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        std::cout << "======== init ========" << std::endl;
-        MOCKER(rtSetDevice).stubs().will(returnValue(0));
-        MOCKER(rtDeviceReset).stubs().will(invoke(rtDeviceResetStub));
-        rtError_t rtErr;
+        GlobalMockObject::verify();
     }
 
     static void TearDownTestCase()
     {
-
     }
 
     virtual void SetUp()
     {
-        GlobalMockObject::verify();
-        rtSetDevice(0);
     }
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
         GlobalMockObject::verify();
     }
-private:
-    rtChipType_t originType;
 };
-
-rtError_t DevMemTypeAllocStubxx(void ** const dptr, const uint64_t size, const rtMemType_t type,
-    const uint32_t deviceId, const uint16_t moduleId, const bool isLogError, const bool readOnlyFlag,
-    const bool starsTillingFlag)
-{
-    void *ptr = malloc(size);
-    *dptr = ptr;
-    return RT_ERROR_NONE;
-}
 
 TEST_F(MemoryTypeManagerTest, memory_type_test)
 {
