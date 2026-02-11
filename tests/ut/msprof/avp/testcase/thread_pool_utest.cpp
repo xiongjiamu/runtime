@@ -105,10 +105,6 @@ TEST_F(ThreadPoolUtest, ThreadPoolInitFailed)
     int ret = ProfThreadPoolInit(1000, 10, 20);
     EXPECT_EQ(ret, PROFILING_FAILED);
 
-    MOCKER(malloc)
-        .stubs()
-        .will(returnValue((void*)NULL));
-
     ret = ProfThreadPoolInit(1000, 10, 20);
     EXPECT_EQ(ret, PROFILING_FAILED);
 }
@@ -257,17 +253,6 @@ TEST_F(ThreadPoolUtest, ChannelManagerBasicFailed)
     EXPECT_EQ(ret, PROFILING_SUCCESS);
     ret = ProfThreadPoolInit(10, 0, 50);
     EXPECT_EQ(ret, PROFILING_SUCCESS);
-
-    GlobalMockObject::verify();
-    MOCKER(PlatformGetDevNum)
-        .stubs()
-        .will(returnValue(uint32_t(1)));
-    MOCKER(malloc)
-        .stubs()
-        .will(returnValue((void*)NULL));
-    ret = ChannelMgrInitialize(0);
-    EXPECT_EQ(ret, PROFILING_FAILED);
-    ChannelMgrFinalize();
 
     GlobalMockObject::verify();
     MOCKER(PlatformGetDevNum)

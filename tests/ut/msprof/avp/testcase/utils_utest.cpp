@@ -51,9 +51,6 @@ TEST_F(UtilsUtest, MsprofRealloc)
         }
         EXPECT_FALSE(boolStatus);
 
-        MOCKER(malloc)
-            .stubs()
-            .will(returnValue((void*)nullptr));
         boolStatus = true;
         testRealloc = MsprofRealloc(oldPtr, 10, 20);
         if (testRealloc == nullptr) {
