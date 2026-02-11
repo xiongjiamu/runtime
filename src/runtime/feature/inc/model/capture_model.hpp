@@ -22,10 +22,9 @@ class Event;
 
 enum RtModelCaptureStatus {
     RT_MODEL_CAPTURE_STATUS_NONE        = 0, /* init status */
-    RT_MODEL_CAPTURE_STATUS_CAPTURE_ACTIVE,  // 进入capture
-    RT_MODEL_CAPTURE_STATUS_CAPTURE_INVALIDATED, // capture 期间发生错误
-    RT_MODEL_CAPTURE_STATUS_UPDATING,            // 对capture model进行update操作
-    RT_MODEL_CAPTURE_STATUS_FINISH               // 完成capture，或者update
+    RT_MODEL_CAPTURE_STATUS_ACTIVE,  // 进入capture
+    RT_MODEL_CAPTURE_STATUS_INVALIDATED, // capture 期间发生错误
+    RT_MODEL_CAPTURE_STATUS_FINISH       // 完成capture
 };
 
 struct MsprofShapeHeader {
