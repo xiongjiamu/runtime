@@ -374,7 +374,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
-    ${TOP_DIR}/src/runtime/feature/src/task/
     ${TOP_DIR}/src
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
