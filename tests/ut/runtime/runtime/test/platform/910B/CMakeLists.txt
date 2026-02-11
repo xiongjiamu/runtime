@@ -374,6 +374,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
     ${TOP_DIR}/src
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
     ${TOP_DIR}/src/runtime/c/feature/inc
@@ -395,8 +396,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
-    ${TOP_DIR}/src/inc/runtime/rts
-    ${TOP_DIR}/src/inc/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${C_SEC_INCLUDE}

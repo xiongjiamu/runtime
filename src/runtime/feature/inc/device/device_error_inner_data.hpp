@@ -167,8 +167,8 @@ struct DavidOneCoreErrorInfo {
     uint64_t currentPC;
     uint64_t scErrInfo;
     uint64_t suErrInfo[4];
-    uint64_t mteErrInfo;
-    uint64_t vecErrInfo;
+    uint64_t mteErrInfo[3];
+    uint64_t vecErrInfo[3];
     uint64_t cubeErrInfo;
     uint64_t l1ErrInfo;
     uint64_t aicErrorMask;
@@ -181,7 +181,7 @@ struct DavidOneCoreErrorInfo {
     // aicore error registers, some register has been read in ts_one_core_error_info
     uint64_t scError;
     uint64_t suError;
-    uint64_t mteError;
+    uint64_t mteError[2];
     uint64_t vecError;
     uint64_t cubeError;
     uint64_t l1Error;
@@ -341,10 +341,18 @@ struct StarsHcclFftsplusTimeoutInfo {
     } contextInfo;
 };
 
+struct StarsCcuDfxInfo{
+ 	uint8_t dieId;
+ 	uint8_t missionId;
+ 	uint8_t status;
+ 	uint8_t subStatus;
+ 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+};
+
 struct StarsCcuErrorInfo {
     StarsErrorCommonInfo comm;
     rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX - 1U];
-    uint8_t panicLog[FUSION_SUB_TASK_MAX_CCU_NUM][MAX_CCU_EXCEPTION_INFO_SIZE];
+    StarsCcuDfxInfo dfxInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 };
 
 struct StarsFusionKernelErrorInfo {

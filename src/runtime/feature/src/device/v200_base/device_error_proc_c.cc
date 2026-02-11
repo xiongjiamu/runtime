@@ -15,6 +15,7 @@
 #include "stream.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "profiler_c.hpp"
+#include "acc_error_info.h"
 
 namespace cce {
 namespace runtime {
@@ -156,6 +157,7 @@ enum RtDavidCoreErrorType : std::uint16_t {
 constexpr uint32_t TS_SDMA_STATUS_DDRC_ERROR = 0x8U;
 constexpr uint32_t TS_SDMA_STATUS_LINK_ERROR = 0x9U;
 constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
+constexpr uint32_t DIE_ID_SHIFT_BITS = 5U;
 }
 
 enum RtAixSubErrorType : std::uint8_t {
@@ -364,7 +366,7 @@ static void ProcessDavidStarsCoreErrorMapInfo(const DavidOneCoreErrorInfo * cons
         RINGBUFFER_SC_ERROR_OFFSET);
     ProcessDavidStarsCoreErrorOneMapInfo(&cnt, info->suError, errorString, errorCode,
         static_cast<uint32_t>(RINGBUFFER_SU_ERROR_OFFSET));
-    ProcessDavidStarsCoreErrorOneMapInfo(&cnt, info->mteError, errorString, errorCode,
+    ProcessDavidStarsCoreErrorOneMapInfo(&cnt, info->mteError[0], errorString, errorCode,
         RINGBUFFER_MTE_ERROR_OFFSET);
     ProcessDavidStarsCoreErrorOneMapInfo(&cnt, info->vecError, errorString, errorCode,
         static_cast<uint32_t>(RINGBUFFER_VEC_ERROR_OFFSET));
@@ -476,11 +478,67 @@ static void ProcessCoreErrorClass(const Device * const dev, const StarsDeviceErr
     SetDeviceFaultTypeByAixErrClass(dev, info, errTaskPtr);
 }
 
+static void AddExceptionRegInfo(const StarsDeviceErrorInfo * const starsInfo, const uint32_t coreIdx,
+    const uint16_t type, const TaskInfo *errTaskPtr)
+{
+    COND_RETURN_NORMAL(type != AICORE_ERROR && type != AIVECTOR_ERROR, "the type[%hu] not match", type);
+    COND_RETURN_VOID(errTaskPtr == nullptr || errTaskPtr->stream == nullptr ||
+        errTaskPtr->stream->Device_() == nullptr, "cannot get the device by errTaskPtr");
+
+    const DavidOneCoreErrorInfo& info = starsInfo->u.davidCoreErrorInfo.info[coreIdx];
+    rtExceptionErrRegInfo_t regInfo = {};
+    regInfo.coreId = static_cast<uint32_t>(info.coreId);
+    regInfo.coreType = static_cast<rtCoreType_t>(type);
+    regInfo.startPC = info.pcStart;
+    regInfo.currentPC = info.currentPC;
+    const uint8_t REG_OFFSET = 32;
+    regInfo.errReg[RT_V200_SU_ERR_INFO_T0_0] = static_cast<uint32_t>(info.suErrInfo[0]);
+    regInfo.errReg[RT_V200_SU_ERR_INFO_T0_1] = static_cast<uint32_t>(info.suErrInfo[0] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_SU_ERR_INFO_T0_2] = static_cast<uint32_t>(info.suErrInfo[1]);
+    regInfo.errReg[RT_V200_SU_ERR_INFO_T0_3] = static_cast<uint32_t>(info.suErrInfo[1] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T0_0] = static_cast<uint32_t>(info.mteErrInfo[0]);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T0_1] = static_cast<uint32_t>(info.mteErrInfo[0] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T0_2] = static_cast<uint32_t>(info.mteErrInfo[1]);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T1_0] = static_cast<uint32_t>(info.mteErrInfo[1] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T1_1] = static_cast<uint32_t>(info.mteErrInfo[2]);
+    regInfo.errReg[RT_V200_MTE_ERR_INFO_T1_2] = static_cast<uint32_t>(info.mteErrInfo[2] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_0] = static_cast<uint32_t>(info.vecErrInfo[0]);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_1] = static_cast<uint32_t>(info.vecErrInfo[0] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_2] = static_cast<uint32_t>(info.vecErrInfo[1]);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_3] = static_cast<uint32_t>(info.vecErrInfo[1] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_4] = static_cast<uint32_t>(info.vecErrInfo[2]);
+    regInfo.errReg[RT_V200_VEC_ERR_INFO_T0_5] = static_cast<uint32_t>(info.vecErrInfo[2] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_CUBE_ERR_INFO_T0_0] = static_cast<uint32_t>(info.cubeErrInfo);
+    regInfo.errReg[RT_V200_CUBE_ERR_INFO_T0_1] = static_cast<uint32_t>(info.cubeErrInfo >> REG_OFFSET);
+    regInfo.errReg[RT_V200_L1_ERR_INFO_T0_0] = static_cast<uint32_t>(info.l1ErrInfo);
+    regInfo.errReg[RT_V200_L1_ERR_INFO_T0_1] = static_cast<uint32_t>(info.l1ErrInfo >> REG_OFFSET);
+    regInfo.errReg[RT_V200_SC_ERROR_T0_0] = static_cast<uint32_t>(info.scError);
+    regInfo.errReg[RT_V200_SU_ERROR_T0_0] = static_cast<uint32_t>(info.suError);
+    regInfo.errReg[RT_V200_MTE_ERROR_T0_0] = static_cast<uint32_t>(info.mteError[0] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_MTE_ERROR_T1_0] = static_cast<uint32_t>(info.mteError[1] >> REG_OFFSET);
+    regInfo.errReg[RT_V200_VEC_ERROR_T0_0] = static_cast<uint32_t>(info.vecError);
+    regInfo.errReg[RT_V200_VEC_ERROR_T0_2] = static_cast<uint32_t>(info.vecError >> REG_OFFSET);
+    regInfo.errReg[RT_V200_CUBE_ERROR_T0_0] = static_cast<uint32_t>(info.cubeError);
+    regInfo.errReg[RT_V200_CUBE_ERROR_T0_1] = static_cast<uint32_t>(info.cubeError >> REG_OFFSET);
+    regInfo.errReg[RT_V200_L1_ERROR_T0_0] = static_cast<uint32_t>(info.l1Error);
+    regInfo.errReg[RT_V200_L1_ERROR_T0_1] = static_cast<uint32_t>(info.l1Error >> REG_OFFSET);
+
+    Device *dev = errTaskPtr->stream->Device_();
+    uint32_t taskSn = errTaskPtr->taskSn;
+    uint32_t streamId = starsInfo->u.davidCoreErrorInfo.comm.streamId;
+    RT_LOG(RT_LOG_ERROR, "add error register: core_id=%u, stream_id=%u, task_sn=%u", regInfo.coreId, streamId, taskSn);
+    std::pair<uint32_t, uint32_t> key = {streamId, taskSn};
+    auto& exceptionRegMap = dev->GetExceptionRegMap();
+    std::lock_guard<std::mutex> lock(dev->GetExceptionRegMutex());
+    exceptionRegMap[key].push_back(regInfo);
+}
+
 rtError_t ProcessDavidStarsCoreErrorInfo(const StarsDeviceErrorInfo * const info,
     const uint64_t errorNumber, const Device * const dev, const DeviceErrorProc * const insPtr)
 {
     UNUSED(insPtr);
     ProcessCoreErrorClass(dev, info);
+    const uint16_t type = info->u.davidCoreErrorInfo.comm.type;
 
     TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(info->u.davidCoreErrorInfo.comm.streamId),
         static_cast<uint32_t>(info->u.davidCoreErrorInfo.comm.taskId));
@@ -499,7 +557,7 @@ rtError_t ProcessDavidStarsCoreErrorInfo(const StarsDeviceErrorInfo * const info
         std::string errorCode;
         ProcessDavidStarsCoreErrorMapInfo(&(info->u.davidCoreErrorInfo.info[coreIdx]),
             errorString, errorCode);
-
+        AddExceptionRegInfo(info, coreIdx, type, errTaskPtr);
         /* logs for aic tools, do not modify the item befor making a new agreement with tools */
         RT_LOG_CALL_MSG(ERR_MODULE_TBE,
             "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
@@ -509,16 +567,17 @@ rtError_t ProcessDavidStarsCoreErrorInfo(const StarsDeviceErrorInfo * const info
             "sc error info: %#" PRIx64 ", su error info: %#" PRIx64 ",%#" PRIx64 ", "
             "mte error info: %#" PRIx64 ", vec error info: %#" PRIx64 ", "
             "cube error info: %#" PRIx64 ", l1 error info: %#" PRIx64 ", "
-            "aic error mask: %#" PRIx64 ", para base: %#" PRIx64 ".",
+            "aic error mask: %#" PRIx64 ", para base: %#" PRIx64 ", mte error: %#" PRIx64 ".",
             info->u.davidCoreErrorInfo.comm.chipId, info->u.davidCoreErrorInfo.comm.dieId, errorNumber,
             GetStarsRingBufferHeadMsg(info->u.davidCoreErrorInfo.comm.type).c_str(),
             info->u.davidCoreErrorInfo.info[coreIdx].coreId, errorCode.c_str(),
             info->u.davidCoreErrorInfo.info[coreIdx].pcStart, info->u.davidCoreErrorInfo.info[coreIdx].currentPC,
             info->u.davidCoreErrorInfo.info[coreIdx].scErrInfo, info->u.davidCoreErrorInfo.info[coreIdx].suErrInfo[0],
             info->u.davidCoreErrorInfo.info[coreIdx].suErrInfo[1],
-            info->u.davidCoreErrorInfo.info[coreIdx].mteErrInfo, info->u.davidCoreErrorInfo.info[coreIdx].vecErrInfo,
+            info->u.davidCoreErrorInfo.info[coreIdx].mteErrInfo[0], info->u.davidCoreErrorInfo.info[coreIdx].vecErrInfo[0],
             info->u.davidCoreErrorInfo.info[coreIdx].cubeErrInfo, info->u.davidCoreErrorInfo.info[coreIdx].l1ErrInfo,
-            info->u.davidCoreErrorInfo.info[coreIdx].aicErrorMask, info->u.davidCoreErrorInfo.info[coreIdx].paraBase);
+            info->u.davidCoreErrorInfo.info[coreIdx].aicErrorMask, info->u.davidCoreErrorInfo.info[coreIdx].paraBase,
+            info->u.davidCoreErrorInfo.info[coreIdx].mteError[0]);
         RT_LOG_CALL_MSG(ERR_MODULE_TBE,
             "The extend info: errcode:(%s) errorStr: %s subErrType: %#x.",
             errorCode.c_str(), errorString.c_str(), info->u.davidCoreErrorInfo.info[coreIdx].subErrType);
@@ -658,7 +717,7 @@ static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo,
     return;
 }
 
-static void SetCcuExceptionSqeInfo(rtCcuSqeDetailInfo_t * const sqeInfo, RtDavidStarsCcuSqe * const ccuSqe,
+static void SetCcuExceptionSqeInfo(rtCcuMissionDetailInfo_t * const sqeInfo, RtDavidStarsCcuSqe * const ccuSqe,
     uint32_t inputIdx, uint32_t outputIdx)
 {
     uint64_t* args = sqeInfo[outputIdx].args;
@@ -678,6 +737,70 @@ static void SetCcuExceptionSqeInfo(rtCcuSqeDetailInfo_t * const sqeInfo, RtDavid
     return;
 }
 
+static void ParseCcuDfxInfo(rtMultiCCUExDetailInfo_t * const multiCcuInfo, const StarsDeviceErrorInfo * const info)
+{
+ 	std::unordered_map<uint32_t, const StarsCcuDfxInfo*> dfxInfoMap;
+ 	for (uint8_t idx = 0U; idx < info->u.ccuErrorInfo.comm.coreNum; idx++) {
+ 	    const StarsCcuDfxInfo *dfxInfo = &(info->u.ccuErrorInfo.dfxInfo[idx]);
+ 	    uint32_t key = (dfxInfo->dieId) << DIE_ID_SHIFT_BITS | (dfxInfo->missionId);
+ 	    dfxInfoMap.emplace(key, dfxInfo);
+ 	}
+ 	for (uint8_t idx = 0U; idx < multiCcuInfo->ccuMissionNum; idx++) {
+ 	    uint8_t dieId = multiCcuInfo->missionInfo[idx].dieId;
+ 	    uint8_t missionId = multiCcuInfo->missionInfo[idx].missionId;
+ 	    uint32_t key = dieId << DIE_ID_SHIFT_BITS | missionId;
+ 	    auto it = dfxInfoMap.find(key);
+ 	    if (it != dfxInfoMap.end()) {
+ 	        const StarsCcuDfxInfo *dfxInfo = it->second;
+ 	        multiCcuInfo->missionInfo[idx].status = dfxInfo->status;
+ 	        multiCcuInfo->missionInfo[idx].subStatus = dfxInfo->subStatus;
+ 	        int ret = memcpy_s(multiCcuInfo->missionInfo[idx].panicLog, MAX_CCU_EXCEPTION_INFO_SIZE,
+ 	            dfxInfo->panicLog, MAX_CCU_EXCEPTION_INFO_SIZE);
+ 	        if (ret != 0) {
+ 	            RT_LOG(RT_LOG_ERROR, "memcpy failed, die_id=%u, mission_id=%u", dieId, missionId);
+ 	        }
+ 	    }
+ 	}
+ 	RT_LOG(RT_LOG_ERROR, "parse ccu dfx info, core_num=%u, mission_num=%u.", info->u.ccuErrorInfo.comm.coreNum,
+ 	    multiCcuInfo->ccuMissionNum);
+}
+
+static void HandleFusionKernelCcuException(rtExceptionExpandInfo_t * const expandInfo, const TaskInfo * const taskInfo,
+ 	const StarsDeviceErrorInfo * const info, rtDavidSqe_t *sqe)
+{
+ 	rtFusionExDetailInfo_t* fusionDetail = &(expandInfo->u.fusionInfo);
+ 	fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.ccuMissionNum = taskInfo->u.fusionKernelTask.ccuSqeNum;
+ 	if (taskInfo->u.fusionKernelTask.ccuArgSize == RT_CCU_SQE32B_ARGS_SIZE) {
+ 	    COND_RETURN_VOID(info->u.ccuErrorInfo.comm.coreNum > FUSION_SUB_TASK_MAX_CCU_NUM,
+ 	        "32B ccu sub task num is invalid, coreNum=%hu.", info->u.ccuErrorInfo.comm.coreNum);
+ 	    RtDavidStarsCcuSqe32B *ccuSqe = RtPtrToPtr<RtDavidStarsCcuSqe32B *, rtDavidSqe_t *>(sqe);
+ 	    for (uint8_t idx = 0U; idx < taskInfo->u.fusionKernelTask.ccuSqeNum; idx++) {
+ 	        fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].dieId = ccuSqe[idx].resv.ccuResvDesc1.dieId;
+ 	        fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].instrId = ccuSqe[idx].instStartId;
+ 	        fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].missionId = ccuSqe[idx].resv.ccuResvDesc1.missionId;
+ 	        (void)memcpy_s(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].args, sizeof(uint64_t),
+ 	            ccuSqe[idx].usrData, sizeof(uint64_t));
+ 	        RT_LOG(RT_LOG_ERROR, "32B:coreNum=%u, dieId=%hhu, missionId=%hhu, instrId=%hu, args=%#x.",
+ 	            info->u.ccuErrorInfo.comm.coreNum,
+ 	            fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].dieId,
+ 	            fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].missionId,
+ 	            fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].instrId,
+ 	            fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo[idx].args[0U]);
+ 	    }
+ 	} else {
+ 	    COND_RETURN_VOID(info->u.ccuErrorInfo.comm.coreNum > 2U,
+ 	        "128B ccu sub task num is invalid, coreNum=%hu.", info->u.ccuErrorInfo.comm.coreNum);
+ 	    RtDavidStarsCcuSqe *ccuSqe = RtPtrToPtr<RtDavidStarsCcuSqe *, rtDavidSqe_t *>(sqe);
+ 	    uint8_t idx = 0U;
+ 	    for (uint8_t num = 0U; num < taskInfo->u.fusionKernelTask.ccuSqeNum; num++) {
+ 	        SetCcuExceptionSqeInfo(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.missionInfo, ccuSqe, static_cast<uint32_t>(idx), 
+ 	            static_cast<uint32_t>(num));
+ 	        idx += 2U;
+ 	    }
+ 	}
+ 	ParseCcuDfxInfo(&(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg), info);
+}
+
 static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandInfo, const TaskInfo * const taskInfo,
     const StarsDeviceErrorInfo * const info)
 {
@@ -685,49 +808,13 @@ static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandIn
     if (taskInfo->type == TS_TASK_TYPE_CCU_LAUNCH) {
         COND_RETURN_VOID(info->u.ccuErrorInfo.comm.coreNum > 1U,
             "ccu sub task num is invalid, coreNum=%hu.", info->u.ccuErrorInfo.comm.coreNum);
-        expandInfo->u.ccuInfo.ccuTaskNum = 1U;
-        expandInfo->u.ccuInfo.panicLogNum = info->u.ccuErrorInfo.comm.coreNum;
+        expandInfo->u.ccuInfo.ccuMissionNum = 1U;
         RtDavidStarsCcuSqe *ccuSqe = RtPtrToPtr<RtDavidStarsCcuSqe *, rtDavidSqe_t *>(sqe);
         /* ccu launch only has 1 ccu task */
-        SetCcuExceptionSqeInfo(expandInfo->u.ccuInfo.sqeInfo, ccuSqe, 0U, 0U);
-        (void)memcpy_s(expandInfo->u.ccuInfo.panicLog[0U], MAX_CCU_EXCEPTION_INFO_SIZE,
-            info->u.ccuErrorInfo.panicLog[0U], MAX_CCU_EXCEPTION_INFO_SIZE);
+        SetCcuExceptionSqeInfo(expandInfo->u.ccuInfo.missionInfo, ccuSqe, 0U, 0U);
+        ParseCcuDfxInfo(&(expandInfo->u.ccuInfo), info);
     } else if (taskInfo->type == TS_TASK_TYPE_FUSION_KERNEL) {
-        rtFusionExDetailInfo_t* fusionDetail = &(expandInfo->u.fusionInfo);
-        fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.ccuTaskNum = taskInfo->u.fusionKernelTask.ccuSqeNum;
-        fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.panicLogNum = info->u.ccuErrorInfo.comm.coreNum;
-        if (taskInfo->u.fusionKernelTask.ccuArgSize == RT_CCU_SQE32B_ARGS_SIZE) {
-            COND_RETURN_VOID(info->u.ccuErrorInfo.comm.coreNum > FUSION_SUB_TASK_MAX_CCU_NUM,
-                "32B ccu sub task num is invalid, coreNum=%hu.", info->u.ccuErrorInfo.comm.coreNum);
-            RtDavidStarsCcuSqe32B *ccuSqe = RtPtrToPtr<RtDavidStarsCcuSqe32B *, rtDavidSqe_t *>(sqe);
-            for (uint8_t idx = 0U; idx < taskInfo->u.fusionKernelTask.ccuSqeNum; idx++) {
-                fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].dieId = ccuSqe[idx].resv.ccuResvDesc1.dieId;
-                fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].instrId = ccuSqe[idx].instStartId;
-                fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].missionId = ccuSqe[idx].resv.ccuResvDesc1.missionId;
-                (void)memcpy_s(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].args, sizeof(uint64_t),
-                    ccuSqe[idx].usrData, sizeof(uint64_t));
-                RT_LOG(RT_LOG_ERROR, "32B:coreNum=%u, dieId=%hhu, missionId=%hhu, instrId=%hu, args=%#x.",
-                    info->u.ccuErrorInfo.comm.coreNum,
-                    fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].dieId,
-                    fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].missionId,
-                    fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].instrId,
-                    fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo[idx].args[0U]);
-            }
-        } else {
-            COND_RETURN_VOID(info->u.ccuErrorInfo.comm.coreNum > 2U,
-                "128B ccu sub task num is invalid, coreNum=%hu.", info->u.ccuErrorInfo.comm.coreNum);
-            RtDavidStarsCcuSqe *ccuSqe = RtPtrToPtr<RtDavidStarsCcuSqe *, rtDavidSqe_t *>(sqe);
-            uint8_t idx = 0U;
-            for (uint8_t num = 0U; num < taskInfo->u.fusionKernelTask.ccuSqeNum; num++) {
-                SetCcuExceptionSqeInfo(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.sqeInfo, ccuSqe, static_cast<uint32_t>(idx), 
-                    static_cast<uint32_t>(num));
-                idx += 2U;
-            }
-        }
-        for (uint8_t idx = 0U; idx < info->u.ccuErrorInfo.comm.coreNum; idx++) {
-            (void)memcpy_s(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.panicLog[idx], MAX_CCU_EXCEPTION_INFO_SIZE,
-                info->u.ccuErrorInfo.panicLog[idx], MAX_CCU_EXCEPTION_INFO_SIZE);
-        }
+        HandleFusionKernelCcuException(expandInfo, taskInfo, info, sqe);
     }
 }
 
@@ -775,7 +862,7 @@ static void TaskFailCallBackForCcuTask(const TaskInfo * const taskInfo, const ui
     exceptionInfo.tid = threadId;
     exceptionInfo.deviceid = deviceId;
     expandInfo->type = RT_EXCEPTION_CCU;
-    RT_LOG(RT_LOG_WARNING, "fusion kernel task: stream_id=%d, exception_task_id=%u, expandType=%u, retCode=%#x.",
+    RT_LOG(RT_LOG_WARNING, "ccu kernel task: stream_id=%d, exception_task_id=%u, expandType=%u, retCode=%#x.",
         streamId, exceptionInfo.taskid, expandInfo->type, exceptionInfo.retcode);
 
     TaskFailCallBackNotify(&exceptionInfo);
@@ -826,24 +913,6 @@ rtError_t ProcessDavidStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * con
     }
 
     const uint8_t type = info->u.timeoutErrorInfo.waitType;
-    if (type == RT_DAVID_SQE_TYPE_FUSION) {
-        RT_LOG_CALL_MSG(ERR_MODULE_TBE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
-            "fusion wait timeout occurred during task execution, stream_id:%hu, sq_id:%hu, task_pos:%hu, "
-            "sub_type=%u, timeout=%us.", info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
-            info->u.timeoutErrorInfo.streamId, info->u.timeoutErrorInfo.sqId, info->u.timeoutErrorInfo.taskId,
-            info->u.timeoutErrorInfo.wait.fusionInfo.subType, info->u.timeoutErrorInfo.wait.fusionInfo.timeout);
-        TaskFailCallBackForFusionKernelTask(errTaskPtr, dev->Id_(), info);
-    }
-    if (type == RT_DAVID_SQE_TYPE_CCU) {
-        RT_LOG_CALL_MSG(ERR_MODULE_TBE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
-            "ccu wait timeout occurred during task execution, stream_id=%hu, sq_id=%hu, task_pos=%hu, mission_id=%hu, "
-            "dieid=%u, ccu_size=%u, timeout=%us.",
-            info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
-            info->u.timeoutErrorInfo.streamId, info->u.timeoutErrorInfo.sqId, info->u.timeoutErrorInfo.taskId,
-            info->u.timeoutErrorInfo.wait.ccuInfo.missionId, info->u.timeoutErrorInfo.wait.ccuInfo.dieId,
-            info->u.timeoutErrorInfo.wait.ccuInfo.ccuSize, info->u.timeoutErrorInfo.wait.ccuInfo.timeout);
-        TaskFailCallBackForCcuTask(errTaskPtr, dev->Id_(), info);
-    }
     if (type == RT_DAVID_SQE_TYPE_NOTIFY_WAIT) {
         RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "wait timeout occurred during task execution, stream_id:%hu, sq_id:%hu, task_pos:%hu, "
@@ -888,7 +957,7 @@ rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const de
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    return RT_ERROR_NONE;
+    return stm->Synchronize();
 }
 
 }  // namespace runtime

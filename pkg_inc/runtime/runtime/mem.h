@@ -194,6 +194,7 @@ typedef enum tagRtMemcpyChannelType {
     RT_MEMCPY_CHANNEL_TYPE_INNER = 0,  // 1P
     RT_MEMCPY_CHANNEL_TYPE_PCIe,
     RT_MEMCPY_CHANNEL_TYPE_HCCs,  // not support now
+    RT_MEMCPY_CHANNEL_TYPE_UB,
     RT_MEMCPY_CHANNEL_TYPE_RESERVED,
 } rtMemcpyChannelType_t;
 
@@ -322,6 +323,7 @@ typedef enum tagRtDebugMemoryType {
     RT_MEM_TYPE_DCACHE = 10,
     RT_MEM_TYPE_ICACHE = 11,
     RT_MEM_TYPE_REGISTER = 101,
+    RT_MEM_TYPE_REGISTER_DIRECT = 102,
     RT_MEM_TYPE_MAX,
 } rtDebugMemoryType_t;
 
@@ -334,6 +336,7 @@ typedef enum {
     RT_DEBUG_MEM_TYPE_DCACHE = 10,
     RT_DEBUG_MEM_TYPE_ICACHE = 11,
     RT_DEBUG_MEM_TYPE_REGISTER = 101,
+    RT_DEBUG_MEM_TYPE_REGISTER_DIRECT = 102,
     RT_DEBUG_MEM_TYPE_MAX,
 } rtDebugMemoryType;
 
@@ -1069,6 +1072,14 @@ typedef struct tagUbWqeInfo {
     uint8_t *wqe;
     uint16_t wqePtrLen;
 } rtUbWqeInfo_t;
+
+typedef enum tagAdviseMemType {
+    RT_ADVISE_PERSISTENT = 0,
+    RT_ADVISE_DEV_MEM = 1,
+    RT_ADVISE_ACCESS_READONLY = 2,
+    RT_ADVISE_ACCESS_READWRITE = 3,
+    RT_ADVISE_TYPE_MAX
+} rtAdviseMemType;
 
 /**
  * @ingroup rt_stars
