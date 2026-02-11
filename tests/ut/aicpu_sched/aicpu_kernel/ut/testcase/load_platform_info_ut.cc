@@ -28,6 +28,10 @@ struct LoadPlatformInfosArgs {
 };
 }
 
+extern "C" {
+__attribute__((visibility("default"))) uint32_t LoadCustPlatform(void *args);
+}
+
 class TEST_PlatformRebuild_UTest : public testing::Test {};
 
 TEST_F(TEST_PlatformRebuild_UTest, ProcessPlatformInfoMsg_01) {
