@@ -95,9 +95,9 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))   // 第 1 次调用：返回 0
-        .then(returnValue(0))   // 第 2 次调用：返回 0
-        .then(returnValue(-1)); // 第 3 次调用：返回 -1
+        .will(returnValue(0))
+        .then(returnValue(0))
+        .then(returnValue(-1));
 
     auto stream = GetDefaultStream();
     char soName[] = "libDvpp.so";
@@ -122,8 +122,8 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))   // 第 1 次调用：返回 0
-        .then(returnValue(-1)); // 第 2 次调用：返回 -1
+        .will(returnValue(0))
+        .then(returnValue(-1));
 
     auto stream = GetDefaultStream();
 
@@ -154,10 +154,10 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))   // 第 1 次调用：返回 0
-        .then(returnValue(-1))  // 第 1 次调用：返回 0
-        .then(returnValue(0))   // 第 2 次调用：返回 0
-        .then(returnValue(-1)); // 第 3 次调用：返回 -1
+        .will(returnValue(0))
+        .then(returnValue(-1))
+        .then(returnValue(0))
+        .then(returnValue(-1));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
@@ -208,9 +208,9 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))   // 第 1 次调用：返回 0
-        .then(returnValue(0))   // 第 2 次调用：返回 0
-        .then(returnValue(-1)); // 第 3 次调用：返回 -1
+        .will(returnValue(0))
+        .then(returnValue(0))
+        .then(returnValue(-1));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
@@ -249,9 +249,9 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))   // 第 1 次调用：返回 0
-        .then(returnValue(0))   // 第 2 次调用：返回 0
-        .then(returnValue(-1)); // 第 3 次调用：返回 -1
+        .will(returnValue(0))
+        .then(returnValue(0))
+        .then(returnValue(-1));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
