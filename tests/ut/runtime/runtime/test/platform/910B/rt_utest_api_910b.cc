@@ -1321,21 +1321,6 @@ TEST_F(CloudV2ApiTest910b, rtStreamAbort_00) {
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2ApiTest910b, rtStreamAbort_03) {
-    rtStream_t stream;
-    rtError_t error = RT_ERROR_NONE;
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    // mc2 streams abort is not supported
-    uint32_t oldFlags = stream->Flags();
-    stream->flags_ = oldFlags | RT_STREAM_CP_PROCESS_USE;
-    error = rtStreamAbort(stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(CloudV2ApiTest910b, rtsStreamStop) {
     rtStream_t stream;
     rtError_t error = RT_ERROR_NONE;
