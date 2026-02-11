@@ -9007,8 +9007,8 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
-static rtError_t CheckAclGraphSupportModelUpdate(const Device* dev) {
-    NULL_PTR_RETURN(device, RT_ERROR_DEVICE_NULL);
+static rtError_t CheckAclGraphSupportModelUpdate(Device* const dev) {
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     if (!(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE))) {
         const rtChipType_t chipType = Runtime::Instance()->GetChipType();
         RT_LOG(RT_LOG_WARNING, "chipType=%d does not support", chipType);
@@ -9031,7 +9031,7 @@ static rtError_t CheckAclGraphSupportModelUpdate(const Device* dev) {
 rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
     const Stream* stm = taskInfo->stream;
-    NULL_PTR_RETURN(stm == nullptr, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
@@ -9061,7 +9061,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
-    const auto error = CheckAclGraphSupportModelUpdate(dev);
+    error = CheckAclGraphSupportModelUpdate(dev);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     if (aicTask->descBuf != nullptr) {
@@ -9172,7 +9172,7 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
 rtError_t ApiImpl::ModelUpdate(Model* mdl)
 {
     const Stream* stm = mdl->StreamList_().back();
-    NULL_PTR_RETURN(stm == nullptr, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
