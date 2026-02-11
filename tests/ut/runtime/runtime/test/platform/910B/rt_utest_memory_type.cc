@@ -13,26 +13,28 @@
 #include "mem_base.h"
 #include "mem_type.hpp"
 
-#undef private
-
 using namespace testing;
 using namespace cce::runtime;
 
-class MemoryTypeManagerTest : public testing::Test {
+class MemoryTypeManagerTest : public testing::Test
+{
 protected:
     static void SetUpTestCase()
-    {}
+    {
+        GlobalMockObject::verify();
+    }
 
     static void TearDownTestCase()
-    {}
+    {
+    }
 
     virtual void SetUp()
     {
-
     }
 
     virtual void TearDown()
     {
+        GlobalMockObject::verify();
     }
 };
 
