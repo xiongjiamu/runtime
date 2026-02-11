@@ -66,7 +66,7 @@ TEST_F(ApiExceptionTest, rtGetFuncHandleFromExceptionInfo)
     exceptionInfo.retcode = 100;
     exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
     exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = RtPtrToPtr<rtBinHandle>(&bin_handle);
-    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test";
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.regKernelName = "test";
 
     rtFuncHandle func;
     error = rtGetFuncHandleFromExceptionInfo(&exceptionInfo, &func);
