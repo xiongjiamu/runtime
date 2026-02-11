@@ -8579,7 +8579,7 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
         COND_PROC_RETURN_ERROR_MSG_INNER((realDstLoc == realSrcLoc),
             RT_ERROR_INVALID_VALUE, *failIdx = i, "Only H2D and D2H copy directions are supported, dstLoc type=%d(%s), "
             "srcLoc type=%d(%s).", realDstLoc, MemLocationTypeToStr(realDstLoc), realSrcLoc,
-            MemLocationTypeToStr(realSrcLoc)));
+            MemLocationTypeToStr(realSrcLoc));
 
         if (dstAttr.location.type == RT_MEMORY_LOC_DEVICE) {
             kind = RT_MEMCPY_HOST_TO_DEVICE;
