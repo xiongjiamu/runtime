@@ -5412,8 +5412,8 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
         }
     }
 
-    RT_LOG(RT_LOG_INFO, "zxcvb GetBinHandle %p, prog: %p, funcPc: %p.", fileHandle, progTmp, kernel->GetFuncNameDevAddr(devId));
     kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, devId);
+    RT_LOG(RT_LOG_INFO, "zxcvb GetBinHandle %p, prog: %p, funcPc: %p, FuncNameDevAddr: %p, devId:%d.", fileHandle, progTmp, funcPc, kernel->GetFuncNameDevAddr(devId), devId);
     *funcHandle = const_cast<Kernel *>(kernel);
 
     return RT_ERROR_NONE;
