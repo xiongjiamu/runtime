@@ -26,7 +26,7 @@ char_t* MemLocationTypeToStr(rtMemLocationType type)
         case RT_MEMORY_LOC_MANAGED:
             return "RT_MEMORY_LOCATION_MANAGED";
         default:
-            return "RT_MEMORY_LOC_MAX";
+            return "RT_MEMORY_LOCATION_MAX";
     }
 }
 
