@@ -576,6 +576,7 @@ add_library(runtime_ut_david_static_lib STATIC ${runtimeut_david_src_list})
 
 target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
+    ${RUNTIME_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
@@ -1005,8 +1006,8 @@ target_link_libraries(runtime_utest_dfx PRIVATE
 target_include_directories(runtime_utest_dfx PRIVATE
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/inc/external
-    ${TOP_DIR}/src/inc/runtime
-    ${TOP_DIR}/src/inc/runtime/rts
+    ${TOP_DIR}/pkg_inc/runtime/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
 )
@@ -1138,8 +1139,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
-    ${TOP_DIR}/src/inc/runtime/rts
-    ${TOP_DIR}/src/inc/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime
+    ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${C_SEC_INCLUDE}
@@ -1365,7 +1366,8 @@ add_executable(runtime_utest_task_v201
 )
 
 target_include_directories(
-    runtime_utest_task_v201 PUBLIC 
+    runtime_utest_task_v201 PUBLIC
+    ${RUNTIME_DIR}/src/inc/runtime 
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
