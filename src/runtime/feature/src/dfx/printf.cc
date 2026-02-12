@@ -35,6 +35,9 @@ constexpr uint16_t INT16_SIZE = 2U;
 constexpr uint16_t INT32_SIZE = 4U;
 constexpr uint16_t INT64_SIZE = 8U;
 constexpr size_t ONE_LINE_NUM = 30U;
+constexpr uint32_t CORE_NUMBER_MAX = 1024U;
+bool IsDumpSimdBlockInfo[CORE_NUMBER_MAX]{false};
+bool IsDumpSimtBlockInfo = false;
 
 template<typename T>
 std::string ToHex(T num)
@@ -951,6 +954,56 @@ rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
     return RT_ERROR_NONE;
 }
 
+static std::string GetCoreTypeStr(uint32_t coreType)
+{
+    switch (coreType) {
+        case RT_KERNEL_DFX_INFO_CORE_TYPE_AIV:
+            return "aiv";
+        case RT_KERNEL_DFX_INFO_CORE_TYPE_AIC:
+            return "aic";
+        case RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT:
+            return "simt";
+        default:
+            return "unknown";
+    }  
+}
+
+void DumpFunc(rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t * buffer, size_t length)
+{
+    const char* ascendWorkPath = std::getenv("ASCEND_WORK_PATH");
+    if (ascendWorkPath == nullptr) {
+        RT_LOG(RT_LOG_DEBUG, "ASCEND_WORK_PATH is not set");
+        return;
+    }
+    std::string workPath(ascendWorkPath);
+    if (workPath.empty()) {
+        RT_LOG(RT_LOG_DEBUG, "ASCEND_WORK_PATH is nullptr");
+        return;
+    }
+    std::string fileName = "asc_kernel_data_" + GetCoreTypeStr(coreType) + "_" + std::to_string(coreId);
+    std::string fullPath = std::string(ascendWorkPath) + "/" + fileName;
+
+    std::ofstream file(fullPath, std::ios::binary | std::ios::app);
+    if (!file.is_open()) {
+        RT_LOG(RT_LOG_DEBUG, "can not open/create file");
+        return;
+    }
+
+    file.write(reinterpret_cast<const char*>(buffer), length);
+
+    if (!file.good()) {
+        RT_LOG(RT_LOG_DEBUG, "write file failed");
+        file.close();
+        return;
+    }
+
+    RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, buffer=%p, length=%llu",
+        static_cast<uint32_t>(type), coreType, coreId, buffer, length);
+
+    file.close();
+    RT_LOG(RT_LOG_DEBUG, "write file tlv succ");
+}
+
 rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
@@ -980,6 +1033,13 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
             continue;
         }
 
+        // 如果涉及回绕，直接申请成连续的内存;
+        uint64_t totalReadBufLen = 0U;
+        const uint8_t *dumpReadStartAddr;
+        std::vector<uint8_t> dumpInfoVec;
+        ret = GetReadLenAndAddr(blockAddr, blockSize, totalReadBufLen, dumpReadStartAddr, dumpInfoVec);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Get read buffer len and addr failed, ret=%u", ret);
+
         // 更新读指针
         const uint64_t readIdx = readInfo->readIdx;
         readInfo->readIdx = writeInfo->writeIdx;
@@ -989,6 +1049,9 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
 
         PrintBlockInfo(blockAddr, readIdx, writeInfo->writeIdx, timeStampInfo);
+        const uint32_t coreType = blockInfo->flag;
+        ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, coreType, blockInfo->coreId);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "execute kernel dfx info func failed, ret=%u", ret);
     }
     ReportTimeStampInfo(timeStampInfo);
     return RT_ERROR_NONE;
@@ -1095,7 +1158,86 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
+    ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "execute kernel dfx info func failed, ret=%u", ret);
 
+    return RT_ERROR_NONE;
+}
+
+static rtKernelDfxInfoType GetrtKernelDfxInfoType(DumpType type)
+{
+    switch (type) {
+        case DumpType::DUMP_SCALAR:
+        case DumpType::DUMP_SIMT_PRINTF:
+            return RT_KERNEL_DFX_INFO_PRINTF;
+        case DumpType::DUMP_ASSERT:
+        case DumpType::DUMP_SIMT_ASSERT:
+            return RT_KERNEL_DFX_INFO_ASSERT;
+        case DumpType::DUMP_TENSOR:
+        case DumpType::DUMP_SHAPE:
+            return RT_KERNEL_DFX_INFO_TENSOR;
+        case DumpType::DUMP_TIMESTAMP:
+            return RT_KERNEL_DFX_INFO_TIME_STAMP;
+        default:
+            return RT_KERNEL_DFX_INFO_DEFAULT;
+    }
+}
+
+static void DumpBlockinfo(Runtime *rtInstance, const uint8_t * blockAddr, uint32_t coreType, uint32_t coreId)
+{
+    auto dumpInfo = [&]() -> void
+    {
+        rtKernelDfxInfoType type;
+        if (rtInstance->GetKernelDfxInfoCallbackMapValidKey(type)) {
+            RT_LOG(RT_LOG_INFO, "Dump BlockInfo, rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, blockAddr=%p, blockInfoSize=%llu",
+            static_cast<uint32_t>(type), coreType, coreId, blockAddr, sizeof(BlockInfo));
+            rtInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, blockAddr, sizeof(BlockInfo));
+        }
+    };
+    if (!IsDumpSimdBlockInfo[coreId] && coreType != RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT) {
+        dumpInfo();
+        DumpFunc(RT_KERNEL_DFX_INFO_DEFAULT, coreType, coreId, blockAddr, sizeof(BlockInfo));
+        IsDumpSimdBlockInfo[coreId] = true;
+    }
+    if (!IsDumpSimtBlockInfo && coreType == RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT) {
+        dumpInfo();
+        DumpFunc(RT_KERNEL_DFX_INFO_DEFAULT, coreType, coreId, blockAddr, sizeof(BlockInfo));
+        IsDumpSimtBlockInfo = true;
+    }
+}
+
+rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dumpReadStartAddr, uint64_t totalReadBufLen,
+                                   uint32_t coreType, uint32_t coreId)
+{
+    rtKernelDfxInfoType type;
+    rtError_t ret;
+    Runtime *rtInstance = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    
+    DumpBlockinfo(rtInstance, blockAddr, coreType, coreId);
+    if (rtInstance->isSupportAllKernelDfxInfo() || true) {
+        type = RT_KERNEL_DFX_INFO_DEFAULT;
+        RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+            static_cast<uint32_t>(type), coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+        rtInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+        DumpFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+        return RT_ERROR_NONE;
+    }
+    
+    uint64_t dataLen = 0U;
+    uint64_t dumpInfoLen = 0U;
+    while (dataLen < totalReadBufLen) {
+        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + dataLen);
+        dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
+        dataLen += dumpInfoLen;
+        type = GetrtKernelDfxInfoType(dumpHead->type);
+        if (type != rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT) {
+            RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%u, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+                static_cast<uint32_t>(type), coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+            rtInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, RtPtrToPtr<const uint8_t *>(dumpHead), dumpInfoLen);
+        }
+    }
+    
     return RT_ERROR_NONE;
 }
 } // runtime
