@@ -277,16 +277,11 @@ bool ProfAclMgr::IsPureCpuMode()
 static ProfAclMgr* profAclMgrObjPtr = NULL;
 
 static void newSigHandler(int signum) {
-    MSPROF_LOGI("Msprof receive ctrl C signal. signum:%d, exiting now.", signum);
     if (profAclMgrObjPtr != NULL) {
-        MSPROF_LOGD("call MsprofFinalizeHandle", signum);
         profAclMgrObjPtr->MsprofFinalizeHandle();
-    } else {
-        MSPROF_LOGD("profAclMgrObjPtr is NULL");
     }
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
-        MSPROF_LOGD("call old SignalHandler done");
     }
 }
 
