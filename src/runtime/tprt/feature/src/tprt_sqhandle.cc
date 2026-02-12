@@ -99,24 +99,28 @@ uint32_t TprtSqHandle::SqPeekTask(TprtSqe_t *sqe)
 
 uint32_t TprtSqHandle::SqExeTask(const TprtSqe_t *sqe)
 {
-    uint8_t sqeType = sqe->commonSqe.sqeHeader.type;
-    if (sqeType >= TPRT_SQE_TYPE_INVALID) {
-        return TPRT_SQE_TYPE_IS_INVALID;
-    }
-    uint32_t result = TPRT_SUCCESS;
-    const auto it = tprtSqeExeFuncMap.find(TprtSqeType(sqeType));
-    if (it != tprtSqeExeFuncMap.end()) {
-        auto func = it->second;
-        result = func(sqe);
-        if (result != TPRT_SUCCESS) {
-            TPRT_LOG(TPRT_LOG_ERROR, "[tprt]device_id=%u, sq_id=%u, sqHead=%u, sqTail=%u, errorCode=%u sqe exe fail.",
-                     devId_, sqId_, sqHead_.load(), sqTail_.load(), result);
-        }
-    } else {
-        TPRT_LOG(TPRT_LOG_ERROR, "Failed to find function to process task.");
-        result = TPRT_SQE_TYPE_IS_INVALID;
-    }
-    return result;
+    // TODO：桩代码
+    TPRT_LOG(TPRT_LOG_ERROR, "[tprt]device_id=%u, sq_id=%u, sqHead=%u, sqTail=%u, errorCode=%u sqe exe fail.",
+                     devId_, sqId_, sqHead_.load(), sqTail_.load(), TPRT_SQE_TYPE_IS_INVALID);
+    return TPRT_SQE_TYPE_IS_INVALID;
+    // uint8_t sqeType = sqe->commonSqe.sqeHeader.type;
+    // if (sqeType >= TPRT_SQE_TYPE_INVALID) {
+    //     return TPRT_SQE_TYPE_IS_INVALID;
+    // }
+    // uint32_t result = TPRT_SUCCESS;
+    // const auto it = tprtSqeExeFuncMap.find(TprtSqeType(sqeType));
+    // if (it != tprtSqeExeFuncMap.end()) {
+    //     auto func = it->second;
+    //     result = func(sqe);
+    //     if (result != TPRT_SUCCESS) {
+    //         TPRT_LOG(TPRT_LOG_ERROR, "[tprt]device_id=%u, sq_id=%u, sqHead=%u, sqTail=%u, errorCode=%u sqe exe fail.",
+    //                  devId_, sqId_, sqHead_.load(), sqTail_.load(), result);
+    //     }
+    // } else {
+    //     TPRT_LOG(TPRT_LOG_ERROR, "Failed to find function to process task.");
+    //     result = TPRT_SQE_TYPE_IS_INVALID;
+    // }
+    // return result;
 }
 }
 }
