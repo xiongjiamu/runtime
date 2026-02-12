@@ -97,7 +97,7 @@ private:
     std::mutex soNameMapLock_;
     std::unordered_map<std::string, void *> soNameMap_;
     std::mutex kernelNameMapLock_;
-    std::unordered_map<std::string, void *> kernelNameMap_;
+    std::unordered_map<std::string, void *> kernelNameMap_;// 这个也要关注一下，是否需要备份
     uint32_t itemSize_;
     uint32_t maxItemSize_;  // transpose kernel args size
 };
