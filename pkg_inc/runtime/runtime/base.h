@@ -631,6 +631,17 @@ RTS_API rtError_t rtSetTaskAbortCallBack(const char *moduleName, rtTaskAbortCall
  */
 RTS_API rtError_t rtSetTaskFailCallback(rtTaskFailCallback callback);
 
+/**
+ * @ingroup dvrt_base
+ * @brief register callback for xpu task fail
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [in] uniName unique register name, can't be null
+ * @param [in] callback fail task callback function
+ * @param [out] NA
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtXpuSetTaskFailCallback(rtXpuDevType devType, const char_t* moduleName, rtTaskFailCallback callback);
+
 typedef enum DevCallBackDir {
     DEV_CB_POS_FRONT = 1,
     DEV_CB_POS_BACK = 2,

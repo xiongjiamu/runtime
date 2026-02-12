@@ -555,6 +555,17 @@ RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTask
 
 /**
  * @ingroup dvrt_base
+ * @brief register callback for xpu task fail
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [in] uniName unique register name, can't be null
+ * @param [in] callback fail task callback function
+ * @param [out] NA
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtXpuSetTaskFailCallback(rtXpuDevType devType, const char_t* moduleName, rtTaskFailCallback callback);
+
+/**
+ * @ingroup dvrt_base
  * @brief get soc spec
  * @param [out] val return query result
  * @param [in] label
