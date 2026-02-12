@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <utility>
+#include <chrono>
 #include "tprt.hpp"
 #include "tprt_error_code.h"
 #include "tprt_base.hpp"
@@ -51,6 +52,10 @@ uint32_t TprtManage::TprtDeviceOpen(const uint32_t devId, const TprtCfgInfo_t *c
             return TPRT_DEVICE_NEW_FAILED;
         }
         deviceMap_.insert(std::make_pair(devId, device));
+        
+        // 定时器启动
+        uint32_t interval = GetTimeoutMonitorUint();
+        device->timer_.start(timeoutMonitorUint_, [device]() { device->RunCheckTaskTimeout(); });
     } else {
         TPRT_LOG(TPRT_LOG_ERROR, "Device already exists, device_id=%u.", devId);
         return TPRT_DEVICE_INVALID;
@@ -104,6 +109,7 @@ bool TprtManage::IsQueueFull(const uint16_t head, const uint16_t tail, const uin
     }
     return false;
 }
+
 
 }  // namespace runtime
 }  // namespace cce

@@ -15,6 +15,12 @@
 
 namespace cce {
 namespace tprt {
+struct TimeoutWaitInfo {
+    uint8_t isNeedProcess{false};
+    uint16_t waitSqHead{0};
+    uint16_t timeout{0};  //单位为s
+    auto timeStamp{0};
+};
 
 class TprtSqHandle {
 public:
@@ -26,6 +32,10 @@ public:
     uint16_t SqGetSqHead() const
     {
         return sqHead_.load();
+    }
+    uint16_t SqGetSqTail() const
+    {
+        return sqTail_.load();
     }
     void SqSetSqTailToHead()
     {
@@ -69,6 +79,12 @@ public:
                 cmd[i + 7U]);
         }
     }
+    const TimeoutWaitInfo& GetTimeoutWaitInfo() const 
+    { 
+        return waitInfo_; 
+    }
+    void SetTimeoutWaitInfo();
+
 private:
     uint32_t devId_{0xFFFFFFFFU};
     uint32_t sqId_{0xFFFFFFFFU};
@@ -78,6 +94,7 @@ private:
     std::atomic<uint16_t> sqTail_{0U};
     std::mutex sqQueueLock_;
     std::array<TprtSqe_t, 1024> sqQueue_;
+    TimeoutWaitInfo waitInfo_;
 };
 }
 }
