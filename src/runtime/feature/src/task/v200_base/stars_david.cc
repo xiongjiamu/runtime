@@ -2077,7 +2077,7 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
 
     uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
     for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        evSqe->writeValuePart[idx] = temp[idx];
+        sqe->writeValuePart[idx] = temp[idx];
     }
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
