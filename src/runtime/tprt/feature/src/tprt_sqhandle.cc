@@ -118,5 +118,29 @@ uint32_t TprtSqHandle::SqExeTask(const TprtSqe_t *sqe)
     }
     return result;
 }
+
+uint16_t TprtSqHandle::GetTaskTimeout() {
+    TprtSqe_t headTask = {};
+    uint32_t ret = SqPeekTask(&headTask);
+    if (headTask.aicpuSqe.timeout == 0) {
+        return static_cast<uint32_t>(
+            (static_cast<uint64_t>(TprtManage::Instance()->TprtGetDefaultExeTimeout()) + 999) / 1000);
+    }
+    else {
+        return static_cast<uint32_t>(
+            (static_cast<uint64_t>(headTask.aicpuSqe.timeout) + 999999) / 1000000);
+    }
+}
+
+void TprtSqHandle::SetTimeoutWaitInfo() {
+    uint32_t timeout = GetTaskTimeout();
+    if (timeout == 0) {
+        return;
+    }
+    waitInfo_.isNeedProcess = true;
+    waitInfo_.timeStamp = std::chrono::steady_clock::now();
+    waitInfo_.waitSqHead = sqHead_;
+    waitInfo_.timeout = timeout;  
+}
 }
 }

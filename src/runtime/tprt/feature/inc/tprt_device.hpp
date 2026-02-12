@@ -11,6 +11,7 @@
 #define __CCE_TPRT_DEVICE_HPP__
 
 #include "tprt_worker.hpp"
+#include "tprt_timer.hpp"
 #include <map>
 
 namespace cce {
@@ -33,12 +34,15 @@ public:
     {
         return devId_;
     }
+    void RunCheckTaskTimeout();
+
 private:
     uint32_t devId_;
     std::mutex sqCqWorkerMapLock_;
     std::unordered_map<uint32_t, TprtSqHandle *> sqHandleMap_;      // key is sqId, value is Stream
     std::unordered_map<uint32_t, TprtCqHandle *> cqHandleMap_;
     std::unordered_map<TprtSqHandle *, TprtWorker *> workerMap_;
+    TprtTimer timer_;
 };
 }
 }

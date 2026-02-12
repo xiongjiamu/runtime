@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <utility>
+#include <chrono>
 #include "tprt.hpp"
 #include "tprt_error_code.h"
 #include "tprt_base.hpp"
