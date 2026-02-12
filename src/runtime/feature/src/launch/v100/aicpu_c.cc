@@ -146,7 +146,6 @@ rtError_t StreamLaunchKernelEx(const void* const args, const uint32_t argsSize, 
     TaskInfo submitTask = {};
     rtError_t errorReason;
     Context* const curCtx = stm->Context_();
-    // TODO 这里为什么taskType是TS_TASK_TYPE_KERNEL_AICORE
     TaskInfo* kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
