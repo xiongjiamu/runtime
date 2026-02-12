@@ -2074,11 +2074,10 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     
     sqe->writeAddrLow = static_cast<uint32_t>(devAddr & MASK_32_BIT);
     sqe->writeAddrHigh = static_cast<uint32_t>((devAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
-    sqe->writeValuePart[0] = static_cast<uint32_t>(value & MASK_32_BIT);
-    sqe->writeValuePart[1] = static_cast<uint32_t>((value >> UINT32_BIT_NUM) & MASK_32_BIT);
 
+    uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
     for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        sqe->writeValuePart[idx] = 0U;
+        evSqe->writeValuePart[idx] = temp[idx];
     }
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
