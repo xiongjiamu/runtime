@@ -1068,6 +1068,11 @@ rtError_t ApiDecorator::SetTaskFailCallback(void *callback, void *args, TaskFail
     return impl_->SetTaskFailCallback(callback, args, type);
 }
 
+rtError_t ApiDecorator::XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t* regName, void* callback)
+{
+    return impl_->XpuSetTaskFailCallback(devType, regName, callback);
+}
+
 rtError_t ApiDecorator::RegDeviceStateCallback(const char_t *regName, void *callback, void *args,
     DeviceStateCallback type, rtDevCallBackDir_t notifyPos)
 {
