@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <utility>
+#include <chrono>
 #include "tprt.hpp"
 #include "tprt_error_code.h"
 #include "tprt_base.hpp"
@@ -103,6 +104,53 @@ bool TprtManage::IsQueueFull(const uint16_t head, const uint16_t tail, const uin
         return true;
     }
     return false;
+}
+
+void TprtManage::RunCheckTaskTimeout()
+{
+    for (auto it = deviceMap_.begin(); it != deviceMap_.end();) {
+        uint32_t devId = it->first;
+        TprtDevice *dev = deviceMap_.find(devId);
+        for (uint32_t i = 0U; i < sqcqMaxNum_; i++) {
+            TprtSqHandle *sqHandle = dev->TprtGetSqHandleBySqId(i);
+            uint16_t curSqHead = sqHandle->SqGetSqHead;
+            if (sqHandle == nullptr || 
+                sqHandle->SqGetSqState != TPRT_SQ_STATE_IS_RUNNING || 
+                curSqHead == sqHandle->SqGetSqTail) {
+                    continue;
+                }
+            if (sqHandle->waitInfo_.isNeedProcess == true) {
+                TimeoutStatus_t taskStatus = waitSqIsTimeout(sqHandle);
+                if (taskStatus == WAIT_TASK_IS_FINISHED)  {
+                    (void)memset_s(&sqHandle->waitInfo_, sizeof(TimeoutWaitInfo), 
+                        0U, sizeof(TimeoutWaitInfo));
+                } else if (taskStatus == WAIT_TASK_IS_TIMEOUT) {
+                    TprtWorker* worker = dev->TprtGetWorkHandleBySqHandle(sqHandle)
+                    if (worker == nullptr) {
+                        continue;
+                    } 
+                    TprtSqe_t headTask = {};
+                    uint32_t ret = sqHandle->SqPeekTask(&headTask);
+                    worker->TprtWorkerProcessErrorCqe(TPRT_EXIST_TIMEOUT, TPRT_TASK_TIMEOUT, &headTask);
+                }   
+            } else {
+                sqHandle->SetTimeoutWaitInfo();
+            }
+        }
+    }
+    return;
+}
+
+static TimeoutStatus_t waitSqIsTimeout(TprtSqHandle* sqHandle) {
+    uint16_t curSqHead = sqHandle->SqGetSqHead;
+    if (curSqHead != sqHandle->waitInfo_.waitSqHead) {
+        return WAIT_TASK_IS_FINISHED;
+    }
+    auto curTime = std::chrono::steady_clock::now();
+    if (curTime - sqHandle->waitInfo_.timeStamp >= sqHandle->waitInfo_.timeout) {
+        return WAIT_TASK_IS_TIMEOUT;
+    }
+    return WAIT_TASK_IS_WORKING;
 }
 
 }  // namespace runtime

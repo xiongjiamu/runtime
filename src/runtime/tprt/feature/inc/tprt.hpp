@@ -15,6 +15,12 @@
 
 namespace cce {
 namespace tprt {
+typedef enum TimeoutStatus {
+    WAIT_TASK_IS_FINISHED,
+    WAIT_TASK_IS_WORKING,
+    WAIT_TASK_IS_TIMEOUT,
+    WAIT_TASK_IS_INVALID
+} TimeoutStatus_t;
 
 class TprtManage {
 public:
@@ -41,6 +47,11 @@ public:
     }
     bool IsQueueFull(const uint16_t head, const uint16_t tail, const uint32_t allocNum) const;
     static TprtManage *tprt_;
+    void RunCheckTaskTimeout();
+    uint32_t TprtGetDefaultExeTimeout() const
+    {
+        return defaultExeTimeout_;
+    }
 private:
     uint32_t sqcqMaxNum_{0U};
     uint32_t sqcqMaxDepth_{0U};
