@@ -2042,10 +2042,6 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
 {
     UNUSED(sqBaseAddr);
     MemWriteValueTaskInfo *const writeValTsk = &(taskInfo->u.memWriteValueTask);
-    if (writeValTsk->ptrFlag == 1U) {
-        ConstructWriteValueSqePtr(taskInfo, davidSqe, sqBaseAddr);
-        return;
-    }
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
     RtDavidStarsWriteValueSqe * const sqe = &(davidSqe->writeValueSqe);
@@ -2066,11 +2062,8 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     
     sqe->writeAddrLow = static_cast<uint32_t>(devAddr & MASK_32_BIT);
     sqe->writeAddrHigh = static_cast<uint32_t>((devAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
-
-    uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
-    for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        sqe->writeValuePart[idx] = temp[idx];
-    }
+    sqe->writeValuePart[0] = static_cast<uint32_t>(value & MASK_32_BIT);
+    sqe->writeValuePart[1] = static_cast<uint32_t>((value >> UINT32_BIT_NUM) & MASK_32_BIT);
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
     RT_LOG(RT_LOG_INFO, "MemWriteValueTask stream_id=%d, awsize=%d ,task_id=%hu, devAddr=%#" PRIx64
