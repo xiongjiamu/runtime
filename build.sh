@@ -53,7 +53,7 @@ checkopts() {
   ENABLE_COV="off"
   ENABLE_GCOV="off"
   ASCEND_3RD_LIB_PATH="$BASEPATH/output/third_party"
-  BUILD_TYPE="Debug"
+  BUILD_TYPE="Release"
   CUSTOM_SIGN_SCRIPT="${BASEPATH}/scripts/sign/community_sign_build.py"
   ENABLE_SIGN="OFF"
   BUILD_HOST_ONLY="OFF"
