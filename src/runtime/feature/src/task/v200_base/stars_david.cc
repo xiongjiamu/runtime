@@ -2042,6 +2042,10 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
 {
     UNUSED(sqBaseAddr);
     MemWriteValueTaskInfo *const writeValTsk = &(taskInfo->u.memWriteValueTask);
+    if (writeValTsk->ptrFlag == 1U) {
+        ConstructWriteValueSqePtr(taskInfo, davidSqe, sqBaseAddr);
+        return;
+    }
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
     RtDavidStarsWriteValueSqe * const sqe = &(davidSqe->writeValueSqe);
