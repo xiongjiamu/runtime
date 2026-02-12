@@ -6036,6 +6036,65 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
             NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
             moduleBackupList_.push_back(std::move(progMemInfo));
         }
+
+        const std::map<std::string, void*>& soNameDevAddrMap = prog->GetSoNameDevAddrMap(i);
+        for (const auto& iter : soNameDevAddrMap) {
+            const std::string& soName = iter.first;
+            void* soNameDevAddr = iter.second;
+            if (soNameDevAddr != nullptr) {
+                std::unique_ptr<ModuleMemInfo> progMemInfo(
+                    std::make_unique<ModuleMemInfo>(i, soName.size() + 1, soNameDevAddr, nullptr));
+                COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+                NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
+                moduleBackupList_.push_back(std::move(progMemInfo));
+                RT_LOG(
+                    RT_LOG_INFO, "prog id=%u, soName=%s, soNameDevAddr=%p", prog->Id_(), soName.c_str(), soNameDevAddr);
+            }
+        }
+
+        const std::map<std::string, void*>& funcNameDevAddrMap = prog->GetFuncNameDevAddrMap(i);
+        for (const auto& iter : funcNameDevAddrMap) {
+            const std::string& funcName = iter.first;
+            void* funcNameDevAddr = iter.second;
+            if (funcNameDevAddr != nullptr) {
+                std::unique_ptr<ModuleMemInfo> progMemInfo(
+                    std::make_unique<ModuleMemInfo>(i, funcName.size() + 1, funcNameDevAddr, nullptr));
+                COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+                NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
+                moduleBackupList_.push_back(std::move(progMemInfo));
+                RT_LOG(
+                    RT_LOG_INFO, "prog id=%u, funcName=%s, funcNameDevAddr=%p", prog->Id_(), funcName.c_str(),
+                    funcNameDevAddr);
+            }
+        }
+    }
+
+    const std::map<std::string, Kernel*>& kernelNameMap = prog->GetKernelNameMap();
+    for (const auto iter : kernelNameMap) {
+        const Kernel* kernel = iter.second;
+        if (kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU) {
+            const size_t soNameSize = kernel->GetCpuKernelSo().size();
+            const size_t funcNameSize = kernel->GetCpuFuncName().size();
+            for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
+                void* cpuSoNameDevAddr = kernel->GetSoNameDevAddr(i);
+                if (cpuSoNameDevAddr != nullptr) {
+                    std::unique_ptr<ModuleMemInfo> progMemInfo(
+                        std::make_unique<ModuleMemInfo>(i, soNameSize + 1, cpuSoNameDevAddr, nullptr));
+                    COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+                    NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
+                    moduleBackupList_.push_back(std::move(progMemInfo));
+                }
+
+                void* funcNameDevAddr = kernel->GetFuncNameDevAddr(i);
+                if (funcNameDevAddr != nullptr) {
+                    std::unique_ptr<ModuleMemInfo> progMemInfo(
+                        std::make_unique<ModuleMemInfo>(i, funcNameSize + 1, funcNameDevAddr, nullptr));
+                    COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+                    NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
+                    moduleBackupList_.push_back(std::move(progMemInfo));
+                }
+            }
+        }
     }
 
     for (const auto iter : prog->GetCtxMap()) {
