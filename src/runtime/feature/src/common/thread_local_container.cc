@@ -91,7 +91,7 @@ AwdHandle ThreadLocalContainer::GetOrCreateWatchDogHandle(void)
     return watchDogHandle_;
 }
 
-uint8_t GlobalContainer::eventWorkMode_ = 1;
+uint8_t GlobalContainer::eventWorkMode_ = 0;
 uint64_t GlobalContainer::eventModeSetRefCount = 0;
 rtChipType_t GlobalContainer::chipType_ = CHIP_BEGIN;
 rtSocType_t  GlobalContainer::socType_ = SOC_BEGIN;
