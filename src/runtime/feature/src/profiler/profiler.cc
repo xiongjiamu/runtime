@@ -196,6 +196,10 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
         return;
     }
 
+    if (taskInfo->stream->Model_() != nullptr && taskInfo->stream->Model_()->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
+        return;
+    }
+
     TaskTrackInfo &trackMngInfo = GetProfTaskTrackData();
     uint32_t taskNum = trackMngInfo.taskNum;
 

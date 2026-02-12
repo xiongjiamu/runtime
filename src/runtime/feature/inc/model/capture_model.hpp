@@ -255,6 +255,7 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    void ReportCacheTrackData();
 
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
@@ -283,6 +284,7 @@ private:
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
     std::set<void *> argLoaderBackup_;
+    bool trackDataReportFlag_{false};
 };
 }
 }
