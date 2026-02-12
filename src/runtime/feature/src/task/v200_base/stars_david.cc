@@ -2041,23 +2041,11 @@ void InitWriteValueSqe(RtDavidStarsWriteValueSqe * const writeValueSqe,
 void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    WriteValueTaskInfo *const writeValTsk = &(taskInfo->u.writeValTask);
+    MemWriteValueTaskInfo *const writeValTsk = &(taskInfo->u.memWriteValueTask);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
     RtDavidStarsWriteValueSqe * const sqe = &(davidSqe->writeValueSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
-    switch (writeValTsk->cqeFlag) {
-        case TASK_WR_CQE_DEFAULT:
-            sqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
-            break;
-        case TASK_WR_CQE_NEVER:
-            sqe->header.wrCqe = 0U;
-            break;
-        default:
-            sqe->header.wrCqe = 1U;
-            break;
-    }
-
     sqe->va = 1U;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->awsize = writeValTsk->awSize;
@@ -2065,8 +2053,8 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     sqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
     sqe->awprot = 0U;
 
-    const uint64_t value = taskInfo->u.memWriteValueTask.value;
-    const uint64_t devAddr = taskInfo->u.memWriteValueTask.devAddr;
+    const uint64_t value = writeValTsk->value;
+    const uint64_t devAddr = writeValTsk->devAddr;
     if (devAddr == 0ULL) {
         sqe->header.type = RT_DAVID_SQE_TYPE_INVALID; //david
         return;
@@ -2081,8 +2069,8 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     }
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
-    RT_LOG(RT_LOG_INFO, "MemWriteValueTask stream_id=%d, task_id=%hu, devAddr=%#" PRIx64
-        ", value:%#" PRIx64, taskInfo->stream->Id_(), taskInfo->id, devAddr, value);
+    RT_LOG(RT_LOG_INFO, "MemWriteValueTask stream_id=%d, awsize=%d ,task_id=%hu, devAddr=%#" PRIx64
+        ", value:%#" PRIx64, taskInfo->stream->Id_(), sqe->awsize, taskInfo->id, devAddr, value);
 }
 
 void RegTaskToDavidSqefunc(void)
