@@ -305,7 +305,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)MemWriteValueTaskInit(tsk, eventAddr, 1UL);
+    (void)MemWriteValueTaskInit(tsk, eventAddr, 0UL);
     tsk->typeName = "EVENT_RESET";
     tsk->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
