@@ -692,3 +692,12 @@ TEST_F(TprtApiTest, TprtDeviceOpen_device_exits_error)
     DELETE_O(device)
     DELETE_O(cce::tprt::TprtManage::tprt_);
 }
+
+TEST_F(TprtApiTest, GetDefaultExeTimeout)
+{
+    cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
+    TprtManage *manage = TprtManage::Instance();
+    manage->defaultExeTimeout_ = 1000U;
+    EXPECT_EQ(manage->TprtGetDefaultExeTimeout(), 1000U);
+    DELETE_O(cce::tprt::TprtManage::tprt_);
+}
