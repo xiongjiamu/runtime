@@ -3235,11 +3235,13 @@ rtError_t ApiErrorDecorator::DebugRegister(Model * const mdl, const uint32_t fla
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Capture model does not support debug registration.");
 
     const rtError_t error = impl_->DebugRegister(mdl, flag, addr, streamId, taskId);
     const uint32_t modelId = mdl->Id_();
-    RT_LOG(RT_LOG_INFO, "model_id = %u, flag = %u, streamId = %u, taskId = %u", modelId, flag, *streamId, *taskId);
-    ERROR_RETURN(error, "Debug register failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.",
+    RT_LOG(RT_LOG_INFO, "model_id=%u, flag=%u, streamId=%u, taskId=%u", modelId, flag, *streamId, *taskId);
+    ERROR_RETURN(error, "Debug registration failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.",
         modelId, flag, *streamId, *taskId);
     return error;
 }
@@ -3249,9 +3251,11 @@ rtError_t ApiErrorDecorator::DebugUnRegister(Model * const mdl)
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     const uint32_t modelId = mdl->Id_();
     RT_LOG(RT_LOG_INFO, "model_id=%u.", modelId);
+    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Capture model does not support debug unregistration.");
 
     const rtError_t error = impl_->DebugUnRegister(mdl);
-    ERROR_RETURN(error, "Unregister debug failed, model_id=%u.", modelId);
+    ERROR_RETURN(error, "Debug unregistration failed, model_id=%u.", modelId);
     return error;
 }
 
@@ -4993,6 +4997,7 @@ rtError_t ApiErrorDecorator::GetDeviceSatStatus(void * const outputAddrPtr, cons
     COND_RETURN_ERROR(outputSize != OVERFLOW_OUTPUT_SIZE,
         RT_ERROR_INVALID_VALUE, "output size %lu is invalid, only support %lu bytes",
         outputSize, OVERFLOW_OUTPUT_SIZE);
+
     return impl_->GetDeviceSatStatus(outputAddrPtr, outputSize, stm);
 }
 
