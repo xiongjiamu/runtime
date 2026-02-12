@@ -22,6 +22,7 @@ void TprtDavinciTaskUnInit(TaskInfo *taskInfo);
 void DoCompleteSuccessForXpuDavinciTask(TaskInfo* taskInfo, const uint32_t devId);
 void SetTprtResultForDavinciTask(TaskInfo* taskInfo, const TprtLogicCqReport_t &logicCq);
 void ConstructTprtAICpuSqeForDavinciTask(TaskInfo *taskInfo, TprtSqe_t * const command);
+void XpuNotifyCallback(TaskInfo *taskInfo, const uint32_t devId);
 
 }
 }
