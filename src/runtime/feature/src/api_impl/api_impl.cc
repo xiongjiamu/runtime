@@ -7435,6 +7435,13 @@ rtError_t ApiImpl::RegStreamStateCallback(const char_t *regName, void *callback,
     return StreamStateCallbackManager::Instance().RegStreamStateCallback(regName, callback, args, type);
 }
 
+rtError_t ApiImpl::XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t* regName, void* callback)
+{
+    RT_LOG(RT_LOG_INFO, "Xpu set task fail callback, regName=%s.", regName);
+    UNUSED(debType);
+    return XpuTaskFailCallbackReg(regName,callback);
+}
+
 rtError_t ApiImpl::ResetDeviceForce(const int32_t devId)
 {
     return DeviceReset(devId, true);

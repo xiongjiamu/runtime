@@ -910,6 +910,16 @@ RTS_API rtError_t rtSetIpcMemorySuperPodPid(const char *name, uint32_t sdid, int
  */
 RTS_API rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen);
 
+/**
+ * @ingroup xpu dev
+ * @brief register callback for xpu fail task
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [in] moduleName register name, can't be null
+ * @param [in] callback xpu fail task callback function
+ * @param [out] NA
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtXpuSetTaskFailCallback(rtXpuDevType devType, const char_t* moduleName, rtTaskFailCallback callback);
 #if defined(__cplusplus)
 }
 #endif
