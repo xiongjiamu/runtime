@@ -85,7 +85,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)MemWriteValueTaskInit(tsk, eventAddr, 0UL);
+    (void)MemWriteValueTaskInit(tsk, eventAddr, 1UL);
     tsk->typeName = "EVENT_RECORD";
     tsk->type = TS_TASK_TYPE_CAPTURE_RECORD;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
@@ -220,11 +220,11 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm, MEM_WAIT_V2_SQE_NUM);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
         "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(tsk, dstStm, pos);
+    SaveTaskCommonInfo(tsk, dstStm, pos, MEM_WAIT_V2_SQE_NUM);
     tsk->typeName = "EVENT_WAIT";
     tsk->type = TS_TASK_TYPE_CAPTURE_WAIT;
     error = MemWaitValueTaskInit(tsk, eventAddr, 1UL, 0U);
