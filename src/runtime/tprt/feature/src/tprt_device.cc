@@ -72,11 +72,23 @@ static uint32_t TprtProcConfigSq(TprtDevice *dev, TprtSqCqOpInfo_t *opInfo)
     return error;
 }
 
-TprtDevice::TprtDevice(uint32_t devId) : devId_(devId)
-{}
+TprtDevice::TprtDevice(uint32_t devId, uint32_t timeoutMonitorUint) : devId_(devId)
+{
+    timer_ = new TprtTimer();
+    if (timer_ != nullptr) {
+        timer_->SetDevice(this); 
+        timer_->Start(timeoutMonitorUint);    // 定时器启动
+    } else {
+        TPRT_LOG(TPRT_LOG_ERROR, "[tprt] Failed to create timer for device_id[%u].", devId_);
+    }
+}
 
 TprtDevice::~TprtDevice()
 {
+    if (timer_ != nullptr) {
+        timer_->Stop();
+        DELETE_O(timer_);
+    }
     TPRT_LOG(TPRT_LOG_EVENT, "~TprtDevice.");
 }
 
@@ -249,6 +261,100 @@ uint32_t TprtDevice::TprtDevOpSqCqInfo(TprtSqCqOpInfo_t *opInfo)
                 error);
     }
     return error;
+}
+
+static TimeoutStatus_t waitSqIsTimeout(TprtSqHandle* sqHandle, TprtSqe_t* headTask)
+{
+    uint16_t curSqHead = sqHandle->SqGetSqHead();
+    uint32_t curTaskSn = headTask->commonSqe.sqeHeader.taskSn;
+    TPRT_LOG(TPRT_LOG_ERROR, "For test: curSqHead:%d, waitSqHead:%d, curTaskSn:%d, waitTaskSn:%d", 
+        curSqHead,
+        sqHandle->GetTimeoutWaitInfo().waitSqHead,
+        curTaskSn,
+        sqHandle->GetTimeoutWaitInfo().waitTaskSn);
+    if ((curSqHead != sqHandle->GetTimeoutWaitInfo().waitSqHead) ||
+        (curTaskSn != sqHandle->GetTimeoutWaitInfo().waitTaskSn)) {
+        return WAIT_TASK_IS_FINISHED;
+    }
+    auto curTime = std::chrono::steady_clock::now();
+    // Convert timeout from uint16_t to milliseconds duration for proper comparison
+    auto timeoutDuration = std::chrono::milliseconds(sqHandle->GetTimeoutWaitInfo().timeout);
+    TPRT_LOG(TPRT_LOG_ERROR, "For test: curTime: %ld, timeStamp: %d, timeoutDuration: %ld",
+        curTime.time_since_epoch().count(), sqHandle->GetTimeoutWaitInfo().timeStamp.time_since_epoch().count(),
+        timeoutDuration.count());
+    if (curTime - sqHandle->GetTimeoutWaitInfo().timeStamp >= timeoutDuration) {
+        return WAIT_TASK_IS_TIMEOUT;
+    }
+    return WAIT_TASK_IS_WORKING;
+}
+
+void TprtDevice::ProcessWaitingTask(uint32_t sqId, TprtSqHandle* sqHandle)
+{
+    TprtSqe_t headTask = {};
+    uint32_t ret = sqHandle->SqPeekTask(&headTask);
+    if (ret != TPRT_SUCCESS) {
+        TPRT_LOG(TPRT_LOG_ERROR, "Failed to peek task, sqId=%u, ret=%u.", sqId, ret);
+        return;
+    }
+    TimeoutStatus_t taskStatus = waitSqIsTimeout(sqHandle, &headTask);
+    TPRT_LOG(TPRT_LOG_ERROR, "For test: task status is %d.", taskStatus);
+    if (taskStatus == WAIT_TASK_IS_FINISHED) {
+        sqHandle->SetTimeoutWaitInfo();
+    } else if (taskStatus == WAIT_TASK_IS_TIMEOUT) {
+        TprtWorker* worker = this->TprtGetWorkHandleBySqHandle(sqHandle);
+        if (worker == nullptr) {
+            return;
+        }
+        worker->TprtWorkerProcessErrorCqe(TPRT_EXIST_TIMEOUT, TPRT_TASK_TIMEOUT, &headTask);
+        TPRT_LOG(TPRT_LOG_ERROR, "For test: sqHandle status is %d.", sqHandle->SqGetSqState());
+    }
+}
+
+uint32_t TprtDevice::TprtGetSqHandleSharedPtrById(const uint32_t sqId, std::shared_ptr<TprtSqHandle>& sharedSqHandle)
+{
+    const std::lock_guard<std::mutex> stmLock(sqHandleMapLock_);
+    const auto it = sqHandleMap_.find(sqId);
+    if (it != sqHandleMap_.end()) {
+        sharedSqHandle = it->second->GetSharedPtr();
+        return TPRT_SUCCESS;
+    }
+    return TPRT_SQ_HANDLE_INVALID;
+}
+
+void TprtDevice::GetAllSqHandleId(std::vector<uint32_t>& SqHandleIdList)
+{
+    const std::lock_guard<std::mutex> stmLock(sqHandleMapLock_);
+    for (const auto& item : sqHandleMap_) {
+        SqHandleIdList.emplace_back(item.first);
+    }
+}
+
+void TprtDevice::RunCheckTaskTimeout()
+{
+    TPRT_LOG(TPRT_LOG_ERROR, "For test: Run Check Task Timeout start");
+    std::vector<uint32_t> sqHandleIdList;
+    std::shared_ptr<TprtSqHandle> sqHandle = nullptr;
+    (void)GetAllSqHandleId(sqHandleIdList);
+    if (sqHandleIdList.empty()) {
+        return;
+    }
+    for (const auto& sqId : sqHandleIdList) {
+        uint32_t ret = TprtGetSqHandleSharedPtrById(sqId, sqHandle);
+        if ((ret != TPRT_SUCCESS) || (sqHandle == nullptr) || 
+            (sqHandle.get()->SqGetSqState() != TPRT_SQ_STATE_IS_RUNNING)) {
+            continue;
+        }
+        uint16_t curSqHead = sqHandle.get()->SqGetSqHead();
+        if (curSqHead == sqHandle.get()->SqGetSqTail()) {
+            continue;
+        }
+        if (sqHandle.get()->GetTimeoutWaitInfo().isNeedProcess) {
+            ProcessWaitingTask(sqId, sqHandle.get());
+        } else {
+            sqHandle.get()->SetTimeoutWaitInfo();
+        }
+        sqHandle.reset();
+    }
 }
 }  // namespace tprt
 }  // namespace cce
