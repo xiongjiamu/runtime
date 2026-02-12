@@ -53,6 +53,9 @@ uint32_t TprtCqHandle::TprtCqWriteCqe(const uint8_t errorType, const uint32_t er
     const std::lock_guard<std::mutex> lock(cqQueueLock_);
     cqQueue_[cqTail] = cqe;
     cqTail_ = (cqTail + 1U) % queueDepth;
+    TPRT_LOG(TPRT_LOG_ERROR, 
+         "For test: Write Cqe, taskSn: %u, errorCode: %u, errorType: %u, sqeType: %u, sqId: %u, sqHead: %u",
+         cqe.taskSn, cqe.errorCode, cqe.errorType, cqe.sqeType, cqe.sqId, cqe.sqHead);
     return TPRT_SUCCESS;
 }
 
