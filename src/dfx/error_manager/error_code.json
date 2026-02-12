@@ -736,13 +736,23 @@
         "Solution": "N/A"
       }
     },
-
     {
       "errClass": "DVPP Errors",
       "errTitle": "Resource_Error_Insufficient_Host_Memory",
       "ErrCode": "EN0010",
-      "ErrMessage": "Failed to allocate [%d] host memory for DVPP",
+      "ErrMessage": "Failed to allocate %s host memory for DVPP.",
       "Arglist": "buf_size",
+      "suggestion": {
+        "Possible Cause": "Allocation failed due to insufficient host memory",
+        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable"
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Resource_Error_Insufficient_Host_Memory",
+      "ErrCode": "EN0016",
+      "ErrMessage": "Failed to allocate host memory by make shared.",
+      "Arglist": "",
       "suggestion": {
         "Possible Cause": "Allocation failed due to insufficient host memory",
         "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable"
@@ -752,21 +762,21 @@
       "errClass": "DVPP Errors",
       "errTitle": "Resource_Error_Insufficient_Device_Memory",
       "ErrCode": "EN0011",
-      "ErrMessage": "Failed to allocate [%d] device memory for DVPP",
+      "ErrMessage": "Failed to allocate %s device memory for DVPP.",
       "Arglist": "buf_size",
       "suggestion": {
         "Possible Cause": "Allocation failed due to insufficient NPU memory",
-        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable"
+        "Solution": "Stop unnecessary processes and ensure that the required memory is avaliable"
       }
     },
     {
       "errClass": "DVPP Errors",
-      "errTitle": "Resource_Busy",
+      "errTitle": "Channel_Resource_Busy",
       "ErrCode": "EN0012",
       "ErrMessage": "The resources are busy.",
       "Arglist": "",
       "suggestion": {
-        "Possible Cause": "1. The resource have been occupied. 2. The device is being reset. 3. Software is not ready",
+        "Possible Cause": "1. The resource have been occupied. 2. Software is not ready.",
         "Solution": "1. Close applications not in use 2. Wait for a while and try again."
       }
     },
@@ -774,7 +784,7 @@
       "errClass": "DVPP Errors",
       "errTitle": "Insufficient_Channel_Resources",
       "ErrCode": "EN0013",
-      "ErrMessage": "The Channel resources are insufficient",
+      "ErrMessage": "The Channel resources are insufficient.",
       "Arglist": "",
       "suggestion": {
         "Possible Cause": "N/A",
@@ -795,9 +805,9 @@
     {
       "errClass": "DVPP Errors",
       "errTitle": "Not_Permit",
-      "ErrCode": "EN0014",
-      "ErrMessage": "The operation is not permitted.",
-      "Arglist": "",
+      "ErrCode": "EN0015",
+      "ErrMessage": "The operation is not permitted. Reason: %s.",
+      "Arglist": "reason",
       "suggestion": {
         "Possible Cause": "Incorrect usage of API interface",
         "Solution": "Refer to the API manual and use the API interface correctly"
