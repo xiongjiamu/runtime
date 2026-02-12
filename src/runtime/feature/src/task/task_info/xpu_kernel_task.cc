@@ -12,6 +12,7 @@
 #include "stream_xpu.hpp"
 #include "kernel.hpp"
 #include "task_manager.h"
+#include "xpu_task_fail_callback_data_manager.h"
 
 namespace cce {
 namespace runtime {
@@ -67,6 +68,23 @@ void DoCompleteSuccessForXpuDavinciTask(TaskInfo *taskInfo, const uint32_t devId
 {
     XpuPrintAICpuErrorInfoForDavinciTask(taskInfo, devId);
     taskInfo->stream->SetErrCode(taskInfo->errorCode);
+    // notify
+    XpuNotifyCallback(taskInfo,devId)
+}
+
+void XpuNotifyCallback(TaskInfo *taskInfo, const uint32_t devId)
+{
+    rtExceptionExpandInfo_t excExpand = {};
+    excExpand.type = RT_EXCEPTION_INVALID;
+    
+    rtExceptionInfo_t exception = {};
+    exception.expandInfo = excExpand;
+    exception.taskid  = taskInfo->taskSn;
+    exception.tid = taskInfo->tid;
+    exception.deviceid = devId;
+    exception.streamid = static_cast<uint32_t>(taskInfo->stream->Id_);
+    exception.retcode = taskInfo->errorCode;
+    XpuTaskFailCallBackManager::Instance().XpuNotify(&exception);
 }
 
 void XpuPrintAICpuErrorInfoForDavinciTask(TaskInfo *taskInfo, const uint32_t devId)
