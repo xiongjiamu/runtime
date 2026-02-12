@@ -1271,6 +1271,8 @@ rtError_t ApiImplDavid::SetStreamOverflowSwitch(Stream * const stm, const uint32
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
     COND_RETURN_ERROR(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", targetStm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(targetStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
+ 	    "stream is in capture mode, stream_id=%d.", targetStm->Id_());
     return SetOverflowSwitchOnStream(targetStm, flags);
 }
 
@@ -1283,6 +1285,8 @@ rtError_t ApiImplDavid::SetStreamTag(Stream * const stm, const uint32_t geOpTag)
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
     COND_RETURN_ERROR(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", targetStm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(targetStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
+ 	    "stream is in capture mode, stream_id=%d.", targetStm->Id_());
     return SetTagOnStream(targetStm, geOpTag);
 }
 
