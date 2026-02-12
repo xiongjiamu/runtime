@@ -2048,13 +2048,13 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     switch (writeValTsk->cqeFlag) {
         case TASK_WR_CQE_DEFAULT:
-            evSqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
+            sqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
             break;
         case TASK_WR_CQE_NEVER:
-            evSqe->header.wrCqe = 0U;
+            sqe->header.wrCqe = 0U;
             break;
         default:
-            evSqe->header.wrCqe = 1U;
+            sqe->header.wrCqe = 1U;
             break;
     }
 
@@ -2068,17 +2068,17 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     const uint64_t value = taskInfo->u.memWriteValueTask.value;
     const uint64_t devAddr = taskInfo->u.memWriteValueTask.devAddr;
     if (devAddr == 0ULL) {
-        sqe->header.type = RT_STARS_SQE_TYPE_INVALID;
+        sqe->header.type = RT_DAVID_SQE_TYPE_INVALID; //david
         return;
     }
-    sqe->writeValuePart[0] = static_cast<uint32_t>(value & MASK_32_BIT);
-    sqe->writeValuePart[1] = static_cast<uint32_t>((value >> UINT32_BIT_NUM) & MASK_32_BIT);
+    
     sqe->writeAddrLow = static_cast<uint32_t>(devAddr & MASK_32_BIT);
     sqe->writeAddrHigh = static_cast<uint32_t>((devAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
+    sqe->writeValuePart[0] = static_cast<uint32_t>(value & MASK_32_BIT);
+    sqe->writeValuePart[1] = static_cast<uint32_t>((value >> UINT32_BIT_NUM) & MASK_32_BIT);
 
-    uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
     for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        evSqe->writeValuePart[idx] = temp[idx];
+        sqe->writeValuePart[idx] = 0U;
     }
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
