@@ -11,11 +11,11 @@
 #include <cstdio>
 #include <cstdio>
 #include <cstdlib>
+#include <queue>
 
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "securec.h"
-#include "runtime/rt.h"
 #include "runtime.hpp"
 #include "context.hpp"
 #include "kernel.hpp"
@@ -23,15 +23,16 @@
 #include "npu_driver.hpp"
 #include "api.hpp"
 #include "aicpu_c.hpp"
+#include "raw_device.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
 
 namespace {
-
 uint64_t stubArgs = 0x1234567890;
 PlainProgram stubProgram(Program::MACH_AI_CPU);
 int32_t stubFun = 0;
+std::queue<rtError_t> expectedSubmitTaskResults = {};
 
 Stream* GetDefaultStream()
 {
@@ -55,7 +56,7 @@ void InitRtArgs(rtAicpuArgsEx_t& rtArgs)
     rtArgs.argsSize = sizeof(stubArgs);
 }
 
-void MockCopyAndDevAlloc(void* memBase, NpuDriver* rawDrv)
+void MockCopyAndDevAlloc(void* memBase, const NpuDriver* rawDrv)
 {
     MOCKER(memcpy_s).stubs().will(returnValue(nullptr));
     MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
@@ -64,6 +65,24 @@ void MockCopyAndDevAlloc(void* memBase, NpuDriver* rawDrv)
         .will(returnValue(RT_ERROR_NONE));
 }
 
+rtError_t SubmitTaskSuccessStub(
+    Device* device, TaskInfo* const taskObj, const rtTaskGenCallback callback, uint32_t* const flipTaskId,
+    int32_t timeout)
+{
+    UNUSED(callback);
+    UNUSED(flipTaskId);
+    UNUSED(timeout);
+
+    if (!expectedSubmitTaskResults.empty()) {
+        rtError_t expectedResult = expectedSubmitTaskResults.front();
+        expectedSubmitTaskResults.pop();
+        if (expectedResult == RT_ERROR_NONE && taskObj != nullptr) {
+            device->GetTaskFactory()->Recycle(taskObj);
+        }
+        return expectedResult;
+    }
+    return RT_ERROR_NONE;
+}
 }
 
 class CloudV2AicpuKernelLaunchTest : public testing::Test {
@@ -82,6 +101,7 @@ protected:
     void TearDown() override
     {
         std::cout << "CloudV2AicpuKernelLaunchTest TearDown" << std::endl;
+        expectedSubmitTaskResults = {};
         GlobalMockObject::verify();
         rtDeviceReset(0);
         std::cout << "CloudV2AicpuKernelLaunchTest TearDown end" << std::endl;
@@ -90,14 +110,15 @@ protected:
 
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
 {
-    rtError_t error = RT_ERROR_NONE;\
+    rtError_t error = RT_ERROR_NONE;
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+        .will(invoke(SubmitTaskSuccessStub));
 
     auto stream = GetDefaultStream();
     char soName[] = "libDvpp.so";
@@ -118,12 +139,13 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_TEST)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
 {
     rtError_t error = RT_ERROR_NONE;
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
 
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))
-        .then(returnValue(-1));
+        .will(invoke(SubmitTaskSuccessStub));
 
     auto stream = GetDefaultStream();
 
@@ -147,6 +169,11 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_TEST)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
 {
     rtError_t error = RT_ERROR_NONE;
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
+
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
     MockCopyAndDevAlloc(memBase, rawDrv);
@@ -154,10 +181,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))
-        .then(returnValue(-1))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+        .will(invoke(SubmitTaskSuccessStub));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
@@ -196,6 +220,10 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
 TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
 {
     rtError_t error = RT_ERROR_NONE;
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
+
     void* memBase = reinterpret_cast<void*>(100);
     NpuDriver* rawDrv = new NpuDriver();
     uint32_t supportPcieBar = 1;
@@ -210,9 +238,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+        .will(invoke(SubmitTaskSuccessStub));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
@@ -236,7 +262,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
 /*
  * test entry: Context::LaunchCpuKernelExWithArgs
  * test conditions:
- *     1.cpu args load with args size: 7000bytes;
+ *     1.cpu args load with args size: PCIE_BAR_COPY_SIZE + 1;
  *     2.use UmaArgLoder::maxArgAllocator_;
  *     3.mock H2D args copy and dev mem alloc;
  *     4.return success;
@@ -248,21 +274,22 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
     NpuDriver* rawDrv = new NpuDriver();
     MockCopyAndDevAlloc(memBase, rawDrv);
 
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_NONE);
+    expectedSubmitTaskResults.push(RT_ERROR_DEVICE_INVALID);
+
     Device* device = Runtime::Instance()->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
         .stubs()
-        .will(returnValue(0))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+        .will(invoke(SubmitTaskSuccessStub));
 
     auto stream = GetDefaultStream();
     rtAicpuArgsEx_t argsInfo = {};
     InitRtArgs(argsInfo);
-    argsInfo.argsSize = 7000;
+    argsInfo.argsSize = device->GetDevProperties().argsItemSize + 1;
 
     error = StreamLaunchCpuKernelExWithArgs(
-        1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU,
-        nullptr);
+        1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     argsInfo.kernelNameAddrOffset = 1;
