@@ -50,7 +50,7 @@ message(STATUS "mock cmake install prefix ${CMAKE_INSTALL_PREFIX}")
 if (NOT EXISTS "${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a" OR TRUE)
     set(PATCH_FILE ${OPEN_SOURCE_DIR}/mockcpp-2.7/mockcpp-2.7_py3.patch)
     message("111111111111111111 mock patch path: ${OPEN_SOURCE_DIR}")
-    if (NOT EXISTS PATCH_FILE)
+    if (NOT EXISTS ${PATCH_FILE})
         message(STATUS, "mockcpp patch not use cache.")
         message("111111111111111111 mock patch download")
         file(DOWNLOAD
@@ -67,6 +67,8 @@ if (NOT EXISTS "${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a" OR TRUE)
         message("111111111111111111 mockcpp download")
         set(URL_FILE "https://gitcode.com/cann-src-third-party/mockcpp/releases/download/v2.7-h2/mockcpp-2.7.tar.gz")
         message("mockcpp not use cache, new url file: ${URL_FILE}")
+    else ()
+        message("111111111111111111 mockcpp tar use cache")
     endif()
     ExternalProject_Add(mockcpp
         URL ${URL_FILE}
