@@ -64,8 +64,11 @@ if (NOT EXISTS "${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a" OR TRUE)
     include(ExternalProject)
     message(STATUS, "CMAKE_COMMAND is ${CMAKE_COMMAND}")
     if (NOT EXISTS "${URL_FILE}")
+        message("111111111111111111 mockcpp download")
         set(URL_FILE "https://gitcode.com/cann-src-third-party/mockcpp/releases/download/v2.7-h2/mockcpp-2.7.tar.gz")
         message("mockcpp not use cache, new url file: ${URL_FILE}")
+    else ()
+        message("111111111111111111 mockcpp usecache")
     endif()
     ExternalProject_Add(mockcpp
         URL ${URL_FILE}
