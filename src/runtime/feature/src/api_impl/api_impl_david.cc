@@ -1194,7 +1194,7 @@ rtError_t ApiImplDavid::NpuClearFloatStatus(const uint32_t checkMode, Stream * c
     NULL_STREAM_PTR_RETURN_MSG(stm);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
+    COND_RETURN_ERROR(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");  
     return StreamNpuClearFloatStatus(checkMode, stm, false);
 }
 
