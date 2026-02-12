@@ -73,7 +73,11 @@ static uint32_t TprtProcConfigSq(TprtDevice *dev, TprtSqCqOpInfo_t *opInfo)
 }
 
 TprtDevice::TprtDevice(uint32_t devId) : devId_(devId)
-{}
+{
+    uint32_t interval = TprtManage::Instance()-> GetTimeoutMonitorUint();
+
+    timer_.start(interval, [this]() { this->RunCheckTaskTimeout(); });
+}
 
 TprtDevice::~TprtDevice()
 {
@@ -82,6 +86,7 @@ TprtDevice::~TprtDevice()
 
 uint32_t TprtDevice::TprtDeviceStop()
 {
+    timer_.stop();
     uint32_t sqCqId = 0U;
     for (auto it = sqHandleMap_.begin(); it != sqHandleMap_.end();) {
         sqCqId = it->first;
@@ -249,6 +254,61 @@ uint32_t TprtDevice::TprtDevOpSqCqInfo(TprtSqCqOpInfo_t *opInfo)
                 error);
     }
     return error;
+}
+
+void TprtDevice::RunCheckTaskTimeout()
+{
+    for (uint32_t i = 0U; i < TprtManage::Instance()->TprtGetSqCqMaxNum(); i++) {
+        TprtSqHandle* sqHandle = TprtGetSqHandleBySqId(i);
+        if (sqHandle == nullptr) {
+            continue;
+        }
+        
+        uint16_t curSqHead = sqHandle->SqGetSqHead();
+        if (sqHandle->SqGetSqState() != TPRT_SQ_STATE_IS_RUNNING || 
+            curSqHead == sqHandle->SqGetSqTail()) {
+            continue;
+        }
+        if (sqHandle->waitInfo_.isNeedProcess) {
+            ProcessWaitingTask(i, sqHandle);
+        } else {
+            sqHandle->SetTimeoutWaitInfo();
+        }
+    }
+}
+
+void ProcessWaitingTask(uint32_t sqId, TprtSqHandle* sqHandle)
+{
+    TimeoutStatus_t taskStatus = waitSqIsTimeout(sqHandle);
+    if (taskStatus == WAIT_TASK_IS_FINISHED) {
+        (void)memset_s(&sqHandle->waitInfo_, sizeof(TimeoutWaitInfo), 0U, sizeof(TimeoutWaitInfo));
+        sqHandle->SetTimeoutWaitInfo();
+    } else if (taskStatus == WAIT_TASK_IS_TIMEOUT) {
+        TprtWorker* worker = TprtGetWorkHandleBySqHandle(sqHandle);
+        if (worker == nullptr) {
+            TPRT_LOG(TPRT_LOG_WARNING, "Worker is null for devId=%u, sqId=%u.", devId, sqId);
+            return;
+        }
+        TprtSqe_t headTask = {};
+        uint32_t ret = sqHandle->SqPeekTask(&headTask);
+        if (ret == TPRT_SUCCESS) {
+            worker->TprtWorkerProcessErrorCqe(TPRT_EXIST_TIMEOUT, TPRT_TASK_TIMEOUT, &headTask);
+        } else {
+            TPRT_LOG(TPRT_LOG_ERROR, "Failed to peek task, devId=%u, sqId=%u, ret=%u.", devId, sqId, ret);
+        }
+    }
+}
+
+static TimeoutStatus_t waitSqIsTimeout(TprtSqHandle* sqHandle) {
+    uint16_t curSqHead = sqHandle->SqGetSqHead();
+    if (curSqHead != sqHandle->waitInfo_.waitSqHead) {
+        return WAIT_TASK_IS_FINISHED;
+    }
+    auto curTime = std::chrono::steady_clock::now();
+    if (curTime - sqHandle->waitInfo_.timeStamp >= sqHandle->waitInfo_.timeout) {
+        return WAIT_TASK_IS_TIMEOUT;
+    }
+    return WAIT_TASK_IS_WORKING;
 }
 }  // namespace tprt
 }  // namespace cce
