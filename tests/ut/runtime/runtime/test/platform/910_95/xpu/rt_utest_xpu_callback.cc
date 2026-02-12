@@ -1,0 +1,49 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#include "gtest/gtest.h"
+#include "mockcpp/mockcpp.hpp"
+
+
+using namespace cce::runtime;
+class XpuCallbackTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "XpuCallbackTest SetUP" << std::endl;
+
+        std::cout << "XpuCallbackTest start" << std::endl;
+    }
+
+    static void TearDownTestCase()
+    {
+        std::cout << "XpuCallbackTest end" << std::endl;
+    }
+
+    virtual void SetUp()
+    {
+    }
+
+    virtual void TearDown()
+    {
+        GlobalMockObject::verify();
+    }
+};
+
+void CallbackFunc(rtExceptionInfo_t *exceptionInfo) {
+        printf("XpuTaskFail callback");
+}
+
+TEST_F(XpuCallbackTest, create_xpu_set_task_fail_callback_success)
+{
+    char *regName ="lltruntime";
+    rtError_t error = rtXpuSetTaskFailCallback(RT_DEV_TYPE_DPU, regName, CallbackFunc);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
