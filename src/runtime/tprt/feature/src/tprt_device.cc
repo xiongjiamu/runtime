@@ -72,8 +72,16 @@ static uint32_t TprtProcConfigSq(TprtDevice *dev, TprtSqCqOpInfo_t *opInfo)
     return error;
 }
 
-TprtDevice::TprtDevice(uint32_t devId) : devId_(devId)
-{}
+TprtDevice::TprtDevice(uint32_t devId, uint32_t timeoutMonitorUint) : devId_(devId)
+{
+    timer_ = new TprtTimer();
+    if (timer_ != nullptr) {
+        timer_->SetDevice(this); 
+        timer_->Start(timeoutMonitorUint);    // 定时器启动
+    } else {
+        TPRT_LOG(TPRT_LOG_ERROR, "[tprt] Failed to create timer for device_id[%u].", devId_);
+    }
+}
 
 TprtDevice::~TprtDevice()
 {
@@ -82,6 +90,7 @@ TprtDevice::~TprtDevice()
 
 uint32_t TprtDevice::TprtDeviceStop()
 {
+    timer_->Stop();   // 定时器停止
     uint32_t sqCqId = 0U;
     for (auto it = sqHandleMap_.begin(); it != sqHandleMap_.end();) {
         sqCqId = it->first;
@@ -249,6 +258,61 @@ uint32_t TprtDevice::TprtDevOpSqCqInfo(TprtSqCqOpInfo_t *opInfo)
                 error);
     }
     return error;
+}
+
+static TimeoutStatus_t waitSqIsTimeout(TprtSqHandle* sqHandle)
+{
+    uint16_t curSqHead = sqHandle->SqGetSqHead();
+    if (curSqHead != sqHandle->GetTimeoutWaitInfo().waitSqHead) {     // todo 加上taskid的判断，防止循环一圈
+        return WAIT_TASK_IS_FINISHED;
+    }
+    auto curTime = std::chrono::steady_clock::now();
+    // Convert timeout from uint16_t to milliseconds duration for proper comparison
+    auto timeoutDuration = std::chrono::milliseconds(sqHandle->GetTimeoutWaitInfo().timeout);
+    if (curTime - sqHandle->GetTimeoutWaitInfo().timeStamp >= timeoutDuration) {
+        return WAIT_TASK_IS_TIMEOUT;
+    }
+    return WAIT_TASK_IS_WORKING;
+}
+
+void TprtDevice::ProcessWaitingTask(uint32_t sqId, TprtSqHandle* sqHandle)
+{
+    TimeoutStatus_t taskStatus = waitSqIsTimeout(sqHandle);
+    if (taskStatus == WAIT_TASK_IS_FINISHED) {
+        sqHandle->SetTimeoutWaitInfo();
+    } else if (taskStatus == WAIT_TASK_IS_TIMEOUT) {
+        TprtWorker* worker = this->TprtGetWorkHandleBySqHandle(sqHandle);
+        if (worker == nullptr) {
+            return;
+        }
+        TprtSqe_t headTask = {};
+        uint32_t ret = sqHandle->SqPeekTask(&headTask);
+        if (ret == TPRT_SUCCESS) {
+            worker->TprtWorkerProcessErrorCqe(TPRT_EXIST_TIMEOUT, TPRT_TASK_TIMEOUT, &headTask);    //todo 修改TprtWorkerProcessErrorCqe为公共方法，不属于worker，参入sqHandle   加了一位，看是否能打出来
+        } else {
+            TPRT_LOG(TPRT_LOG_ERROR, "Failed to peek task, sqId=%u, ret=%u.", sqId, ret);
+        }
+    }
+}
+
+void TprtDevice::RunCheckTaskTimeout()
+{
+    for (const auto& pair : sqHandleMap_) {
+        uint32_t sqId = pair.first;
+        TprtSqHandle* sqHandle = pair.second;
+        if (sqHandle == nullptr || sqHandle->SqGetSqState() != TPRT_SQ_STATE_IS_RUNNING) {
+            continue;
+        }
+        uint16_t curSqHead = sqHandle->SqGetSqHead();
+        if (curSqHead == sqHandle->SqGetSqTail()) {
+            continue;
+        }
+        if (sqHandle->GetTimeoutWaitInfo().isNeedProcess) {
+            ProcessWaitingTask(sqId, sqHandle);  //todo 參考runtime側回收线程
+        } else {
+            sqHandle->SetTimeoutWaitInfo();
+        }
+    }
 }
 }  // namespace tprt
 }  // namespace cce
