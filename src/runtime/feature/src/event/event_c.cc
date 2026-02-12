@@ -85,7 +85,7 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)WriteValueTaskInit(tsk, eventAddr, RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT, &(value[1U]), TASK_WR_CQE_NEVER);
+    (void)MemWriteValueTaskInit(tsk, eventAddr, 1UL);
     tsk->typeName = "EVENT_RECORD";
     tsk->type = TS_TASK_TYPE_CAPTURE_RECORD;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
@@ -305,7 +305,7 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
         stm->Id_(), static_cast<uint32_t>(error));
 
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)WriteValueTaskInit(tsk, eventAddr, RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT, &(value[0U]), TASK_WR_CQE_NEVER);
+    (void)MemWriteValueTaskInit(tsk, eventAddr, 1UL);
     tsk->typeName = "EVENT_RESET";
     tsk->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
