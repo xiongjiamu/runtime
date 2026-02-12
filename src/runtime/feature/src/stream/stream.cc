@@ -3070,7 +3070,7 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
 }
 
 // 这个考虑跟Engine的方法统一
-static void ReportProfData(TaskInfo* const workTask, const Device* device) const
+static void ReportProfData(TaskInfo* const workTask, const Device* device)
 {
     Profiler* profilerPtr = Runtime::Instance()->Profiler_();
     if ((profilerPtr != nullptr) && (!device->IsDeviceRelease())) {
