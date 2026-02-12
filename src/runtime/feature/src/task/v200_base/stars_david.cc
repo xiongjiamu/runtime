@@ -2053,8 +2053,8 @@ void ConstructSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * c
     sqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
     sqe->awprot = 0U;
 
-    const uint64_t value = writeValTsk->value;
-    const uint64_t devAddr = writeValTsk->devAddr;
+    const uint64_t value = taskInfo->u.memWriteValueTask.value;
+    const uint64_t devAddr = taskInfo->u.memWriteValueTask.devAddr;
     if (devAddr == 0ULL) {
         sqe->header.type = RT_DAVID_SQE_TYPE_INVALID; //david
         return;

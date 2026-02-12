@@ -75,7 +75,7 @@ rtError_t EventExpandingPool::AllocAndInsertEvent(void ** const eventAddr, int32
  	    }
  	 
  	    currentEventId = eventAllocator_[poolIndex_]->AllocIdWithoutRetry(false);
- 	    if (currentEventId > 0) {
+ 	    if (currentEventId >= 0) {
  	        break; // alloc success
  	    }
  	    poolIndex_ = (poolIndex_ + 1U) % MAX_POOL_CNT;
