@@ -4897,12 +4897,13 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 // 仅支持查询模型流的tasks
 rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) const
 {
-    RT_LOG(RT_LOG_INFO, "get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
+    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
     stm->StreamLock();
     const uint32_t taskNum = static_cast<uint32_t>(delayRecycleTaskid_.size());
     if (tasks == nullptr) {
         *numTasks = taskNum;
         stm->StreamUnLock();
+        RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u.", *numTasks);
         return RT_ERROR_NONE;
     }
     if (*numTasks == 0) {
@@ -4918,7 +4919,7 @@ rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* nu
         tasks[i] = reinterpret_cast<void *>(task);
     }
     stm->StreamUnLock();
-    RT_LOG(RT_LOG_INFO, "get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
+    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
     // todo：错误信息待评审
     COND_RETURN_OUT_ERROR_MSG_CALL(*numTasks < taskNum, RT_ERROR_INVALID_VALUE,
         "numTasks %u is less than taskNum %u", *numTasks, taskNum);
