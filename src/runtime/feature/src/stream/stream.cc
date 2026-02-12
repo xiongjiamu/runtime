@@ -3069,13 +3069,22 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     return RT_ERROR_NONE;
 }
 
+// 这个考虑跟Engine的方法统一
+static void ReportProfData(TaskInfo* const workTask, const Device* device) const
+{
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr != nullptr) && (!device->IsDeviceRelease())) {
+        profilerPtr->ReportTaskTrack(workTask, device->Id_());
+    }
+}
+
 rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // // 这里是profiling的适配点
-    // ReportProfData(workTask);
+    // 这里是profiling的适配点
+    ReportProfData(workTask, device_);
     rtTsCommand_t cmdLocal = {};
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
@@ -3115,7 +3124,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
     // 这里是profiling的适配点
-    // ReportProfData(workTask);
+    ReportProfData(workTask, device_);
     // 获取老的sqe
     uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
     // Update the host-side head and tail
@@ -3160,8 +3169,9 @@ rtError_t Stream::UpdateALLTask()
             workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", streamId_, taskId);
         const uint32_t sendSqeNum = GetSendSqeNum(workTask);
         // 这个应该不需要了，是不是先不支持multi task
-        ERROR_RETURN(
-            RT_ERROR_INVALID_VALUE, "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
+        COND_RETURN_ERROR(
+            sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
+            "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
         rtError_t error = RT_ERROR_NONE;
         switch (workTask->updateFlag) {
