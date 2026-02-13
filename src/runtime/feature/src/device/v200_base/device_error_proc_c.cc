@@ -15,6 +15,7 @@
 #include "stream.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "profiler_c.hpp"
+#include "acc_error_info.h"
 
 namespace cce {
 namespace runtime {

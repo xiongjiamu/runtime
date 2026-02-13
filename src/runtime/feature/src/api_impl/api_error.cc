@@ -23,6 +23,8 @@
 #include "global_state_manager.hpp"
 #include "register_memory.hpp"
 #include "starsv2_base.hpp"
+#include "mem_type.hpp"
+
 namespace cce {
 namespace runtime {
 constexpr int16_t MODEL_SCH_GROUP_ID_MIN = 0;
@@ -30,9 +32,9 @@ constexpr int16_t MODEL_SCH_GROUP_ID_MAX = 4;
 constexpr uint32_t TASK_ABORT_TIMEOUT_MAX = (36 * 60 * 1000U); // 36min
 constexpr uint32_t HUGE1G_PAGE = 2U;
 constexpr size_t MAX_SHAPE_INFO_SIZE = 1024U * 64U;
-constexpr uint32_t DEVICE_TYPE = 1;
-constexpr uint32_t NUMA_TYPE = 4;
-constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2;
+constexpr uint32_t DEVICE_TYPE = 1U;
+constexpr uint32_t NUMA_TYPE = 4U;
+constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2U;
 constexpr int32_t FEATURE_SVM_VMM_NORMAL_GRANULARITY = 6; // check drv is support alloc mem via numa id
 
 ApiErrorDecorator::ApiErrorDecorator(Api * const impl) : ApiDecorator(impl)
@@ -2073,8 +2075,9 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
     if (it == MemcpyKindReviseMap.end()) {
         // Uncovered combinations: return success, kind unchanged.
         RT_LOG(RT_LOG_INFO,
-               "MemcpyKindAutoCorrect: undefined memory combination src=%d, dst=%d, kind=%d.",
-               srcLocationType, dstLocationType, *kind);
+               "MemcpyKindAutoCorrect: undefined memory combination src=%d(%s), dst=%d(%s), kind=%d.",
+               srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType, MemLocationTypeToStr(dstLocationType),
+               *kind);
         return RT_ERROR_NONE;
     }
     const MemcpyKindReviseRule &rule = it->second;
@@ -2082,8 +2085,9 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
     if (rule.expectKind != RT_MEMCPY_RESERVED) {
         if (*kind != rule.expectKind) {
             RT_LOG(RT_LOG_INFO,
-                   "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d,dst=%d.",
-                   *kind, rule.expectKind, srcLocationType, dstLocationType);
+                   "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s).",
+                   *kind, rule.expectKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
+                   MemLocationTypeToStr(dstLocationType));
             *kind = rule.expectKind;
         }
         return RT_ERROR_NONE;
@@ -2091,8 +2095,9 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
     // 2) If incoming is DEFAULT -> replace with defaultKind
     if (*kind == RT_MEMCPY_DEFAULT) {
         RT_LOG(RT_LOG_INFO,
-               "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d,dst=%d (default case).",
-               *kind, rule.defaultKind, srcLocationType, dstLocationType);
+               "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s) (default case).",
+               *kind, rule.defaultKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
+               MemLocationTypeToStr(dstLocationType));
         *kind = rule.defaultKind;
         return RT_ERROR_NONE;
     }
@@ -2103,8 +2108,9 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
     // 4) Otherwise illegal -> log expected set and return error
     std::string expected = allowed_list_to_string(rule.allowedKinds);
     RT_LOG(RT_LOG_ERROR,
-           "MemcpyKindAutoCorrect: invalid kind=%d for src=%d,dst=%d; expected one of [%s], actual=%d.",
-           *kind, srcLocationType, dstLocationType, expected.c_str(), *kind);
+           "MemcpyKindAutoCorrect: invalid kind=%d for src=%d(%s), dst=%d(%s); expected one of [%s], actual=%d.",
+           *kind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType, MemLocationTypeToStr(dstLocationType),
+           expected.c_str(), *kind);
     return RT_ERROR_INVALID_VALUE;
 }
 
@@ -2171,10 +2177,11 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
     /* 3) check whether involve pageable host memory */
     isD2HorH2DInvolvePageableMemory = JudgeIsInvolvePageableMemory(checkKind, copyKind, srcLocationType, dstLocationType);
 
-    RT_LOG(RT_LOG_INFO, "kind=%d, checkKind= %d, copyKind=%d, srcLocType=%d, srcRealLocType=%d, dstLocType=%d, "
-        "dstRealLocType=%d, isSupportUserMem=%d, isD2HorH2DInvolvePageableMemory=%d.", kind, checkKind, copyKind,
-        srcLocationType, srcRealLocation, dstLocationType, dstRealLocation, isSupportUserMem,
-        isD2HorH2DInvolvePageableMemory);
+    RT_LOG(RT_LOG_INFO, "kind=%d, checkKind= %d, copyKind=%d, srcLocType=%d(%s), srcRealLocType=%d(%s), dstLocType=%d(%s), "
+        "dstRealLocType=%d(%s), isSupportUserMem=%d, isD2HorH2DInvolvePageableMemory=%d.", kind, checkKind, copyKind,
+        srcLocationType, MemLocationTypeToStr(srcLocationType), srcRealLocation, MemLocationTypeToStr(srcRealLocation),
+        dstLocationType, MemLocationTypeToStr(dstLocationType), dstRealLocation, MemLocationTypeToStr(dstRealLocation),
+        isSupportUserMem, isD2HorH2DInvolvePageableMemory);
 
     return error;
 }
@@ -2315,8 +2322,10 @@ rtError_t ApiErrorDecorator::MemCopy2DSync(void * const dst, const uint64_t dstP
     error = MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &copyKind);
     COND_RETURN_OUT_ERROR_MSG_CALL((error != RT_ERROR_NONE) || ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) &&
         (copyKind != RT_MEMCPY_DEVICE_TO_HOST)), RT_ERROR_INVALID_VALUE,
-        "Memcpy2d sync only support h2d or d2h, srcLocType=%d, srcLocType=%d, dstLocType=%d, dstRealLocType=%d, copyKind=%d, "
-        "is invalid in default kind!", srcLocationType, srcRealLocation, dstLocationType, dstRealLocation, copyKind);
+        "Memcpy2d sync only support h2d or d2h, srcLocType=%d(%s), srcLocType=%d(%s), dstLocType=%d(%s), "
+        "dstRealLocType=%d(%s), copyKind=%d, is invalid in default kind!", srcLocationType,
+        MemLocationTypeToStr(srcLocationType), srcRealLocation, MemLocationTypeToStr(srcRealLocation), dstLocationType,
+        MemLocationTypeToStr(dstLocationType), dstRealLocation, MemLocationTypeToStr(dstRealLocation), copyKind);
     error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind);
     ERROR_RETURN(error, "Memcpy2d sync failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
                  ", width=%" PRIu64 ", height=%" PRIu64 ", kind=%d", dstPitch, srcPitch, width, height, copyKind);
@@ -3226,11 +3235,13 @@ rtError_t ApiErrorDecorator::DebugRegister(Model * const mdl, const uint32_t fla
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Capture model does not support debug registration.");
 
     const rtError_t error = impl_->DebugRegister(mdl, flag, addr, streamId, taskId);
     const uint32_t modelId = mdl->Id_();
-    RT_LOG(RT_LOG_INFO, "model_id = %u, flag = %u, streamId = %u, taskId = %u", modelId, flag, *streamId, *taskId);
-    ERROR_RETURN(error, "Debug register failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.",
+    RT_LOG(RT_LOG_INFO, "model_id=%u, flag=%u, streamId=%u, taskId=%u", modelId, flag, *streamId, *taskId);
+    ERROR_RETURN(error, "Debug registration failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.",
         modelId, flag, *streamId, *taskId);
     return error;
 }
@@ -3240,9 +3251,11 @@ rtError_t ApiErrorDecorator::DebugUnRegister(Model * const mdl)
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     const uint32_t modelId = mdl->Id_();
     RT_LOG(RT_LOG_INFO, "model_id=%u.", modelId);
+    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Capture model does not support debug unregistration.");
 
     const rtError_t error = impl_->DebugUnRegister(mdl);
-    ERROR_RETURN(error, "Unregister debug failed, model_id=%u.", modelId);
+    ERROR_RETURN(error, "Debug unregistration failed, model_id=%u.", modelId);
     return error;
 }
 
@@ -4067,6 +4080,8 @@ rtError_t ApiErrorDecorator::NpuGetFloatStatus(void * const outputAddrPtr, const
     NULL_PTR_RETURN_MSG_OUTER(outputAddrPtr, RT_ERROR_INVALID_VALUE);
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
         outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
+    COND_RETURN_ERROR_MSG_INNER((stm != nullptr) && (stm->IsCapturing()),
+        RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", stm->Id_());
 
     return impl_->NpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, stm);
 }
@@ -4075,6 +4090,8 @@ rtError_t ApiErrorDecorator::NpuClearFloatStatus(const uint32_t checkMode, Strea
 {
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(curStm->IsCapturing(),
+        RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", curStm->Id_());
     return impl_->NpuClearFloatStatus(checkMode, curStm);
 }
 
@@ -4087,6 +4104,8 @@ rtError_t ApiErrorDecorator::NpuGetFloatDebugStatus(void * const outputAddrPtr, 
 
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
         outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
+    COND_RETURN_ERROR_MSG_INNER(curStm->IsCapturing(),
+        RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", curStm->Id_());
 
     return impl_->NpuGetFloatDebugStatus(outputAddrPtr, outputSize, checkMode, curStm);
 }
@@ -4095,6 +4114,8 @@ rtError_t ApiErrorDecorator::NpuClearFloatDebugStatus(const uint32_t checkMode, 
 {
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(curStm->IsCapturing(),
+        RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", curStm->Id_());
     return impl_->NpuClearFloatDebugStatus(checkMode, curStm);
 }
 
@@ -4871,7 +4892,9 @@ rtError_t ApiErrorDecorator::SetStreamOverflowSwitch(Stream * const stm, const u
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(flags >= static_cast<uint32_t>(RT_OVERFLOW_MODE_UNDEF), 
         RT_ERROR_INVALID_VALUE, flags, 
-        "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");    
+        "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
+    COND_RETURN_ERROR_MSG_INNER((stm != nullptr) && (stm->IsCapturing()),
+ 	  	RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", stm->Id_());   
     return impl_->SetStreamOverflowSwitch(stm, flags);
 }
 rtError_t ApiErrorDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags)
@@ -4920,6 +4943,8 @@ rtError_t ApiErrorDecorator::DvppWaitGroupReport(DvppGrp * const grp, const  rtD
 
 rtError_t ApiErrorDecorator::SetStreamTag(Stream * const stm, const uint32_t geOpTag)
 {
+    COND_RETURN_ERROR_MSG_INNER((stm != nullptr) && (stm->IsCapturing()),
+ 	  	RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", stm->Id_());
     const rtError_t error = impl_->SetStreamTag(stm, geOpTag);
     ERROR_RETURN(error, "set stream geOpTag failed.");
     return error;
@@ -4984,11 +5009,15 @@ rtError_t ApiErrorDecorator::GetDeviceSatStatus(void * const outputAddrPtr, cons
     COND_RETURN_ERROR(outputSize != OVERFLOW_OUTPUT_SIZE,
         RT_ERROR_INVALID_VALUE, "output size %lu is invalid, only support %lu bytes",
         outputSize, OVERFLOW_OUTPUT_SIZE);
+    COND_RETURN_ERROR_MSG_INNER((stm != nullptr) && (stm->IsCapturing()),
+ 	    RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", stm->Id_());
     return impl_->GetDeviceSatStatus(outputAddrPtr, outputSize, stm);
 }
 
 rtError_t ApiErrorDecorator::CleanDeviceSatStatus(Stream * const stm)
 {
+    COND_RETURN_ERROR_MSG_INNER((stm != nullptr) && (stm->IsCapturing()),
+ 	    RT_ERROR_STREAM_CAPTURED, "stream is in capture mode, stream_id=%d.", stm->Id_());
     return impl_->CleanDeviceSatStatus(stm);
 }
 
@@ -5039,13 +5068,13 @@ rtError_t ApiErrorDecorator::GetBinBuffer(const rtBinHandle binHandle, const rtB
     return impl_->GetBinBuffer(binHandle, type, bin, binSize);
 }
 
-rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType,
+rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType,
     const uint32_t coreId, const void **stack, uint32_t *stackSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stack, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stackSize, RT_ERROR_INVALID_VALUE);
-    return impl_->GetStackBuffer(binHandle, coreType, coreId, stack, stackSize);
+    return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
 rtError_t ApiErrorDecorator::FreeKernelBin(char_t * const buffer)
@@ -5145,6 +5174,12 @@ rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccess
 {
     NULL_PTR_RETURN_MSG(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(desc, RT_ERROR_INVALID_VALUE);
+    // convert acl location type to drv side
+    for (size_t i = 0; i < count; ++i) {
+        if (desc[i].location.type == NUMA_TYPE) {
+            desc[i].location.type = static_cast<rtMemLocationType>(DRV_MEM_HOST_NUMA_SIDE);
+        }
+    }
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
@@ -5240,13 +5275,19 @@ rtError_t ApiErrorDecorator::GetAllocationGranularity(rtDrvMemProp_t *prop, rtDr
     size_t *granularity)
 {
     NULL_PTR_RETURN_MSG(prop, RT_ERROR_INVALID_VALUE);
-    uint32_t userDeviceId = prop->devid;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
-    error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    if (prop->side == DEVICE_TYPE) {
+        uint32_t userDeviceId = prop->devid;
+        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
+            "input error devId:%u is err:%#x", userDeviceId, static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+        error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+            "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+    }
+    if (prop->side == NUMA_TYPE) {
+        // rt location type covert drv location type
+        prop->side = DRV_MEM_HOST_NUMA_SIDE;
+    }
     return impl_->GetAllocationGranularity(prop, option, granularity);
 }
 
