@@ -493,10 +493,9 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
             stm->Id_(), evt->EventId_(), error);
-    bool isNewEvt = true;
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt, isNewEvt);
+    error = GetCaptureEvent(stm, evt, &captureEvt, true);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 

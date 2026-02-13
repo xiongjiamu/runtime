@@ -632,6 +632,9 @@ ERROR_RECYCLE:
 
 rtError_t Event::CaptureResetProcess(Stream * const stm)
 {
+    void *eventAddr = this->GetEventAddr();
+ 	COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL, 
+        "eventAddr is null, event_id=%d.", EventId_());
     rtError_t errorReason;
     Device * const dev = stm->Device_();
     TaskInfo submitTask = {};
@@ -643,9 +646,7 @@ rtError_t Event::CaptureResetProcess(Stream * const stm)
         (void)dev->GetTaskFactory()->Recycle(tsk);
     };
     ScopeGuard tskErrRecycle(errRecycle);
-    void *eventAddr = this->GetEventAddr();
- 	COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL, 
-        "eventAddr is null, event_id=%d.", EventId_());
+    
     (void)MemWriteValueTaskInit(tsk, eventAddr, static_cast<uint64_t>(0));
     tsk->typeName = "EVENT_RESET";
     tsk->type = TS_TASK_TYPE_MEM_WRITE_VALUE;

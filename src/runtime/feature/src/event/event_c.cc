@@ -320,7 +320,6 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
         "Failed to submit reset task, retCode=%#x.", static_cast<uint32_t>(error));
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
-    davidEvt->SetHasReset(true);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "reset task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
