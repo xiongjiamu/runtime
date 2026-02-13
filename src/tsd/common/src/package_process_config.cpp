@@ -28,7 +28,7 @@ namespace tsd {
         constexpr uint32_t SOC_VERSION_LEN = 50U;
     }
 
-    PackageProcessConfig() : 
+    PackageProcessConfig::PackageProcessConfig() : 
         deviceId_(0),
         configParaParseFuncMap_({
         {"install_path", &PackageProcessConfig::ParseInstallPath},
@@ -174,9 +174,9 @@ namespace tsd {
             TSD_RUN_WARN("invalid config line:%s", inputLine.c_str());
             return false;
         }
-        const std::string key = inputLine.substr(0, pos);
+        std::string key = inputLine.substr(0, pos);
         Trim(key);
-        const std::string value = inputLine.substr(pos + 1);
+        std::string value = inputLine.substr(pos + 1);
         Trim(value);
         const auto iter = configParaParseFuncMap_.find(key);
         if (iter == configParaParseFuncMap_.end()) {
