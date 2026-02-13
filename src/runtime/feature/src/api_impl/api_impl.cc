@@ -1101,10 +1101,10 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
 
 rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
 {
-    uint32_t funcSize1 = 0ULL;
-    uint32_t funcSize2 = 0ULL;
+    uint32_t funcSize1 = 0U;
+    uint32_t funcSize2 = 0U;
     funcHandle->GetKernelLength(funcSize1, funcSize2);
-    if ((funcSize1 != 0ULL) && (funcSize2 == 0ULL) && (CheckVectorKernel(funcHandle))) {
+    if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
         // there is only one size, and the kernel is for vector core
         *aivSize = (size_t)funcSize1;
         *aicSize = (size_t)funcSize2;
@@ -8888,24 +8888,34 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
 }
 
-static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) {
+static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) 
+{
     ratio[0] = 0;
     ratio[1] = 0;
-
-    if(mixType == NO_MIX 
-        || mixType == MIX_AIC 
-        || mixType == MIX_AIV) {
+    if (mixType == NO_MIX) {
+        return;
+    }
+    // 没有配meta段的taskRatio=2, 所以这种mixtype需要单独处理
+    if (mixType == MIX_AIV) {
+        ratio[0] = 0;
+        ratio[1] = 1;
+        return;
+    } else if (mixType == MIX_AIC) {
+        ratio[0] = 1;
+        ratio[1] = 0;
         return;
     }
     
     switch (taskRatio) {
         case 2:
-            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
+            if (mixType == MIX_AIC_AIV_MAIN_AIC) {
                 ratio[0] = 1;
                 ratio[1] = 2;
             } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
                 ratio[0] = 2;
                 ratio[1] = 1;
+            } else {
+                RT_LOG(RT_LOG_WARNING, "taskRatio=2 not support for mixType=%u", mixType);
             }
             break;
         case 1:
@@ -8913,16 +8923,18 @@ static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRati
             ratio[1] = 1;
             break;
         case 0:
-            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
+            if (mixType == MIX_AIC_AIV_MAIN_AIC) {
                 ratio[0] = 0;
                 ratio[1] = 1;
             } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
                 ratio[0] = 1;
                 ratio[1] = 0;
+            } else {
+                RT_LOG(RT_LOG_WARNING, "taskRatio=0 not support for mixType=%u", mixType);
             }
             break;
         default:
-            RT_LOG(RT_LOG_INFO, "dont patch taskratio. taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.",taskRatio, mixType, ratio[0], ratio[1]);
+            RT_LOG(RT_LOG_WARNING, "Unsupported taskRatio=%u, mixType=%u", taskRatio, mixType);
             break;
     }
 }
@@ -8931,10 +8943,9 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
 
-    uint32_t taskRatio = 0;
-    uint32_t mixType = 0;
+    uint32_t taskRatio = 0U;
+    uint32_t mixType = 0U;
     uint16_t ratio[2];
-    uint32_t combined = 0;
     uint16_t* ratioArr;
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE:
