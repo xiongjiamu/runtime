@@ -7956,10 +7956,8 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* n
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    if (stm->GetBindFlag() != true) {
-        RT_LOG(RT_LOG_ERROR, "StreamGetTasks does not support non-model stream.");
-        return RT_ERROR_STREAM_MODEL;
-    }
+    COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
+            0, "stm->modelNum", "The stream is not bound to a model");
     return stm->StreamGetTasks(stm, tasks, numTasks);
 }
 
