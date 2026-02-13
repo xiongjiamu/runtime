@@ -805,7 +805,7 @@ TEST_F(DavidTaskRecycleTest, ProcCqReportException)
     EXPECT_EQ(reportTask.type, 0);
     report.sqeType = RT_DAVID_SQE_TYPE_AICPU_D;
     report.errorType = RT_STARS_CQE_ERR_TYPE_EXCEPTION;
-    report.errorCode = TS_ERROR_END_OF_SEQUENCE;
+    report.errorCode = 0x60004;
     ProcCqReportException(device, report, &reportTask, 0U);
     EXPECT_EQ(reportTask.type, 0);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
