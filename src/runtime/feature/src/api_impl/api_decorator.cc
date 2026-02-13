@@ -631,6 +631,12 @@ rtError_t ApiDecorator::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64
     return impl_->MemcpyAsyncPtr(memcpyAddrInfo, destMax, count, stm, cfgInfo, isMemcpyDesc);
 }
 
+rtError_t ApiDecorator::MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                            Stream * const stm)
+{
+    return impl_->MemPoolMallocAsync(devPtr, size, memPoolId, stm); 
+}
+
 rtError_t ApiDecorator::RtsMemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind kind, rtMemcpyConfig_t * const config, Stream * const stm) 
 {

@@ -256,6 +256,7 @@ public:
     rtError_t MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle) override;
     rtError_t MemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop) override;
     rtError_t MemGetAddressRange(void *ptr, void **pbase, size_t *psize) override;
+    rtError_t MemPoolMallocAsync(void ** const ptr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const stm) override;
     // new memory api
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, const rtMallocConfig_t * const cfg) override;
     rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm) override;

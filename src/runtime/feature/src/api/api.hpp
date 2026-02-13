@@ -355,6 +355,7 @@ public:
     virtual rtError_t MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle) = 0;
     virtual rtError_t MemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop) = 0;
     virtual rtError_t MemGetAddressRange(void *ptr, void **pbase, size_t *psize) = 0;
+    virtual rtError_t MemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const exeStream) = 0;
     // new memory API
     virtual rtError_t DevMalloc(void ** const devPtr, const uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, const rtMallocConfig_t * const cfg) = 0;
     virtual rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm) = 0;

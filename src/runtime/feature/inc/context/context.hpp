@@ -168,6 +168,8 @@ public:
         const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
         Stream * const stm, const uint64_t fixedSize);
 
+    rtError_t MemPoolMallocAsync(void **ptr, const size_t size, const rtMemPool_t memPool, Stream * const stm);
+
     virtual rtError_t StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp = nullptr,
         const bool isSoftWareSqEnable = false);
 

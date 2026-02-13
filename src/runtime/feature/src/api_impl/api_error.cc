@@ -1362,6 +1362,19 @@ rtError_t ApiErrorDecorator::EventGetTimeStamp(uint64_t * const retTime, Event *
     return impl_->EventGetTimeStamp(retTime, evt);
 }
 
+rtError_t ApiErrorDecorator::MemPoolMallocAsync(void ** const ptr, const uint64_t size, const rtMemPool_t memPoolId,
+                                                 Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(size);
+    NULL_PTR_RETURN_MSG_OUTER(memPoolId, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->MemPoolMallocAsync(ptr, size, memPoolId, stm);
+    RT_LOG(RT_LOG_INFO, "Memory allocated from pool, size=%" PRIu64 "(bytes), memPoolId=%" PRIx64,
+           size, RtPtrToValue<void *>(memPoolId));
+    return error;
+}
+
 rtError_t ApiErrorDecorator::DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
 {
