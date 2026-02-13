@@ -2398,6 +2398,13 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
     return error;
 }
 
+rtError_t ApiErrorDecorator::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->MemPoolTrimTo(memPool, minBytesToKeep);
+    return error;
+}
+
 rtError_t ApiErrorDecorator::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
