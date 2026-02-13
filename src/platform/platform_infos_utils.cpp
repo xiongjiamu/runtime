@@ -10,6 +10,8 @@
 #include "platform_infos_utils.h"
 #include "platform_log.h"
 #include "platform_infos_impl.h"
+#include <dlfcn.h>
+#include <climits>
 
 namespace fe {
 std::mutex plt_mutex;
@@ -64,5 +66,64 @@ void PlatformInfosUtils::Split(const std::string &str, char pattern, std::vector
     pos = str_and_pattern.find(pattern);
   }
   return;
+}
+
+std::string PlatformManagerV2::RealPath(const std::string &path) {
+  if (path.empty()) {
+    PF_LOGE("Path string is NULL.");
+    return "";
+  }
+
+  if (path.size() >= PATH_MAX) {
+    PF_LOGE("File path '%s' is too long!", path.c_str());
+    return "";
+  }
+
+  char resoved_path[PATH_MAX] = {0};
+  std::string res = "";
+
+  if (realpath(path.c_str(), resoved_path) != nullptr) {
+    res = resoved_path;
+  } else {
+    PF_LOGE("Path '%s' does not exist.", path.c_str());
+  }
+  return res;
+}
+
+template <typename ManagerType>
+std::string GetSoFilePath() {
+  Dl_info dl_info;
+  std::string real_file_path = "";
+  ManagerType &(*instance_ptr)() = &ManagerType::Instance;
+  if (dladdr(reinterpret_cast<void *>(instance_ptr), &dl_info) == 0) {
+    PF_LOGE("Failed to read the so file path.");
+    return real_file_path;
+  } else {
+    std::string so_path = dl_info.dli_fname;
+    if (so_path.empty()) {
+      PF_LOGE("The so file path is empty.");
+      return real_file_path;
+    }
+    real_file_path = RealPath(so_path);
+    size_t pos = real_file_path.rfind('/');
+    real_file_path = real_file_path.substr(0, pos + 1);
+  }
+  return real_file_path;
+}
+
+template <typename ManagerType>
+std::string GetConfigFilePath() {
+  std::string so_file_path = GetSoFilePath();
+  while (!so_file_path.empty() && so_file_path.back() == '/') {
+    so_file_path.pop_back();
+  }
+  size_t pos = so_file_path.find_last_of("/\\");
+  if (pos == std::string::npos) {
+    return "";
+  }
+  so_file_path = so_file_path.substr(0, pos + 1);
+  PF_LOGI("Current so file path is [%s].", so_file_path.c_str());
+
+  return RealPath(so_file_path + PLATFORM_RELATIVE_PATH);
 }
 }  // namespace fe

@@ -16,6 +16,7 @@
 
 namespace fe {
 extern std::mutex plt_mutex;
+const std::string PLATFORM_RELATIVE_PATH = "data/platform_config";
 
 class PlatformInfosUtils {
   public:
@@ -32,6 +33,14 @@ class PlatformInfosUtils {
     PlatformInfosUtils();
     ~PlatformInfosUtils();
 };
+
+std::string RealPath(const std::string &path);
+
+template <typename ManagerType>
+std::string GetSoFilePath();
+
+template <typename ManagerType>
+std::string GetConfigFilePath();
 }  // namespace fe
 
 #endif // __PLATFORM_INFOS_UTILS_H__
