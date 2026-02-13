@@ -296,7 +296,6 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
         MSPROF_LOGE("Failed to execute rtCacheLastTaskOpInfo, ret=%d", ret);
         return PROFILING_FAILED;
     }
-    MSPROF_LOGI("Execute ReportCacheOpInfo2RT successfully, report data to runtime.");
     return PROFILING_SUCCESS;
 }
 
