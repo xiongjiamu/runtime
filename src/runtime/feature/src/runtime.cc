@@ -5376,7 +5376,7 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
                                 "Can not find kernel by name = %s.", kernelName);
 
-    *funcHandle = const_cast<Kernel *>(kernel);
+    *funcHandle = kernel;
     ret = progTmp->XpuSetKernelLiteralNameDevAddr(kernel, devId);
     ERROR_RETURN(ret, "Set xpu kernel litera name dev addr failed, retCode=%#x.", ret);
 

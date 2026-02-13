@@ -26,7 +26,7 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t
     if (binHandle_ != nullptr) {
         funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
         if (funcPc == nullptr) {
-            RT_LOG(RT_LOG_INFO, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
+            RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
         }
     }
 
