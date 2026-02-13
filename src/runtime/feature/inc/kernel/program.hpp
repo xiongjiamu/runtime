@@ -191,14 +191,14 @@ public:
         return baseAddr_[deviceId];
     }
 
-    void SetBinHandle(void *hanlde)
+    void SetBinPath(const std::string &binPath)
     {
-        binHandle_ = hanlde;
+        binPath_ = binPath;
     }
 
-    void *GetBinHandle() const
+    const std::string &GetBinPath() const
     {
-        return binHandle_;
+        return binPath_;
     }
 
     bool GetSupportMix() const
@@ -360,7 +360,7 @@ private:
     SpinLock kernelMapLock_;
     void *baseAddr_[RT_MAX_DEV_NUM] = {nullptr};
     void *baseAddrAlign_[RT_MAX_DEV_NUM] = {nullptr};
-	void *binHandle_{nullptr};
+	std::string binPath_;
     std::map<std::string, Kernel *> kernelNameMap_;
     uint64_t stackSize_{0ULL};        // 算子的栈大小，32k/16k
     SpinLock load2DeviceLock_;

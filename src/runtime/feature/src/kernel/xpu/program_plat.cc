@@ -21,7 +21,8 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t
         return RT_ERROR_KERNEL_NULL;
     }
 
-    void *binHandle = GetBinHandle();
+    std::string binPath = GetBinPath();
+    void *binHandle = mmDlopen(binPath.c_str(), RTLD_LAZY);
     if (binHandle != nullptr) {
         funcPc = mmDlsym(binHandle, kernel->Name_().c_str());
         if (funcPc == nullptr) {
@@ -30,8 +31,8 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t
     }
 
     kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, devId);
-    RT_LOG(RT_LOG_INFO, "Get function symbol[%s] in binary file, binHandle: %p, funcPc: %p, devId: %u.",
-                         kernel->Name_().c_str(), binHandle, funcPc, devId);
+    RT_LOG(RT_LOG_INFO, "Get function symbol[%s] in binary file[%s], binHandle: %p, funcPc: %p, devId: %u.",
+                         kernel->Name_().c_str(), binPath..c_str() , binHandle, funcPc, devId);
 
     return RT_ERROR_NONE;
 }

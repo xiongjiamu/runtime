@@ -422,12 +422,6 @@ PlainProgram *BinaryLoader::LoadCpuMode1Program()
         return nullptr;
     }
 
-    void *binHandle = mmDlopen(binRealPath_.c_str(), RTLD_LAZY);
-    if (binHandle == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Can not dlopen lib %s, reason: %s.", binRealPath_.c_str(), dlerror());
-        return nullptr;
-    }
-
     char_t *buffer = RtPtrToPtr<char_t *, void *>(binaryBuffer_);
     PlainProgram *prog = ParseJsonAndRegisterCpuKernel();
     if (prog == nullptr) {
@@ -437,7 +431,7 @@ PlainProgram *BinaryLoader::LoadCpuMode1Program()
     }
 
     prog->RegCpuProgInfo(binaryBuffer_, binarySize_, soName_, cpuKernelMode_, isLoadFromFile_);
-    prog->SetBinHandle(binHandle);
+    prog->SetSetBinPath(&binRealPath_);
 
     return prog;
 }
