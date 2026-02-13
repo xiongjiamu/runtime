@@ -67,7 +67,6 @@
 #include <sys/uio.h>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
-#include <sys/shm.h>
 #include <sys/un.h>
 #include <sys/utsname.h>
 #include <sys/ipc.h>
@@ -81,7 +80,6 @@
 
 #include "securec.h"
 
-#include "./sub_inc/mmpa_typedef_linux.h"
 #include "./sub_inc/mmpa_env_define.h"
 #include "./sub_inc/mmpa_linux.h"
 
