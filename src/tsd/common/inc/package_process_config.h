@@ -83,13 +83,14 @@ private:
     bool ParseOptionalFlag(const std::string &para, PackConfDetail &tempNode) const;
     bool ParsePackagePath(const std::string &para, PackConfDetail &tempNode) const;
     bool ParseLoadAsPerSocFlag(const std::string &para, PackConfDetail &tempNode) const;
+    bool GetShortSocVersion(std::string &shortSocVersion);
 private:
     uint32_t deviceId_;
     std::map<std::string, PackConfDetail> configMap_;
     std::mutex configMut_;
     bool finishParse_ = false;
     std::string hashCode_;
-    using SingleParaParseFunc = bool (PackageProcessConfig::*)(const std::string &, PackConfDetail &);
+    using SingleParaParseFunc = bool (PackageProcessConfig::*)(const std::string &, PackConfDetail &) const;
     const std::map<std::string, SingleParaParseFunc> configParaParseFuncMap_;
 };
 }
