@@ -30,6 +30,7 @@
 #include "inc/package_process_config.h"
 #include "inc/process_util_common.h"
 
+
 namespace {
 // 每个OS上的1980芯片数目,每个芯片上每一种类型的进程都要创建一个，所以以芯片数为依据
 constexpr uint32_t PER_OS_CHIP_NUM(4U);
@@ -2177,7 +2178,8 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     if ((IsSupportCommonSink() == false) ||
         (&drvHdcSendFileV2 == nullptr) ||
         (&drvHdcGetTrustedBasePathV2 == nullptr) ||
-        IsAdcEnv()) {
+        IsAdcEnv() ||
+        (&halGetSocVersion == nullptr)) {
         TSD_RUN_INFO("device does not support common sink package config info");
         return TSD_OK;
     }
@@ -2197,6 +2199,7 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     std::string packageTitle;
     (void)GetPackageTitle(packageTitle);
     PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
+    pkgConInst->SetDeviceId(logicDeviceId_);
     ret = pkgConInst->ParseConfigDataFromFile(packageTitle);
     if (ret != TSD_OK) {
         TSD_RUN_INFO("parse config data not success");
@@ -2281,7 +2284,8 @@ TSD_StatusT ProcessModeManager::LoadPackageToDeviceByConfig()
     if ((IsSupportCommonSink() == false) ||
         (&drvHdcSendFileV2 == nullptr) ||
         (&drvHdcGetTrustedBasePathV2 == nullptr) ||
-        IsAdcEnv()) {
+        IsAdcEnv() ||
+        (&halGetSocVersion == nullptr)) {
         TSD_RUN_INFO("device does not support common sink package config info");
         return TSD_OK;
     }

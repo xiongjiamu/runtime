@@ -11,22 +11,30 @@
 #include "inc/package_process_config.h"
 
 #include <fstream>
+#include <array>
+#include <vector>
+#include <unordered_set>
 #include "inc/process_util_common.h"
 #include "inc/package_worker.h"
+#include "inc/internal_api.h"
+#include "platform_info.h"
 
 namespace tsd {
     namespace {
         const std::string PACKAGE_CONFIG_NAME = "name:";
-        constexpr const char *PACKAGE_INSTALL_PATH = "install_path:";
-        constexpr const char *PACKAGE_OPTIONAL = "optional:";
-        constexpr const char *PACKAGE_FIND_PATH = "package_path:";
-        const uint32_t PACKAGE_CONFIG_ITEM_CNT = 3U;
         const std::string COMMON_SINK_PKG_CONFIG_NAME = "ascend_package_load.ini";
         const std::string COMMON_SINK_PKG_CONFIG_DIR = "/conf/";
         const size_t MAX_CONFIG_NUM = 100UL;
+        constexpr uint32_t SOC_VERSION_LEN = 50U;
     }
 
-    PackageProcessConfig::PackageProcessConfig() {}
+    PackageProcessConfig() : 
+        deviceId_(0),
+        configParaParseFuncMap_({
+        {"install_path", &PackageProcessConfig::ParseInstallPath},
+        {"optional", &PackageProcessConfig::ParseOptionalFlag},
+        {"package_path", &PackageProcessConfig::ParsePackagePath},
+        {"load_as_per_soc", &PackageProcessConfig::ParseLoadAsPerSocFlag}}) {}
 
     PackageProcessConfig* PackageProcessConfig::GetInstance()
     {
@@ -138,7 +146,8 @@ namespace tsd {
             std::string packageName;
             const size_t pos = inputLine.find(PACKAGE_CONFIG_NAME);
             if (pos != std::string::npos) {
-                packageName = inputLine.substr(PACKAGE_CONFIG_NAME.size());
+                packageName = inputLine.substr(pos + PACKAGE_CONFIG_NAME.size());
+                Trim(packageName);
                 if (packageName.empty()) {
                     TSD_RUN_WARN("valid package name is empty read line:%s", inputLine.c_str());
                     configMap_.clear();
@@ -157,81 +166,106 @@ namespace tsd {
         return TSD_OK;
     }
 
-    bool PackageProcessConfig::FillDetailNode(const std::string &decDstDir, const std::string &optionalFlag,
-         const std::string &findPath, PackConfDetail &tempNode) const
+    bool PackageProcessConfig::ParseSinglePara(std::string &inputLine, PackConfDetail &tempNode,
+                                               std::unordered_set<std::string> &finishedParseItemSet) const
     {
-        if (!findPath.empty()) {
-            tempNode.findPath = findPath;
-        } else {
+        const std::size_t pos = inputLine.find(":");
+        if (pos == std::string::npos) {
+            TSD_RUN_WARN("invalid config line:%s", inputLine.c_str());
             return false;
         }
-        if ((decDstDir == "0") || (decDstDir == "1") || (decDstDir == "2") || (decDstDir == "3")) {
+        const std::string key = inputLine.substr(0, pos);
+        Trim(key);
+        const std::string value = inputLine.substr(pos + 1);
+        Trim(value);
+        const auto iter = configParaParseFuncMap_.find(key);
+        if (iter == configParaParseFuncMap_.end()) {
+            TSD_RUN_WARN("invalid config item:%s, line:%s", key.c_str(), inputLine.c_str());
+            return false;
+        }
+        if (this->*(iter->second))(value, tempNode) {
+            finishedParseItemSet.insert(key);
+            return true;
+        }
+        return false;
+    }
+
+    bool PackageProcessConfig::ParseInstallPath(const std::string &para, PackConfDetail &tempNode) const
+    {
+        if ((para == "0") || (para == "1") || (para == "2") || (para == "3")) {
             int32_t result = 0;
-           (void)TransStrToInt(decDstDir, result);
+           (void)TransStrToInt(para, result);
            tempNode.decDstDir = static_cast<DeviceInstallPath>(result);
         } else {
-            TSD_RUN_WARN("invalid decDstDir:%s", decDstDir.c_str());
+            TSD_RUN_WARN("invalid installPath:%s", para.c_str());
             return false;
         }
+        return true;
+    }
 
-        if ((optionalFlag == "true") || (optionalFlag == "false")) {
-            tempNode.optionalFlag = optionalFlag == "true" ? true : false;
+    bool PackageProcessConfig::ParseOptionalFlag(const std::string &para, PackConfDetail &tempNode) const
+    {
+        if ((para == "true") || (para == "false")) {
+            tempNode.optionalFlag = para == "true" ? true : false;
         } else {
-            TSD_RUN_WARN("invalid optionalFlag:%s", optionalFlag.c_str());
+            TSD_RUN_WARN("invalid optionalFlag:%s", para.c_str());
             return false;
         }
+        return true;
+    }
 
+    bool PackageProcessConfig::ParsePackagePath(const std::string &para, PackConfDetail &tempNode) const
+    {
+        if (!para.empty()) {
+            tempNode.findPath = para;
+        } else {
+            TSD_RUN_WARN("invalid packagePath:%s", para.c_str());
+            return false;
+        }
+        return true;
+    }
+
+    bool PackageProcessConfig::ParseLoadAsPerSocFlag(const std::string &para, PackConfDetail &tempNode) const
+    {
+        if ((para == "true") || (para == "false")) {
+            tempNode.loadAsPerSocFlag = para == "true" ? true : false;
+        } else {
+            TSD_RUN_WARN("invalid loadAsPerSocFlag:%s", para.c_str());
+            return false;
+        }
         return true;
     }
 
     bool PackageProcessConfig::SetConfigDataOnHost(std::ifstream &inFile, const std::string &fileName,
-        const std::string &pkgTitle)
+                                                   const std::string &pkgTitle)
     {
         std::string inputLine;
         uint32_t itCnt = 0U;
-        bool readFin = false;
-        std::string decDstDir;
-        std::string optionalFlag;
-        std::string findPath;
-        while ((getline(inFile, inputLine)) && (itCnt < PACKAGE_CONFIG_ITEM_CNT)) {
-            if (inputLine.compare(0, strlen(PACKAGE_INSTALL_PATH), PACKAGE_INSTALL_PATH) == 0) {
-                decDstDir = inputLine.substr(strlen(PACKAGE_INSTALL_PATH));
-                TSD_INFO("get decDstDir:%s", decDstDir.c_str());
-            } else if (inputLine.compare(0, strlen(PACKAGE_OPTIONAL), PACKAGE_OPTIONAL) == 0) {
-                optionalFlag = inputLine.substr(strlen(PACKAGE_OPTIONAL));
-                TSD_INFO("get optionalFlag:%s", optionalFlag.c_str());
-            } else if (inputLine.compare(0, strlen(PACKAGE_FIND_PATH), PACKAGE_FIND_PATH) == 0) {
-                findPath = inputLine.substr(strlen(PACKAGE_FIND_PATH));
-                TSD_INFO("get find path:%s", findPath.c_str());
-            } else {
-                TSD_RUN_WARN("invalid input line:%s", inputLine.c_str());
+        const uint32_t configItemNum = static_cast<uint32_t>(configParaParseFuncMap_.size());
+        PackConfDetail tempNode = {};
+        std::unordered_set<std::string> finishedParseItemSet;
+        while ((getline(inFile, inputLine)) && (itCnt < configItemNum)) {
+            if (!ParseSinglePara(inputLine, tempNode, finishedParseItemSet)) {
+                TSD_RUN_WARN("parse config line failed:%s", inputLine.c_str());
                 return false;
-            }
-            if ((!decDstDir.empty()) && (!optionalFlag.empty()) && (!findPath.empty())) {
-                readFin = true;
-                break;
             }
             itCnt++;
         }
-        if (readFin) {
-            PackConfDetail tempNode = {};
-            if (!FillDetailNode(decDstDir, optionalFlag, findPath, tempNode)) {
-                TSD_RUN_WARN("fill detail node not pass");
-                return false;
-            }
-            tempNode.validFlag = true;
-            try {
-                SetPkgHostTruePath(tempNode, fileName, pkgTitle);
-                configMap_[fileName] = tempNode;
-                tempNode.PrintfInfo(fileName);
-                TSD_RUN_INFO("insert package:%s config", fileName.c_str());
-            } catch (...) {
-                TSD_ERROR("insert package:%s config failed", fileName.c_str());
-                return false;
-            }
-            return true;
+        if (finishedParseItemSet.size() != configItemNum) {
+            TSD_RUN_WARN("not all config items parsed");
+            return false;
         }
-        return false;
+        tempNode.validFlag = true;
+        try {
+            SetPkgHostTruePath(tempNode, fileName, pkgTitle);
+            configMap_[fileName] = tempNode;
+            tempNode.PrintfInfo(fileName);
+            TSD_RUN_INFO("insert package:%s config", fileName.c_str());
+        } catch (...) {
+            TSD_ERROR("insert package:%s config failed", fileName.c_str());
+            return false;
+        }
+        return true;
     }
 
     void PackageProcessConfig::ConstructPkgConfigMsg(HDCMessage &hdcMsg) const
@@ -311,6 +345,13 @@ namespace tsd {
         } else {
             fileDirWholePath = tempNode.findPath + "/";
         }
+        if (tempNode.loadAsPerSocFlag) {
+            std::string shortSocVersion;
+            if (!GetShortSocVersion(shortSocVersion)) {
+                TSD_RUN_WARN("get short_soc_version failed, use the default path instead");
+            }
+            fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
+        }
         tempNode.hostTruePath = GetHostFilePath(fileDirWholePath, pkgName);
     }
 
@@ -323,5 +364,21 @@ namespace tsd {
         } else {
             return "";
         }
+    }
+
+    bool PackageProcessConfig::GetShortSocVersion(std::string &shortSocVersion)
+    {
+        char_t socVersion[SOC_VERSION_LEN] = {};
+        const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
+        if (drvRet != DRV_ERROR_NONE) {
+            TSD_RUN_WARN("get soc_version failed");
+            return false;
+        }
+        fe::PlatformInfoManager::Instance().InitializePlatformInfo();
+        fe::OptionalInfos optionalInfos;
+        fe::PlatFormInfos platformInfos;
+        fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
+        platformInfos->GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+        return true;
     }
 } // namespace tsd

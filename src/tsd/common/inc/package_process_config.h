@@ -32,6 +32,7 @@ struct PackConfDetail {
     std::string hostTruePath = "";
     bool optionalFlag = false;
     bool validFlag = false;
+    bool loadAsPerSocFlag = false;
     PackConfDetail() : decDstDir(DeviceInstallPath::MAX_PATH), findPath(""),
         hostTruePath(""), optionalFlag(false), validFlag(false) {
     }
@@ -40,6 +41,12 @@ struct PackConfDetail {
             pkgName.c_str(), static_cast<uint32_t>(decDstDir), findPath.c_str(), hostTruePath.c_str(),
             static_cast<uint32_t>(optionalFlag), static_cast<uint32_t>(validFlag));
     }
+};
+struct PackConfStrings{
+    std::string decDstDir;
+    std::string optionalFlag;
+    std::string findPath;
+    std::string loadAsPerSocFlag;
 };
 
 class PackageProcessConfig {
@@ -59,19 +66,31 @@ public:
     TSD_StatusT GetPkgHostAndDeviceDstPath(const std::string &pkgName, std::string &orgFile, std::string &dstFile,
         const pid_t hostPid);
     std::string GetPackageHostTruePath(const std::string &pkgName);
+    void SetDeviceId(const uint32_t deviceId)
+    {
+        deviceId_ = deviceId;
+    }
 private:
     bool SetConfigDataOnServer(const SinkPackageConfig &hdcConfig);
     bool SetConfigDataOnHost(std::ifstream &inFile, const std::string &fileName, const std::string &pkgTitle);
     std::string GetHostFilePath(const std::string &fileDir, const std::string &fileName) const;
-    bool FillDetailNode(const std::string &decDstDir, const std::string &optionalFlag, const std::string &findPath,
-        PackConfDetail &tempNode) const;
     void SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName, const std::string &pkgTitle) const;
     PackageProcessConfig();
     ~PackageProcessConfig() = default;
+    bool ParseSinglePara(std::string &inputLine, PackConfDetail &tempNode,
+                         std::unordered_set<std::string> &finishedParseItemSet) const;
+    bool ParseInstallPath(const std::string &para, PackConfDetail &tempNode) const;
+    bool ParseOptionalFlag(const std::string &para, PackConfDetail &tempNode) const;
+    bool ParsePackagePath(const std::string &para, PackConfDetail &tempNode) const;
+    bool ParseLoadAsPerSocFlag(const std::string &para, PackConfDetail &tempNode) const;
+private:
+    uint32_t deviceId_;
     std::map<std::string, PackConfDetail> configMap_;
     std::mutex configMut_;
     bool finishParse_ = false;
     std::string hashCode_;
+    using SingleParaParseFunc = bool (PackageProcessConfig::*)(const std::string &, PackConfDetail &);
+    const std::map<std::string, SingleParaParseFunc> configParaParseFuncMap_;
 };
 }
 #endif // TSD_PACKAGE_PROCESS_CONFIG_H
