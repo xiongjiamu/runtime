@@ -11,6 +11,8 @@
 #ifndef MMPA_LINUX_MMPA_LINUX_H
 #define MMPA_LINUX_MMPA_LINUX_H
 
+#include "./sub_inc/mmpa_typedef_linux.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
