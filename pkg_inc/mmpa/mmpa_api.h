@@ -67,13 +67,11 @@
 #include <sys/uio.h>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
-#include <sys/shm.h>
 #include <sys/un.h>
 #include <sys/utsname.h>
 #include <sys/ipc.h>
 #include <sys/sem.h>
 #include <sys/shm.h>
-#include <sys/msg.h>
 #include <sys/wait.h>
 #include <sys/statvfs.h>
 #include <sys/prctl.h>
@@ -81,7 +79,6 @@
 
 #include "securec.h"
 
-#include "./sub_inc/mmpa_typedef_linux.h"
 #include "./sub_inc/mmpa_env_define.h"
 #include "./sub_inc/mmpa_linux.h"
 
