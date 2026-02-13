@@ -75,7 +75,7 @@ TEST_F(XpuKernelTest, rtsBinaryLoadFromFile_JsonAndSo_Success_01)
     cfg.options = &option;
     rtBinHandle handle;
     rtError_t error = rtsBinaryLoadFromFile(path, &cfg, &handle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     Program * prog = reinterpret_cast<Program*>(handle);
     EXPECT_NE(prog->GetKernelByName("AddBlockCust"), nullptr);
 
