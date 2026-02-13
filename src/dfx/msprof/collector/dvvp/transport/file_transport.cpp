@@ -220,14 +220,16 @@ void FILETransport::AddHashData(const std::string& input) const{
  * @param [in] data string
  * @return true: header mark matched, false: not matched
  */
-bool removeStr2IdHeaderMark(std::string& str) {
+bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
     // keep mark the same as ReportStr2IdInfoToHost in devprof_drv_aicpu
     const std::string mark = "###drv_hashdata###";
-    if (str.compare(0, mark.length(), mark) == 0) {
-        str.erase(0, mark.length());
-        return true;
+    const size_t pos = str.find(mark);
+    if (str.find(mark) == std::string::npos) {
+        return false;
     }
-    return false;
+    after = str.substr(pos + mark.size());
+    str = str.substr(0, pos);
+    return true;
 }
 
 /**
