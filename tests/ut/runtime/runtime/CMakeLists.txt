@@ -1019,6 +1019,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
 )
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
