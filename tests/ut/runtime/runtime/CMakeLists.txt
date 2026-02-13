@@ -379,7 +379,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
-#    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
@@ -946,7 +946,7 @@ add_executable(runtime_utest_task_normal
     ${TOP_DIR}/src/runtime/feature/src/drv/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
+#    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     stub/hal_stub.cc
     test/main.cc
     test/rt_utest_task.cc
