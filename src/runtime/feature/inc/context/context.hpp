@@ -164,6 +164,9 @@ public:
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal, const uint64_t fillCount,
                           Stream * const stm);
 
+    rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
+        const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
+
     rtError_t MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
         Stream * const stm, const uint64_t fixedSize);
