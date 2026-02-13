@@ -660,7 +660,7 @@ rtError_t ApiImpl::CpuKernelLaunchExWithArgs(const char_t * const opName, const 
     ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
-    return StreamLaunchCpuKernelExWithArgs(coreDim, argsInfo, nullptr, stm, flag, kernelType, nullptr);
+    return StreamLaunchCpuKernelExWithArgs(coreDim, argsInfo, nullptr, curStm, flag, kernelType, nullptr);
 }
 
 rtError_t ApiImpl::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
