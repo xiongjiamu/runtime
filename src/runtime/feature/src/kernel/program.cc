@@ -91,22 +91,22 @@ Program::~Program()
     if ((!isUserData_) && (binary_ != nullptr)) {
         char_t *buff = static_cast<char_t *>(binary_);
         (void)printf("free binary_=%p", binary_);
-        binary_ = nullptr;
-        DELETE_A(buff);
-        (void)sleep(3);
+        // binary_ = nullptr;
+        // DELETE_A(buff);
+        RT_LOG(RT_LOG_ERROR, "end free binary_=%p", binary_);
         (void)printf("end free binary_=%p", binary_);
     }
 
-    if (progId_ < Runtime::maxProgramNum_) {
-        RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
-        if (programItem != nullptr) {
-            Program *programInst = programItem->GetVal(false);
-            if (programInst != nullptr) {
-                programInst = nullptr;
-                programItem->ResetVal();
-            }
-        }
-    }
+    // if (progId_ < Runtime::maxProgramNum_) {
+    //     RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
+    //     if (programItem != nullptr) {
+    //         Program *programInst = programItem->GetVal(false);
+    //         if (programInst != nullptr) {
+    //             programInst = nullptr;
+    //             programItem->ResetVal();
+    //         }
+    //     }
+    // }
 
     if (binHandle_ != nullptr) {
         (void)mmDlclose(binHandle_);
