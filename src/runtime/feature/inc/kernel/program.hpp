@@ -360,6 +360,7 @@ private:
     SpinLock kernelMapLock_;
     void *baseAddr_[RT_MAX_DEV_NUM] = {nullptr};
     void *baseAddrAlign_[RT_MAX_DEV_NUM] = {nullptr};
+    void *binHandle_{nullptr};
 	std::string binPath_;
     std::map<std::string, Kernel *> kernelNameMap_;
     uint64_t stackSize_{0ULL};        // 算子的栈大小，32k/16k
