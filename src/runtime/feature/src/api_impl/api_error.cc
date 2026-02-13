@@ -2359,8 +2359,12 @@ rtError_t ApiErrorDecorator::MemCopy2DAsync(void * const dst, const uint64_t dst
 
     if (isD2HorH2DInvolvePageableMemory ) {
         /* 把异步拷贝转化为隐式流同步 + 同步拷贝，以避免异步访问pageable内存引起的PA异常 */
-        error = StreamSynchronize(curStm, -1);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", curStm->Id_());
+        //bool flag = curStm->IsSyncFinished();
+        //if (!flag) {
+        //    error = StreamSynchronize(curStm, -1);
+        //}
+        //error = StreamSynchronize(curStm, -1);
+        //COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", curStm->Id_());
 
         error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind, newKind);
     } else {
