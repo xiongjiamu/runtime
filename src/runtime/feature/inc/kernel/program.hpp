@@ -303,6 +303,7 @@ public:
     virtual bool HasMixKernel() = 0;
     virtual rtError_t RefreshSymbolAddr() = 0;
     virtual rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length) = 0;
+    virtual void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) = 0;
     virtual rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                           void *data, const uint32_t length) = 0;
 
@@ -329,7 +330,7 @@ public:
     void SetProgramInvalidToDevice(const uint32_t deviceId);
     void SetDeviceSoAndNameInvalid(const uint32_t deviceId);
     bool IsDeviceSoAndNameValid(const uint32_t deviceId);
-    rtError_t BinaryMemCopySync(void * const devMem, const uint32_t size, void * const data,
+    rtError_t BinaryMemCopySync(void * const devMem, const uint32_t adviseSize, const uint32_t size, void * const data,
         const Device * const device, const bool readonly);
     rtError_t BinaryPoolMemCopySync(void * const devMem, const uint32_t size, void * const data,
         const Device * const device, const bool readonly);
@@ -396,6 +397,7 @@ public:
     rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length) override;
     rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
+    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) override;
 };
 
 class ElfProgram : public Program {
@@ -417,6 +419,7 @@ public:
 
     rtError_t UnifiedKernelRegister();
     void DegenerateMixType(uint8_t &mixType) const;
+    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) override;
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -461,7 +464,6 @@ protected:
     rtError_t ParserBinary() override;
 
 private:
-    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput);
     bool FindAndProcMixKernel(const RtKernel * const kernel, const std::string &kernelName, const uint8_t mixType,
                               const uint32_t mixProcVersion);
     void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType);
