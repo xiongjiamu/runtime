@@ -3879,7 +3879,7 @@ TEST_F(DavidTaskTest2, set_stars_result_for_aicpu_task_on_end_of_seq)
     rtDavidSqe_t sqe[5];
     TaskInfo kernTask = {};
     InitByStream(&kernTask, stream_);
-    AicpuTaskInit(&kernTask);
+    AicpuTaskInit(&kernTask, 1U, 0U);
 
     rtLogicCqReport_t cqe = {};
     cqe.errorType = 1U;
