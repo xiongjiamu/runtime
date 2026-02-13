@@ -21,6 +21,10 @@
 #define TRACE_FILE_MODE         0640U
 #define FILE_SEPARATOR          "/"
 
+#define TRACE_DIR_NUM_DEFAULT   10
+#define TRACE_DIR_NUM_MIN       10
+#define TRACE_DIR_NUM_MAX       1000
+
 STATIC TraceRecorderMgr *g_recorderMgr = NULL;
 
 #ifndef ATRACE_ROOT_PATH
@@ -117,7 +121,7 @@ STATIC TraStatus TraceGetValidPath(char *envDir, uint32_t len)
     return TRACE_SUCCESS;
 }
 
-STATIC TraStatus TraceGetEnvDir(char *envDir, uint32_t len)
+STATIC TraStatus TraceGetEnvPath(char *envDir, uint32_t len)
 {
     const char *env = NULL;
     MM_SYS_GET_ENV(MM_ENV_ASCEND_WORK_PATH, (env));
@@ -135,6 +139,31 @@ STATIC TraStatus TraceGetEnvDir(char *envDir, uint32_t len)
     return TRACE_SUCCESS;
 }
 #endif
+
+/**
+* @brief      get dir num by env
+* @param [in] mgr: recorder manager
+* @return     void
+*/
+STATIC void TraceInitDirNum(TraceRecorderMgr *mgr)
+{
+    mgr->maxDirNum = TRACE_DIR_NUM_DEFAULT;
+    const char *env = NULL;
+    MM_SYS_GET_ENV(MM_ENV_ASCEND_TRACE_RECORD_NUM, (env));
+    if (env == NULL) {
+        ADIAG_INF("doesn't set env ASCEND_TRACE_RECORD_NUM, use default dir num=%d.", mgr->maxDirNum);
+        return;
+    }
+
+    ADIAG_RUN_INF("get dir num by env ASCEND_TRACE_RECORD_NUM: %s", env);
+    int32_t value = -1;
+    if ((AdiagStrToInt(env, &value) == TRACE_SUCCESS) && (value <= TRACE_DIR_NUM_MAX) && (value >= TRACE_DIR_NUM_MIN)) {
+        ADIAG_INF("set dir num=%d by env ASCEND_TRACE_RECORD_NUM.", value);
+        mgr->maxDirNum = value;
+    } else {
+        ADIAG_WAR("invalid value for ASCEND_TRACE_RECORD_NUM, expected range: [10, 1000]. Use default dir num=%d.", mgr->maxDirNum);
+    }
+}
 
 /**
 * @brief      get root path
@@ -157,7 +186,7 @@ STATIC TraStatus TraceInitRootPath(TraceRecorderMgr *mgr)
     ADIAG_CHK_EXPR_ACTION(path == NULL, return TRACE_FAILURE,
         "malloc root path failed, strerr=%s", strerror(AdiagGetErrorCode()));
 
-    TraStatus ret = TraceGetEnvDir(path, MAX_FILEDIR_LEN);
+    TraStatus ret = TraceGetEnvPath(path, MAX_FILEDIR_LEN);
     if (ret == TRACE_SUCCESS) {
         res = snprintf_truncated_s(mgr->rootPath, MAX_FILEDIR_LEN + 1U, "%s", path);
     } else {
@@ -194,6 +223,8 @@ TraStatus TraceRecorderInit(void)
         ADIAG_ERR("init file root path failed, ret=%d.", ret);
         return TRACE_FAILURE;
     }
+
+    TraceInitDirNum(g_recorderMgr);
 
     g_recorderMgr->currIndex = 0;
     return TRACE_SUCCESS;

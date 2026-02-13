@@ -50,6 +50,7 @@ typedef struct {
 
 typedef struct {
     uint32_t currIndex; // newest dir
+    int32_t maxDirNum; // default is 10, controlled by environment variable ASCEND_TRACE_RECORD_NUM, range [10, 1000]
     AdiagLock lock;
     char rootPath[MAX_FILEDIR_LEN + 1U];    // ~/ascend/atrace
     TraceDirPath *dirList[MAX_DIR_NUM];
