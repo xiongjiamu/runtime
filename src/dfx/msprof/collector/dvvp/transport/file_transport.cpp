@@ -238,6 +238,7 @@ bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
  * @return 0:SUCCESS, !0:FAILED
  */
 int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq) {
+    std::string after;
     if (fileChunkReq == nullptr) {
         MSPROF_LOGW("Unable to parse fileChunkReq");
         return (parseStr2IdStart_ ? PROFILING_SUCCESS : PROFILING_FAILED);
@@ -250,11 +251,11 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         MSPROF_LOGD("parse str2id fileChunk data size:%u", fileChunkReq->chunk.length());
         AddHashData(fileChunkReq->chunk);
         return PROFILING_SUCCESS;
-    } else if (removeStr2IdHeaderMark(fileChunkReq->chunk)) {
+    } else if (removeStr2IdHeaderMark(fileChunkReq->chunk, after)) {
         MSPROF_LOGI("start parse drv str2id info");
         parseStr2IdStart_ = true;
-        AddHashData(fileChunkReq->chunk);
-        return PROFILING_SUCCESS;
+        AddHashData(after);
+        return (fileChunkReq->chunk.length() == 0 ? PROFILING_SUCCESS : PROFILING_FAILED);
     }
     return PROFILING_FAILED;
 }
