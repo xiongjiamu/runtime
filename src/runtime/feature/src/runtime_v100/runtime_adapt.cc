@@ -118,7 +118,7 @@ Runtime::~Runtime()
     DELETE_O(streamObserver_);
     DELETE_O(aicpuStreamIdBitmap_);
     DELETE_O(cbSubscribe_);
-    DELETE_O(programAllocator_);
+    // DELETE_O(programAllocator_);
     DELETE_O(labelAllocator_);
     DELETE_A(deviceInfo);
     DELETE_A(userDeviceInfo);
