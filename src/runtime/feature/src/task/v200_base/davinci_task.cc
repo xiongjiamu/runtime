@@ -90,7 +90,6 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
             return;
         } else if ((logicCq.errorCode >> RT_AICPU_ERROR_CODE_BIT_MOVE) == AE_END_OF_SEQUENCE) {
             taskInfo->errorCode = TS_ERROR_END_OF_SEQUENCE;
-            RT_LOG(RT_LOG_DEBUG, "end of sequence, retCode=%#x.", logicCq.errorCode);
             return;
         }
     }
