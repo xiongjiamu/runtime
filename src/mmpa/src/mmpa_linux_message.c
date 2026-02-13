@@ -9,6 +9,7 @@
  */
 
 #include "mmpa_api.h"
+#include <sys/msg.h>
 
 #ifdef __cplusplus
 #if    __cplusplus
