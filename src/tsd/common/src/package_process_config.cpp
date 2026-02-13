@@ -183,7 +183,7 @@ namespace tsd {
             TSD_RUN_WARN("invalid config item:%s, line:%s", key.c_str(), inputLine.c_str());
             return false;
         }
-        if (this->*(iter->second))(value, tempNode) {
+        if ((this->*(iter->second))(value, tempNode)) {
             finishedParseItemSet.insert(key);
             return true;
         }
@@ -366,7 +366,7 @@ namespace tsd {
         }
     }
 
-    bool PackageProcessConfig::GetShortSocVersion(std::string &shortSocVersion)
+    bool PackageProcessConfig::GetShortSocVersion(std::string &shortSocVersion) const
     {
         char_t socVersion[SOC_VERSION_LEN] = {};
         const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
@@ -378,7 +378,7 @@ namespace tsd {
         fe::OptionalInfos optionalInfos;
         fe::PlatFormInfos platformInfos;
         fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
-        platformInfos->GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+        platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
         return true;
     }
 } // namespace tsd

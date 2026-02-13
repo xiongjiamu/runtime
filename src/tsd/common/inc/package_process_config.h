@@ -83,7 +83,7 @@ private:
     bool ParseOptionalFlag(const std::string &para, PackConfDetail &tempNode) const;
     bool ParsePackagePath(const std::string &para, PackConfDetail &tempNode) const;
     bool ParseLoadAsPerSocFlag(const std::string &para, PackConfDetail &tempNode) const;
-    bool GetShortSocVersion(std::string &shortSocVersion);
+    bool GetShortSocVersion(std::string &shortSocVersion) const;
 private:
     uint32_t deviceId_;
     std::map<std::string, PackConfDetail> configMap_;
