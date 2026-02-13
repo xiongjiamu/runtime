@@ -91,9 +91,10 @@ Program::~Program()
     if ((!isUserData_) && (binary_ != nullptr)) {
         char_t *buff = static_cast<char_t *>(binary_);
         (void)printf("free binary_=%p", binary_);
-        binary_ = nullptr;
-        DELETE_A(buff);
-        (void)sleep(3);
+        // binary_ = nullptr;
+        // DELETE_A(buff);
+        RT_LOG(RT_LOG_ERROR, "end free binary_=%p", binary_);
+        RT_LOG_FLUSH();
         (void)printf("end free binary_=%p", binary_);
     }
 
