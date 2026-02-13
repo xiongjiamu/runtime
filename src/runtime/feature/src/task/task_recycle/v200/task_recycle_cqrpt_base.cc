@@ -210,7 +210,6 @@ static bool ProcReportIsException(const rtLogicCqReport_t &logicCq)
         }
     }
 
-    /* when error is EVENT_WAIT, need check exec result */
     if (logicCq.sqeType == static_cast<uint8_t>(RT_DAVID_SQE_TYPE_AICPU_D)) {
         if ((swStatus.value >> RT_AICPU_ERROR_CODE_BIT_MOVE) == AE_END_OF_SEQUENCE) {
             return false;
