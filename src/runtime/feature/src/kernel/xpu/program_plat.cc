@@ -32,7 +32,7 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t
 
     kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, devId);
     RT_LOG(RT_LOG_INFO, "Get function symbol[%s] in binary file[%s], binHandle: %p, funcPc: %p, devId: %u.",
-                         kernel->Name_().c_str(), binPath..c_str() , binHandle_, funcPc, devId);
+                         kernel->Name_().c_str(), binPath.c_str() , binHandle_, funcPc, devId);
 
     return RT_ERROR_NONE;
 }
