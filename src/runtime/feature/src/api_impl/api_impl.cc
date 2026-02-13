@@ -8890,53 +8890,38 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
 
 static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) 
 {
-    ratio[0] = 0;
-    ratio[1] = 0;
-    if (mixType == NO_MIX) {
-        return;
-    }
-    // 没有配meta段的taskRatio=2, 所以这种mixtype需要单独处理
-    if (mixType == MIX_AIV) {
-        ratio[0] = 0;
-        ratio[1] = 1;
-        return;
-    } else if (mixType == MIX_AIC) {
-        ratio[0] = 1;
-        ratio[1] = 0;
-        return;
+    // 没有配meta段的算子，taskRatio=2，需要做特殊处理
+    static const struct {
+        uint32_t mixType;
+        uint32_t taskRatio;
+        uint16_t r0;
+        uint16_t r1;
+    } ratio_table[] = {
+        {NO_MIX, 0, 0, 0},
+        {NO_MIX, 2, 0, 0}, // 没有配meta段的算子
+        {MIX_AIC, 0, 1, 0},
+        {MIX_AIC, 2, 1, 0}, // 没有配meta段的算子
+        {MIX_AIV, 0, 0, 1},
+        {MIX_AIC, 2, 0, 1},  // 没有配meta段的算子
+        {MIX_AIC_AIV_MAIN_AIC, 1, 1, 1},
+        {MIX_AIC_AIV_MAIN_AIC, 2, 1, 2},
+        {MIX_AIC_AIV_MAIN_AIV, 1, 1, 1},
+        {MIX_AIC_AIV_MAIN_AIV, 2, 2, 1},
+    };
+    
+    // 查找匹配项
+    for (size_t i = 0; i < sizeof(ratio_table)/sizeof(ratio_table[0]); i++) {
+        if (ratio_table[i].mixType == mixType && ratio_table[i].taskRatio == taskRatio) {
+            ratio[0] = ratio_table[i].r0;
+            ratio[1] = ratio_table[i].r1;
+            return;
+        }
     }
     
-    switch (taskRatio) {
-        case 2:
-            if (mixType == MIX_AIC_AIV_MAIN_AIC) {
-                ratio[0] = 1;
-                ratio[1] = 2;
-            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
-                ratio[0] = 2;
-                ratio[1] = 1;
-            } else {
-                RT_LOG(RT_LOG_WARNING, "taskRatio=2 not support for mixType=%u", mixType);
-            }
-            break;
-        case 1:
-            ratio[0] = 1;
-            ratio[1] = 1;
-            break;
-        case 0:
-            if (mixType == MIX_AIC_AIV_MAIN_AIC) {
-                ratio[0] = 0;
-                ratio[1] = 1;
-            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
-                ratio[0] = 1;
-                ratio[1] = 0;
-            } else {
-                RT_LOG(RT_LOG_WARNING, "taskRatio=0 not support for mixType=%u", mixType);
-            }
-            break;
-        default:
-            RT_LOG(RT_LOG_WARNING, "Unsupported taskRatio=%u, mixType=%u", taskRatio, mixType);
-            break;
-    }
+    // 未找到匹配
+    ratio[0] = 0;
+    ratio[1] = 0;
+    RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
 }
 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
