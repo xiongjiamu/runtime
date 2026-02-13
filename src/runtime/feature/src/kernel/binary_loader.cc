@@ -431,7 +431,7 @@ PlainProgram *BinaryLoader::LoadCpuMode1Program()
     }
 
     prog->RegCpuProgInfo(binaryBuffer_, binarySize_, soName_, cpuKernelMode_, isLoadFromFile_);
-    prog->SetSetBinPath(&binRealPath_);
+    prog->SetBinPath(binRealPath_);
 
     return prog;
 }
