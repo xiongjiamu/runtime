@@ -18,6 +18,7 @@
 #include <set>
 
 #include "operator_preliminary.h"
+#include "dump_resource_safe_map.h"
 
 namespace Adx {
 // callback 回调开关控制
@@ -27,6 +28,14 @@ enum class DumpEnableAction : int32_t
     DISABLE,   // 明确禁用
     AUTO       // 根据开关状态决定
 };
+
+typedef struct DumpDataRecordArgs {
+    const std::vector<TensorInfoV2> &tensors;
+    const std::string mainStreamKey;
+    std::string opType;
+    std::string opName;
+} DumpDataRecordArgs;
+
 class DumpManager {
 public:
     static DumpManager &Instance();
@@ -34,8 +43,11 @@ public:
     int32_t SetDumpConfig(const char *dumpConfigData, size_t dumpConfigSize);
     int32_t UnSetDumpConfig();
     bool IsEnableDump(DumpType dumpType);
+    int32_t DumpOpertorWithCapture(const std::string &opType, const std::string &opName, const std::vector<TensorInfoV2> &tensors,
+        aclrtStream stream);
     int32_t DumpOperator(const std::string &opType, const std::string &opName, const std::vector<TensorInfo> &tensors,
         aclrtStream stream);
+    int32_t GetDumpInfoFromMap(const std::string mainStreamKey, std::shared_ptr<DumpStreamInfo> &dumpInfoPtr);
     void AddExceptionOp(const OperatorInfo &opInfo);
     int32_t DelExceptionOp(uint32_t deviceId, uint32_t streamId);
     int32_t DumpExceptionInfo(const rtExceptionInfo &exception);
