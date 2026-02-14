@@ -236,7 +236,7 @@ build_rts() {
   cd "${BUILD_PATH}"
   extra_libascendcl_to_build
   CMAKE_ARGS="-DENABLE_OPEN_SRC=True \
-              -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+              -DCMAKE_BUILD_TYPE=Debug \
               -DVERSION=${VERSION} \
               -DCMAKE_INSTALL_PREFIX=${OUTPUT_PATH} \
               -DASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH} \
