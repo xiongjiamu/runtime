@@ -702,6 +702,11 @@ rtError_t ApiDecorator::MemsetAsync(void * const ptr, const uint64_t destMax, co
     return impl_->MemsetAsync(ptr, destMax, val, cnt, stm);
 }
 
+rtError_t ApiDecorator::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    return impl_->MemPoolFreeAsync(ptr, stm);
+}
+
 rtError_t ApiDecorator::MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize)
 {
     return impl_->MemGetInfoByDeviceId(deviceId, isHugeOnly, freeSize, totalSize);

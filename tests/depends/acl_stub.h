@@ -259,6 +259,7 @@ public:
     virtual rtError_t rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags);
     virtual rtError_t rtUnmapMem(void *devPtr);
     virtual rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle);
+    virtual rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
     virtual rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
     virtual rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName,
                                        rtFuncHandle *funcHandle);
