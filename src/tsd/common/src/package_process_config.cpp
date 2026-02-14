@@ -348,10 +348,11 @@ namespace tsd {
         if (tempNode.loadAsPerSocFlag) {
             std::string shortSocVersion;
             if (!GetShortSocVersion(shortSocVersion)) {
-                TSD_RUN_WARN("get short_soc_version failed, use the default path instead");
+                TSD_WARN("get short_soc_version failed, use the default path instead");
+            } else {
+                TSD_INFO("get short_soc_version:%s", shortSocVersion.c_str());
+                fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
             }
-            TSD_INFO("get short_soc_version:%s", shortSocVersion.c_str());
-            fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
         }
         tempNode.hostTruePath = GetHostFilePath(fileDirWholePath, pkgName);
     }
