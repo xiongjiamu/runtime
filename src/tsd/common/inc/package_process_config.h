@@ -44,12 +44,6 @@ struct PackConfDetail {
                  static_cast<uint32_t>(loadAsPerSocFlag));
     }
 };
-struct PackConfStrings{
-    std::string decDstDir;
-    std::string optionalFlag;
-    std::string findPath;
-    std::string loadAsPerSocFlag;
-};
 
 class PackageProcessConfig {
 public:
