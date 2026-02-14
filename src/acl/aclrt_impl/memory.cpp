@@ -1930,3 +1930,17 @@ aclError aclrtMemGetAddressRangeImpl(void *ptr, void **pbase, size_t *psize)
     ACL_LOG_INFO("successfully execute aclrtMemGetAddressRange");
     return ACL_SUCCESS;
 }
+
+aclError aclrtMemPoolFreeAsyncImpl(void * ptr, aclrtStream stream)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolFreeAsync);
+    ACL_LOG_INFO("start to execute aclrtMemPoolFreeAsync.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(ptr);
+
+    const auto rtErr = rtMemPoolFreeAsync(ptr, stream);
+    if(rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("free memory pool failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
