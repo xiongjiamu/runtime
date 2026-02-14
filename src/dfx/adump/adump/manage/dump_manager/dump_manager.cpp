@@ -300,6 +300,17 @@ bool DumpManager::IsEnableDump(DumpType dumpType)
 int32_t DumpManager::DumpOperator(const std::string &opType, const std::string &opName,
                                   const std::vector<TensorInfo> &tensors, aclrtStream stream)
 {
+    rtStreamCaptureStatus status = RT_STREAM_CAPTURE_STATUS_MAX;
+    rtModel_t *captureMdl = nullptr;
+    rtError_t ret = rtStreamGetCaptureInfo(stream, &status, captureMdl);
+    if (ret != ACL_SUCCESS) {
+        IDE_LOGE("Get stream capture info error: %d", ret);
+        return ret;
+    }
+
+    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
+        return DumpOpertorWithCapture(opType, opName, ConvertTensorInfoToDumpTensorV2(tensors), stream);
+    }
     return DumpOperatorV2(opType, opName, ConvertTensorInfoToDumpTensorV2(tensors), stream);
 }
 
@@ -342,6 +353,91 @@ int32_t DumpManager::DumpOperatorV2(const std::string &opType, const std::string
         return ret;
     }
     return ADUMP_SUCCESS;
+}
+
+int32_T DumpManager::DumpOpertorWithCapture(const std::string &opType, const std::string &opName,
+                                  const std::vector<TensorInfo> &tensors, aclrtStream mainStream) 
+{
+    // int32_t mainStreamCapId = 0;
+    // int32_t mainTaskCapId = 0;
+    // rtError_t ret = rtGetTaskIdAndStreamID(&mainTaskCapId, &mainStreamCapId);
+    // create capture stream handler map
+    // CreateCaptureStmHandlerMap(mainTaskCapId, mainStreamCapId, mainStream);
+    // std::string captureMapKey = mainStreamCapId.to_string() + "_" + mainTaskCapId.to_string();
+    // if (!captureStm_.container(captureMapKey)) {
+    //     captureStm_[captureMapKey] = stm;
+    // }
+    // check whether dump info is exist
+
+    // create dump resource map， create stream ，event
+    if (mainStream == nullptr) {
+        IDE_LOGE("mainStream is nullptr.");
+        return ADUMP_FAILED;
+    }
+
+    std::shared_ptr<DumpStreamInfo> dumpInfoPtr = nullptr;
+    int ret = GetDumpInfoFromMap(mainStream, dumpInfoPtr);
+    if (ret != ADUMP_SUCCESS) {
+
+    }
+
+    aclrtRecordEvent(dumpInfoPtr->mainStmEvt, mainStream);
+    aclrtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
+    aclrtRecordEvent(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
+    aclrtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->dumpStmEvt);
+
+    aclrtHostFunc callbackfun = DumpDataRecordInCaptureStream;
+    DumpDataRecordArgs fnArgs = {tensors, mainStreamHandler}; 
+    ret = aclrtLaunchHostFunc(dumpInfoPtr->stm, DumpDataRecordInCaptureStream, (void *)&fnArgs);
+    if (ret != ACL_SUCCESS) {
+        IDE_LOGE("%s(%s) dump data launch host function failed", opName.c_str(), opType.c_str());
+        return ADUMP_FAILED;
+    }
+
+    return ADUMP_SUCCESS;
+}
+
+int DumpManager::GetDumpInfoFromMap(const aclrtStream mainStream, std::shared_ptr<DumpStreamInfo> dumpInfoPtr)
+{
+    auto it = dumpResourceMap.find(mainStream)
+    if (it != dumpResourceMap.end()) {
+        dumpInfoPtr = it->second;
+        return ADUMP_SUCCESS;
+    }
+
+    aclError ret = ACL_SUCCESS;
+    std::shared_ptr<DumpStreamInfo> dumpInfo = std::make_shared<DumpStreamInfo>();
+    ret = aclrtCreateEventExWithFlag(&(dumpInfo->mainStmEvt), ACL_EVENT_SYNC);
+    if (ret != ACL_SUCCESS) {
+        IDE_LOGE("create main stream event failed");
+        return ADUMP_FAILED;
+    }
+
+    ret = aclrtCreateEventExWithFlag(&(dumpInfo->dumpStmEvt), ACL_EVENT_SYNC);
+        if (ret != ACL_SUCCESS) {
+        IDE_LOGE("create dump stream event failed");
+        return ADUMP_FAILED;
+    }
+
+    ret = aclrtCreatStream(&(dumpInfo->dumpStm));
+    if (ret != ACL_SUCCESS) {
+        IDE_LOGE("create dump stream failed");
+        return ADUMP_FAILED;
+    }
+
+    dumpResourceMap[mainStream] = dumpInfo;
+    dumpInfoPtr = dumpInfo;
+    return ADUMP_SUCCESS;
+}
+
+void DumpManager::DumpDataRecordInCaptureStream(void * const fnArgs)
+{
+    // TODO: 判空
+    DumpDataRecordArgs args = *((DumpDataRecordArgs*)fnArgs);
+
+    // TODO: 删除Map中的信息
+    IDE_LOGI("DumpDataRecordInCaptureStream......execute");
+    // Dump 数据落盘
 }
 
 void DumpManager::AddExceptionOp(const OperatorInfo &opInfo)

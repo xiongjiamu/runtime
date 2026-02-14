@@ -27,6 +27,18 @@ enum class DumpEnableAction : int32_t
     DISABLE,   // 明确禁用
     AUTO       // 根据开关状态决定
 };
+
+typedef struct DumpStreamInfo {
+    aclrtStream stm;
+    aclrtEvent mainStmEvt;
+    aclrtEvent dumpStmEvt;
+} DumpStreamInfo;
+
+typedef struct DumpDataRecordArgs {
+    std::vector<TensorInfo> &tensors;
+    aclrtStream stm;
+} DumpDataRecordArgs;
+
 class DumpManager {
 public:
     static DumpManager &Instance();
@@ -86,6 +98,7 @@ private:
     std::string opInfoRecordPath_;
     std::map<uint32_t, AdumpCallback> enableCallbackFunc_;
     std::map<uint32_t, AdumpCallback> disableCallbackFunc_;
+    std::map<void*, std::shared_ptr<DumpStreamInfo>> dumpResourceMap;
     std::string dumpConfigInfo_;
     bool isEnvExceptionDump_ = false;
 };
