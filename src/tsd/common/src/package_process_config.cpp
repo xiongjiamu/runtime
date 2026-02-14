@@ -350,6 +350,7 @@ namespace tsd {
             if (!GetShortSocVersion(shortSocVersion)) {
                 TSD_RUN_WARN("get short_soc_version failed, use the default path instead");
             }
+            TSD_INFO("get short_soc_version:%s", shortSocVersion.c_str());
             fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
         }
         tempNode.hostTruePath = GetHostFilePath(fileDirWholePath, pkgName);
@@ -371,14 +372,14 @@ namespace tsd {
         char_t socVersion[SOC_VERSION_LEN] = {};
         const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
         if (drvRet != DRV_ERROR_NONE) {
-            TSD_RUN_WARN("get soc_version failed");
+            TSD_RUN_WARN("get soc_version by halGetSocVersion failed");
             return false;
         }
+        TSD_INFO("get soc_version:%s", socVersion);
         fe::PlatformInfoManager::Instance().InitializePlatformInfo();
         fe::OptionalInfos optionalInfos;
         fe::PlatFormInfos platformInfos;
         fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
-        platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
-        return true;
+        return platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
     }
 } // namespace tsd

@@ -34,12 +34,14 @@ struct PackConfDetail {
     bool validFlag = false;
     bool loadAsPerSocFlag = false;
     PackConfDetail() : decDstDir(DeviceInstallPath::MAX_PATH), findPath(""),
-        hostTruePath(""), optionalFlag(false), validFlag(false) {
+        hostTruePath(""), optionalFlag(false), validFlag(false), loadAsPerSocFlag(false) {
     }
     void PrintfInfo(const std::string &pkgName) {
-        TSD_INFO("package:%s, decDstDir:%u, findPath:%s, hostTruePath:%s, optionalFlag:%u, validFlag:%u",
-            pkgName.c_str(), static_cast<uint32_t>(decDstDir), findPath.c_str(), hostTruePath.c_str(),
-            static_cast<uint32_t>(optionalFlag), static_cast<uint32_t>(validFlag));
+        TSD_INFO("package:%s, decDstDir:%u, findPath:%s, hostTruePath:%s, "
+                 "optionalFlag:%u, validFlag:%u, loadAsPerSocFlag:%u",
+                 pkgName.c_str(), static_cast<uint32_t>(decDstDir), findPath.c_str(), hostTruePath.c_str(),
+                 static_cast<uint32_t>(optionalFlag), static_cast<uint32_t>(validFlag),
+                 static_cast<uint32_t>(loadAsPerSocFlag));
     }
 };
 struct PackConfStrings{
