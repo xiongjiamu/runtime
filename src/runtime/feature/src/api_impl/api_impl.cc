@@ -9191,37 +9191,38 @@ rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParam
         taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
         "current taskType is invalid, taskType=%d", taskType);
 
+    // TODO: get sequenceId
     params->type = taskType;
-    params->flag = RT_TASK_VALID;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;;
     if (taskType == RT_TASK_EVENT_WAIT) {
         if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
             params->eventType = RT_EVENT_MEMORY;
             const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
-            params->eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
-            params->value = memWaitValueTaskInfo->value;
-            params->valueSize = memWaitValueTaskInfo->awSize;
-            params->waitFlag = memWaitValueTaskInfo->flag;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+            params->u.memoryEventInfo.value = memWaitValueTaskInfo->value;
+            params->u.memoryEventInfo.valueSize = memWaitValueTaskInfo->awSize;
+            params->u.memoryEventInfo.waitFlag = memWaitValueTaskInfo->flag;
         } else {
             params->eventType = RT_EVENT_NORMAL;
             const EventWaitTaskInfo *eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
-            params->eventId = eventWaitTaskInfo->eventId;
+            params->u.normalEventInfo.eventId = eventWaitTaskInfo->eventId;
         }
     } else if (taskType == RT_TASK_EVENT_RECORD) {
         if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD) {
             params->eventType = RT_EVENT_MEMORY;
             const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
-            params->eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
-            params->value = memWriteValueTaskInfo->value;
-            params->valueSize = memWriteValueTaskInfo->awSize;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+            params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
+            params->u.memoryEventInfo.valueSize = memWriteValueTaskInfo->awSize;
         } else {
             params->eventType = RT_EVENT_NORMAL;
             const EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
-            params->eventId = eventRecordTaskInfo->eventid;
+            params->u.normalEventInfo.eventId = eventRecordTaskInfo->eventid;
         }
     } else {
         params->eventType = RT_EVENT_NORMAL;
         const EventResetTaskInfo *eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
-        params->eventId = eventResetTaskInfo->eventid;
+        params->u.normalEventInfo.eventId = eventResetTaskInfo->eventid;
     }
     return RT_ERROR_NONE;
 }
@@ -9250,8 +9251,9 @@ rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValu
     COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
         "current taskType is invalid, taskType=%d", taskType);
 
+    // TODO: get sequenceId
     params->type = taskType;
-    params->flag = RT_TASK_VALID;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
     if (taskType == RT_TASK_VALUE_WRITE) {
         const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
         params->valueAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
@@ -9279,7 +9281,7 @@ rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParam
     COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
         "the operation is not valid, only flag set to invalid is permitted now");
 
-    taskInfo->updateFlag = params->flag;
+    taskInfo->updateFlag = RT_TASK_DISABLE;
     return RT_ERROR_NONE;
 }
 
