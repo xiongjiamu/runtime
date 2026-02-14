@@ -56,10 +56,27 @@ typedef enum {
     RT_EVENT_MEMORY         // Event转内存语义
 } rtEventType;
 
+typedef struct rtNormalEventInfo {
+    uint32_t eventId;
+} rtNormalEventInfo;
+
+typedef struct rtMemoryEventInfo {
+    void *eventAddr;            // 内存语义的device地址
+    uint64_t value;             // 当前默认是写1
+    uint32_t valueSize;         // 当前默认是1字节
+    uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
+} rtMemoryEventInfo;
+
 typedef struct rtTaskEventParams {
     rtTaskType type;            // task类型
     rtTaskFlag flag;            // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    rtEvent_t event;            // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
     rtEventType eventType;      // 区分是内存语义还是普通event
+    union {
+        rtNormalEventInfo normalEventInfo;
+        rtMemoryEventInfo memoryEventInfo;
+    } u;
     uint32_t eventId;           // 普通event的id
     void *eventAddr;            // 内存语义的device地址
     uint64_t value;             // 当前默认是写1
@@ -72,6 +89,7 @@ typedef struct rtTaskEventParams {
 typedef struct rtTaskMemValueParams {
     rtTaskType type;            // task类型
     rtTaskFlag flag;            // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
     void *valueAddr;            // 内存语义的device地址
     uint64_t value;             // 用户写入的值
     uint32_t valueSize;         // 当前默认是8字节
