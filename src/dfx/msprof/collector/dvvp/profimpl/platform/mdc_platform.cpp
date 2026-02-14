@@ -48,7 +48,8 @@ MdcPlatform::MdcPlatform()
         PLATFORM_SYS_DEVICE_DVPP_EX,
         PLATFORM_SYS_DEVICE_DDR,
         PLATFORM_SYS_DEVICE_HBM,
-        PLATFORM_SYS_DEVICE_LLC
+        PLATFORM_SYS_DEVICE_LLC,
+        PLATFORM_STARS_QOS
     };
 }
 
