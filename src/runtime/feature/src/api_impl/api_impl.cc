@@ -866,6 +866,24 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ".", RtPtrToValue(ptr));
+
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream * curStm = stm;
+    if(curStm == nullptr) {
+        curStm = curCtx->DefaultStream_();
+        NULL_STREAM_PTR_RETURN_MSG(curStm);
+    }
+    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "MemPoolFree async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+
+    return curCtx->MemPoolFreeAsync(ptr, curStm);
+}
+
 rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t tilingKey,
                                      Kernel ** const funcHandle)
 {

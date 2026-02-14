@@ -2541,6 +2541,21 @@ ERROR_RECYCLE:
     return error;
 }
 
+rtError_t Context::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for mempool free async.");
+    RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
+
+    rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find memPool ptr == nullptr.");
+    uint64_t va = RtPtrToValue(ptr);
+    rtError_t error = SomaApi::FreeToMemPool(ptr);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "FreeToMemPool failed.");
+    RT_LOG(RT_LOG_INFO, "FreeToMemPool Success!");
+
+    return SomaAicpuKernelLaunch("SomaMemMng", 0, va, memPool, stm, 1, 4);
+}
+
 rtError_t Context::ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cpySize,
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, void * const overflowAddr)
 {
