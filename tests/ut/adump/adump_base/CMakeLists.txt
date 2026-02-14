@@ -43,6 +43,7 @@ set(adumpBaseSrcList
     ${SRC_CODE_ROOT_PATH}/adump/manage/adump_api_platform.cpp
     ${SRC_CODE_ROOT_PATH}/adump/manage/dump_manager/dump_manager.cpp
     ${SRC_CODE_ROOT_PATH}/adump/manage/dump_manager/dump_manager_platform.cpp
+    ${SRC_CODE_ROOT_PATH}/adump/manage/dump_manager/dump_resource_safe_map.cpp
     ${SRC_CODE_ROOT_PATH}/adump/impl/dump_datatype.cpp
     ${SRC_CODE_ROOT_PATH}/adump/impl/dump_memory.cpp
     ${SRC_CODE_ROOT_PATH}/adump/impl/dump_setting.cpp
@@ -82,6 +83,7 @@ set(adumpBaseUtestSrcList
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_file_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_sys_utils_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/dump_manager/dump_manager_utest.cpp
+    ${ADUMP_BASE_UT_ROOT_PATH}/testcase/dump_manager/dump_resource_safe_map_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/impl/adump_api_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/impl/dump_datatype_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/impl/dump_memory_utest.cpp

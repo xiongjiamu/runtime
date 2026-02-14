@@ -538,3 +538,100 @@ rtError_t rtGetOpExecuteTimeoutV2(uint32_t *const timeout)
     *timeout = g_opTimeout;
     return RT_ERROR_NONE;
 }
+
+// Stream capture info
+rtError_t rtStreamGetCaptureInfo(rtStream_t stream, rtStreamCaptureStatus * const status,
+                                          rtModel_t *captureMdl)
+{
+    if (status == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *status = RT_STREAM_CAPTURE_STATUS_ACTIVE;
+    if (captureMdl != nullptr) {
+        *captureMdl = nullptr;
+    }
+    return RT_ERROR_NONE;
+}
+
+// ACL Stream operations (mapping to rt functions)
+aclError aclrtStreamGetId(rtStream_t stream, int32_t *streamId)
+{
+    if (streamId == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    *streamId = 1;
+    return ACL_SUCCESS;
+}
+
+aclError aclrtGetThreadLastTaskId(uint32_t *taskId)
+{
+    if (taskId == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    *taskId = 1;
+    return ACL_SUCCESS;
+}
+
+// ACL Event operations
+aclError aclrtRecordEvent(rtEvent event, rtStream_t stream)
+{
+    if (event == nullptr || stream == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtStreamWaitEvent(rtStream_t stream, rtEvent event)
+{
+    if (stream == nullptr || event == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return ACL_SUCCESS;
+}
+
+// ACL Host function launch
+aclError aclrtLaunchHostFunc(rtStream_t stream, aclrtHostFunc_t func, void *args)
+{
+    if (stream == nullptr || func == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    // Execute the host function synchronously for testing
+    func(args);
+    return ACL_SUCCESS;
+}
+
+// ACL Event create/destroy
+aclError aclrtCreateEventExWithFlag(rtEvent *event, uint32_t flag)
+{
+    if (event == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    *event = reinterpret_cast<rtEvent_t>(0x1);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtDestroyEvent(rtEvent event)
+{
+    if (event == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return ACL_SUCCESS;
+}
+
+// ACL Stream create/destroy
+aclError aclrtCreateStream(rtStream_t *stream)
+{
+    if (stream == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    *stream = reinterpret_cast<rtStream_t>(0x1);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtDestroyStream(rtStream_t stream)
+{
+    if (stream == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    return ACL_SUCCESS;
+}

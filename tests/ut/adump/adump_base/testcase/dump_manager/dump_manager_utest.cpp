@@ -64,3 +64,98 @@ TEST_F(DumpManagerUtest, Test_UnSetDumpConfig)
     ret = DumpManager::Instance().UnSetDumpConfig();
     EXPECT_EQ(ret, ADUMP_FAILED);
 }
+
+TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_Success)
+{
+    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
+    int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
+    ASSERT_EQ(ret, ADUMP_SUCCESS);
+
+    std::vector<TensorInfoV2> tensors;
+    TensorInfoV2 tensor;
+    tensor.tensorAddr = reinterpret_cast<void*>(0x1000);
+    tensor.tensorSize = 1024;
+    tensor.placement = TensorPlacement::kOnDeviceHbm;
+    tensor.type = TensorType::INPUT;
+    tensors.push_back(tensor);
+
+    rtStream_t stream = reinterpret_cast<rtStream_t>(0x1);
+    ret = DumpManager::Instance().DumpOperatorV2("Add", "add_op", tensors, stream);
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+}
+
+TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_NullStream)
+{
+    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
+    int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
+    ASSERT_EQ(ret, ADUMP_SUCCESS);
+
+    std::vector<TensorInfoV2> tensors;
+    rtStream_t stream = nullptr;
+    ret = DumpManager::Instance().DumpOperatorV2("Add", "add_op", tensors, stream);
+    EXPECT_EQ(ret, ADUMP_FAILED);
+}
+
+TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_CreateNew)
+{
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+
+    int32_t ret = DumpManager::Instance().GetDumpInfoFromMap("test_key_123", inputTensors, outputTensors, "Add", "test_op");
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    auto dumpInfo = DumpResourceSafeMap::Instance().get("test_key_123");
+    EXPECT_NE(dumpInfo, nullptr);
+    EXPECT_EQ(dumpInfo->mainStreamKey, "test_key_123");
+    EXPECT_EQ(dumpInfo->opType, "Add");
+    EXPECT_EQ(dumpInfo->opName, "test_op");
+}
+
+TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_ReuseExisting)
+{
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+
+    int32_t ret1 = DumpManager::Instance().GetDumpInfoFromMap("test_key_456", inputTensors, outputTensors, "Add", "test_op");
+    ASSERT_EQ(ret1, ADUMP_SUCCESS);
+
+    auto dumpInfo1 = DumpResourceSafeMap::Instance().get("test_key_456");
+    ASSERT_NE(dumpInfo1, (void*)0);
+
+    int32_t ret2 = DumpManager::Instance().GetDumpInfoFromMap("test_key_456", inputTensors, outputTensors, "Mul", "test_op2");
+    EXPECT_EQ(ret2, ADUMP_SUCCESS);
+
+    auto dumpInfo2 = DumpResourceSafeMap::Instance().get("test_key_456");
+    EXPECT_EQ(dumpInfo1.get(), dumpInfo2.get());
+    EXPECT_EQ(dumpInfo2->opType, "Add");
+    EXPECT_EQ(dumpInfo2->opName, "test_op");
+}
+
+TEST_F(DumpManagerUtest, Test_UnSetDumpConfig_ClearsResourceMap)
+{
+    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
+    int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
+    ASSERT_EQ(ret, ADUMP_SUCCESS);
+
+    // Create some dump info
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+    ret = DumpManager::Instance().GetDumpInfoFromMap("test_key_789", inputTensors, outputTensors, "Add", "test_op");
+    ASSERT_EQ(ret, ADUMP_SUCCESS);
+
+    // Mark as completed to avoid timeout
+    auto dumpInfo = DumpResourceSafeMap::Instance().get("test_key_789");
+    if (dumpInfo != nullptr) {
+        {
+            std::lock_guard<std::mutex> lock(dumpInfo->cvMtx);
+            dumpInfo->completed = true;
+        }
+        dumpInfo->cv.notify_one();
+    }
+
+    EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 1);
+
+    ret = DumpManager::Instance().UnSetDumpConfig();
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+    EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 0);
+}
