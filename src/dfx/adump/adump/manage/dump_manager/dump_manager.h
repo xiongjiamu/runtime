@@ -27,6 +27,14 @@ enum class DumpEnableAction : int32_t
     DISABLE,   // 明确禁用
     AUTO       // 根据开关状态决定
 };
+
+typedef struct DumpDataRecordArgs {
+    std::vector<TensorInfo> &tensors;
+    aclrtStream stm;
+    std::string opType;
+    std::string opName;
+} DumpDataRecordArgs;
+
 class DumpManager {
 public:
     static DumpManager &Instance();
@@ -34,6 +42,8 @@ public:
     int32_t SetDumpConfig(const char *dumpConfigData, size_t dumpConfigSize);
     int32_t UnSetDumpConfig();
     bool IsEnableDump(DumpType dumpType);
+    int32_t DumpOpertorWithCapture(const std::string &opType, const std::string &opName, const std::vector<TensorInfo> &tensors,
+        aclrtStream stream);
     int32_t DumpOperator(const std::string &opType, const std::string &opName, const std::vector<TensorInfo> &tensors,
         aclrtStream stream);
     void AddExceptionOp(const OperatorInfo &opInfo);
