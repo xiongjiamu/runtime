@@ -1197,6 +1197,153 @@ TEST_F(CloudV2ApiTest2, set_device_by_default_device_id_02)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
+{
+    rtError_t error;
+    rtStream_t stream1;
+    error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any, mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE))
+    
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true))
+
+    rtMemPool_t memPoolId = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    error = rtMemPoolCreate(&memPoolId, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size = 32;
+    void *ptr = nullptr;
+    const int32_t stmId = 0;
+
+    rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    size = (16UL * 1024 * 1024);
+    rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    size = (10UL * 1024 * 1024 * 1024) - (16UL * 1024 * 1024) - 31;
+    rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rt_free_from_mempool_invaild_ptr)
+{
+    rtError_t error;
+    rtStream_t stream1;
+    error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any, mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE))
+    
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true))
+
+    rtMemPool_t memPoolId = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    error = rtMemPoolCreate(&memPoolId, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void *ptr = nullptr;
+    rtError_t ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    size_t size = (6ULL << 10);
+    const int32_t stmId = 0;
+    rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ptr = (void*)0x290040700000;
+    ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rt_free_from_mempool_nullptr_stm)
+{
+    rtError_t error;
+    rtStream_t stream1 = nullptr;
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any, mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE))
+    
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true))
+
+    rtMemPool_t memPoolId = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    error = rtMemPoolCreate(&memPoolId, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size = 32;
+    void *ptr = nullptr;
+    const int32_t stmId = 0;
+
+    rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    delete device;
+}
+
 class CloudV2ApiTest3 : public testing::Test
 {
 protected:
