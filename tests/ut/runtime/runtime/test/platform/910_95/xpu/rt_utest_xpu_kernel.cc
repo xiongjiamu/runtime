@@ -50,7 +50,7 @@ protected:
 };
 
 
-TEST_F(XpuKernelTest, rtsBinaryLoadFromFile_JsonAndSo_Success_01)
+TEST_F(XpuKernelTest, rtsBinaryLoadFromFile_JsonAndSo_fail)
 {
     char* binPath = "stub";
     void *binHandle = &binPath;
@@ -78,3 +78,38 @@ TEST_F(XpuKernelTest, rtsBinaryLoadFromFile_JsonAndSo_Success_01)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_kernel_null)
+{
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+
+    rtError_t error = program->XpuSetKernelLiteralNameDevAddr(nullptr, 0);
+    EXPECT_EQ(error, RT_ERROR_KERNEL_NULL);
+}
+
+TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_null)
+{
+    char* binPath = "stub";
+    void *binHandle = &binPath;
+    MOCKER(mmDlopen)
+    .stubs()
+    .will(returnValue(binPath));
+
+    MOCKER(mmDlopen)
+    .stubs()
+    .will(returnValue(binHandle));
+
+    void *funcPc = nullptr;
+    MOCKER(mmDlsym)
+    .stubs()
+    .will(returnValue(funcPc));
+
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    const char* stub = "";
+    void* stubFunc = nullptr;
+    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+
+    rtError_t error = program->XpuSetKernelLiteralNameDevAddr(kernel, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
