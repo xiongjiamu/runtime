@@ -21,7 +21,7 @@ namespace runtime {
 #pragma pack (1)
 /* preload sqe struct info */
 
-typedef struct {
+using rtStaticSqe_t = struct {
     /* word0 */
     uint16_t type : 3;
     uint16_t pre_p : 1;
@@ -39,9 +39,9 @@ typedef struct {
 
     /* word1 */
     uint32_t taskParamOffset;
-} rtStaticSqe_t;
+};
 
-typedef struct {
+using rtDynamicSqe_t = struct {
     /* word0 */
     uint32_t vld : 1;
     uint32_t codeSize : 12;
@@ -50,9 +50,9 @@ typedef struct {
 
     /* word1 */
     uint32_t taskPcOffset;
-} rtDynamicSqe_t;
+};
 
-typedef struct {
+using rtPrefetchSqe_t = struct {
     /* word0 */
     uint32_t opType : 2;
     uint32_t res0 : 5;
@@ -64,7 +64,7 @@ typedef struct {
 
     /* word2 */
     uint32_t srcOffset;
-} rtPrefetchSqe_t;
+};
 
 union rtTotalSqe_t {
     rtStaticSqe_t staticSqe;
@@ -72,11 +72,11 @@ union rtTotalSqe_t {
     rtPrefetchSqe_t PrefetchSqe;
 };
 
-typedef struct {
+using rtPreLoadSqe_t = struct {
     /* word0 - 1 */
     uint32_t argOffsetAddrLow;
     uint32_t argOffsetAddrHigh;
-} rtPreLoadSqe_t;
+};
 
 #pragma pack(pop)
 
