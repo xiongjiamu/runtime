@@ -91,9 +91,6 @@ TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_null)
 {
     char* binPath = "stub";
     void *binHandle = &binPath;
-    MOCKER(mmDlopen)
-    .stubs()
-    .will(returnValue(binPath));
 
     MOCKER(mmDlopen)
     .stubs()
@@ -104,6 +101,9 @@ TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_null)
     .stubs()
     .will(returnValue(funcPc));
 
+    MOCKER(mmDlclose)
+    .stubs()
+    .will(returnValue(EN_OK));
     PlainProgram stubProg(Program::MACH_AI_CPU);
     Program *program = &stubProg;
     const char* stub = "";
