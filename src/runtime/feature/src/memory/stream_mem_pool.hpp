@@ -1,7 +1,12 @@
-/*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* Description: stream_mem_pool.hpp
-*/
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef STREAM_MEM_POOL_HPP
 #define STREAM_MEM_POOL_HPP
 
@@ -156,12 +161,6 @@ public:
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
-    void AddEventId(const int32_t streamId, const int32_t eventId);
-    void InsertEventIdToStream(const int32_t streamId, const int32_t eventId);
-    void EraseEventIdFromStream(const int32_t streamId, const int32_t eventId);
-
-    // Binary search to determine which memory pool the segment belongs to
-    SegmentManager* FindMemPoolByPtr(uint64_t ptr);
 
 private:
     PoolRegistry() = default;
