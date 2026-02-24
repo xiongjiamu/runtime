@@ -216,8 +216,6 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
     addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
     addInfo.dataLen = sizeof(tensorInfo->opNameId) + sizeof(tensorInfo->tensorNum) + 
                       (sizeof(aclprofTensor) * tensorInfo->tensorNum);
-    timeStampPush = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
-    timeStampPush = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
     addInfo.timeStamp = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
     uint8_t *dest = static_cast<uint8_t *>(addInfo.data);
     uint64_t destOffset = 0;
