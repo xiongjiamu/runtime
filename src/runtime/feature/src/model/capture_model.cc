@@ -154,6 +154,19 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
+stream *GetOriginStream(const Stream *stm)
+{
+    for (auto& addStreams : addStreamMap_) {
+        for (auto& addStream : addStreams.second) {
+            if (addStream == stm) {
+                return addStreams.first;
+            }
+        }
+    }
+
+    return nullptr;
+}
+
 rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());

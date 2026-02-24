@@ -1201,7 +1201,7 @@ public:
     TaskInfo* AllocTask(TaskInfo* pTask, tsTaskType_t taskType, rtError_t& errorReason,
         uint32_t sqeNum = 1U, UpdateTaskFlag flag = UpdateTaskFlag::NOT_SUPPORT);
     rtError_t TaskReclaim(void);
-    rtError_t AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task);
+    rtError_t AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock = true);
     void GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &notifyId, uint64_t &devAddr) const;
     rtError_t AllocSoftwareSqAddr(uint32_t additionalSqeNum);
 
