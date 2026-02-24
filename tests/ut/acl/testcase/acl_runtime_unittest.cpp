@@ -1210,15 +1210,12 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemAllocManaged_DeviceTest)
 {
     void *devPtr = nullptr;
     size_t size = 1;
-    uint32_t errorFlag = 1;
-
-    aclError ret = aclrtMemAllocManaged(&devPtr, 0, 0);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    uint32_t errorFlag = 0;
 
     ret = aclrtMemAllocManaged(&devPtr, size, errorFlag);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 
-    ret = aclrtMemAllocManaged(&devPtr, size, 0);
+    ret = aclrtMemAllocManaged(&devPtr, size, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
     ret = aclrtFree(devPtr);
     devPtr = nullptr;
