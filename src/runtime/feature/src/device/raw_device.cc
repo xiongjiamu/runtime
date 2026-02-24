@@ -148,6 +148,7 @@ RawDevice::~RawDevice() noexcept
     dCacheLockFlag_ = false;
     exceptionRegMap_.clear();
     captureModelExeInfoMap_.clear();
+    PoolRegistry::Instance().CleanupDevice(deviceId_);
 }
 
 rtError_t RawDevice::SetCurGroupInfo(void)
@@ -713,6 +714,7 @@ rtError_t RawDevice::Init()
     CreateMessageQueue();
     CreateFreeEventQueue();
     isSupportStopOnStreamError_ = IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_STOP_ON_STREAM_ERROR);
+    PoolRegistry::Instance().Init();
     return RT_ERROR_NONE;
 
 SQ_ADDR_MEMORY_FREE:
