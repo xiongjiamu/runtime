@@ -81,7 +81,6 @@ int32_t FILETransport::SendBuffer(
             return ParseTlvChunk(fileChunkReq);
         }
         if (stopped_ && fileChunkReq->fileName.find("aicpu.data") != std::string::npos) {
-            MSPROF_LOGD("stopped:%d chunk:%s", stopped_, fileChunkReq->chunk);
             if (ParseStr2IdChunk(fileChunkReq) == PROFILING_SUCCESS) {
                 return PROFILING_SUCCESS;
             }
@@ -256,7 +255,6 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         MSPROF_LOGI("start parse drv str2id info");
         parseStr2IdStart_ = true;
         AddHashData(after);
-        MSPROF_LOGI("fileChunk length:%u", fileChunkReq->chunk.length());
         return (fileChunkReq->chunk.length() == 0 ? PROFILING_SUCCESS : PROFILING_FAILED);
     }
     return PROFILING_FAILED;
