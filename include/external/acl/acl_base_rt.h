@@ -208,7 +208,7 @@ typedef enum {
   ACL_OPT_DETERMINISTIC = 0,
   ACL_OPT_ENABLE_DEBUG_KERNEL = 1,
   ACL_OPT_STRONG_CONSISTENCY = 2,
- 	ACL_OPT_EARLY_START = 3
+  ACL_OPT_EARLY_START = 3
 } aclSysParamOpt;
 
 typedef enum {
