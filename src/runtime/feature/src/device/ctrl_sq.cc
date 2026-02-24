@@ -184,7 +184,7 @@ rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelLoadCompleteMsg(Model * const mdl, uint32_t firstTaskId)
+rtError_t CtrlSQ::SendModelLoadCompleteMsg(const Model * const mdl, uint32_t firstTaskId)
 {
     RtCtrlMsgParam param = {};
     GetStream()->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
