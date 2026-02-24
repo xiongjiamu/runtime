@@ -7949,7 +7949,7 @@ rtError_t ApiImpl::ModelGetStreams(const Model * const mdl, Stream ** streams, u
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "model context is not current ctx, model_id=%u.", mdl->Id_());
-    return mdl->ModelGetStreams(mdl, streams, numStreams);
+    return mdl->ModelGetStreams(streams, numStreams);
 }
 
 rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks)
@@ -7993,7 +7993,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = RT_TASK_VALUE_WRITE;
+            taskType = strcmp(task->typeName, "EVENT_RESET") ? RT_TASK_EVENT_RESET : RT_TASK_VALUE_WRITE;
             break;
         }
         default: {
