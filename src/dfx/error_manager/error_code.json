@@ -744,7 +744,7 @@
       "Arglist": "buf_size",
       "suggestion": {
         "Possible Cause": "Allocation failed due to insufficient host memory.",
-        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable."
+        "Solution": "Stop unnecessary processes and ensure that the required memory is avaliable."
       }
     },
     {
