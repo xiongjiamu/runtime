@@ -280,6 +280,7 @@ set(libruntime_cmodel_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -382,6 +383,7 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
