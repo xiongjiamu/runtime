@@ -9,6 +9,9 @@
  */
 
 #include "mmpa_api.h"
+#include <net/if.h>
+#include <sys/types.h>
+#include <sys/utsname.h>
 
 #ifdef __cplusplus
 #if    __cplusplus

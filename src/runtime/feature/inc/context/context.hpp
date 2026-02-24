@@ -24,6 +24,7 @@
 #include "capture_model.hpp"
 #include "label.hpp"
 #include "rw_lock.h"
+#include "./sub_inc/mmpa_linux.h"
 #include "error_message_manage.hpp"
 #ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"

@@ -8,6 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "mmpa_stub.h"
+#include <net/if.h>
+#include <sys/types.h>
+#include <sys/utsname.h>
 
 mmTimespec mmGetTickCount()
 {
