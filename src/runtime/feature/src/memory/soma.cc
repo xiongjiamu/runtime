@@ -1,8 +1,12 @@
-/*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* Description: Stream Ordered Memory Allocator
-*/
-
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "soma.hpp"
 
 namespace cce {
@@ -11,16 +15,11 @@ namespace runtime {
 rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
     rtMemPoolProps curPoolProps = *poolProps;
-    size_t freeSize;
-    size_t totalSize;
-    uint32_t phyDevId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(curPoolProps.devId, &phyDevId, false);
-    ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
-    curPoolProps.devId, static_cast<uint32_t>(error));
+    size_t freeSize = 0;
+    size_t totalSize = 0;
 
-    error = NpuDriver::Instance_()->MemGetInfoEx(phyDevId, RT_MEMORYINFO_HBM, &freeSize, &totalSize);
-    ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
-    phyDevId, static_cast<uint32_t>(error));
+    rtError_t error = rtMemGetInfoEx(RT_MEMORYINFO_HBM, &freeSize, &totalSize);
+    ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, retCode=%#x!", static_cast<uint32_t>(error));
 
     SegmentManager *retMemPool = nullptr;
     error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool);
@@ -28,7 +27,7 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
 
     RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
     error = NpuDriver::Instance_()->StreamMemPoolCreate(retMemPool->DeviceId(), retMemPool->MemPoolId(),
-    retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
+        retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
     if (error != RT_ERROR_NONE) {
         (void)SomaApi::DestroyMemPool(retMemPool);
         RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
@@ -103,11 +102,11 @@ rtError_t SomaApi::DestroyMemPool(SegmentManager *memPool)
 rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_MEM_POOL_NULL,
-    "Output pointer cannot be null for memory allocation.");
+        "Output pointer cannot be null for memory allocation.");
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_NULL,
-    "Memory pool handle is invalid.");
+        "Memory pool handle is invalid.");
     COND_RETURN_ERROR(streamId == INVALID_STREAM_ID, RT_ERROR_MEM_POOL_NULL,
-    "Stream ID is invalid for memory allocation.");
+        "Stream ID is invalid for memory allocation.");
 
     // Align the allocation size to DEVICE_POOL_MIN_BLOCK_SIZE
     size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
@@ -116,7 +115,7 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
     Segment *seg = nullptr;
     rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId);
     COND_RETURN_ERROR((error != RT_ERROR_NONE || seg == nullptr), RT_ERROR_MEM_POOL_ALLOC,
-    "Failed to allocate segment from memory pool, size=%" PRIx64 ", memPoolId=%" PRIx64 ", streamId=%d.",
+        "Failed to allocate segment from memory pool, size=%" PRIx64 ", memPoolId=%" PRIx64 ", streamId=%d.",
     size, curMemPool->MemPoolId(), streamId);
 
     *ptr = RtValueToPtr<void *>(seg->basePtr);
@@ -130,7 +129,7 @@ rtError_t SomaApi::FreeToMemPool(void *ptr)
     uint64_t p = RtPtrToValue<void *>(ptr);
     SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
-    "Unable to locate which memory pool the pointer is in, ptr=%" PRIx64 ".", p);
+        "Unable to locate which memory pool the pointer is in, ptr=%" PRIx64 ".", p);
 
     rtError_t error = curMemPool->SegmentFree(p);
     ERROR_RETURN(error, "Unable to free ptr=%" PRIx64 ".", p);
