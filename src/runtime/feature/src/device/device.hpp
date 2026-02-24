@@ -202,6 +202,7 @@ public:
 
     virtual rtError_t ReOpen() = 0;
     virtual rtError_t ResourceRestore() = 0;
+    virtual rtError_t EventExpandingPoolRestore(void) = 0;
 
     virtual void PushEvent(Event *const evt) = 0;
     virtual void RemoveEvent(Event *const evt) = 0;

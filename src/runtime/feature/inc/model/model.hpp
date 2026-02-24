@@ -63,7 +63,7 @@ public:
 
     rtError_t UpdateSnapShotSqe(void);
     rtError_t Setup(Context * const contextIn);
-    rtError_t ReBuild(void);
+    virtual rtError_t ReBuild(void);
     rtError_t SinkSqTasksBackup(void);
 
     virtual rtError_t TearDown();
