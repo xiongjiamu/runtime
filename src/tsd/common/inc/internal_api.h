@@ -245,5 +245,7 @@ namespace tsd {
     }
 
     bool IsDirEmpty(const std::string &dirPath);
+
+    std::string GetRealPath(const std::string &path);
 }
 #endif  // TDT_COMMON_COMMON_INC_INTERNAL_API_H

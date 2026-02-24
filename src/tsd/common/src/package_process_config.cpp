@@ -257,7 +257,10 @@ namespace tsd {
         }
         tempNode.validFlag = true;
         try {
-            SetPkgHostTruePath(tempNode, fileName, pkgTitle);
+            if(!SetPkgHostTruePath(tempNode, fileName, pkgTitle)) {
+                TSD_ERROR("set package:%s host true path failed", fileName.c_str());
+                return false;
+            }
             configMap_[fileName] = tempNode;
             tempNode.PrintfInfo(fileName);
             TSD_RUN_INFO("insert package:%s config", fileName.c_str());
@@ -336,7 +339,7 @@ namespace tsd {
         return TSD_OK;
     }
 
-    void PackageProcessConfig::SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName,
+    bool PackageProcessConfig::SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName,
         const std::string &pkgTitle) const
     {
         std::string fileDirWholePath;
@@ -348,13 +351,21 @@ namespace tsd {
         if (tempNode.loadAsPerSocFlag) {
             std::string shortSocVersion;
             if (!GetShortSocVersion(shortSocVersion)) {
-                TSD_WARN("get short_soc_version failed, use the default path instead");
+                TSD_ERROR("get short_soc_version failed, package:%s", pkgName.c_str());
+                return false;
             } else {
                 TSD_INFO("get short_soc_version:%s", shortSocVersion.c_str());
                 fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
             }
         }
-        tempNode.hostTruePath = GetHostFilePath(fileDirWholePath, pkgName);
+        std::string hostPath = GetRealPath(GetHostFilePath(fileDirWholePath, pkgName));
+        if(hostPath == "") {
+            TSD_ERROR("get package real path failed, package:%s", pkgName.c_str());
+            return false;
+        }
+        tempNode.hostTruePath = hostPath;
+        TSD_INFO("get package:%s host real path:%s", pkgName.c_str(), tempNode.hostTruePath.c_str());
+        return true;
     }
 
     std::string PackageProcessConfig::GetPackageHostTruePath(const std::string &pkgName)

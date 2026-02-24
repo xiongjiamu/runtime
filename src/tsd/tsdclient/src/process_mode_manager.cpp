@@ -101,15 +101,16 @@ TSD_StatusT ProcessModeManager::OpenProcess(const uint32_t rankSize)
         return TSD_OK;
     }
 
-    LoadPackageConfigInfoToDevice();
+    TSD_StatusT ret = LoadPackageConfigInfoToDevice();
+    TSD_CHECK(ret == TSD_OK, ret, "Load package config info to device failed.");
     const TimePoint finLoadCfg = std::chrono::high_resolution_clock::now();
 
-    TSD_StatusT ret = LoadSysOpKernel();
+    ret = LoadSysOpKernel();
     TSD_CHECK(ret == TSD_OK, ret, "Send aicpu package to device failed.");
     const TimePoint finLoadOpKernel = std::chrono::high_resolution_clock::now();
 
     ret = LoadPackageToDeviceByConfig();
-    TSD_CHECK(ret == TSD_OK, ret, "load package to device by config failed");
+    TSD_CHECK(ret == TSD_OK, ret, "Load package to device by config failed");
     const TimePoint finLoadSinkPkg = std::chrono::high_resolution_clock::now();
 
     ret = InitTsdClient();
@@ -2202,7 +2203,7 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     pkgConInst->SetDeviceId(logicDeviceId_);
     ret = pkgConInst->ParseConfigDataFromFile(packageTitle);
     if (ret != TSD_OK) {
-        TSD_RUN_INFO("parse config data not success");
+        TSD_ERROR("Parse config data not success");
         return TSD_INTERNAL_ERROR;
     }
 
@@ -2218,7 +2219,7 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     }
 
     ret = hdcTsdClient_->TsdRecvData(tsdSessionId_);
-    TSD_RUN_INFO("recive load package config response result:%u", ret);
+    TSD_RUN_INFO("Receive load package config response result:%u", ret);
 
     hasSendConfigFile_ = true;
 

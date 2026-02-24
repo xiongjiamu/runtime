@@ -421,4 +421,18 @@ namespace tsd {
         closedir(dir);
         return true;
     }
+
+    std::string GetRealPath(const std::string &path)
+    {
+        // realpath 会自动分配内存
+        char* resolved = realpath(path.c_str(), nullptr);
+        if (resolved == nullptr) {
+            TSD_RUN_WARN("Get real path not success, path=%s, reason=%s",
+                         path.c_str(), SafeStrerror().c_str());
+            return "";
+        }
+        std::string result(resolved);
+        free(resolved);
+        return result;
+    }
 }
