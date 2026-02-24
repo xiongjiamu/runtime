@@ -154,6 +154,28 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
+void CaptureModel::ReportCacheTrackData()
+{
+    // 考虑多次开启和关闭的场景
+    if (trackDataReportFlag_) {
+        return;
+    }
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr == nullptr) || !(profilerPtr->GetTrackProfEnable())) {
+        return;
+    }
+    for (auto &s : StreamList_()) {
+        if (s == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "this task stream is invalid");
+            continue;
+        }
+        for (auto &taskId : s->GetCacheCaptureTaskId()) {
+            profilerPtr->ReportTrackData(s, taskId);
+        }
+    }
+    trackDataReportFlag_ = true;
+}
+
 rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());
@@ -173,6 +195,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
 
+    ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
         error = Model::Execute(stm, timeout);
     } else {
