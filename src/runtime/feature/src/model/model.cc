@@ -1931,9 +1931,12 @@ rtError_t Model::ModelDebugJsonPrint(const char* path, const unsigned int flags)
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) const
+rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
 {
-    RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", mdl->Id_(), streams, *numStreams);
+    RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
+    if (!isModelComplete_) {
+        RT_LOG(RT_LOG_INFO, "model is not load complete, modelId=%u.", Id_(), streams, *numStreams);
+    }
     std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
     const uint32_t mdlStreamNum = static_cast<uint32_t>(streams_.size());
     if (streams == nullptr) {
@@ -1953,7 +1956,7 @@ rtError_t Model::ModelGetStreams(const Model * const mdl, Stream ** streams, uin
         }
         streams[count++] = stm;
     }
-    RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", mdl->Id_(), streams, *numStreams);
+    RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
     // todo：错误信息待评审
     COND_RETURN_OUT_ERROR_MSG_CALL(*numStreams < mdlStreamNum, RT_ERROR_INVALID_VALUE,
         "numStreams %u is less than mdlStreamNum %u", *numStreams, mdlStreamNum);
