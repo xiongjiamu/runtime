@@ -259,7 +259,7 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         MSPROF_LOGI("start parse drv str2id info");
         parseStr2IdStart_ = true;
         AddHashData(after);
-        return (fileChunkReq->chunk.length() == 0 ? PROFILING_SUCCESS : PROFILING_FAILED);
+        return PROFILING_SUCCESS;
     }
     return PROFILING_FAILED;
 }
