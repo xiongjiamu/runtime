@@ -4888,6 +4888,77 @@ ACL_FUNC_VISIBILITY aclError aclrtReserveMemAddressNoUCMemory(void **virPtr, siz
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+
+typedef void *aclrtMemPool;
+
+typedef enum aclrtMemPoolAttr{
+    ACLRT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES = 0x1,
+    ACLRT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC = 0x2,
+    ACLRT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES = 0x3,
+    ACLRT_MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x4,
+    ACLRT_MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x5,
+    ACLRT_MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x6,
+    ACLRT_MEM_POOL_ATTR_USED_MEM_CURRENT = 0x7,
+    ACLRT_MEM_POOL_ATTR_USED_MEM_HIGH = 0x8
+} aclrtMemPoolAttr;
+
+typedef struct {
+    aclrtMemAllocationType allocType;
+    aclrtMemHandleType handleType;
+    aclrtMemLocation location;
+    size_t maxSize;
+    unsigned char reserved[32];
+} aclrtMemPoolProps;
+
+/**
+* @ingroup AscendCL
+* @brief Create new memory pool
+*
+* @param poolProps [IN] the memory pool parameters
+* @param memPool [OUT] pointer to memory pool handle
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolCreate(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps);
+
+/**
+* @ingroup AscendCL
+* @brief Destroy the memory pool
+*
+* @param memPool [IN] virtual mem pool handle
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolDestroy(const aclrtMemPool memPool);
+
+/**
+* @ingroup AscendCL
+* @brief Set specific attribute of the memory pool
+*
+* @param memPool [IN] virtual mem pool handle
+* @param attr [IN] the Memory pool attribute to be modified
+* @param value [IN] the value to be modified
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolSetAttr(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value);
+
+/**
+* @ingroup AscendCL
+* @brief Get specific attribute of the memory pool
+*
+* @param memPool [IN] virtual mem pool handle
+* @param attr [IN] the Memory pool attribute to be obtained
+* @param value [OUT] the value to be obtained
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolGetAttr(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value);
+
 #ifdef __cplusplus
 }
 #endif
