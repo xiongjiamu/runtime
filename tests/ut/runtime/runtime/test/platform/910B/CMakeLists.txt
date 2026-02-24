@@ -202,6 +202,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/api/api.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_decorator.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_soma.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
@@ -232,6 +233,8 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
