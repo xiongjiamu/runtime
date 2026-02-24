@@ -192,6 +192,8 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
 
+    ReportCacheTrackData();
+
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
         error = Model::Execute(stm, timeout);
     } else {
@@ -323,6 +325,19 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
             preStreamId = curStreamId;
         }
         taskGroupId++;
+    }
+}
+
+void CaptureModel::ReportCacheTrackData()
+{
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if (profilerPtr != nullptr) {
+        if (profilerPtr->GetTrackProfEnable() && !trackDataReportFlag_) { // 表面profiling已经打开, 且没有上报过
+            profilerPtr->ReportCacheTrack(1U);
+            profilerPtr->ReportCacheShapeInfo();
+            // captureModelTmp->ReportedStreamInfoForProfiling();
+            trackDataReportFlag_ = true;
+        }
     }
 }
 
@@ -814,6 +829,7 @@ rtError_t CaptureModel::Update(void)
         error = SendSqe();
         ERROR_RETURN(error, "send sqe failed, model_id=%d.", Id_());
     }
+    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u.", Id_());
     return RT_ERROR_NONE;
 }
 

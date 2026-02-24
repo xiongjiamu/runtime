@@ -3069,13 +3069,22 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     return RT_ERROR_NONE;
 }
 
+// 这个考虑跟Engine的方法统一
+static void ReportProfData(TaskInfo* const workTask, const Device* device)
+{
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr != nullptr) && (!device->IsDeviceRelease())) {
+        profilerPtr->ReportTaskTrack(workTask, device->Id_());
+    }
+}
+
 rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // // 这里是profiling的适配点
-    // ReportProfData(workTask);
+    // 这里是profiling的适配点
+    ReportProfData(workTask, device_);
     rtTsCommand_t cmdLocal = {};
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
@@ -3097,6 +3106,7 @@ rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     // 这个排查一下，是否可以直接将argsHandle放到模型中，不要掉complete方法
     Complete(workTask, device_->Id_());
+    RT_LOG(RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE;
 }
 
@@ -3106,6 +3116,7 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
     model->BackupArgHandle(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix 任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
+    RT_LOG(RT_LOG_INFO, "disable task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE; 
 }
 
@@ -3113,7 +3124,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
     // 这里是profiling的适配点
-    // ReportProfData(workTask);
+    ReportProfData(workTask, device_);
     // 获取老的sqe
     uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
     // Update the host-side head and tail
@@ -3129,6 +3140,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
         ret != EOK, RT_ERROR_INVALID_VALUE,
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
+    RT_LOG(RT_LOG_INFO, "handle default task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
     return RT_ERROR_NONE;
 }
 
@@ -3157,8 +3169,9 @@ rtError_t Stream::UpdateALLTask()
             workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", streamId_, taskId);
         const uint32_t sendSqeNum = GetSendSqeNum(workTask);
         // 这个应该不需要了，是不是先不支持multi task
-        ERROR_RETURN(
-            RT_ERROR_INVALID_VALUE, "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
+        COND_RETURN_ERROR(
+            sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
+            "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
         rtError_t error = RT_ERROR_NONE;
         switch (workTask->updateFlag) {
@@ -3197,7 +3210,7 @@ rtError_t Stream::UpdateALLTask()
     } else {
         // 解绑流，并且销毁流
     }
-
+    RT_LOG(RT_LOG_INFO, "update all task finish, stream_id=%d, totalSendSqeNum=%u.", streamId_, totalSendSqeNum);
     return RT_ERROR_NONE;
 }
 
@@ -4884,11 +4897,13 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 // 仅支持查询模型流的tasks
 rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) const
 {
+    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
     stm->StreamLock();
     const uint32_t taskNum = static_cast<uint32_t>(delayRecycleTaskid_.size());
     if (tasks == nullptr) {
         *numTasks = taskNum;
         stm->StreamUnLock();
+        RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u.", *numTasks);
         return RT_ERROR_NONE;
     }
     if (*numTasks == 0) {
@@ -4904,6 +4919,7 @@ rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* nu
         tasks[i] = reinterpret_cast<void *>(task);
     }
     stm->StreamUnLock();
+    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
     // todo：错误信息待评审
     COND_RETURN_OUT_ERROR_MSG_CALL(*numTasks < taskNum, RT_ERROR_INVALID_VALUE,
         "numTasks %u is less than taskNum %u", *numTasks, taskNum);

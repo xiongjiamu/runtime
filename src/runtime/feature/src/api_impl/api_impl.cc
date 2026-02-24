@@ -1101,10 +1101,10 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
 
 rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
 {
-    uint32_t funcSize1 = 0ULL;
-    uint32_t funcSize2 = 0ULL;
+    uint32_t funcSize1 = 0U;
+    uint32_t funcSize2 = 0U;
     funcHandle->GetKernelLength(funcSize1, funcSize2);
-    if ((funcSize1 != 0ULL) && (funcSize2 == 0ULL) && (CheckVectorKernel(funcHandle))) {
+    if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
         // there is only one size, and the kernel is for vector core
         *aivSize = (size_t)funcSize1;
         *aicSize = (size_t)funcSize2;
@@ -7956,15 +7956,15 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* n
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    if (stm->GetBindFlag() != true) {
-        RT_LOG(RT_LOG_ERROR, "StreamGetTasks does not support non-model stream.");
-        return RT_ERROR_STREAM_MODEL;
-    }
+    COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
+            0, "stm->modelNum", "The stream is not bound to a model");
     return stm->StreamGetTasks(stm, tasks, numTasks);
 }
 
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
+    RT_LOG(RT_LOG_INFO, "start to get task type, streamId=%d, taskId=%hu, taskType=%d, taskName=%s.", task->stream->Id_(),
+        task->id, task->type, task->typeName);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
@@ -7988,8 +7988,12 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             taskType = RT_TASK_EVENT_RECORD;
             break;
         }
+        case TS_TASK_TYPE_EVENT_RESET: {
+            taskType = RT_TASK_EVENT_RESET;
+            break;
+        }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "MEM_WRITE_VALUE") ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
+            taskType = RT_TASK_VALUE_WRITE;
             break;
         }
         default: {
@@ -7997,13 +8001,9 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
         }
     }
     *type = taskType;
+    RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%hu, taskType=%d, taskName=%s, rtTaskType=%d.", task->stream->Id_(),
+        task->id, task->type, task->typeName, taskType);
     return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::ModelUpdate(Model* mdl)
-{
-    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    return captureModel->Update();
 }
 
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
@@ -8886,53 +8886,49 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
 }
 
-static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) {
-    ratio[0] = 0;
-    ratio[1] = 0;
-
-    if(mixType == NO_MIX 
-        || mixType == MIX_AIC 
-        || mixType == MIX_AIV) {
-        return;
+static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) 
+{
+    // 没有配meta段的算子，taskRatio=2，需要做特殊处理
+    static const struct {
+        uint32_t mixType;
+        uint32_t taskRatio;
+        uint16_t r0;
+        uint16_t r1;
+    } ratio_table[] = {
+        {NO_MIX, 0, 0, 0},
+        {NO_MIX, 2, 0, 0}, // 没有配meta段的算子
+        {MIX_AIC, 0, 1, 0},
+        {MIX_AIC, 2, 1, 0}, // 没有配meta段的算子
+        {MIX_AIV, 0, 0, 1},
+        {MIX_AIC, 2, 0, 1},  // 没有配meta段的算子
+        {MIX_AIC_AIV_MAIN_AIC, 1, 1, 1},
+        {MIX_AIC_AIV_MAIN_AIC, 2, 1, 2},
+        {MIX_AIC_AIV_MAIN_AIV, 1, 1, 1},
+        {MIX_AIC_AIV_MAIN_AIV, 2, 2, 1},
+    };
+    
+    // 查找匹配项
+    for (size_t i = 0; i < sizeof(ratio_table)/sizeof(ratio_table[0]); i++) {
+        if (ratio_table[i].mixType == mixType && ratio_table[i].taskRatio == taskRatio) {
+            ratio[0] = ratio_table[i].r0;
+            ratio[1] = ratio_table[i].r1;
+            return;
+        }
     }
     
-    switch (taskRatio) {
-        case 2:
-            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
-                ratio[0] = 1;
-                ratio[1] = 2;
-            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
-                ratio[0] = 2;
-                ratio[1] = 1;
-            }
-            break;
-        case 1:
-            ratio[0] = 1;
-            ratio[1] = 1;
-            break;
-        case 0:
-            if(mixType == MIX_AIC_AIV_MAIN_AIC) {
-                ratio[0] = 0;
-                ratio[1] = 1;
-            } else if (mixType == MIX_AIC_AIV_MAIN_AIV) {
-                ratio[0] = 1;
-                ratio[1] = 0;
-            }
-            break;
-        default:
-            RT_LOG(RT_LOG_INFO, "dont patch taskratio. taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.",taskRatio, mixType, ratio[0], ratio[1]);
-            break;
-    }
+    // 未找到匹配
+    ratio[0] = 0;
+    ratio[1] = 0;
+    RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
 }
 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
 
-    uint32_t taskRatio = 0;
-    uint32_t mixType = 0;
+    uint32_t taskRatio = 0U;
+    uint32_t mixType = 0U;
     uint16_t ratio[2];
-    uint32_t combined = 0;
     uint16_t* ratioArr;
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE:
@@ -9013,8 +9009,33 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
+static rtError_t CheckAclGraphSupportModelUpdate(Device* const dev) {
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    if (!(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE))) {
+        const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+        RT_LOG(RT_LOG_WARNING, "chipType=%d does not support", chipType);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    if (!(dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE))) {
+        RT_LOG(RT_LOG_WARNING, "tsfw does not support");
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    if (!(NpuDriver::CheckIsSupportFeature(dev->Id_(), FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND))) {
+        RT_LOG(RT_LOG_WARNING, "drv does not support");
+        return RT_ERROR_DRV_NOT_SUPPORT;
+    }
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
     params->flag = RT_TASK_VALID;
@@ -9022,6 +9043,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->binHandle = aicTaskInfo->progHandle;
     params->cfg = NULL;
     params->argsHandle = NULL;
+    params->grpHandle = NULL;
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
     params->numBlocks = aicTaskInfo->comm.dim;
@@ -9042,7 +9064,8 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
-    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    error = CheckAclGraphSupportModelUpdate(dev);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     if (aicTask->descBuf != nullptr) {
         error = (dev->Driver_())->DevMemFree(aicTask->descBuf, dev->Id_());
@@ -9149,6 +9172,16 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::ModelUpdate(Model* mdl)
+{
+    const Stream* stm = mdl->StreamList_().back();
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    return captureModel->Update();
+}
+
 rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
 {
     rtTaskType taskType;
@@ -9158,37 +9191,38 @@ rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParam
         taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
         "current taskType is invalid, taskType=%d", taskType);
 
+    // TODO: get sequenceId
     params->type = taskType;
-    params->flag = RT_TASK_VALID;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;;
     if (taskType == RT_TASK_EVENT_WAIT) {
         if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
             params->eventType = RT_EVENT_MEMORY;
             const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
-            params->eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
-            params->value = memWaitValueTaskInfo->value;
-            params->valueSize = memWaitValueTaskInfo->awSize;
-            params->waitFlag = memWaitValueTaskInfo->flag;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+            params->u.memoryEventInfo.value = memWaitValueTaskInfo->value;
+            params->u.memoryEventInfo.valueSize = memWaitValueTaskInfo->awSize;
+            params->u.memoryEventInfo.waitFlag = memWaitValueTaskInfo->flag;
         } else {
             params->eventType = RT_EVENT_NORMAL;
             const EventWaitTaskInfo *eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
-            params->eventId = eventWaitTaskInfo->eventId;
+            params->u.normalEventInfo.eventId = eventWaitTaskInfo->eventId;
         }
     } else if (taskType == RT_TASK_EVENT_RECORD) {
         if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD) {
             params->eventType = RT_EVENT_MEMORY;
             const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
-            params->eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
-            params->value = memWriteValueTaskInfo->value;
-            params->valueSize = memWriteValueTaskInfo->awSize;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+            params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
+            params->u.memoryEventInfo.valueSize = memWriteValueTaskInfo->awSize;
         } else {
             params->eventType = RT_EVENT_NORMAL;
             const EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
-            params->eventId = eventRecordTaskInfo->eventid;
+            params->u.normalEventInfo.eventId = eventRecordTaskInfo->eventid;
         }
     } else {
         params->eventType = RT_EVENT_NORMAL;
         const EventResetTaskInfo *eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
-        params->eventId = eventResetTaskInfo->eventid;
+        params->u.normalEventInfo.eventId = eventResetTaskInfo->eventid;
     }
     return RT_ERROR_NONE;
 }
@@ -9217,8 +9251,9 @@ rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValu
     COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
         "current taskType is invalid, taskType=%d", taskType);
 
+    // TODO: get sequenceId
     params->type = taskType;
-    params->flag = RT_TASK_VALID;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
     if (taskType == RT_TASK_VALUE_WRITE) {
         const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
         params->valueAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
@@ -9246,7 +9281,7 @@ rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParam
     COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
         "the operation is not valid, only flag set to invalid is permitted now");
 
-    taskInfo->updateFlag = params->flag;
+    taskInfo->updateFlag = RT_TASK_DISABLE;
     return RT_ERROR_NONE;
 }
 

@@ -537,15 +537,27 @@ typedef enum aclrtEventType {
     ACL_RT_EVENT_MEMORY         // Event转内存语义
 } aclrtEventType;
 
-typedef struct aclrtTaskEventParams {
-    aclrtTaskType type;         // task类型
-    aclrtTaskFlag flag;         // 当前Task融合时是否删除
-    aclrtEventType eventType;   // 区分是内存语义还是普通event
-    uint32_t eventId;           // 普通event的id
+typedef struct aclrtNormalEventInfo {
+    uint32_t eventId;
+} aclrtNormalEventInfo;
+
+typedef struct aclrtMemoryEventInfo {
     void *eventAddr;            // 内存语义的device地址
     uint64_t value;             // 当前默认是写1
     uint32_t valueSize;         // 当前默认是1字节
     uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
+} aclrtMemoryEventInfo;
+
+typedef struct aclrtTaskEventParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    aclrtEvent event;           // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
+    aclrtEventType eventType;   // 区分是内存语义还是普通event
+    union {
+        aclrtNormalEventInfo normalEventInfo;
+        aclrtMemoryEventInfo memoryEventInfo;
+    } u;
     uint32_t reserve[8];        // 预留字段
     void *pExtend;              // 兼容扩展字段
 } aclrtTaskEventParams;
@@ -553,6 +565,7 @@ typedef struct aclrtTaskEventParams {
 typedef struct aclrtTaskMemValueParams {
     aclrtTaskType type;         // task类型
     aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
     void *valueAddr;            // 内存语义的device地址
     uint64_t value;             // 用户写入的值
     uint32_t valueSize;         // 当前默认是8字节
