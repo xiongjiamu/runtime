@@ -443,11 +443,11 @@ rtError_t ApiImplDavid::EventDestroy(Event *evt)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt)
+rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt)
 {
     std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
     Event *curEvent = evt->GetCaptureEvent();
-    if (curEvent != nullptr) {
+    if ((!isNewEvt) && (curEvent != nullptr)) {
         RT_LOG(RT_LOG_INFO, "Capture event has been created, event_id=[%d->%d].",
             evt->EventId_(), curEvent->EventId_());
         *captureEvt = curEvent;
@@ -464,10 +464,12 @@ rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const 
 
     Event *newEvent = nullptr;
     rtError_t error;
-    if (evt->IsNewMode()) {
-        error = EventCreate(&newEvent, RT_EVENT_DEFAULT);
-    } else {
+    if (GlobalContainer::IsEventHardMode()) {
+         // hardware mode, use single bit notify
         error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
+    } else {
+        // software mode, use memory wait
+        error = EventCreate(&newEvent, RT_EVENT_DEFAULT);
     }
     COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
         "Create capture event failed, stream_id=[%d->%d], event_id=%d, error=%d.",
@@ -493,14 +495,19 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
             stm->Id_(), evt->EventId_(), error);
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt);
+    error = GetCaptureEvent(stm, evt, &captureEvt, true);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
-    error = EvtRecord(captureEvt, stm);
+    if (GlobalContainer::IsEventHardMode()) {
+        error = EvtRecord(captureEvt, stm);
+    } else {
+        error = EvtRecordSoftwareMode(captureEvt, stm);
+    }
+    
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
             "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
@@ -559,7 +566,12 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
-    const rtError_t error = EvtReset(captureEvt, stm);
+    rtError_t error;
+    if (GlobalContainer::IsEventHardMode()) {
+        error = EvtReset(captureEvt, stm);
+    } else {
+        error = EvtResetSoftwareMode(captureEvt, stm);
+    }
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
             "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
@@ -615,10 +627,6 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
 rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt,
     const uint32_t timeout)
 {
-    if (IsCaptureEventWaitNonOp(stm, evt)) {
-        return RT_ERROR_NONE;
-    }
-
     Stream *captureStm = nullptr;
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
@@ -631,11 +639,14 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
 
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    error = EvtWait(captureEvt, stm, timeout);
+    if (GlobalContainer::IsEventHardMode()) {
+        error = EvtWait(captureEvt, stm, timeout);
+    } else {
+        error = EvtWaitSoftwareMode(captureEvt, stm);
+    }
     ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
         stm->Id_(), captureStm->Id_(), error);
-
+    captureEvt->InsertWaitTaskStream(captureStm);
     Stream * const newCaptureStm = stm->GetCaptureStream();
     RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
         stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
@@ -1313,10 +1324,10 @@ rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * con
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Direct send failed, stream is not in current ctx.");
-    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
         "UbDirectSend not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
-        "the stream_id=%d is capturing, not support UbDirectSend.", curStm->Id_());
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	    "Ub direct tasks cannot be delivered in capture mode.");
 
     return StreamUbDirectSend(wqeInfo, curStm);
 }
@@ -1651,7 +1662,7 @@ rtError_t ApiImplDavid::StarsTaskLaunch(const void * const sqe, const uint32_t s
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Stars task launch failed, stream is not in current ctx");
     COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
- 	         "DVPP tasks cannot be deliverd in capture mode.");
+ 	         "DVPP tasks cannot be delivered in capture mode.");
     return StarsLaunch(sqe, sqeLen, curStm, flag);
 }
 
@@ -1678,7 +1689,7 @@ rtError_t ApiImplDavid::LaunchDvppTask(const void *sqe, uint32_t sqeLen, Stream 
 
     const uint32_t flag = isCmdListNotFree ? RT_KERNEL_CMDLIST_NOT_FREE : RT_KERNEL_DEFAULT;
     COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
- 	        "DVPP tasks cannot be deliverd in capture mode.");
+ 	        "DVPP tasks cannot be delivered in capture mode.");
     error = StarsTaskLaunch(sqe, sqeLen, curStm, flag);
     ERROR_RETURN(error, "Failed to launch Dvpp task");
     return error;
@@ -1728,7 +1739,7 @@ rtError_t ApiImplDavid::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * cons
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "task info launch failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
     COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
- 	        "DVPP tasks cannot be deliverd in capture mode.");
+ 	        "DVPP tasks cannot be delivered in capture mode.");
     return LaunchMultipleTaskInfo(taskInfo, curStm, flag);
 }
 
@@ -1819,9 +1830,9 @@ rtError_t ApiImplDavid::StreamAbort(Stream * const stm)
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "StreamAbort failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
         "StreamAbort not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID,
         "StreamAbort not support mc2 stream, stream flag=%u.", curStm->Flags());
     return curStm->StreamAbort();
 }
@@ -1832,7 +1843,7 @@ rtError_t ApiImplDavid::StreamStop(Stream * const stm)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "StreamStop failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(stm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
         "StreamStop not support model stream, stream_id=%d.", stm->Id_());
     return stm->StreamStop();
 }
@@ -2035,25 +2046,16 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
     return error;
 }
 
-rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize)
 {
-    RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
-    return GetStackBufferInfo(binHandle, coreType, coreId, stack, stackSize);
+    RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, stackType %u, coreType %u, coreId %u", binHandle, stackType, coreType, coreId);
+    return GetStackBufferInfo(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
 rtError_t ApiImplDavid::DebugReadAICore(rtDebugMemoryParam_t *const param)
 {
     return ReadAICoreDebugInfo(param);
-}
-
-rtError_t ApiImplDavid::GetExceptionRegInfo(const rtExceptionInfo_t * const exceptionInfo,
-    rtExceptionErrRegInfo_t **exceptionErrRegInfo, uint32_t *num)
-{
-    UNUSED(exceptionInfo);
-    UNUSED(exceptionErrRegInfo);
-    UNUSED(num);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
 rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)

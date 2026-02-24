@@ -1896,7 +1896,7 @@ TEST_F(DavidTaskTest, aic_aiv_aicpu_subtask_dev_error_proc_for_fusion)
     errorInfo.u.fusionKernelErrorInfo.aicInfo.comm.coreNum = 1U;
     errorInfo.u.fusionKernelErrorInfo.aicInfo.info[0].suError = 1U;
     errorInfo.u.fusionKernelErrorInfo.aicInfo.info[0].vecError = 1U;
-    errorInfo.u.fusionKernelErrorInfo.aicInfo.info[0].mteError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.aicInfo.info[0].mteError[0] = 1U;
     errorInfo.u.fusionKernelErrorInfo.aivInfo.comm.coreNum = 1U;
     TaskInfo task = {};
     task.type = TS_TASK_TYPE_FUSION_KERNEL;
@@ -3922,6 +3922,22 @@ TEST_F(DavidTaskTest2, set_stars_result_for_fusion_kernel_task)
     EXPECT_EQ(kernTask.u.fusionKernelTask.args, nullptr);
 }
 
+TEST_F(DavidTaskTest2, set_stars_result_for_aicpu_task_on_end_of_seq)
+{
+    rtError_t error;
+    rtDavidSqe_t sqe[5];
+    TaskInfo kernTask = {};
+    InitByStream(&kernTask, stream_);
+    AicpuTaskInit(&kernTask, 1U, 0U);
+
+    rtLogicCqReport_t cqe = {};
+    cqe.errorType = 1U;
+    cqe.errorCode = 0x60004U;
+    SetStarsResult(&kernTask, cqe);
+    EXPECT_EQ(kernTask.errorCode, TS_ERROR_END_OF_SEQUENCE);
+    TaskUnInitProc(&kernTask);
+}
+
 TEST_F(DavidTaskTest1, construct_davidsqe_for_stream_active)
 {
     TaskInfo streamActiveTask = {};
@@ -4380,7 +4396,7 @@ TEST_F(DavidTaskTest, get_connect_ub_flag_success)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     bool connectUbFlag = false;
-    rtError_t err = GetConnectUbFlagFromDrv(connectUbFlag);
+    rtError_t err = GetConnectUbFlagFromDrv(0, connectUbFlag);
     EXPECT_EQ(err, RT_ERROR_NONE);
 }
 
@@ -4388,7 +4404,7 @@ TEST_F(DavidTaskErrTest, get_connect_ub_flag_fail)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     bool connectUbFlag = false;
-    rtError_t err = GetConnectUbFlagFromDrv(connectUbFlag);
+    rtError_t err = GetConnectUbFlagFromDrv(0, connectUbFlag);
     EXPECT_EQ(err, RT_ERROR_DRV_INPUT);
 }
 

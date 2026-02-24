@@ -64,6 +64,7 @@
 #include "memory_task.h"
 #include "stream_sqcq_manage.hpp"
 #include "stars_cond_isa_helper.hpp"
+#include "capture_model_utils.hpp"
 #undef protected
 #undef private
 
@@ -5867,6 +5868,7 @@ TEST_F(ApiDavidTest, test_create_ringbuffer_task_on_david)
     uint64_t oldSqAddr = stm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stm->SetSqBaseAddr(newSqAddr);
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     rtError_t error = ProcRingBufferTaskDavid(stream_->Device_(), &val, delFlag, len);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delFlag = true; /* delete */
@@ -7850,6 +7852,7 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
+
 TEST_F(ApiDavidTest, captureStreamCascade)
 {
     uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
@@ -9432,7 +9435,6 @@ TEST_F(ApiDavidTest, rtsValueWait_failed)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(ApiDavidTest, rtStreamAbort_01) {
     rtError_t error = RT_ERROR_NONE;
     gabort_times = 0U;
@@ -9486,7 +9488,7 @@ TEST_F(ApiDavidTest, rtStreamAbort_03) {
 
     error = rtStreamAbort(stream_);
     stream_->flags_ = oldFlags;
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
 }
 TEST_F(ApiDavidTest, GROUP_INFO)
 {
@@ -9506,4 +9508,24 @@ TEST_F(ApiDavidTest, GROUP_INFO)
     rtGroupInfo_t groupInfo[count];
     error = rtGetGroupInfo(-1, groupInfo, count);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(ApiDavidTest, ut_GetDcacheLockMixPath_David_EnvPathValid) {
+    // 设置环境变量
+    const char* original = getenv("LD_LIBRARY_PATH");
+    setenv("LD_LIBRARY_PATH", "/some/path/runtime/lib64:other/path", 1);
+
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    std::string binaryPath;
+    rtError_t ret = rtInstance->GetDcacheLockMixOpPath(binaryPath);
+
+    // 恢复环境变量
+    if (original) {
+        setenv("LD_LIBRARY_PATH", original, 1);
+    } else {
+        unsetenv("LD_LIBRARY_PATH");
+    }
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_NE(binaryPath.find("ascend910_95/dcache_lock_mix.o"), std::string::npos);
+    EXPECT_NE(binaryPath.find("/some/path/runtime/lib64"), std::string::npos);
 }
