@@ -12,7 +12,6 @@
 #define CCE_TPRT_LOG_HPP
 #include <cstdint>
 #include <string>
-#include <vector>
 namespace cce {
 namespace tprt {
 void RecordErrorLog(const char *file, const int32_t line, const char *fun, const char *fmt, ...);
