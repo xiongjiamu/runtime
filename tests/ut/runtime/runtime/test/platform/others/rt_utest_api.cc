@@ -7305,3 +7305,37 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocType(socType);
 }
+
+extern "C" rtError_t PtrGetAttributes(const void *ptr, rtPtrAttributes_t *attr);
+TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage) {
+    ApiImpl api;  
+    char dst_ptr[10];
+    char src_ptr[10];
+    rtMemcpyBatchAttr memAttr;
+    rtPtrAttributes_t dstAttr_actual;
+    rtPtrAttributes_t srcAttr_actual;
+    memAttr.dstLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.srcLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    rtPtrAttributes_t dst_attr_mock;
+    dst_attr_mock.location.type = RT_MEMORY_LOC_UNREGISTERED;
+    dst_attr_mock.location.id = -1;
+    rtPtrAttributes_t src_attr_mock;
+    src_attr_mock.location.type = RT_MEMORY_LOC_HOST;
+    src_attr_mock.location.id = -1;
+
+    MOCKER(PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::eq((const void*)dst_ptr), mockcpp::any())
+        .will(mockcpp::outBoundP(dst_attr_mock))
+        .then(mockcpp::returnValue(RT_ERROR_NONE));
+
+    MOCKER(PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::eq((const void*)src_ptr), mockcpp::any())
+        .will(mockcpp::outBoundP(src_attr_mock))
+        .then(mockcpp::returnValue(RT_ERROR_NONE));
+
+    rtError_t result = api.CheckMemCpyAttr(dst_ptr, src_ptr, memAttr, dstAttr_actual, srcAttr_actual);
+
+    EXPECT_EQ(result, RT_ERROR_NONE);
+}
