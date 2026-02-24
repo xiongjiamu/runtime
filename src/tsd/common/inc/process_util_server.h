@@ -57,8 +57,6 @@ namespace tsd {
         static TSD_StatusT AddSubProcessToGroups(const int32_t &pid,
                                                  const std::map<std::string, GroupShareAttr> &groups);
 
-        static TSD_StatusT SetCustAicpuSecurityCtx();
-
         static bool IsHeterogeneousRemote();
 
         static bool Is310P();
