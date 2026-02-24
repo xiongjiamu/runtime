@@ -153,7 +153,7 @@ public:
     rtError_t DeviceTaskAbort(const int32_t devId, const uint32_t timeout) override;
     rtError_t GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
     rtError_t RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo) override;
-    rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize) override;
     rtError_t DebugReadAICore(rtDebugMemoryParam_t *const param) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
@@ -177,7 +177,7 @@ protected:
 private:
     rtError_t CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureResetEvent(const Event * const evt, Stream * const stm);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt);
+    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false);
     rtError_t CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
     rtError_t LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
         const RtArgsWithType * const argsWithType, const TaskCfg &taskCfg);

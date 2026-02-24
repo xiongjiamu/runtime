@@ -389,6 +389,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v100/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -523,6 +524,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -1025,6 +1027,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/drv/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
 )
 
@@ -1118,6 +1121,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
     ${TOP_DIR}/src/runtime/feature/src/task/
+    ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
@@ -1137,6 +1141,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
     ${TOP_DIR}/src/inc/external
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/pkg_inc/runtime/runtime
@@ -1312,6 +1317,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
