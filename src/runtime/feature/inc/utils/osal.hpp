@@ -18,7 +18,6 @@
 #include <string>
 #include <mutex>
 #include "runtime/base.h"
-#include "mmpa/mmpa_api.h"
 #ifdef WIN32
 #include <malloc.h>
 #include <windows.h>
