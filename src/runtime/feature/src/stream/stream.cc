@@ -4131,13 +4131,17 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
+        Model *m = curCaptureStream->Model_();
+        if (m != nullptr) {
+            (*task)->modelSeqId = m->GenerateSeqId();
+        }
     } else {
         SingleStreamTerminateCapture();
         return errCode;
     }
     RT_LOG(RT_LOG_INFO,
-        "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
-        device_->Id_(), Id_(), curCaptureStream->Id_());
+        "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
+        "task sequence id=%llu.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
     return RT_ERROR_NONE;
 }
 
