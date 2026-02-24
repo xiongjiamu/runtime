@@ -154,7 +154,7 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
-stream *GetOriginStream(const Stream *stm)
+Stream *GetOriginStream(const Stream *stm)
 {
     for (auto& addStreams : addStreamMap_) {
         for (auto& addStream : addStreams.second) {
