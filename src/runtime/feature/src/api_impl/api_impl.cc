@@ -8900,7 +8900,7 @@ static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRati
         {MIX_AIC, 0, 1, 0},
         {MIX_AIC, 2, 1, 0}, // 没有配meta段的算子
         {MIX_AIV, 0, 0, 1},
-        {MIX_AIC, 2, 0, 1},  // 没有配meta段的算子
+        {MIX_AIV, 2, 0, 1},  // 没有配meta段的算子
         {MIX_AIC_AIV_MAIN_AIC, 1, 1, 1},
         {MIX_AIC_AIV_MAIN_AIC, 2, 1, 2},
         {MIX_AIC_AIV_MAIN_AIV, 1, 1, 1},
@@ -8940,8 +8940,8 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
             mixType = kernel->GetMixType();
             (void)compute_ratio(ratio, mixType, taskRatio);
             ratioArr = reinterpret_cast<uint16_t*>(attrValue);
-            ratioArr[0] = ratio[0];
-            ratioArr[1] = ratio[1];
+            ratioArr[0] = ratio[1];
+            ratioArr[1] = ratio[0];
             RT_LOG(RT_LOG_DEBUG, "taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.", taskRatio, mixType, ratio[0], ratio[1]);
             break;
         default:
