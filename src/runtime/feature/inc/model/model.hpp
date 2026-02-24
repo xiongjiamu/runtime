@@ -456,6 +456,11 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
+    uint32_t GenerateSeqId()
+    {
+        return seqId_++;
+    }
+
 private:
     /*
      * Disable sq when the stream is bound to the model,
@@ -535,6 +540,7 @@ private:
     bool isHasD2d_ = false;
     bool isHasH2d_ = false;
     bool isHaveProcJettyInfo_ = false;
+    std::atomic<uint32_t> seqId_{0};
 };
 }
 }

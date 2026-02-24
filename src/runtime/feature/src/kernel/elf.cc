@@ -1640,7 +1640,8 @@ static rtError_t GetMetaInfo(const rtElfData * const elfData, const Elf_Internal
     return RT_ERROR_INVALID_VALUE;
 }
 
-rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type, void *data, const uint32_t length)
+rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type, const size_t numOfMeta, void **data,
+                            const size_t *dataSize)
 {
     if (elfData == nullptr) {
         RT_LOG(RT_LOG_ERROR, "elfData is nullptr.");
@@ -1659,7 +1660,42 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
         return error;
     }
 
-    return GetMetaInfo(elfData, section, type, RtPtrToPtr<uint64_t *>(data), length);
+    uint64_t remainLen = section->sh_size;
+    uint8_t *curBuf = RtPtrToPtr<uint8_t *>(elfData->obj_ptr_origin) + section->sh_offset;
+
+    size_t num = 0;
+    while (remainLen > sizeof(ElfTlvHead)) {
+        const ElfTlvHead *tlvHead = RtPtrToPtr<const ElfTlvHead *>(curBuf);
+        const uint16_t tlvType = static_cast<uint16_t>(GetByte(RtPtrToPtr<const uint8_t *>(&(tlvHead->type)),
+            sizeof(uint16_t)));
+        const uint16_t tlvLength = static_cast<uint16_t>(GetByte(RtPtrToPtr<const uint8_t *>(&(tlvHead->length)),
+            sizeof(uint16_t)));
+        if ((sizeof(ElfTlvHead) + tlvLength) > remainLen) {
+            break;
+        }
+        if (tlvType == type) {
+            if (num > numOfMeta) {
+                // 报错返回ERROR
+            }
+
+            // 修改err msg
+            COND_RETURN_ERROR_MSG_INNER(dataSize[num] != tlvLength, RT_ERROR_INVALID_VALUE, 
+                "length is not equal tlvLength, length = %u, tlvLength = %u, type = %u.", dataSize[num], tlvLength, type);
+            
+            // 校验返回值
+            memcpy_s(data[num], dataSize[num], curBuf + sizeof(ElfTlvHead), tlvLength);
+            RT_LOG(RT_LOG_INFO, "Get meta info segment, type = %u", type);
+            num++;
+        }
+        curBuf = curBuf + sizeof(ElfTlvHead) + tlvLength;
+        remainLen = remainLen - (sizeof(ElfTlvHead) + tlvLength);
+    }
+    if (num != numOfMeta) {
+        // 报错返回ERROR
+    }
+
+    RT_LOG(RT_LOG_WARNING, "No data segment with the type value of %u was found.", type);
+    return RT_ERROR_INVALID_VALUE;
 }
 
 rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
