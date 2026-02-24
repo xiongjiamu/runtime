@@ -403,6 +403,9 @@ rtError_t aclStub::rtSubscribeReport(uint64_t threadId, rtStream_t stream)
 
 rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
 {
+    if (size == 0) {
+        return RT_ERROR_INVALID_VALUE; 
+    }
     *ptr = malloc(size);
     return RT_ERROR_NONE;
 }

@@ -792,7 +792,7 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
     drvError_t drvRet;
     uint32_t hugePage = 1U;
     uint64_t drvFlag = 0;
-
+    
     // HugePage first
     if (size > HUGE_PAGE_MEM_CRITICAL_VALUE) {
         // HugePage
