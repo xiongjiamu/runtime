@@ -743,8 +743,8 @@
       "ErrMessage": "Failed to allocate %s host memory for DVPP.",
       "Arglist": "buf_size",
       "suggestion": {
-        "Possible Cause": "Allocation failed due to insufficient host memory",
-        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable"
+        "Possible Cause": "Allocation failed due to insufficient host memory.",
+        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable."
       }
     },
     {
@@ -754,8 +754,8 @@
       "ErrMessage": "Failed to allocate host memory by make shared.",
       "Arglist": "",
       "suggestion": {
-        "Possible Cause": "Allocation failed due to insufficient host memory",
-        "Solution": "Stop unnecessary processed and ensure that the required memory is avaliable"
+        "Possible Cause": "Allocation failed due to insufficient host memory.",
+        "Solution": "Stop unnecessary processes and ensure that the required memory is avaliable."
       }
     },
     {
@@ -765,8 +765,8 @@
       "ErrMessage": "Failed to allocate %s device memory for DVPP.",
       "Arglist": "buf_size",
       "suggestion": {
-        "Possible Cause": "Allocation failed due to insufficient NPU memory",
-        "Solution": "Stop unnecessary processes and ensure that the required memory is avaliable"
+        "Possible Cause": "Allocation failed due to insufficient NPU memory.",
+        "Solution": "Stop unnecessary processes and ensure that the required memory is avaliable."
       }
     },
     {
@@ -788,7 +788,7 @@
       "Arglist": "",
       "suggestion": {
         "Possible Cause": "N/A",
-        "Solution": "Close applications not in use"
+        "Solution": "Close applications not in use."
       }
     },
     {
@@ -809,8 +809,8 @@
       "ErrMessage": "The operation is not permitted. Reason: %s.",
       "Arglist": "reason",
       "suggestion": {
-        "Possible Cause": "Incorrect usage of API interface",
-        "Solution": "Refer to the API manual and use the API interface correctly"
+        "Possible Cause": "Incorrect usage of API interface.",
+        "Solution": "Refer to the API manual and use the API interface correctly."
       }
     },
     {
