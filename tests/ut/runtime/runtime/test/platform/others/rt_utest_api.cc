@@ -7305,3 +7305,24 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocType(socType);
 }
+
+rtError_t PtrGetAttributesStub(const void * const ptr, rtPtrAttributes_t * const attributes) {
+    attr->location.type = RT_MEMORY_LOC_HOST;
+    return RT_ERROR_NONE;
+}
+
+TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage) {
+    ApiImpl api;  
+    char dst_data[10] = {0};
+    char src_data[10] = {0};
+    void* dst_ptr = static_cast<void*>(dst_data);
+    void* src_ptr = static_cast<void*>(src_data);
+    rtMemcpyBatchAttr memAttr{}; 
+    rtPtrAttributes_t dstAttr_actual{};
+    rtPtrAttributes_t srcAttr_actual{};
+    memAttr.dstLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.srcLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    MOCKER(&ApiImpl::PtrGetAttributes).stubs().will(invoke(PtrGetAttributesStub));
+    rtError_t result = api.CheckMemCpyAttr(dst_ptr, src_ptr, memAttr, dstAttr_actual, srcAttr_actual);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+}
