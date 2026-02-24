@@ -111,5 +111,6 @@ TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_null)
     Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
 
     rtError_t error = program->XpuSetKernelLiteralNameDevAddr(kernel, 0);
+    delete kernel;
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
