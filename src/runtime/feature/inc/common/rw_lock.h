@@ -12,6 +12,7 @@
 
 #include "mmpa/mmpa_api.h"
 #include "base.hpp"
+#include "mmpa_linux.h"
 
 namespace cce {
 namespace runtime {
