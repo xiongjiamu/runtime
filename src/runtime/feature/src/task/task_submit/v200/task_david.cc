@@ -127,7 +127,7 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
 
     if (curCaptureStream->IsSoftwareSqEnable()) {
         // david taskType传无效值，后面填充参数的时候会刷新
-        ret = curCaptureStream->AllocCaptureTask(TS_TASK_TYPE_RESERVED, sqeNum, taskInfo);
+        ret = stm->AllocCaptureTask(TS_TASK_TYPE_RESERVED, sqeNum, taskInfo, false);
         ERROR_RETURN(ret, "alloc capture task failed, retCode=%#x, device_id=%u, stream_id=%d, sqeNum=%u",
            ret, stm->Device_()->Id_(), stm->Id_(), sqeNum);
 
@@ -174,7 +174,7 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
 rtError_t AllocTaskInfoForCapture(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, Stream *&dstStm,
                                   uint32_t sqeNum, bool isKernelLaunch)
 {
-    if ((taskInfo == nullptr) || (stm == nullptr) || (stm->taskResMang_ == nullptr)) {
+    if ((taskInfo == nullptr) || (stm == nullptr) || ((stm->taskResMang_ == nullptr) && (!stm->IsSoftwareSqEnable()))) {
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -190,12 +190,22 @@ rtError_t AllocTaskInfoForCapture(TaskInfo **taskInfo, Stream * const stm, uint3
     }
 
     if (stm->GetCaptureStatus() != RT_STREAM_CAPTURE_STATUS_NONE) {
-        error =  AllocCaptureTaskInfo(taskInfo, stm, pos, dstStm, sqeNum);
+        error = AllocCaptureTaskInfo(taskInfo, stm, pos, dstStm, sqeNum);
         if (error != RT_ERROR_STREAM_CAPTURE_EXIT) {
             return error;
         }
     }
     dstStm = stm;
+
+    if (stm->taskResMang_ == nullptr) { // 模型流上下发的notify要从这里申请task
+        *taskInfo = stm->Device_()->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_RESERVED, error);
+        NULL_PTR_RETURN_MSG(*taskInfo, error);
+        stm->AddCaptureSqeNum(sqeNum);
+        (*taskInfo)->stream = stm;
+        Runtime::Instance()->AllocTaskSn((*taskInfo)->taskSn);
+        return RT_ERROR_NONE;
+    }
+
     return AllocTaskInfo(taskInfo, stm, pos, sqeNum);
 }
 
