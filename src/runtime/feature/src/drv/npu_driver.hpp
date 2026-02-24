@@ -11,7 +11,6 @@
 #define CCE_RUNTIME_NPU_DRIVER_HPP
 
 #include "driver.hpp"
-#include "runtime/mem.h"
 #include "securec.h"
 #include "dev_info_manage.h"
 #include <unordered_set>

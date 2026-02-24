@@ -47,7 +47,7 @@ public:
 
     rtError_t SendModelBindMsg(Model * const mdl, Stream * const streamIn, const uint32_t flag);
 
-    rtError_t SendModelAbortMsg(Model * const mdl);
+    rtError_t SendModelAbortMsg(const Model * const mdl);
 
     rtError_t SendModelLoadCompleteMsg(Model * const mdl, uint32_t firstTaskId);
 

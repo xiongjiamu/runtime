@@ -12,7 +12,6 @@
 #define __CCE_RUNTIME_BASE_INFO_HPP__
 
 #include "base.h"
-#include "kernel.h"
 
 namespace cce {
 namespace runtime {

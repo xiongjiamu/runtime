@@ -170,11 +170,12 @@ rtError_t CtrlSQ::SendModelBindMsg(Model * const mdl, Stream * const streamIn, c
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
+rtError_t CtrlSQ::SendModelAbortMsg(const Model * const mdl)
 {
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
-    param.modelMaintenanceParam = { MMT_MODEL_ABORT, mdl, GetStream(), RT_MODEL_HEAD_STREAM, 0U };
+    param.modelMaintenanceParam =
+        { MMT_MODEL_ABORT, RtPtrToUnConstPtr<Model *>(mdl), GetStream(), RT_MODEL_HEAD_STREAM, 0U };
     
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_ABORT, param);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
