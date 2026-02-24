@@ -9182,19 +9182,24 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     return captureModel->Update();
 }
 
+static inline bool IsEventTask(rtTaskType taskType)
+{
+    return taskType == RT_TASK_EVENT_RECORD || taskType == RT_TASK_EVENT_WAIT || taskType == RT_TASK_EVENT_RESET;
+}
+
 rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
 {
     rtTaskType taskType;
     rtError_t error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(taskType != RT_TASK_EVENT_RECORD && taskType != RT_TASK_EVENT_WAIT &&
-        taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
-        "current taskType is invalid, taskType=%d", taskType);
+    COND_RETURN_ERROR(!IsEventTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
 
-    // TODO: get sequenceId
     params->type = taskType;
-    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
+    // TODO: get sequenceId
+    params->event = nullptr;
     if (taskType == RT_TASK_EVENT_WAIT) {
+        // Event转内存语义
         if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
             params->eventType = RT_EVENT_MEMORY;
             const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
@@ -9207,20 +9212,25 @@ rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParam
             const EventWaitTaskInfo *eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
             params->u.normalEventInfo.eventId = eventWaitTaskInfo->eventId;
         }
-    } else if (taskType == RT_TASK_EVENT_RECORD) {
-        if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD) {
-            params->eventType = RT_EVENT_MEMORY;
-            const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
-            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
-            params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
-            params->u.memoryEventInfo.valueSize = memWriteValueTaskInfo->awSize;
-        } else {
-            params->eventType = RT_EVENT_NORMAL;
-            const EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
-            params->u.normalEventInfo.eventId = eventRecordTaskInfo->eventid;
-        }
+        return RT_ERROR_NONE;
+    }
+
+    // 内存语义的Record和Reset都是使用MemWriteValueTaskInfo，区别在于写入的值不同
+    if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD || taskInfo->type == TS_TASK_TYPE_MEM_WRITE_VALUE) {
+        params->eventType = RT_EVENT_MEMORY;
+        const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
+        params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+        params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
+        params->u.memoryEventInfo.valueSize = memWriteValueTaskInfo->awSize;
+        return RT_ERROR_NONE;
+    }
+
+    // 剩余场景是普通的Record和Reset
+    params->eventType = RT_EVENT_NORMAL;
+    if (taskType == RT_TASK_EVENT_RECORD) {
+        const EventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
+        params->u.normalEventInfo.eventId = eventRecordTaskInfo->eventid;
     } else {
-        params->eventType = RT_EVENT_NORMAL;
         const EventResetTaskInfo *eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
         params->u.normalEventInfo.eventId = eventResetTaskInfo->eventid;
     }
@@ -9232,15 +9242,31 @@ rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *p
     rtTaskType taskType;
     rtError_t error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(taskType != RT_TASK_EVENT_RECORD && taskType != RT_TASK_EVENT_WAIT &&
-        taskType != RT_TASK_EVENT_RESET, RT_ERROR_INVALID_VALUE,
-        "current taskType is invalid, taskType=%d", taskType);
+    COND_RETURN_ERROR(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
+        "cannot translate a default task to event task");
 
-    COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
-        "the operation is not valid, only flag set to invalid is permitted now");
+    rtTaskType paramsType = params->type;
+    COND_RETURN_ERROR(!IsEventTask(paramsType), RT_ERROR_INVALID_VALUE, "type(%d) in params is invalid", paramsType);
 
-    taskInfo->updateFlag = params->flag;
+    // 设置为invalid的场景统一处理
+    if (params->flag == RT_TASK_INVALID) {
+        COND_RETURN_ERROR(taskType != paramsType, RT_ERROR_INVALID_VALUE,
+            "task cannot be set invalid while changing the type, origType=%d, paramsType=%d", taskType, paramsType);
+        taskInfo->updateFlag = RT_TASK_DISABLE;
+        return RT_ERROR_NONE;
+    }
+
+    // TODO:event的三种类型互转是否需要单独处理
+
+    COND_RETURN_ERROR(params->event == nullptr, RT_ERROR_INVALID_VALUE,
+        "the event handle cannot be null while translating to eventTask");
+    // TODO: 根据handle，生成一个内存语义的TaskInfo信息
     return RT_ERROR_NONE;
+}
+
+static inline bool IsMemValueTask(rtTaskType taskType)
+{
+    return taskType == RT_TASK_VALUE_WRITE || taskType == RT_TASK_VALUE_WAIT;
 }
 
 rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
@@ -9248,8 +9274,7 @@ rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValu
     rtTaskType taskType;
     rtError_t error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
-        "current taskType is invalid, taskType=%d", taskType);
+    COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
 
     // TODO: get sequenceId
     params->type = taskType;
@@ -9275,11 +9300,10 @@ rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParam
     rtTaskType taskType;
     rtError_t error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
-        "current taskType is invalid, taskType=%d", taskType);
+    COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
 
     COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
-        "the operation is not valid, only flag set to invalid is permitted now");
+        "the operation is not valid, only set taskFlag to invalid is permitted now");
 
     taskInfo->updateFlag = RT_TASK_DISABLE;
     return RT_ERROR_NONE;
