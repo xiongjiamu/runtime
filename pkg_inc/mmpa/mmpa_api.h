@@ -67,7 +67,6 @@
 #include <sys/uio.h>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
-#include <sys/shm.h>
 #include <sys/un.h>
 #include <sys/utsname.h>
 #include <sys/ipc.h>
