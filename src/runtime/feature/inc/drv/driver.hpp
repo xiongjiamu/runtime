@@ -18,7 +18,6 @@
 
 #include "osal.hpp"
 #include "feature_type.h"
-#include "runtime/rt.h"
 #include "base.hpp"
 #include "driver/ascend_hal.h"
 #include "driver/ascend_hal_define.h"

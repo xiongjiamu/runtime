@@ -11,7 +11,6 @@
 #ifndef INC_EXTERNAL_ACL_ACL_BASE_H_
 #define INC_EXTERNAL_ACL_ACL_BASE_H_
 
-#include "acl/acl_base_rt.h"
 #include "acl/acl_base_mdl.h"
 #include "error_codes/rt_error_codes.h"
 #include "error_codes/ge_error_codes.h"
