@@ -1,8 +1,12 @@
-/*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* Description: stream_mem_pool.cc
-*/
-
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "common/internal_error_define.hpp"
 #include "stream_mem_pool.hpp"
 #include "npu_driver.hpp"
@@ -456,41 +460,6 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return entries_.find(p) != entries_.end();
-}
-
-SegmentManager *PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    COND_RETURN_DEBUG(entries_.empty(), nullptr, "No memory pools created.");
-
-    auto it = std::lower_bound(entries_.begin(), entries_.end(), ptr,
-        [](const SegmentManager *memPool, const uint64_t p) {
-            return memPool->PoolSegAddr() + memPool->PoolSize() <= p;
-        });
-    COND_RETURN_DEBUG((it == entries_.end() || ptr < (*it)->PoolSegAddr()), nullptr,
-        "Pointer %" PRIx64 " not found in any memory pool range.", ptr);
-    
-    return *it;
-}
-
-void PoolRegistry::AddEventId(const int32_t streamId, const int32_t eventId)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto it = entries_.begin(); it != entries_.end(); ++it) {
-        (*it)->AddEventIdToSegment(streamId, eventId);
-    }
-}
-
-void PoolRegistry::InsertEventIdToStream(const int32_t streamId, const int32_t eventId)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    eventsMap_[streamId].insert(eventId);
-}
-
-void PoolRegistry::EraseEventIdFromStream(const int32_t streamId, const int32_t eventId)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    eventsMap_[streamId].erase(eventId);
 }
 
 }  // namespace runtime
