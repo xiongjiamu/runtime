@@ -6968,6 +6968,67 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemGetAddressRange)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolCreate)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolProps poolProp;
+    poolProp.allocType = 0;
+    poolProp.location.type = 1;
+    poolProp.maxSize = 10;
+    poolProp.reserved = "test";
+    rtError_t error = aclrtMemPoolCreate(&memPool, poolProp);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolCreateErrorAllocType)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolProps poolProp;
+    poolProp.allocType = 1;
+    poolProp.location.type = 1;
+    poolProp.maxSize = 10;
+    poolProp.reserved = "test";
+    rtError_t error = aclrtMemPoolCreate(&memPool, poolProp);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolCreateErrorLocationType)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolProps poolProp;
+    poolProp.allocType = 0;
+    poolProp.location.type = 0;
+    poolProp.maxSize = 10;
+    poolProp.reserved = "test";
+    rtError_t error = aclrtMemPoolCreate(&memPool, poolProp);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolDestroy)
+{
+    aclrtMemPool memPool = 0;
+    rtError_t error = aclrtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAttr)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolAttr attr;
+    void *value;
+    rtError_t error = aclrtMemPoolSetAttr(memPool, attr, value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolGetAttr)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolAttr attr;
+    void *value;
+    rtError_t error = aclrtMemPoolGetAttr(memPool, attr, value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
 {
     void *devArgs = nullptr;
