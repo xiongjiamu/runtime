@@ -7305,3 +7305,36 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocType(socType);
 }
+
+extern "C" rtError_t PtrGetAttributes(const void *ptr, rtPtrAttributes_t *attr);
+TEST_F(ApiTest, CheckMemCpyAttr)
+{
+    ApiImpl api;
+    char dst_ptr[10];
+    char src_ptr[10];
+    rtMemcpyBatchAttr memAttr;
+    rtPtrAttributes_t dstAttr;
+    rtPtrAttributes_t srcAttr;
+    memAttr.dstLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.dstLoc.id = -1;
+    memAttr.srcLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.srcLoc.id = -1;
+    MOCKER(PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::eq((const void*)dst_ptr), mockcpp::any())
+        .will(mockcpp::sideEffect([](const void*, rtPtrAttributes_t* attr) {
+            attr->location.type = RT_MEMORY_LOC_UNREGISTERED;
+            attr->location.id = -1;
+            return RT_ERROR_NONE;
+        }));
+    MOCKER(PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::eq((const void*)src_ptr), mockcpp::any())
+        .will(mockcpp::sideEffect([](const void*, rtPtrAttributes_t* attr) {
+            attr->location.type = RT_MEMORY_LOC_HOST;
+            attr->location.id = -1;
+            return RT_ERROR_NONE;
+        }));
+    rtError_t error = api.CheckMemCpyAttr(dst_ptr, src_ptr, memAttr, dstAttr, srcAttr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
