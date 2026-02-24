@@ -509,7 +509,7 @@ rtError_t CheckTaskCanSend(Stream * const stm)
         stm->Device_()->Id_(), stm->Id_());
 
     TaskResManageDavid *taskResManag = RtPtrToPtr<TaskResManageDavid *, TaskResManage *>(stm->taskResMang_);
-    if (unlikely(taskResManag == nullptr)) {
+    if (unlikely(taskResManag == nullptr) && (!stm.IsSoftwareSqEnable())) {
         RT_LOG(RT_LOG_WARNING, "device_id=%u stream_id=%d(flags=0x%x) does not support send task.",
             stm->Device_()->Id_(), stm->Id_(), stm->Flags());
         return RT_ERROR_STREAM_INVALID;
