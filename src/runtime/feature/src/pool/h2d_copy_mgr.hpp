@@ -14,6 +14,7 @@
 #include "base.hpp"
 #include "osal.hpp"
 #include "rw_lock.h"
+#include "./sub_inc/mmpa_linux.h"
 #include "driver/ascend_hal.h"
 #include "buffer_allocator.hpp"
 
