@@ -272,6 +272,10 @@ namespace acl {
         {AclProfType::AclrtGetMemUsageInfo,                     "aclrtGetMemUsageInfo"},
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
+        {AclProfType::AclrtMemPoolCreate,                       "aclrtMemPoolCreate"},
+        {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
+        {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
+        {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
 };
 
 aclError RegisterType(const uint32_t index) {
