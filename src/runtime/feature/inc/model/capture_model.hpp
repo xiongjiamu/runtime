@@ -183,11 +183,6 @@ public:
         return cacheOpInfoSwitch_;
     }
 
-    void AddShapeInfo(std::unique_ptr<uint8_t []> &shapeInfo) 
-    {
-        shapeInfoList_.push_back(std::move(shapeInfo));
-    }
-
     void InsertRdmaPiValueModifyInfo(int32_t streamId, uint16_t taskId)
     {
         // 在captureLock_下，因此不需要再加锁
@@ -230,6 +225,11 @@ public:
         return isSqeSendFinish_;
     }
 
+    void ResetTrackDataReportFlag()
+    {
+        trackDataReportFlag_ = false;
+    }
+
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
@@ -250,10 +250,11 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    void ReportCacheTrackData();
 
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
-    std::vector<std::unique_ptr<uint8_t []>> shapeInfoList_;
+    std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
     std::unordered_map<int32_t, std::unordered_set<int32_t>> singleOperStmIdAndCaptureStmIdMap_;
     std::set<Event *> singleOperEvents_;
     std::set<Event *> captureEvents_;
@@ -276,6 +277,7 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+    bool trackDataReportFlag_{false};
 };
 }
 }

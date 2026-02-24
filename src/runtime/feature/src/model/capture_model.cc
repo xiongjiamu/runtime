@@ -154,6 +154,29 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
+void CaptureModel::ReportCacheTrackData()
+{
+    if (trackDataReportFlag_) {
+        return;
+    }
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr == nullptr) || !(profilerPtr->GetTrackProfEnable())) {
+        return;
+    }
+    for (const auto &s : StreamList_()) {
+        if (s == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "this task stream is invalid");
+            continue;
+        }
+        for (const auto &taskId : s->GetCacheCaptureTaskId()) {
+            profilerPtr->ReportTrackData(s, taskId);
+        }
+    }
+    ReportedStreamInfoForProfiling();
+    ReportShapeInfoForProfiling();
+    trackDataReportFlag_ = true;
+}
+
 rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());
@@ -173,6 +196,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
 
+    ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
         error = Model::Execute(stm, timeout);
     } else {
@@ -849,42 +873,47 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
 
     const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
     ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
- 
-    AddShapeInfo(rawMemPtr);
+
+    shapeInfos_[stm->Id_()][lastTaskId] = std::move(rawMemPtr);
     return RT_ERROR_NONE;
 }
 
 void CaptureModel::ReportShapeInfoForProfiling() const
 {
-    for (const auto& shapeInfoPtr : shapeInfoList_) {
-        MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(shapeInfoPtr.get());
- 
-        if (shapeInfo->dataLen < MS_PROF_SHAPE_HEADER_SIZE) {
-            RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
-                shapeInfo->dataLen, MS_PROF_SHAPE_HEADER_SIZE);
-            continue;
+    for (const auto &it1 : shapeInfos_) {
+        for (const auto &it2 : it1.second) {
+            if (it2.second == nullptr) {
+                continue;
+            }
+            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2.second.get());
+
+            if (shapeInfo->dataLen < MS_PROF_SHAPE_HEADER_SIZE) {
+                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
+                    shapeInfo->dataLen, MS_PROF_SHAPE_HEADER_SIZE);
+                continue;
+            }
+
+            MsprofShapeHeader header = {};
+            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
+            if (err != EOK) {
+                RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
+                continue;
+            }
+            const uint32_t shapeSize = shapeInfo->dataLen - MS_PROF_SHAPE_HEADER_SIZE;
+
+            const uint32_t totalSize = MS_PROF_SHAPE_INFO_SIZE + shapeInfo->dataLen;
+            err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
+            if (err != MSPROF_ERROR_NONE) {
+                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
+                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
+                    header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
+                continue;
+            }
+
+            RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
+                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
+                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
         }
- 
-        MsprofShapeHeader header = {};
-        auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
-        if (err != EOK) {
-            RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
-            continue;
-        }
-        const uint32_t shapeSize = shapeInfo->dataLen - MS_PROF_SHAPE_HEADER_SIZE;
- 
-        const uint32_t totalSize = MS_PROF_SHAPE_INFO_SIZE + shapeInfo->dataLen;
-        err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
-        if (err != MSPROF_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
-                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
-            continue;
-        }
-        
-        RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
-            header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
 }
 } // namespace runtime
