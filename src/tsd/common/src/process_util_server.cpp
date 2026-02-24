@@ -85,40 +85,6 @@ TSD_StatusT ProcessUtilServer::AddSubProcessToGroups(const int32_t &pid,
     return TSD_OK;
 }
 
-TSD_StatusT ProcessUtilServer::SetCustAicpuSecurityCtx()
-{
-    if (!FeatureCtrl::IsSupportSelinux()) {
-        return TSD_OK;
-    }
-
-    TSD_RUN_INFO("[TSDaemon]Start Set Cust Aicpu Security Context.");
-
-    static void *handle = nullptr;
-    if (handle == nullptr) {
-        const std::string libPath = "/usr/lib64/libselinux.so";
-        handle = dlopen(libPath.c_str(), RTLD_NOW);
-        if (handle == nullptr) {
-            TSD_ERROR("[TSDaemon]Get Selinux So Failed.");
-            return static_cast<uint32_t>(TSD_SET_SECURITY_CTX_FAILED);
-        }
-    }
-
-    const SetSecCtx setExec = PtrToFunctionPtr<void, SetSecCtx>(dlsym(handle, "setexeccon"));
-    if (setExec == nullptr) {
-        TSD_ERROR("[TSDaemon]Get setexeccon From So Failed.");
-        return static_cast<uint32_t>(TSD_SET_SECURITY_CTX_FAILED);
-    }
-
-    const std::string secCtx = "unconfined_u:unconfined_r:guest_ai_cpu_t:s0";
-    const int ret = (*setExec)(secCtx.c_str());
-    if (ret != 0) {
-        TSD_ERROR("[TSDaemon]Call setexeccon Failed. Ret = %d.", ret);
-        return static_cast<uint32_t>(TSD_SET_SECURITY_CTX_FAILED);
-    }
-
-    return TSD_OK;
-}
-
 void ProcessUtilServer::SetMempolicy(int32_t mode, const unsigned long *nodemask, unsigned long maxnode)
 {
     void *handle = dlopen("libnuma.so.1", static_cast<int32_t>(
