@@ -90,7 +90,9 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_DC_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_PROFILING_TS_DYNAMIC,
     RtOptionalFeatureType::RT_FEATURE_TASK_DAVINCI_WITH_ARGS_SIZE,
     RtOptionalFeatureType::RT_FEATURE_TASK_NUM_DOT_EXPAND,
-    RtOptionalFeatureType::RT_FEATURE_MEM_DESTROY_ADDR_BATCH
+    RtOptionalFeatureType::RT_FEATURE_MEM_DESTROY_ADDR_BATCH,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_JSON_PRINT
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DC, CHIP_DC_FEATURE);
@@ -174,7 +176,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .opExecuteTimeout = false,
     .omArchVersion = OMArchVersion::omArchVersion_DEFAULT,
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
-    .dcacheLockMixPathSourceType = DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_DEFAULT,
+    .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
     .taskPoolSizeFromMacroValue = false,
     .taskPoolSize = 1024U,
