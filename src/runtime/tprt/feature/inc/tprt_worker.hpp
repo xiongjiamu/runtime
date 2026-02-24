@@ -11,6 +11,7 @@
 #define __CCE_TPRT_WORKER_HPP__
 #include <thread>
 #include "tprt_cqhandle.hpp"
+#include "sub_inc/mmpa_win.h"
 
 enum TprtWorkerState : uint32_t {
     TPRT_WORKER_STATE_RUNNING = 0U,
