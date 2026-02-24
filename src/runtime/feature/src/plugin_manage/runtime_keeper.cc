@@ -107,6 +107,14 @@ static void DestroyRuntimeImpl(Runtime *rt, const void *soHandle)
         cce::tprt::TprtManage::tprt_ = nullptr;
     #endif
 }
+
+static void DestroyPoolRegistryImpl(void *soHandle)
+{
+    UNUSED(soHandle);
+    PoolRegistry::DestroyPoolRegistry();
+    return;
+}
+
 #else
 static const std::string LIBRUNTIME_SO_NAME = "libruntime_v100.so";  // default so name
 using ConstructFunc = Runtime *(*)();
@@ -176,7 +184,7 @@ static Runtime *CreateRuntimeImpl(void **soHandle)
     return rt;
 }
 
-static void DestroyPoolRegistry(void *soHandle)
+static void DestroyPoolRegistryImpl(void *soHandle)
 {
     if (soHandle == nullptr) {
         RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
@@ -237,7 +245,7 @@ RuntimeKeeper::~RuntimeKeeper()
 {
     g_isRuntimeKeeperExiting = true;
     try {
-        DestroyPoolRegistry(soHandle_);
+        DestroyPoolRegistryImpl(soHandle_);
         DestroyRuntimeImpl(runtime_, soHandle_);
     } catch (...) {}
 
