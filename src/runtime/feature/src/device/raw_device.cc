@@ -254,6 +254,14 @@ rtError_t RawDevice::ResourceRestore()
     return RT_ERROR_NONE;
 }
 
+rtError_t RawDevice::EventExpandingPoolRestore(void)
+{
+    rtError_t ret = RT_ERROR_NONE;
+    ret = eventExpandingPool_->ResetBufferForEvent();
+    ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::ReOpen()
 {
     rtError_t ret = driver_->HostDeviceClose(deviceId_);
@@ -299,6 +307,8 @@ rtError_t RawDevice::EventsReAllocId(void)
         const rtError_t error = eventPool_->EventIdReAlloc();
         ERROR_RETURN(error, "Reallocate event id failed, drv devId=%u, retCode=%#x.", deviceId_, error);
     }
+
+    // 新增event内存池的恢复
     return RT_ERROR_NONE;
 }
 
