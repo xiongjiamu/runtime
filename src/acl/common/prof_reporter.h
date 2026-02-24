@@ -71,6 +71,7 @@ namespace acl {
         AclrtFree,
         AclrtMallocHost,
         AclrtFreeHost,
+        AclrtMemAllocManaged,
         AclrtMemcpy,
         AclrtMemset,
         AclrtMemcpyAsync,
