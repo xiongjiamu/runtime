@@ -5407,9 +5407,10 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
                                 "Can not find kernel by name = %s.", kernelName);
 
     *funcHandle = kernel;
-    ret = progTmp->XpuSetKernelLiteralNameDevAddr(kernel, devId);
-    ERROR_RETURN(ret, "Set xpu kernel litera name dev addr failed, retCode=%#x.", ret);
-
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        ret = progTmp->XpuSetKernelLiteralNameDevAddr(kernel, devId);
+        ERROR_RETURN(ret, "Set xpu kernel litera name dev addr failed, retCode=%#x.", ret);
+    }
     return RT_ERROR_NONE;
 }
 
