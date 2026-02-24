@@ -810,10 +810,10 @@ rtError_t Context::LaunchKernelPrepare(uint32_t &smArgsSize,
 {
     UNUSED(smArgsSize);
     UNUSED(l2ctrl);
-    Runtime * const rt = Runtime::Instance();
     rtError_t error = RT_ERROR_NONE;
 
     if (progHandle == nullptr) {
+        Runtime * const rt = Runtime::Instance();
         TIMESTAMP_BEGIN(rtKernelLaunch_KernelLookup);
         registeredKernel = rt->kernelTable_.Lookup(stubFunc);
         RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKernel=%s",
@@ -1083,9 +1083,40 @@ rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTa
     return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe);
 }
 
+rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm) const
+{
+    rtError_t errorReason;
+    TaskInfo submitTask = {};
+    TaskInfo *kernTask = nullptr;
+    kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_SQE_UPDATE, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
+    COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d,"
+        " retCode=%#x.", stm->Id_(), errorReason);
+    std::function<void()> const kernTaskRecycle = [&, kernTask]() {
+        (void)device_->GetTaskFactory()->Recycle(kernTask);
+    };
+    ScopeGuard taskGuarder(kernTaskRecycle);
+
+    errorReason = SqeUpdateTaskInit(kernTask, updateTask);
+    COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
+    errorReason = device_->SubmitTask(kernTask, taskGenCallback_);
+    COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
+
+    GET_THREAD_TASKID_AND_STREAMID(kernTask, stm->AllocTaskStreamId());
+    taskGuarder.ReleaseGuard();
+    return RT_ERROR_NONE;
+}
+
 rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm) const
 {
     rtError_t error = RT_ERROR_NONE;
+    if (!Runtime::Instance()->ChipIsHaveStars()) {
+        error = UpdateNormalKernelTaskByTS(updateTask, stm);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "submit SqeUpdate task failed, device_id=%u, stream_id=%d, retCode=%#x.",
+                device_->Id_(), stm->Id_(), error);
+        }
+        return error;
+    }
     if (updateTask->stream->IsSoftwareSqEnable()) {
         error = UpdateNormalKernelTaskForSoftwareSq(updateTask, stm);
         if (error != RT_ERROR_NONE) {
@@ -1255,10 +1286,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
             "Check kernel task failed, stream_id=%d, task_id=%hu, retCode=%#x.",
             stm->Id_(), kernTask->id, error);
     }
-    RT_LOG(RT_LOG_INFO, "kernel info : stream_id=%d, task_id=%hu, kernelType=%u, "
-           "arg_size=%u, mixType=%u, isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u,",
-           stm->Id_(), kernTask->id, kernelType, argsInfo->argsSize, mixType,
-           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
+
     if ((mixType != static_cast<uint8_t>(NO_MIX)) && (device_->ArgLoader_()->CheckPcieBar()) &&
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - static_cast<uint32_t>(CONTEXT_ALIGN_LEN))) &&
         !stm->NonSupportModelCompile() && !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1271,7 +1299,6 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
-        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoad);
         error = device_->ArgLoader_()->Load(kernelType, argsInfo, l2ctrl, stm, &result);
         TIMESTAMP_END(rtKernelLaunch_ArgLoad);
@@ -1290,7 +1317,6 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         stm->Id_(), kernTask->id, kernelType, error);
 
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))), isNeedAllocSqeDevBuf = true);
-    RT_LOG(RT_LOG_INFO, "isNeedAllocSqeDevBuf=%u", static_cast<uint32_t>(isNeedAllocSqeDevBuf));
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, taskcfg, isNeedAllocSqeDevBuf);
 
     aicTask = &kernTask->u.aicTaskInfo;
@@ -1318,12 +1344,14 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     }
 
     RT_LOG(RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, "
-        "arg_size=%u, taskRation=%u, funcType=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, "
-        "stubFunc=%p, flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        "arg_size=%u, taskRation=%u, funcType=%u, coreDim=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, "
+        "stubFunc=%p, flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, "
+        "isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u.",
         device_->Id_(), stm->Id_(), kernTask->id, kernelType, registeredKernel->Name_().c_str(), argsInfo->argsSize,
-        registeredKernel->GetTaskRation(), registeredKernel->GetFuncType(), mixType, addr1, addr2,
+        registeredKernel->GetTaskRation(), registeredKernel->GetFuncType(), coreDim, mixType, addr1, addr2,
         stubFunc, flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+        argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
 
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, smArgsSize, prog);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "kernel launch submit failed.");
@@ -1390,11 +1418,6 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
             stm->Id_(), kernTask->id, error);
     }
 
-    RT_LOG(RT_LOG_INFO, "kernel info : stream_id=%d, task_id=%hu, kernelType=%u, "
-           "arg_size=%u, mixType=%u, taskRation=%u, funcType=%u, isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u,",
-           stm->Id_(), kernTask->id, kernelType, argsInfo->argsSize, mixType, taskRation, funcType,
-           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
-
     if ((mixType != NO_MIX) && (device_->ArgLoader_()->CheckPcieBar()) &&
        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1458,13 +1481,15 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     }
 
     RT_LOG(RT_LOG_INFO, "kernel info : device_id=%lu, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, "
-           "arg_size=%u, mixType=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-           "flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
+           "arg_size=%u, coreDim=%u, mixType=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
+           "flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
+           "isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u.",
            device_->Id_(), stm->Id_(), kernTask->id, kernelType,
            (tilingKey == DEFAULT_TILING_KEY) ? "" : registeredKernel->Name_().c_str(),
-           argsInfo->argsSize, mixType, taskRation, funcType, addr1, addr2,
+           argsInfo->argsSize, coreDim, mixType, taskRation, funcType, addr1, addr2,
            flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-           aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+           aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
 
     TIMESTAMP_BEGIN(rtKernelLaunchWithHandle_SubMit);
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, smArgsSize, prog);
@@ -1588,8 +1613,6 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
             stm->Id_(), kernTask->id, error);
     }
 
-    RT_LOG(RT_LOG_DEBUG, "get prefetchCnt1=%u, prefetchCnt1=%u, mixType is %hhu, isNoNeedH2DCopy=%u.",
-        prefetchCnt1, prefetchCnt2, mixType, argsInfo->isNoNeedH2DCopy);
     if ((mixType != NO_MIX) && (device_->ArgLoader_()->CheckPcieBar()) &&
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
         !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1602,7 +1625,6 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
-        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
         TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
         error = device_->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
         TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
@@ -1642,11 +1664,13 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
 
     RT_LOG(RT_LOG_INFO, "kernel info : device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
         "coreDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, "
+        "prefetchCnt1=%u, prefetchCnt2=%u, isNoNeedH2DCopy=%u.",
         device_->Id_(), stm->Id_(), kernTask->id, kernelType, kernel->Name_().c_str(),
         argsInfo->argsSize, coreDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2,
         mixType, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+        prefetchCnt1, prefetchCnt2, argsInfo->isNoNeedH2DCopy);
 
     TIMESTAMP_BEGIN(rtLaunchKernel_SubMit);
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, 0, nullptr);
@@ -3927,9 +3951,9 @@ rtError_t Context::StreamClear(const Stream * const stm, rtClearStep_t step) con
     /* check target stream */
     const int32_t streamId = stm->Id_();
 
-    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_STREAM_INVALID,
         "Not support clear model stream");
-    COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_STREAM_INVALID,
         "Not support clear non-mc2 stream");
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return device_->GetCtrlSQ().SendStreamClearMsg(stm, step, taskGenCallback_);
@@ -3969,7 +3993,7 @@ rtError_t Context::StreamAbort(Stream * const stm)
     RT_LOG(RT_LOG_INFO, "Enter StreamAbort, stream_id=%d, sq_id=%u, cq_id=%u",
         stm->Id_(), stm->GetSqId(), stm->GetCqId());
     rtError_t ret = RT_ERROR_NONE;
-    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_STREAM_INVALID,
         "model stream abort is not supported");
     //runtime-ts compatibility check;
     const bool isSupported = IsStreamAbortSupported();
@@ -4906,10 +4930,10 @@ rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
             RT_ERROR_STREAM_UNJOINED,
             "The event flag is external, stream_id=%d, task_id=%u, event_id=%d.",
             streamId, taskId, event->EventId_());
-        COND_RETURN_ERROR((IsCaptureWaitExist(event, cntInfo) == false),
+        COND_RETURN_ERROR((event->IsCaptureStreamWaited() == false),
             RT_ERROR_STREAM_UNJOINED,
             "A free-state event record task was discovered, stream_id=%d, task_id=%u, event_id=%d.",
-            streamId, taskId, (event->GetEventFlag() == RT_EVENT_DEFAULT) ? cntInfo.eventId : event->EventId_());
+            streamId, taskId, event->EventId_());
         if (event->IsRecordOrigCaptureStream(*it)) {
             hasRecordOrigStream = true;
         }

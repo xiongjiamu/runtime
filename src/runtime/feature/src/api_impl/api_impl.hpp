@@ -20,7 +20,7 @@ enum SplitMode {
     RT_NO_SPLIT_MODE = 0,
     RT_SPLIT_MODE = 1,
 };
- 
+
 // drv split mode
 enum VmngSplitMode {
     RT_VMNG_NORMAL_NONE_SPLIT_MODE = 0,    // 物理机模式
@@ -113,7 +113,7 @@ public:
     rtError_t GetKernelBin(const char_t *const binFileName, char_t **const buffer, uint32_t *length) override;
     rtError_t GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                            uint32_t *binSize) override;
-    rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;

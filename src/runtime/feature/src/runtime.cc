@@ -10,6 +10,7 @@
 
 #include "runtime.hpp"
 #include <fstream>
+#include <dlfcn.h>
 #include "mmpa/mmpa_api.h"
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
@@ -1131,10 +1132,32 @@ void Runtime::ParseHostCpuModelInfo()
     cpuModelFile.close();
 }
 
-static rtError_t GetDcacheLockMixPath(std::string &binaryPath)
+static rtError_t GetDcacheLockMixPath(std::string& binaryPath, string binaryName)
 {
+    Dl_info info;
+    if (dladdr(reinterpret_cast<void*>(GetDcacheLockMixPath), &info) != 0 && info.dli_fname != nullptr) {
+        std::string soPath = info.dli_fname;
+        auto pos = soPath.find_last_of('/');
+        if (pos != std::string::npos) {
+            binaryPath = soPath.substr(0, pos) + binaryName;
+            std::ifstream file(binaryPath);
+            if (file.good()) {
+                file.close();
+                return RT_ERROR_NONE;
+            }
+            file.close();
+        }
+    }
+    return RT_ERROR_DEVICE_CHIPTYPE;
+}
+
+static rtError_t GetDavidDcacheLockMixPath(std::string& binaryPath)
+{
+    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix_ascend950.o") == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    }
     std::string libPath;
-    const char_t *getPath = nullptr;
+    const char_t* getPath = nullptr;
     MM_SYS_GET_ENV(MM_ENV_LD_LIBRARY_PATH, getPath);
     if (getPath == nullptr) {
         RT_LOG(RT_LOG_ERROR, "getenv fail.");
@@ -1157,32 +1180,35 @@ static rtError_t GetDcacheLockMixPath(std::string &binaryPath)
         diff = find - findr;
     }
     binaryPath = libPath.substr(findr + 1U, diff - 1U);
-    binaryPath = binaryPath + "/ascend950/";
-
-    RT_LOG(RT_LOG_INFO, "path:%s, diff:%u, find:%u, findr:%u, npos:%u.", binaryPath.c_str(), diff, find, findr,
-           libPath.npos);
+    binaryPath = binaryPath + "/ascend910_95/dcache_lock_mix.o";
+    RT_LOG(
+        RT_LOG_INFO, "path:%s, diff:%u, find:%u, findr:%u, npos:%u.", binaryPath.c_str(), diff, find, findr,
+        libPath.npos);
     return RT_ERROR_NONE;
 }
 
-rtError_t Runtime::GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const
+static void GetCloudV2DcacheLockMixPath(std::string& binaryPath)
 {
+    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix.o") == RT_ERROR_NONE) {
+        return;
+    }
     std::string libPath;
+    if (GetDriverPath(libPath)) {
+        binaryPath = libPath + "/driver/lib64/common/dcache_lock_mix.o";
+    } else {
+        binaryPath = "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o";
+    }
+}
+
+rtError_t Runtime::GetDcacheLockMixOpPath(std::string& dcacheLockMixOpPath) const
+{
     DevProperties prop;
     rtError_t ret = GET_DEV_PROPERTIES(chipType_, prop);
     COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
-    if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_LIB) {
-        if (GetDriverPath(libPath)) {
-            dcacheLockMixOpPath = libPath + "/driver/lib64/common/dcache_lock_mix.o";
-        } else {
-            dcacheLockMixOpPath = "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o";
-        }
-    } else if (prop.dcacheLockMixPathSourceType == DcacheLockMixPathSourceType::DCACHE_LOCK_MIX_PATH_FROM_ENV) {
-        const rtError_t ret = GetDcacheLockMixPath(libPath);
-        if (ret != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "get env fail.");
-            return ret;
-        }
-        dcacheLockMixOpPath = libPath + "dcache_lock_mix.o";
+    if (prop.dcacheLockMixType == DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_910_B_93) {
+        GetCloudV2DcacheLockMixPath(dcacheLockMixOpPath);
+    } else if (prop.dcacheLockMixType == DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_STARS_V2) {
+        GetDavidDcacheLockMixPath(dcacheLockMixOpPath);
     } else {
         return RT_ERROR_DEVICE_CHIPTYPE;
     }
@@ -1230,7 +1256,7 @@ void Runtime::FindDcacheLockOp()
         dcacheLockMixOpData_.clear();
         return;
     }
-
+    
     RT_LOG(RT_LOG_INFO, "read dcache lock op file success");
     return;
 }
@@ -1247,6 +1273,9 @@ rtError_t Runtime::Init()
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
         SetSatMode(RT_OVERFLOW_MODE_INFNAN);
+    }
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
+        GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
     }
 
     error = InitApiImplies();
@@ -1375,8 +1404,11 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         return RT_ERROR_INVALID_VALUE;
     }
 
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->SetElfMagic(bin->magic);
+    ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
+    if (elfProg != nullptr) {
+        elfProg->SetElfMagic(bin->magic);
+    }
+
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NEW);
     const rtError_t error = prog->Register(bin->data, bin->length);
     if (error != RT_ERROR_NONE) {
@@ -1387,8 +1419,7 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
     }
 
     RT_LOG(RT_LOG_INFO, "isSupportMix=%u, kernelType=%u", prog->GetSupportMix(), prog->Machine());
-    if ((prog->GetSupportMix()) &&
-        (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
+    if ((prog->GetSupportMix()) && (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
         prog->SetMachine(Program::MACH_AI_MIX_KERNEL);
     }
 
@@ -1683,8 +1714,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
 static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKernel *rtKernel, const uint32_t kernelType,
     const char_t *kernelInfo)
 {
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->AdaptKernelAttrType(rtKernel, kernel);
+    prog->AdaptKernelAttrType(rtKernel, kernel);
     const uint32_t nameOffset = prog->AppendKernelName(rtKernel->name);
     kernel->SetNameOffset(nameOffset);
     kernel->SetKernelType_(kernelType);
@@ -1801,8 +1831,9 @@ rtError_t Runtime::KernelRegisterV2(Program *prog, const void *stubFunc, const c
 {
     const Kernel *kernelTmp = kernelTable_.Lookup(stubFunc);
     if (kernelTmp != nullptr) {
-        PutProgram(prog);
-        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s.", stubFunc, stubName);
+        PutProgram(kernelTmp->Program_());
+        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s, prog=%p, found prog=%p.",
+            stubFunc, stubName, prog, kernelTmp->Program_());
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 
@@ -2030,8 +2061,7 @@ rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const 
     (*kernelPtr)->SetShareMemSize_(kernel->shareMemSize);
     (*kernelPtr)->SetSchedMode(kernel->schedMode);
     (void)GetPrefetchCnt(prog, *kernelPtr);
-    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);
-    elfProg->AdaptKernelAttrType(kernel, (*kernelPtr));
+    prog->AdaptKernelAttrType(kernel, (*kernelPtr));
     bool isRepeated = false;
     const rtError_t error = prog->AllKernelAdd(*kernelPtr, isRepeated);
     if ((error != RT_ERROR_NONE) || (isRepeated)) {
