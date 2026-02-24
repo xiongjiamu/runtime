@@ -5972,6 +5972,8 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     Runtime *const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
     const rtArchType_t hardwareArchType = rtInstance->GetArchType();
+    const rtSocType_t hardwareSocType = rtInstance->GetSocType();
+    std::string socType = GetSocVersionStrByType(hardwareSocType);
 
     // Get the archType corresponding to the omSocVersion
     rtSocInfo_t socInfo = {SOC_END, CHIP_END, ARCH_END, nullptr};
@@ -5980,6 +5982,13 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
         return RT_ERROR_INVALID_VALUE;
     }
+    int32_t inputNpuArch;
+    rtError_t err = GetNpuArchByName(omSocVersion, &inputNpuArch);
+    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ inputNpuArch = %d",inputNpuArch);
+    
+    int32_t hardwareNpuArch;
+    err = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
+    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
     const rtArchType_t inputArchType = socInfo.archType;
 
     // Verify that the hardware ArchType is consistent with the input ArchType
