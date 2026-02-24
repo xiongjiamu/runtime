@@ -10,6 +10,7 @@
 #ifndef __CCE_TPRT_WORKER_HPP__
 #define __CCE_TPRT_WORKER_HPP__
 #include <thread>
+#include "sub_inc/mmpa_win.h"
 #include "tprt_cqhandle.hpp"
 
 enum TprtWorkerState : uint32_t {
