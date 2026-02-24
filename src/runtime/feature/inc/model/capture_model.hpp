@@ -230,6 +230,11 @@ public:
         return isSqeSendFinish_;
     }
 
+    void ResetTrackDataReportFlag()
+    {
+        trackDataReportFlag_ = false;
+    }
+
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
@@ -250,6 +255,7 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    void ReportCacheTrackData();
 
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
@@ -276,6 +282,7 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+    bool trackDataReportFlag_{false};
 };
 }
 }

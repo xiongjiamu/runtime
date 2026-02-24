@@ -145,7 +145,8 @@ public:
         return context_;
     }
 
-    const std::list<Stream *> StreamList_() const
+    // 上报之后删除？
+    const std::list<Stream *> &StreamList_() const
     {
         return streams_;
     }
@@ -456,6 +457,11 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
+    uint64_t GenerateSeqId()
+    {
+        return seqId_++;
+    }
+
 private:
     /*
      * Disable sq when the stream is bound to the model,
@@ -535,6 +541,7 @@ private:
     bool isHasD2d_ = false;
     bool isHasH2d_ = false;
     bool isHaveProcJettyInfo_ = false;
+    std::atomic<uint64_t> seqId_{0};
 };
 }
 }
