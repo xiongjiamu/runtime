@@ -401,9 +401,23 @@ rtError_t aclStub::rtSubscribeReport(uint64_t threadId, rtStream_t stream)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
+{
+    if (size == 0) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *ptr = malloc(size);
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock)
 {
     return RT_ERROR_NONE;
+}
+
+rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
+{
+    return MockFunctionTest::aclStubInstance().rtMemAllocManaged(ptr, size, flag, moduleId);
 }
 
 rtError_t aclStub::rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackFunc, void * const fnData)

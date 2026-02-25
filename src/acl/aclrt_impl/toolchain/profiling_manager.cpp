@@ -98,6 +98,7 @@ namespace acl {
         {AclProfType::AclrtGetDeviceCount,                      "aclrtGetDeviceCount"},
         {AclProfType::AclrtGetDevice,                           "aclrtGetDevice"},
         {AclProfType::AclrtMalloc,                              "aclrtMalloc"},
+        {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
         {AclProfType::AclrtSetStreamFailureMode,                "aclrtSetStreamFailureMode"},
         {AclProfType::AclrtQueryDeviceStatus,                   "aclrtQueryDeviceStatus"},
         {AclProfType::AclrtReserveMemAddress,                   "aclrtReserveMemAddress"},
