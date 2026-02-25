@@ -332,6 +332,7 @@
     _(aclError, aclmdlRISetName, (aclmdlRI modelRI, const char * name), (modelRI, name)) \
     _(aclError, aclmdlRIGetName, (aclmdlRI modelRI, uint32_t maxLen, char * name), (modelRI, maxLen, name)) \
     _(aclError, aclmdlRIAbort, (aclmdlRI modelRI), (modelRI)) \
+    _(aclError, aclmdlRIDestroyRegistorCallback, (aclmdlRI modelRI, const char *regName, aclrtCallback fn, void *ptr), (modelRI, regName, fn, ptr)) \
     
 // aclmdl interface map list
 #define ACL_MDL_FUNC_MAP(_)  \
