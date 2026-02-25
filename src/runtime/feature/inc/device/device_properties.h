@@ -47,6 +47,8 @@ constexpr uint8_t ENABLED_TS_NUM_1 = 1U;
 constexpr uint8_t ENABLED_TS_NUM_2 = 2U;
 constexpr size_t MEMCPY_DESC_SIZE_V1 = 32U;
 constexpr int32_t TIMELINE_EVENT_ID_DEFAULT = 1023;
+constexpr uint8_t OVERFLOW_MODE_SATURATION = 0x1U;
+constexpr uint8_t OVERFLOW_MODE_INFNAN = 0x2U;
 
 enum class EventWaitTimeoutType : uint8_t {
     SET_OP_WAIT_TIMEOUT_NOT_SUPPORT,
@@ -132,10 +134,10 @@ enum class CheckArchVersionCompatibility : uint8_t {
     Arch_Version_Compat_DEFAULT,
 };
 
-enum class DcacheLockMixPathSourceType : uint8_t {
-    DCACHE_LOCK_MIX_PATH_FROM_DEFAULT,
-    DCACHE_LOCK_MIX_PATH_FROM_LIB,
-    DCACHE_LOCK_MIX_PATH_FROM_ENV,
+enum class DcacheLockMixType : uint8_t {
+    DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
+    DCACHE_LOCK_MIX_TYPE_FROM_910_B_93,
+    DCACHE_LOCK_MIX_TYPE_FROM_STARS_V2,
 };
 
 enum class KernelFuncType : uint8_t {
@@ -213,7 +215,7 @@ struct DevProperties final {
     uint64_t sqTailOffset;
     int32_t maxGroupId;
     ReduceOverflowType reduceOverflow;
-    bool isSupportSetDeviceSatMode;
+    uint8_t supportOverflowMode;
     uint32_t sdmaReduceKind; // bit supoort
     StarsResourceAddrCalculateMethod starsResourceAddrCalculateMethod;
     uint64_t eventBase;
@@ -275,7 +277,7 @@ struct DevProperties final {
     bool opExecuteTimeout; // true for ms, false for s.
     OMArchVersion omArchVersion;
     CheckArchVersionCompatibility checkArchVersionCompatibility;
-    DcacheLockMixPathSourceType dcacheLockMixPathSourceType;
+    DcacheLockMixType dcacheLockMixType;
     KernelFuncType kernelFuncType;
     bool taskPoolSizeFromMacroValue;
     uint16_t taskPoolSize;

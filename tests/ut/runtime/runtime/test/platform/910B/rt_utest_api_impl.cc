@@ -1122,6 +1122,68 @@ TEST_F(CloudV2ApiImplTest, ModelExecutorSet_test)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiImplTest, ModelDestroyRegistorCallback_decorator_test)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Api *oldApi_= const_cast<Api *>(Runtime::runtime_->api_);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
+
+    rtModel_t  model;
+    rtError_t error = rtsModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    const char* regName = "hccl";
+    error = apiDecorator_->ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    ret = apiDecorator_.ModelDestroyRegistorCallback(static_cast<Model*>(model), nullptr, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+    ret = apiDecorator_.ModelDestroyRegistorCallback(nullptr, regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    delete apiDecorator_;
+    error = rtsModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, ModelDestroyRegistorCallback_test)
+{
+    ApiImpl apiImpl;
+    rtModel_t model;
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    rtModelCreate(&model, 0);
+    const char* regName = "hccl";
+    rtError_t ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiImplTest, ModelDestroyRegistorCallback_test1)
+{
+    rtModel_t model;
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    rtModelCreate(&model, 0);
+    const char* regName = "hccl";
+    rtError_t ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiImplTest, rtGetSocVersionFromDrvApi)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
