@@ -5982,7 +5982,7 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
         return RT_ERROR_INVALID_VALUE;
     }
 
-    // Get the NpuArch to the hardwareNpuArch
+    // Get the NpuArch to the hardwareSocVersion
     int32_t hardwareNpuArch;
     ret = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
     if (ret != RT_ERROR_NONE) {
