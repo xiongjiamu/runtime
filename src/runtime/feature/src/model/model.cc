@@ -1943,6 +1943,9 @@ rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
         RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u.", *numStreams);
         return RT_ERROR_NONE;
     }
+    if (*numStreams == 0U) {
+        return RT_ERROR_NONE;
+    }
     const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
     uint32_t count = 0U;
     for (Stream * const stm : streams_) {
