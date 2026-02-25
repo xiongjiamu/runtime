@@ -1399,10 +1399,8 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         return RT_ERROR_INVALID_VALUE;
     }
 
-    ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-    if (elfProg != nullptr) {
-        elfProg->SetElfMagic(bin->magic);
-    }
+    ElfProgram *elfProg = RtPtrToPtr<ElfProgram *, Program *>(prog);	 
+    elfProg->SetElfMagic(bin->magic);
 
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NEW);
     const rtError_t error = prog->Register(bin->data, bin->length);
