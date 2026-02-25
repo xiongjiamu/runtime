@@ -3118,7 +3118,7 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
 {
     // 保存argsHandle
     model->BackupArgHandle(streamId_, workTask->id);
-    // 释放老的taskInfo 释放mix 任务的subContext
+    // 释放老的taskInfo 释放mix任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
     RT_LOG(
         RT_LOG_INFO, "disable task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
@@ -3211,12 +3211,28 @@ rtError_t Stream::UpdateALLTask()
             RtPtrToPtr<void*>(sqeBuffer_), totalSendSqeNum * sizeof(rtStarsSqe_t), sqeBufferBackup.get(),
             totalSendSqeNum * sizeof(rtStarsSqe_t));
         COND_RETURN_ERROR(
-        ret != EOK, RT_ERROR_INVALID_VALUE, "memcpy_s failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
+        ret != EOK, RT_ERROR_STREAM_NEW, "memcpy_s failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
         device_->Id_(), streamId_, totalSendSqeNum, ret);
 
         taskPersistentHead_.Set(taskPersistentTail_.Value());
     } else {
-        // 解绑流，并且销毁流
+        ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
+        COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "memset sqeBuffer failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
+        device_->Id_(), streamId_, totalSendSqeNum, ret);
+        taskPersistentHead_.Set(0U);
+        taskPersistentTail_.Set(0U);
+
+        if (sqId_ != UINT32_MAX) {
+            // set head and tail to 0
+            error = device_->Driver_()->SetSqTail(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error, "SetSqTail fail, device_id=%u, stream_id=%d, sq_id=%, retCode=%#x.",
+                device_->Id_(), streamId_, sqId_, static_cast<uint32_t>(error));
+            error = device_->Driver_()->SetSqHead(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error, "SetSqHead fail, device_id=%u, stream_id=%d, sq_id=%, retCode=%#x.",
+                device_->Id_(), streamId_, sqId_, static_cast<uint32_t>(error));
+        }
     }
     RT_LOG(RT_LOG_INFO, "update all task finish, stream_id=%d, totalSendSqeNum=%u.", streamId_, totalSendSqeNum);
     return RT_ERROR_NONE;
