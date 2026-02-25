@@ -203,6 +203,8 @@ rtError_t AllocTaskInfoForCapture(TaskInfo **taskInfo, Stream * const stm, uint3
         stm->AddCaptureSqeNum(sqeNum);
         (*taskInfo)->stream = stm;
         Runtime::Instance()->AllocTaskSn((*taskInfo)->taskSn);
+        pos = (*taskInfo)->id;
+
         return RT_ERROR_NONE;
     }
 
@@ -509,7 +511,7 @@ rtError_t CheckTaskCanSend(Stream * const stm)
         stm->Device_()->Id_(), stm->Id_());
 
     TaskResManageDavid *taskResManag = RtPtrToPtr<TaskResManageDavid *, TaskResManage *>(stm->taskResMang_);
-    if (unlikely(taskResManag == nullptr) && (!stm.IsSoftwareSqEnable())) {
+    if (unlikely(taskResManag == nullptr) && (!stm->IsSoftwareSqEnable())) {
         RT_LOG(RT_LOG_WARNING, "device_id=%u stream_id=%d(flags=0x%x) does not support send task.",
             stm->Device_()->Id_(), stm->Id_(), stm->Flags());
         return RT_ERROR_STREAM_INVALID;
