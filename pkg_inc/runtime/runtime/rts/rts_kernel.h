@@ -192,6 +192,17 @@ RTS_API rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, 
 
 /**
  * @ingroup rts_kernel
+ * @brief get kernel size, if kernel is mix, the output param aicSize and aivSize are both valid,
+ * otherwise, there will be only one valid size.
+ * @param funcHandle the kernel
+ * @param aicSize output param: kernel size of aicore
+ * @param aivSize output param: kernel size of aivector
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
+
+/**
+ * @ingroup rts_kernel
  * @brief register cpu func by funcName and opType, funcHandle will get
  * @param binHandle binary handle to register func.
  * @param funcName cpu kernel func name.
