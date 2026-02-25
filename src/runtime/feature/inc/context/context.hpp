@@ -206,6 +206,8 @@ public:
 
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl);
 
+    rtError_t ModelDestroyRegistorCallback(Model* const mdl, const char* regName, const rtCallback_t func, void* ptr);
+
     rtError_t ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const;
 
     rtError_t StreamBeginTaskGrp(Stream * const stm);

@@ -7925,6 +7925,11 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
     return curCtx->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiImpl::ModelDestroyRegistorCallback(Model* const mdl, const char* regName, const rtCallback_t fn, void* ptr)
+{
+    return curCtx->ModelDestroyRegistorCallback(mdl, regName, fn, ptr);
+}
+
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     Context * const curCtx = CurrentContext();
