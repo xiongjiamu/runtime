@@ -3120,8 +3120,10 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
     model->BackupArgHandle(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix 任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
-    RT_LOG(RT_LOG_INFO, "disable task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
-    return RT_ERROR_NONE; 
+    RT_LOG(
+        RT_LOG_INFO, "disable task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
+        workTask->type, workTask->typeName);
+    return RT_ERROR_NONE;
 }
 
 rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
@@ -3144,7 +3146,9 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
         ret != EOK, RT_ERROR_INVALID_VALUE,
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
-    RT_LOG(RT_LOG_INFO, "handle default task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
+    RT_LOG(
+        RT_LOG_INFO, "handle default task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_,
+        workTask->id, workTask->type, workTask->typeName);
     return RT_ERROR_NONE;
 }
 
@@ -3160,7 +3164,7 @@ rtError_t Stream::UpdateALLTask()
     Model* mdl = Model_();
     COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t))]);
+    std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[oldTotalSqeNum*sizeof(rtStarsSqe_t)]);
     // 错误码重新定义下
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "new sqeBufferBackup failed, size=%u", oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
     auto ret = memset_s(sqeBufferBackup.get(), oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)), 0U, oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
