@@ -120,6 +120,18 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddr)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSize)
+{
+    ElfProgram program;
+    uint64_t tilingKey = 0;
+    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtError_t error = rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiKernelTest, TestRtsFuncGetByEntrySuccess)
 {
     ApiImpl apiImpl;
@@ -374,7 +386,50 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
     error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     ApiDecorator apiDecorator(&apiImpl);
     error = apiDecorator.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute2)
+{
+    ElfProgram program;
+    uint64_t tilingKey = 0;
+    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    kernel.SetMixType(NO_MIX);
+    kernel.SetTaskRation(0);
+
+    int64_t attrValue = 0;
+    ApiImpl apiImpl;
+    rtError_t error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIV);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC_AIV_MAIN_AIC);
+    kernel.SetTaskRation(1);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetTaskRation(2);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC_AIV_MAIN_AIV);
+    kernel.SetTaskRation(1);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetTaskRation(2);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }

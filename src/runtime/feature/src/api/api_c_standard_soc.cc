@@ -1338,6 +1338,15 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
 VISIBILITY_DEFAULT
 rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
+    if(attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
+        const Runtime * const rtInstance = Runtime::Instance();
+        NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+        const rtChipType_t chipType = rtInstance->GetChipType();
+        if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH)) {
+            RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(rtInstance->GetChipType()));
+            return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+        }
+    }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->FunctionGetAttribute(funcHandle, attrType, attrValue);
