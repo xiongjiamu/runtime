@@ -1695,3 +1695,9 @@ drvError_t halDrvEventThreadInit(const uint32_t dev_id)
 {
     return DRV_ERROR_NONE;
 }
+
+drvError_t halMemManagedRangeGetAttributes(void **data, size_t *data_sizes, uint32_t *attributes,
+                                            size_t attribute_num, DVdeviceptr ptr, size_t size)
+{
+    return DRV_ERROR_NONE;
+}
