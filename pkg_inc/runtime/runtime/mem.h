@@ -1423,15 +1423,6 @@ RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
  */
 RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
 
-/**
- * @ingroup rts_mem
- * @brief Trim the specified memory pool to retain the specified minimum free memory.
- * @param [IN] memPool virtual mem pool handle.
- * @param [IN] minBytesToKeep The minimum number of bytes to keep in the memory pool.
- * @return DRV_ERROR_NONE : success
- * @return DV_ERROR_XXX : fail
- */
-RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
 typedef struct {
     uint32_t side;
     uint32_t devId;
@@ -1506,6 +1497,16 @@ RTS_API rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void
 * @return RT_ERROR_INVALID_VALUE for error input
 */
 RTS_API rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+
+/**
+ * @ingroup rts_mem
+ * @brief Trim the specified memory pool to retain the specified minimum free memory.
+ * @param [IN] memPool virtual mem pool handle.
+ * @param [IN] minBytesToKeep The minimum number of bytes to keep in the memory pool.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : fail
+ */
+RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
 
 #if defined(__cplusplus)
 }
