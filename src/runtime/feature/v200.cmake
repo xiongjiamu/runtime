@@ -171,6 +171,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
+    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -281,6 +282,7 @@ set(libruntime_v200_v201_common_src_files
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
+    src/memory/mem_type.cc
 )
 
 #------------------------- runtime v200 -------------------------
@@ -382,7 +384,9 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${RUNTIME_DIR}/src/inc
+    ${RUNTIME_DIR}/src/inc/runtime
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/common
@@ -497,6 +501,7 @@ macro(add_runtime_v200_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:dl>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:rt>
@@ -604,6 +609,7 @@ macro(add_runtime_v201_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:dl>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:rt>
