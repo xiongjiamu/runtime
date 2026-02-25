@@ -1411,6 +1411,10 @@ RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, 
  */
 RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> cabd91cb0d41fd2908a665bb03f1545f34cecb58
 /**
  * @ingroup rts_mem
  * @brief Trim the specified memory pool to retain the specified minimum free memory.
@@ -1432,6 +1436,10 @@ RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
  * @return DV_ERROR_XXX : fail
  */
 RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+<<<<<<< HEAD
+=======
+=======
+>>>>>>> cabd91cb0d41fd2908a665bb03f1545f34cecb58
 typedef struct {
     uint32_t side;
     uint32_t devId;
@@ -1506,6 +1514,10 @@ RTS_API rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void
 * @return RT_ERROR_INVALID_VALUE for error input
 */
 RTS_API rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+<<<<<<< HEAD
+=======
+>>>>>>> pr_498
+>>>>>>> cabd91cb0d41fd2908a665bb03f1545f34cecb58
 
 #if defined(__cplusplus)
 }
