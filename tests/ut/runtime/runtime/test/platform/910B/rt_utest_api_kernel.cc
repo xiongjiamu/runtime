@@ -120,6 +120,18 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddr)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSize)
+{
+    ElfProgram program;
+    uint64_t tilingKey = 0;
+    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtError_t error = rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiKernelTest, TestRtsFuncGetByEntrySuccess)
 {
     ApiImpl apiImpl;
@@ -278,6 +290,19 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddrWithProgramNull)
     EXPECT_EQ(error, RT_ERROR_PROGRAM_NULL);
 }
 
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithProgramNull)
+{
+    ApiImpl apiImpl;
+    ElfProgram program;
+    uint64_t tilingKey = 0;
+    Kernel kernel(nullptr, "testKernelName", tilingKey, nullptr, 2048, 1024, 0, 0, 0);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtError_t error = apiImpl.FuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(error, RT_ERROR_PROGRAM_NULL);
+}
+
 TEST_F(CloudV2ApiKernelTest, MemcpyBatch)
 {
     ApiImpl apiImpl;
@@ -367,11 +392,17 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
     rtError_t error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_TYPE, &attrValue);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
+    error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
     error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     ApiImpl apiImpl;
     error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ApiDecorator apiDecorator(&apiImpl);
