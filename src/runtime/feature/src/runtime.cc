@@ -52,6 +52,7 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "kernel.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -1273,6 +1274,9 @@ rtError_t Runtime::Init()
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
         SetSatMode(RT_OVERFLOW_MODE_INFNAN);
     }
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
+        GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
+    }
 
     error = InitApiImplies();
     Api *api = nullptr;
@@ -1321,6 +1325,10 @@ rtError_t Runtime::Init()
     error = InitSetRuntimeVersion();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
+    
+    error = PoolRegistry::Instance().Init();
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
+        error, "Failed to Init PoolRegistry.");
 
     TsdClientInit();
     excptCallBack_ = nullptr;
@@ -1823,8 +1831,9 @@ rtError_t Runtime::KernelRegisterV2(Program *prog, const void *stubFunc, const c
 {
     const Kernel *kernelTmp = kernelTable_.Lookup(stubFunc);
     if (kernelTmp != nullptr) {
-        PutProgram(prog);
-        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s.", stubFunc, stubName);
+        PutProgram(kernelTmp->Program_());
+        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s, prog=%p, found prog=%p.",
+            stubFunc, stubName, prog, kernelTmp->Program_());
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 

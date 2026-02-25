@@ -238,6 +238,7 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
 
     # for V100
@@ -277,6 +278,7 @@ set(libruntime_cmodel_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -332,6 +334,7 @@ set(libruntime_cmodel_v200_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_impl_david.cc
 
@@ -377,6 +380,7 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
