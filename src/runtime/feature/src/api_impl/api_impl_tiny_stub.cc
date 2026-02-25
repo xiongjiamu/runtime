@@ -270,5 +270,13 @@ rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** con
     UNUSED(handle);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
+{
+    UNUSED(funcHandle);
+    UNUSED(aicSize);
+    UNUSED(aivSize);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
 }
 }
