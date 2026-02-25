@@ -198,6 +198,7 @@ set(libruntime_cmodel_src_files_optional
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
+    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -219,6 +220,7 @@ set(libruntime_cmodel_src_files_optional
 
 set(libruntime_cmodel_api_src_files
     src/api/api_c_standard_soc.cc
+    src/api/api_c_xpu.cc
     src/api/api_preload_task.cc
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
@@ -311,6 +313,7 @@ set(libruntime_cmodel_src_files
     src/task/host_task.cc
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
+    src/memory/mem_type.cc
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -425,6 +428,7 @@ set(libruntime_cmodel_v200_src_files
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
+    src/memory/mem_type.cc
     ${libruntime_cmodel_v200_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -485,6 +489,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
@@ -565,6 +570,7 @@ target_link_libraries(runtime_model PRIVATE
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:tsch_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
+    $<BUILD_INTERFACE:npu_runtime_inner_headers>
     $<BUILD_INTERFACE:atrace_headers>
     $<BUILD_INTERFACE:platform_headers>
     $<BUILD_INTERFACE:awatchdog_headers>
@@ -594,6 +600,7 @@ target_include_directories(runtime_model_v200 PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
+    ${RUNTIME_DIR}/src/inc/runtime
 )
 
 target_compile_definitions(runtime_model_v200 PRIVATE
@@ -616,6 +623,7 @@ target_link_libraries(runtime_model_v200 PRIVATE
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:tsch_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
+    $<BUILD_INTERFACE:npu_runtime_inner_headers>
     $<BUILD_INTERFACE:awatchdog_headers>
     $<BUILD_INTERFACE:platform_headers>
     $<BUILD_INTERFACE:atrace_headers>

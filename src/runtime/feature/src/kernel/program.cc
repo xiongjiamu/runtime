@@ -88,6 +88,7 @@ Program::~Program()
 
     if ((!isUserData_) && (binary_ != nullptr)) {
         char_t *buff = static_cast<char_t *>(binary_);
+        binary_ = nullptr;
         DELETE_A(buff);
     }
 
@@ -507,37 +508,41 @@ void Program::DestroyTilingTbl(TilingTabl *tilingTab) const
 
 rtError_t Program::DavidBuildTilingTblForNewFlow(TilingTablForDavid **tilingTab, uint32_t *kernelLen)
 {
-    kernelMapLock_.Lock();
-    const size_t kernelCnt = kernelNameMap_.size();
-    const size_t totalSize = sizeof(TilingTablForDavid) * kernelCnt;
-    TilingTablForDavid *tilingTabInfo = (TilingTablForDavid *)malloc(totalSize);
-    COND_PROC_RETURN_ERROR(tilingTabInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION, kernelMapLock_.Unlock(),
-        "Call malloc failed, copy size is %u", totalSize);
+    RT_LOG(RT_LOG_INFO, "kernelPos_ = %u tilingTab size=%u.", kernelPos_, sizeof(TilingTablForDavid));
+    if (kernelPos_ == 0) {
+        RT_LOG(RT_LOG_ERROR, "kernelPos_ == 0.");
+        return RT_ERROR_PROGRAM_SIZE;
+    }
 
+    kernelMapLock_.Lock();
+    const uint32_t size = kernelPos_;
+    TilingTablForDavid* tilingTabInfo = (TilingTablForDavid*)malloc(sizeof(TilingTablForDavid) * size);
+    COND_PROC_RETURN_ERROR(tilingTabInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION, kernelMapLock_.Unlock(),	 
+         "Call malloc failed, copy size is %u", (sizeof(TilingTablForDavid) * size));
     uint64_t function1 = 0ULL;
     uint64_t function2 = 0ULL;
-    uint32_t idx = 0U;
     rtError_t err = RT_ERROR_NONE;
-    for (auto iter = kernelNameMap_.begin(); iter != kernelNameMap_.end(); ++iter) {
-        const Kernel * const kernel = iter->second;
-        err = kernel->GetFunctionDevAddr(function1, function2);
+    for (uint32_t i = 0; i < size; i++) {
+        err = KernelTable_[i].kernel->GetFunctionDevAddr(function1, function2);
         COND_PROC(err != RT_ERROR_NONE, continue);
-        tilingTabInfo[idx].tilingKey = kernel->TilingKey();
-        tilingTabInfo[idx].pcInfo[0] = function1;
-        tilingTabInfo[idx].pcInfo[1] = function2;
-        tilingTabInfo[idx].taskRation = kernel->GetTaskRation();
-        tilingTabInfo[idx].mixType = kernel->GetMixType();
-        tilingTabInfo[idx].u.tilingInfoExt.kernelVfType = kernel->KernelVfType_();
-        tilingTabInfo[idx].u.tilingInfoExt.shareMemSize = kernel->ShareMemSize_();
-        tilingTabInfo[idx].rsv = {0U};
-        idx++;
+        tilingTabInfo[i].tilingKey = KernelTable_[i].TilingKey;
+        tilingTabInfo[i].pcInfo[0] = function1;
+        tilingTabInfo[i].pcInfo[1] = function2;
+        tilingTabInfo[i].taskRation = KernelTable_[i].kernel->GetTaskRation();
+        tilingTabInfo[i].mixType = KernelTable_[i].kernel->GetMixType();
+        tilingTabInfo[i].rsv = {0U};
+        tilingTabInfo[i].u.tilingInfoExt.kernelVfType = KernelTable_[i].kernel->KernelVfType_();
+        tilingTabInfo[i].u.tilingInfoExt.shareMemSize = KernelTable_[i].kernel->ShareMemSize_();
+        RT_LOG(
+            RT_LOG_INFO,
+            "tilingKey=%" PRIu64 ",function1=%#" PRIu64 ",function2=%#" PRIu64 ",taskRation=%u,mixType=%u,i=%u.",
+            tilingTabInfo[i].tilingKey, tilingTabInfo[i].pcInfo[0], tilingTabInfo[i].pcInfo[1],
+            tilingTabInfo[i].taskRation, tilingTabInfo[i].mixType, i);
     }
 
     *tilingTab = tilingTabInfo;
-    *kernelLen = idx;
+    *kernelLen = size;
     kernelMapLock_.Unlock();
-    RT_LOG(RT_LOG_INFO, "kernelCnt=%zu, realCnt=%u, tilingTab size=%u, totalSize=%zu.",
-        kernelCnt, idx, sizeof(TilingTablForDavid), totalSize);
     return RT_ERROR_NONE;
 }
 
@@ -819,6 +824,13 @@ rtError_t PlainProgram::GetKernel(const void * const symbol, RtKernel &kernel)
 rtError_t PlainProgram::RefreshSymbolAddr()
 {
     return RT_ERROR_NONE;
+}
+
+void PlainProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput)
+{
+    UNUSED(kernelInput);
+    UNUSED(kernelOutput);
+    return;
 }
 
 rtError_t PlainProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length)
@@ -1190,6 +1202,8 @@ bool ElfProgram::FindAndProcMixKernel(const RtKernel * const kernel, const std::
         kernelTmp->SetOffset2(static_cast<uint32_t>(kernel->offset));
         kernelTmp->SetKernelLength2(static_cast<uint32_t>(kernel->length));
         kernelTmp->SetMinStackSize2(kernel->minStackSize);
+        kernelTmp->SetKernelVfType_(kernel->kernelVfType);
+        kernelTmp->SetShareMemSize_(kernel->shareMemSize);
     }
     kernelTmp->SetMixMinStackSize();
 
@@ -1202,11 +1216,12 @@ bool ElfProgram::FindAndProcMixKernel(const RtKernel * const kernel, const std::
     }
     kernelTmp->SetMixType(type);
     (void)GetPrefetchCnt(static_cast<Program *>(this), kernelTmp);
-    RT_LOG(RT_LOG_DEBUG, "proc mix kernel register, kernel name=[%s], offset1=%llu, offset2=%llu, mixType1=%hu, "
-        "mixType2=%hu, final mixType=%hu version=%u", kernel->name, kernelTmp->Offset_(), kernelTmp->Offset2_(),
-        kernelTmpMixType, mixType, kernelTmp->GetMixType(), mixProcVersion);
-
     kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
+
+    RT_LOG(RT_LOG_INFO, "proc mix kernel register, kernel name=[%s], offset1=%llu, offset2=%llu, mixType1=%hu, "
+        "mixType2=%hu, final mixType=%hu version=%u, kernelVfType=%u, shareMemSize=%u", kernel->name,
+        kernelTmp->Offset_(), kernelTmp->Offset2_(), kernelTmpMixType, 
+        mixType, kernelTmp->GetMixType(), mixProcVersion, kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
     return true;
 }
 
