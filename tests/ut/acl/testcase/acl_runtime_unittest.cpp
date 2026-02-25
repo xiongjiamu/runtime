@@ -1206,6 +1206,78 @@ TEST_F(UTEST_ACL_Runtime, aclrtProcessReportTest)
     EXPECT_EQ(aclrtProcessReport(1), ACL_ERROR_RT_PARAM_INVALID);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtMemAllocManaged_DeviceTest)
+{
+    void *devPtr = nullptr;
+    size_t size = 1;
+    uint32_t errorFlag = 0;
+    
+    aclError ret = aclrtMemAllocManaged(&devPtr, size, errorFlag);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    
+    ret = aclrtMemAllocManaged(&devPtr, size, 1);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    ret = aclrtFree(devPtr);
+    devPtr = nullptr;
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedAdvise_DeviceTest)
+{
+    void *ptr = nullptr;
+    size_t size = 1;
+    aclrtMemManagedLocation location;
+    location.type = ACL_MEM_LOCATIONTYPE_HOST;
+
+    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemManagedAdvise(ptr, size, ACL_MEM_ADVISE_SET_READMOSTLY, location);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtFree(ptr);
+    ptr = nullptr;
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedGetAttr_DeviceTest)
+{
+    void *ptr = nullptr;
+    size_t size = 1;
+    void *data;
+    size_t dataSize = 4;
+
+    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemManagedGetAttr(ACL_MEM_RANGE_ATTRIBUTE_READ_MOSTLY, ptr, size, data, dataSize);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtFree(ptr);
+    ptr = nullptr;
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedGetAttrs_DeviceTest)
+{
+    void *ptr = nullptr;
+    size_t size = 1;
+    void *data;
+    size_t dataSizes = 8;
+    size_t numAttributes = 2;
+    rtMemManagedRangeAttribute attributes[2] = {rtMemRangeAttributeReadMostly, rtMemRangeAttributeAccessedBy};
+
+    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtFree(ptr);
+    ptr = nullptr;
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtMalloc_DeviceTest)
 {
     void *devPtr = nullptr;
