@@ -5972,7 +5972,7 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     Runtime *const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
     const rtSocType_t hardwareSocType = rtInstance->GetSocType();
-    std::string socType = GetSocVersionStrByType(hardwareSocType);
+    const std::string socType = GetSocVersionStrByType(hardwareSocType);
 
     // Get the npuArch to the omSocVersion
     int32_t inputNpuArch;
@@ -5982,7 +5982,6 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
         return RT_ERROR_INVALID_VALUE;
     }
 
-    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ inputNpuArch = %d",inputNpuArch);
     // Get the npuArch to the hardwareNpuArch
     int32_t hardwareNpuArch;
     ret = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
@@ -5990,14 +5989,13 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", socType.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
-    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
 
     if (inputNpuArch != hardwareNpuArch) {
-        constexpr int32_t archVerCompatible = 0U;
-        *canCompatible = archVerCompatible;
+        constexpr int32_t archVerInCompatible = 0U;
+        *canCompatible = archVerInCompatible;
     } else {
-        constexpr int32_t archVerIncompatible = 1U;
-        *canCompatible = archVerIncompatible;
+        constexpr int32_t archVerCompatible = 1U;
+        *canCompatible = archVerCompatible;
     }
     RT_LOG(RT_LOG_INFO,
         "Arch compatibility check result: canCompatible=%d, socVersion = %s.",

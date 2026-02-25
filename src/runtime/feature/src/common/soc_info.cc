@@ -91,47 +91,20 @@ rtError_t GetSocInfoByName(const char_t* const socName, rtSocInfo_t& info)
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
 {
     std::string result = "";
-    std::string label = "version";
-    std::string key = "NpuArch";
+    const std::string label = "version";
+    const std::string key = "NpuArch";
     const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
         key, result);
     if (ret != RT_ERROR_NONE) {
-        if (ret == RT_ERROR_NOT_FOUND) {
-            RT_LOG(RT_LOG_WARNING, "No platform info found from GetSocSpec.");
-            return ret;
-        }
-        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
         return ret;
     }
-    *hardwareNpuArch = stoi(result);
+    try {
+        *hardwareNpuArch = std::stoi(result);
+    } catch (...) {
+        *hardwareNpuArch = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_EVENT, "NpuArch [%s] is inValid.", result.c_str());
+    }
     return RT_ERROR_NONE;
-    // static thread_local int32_t npuArchCache = -1;
-    // static thread_local std::string cachedSocName;
-
-    // int32_t npuArch = -1;
-    // if (cachedSocName != std::string(socName)) {
-    //     if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
-    //         RT_LOG(RT_LOG_ERROR, "Unable to initialize platform info.");
-    //         return RT_ERROR_PLATFORM_PARSE_FILE_FAILED;
-    //     }
-    //     const std::string socVersion(socName);
-    //     fe::OptionalInfo optInfo;
-    //     fe::PlatformInfo platInfo;
-    //     if (fe::PlatformInfoManager::Instance().GetPlatformInfo(socVersion, platInfo, optInfo) != 0U) {
-    //         RT_LOG(RT_LOG_WARNING, "Unable to get platform info.");
-    //         return RT_ERROR_INVALID_VALUE;
-    //     }
-    //     npuArch = platInfo.soc_info.npuArch;
-    //     /* cache platform query result */
-    //     npuArchCache = platInfo.soc_info.npuArch;
-    //     cachedSocName = socVersion;
-    // } else {
-    //     npuArch = npuArchCache;
-    // }
-
-    // RT_LOG(RT_LOG_DEBUG, "npuArch=%d, socName=%s.", npuArch, socName);
-    // *hardwareNpuArch = npuArch;
-    // return RT_ERROR_NONE;
 }
 }
 }
