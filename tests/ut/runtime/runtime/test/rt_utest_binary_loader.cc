@@ -727,6 +727,20 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithMixOnlyAiv)
     EXPECT_NE(aivAddr, nullptr);
 }
 
+TEST_F(BinaryLoaderTest, TestFuncGetSizeWithOnlyAiv)
+{
+    ElfProgram prog;
+    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    prog.SetMachine(Program::MACH_AI_VECTOR);
+    kernelAicObj.SetKernelLength1(10);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernelAicObj, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_EQ(aivSize, 10);
+}
+
 TEST_F(BinaryLoaderTest, TestLoadFromData)
 {
     BinaryLoader binaryLoader(nullptr, 0, nullptr);
