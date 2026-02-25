@@ -4941,7 +4941,7 @@ rtError_t Stream::StreamGetTasks(void ** tasks, uint32_t* numTasks)
         NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_RTS, task, RT_ERROR_INVALID_VALUE, StreamUnLock());
         tasks[i] = reinterpret_cast<void *>(task);
     }
-    // 如果numTasks小于实际task数量，剩余空间填充null
+    // 如果numTasks大于实际task数量，剩余空间填充null
     for (uint32_t i = retTaskNum; i < *numTasks; i++) {
         tasks[i] = nullptr;
     }
