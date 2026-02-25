@@ -352,6 +352,41 @@ aclError aclrtPointerGetAttributesImpl(const void *ptr, aclrtPtrAttributes *attr
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemManagedGetAttrImpl(aclrtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data,
+                                    size_t dataSize)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttr);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttr");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_POSITIVE(size);
+    const rtError_t rtErr = rtMemManagedGetAttr(static_cast<rtMemManagedRangeAttribute>(attribute), ptr, size, data, dataSize);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemManagedGetAttr failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedGetAttrsImpl(aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr,
+                                    size_t size, void **data, size_t *dataSizes)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttrs);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttrs");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(attributes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataSizes);
+    ACL_REQUIRES_POSITIVE(size);
+    const rtError_t rtErr = rtMemManagedGetAttrs(reinterpret_cast<rtMemManagedRangeAttribute *>(attributes), 
+                                                                    numAttributes, ptr, size, data, dataSizes);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemManagedGetAttrs failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtHostRegisterImpl(void *ptr, uint64_t size, aclrtHostRegisterType type, void **devPtr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtHostRegister);
@@ -536,6 +571,22 @@ aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
         ACL_LOG_CALL_ERROR("alloc uvm memory failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedAdviseImpl(const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, 
+                                    aclrtMemManagedLocation location)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedAdvise);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedAdvise");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(size);
+
+    rtMemManagedLocation memLocation;
+    memLocation.id = location.id;
+    memLocation.type = static_cast<rtMemManagedLocationType>(location.type);
+    
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedAdvise(ptr, size, advise, memLocation), rtMemManagedAdvise);
     return ACL_SUCCESS;
 }
 
