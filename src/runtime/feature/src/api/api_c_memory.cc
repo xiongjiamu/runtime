@@ -38,6 +38,10 @@ TIMESTAMP_EXTERN(rtsMemcpyAsync);
 TIMESTAMP_EXTERN(rtsSetMemcpyDesc);
 TIMESTAMP_EXTERN(rtsMemcpyAsyncWithDesc);
 TIMESTAMP_EXTERN(rtMemAlloc);
+TIMESTAMP_EXTERN(rtMemPoolCreate);
+TIMESTAMP_EXTERN(rtMemPoolDestroy);
+TIMESTAMP_EXTERN(rtMemPoolSetAttr);
+TIMESTAMP_EXTERN(rtMemPoolGetAttr);
 TIMESTAMP_EXTERN(rtsFree);
 TIMESTAMP_EXTERN(rtsMemReserveAddress);
 TIMESTAMP_EXTERN(rtsMemMallocPhysical);
@@ -262,7 +266,7 @@ rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostM
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtHostRegisterV2(void *ptr, size_t size, uint32_t flag)
+rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
@@ -444,6 +448,60 @@ rtError_t rtsFree(void *devPtr)
     TIMESTAMP_BEGIN(rtsFree);
     const rtError_t error = apiInstance->DevFree(devPtr);
     TIMESTAMP_END(rtsFree);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolCreate);
+    const rtError_t error = apiInstance->StreamMemPoolCreate(memPool, poolProps);
+    TIMESTAMP_END(rtMemPoolCreate);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolDestroy(const rtMemPool_t memPool)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolDestroy);
+    const rtError_t error = apiInstance->StreamMemPoolDestroy(memPool);
+    TIMESTAMP_END(rtMemPoolDestroy);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolSetAttr);
+    const rtError_t error = apiInstance->StreamMemPoolSetAttr(memPool, attr, value);
+    TIMESTAMP_END(rtMemPoolSetAttr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolGetAttr);
+    const rtError_t error = apiInstance->StreamMemPoolGetAttr(memPool, attr, value);
+    TIMESTAMP_END(rtMemPoolGetAttr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

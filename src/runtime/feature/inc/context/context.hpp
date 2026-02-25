@@ -163,6 +163,16 @@ public:
 
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal, const uint64_t fillCount,
                           Stream * const stm);
+    
+    rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm);
+
+    rtError_t MemPoolMallocAsync(void **ptr, const size_t size, const rtMemPool_t memPool, Stream * const stm);
+
+    rtError_t SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
+        const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd);
+    
+    rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
+        const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
 
     rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
         const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
@@ -568,6 +578,7 @@ public:
     rtError_t UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm) const;
     rtError_t UpdateNormalKernelTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm) const;
     rtError_t UpdateNormalKernelTaskD2HSubmit(TaskInfo * const updateTask, Stream * const stm) const;
+    rtError_t UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm) const;
     rtError_t UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTask, Stream * const stm, void * const targetAddrOfUpdatedSqe) const;
     rtError_t UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm) const;
     rtError_t UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream, Notify *ntf);

@@ -161,6 +161,7 @@ set(libruntime_common_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
 
     # for V100
@@ -199,6 +200,7 @@ set(libruntime_common_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/v100/program_plat.cc
+    src/memory/soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -256,7 +258,10 @@ set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
     src/api_impl/api_decorator.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_error.cc
+    src/api_impl/api_impl_creator.cc
+    src/api_impl/api_impl_mbuf.cc
 
     # for V100
     src/api_impl/v100/api_impl_creator_c.cc
@@ -292,6 +297,7 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -423,8 +429,7 @@ macro(add_runtime_common_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fno-common
         -fno-strict-aliasing
         -Werror
@@ -526,8 +531,7 @@ macro(add_runtime_api_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -618,8 +622,7 @@ macro(add_runtime_v100_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -728,8 +731,7 @@ set_target_properties(static_runtime
 )
 
 target_compile_options(static_runtime PRIVATE
-    $<$<CONFIG:Debug>:-O0>
-    $<$<NOT:$<CONFIG:Debug>>:-O3>
+    -O3
     -fvisibility=hidden
     -fno-common
     -fno-strict-aliasing
@@ -740,7 +742,7 @@ target_compile_options(static_runtime PRIVATE
 )
 
 target_include_directories(static_runtime PRIVATE
-    ${RUNTIME_INC_DIR}
+    ${RUNTIME_INC_DIR_TINY}
     ${RUNTIME_DIR}/include
 )
 

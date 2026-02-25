@@ -1025,6 +1025,7 @@ typedef struct MemAccessDesc {
 
 typedef enum DrvMemHandleType {
     RT_MEM_HANDLE_TYPE_NONE = 0x0,
+    RT_MEM_HANDLE_TYP_POSIX = 0x1,
 } rtDrvMemHandleType;
 
 typedef enum rtMemSharedHandleType {
@@ -1410,6 +1411,7 @@ RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, 
  */
 RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
 
+<<<<<<< HEAD
 /**
  * @ingroup rts_mem
  * @brief Trim the specified memory pool to retain the specified minimum free memory.
@@ -1431,6 +1433,82 @@ RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
  * @return DV_ERROR_XXX : fail
  */
 RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+=======
+typedef struct {
+    uint32_t side;
+    uint32_t devId;
+    rtDrvMemHandleType handleType;
+    size_t maxSize;
+    uint64_t reserve;
+} rtMemPoolProps;
+
+typedef void *rtMemPool_t;
+
+typedef enum rtMemPoolAttr {
+    rtMemPoolReuseFollowEventDependencies = 0x1,
+    rtMemPoolReuseAllowOpportunistic = 0x2,
+    rtMemPoolReuseAllowInternalDependencies = 0x3,
+    rtMemPoolAttrReleaseThreshold = 0x4,
+    rtMemPoolAttrReservedMemCurrent = 0x5,
+    rtMemPoolAttrReservedMemHigh = 0x6,
+    rtMemPoolAttrUsedMemCurrent = 0x7,
+    rtMemPoolAttrUsedMemHigh = 0x8
+} rtMemPoolAttr;
+
+typedef enum rtGraphMemAttributeType {
+    rtGraphMemAttrReservedMemCurrent = 0x0,
+    rtGraphMemAttrReservedMemHigh = 0x1,
+    rtGraphMemAttrUsedMemCurrent = 0x2,
+    rtGraphMemAttrUsedMemHigh = 0x3
+} rtGraphMemAttributeType;
+
+typedef enum rtMemPoolReleaseFlag {
+    rtMemPoolReleaseFlagSingle = 0x0,
+    rtMemPoolReleaseFlagForce = 0x1,
+    rtMemPoolReleaseFlagAll = 0x2
+} rtMemPoolReleaseFlag;
+
+/**
+* @ingroup rts_mem
+* @brief Create new memory pool.
+* @param [IN] poolProps The memory pool parameters.
+* @param [OUT] memPool Pointer to memory pool handle.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
+
+/**
+* @ingroup rts_mem
+* @brief Destroy the memory pool.
+* @param [IN] memPool Virtual mem pool handle.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolDestroy(const rtMemPool_t memPool);
+
+/**
+* @ingroup rts_mem
+* @brief Set specific attribute of the memory pool.
+* @param [IN] memPool Virtual mem pool handle.
+* @param [IN] attr The Memory pool attribute to be modified.
+* @param [IN] value The value to be modified.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+
+/**
+* @ingroup rts_mem
+* @brief Get specific attribute of the memory pool.
+* @param [IN] memPool Virtual mem pool handle.
+* @param [IN] attr The Memory pool attribute to be obtained.
+* @param [OUT] value The value to be obtained.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+>>>>>>> pr_498
 
 #if defined(__cplusplus)
 }
