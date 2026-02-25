@@ -3171,6 +3171,7 @@ rtError_t Stream::UpdateALLTask()
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset sqeBufferBackup failed, retCode=%d.", ret);
 
     uint32_t totalSendSqeNum = 0U;
+    rtError_t error = RT_ERROR_NONE;
     for (uint16_t taskId : taskIdVec) {
         TaskInfo* workTask = device_->GetTaskFactory()->GetTask(streamId_, taskId);
         COND_RETURN_ERROR(
@@ -3181,7 +3182,6 @@ rtError_t Stream::UpdateALLTask()
             sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
             "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
-        rtError_t error = RT_ERROR_NONE;
         switch (workTask->updateFlag) {
             case RT_TASK_UPDATE:
                 error = HandleTaskUpdate(workTask, captureModel, sqeBufferBackup.get(), sendSqeNum);
