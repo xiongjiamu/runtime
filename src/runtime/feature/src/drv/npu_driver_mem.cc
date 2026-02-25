@@ -731,6 +731,26 @@ rtError_t NpuDriver::MemAdvise(void * const devPtr, const uint64_t cnt, const ui
     return RT_ERROR_NONE;
 }
 
+rtError_t NpuDriver::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    COND_RETURN_WARN(&halMemManagedAdvise == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halMemManagedAdvise does not exist.");
+    
+    struct drv_uvm_location drvUvmLocation;
+    drvUvmLocation.type = static_cast<drv_uvm_location_type>(location.type);
+    drvUvmLocation.id = location.id;
+    const drvError_t drvRet = halMemManagedAdvise(RtPtrToPtr<DVdeviceptr>(ptr),
+        static_cast<size_t>(size), advise, drvUvmLocation);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] MemManagedAdvise failed: size=%" PRIu64 ", advise=%u, drvRetCode=%u", size,
+                        advise, static_cast<uint32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+    RT_LOG(RT_LOG_INFO, "MemManagedAdvise success, advise=%hu", advise);
+
+    return RT_ERROR_NONE;
+}
+
 /* ========================================================
  * Subcategory: Alloc and Free
  * ======================================================== */
@@ -792,45 +812,44 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
     drvError_t drvRet;
     uint32_t hugePage = 1U;
     uint64_t drvFlag = 0;
-
-    // HugePage first
-    if (size > HUGE_PAGE_MEM_CRITICAL_VALUE) {
-        // HugePage
+    bool needRetry = false;
+    
+    if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag != MANAGED_MEM_UVM) {
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
                   static_cast<uint64_t>(MEM_SVM_HUGE) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
-        drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-        if (drvRet != DRV_ERROR_NONE) {
-            drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
-                      static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
-            drvFlag = FlagAddModuleId(drvFlag, moduleId);
-            drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-            if (drvRet != DRV_ERROR_NONE) {
-                const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
-                const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-                DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
-                    "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
-                    deviceId, size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag,
-                    errorStr.c_str());
-                return rtErrorCode;
-            }
-            hugePage = 0U;
-        }
-    } else {
+        needRetry = true;
+    }
+    else if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag == MANAGED_MEM_UVM) {
+        drvFlag = static_cast<uint64_t>(MEM_UVM) | static_cast<uint64_t>(MEM_PAGE_HUGE);
+    }
+    else {
         hugePage = 0U;
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
-                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
+                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));        
+        drvFlag = FlagAddModuleId(drvFlag, moduleId);
+    }
+
+    drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+    if (needRetry && drvRet != DRV_ERROR_NONE) {
+        drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
+                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId)); 
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
         drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-        if (drvRet != DRV_ERROR_NONE) {
-            const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
-            const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
-                "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s", deviceId,
-                size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
-            return rtErrorCode;
+        if (drvRet == DRV_ERROR_NONE) {
+            hugePage = 0U;
         }
     }
+
+    if (drvRet != DRV_ERROR_NONE) {
+        const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
+        const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
+            "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s", deviceId,
+            size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
+        return rtErrorCode;
+    }
+
     RT_LOG(RT_LOG_INFO, "Manager mem alloc, device_id=%u, size=%" PRIu64 ", flag=%d, huge=%u.",
            deviceId, size, static_cast<int32_t>(flag), hugePage);
     return RT_ERROR_NONE;
@@ -1987,6 +2006,37 @@ rtError_t NpuDriver::PointerGetAttributes(rtPointerAttributes_t * const attribut
     }
 
     RT_LOG(RT_LOG_DEBUG, "drvMemGetAttribute get memType=%u", dvAttributes.memType);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    TIMESTAMP_NAME(__func__);
+    COND_RETURN_WARN(&halMemManagedRangeGetAttributes == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemManagedRangeGetAttributes does not support.");
+    size_t attribute_num = 1U;
+    const drvError_t drvRet = halMemManagedRangeGetAttributes(&data, &dataSize, RtPtrToPtr<uint32_t *>(&attribute), attribute_num, (DVdeviceptr)(uintptr_t)(ptr), size);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedRangeGetAttributes failed: drvRetCode=%d!",
+                        static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes)
+{
+    TIMESTAMP_NAME(__func__);
+    COND_RETURN_WARN(&halMemManagedRangeGetAttributes == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemManagedRangeGetAttributes does not support.");
+    const drvError_t drvRet = halMemManagedRangeGetAttributes(data, dataSizes, RtPtrToPtr<uint32_t *>(attributes), numAttributes, (DVdeviceptr)(uintptr_t)(ptr), size);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedRangeGetAttributes failed: drvRetCode=%d!",
+                        static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
 
     return RT_ERROR_NONE;
 }
