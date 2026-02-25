@@ -406,7 +406,8 @@ typedef struct tagRtFunsionTaskInfo {
 
 typedef enum {
     RT_FUNCTION_ATTR_KERNEL_TYPE = 1,
-    RT_FUNCTION_ATTR_MAX = 2,
+    RT_FUNCTION_ATTR_KERNEL_RATIO,
+    RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
 typedef enum {
@@ -1422,6 +1423,17 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
+
+/**
+ * @ingroup rts_kernel
+ * @brief get kernel size, if kernel is mix, the output param aicSize and aivSize are both valid,
+ * otherwise, there will be only one valid size.
+ * @param funcHandle the kernel
+ * @param aicSize output param: kernel size of aicore
+ * @param aivSize output param: kernel size of aivector
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
 
 /**
  * @ingroup rt_kernel
