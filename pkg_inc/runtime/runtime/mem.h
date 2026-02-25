@@ -1411,18 +1411,6 @@ RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, 
  */
 RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
 
-/**
- * @ingroup rts_mem
- * @brief Trim the specified memory pool to retain the specified minimum free memory.
- * @param  [in] ptr Address whithin a certain memory block range
- * @param  [out] pbase Start address of the memory block
- * @param  [out] psize Size of th memory block
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- * @return RT_ERROR_DRV_ERR for driver error
- */
-RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
-
 typedef struct {
     uint32_t side;
     uint32_t devId;
