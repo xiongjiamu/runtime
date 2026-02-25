@@ -4930,6 +4930,10 @@ rtError_t Stream::StreamGetTasks(void ** tasks, uint32_t* numTasks)
         RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u.", *numTasks);
         return RT_ERROR_NONE;
     }
+    if (*numTasks == 0) {
+        StreamUnLock();
+        return RT_ERROR_NONE;
+    }
     const uint32_t retTaskNum = std::min(*numTasks, taskNum);
     for (uint32_t i = 0U; i < retTaskNum; i++) {
         const uint16_t taskId = delayRecycleTaskid_[i];
