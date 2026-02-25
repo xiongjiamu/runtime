@@ -412,10 +412,17 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
 
 aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams)
 {
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetStreams);
+    ACL_LOG_INFO("start to execute aclmdlRIGetStreams");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(numStreams);
+
     const rtError_t rtErr = rtModelGetStreams(static_cast<rtModel_t>(modelRI),  static_cast<rtStream_t *>(streams), numStreams);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call aclmdlRIGetStreams failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR("call rtModelGetStreams failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+
+    ACL_LOG_INFO("successfully execute aclmdlRIGetStreams");
     return ACL_SUCCESS;
 }

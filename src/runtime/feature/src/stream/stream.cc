@@ -4903,31 +4903,31 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 }
 
 // 仅支持查询模型流的tasks
-rtError_t Stream::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) const
+rtError_t Stream::StreamGetTasks(void ** tasks, uint32_t* numTasks)
 {
-    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
-    stm->StreamLock();
+    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", Id_(), tasks, *numTasks);
+    StreamLock();
     const uint32_t taskNum = static_cast<uint32_t>(delayRecycleTaskid_.size());
     if (tasks == nullptr) {
         *numTasks = taskNum;
-        stm->StreamUnLock();
+        StreamUnLock();
         RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u.", *numTasks);
         return RT_ERROR_NONE;
     }
-    if (*numTasks == 0) {
-        stm->StreamUnLock();
-        return RT_ERROR_NONE;
-    }
     const uint32_t retTaskNum = std::min(*numTasks, taskNum);
-    *numTasks = retTaskNum;
     for (uint32_t i = 0U; i < retTaskNum; i++) {
         const uint16_t taskId = delayRecycleTaskid_[i];
         TaskInfo *task = device_->GetTaskFactory()->GetTask(Id_(), taskId);
-        NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_RTS, task, RT_ERROR_INVALID_VALUE, stm->StreamUnLock());
+        NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_RTS, task, RT_ERROR_INVALID_VALUE, StreamUnLock());
         tasks[i] = reinterpret_cast<void *>(task);
     }
-    stm->StreamUnLock();
-    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", stm->Id_(), tasks, *numTasks);
+    // 如果numTasks小于实际task数量，剩余空间填充null
+    for (uint32_t i = retTaskNum; i < *numTasks; i++) {
+        tasks[i] = nullptr;
+    }
+    *numTasks = retTaskNum;
+    StreamUnLock();
+    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, tasks=%p, numTasks=%u.", Id_(), tasks, *numTasks);
     // todo：错误信息待评审
     COND_RETURN_OUT_ERROR_MSG_CALL(*numTasks < taskNum, RT_ERROR_INVALID_VALUE,
         "numTasks %u is less than taskNum %u", *numTasks, taskNum);
