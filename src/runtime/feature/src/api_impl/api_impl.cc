@@ -5971,29 +5971,36 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
 {
     Runtime *const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-    const rtArchType_t hardwareArchType = rtInstance->GetArchType();
     const rtSocType_t hardwareSocType = rtInstance->GetSocType();
     std::string socType = GetSocVersionStrByType(hardwareSocType);
 
-    // Get the archType corresponding to the omSocVersion
-    rtSocInfo_t socInfo = {SOC_END, CHIP_END, ARCH_END, nullptr};
-    const rtError_t ret = GetSocInfoByName(omSocVersion, socInfo);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    // Get the npuArch to the omSocVersion
     int32_t inputNpuArch;
-    rtError_t err = GetNpuArchByName(omSocVersion, &inputNpuArch);
-    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ inputNpuArch = %d",inputNpuArch);
-    
-    int32_t hardwareNpuArch;
-    err = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
-    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
-    const rtArchType_t inputArchType = socInfo.archType;
+    rtError_t ret = GetNpuArchByName(omSocVersion, &inputNpuArch);
+    if (ret != RT_ERROR_NONE) {
+        if (ret == RT_ERROR_NOT_FOUND) {
+            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
+            return RT_ERROR_INVALID_VALUE;
+        }
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return ret;
+    }
 
-    // Verify that the hardware ArchType is consistent with the input ArchType
-    const rtError_t error = rtInstance->CheckArchVersionIsCompatibility(inputArchType, hardwareArchType);
-    if (error == RT_ERROR_NONE) {
+    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ inputNpuArch = %d",inputNpuArch);
+    // Get the npuArch to the hardwareNpuArch
+    int32_t hardwareNpuArch;
+    ret = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
+    if (ret != RT_ERROR_NONE) {
+        if (ret == RT_ERROR_NOT_FOUND) {
+            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", socType.c_str());
+            return RT_ERROR_INVALID_VALUE;
+        }
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return ret;
+    }
+    RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
+
+    if (inputNpuArch != hardwareNpuArch) {
         constexpr int32_t archVerCompatible = 1U;
         *canCompatible = archVerCompatible;
     } else {

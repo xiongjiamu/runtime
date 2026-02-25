@@ -47,10 +47,9 @@ typedef struct tag_so_c_info {
   uint32_t task_num;
   int32_t arch_type;
   int32_t chip_type;
-  int32_t npuArch;
   tag_so_c_info()
       : ai_core_cnt(0), vector_core_cnt(0), memory_size(0), l2_size(0), l2PageNum(0), task_num(0), arch_type(-1),
-        chip_type(-1), npuArch(-1) {}
+        chip_type(-1) {}
 } SoCInfo;
 
 typedef struct tag_ai_core_spec {

@@ -257,11 +257,6 @@ void PlatformInfoManager::ParseVersion(std::map<std::string, std::string> &versi
     if (chip_type != version_map.end()) {
       platform_info_temp.soc_info.chip_type = stoi(chip_type->second);
     }
-
-    std::map<std::string, std::string>::const_iterator npuArch = version_map.find(CONVERT(NpuArch));
-    if (npuArch != version_map.end()) {
-      platform_info_temp.soc_info.npuArch = stoi(npuArch->second);
-    }
   } catch (...) {
     PF_LOGE("Failed to parse version");
   }
