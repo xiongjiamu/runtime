@@ -5978,12 +5978,8 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     int32_t inputNpuArch;
     rtError_t ret = GetNpuArchByName(omSocVersion, &inputNpuArch);
     if (ret != RT_ERROR_NONE) {
-        if (ret == RT_ERROR_NOT_FOUND) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
-            return RT_ERROR_INVALID_VALUE;
-        }
-        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
-        return ret;
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
+        return RT_ERROR_INVALID_VALUE;
     }
 
     RT_LOG(RT_LOG_ERROR,"~~~~~~~~ inputNpuArch = %d",inputNpuArch);
@@ -5991,12 +5987,8 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     int32_t hardwareNpuArch;
     ret = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
     if (ret != RT_ERROR_NONE) {
-        if (ret == RT_ERROR_NOT_FOUND) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", socType.c_str());
-            return RT_ERROR_INVALID_VALUE;
-        }
-        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
-        return ret;
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", socType.c_str());
+        return RT_ERROR_INVALID_VALUE;
     }
     RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
 
