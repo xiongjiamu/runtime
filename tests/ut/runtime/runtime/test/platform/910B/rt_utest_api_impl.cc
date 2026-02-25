@@ -1122,6 +1122,26 @@ TEST_F(CloudV2ApiImplTest, ModelExecutorSet_test)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiImplTest, ModelDestroyRegistorCallback_test)
+{
+    ApiImpl apiImpl;
+    rtModel_t model;
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    rtModelCreate(&model, 0);
+    const char* regName = "hccl";
+    rtError_t ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = apiImpl.ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiImplTest, rtGetSocVersionFromDrvApi)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
