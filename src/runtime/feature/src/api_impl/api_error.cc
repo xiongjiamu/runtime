@@ -1578,6 +1578,27 @@ rtError_t ApiErrorDecorator::MemAdvise(void *devPtr, uint64_t count, uint32_t ad
     return error;
 }
 
+rtError_t ApiErrorDecorator::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(size);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(advise > rtMemAdviseUnSetAccessedBy, RT_ERROR_INVALID_VALUE, advise, "[0, " + std::to_string(rtMemAdviseUnSetAccessedBy) + "]");
+    if (location.type == rtMemLocationTypeDevice) {
+        int32_t numDev = 0;
+        rtError_t ret = impl_->GetDeviceCount(&numDev);
+        ERROR_RETURN(ret, "Get device count failed.");
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((location.id > (numDev - 1)) || (location.id < 0), RT_ERROR_INVALID_VALUE, 
+                                            location.id, "[0, " + std::to_string(numDev - 1) + "]");
+    }
+
+    if (location.type == rtMemLocationTypeHostNuma) {
+        location.id ++;
+    }
+    const rtError_t error = impl_->MemManagedAdvise(ptr, size, advise, location);
+    ERROR_RETURN(error, "MemManaged advise failed, size=%" PRIu64 ", advise=%u", size, advise);
+    return error;
+}
+
 rtError_t ApiErrorDecorator::FlushCache(const uint64_t base, const size_t len)
 {
     const rtError_t error =  impl_->FlushCache(base, len);
@@ -2457,6 +2478,44 @@ rtError_t ApiErrorDecorator::PointerGetAttributes(rtPointerAttributes_t * const 
         error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &attributes->deviceID);
         ERROR_RETURN_MSG_INNER(error, "Conv drvDeviceId:%u is err:%#x", drvDeviceId, static_cast<uint32_t>(error));
     }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiErrorDecorator::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_MSG_OUTER(size);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (attribute < rtMemRangeAttributeReadMostly) || (attribute > rtMemRangeAttributeLastPrefetchLocationId), 
+        RT_ERROR_INVALID_VALUE, attribute, 
+        "[" + std::to_string(rtMemRangeAttributeReadMostly) + ", " +
+        std::to_string(rtMemRangeAttributeLastPrefetchLocationId) + "]");
+
+    rtError_t error = impl_->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
+    ERROR_RETURN(error, "Get mem attribute failed");
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiErrorDecorator::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes)
+{
+    NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(dataSizes, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(attributes, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_MSG_OUTER(size);
+
+    for (size_t i = 0U; i < numAttributes; i++) {
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attributes[i] < rtMemRangeAttributeReadMostly) || 
+                                            (attributes[i] > rtMemRangeAttributeLastPrefetchLocationId), 
+                                            RT_ERROR_INVALID_VALUE, attributes[i], 
+                                            "[" + std::to_string(rtMemRangeAttributeReadMostly) + ", " +
+                                            std::to_string(rtMemRangeAttributeLastPrefetchLocationId) + "]");
+    }
+
+    rtError_t error = impl_->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
+    ERROR_RETURN(error, "Get mem attributes failed");
     return RT_ERROR_NONE;
 }
 
