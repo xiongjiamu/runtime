@@ -21,6 +21,7 @@
 #include "dev.h"
 #include "profiler.hpp"
 #include "binary_loader.hpp"
+#include "kernel_ratio_utils.hpp"
 #include "thread_local_container.hpp"
 #undef private
 
