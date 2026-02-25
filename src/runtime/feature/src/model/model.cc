@@ -13,6 +13,7 @@
 #include <algorithm>
 #endif
 #include <functional>
+#include <mutex>
 #include "aicpu_sched/common/aicpu_task_struct.h"
 #include "context.hpp"
 #include "stream.hpp"
@@ -842,7 +843,6 @@ rtError_t Model::LoadCompleteByStream(void)
     TaskInfo submitTask = {};
     TaskInfo submitTaskInfo = {};
     TaskInfo *maintainceTask = nullptr;
-    const bool isContextContainAicpuModel = this->Context_()->GetAicpuExecuteModel();
 
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
     Device * const dev = stream->Device_();
