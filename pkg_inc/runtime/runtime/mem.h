@@ -251,6 +251,17 @@ typedef struct tagRtPointerAttributes {
     uint32_t pageSize;
 } rtPointerAttributes_t;
 
+typedef enum tagRtMemManagedRangeAttribute {
+    rtMemRangeAttributeReadMostly = 1,
+    rtMemRangeAttributePreferredLocation,
+    rtMemRangeAttributeAccessedBy,
+    rtMemRangeAttributePreferredLocationType,
+    rtMemRangeAttributePreferredLocationId,
+    rtMemRangeAttributeLastPrefetchLocation,
+    rtMemRangeAttributeLastPrefetchLocationType,
+    rtMemRangeAttributeLastPrefetchLocationId
+} rtMemManagedRangeAttribute;
+
 typedef struct {
     const char_t *name;
     const uint64_t size;
@@ -270,6 +281,28 @@ typedef struct {
     void *ptr;
     void *devPtr;
 } rtFreeHostSharedMemoryIn;
+
+typedef enum rtMemManagedAdvise_enum {
+    rtMemAdviseSetReadMostly = 0,
+    rtMemAdviseUnSetReadMostly,
+    rtMemAdviseSetPreferredLocation,
+    rtMemAdviseUnSetPreferredLocation,
+    rtMemAdviseSetAccessedBy,
+    rtMemAdviseUnSetAccessedBy
+} rtMemManagedAdviseType;
+
+typedef enum rtMemManagedLocationType_enum {
+    rtMemLocationTypeInvalid = 0,
+    rtMemLocationTypeDevice,
+    rtMemLocationTypeHost,
+    rtMemLocationTypeHostNuma,
+    rtMemLocationTypeHostNumaCurrent
+} rtMemManagedLocationType;
+
+typedef struct {
+    rtMemManagedLocationType type;
+    int id;
+} rtMemManagedLocation;
 
 typedef struct {
     uint64_t total;
@@ -831,6 +864,18 @@ RTS_API rtError_t rtDebugReadAICore(rtDebugMemoryParam_t *const param);
  * @return others for error
  */
 RTS_API rtError_t rtMemAdvise(void *devPtr, uint64_t count, uint32_t advise);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief Set/cancel the properties of a section of UVM memory
+ * @param [in] Ptr      memory pointer
+ * @param [in] size     memory count
+ * @param [in] advise   advise type
+ * @param [in] location the location information of physical memory
+ * @return RT_ERROR_NONE for ok
+ * @return others for error
+ */
+RTS_API rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location);
 /**
  * @ingroup dvrt_mem
  * @brief set memory with uint32_t value
@@ -907,6 +952,34 @@ RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devI
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtPointerGetAttributes(rtPointerAttributes_t *attributes, const void *ptr);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief query the attribute of UVM memory
+ * @param [in] attribute
+ * @param [in] ptr
+ * @param [in] size
+ * @param [in] dataSize
+ * @param [out] data
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief query the attributes of UVM memory
+ * @param [in] attributes
+ * @param [in] numAttributes
+ * @param [in] ptr
+ * @param [in] size
+ * @param [in] dataSizes
+ * @param [out] data
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                      size_t size, void **data, size_t *dataSizes);
 
 /**
  * @ingroup dvrt_mem
