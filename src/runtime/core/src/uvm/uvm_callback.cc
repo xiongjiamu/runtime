@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "uvm_callback.hpp"
+#include "api_impl.hpp"
 #include "base.hpp"
 #include "npu_driver.hpp"
 #include "api_impl.hpp"

@@ -1164,6 +1164,8 @@ RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+
+
 VISIBILITY_DEFAULT
 rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {

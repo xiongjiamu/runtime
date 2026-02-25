@@ -33,6 +33,13 @@ typedef struct MemsetCallbackStruct {
     uint64_t cnt;
 } MemsetCallbackStruct;
 
+typedef struct PrefetchParams {
+    DVdeviceptr ptr;
+    struct drv_uvm_location location;
+    size_t size;
+    uint32_t flags;
+} PrefetchParams;
+
 typedef struct rtMemcpyCallbackParam {
     void * dst;
     uint64_t destMax;
