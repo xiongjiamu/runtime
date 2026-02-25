@@ -1949,11 +1949,14 @@ rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
     const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
     uint32_t count = 0U;
     for (Stream * const stm : streams_) {
-        if (count >= *numStreams) {
+        if (count >= retStreamNum) {
             break;
         }
-        streams[count] = (count < retStreamNum) ? stm : nullptr; // 如果numStreams小于实际stm数量，剩余空间填充null
-        count++;
+        streams[count++] = stm;
+    }
+    // 如果numStreams大于实际stm数量，剩余空间填充null
+    for (uint32_t i = retStreamNum; i < *numStreams; i++) {
+        streams[i] = nullptr;
     }
     *numStreams = retStreamNum;
     RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);

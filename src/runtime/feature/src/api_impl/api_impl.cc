@@ -8000,7 +8000,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             break;
         }
         case TS_TASK_TYPE_MEM_WRITE_VALUE: {
-            taskType = strcmp(task->typeName, "EVENT_RESET") ? RT_TASK_EVENT_RESET : RT_TASK_VALUE_WRITE;
+            taskType = strcmp(task->typeName, "EVENT_RESET") ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
             break;
         }
         default: {
