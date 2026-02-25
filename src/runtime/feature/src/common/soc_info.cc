@@ -11,6 +11,7 @@
 #include "soc_info.h"
 #include "dev_info_manage.h"
 #include "platform/platform_info.h"
+#include "platform_manager_v2.h"
 namespace cce {
 namespace runtime {
 std::string GetSocVersionStrByType(const rtSocType_t socType)
