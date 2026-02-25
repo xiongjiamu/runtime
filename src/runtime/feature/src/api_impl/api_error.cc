@@ -5819,6 +5819,7 @@ rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream ** 
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((*numStreams <= 0), RT_ERROR_INVALID_VALUE, numStreams, "greater than 0");
     return impl_->ModelGetStreams(mdl, streams, numStreams);
 }
 
@@ -5826,6 +5827,7 @@ rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void ** tasks, u
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((*numTasks <= 0), RT_ERROR_INVALID_VALUE, numTasks, "greater than 0");
     return impl_->StreamGetTasks(stm, tasks, numTasks);
 }
 

@@ -1172,5 +1172,13 @@ bool DavidStream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t
     return false;
 }
 
+rtError_t DavidStream::StreamGetTasks(void ** tasks, uint32_t* numTasks)
+{
+    UNUSED(tasks);
+    UNUSED(numTasks);
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1005);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }  // namespace runtime
 }  // namespace cce

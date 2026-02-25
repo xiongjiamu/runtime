@@ -48,6 +48,7 @@ public:
     rtError_t JudgeTaskFinish(uint16_t taskPos, bool &isFinished) override;
     rtError_t JudgeHeadTailPos(rtEventStatus_t * const status, uint16_t eventPos) override;
     rtError_t GetLastTaskIdFromRtsq(uint32_t &lastTaskId) override;
+    rtError_t StreamGetTasks(void ** tasks, uint32_t* numTasks) override;
 
     // use for fast recover
     void ResetDavidStreamConstruct();

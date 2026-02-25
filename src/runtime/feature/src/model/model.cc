@@ -1934,7 +1934,7 @@ rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
 {
     RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
     if (!isModelComplete_) {
-        RT_LOG(RT_LOG_INFO, "model is not load complete, modelId=%u.", Id_(), streams, *numStreams);
+        RT_LOG(RT_LOG_WARNING, "model is not load complete, modelId=%u.", Id_());
     }
     std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
     const uint32_t mdlStreamNum = static_cast<uint32_t>(streams_.size());
@@ -1943,18 +1943,16 @@ rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
         RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u.", *numStreams);
         return RT_ERROR_NONE;
     }
-    if (*numStreams == 0U) {
-        return RT_ERROR_NONE;
-    }
     const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
-    *numStreams = retStreamNum;
     uint32_t count = 0U;
     for (Stream * const stm : streams_) {
-        if (count >= retStreamNum) {
+        if (count >= *numStreams) {
             break;
         }
-        streams[count++] = stm;
+        streams[count] = (count < retStreamNum) ? stm : nullptr; // 如果numStreams小于实际stm数量，剩余空间填充null
+        count++;
     }
+    *numStreams = retStreamNum;
     RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
     // todo：错误信息待评审
     COND_RETURN_OUT_ERROR_MSG_CALL(*numStreams < mdlStreamNum, RT_ERROR_INVALID_VALUE,
