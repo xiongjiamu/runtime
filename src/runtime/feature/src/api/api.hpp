@@ -19,6 +19,7 @@
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_inner_dfx.h"
 #include "runtime/rt_inner_mem.h"
+#include "runtime/inner_kernel.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {
@@ -151,6 +152,7 @@ public:
     virtual rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                          const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) = 0;
     virtual rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) = 0;
+    virtual rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) = 0;
     virtual rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) = 0;
     virtual rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) = 0;
     virtual rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) = 0;
