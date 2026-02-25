@@ -225,6 +225,42 @@ TEST_F(CloudV2ApiTest, memory_advise)
     error = rtMemFreeManaged(ptr);
     delete profiler;
 }
+
+TEST_F(CloudV2ApiTest, memory_managed_advise)
+{
+    rtError_t error;
+    uint64_t size = 128;
+    void *ptr = NULL;
+    Api* oldApi_ = Runtime::runtime_->api_;
+    Profiler *profiler = new Profiler(oldApi_);
+    profiler->Init();
+
+    error = rtMemAllocManaged(&ptr, size, 0, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtMemManagedLocation MemManagedLocation;
+    MemManagedLocation.id = 0;
+    MemManagedLocation.type = rtMemLocationTypeDevice;
+
+    error = rtMemManagedAdvise(ptr, 100, 1, MemManagedLocation);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MemManagedLocation.id = 0;
+    MemManagedLocation.type = rtMemLocationTypeHostNuma;
+    error = rtMemManagedAdvise(ptr, 100, 1, MemManagedLocation);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = profiler->apiProfileDecorator_->MemManagedAdvise(ptr, 100, 1, MemManagedLocation);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(halMemManagedAdvise).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    error = rtMemManagedAdvise(ptr, 100, 1, MemManagedLocation);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtFree(ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete profiler;
+}
+
 TEST_F(CloudV2ApiTest, ipc_memory_success){
     rtError_t error;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
