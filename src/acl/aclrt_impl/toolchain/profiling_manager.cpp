@@ -281,6 +281,9 @@ namespace acl {
         {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
         {AclProfType::AclrtStreamGetTasks,                      "aclrtStreamGetTasks"},
         {AclProfType::AclrtTaskGetType,                         "aclrtTaskGetType"},
+        {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
+        {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
+        {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
 };
 
 aclError RegisterType(const uint32_t index) {

@@ -28,6 +28,15 @@ enum VmngSplitMode {
     RT_VMNG_CONTAINER_SPLIT_MODE,          // 容器算力分组
     RT_VMNG_INVALID_SPLIT_MODE,
 };
+
+typedef struct MemsetCallbackStruct {
+    void *ptr;
+    uint64_t destMax;
+    uint32_t val;
+    uint64_t cnt;
+    Stream *stm;
+} MemsetCallbackStruct;
+
 // Runtime API implement
 class ApiImpl : public Api {
 public:
@@ -190,6 +199,7 @@ public:
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t ManagedMemFree(const void * const ptr) override;
     rtError_t MemAdvise(void *devPtr, uint64_t count, uint32_t advise) override;
+    rtError_t MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location) override;
     rtError_t DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t FlushCache(const uint64_t base, const size_t len) override;
@@ -228,6 +238,9 @@ public:
     rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) override;
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
+    rtError_t MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize) override;
+    rtError_t MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes) override;
     rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
     rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
@@ -779,6 +792,9 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    static rtError_t MemsetAsyncCallback(const void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
+                                        Stream * const stm);
+    static void MemsetAsyncCallbackWrapper(void *fnData);
 };
 }
 }
