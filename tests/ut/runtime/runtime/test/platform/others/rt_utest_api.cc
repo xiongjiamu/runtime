@@ -2640,7 +2640,6 @@ TEST_F(ApiTest, memory_attritue_fail)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-
 TEST_F(ApiTest, memory_attritue_1)
 {
     rtError_t error;
@@ -2687,7 +2686,75 @@ TEST_F(ApiTest, memory_attritue_1)
 
     error = rtFreeHost(hostPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
 
+TEST_F(ApiTest, memory_managed_attribute)
+{
+    rtError_t error;
+    void *ptr;
+    uint64_t size = 128;
+    void *data;
+    size_t dataSize = 4;
+    rtMemManagedRangeAttribute attribute = rtMemRangeAttributeReadMostly;
+    Api *oldApi_ = Runtime::runtime_->api_;
+    Profiler *profiler = new Profiler(oldApi_);
+    profiler->Init();
+
+    error = rtMemAllocManaged(&ptr, size, 0, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemManagedGetAttr(attribute, ptr, size, data, dataSize);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = profiler->apiProfileDecorator_->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(ContextManage::CheckContextIsValid).stubs().will(returnValue(false));
+    error = rtMemManagedGetAttr(attribute, ptr, size, data, dataSize);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(halMemManagedRangeGetAttributes).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    error = rtMemManagedGetAttr(attribute, ptr, size, data, dataSize);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtFree(ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete profiler;
+}
+
+TEST_F(ApiTest, memory_managed_attributes)
+{
+    rtError_t error;
+    void *ptr;
+    uint64_t size = 128;
+    void *data;
+    size_t dataSizes;
+    size_t numAttributes = 2;
+    rtMemManagedRangeAttribute attributes[2] = {rtMemRangeAttributeReadMostly, rtMemRangeAttributeAccessedBy};
+    Api *oldApi_ = Runtime::runtime_->api_;
+    Profiler *profiler = new Profiler(oldApi_);
+    profiler->Init();
+
+    error = rtMemAllocManaged(&ptr, size, 0, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = profiler->apiProfileDecorator_->MemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(ContextManage::CheckContextIsValid).stubs().will(returnValue(false));
+    error = rtMemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(halMemManagedRangeGetAttributes).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    error = rtMemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtFree(ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete profiler;
 }
 
 TEST_F(ApiTest, memory_attritue_apiDec)
