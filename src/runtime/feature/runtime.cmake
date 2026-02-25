@@ -144,6 +144,7 @@ set(libruntime_src_files_optional
     src/engine/engine_factory.cc
     src/event/ipc_event.cc
     src/kernel/binary_loader.cc
+    src/kernel/kernel_ratio_utils.cc
     src/kernel/json_parse.cc
     src/profiler/api_profile_decorator_standard_soc.cc
     src/profiler/api_profile_log_decoratoc_standard_soc.cc
@@ -211,6 +212,7 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/kernel/kernel_ratio_utils.cc
     src/memory/soma.cc
     src/memory/stream_mem_pool.cc
     src/launch/memcpy_stars.cc
