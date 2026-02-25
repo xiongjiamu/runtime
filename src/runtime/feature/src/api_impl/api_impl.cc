@@ -6001,10 +6001,10 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     RT_LOG(RT_LOG_ERROR,"~~~~~~~~ hardwareNpuArch = %d",hardwareNpuArch);
 
     if (inputNpuArch != hardwareNpuArch) {
-        constexpr int32_t archVerCompatible = 1U;
+        constexpr int32_t archVerCompatible = 0U;
         *canCompatible = archVerCompatible;
     } else {
-        constexpr int32_t archVerIncompatible = 0U;
+        constexpr int32_t archVerIncompatible = 1U;
         *canCompatible = archVerIncompatible;
     }
     RT_LOG(RT_LOG_INFO,
