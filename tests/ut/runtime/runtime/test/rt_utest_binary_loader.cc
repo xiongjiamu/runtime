@@ -727,6 +727,47 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithMixOnlyAiv)
     EXPECT_NE(aivAddr, nullptr);
 }
 
+TEST_F(BinaryLoaderTest, TestFuncGetSizeWithOnlyAiv)
+{
+    ElfProgram prog;
+    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    prog.SetMachine(Program::MACH_AI_VECTOR);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_NE(aivSize, 0);
+}
+
+TEST_F(BinaryLoaderTest, TestFuncGetSizeWithOnlyAivWithKernelType)
+{
+    ElfProgram prog;
+    Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    prog.SetMachine(Program::MACH_AI_MIX_KERNEL);
+    kernelObj.SetKernelType_(Program::MACH_AI_VECTOR);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_NE(aivSize, 0);
+}
+
+TEST_F(BinaryLoaderTest, TestFuncGetSizeWithMixOnlyAiv)
+{
+    ElfProgram prog;
+    Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    prog.SetMachine(Program::MACH_AI_CORE);
+    kernelObj.SetMixType(MIX_AIV);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_NE(aivSize, 0);
+}
+
 TEST_F(BinaryLoaderTest, TestLoadFromData)
 {
     BinaryLoader binaryLoader(nullptr, 0, nullptr);
