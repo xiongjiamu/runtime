@@ -283,6 +283,9 @@ namespace acl {
         {AclProfType::AclrtTaskGetType,                         "aclrtTaskGetType"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
+        {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
+        {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
 };
 
 aclError RegisterType(const uint32_t index) {
