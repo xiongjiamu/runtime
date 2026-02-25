@@ -1212,7 +1212,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemAllocManaged_DeviceTest)
     size_t size = 1;
     uint32_t errorFlag = 0;
 
-    ret = aclrtMemAllocManaged(&devPtr, size, errorFlag);
+    aclError ret = aclrtMemAllocManaged(&devPtr, size, errorFlag);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 
     ret = aclrtMemAllocManaged(&devPtr, size, 1);
