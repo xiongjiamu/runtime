@@ -17,19 +17,20 @@ BUILD_PATH="${BASEPATH}/build"
 declare -A ut_path_map
 declare -A ut_name_map
 
-ut_path_map["full"]="/tests/ut"
-ut_path_map["acl"]="/tests/ut/acl"
-ut_path_map["runtime"]="/tests/ut/runtime/runtime"
-ut_path_map["runtime_c"]="/tests/ut/runtime/runtime_c/testcase"
-ut_path_map["platform"]="/tests/ut/platform/ut"
-ut_path_map["qs"]="/tests/ut/queue_schedule"
-ut_path_map["aicpusd"]="/tests/ut/aicpu_sched"
-ut_path_map["slog"]="/tests/ut/slog"
-ut_path_map["atrace"]="/tests/ut/atrace"
-ut_path_map["msprof"]="/tests/ut/msprof"
-ut_path_map["adump"]="/tests/ut/adump"
-ut_path_map["tsd"]="/tests/ut/tsd"
-ut_path_map["error_manager"]="/tests/ut/error_manager"
+ut_path_map["full"]="tests/ut"
+ut_path_map["acl"]="tests/ut/acl"
+ut_path_map["runtime"]="tests/ut/runtime/runtime"
+ut_path_map["runtime_c"]="tests/ut/runtime/runtime_c/testcase"
+ut_path_map["platform"]="tests/ut/platform/ut"
+ut_path_map["qs"]="tests/ut/queue_schedule"
+ut_path_map["aicpusd"]="tests/ut/aicpu_sched"
+ut_path_map["slog"]="tests/ut/slog"
+ut_path_map["atrace"]="tests/ut/atrace"
+ut_path_map["msprof"]="tests/ut/msprof"
+ut_path_map["adump"]="tests/ut/adump"
+ut_path_map["tsd"]="tests/ut/tsd"
+ut_path_map["error_manager"]="tests/ut/error_manager"
+ut_path_map["mmpa"]="tests/ut/mmpa"
 
 # print usage message
 usage() {
@@ -260,7 +261,7 @@ run_ut() {
         RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
         echo "Executing: $filename"
         exec_file_cnt=${exec_file_cnt+1}
-    done < <(find "$ut_dir" -type f -executable)
+    done < <(find "$ut_dir" -type f -executable -not -name "*.so")
 
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"

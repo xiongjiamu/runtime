@@ -52,6 +52,7 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
     ## not open
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
@@ -103,6 +104,7 @@ macro(runtime_platform_910B_obj target_name)
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         $<BUILD_INTERFACE:atrace_headers>
     )
 endmacro()
@@ -134,6 +136,7 @@ macro(runtime_platform_kirin_obj target_name)
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         $<BUILD_INTERFACE:atrace_headers>
     )
 endmacro()
@@ -177,6 +180,7 @@ macro(runtime_platform_others_obj target_name)
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         $<BUILD_INTERFACE:atrace_headers>
     )
 endmacro()
@@ -207,6 +211,7 @@ target_link_libraries(runtime_platform_tiny PRIVATE
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
+    $<BUILD_INTERFACE:npu_runtime_inner_headers>
     $<BUILD_INTERFACE:atrace_headers>
 )
 endmacro()

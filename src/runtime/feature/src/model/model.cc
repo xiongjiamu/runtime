@@ -842,7 +842,6 @@ rtError_t Model::LoadCompleteByStream(void)
     TaskInfo submitTask = {};
     TaskInfo submitTaskInfo = {};
     TaskInfo *maintainceTask = nullptr;
-    const bool isContextContainAicpuModel = this->Context_()->GetAicpuExecuteModel();
 
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
     Device * const dev = stream->Device_();
@@ -1983,7 +1982,7 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
 
 rtError_t Model::ModelDestroyRegistorCallback(const char* regName, const rtCallback_t fn, void* ptr)
 {
-    const std::unique_lock<std::mutex> callbackMapLock(callbackMap_);
+    const std::unique_lock<std::mutex> callbackMapLock(callbackMapMutex_);
     if (fn == nullptr) {
         (void)callbackMap_.erase(regName);
         RT_LOG(RT_LOG_DEBUG, "ModelDestroy unregistor callback finish, name:%s.", regName);
