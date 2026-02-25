@@ -277,6 +277,9 @@ namespace acl {
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
         {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
+        {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
+        {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
+        {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
 };
 
 aclError RegisterType(const uint32_t index) {

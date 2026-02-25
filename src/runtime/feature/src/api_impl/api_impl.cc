@@ -622,7 +622,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
     ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
-    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,
+    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,	 
         kernel->KernelType_(), kernel, argsInfo->cpuParamHeadOffset);
 }
 
@@ -2665,6 +2665,15 @@ rtError_t ApiImpl::MemAdvise(void *devPtr, uint64_t count, uint32_t advise)
     return ctx->Device_()->Driver_()->MemAdvise(devPtr, count, advise, ctx->Device_()->Id_());
 }
 
+rtError_t ApiImpl::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    RT_LOG(RT_LOG_DEBUG, "MemManaged advise, size=%" PRIu64 ", advise=%u.", size, advise);
+    Context *ctx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+
+    return ctx->Device_()->Driver_()->MemManagedAdvise(ptr, size, advise, location);
+}
+
 rtError_t ApiImpl::DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
 {
@@ -3179,6 +3188,38 @@ rtError_t ApiImpl::PointerGetAttributes(rtPointerAttributes_t * const attributes
         curDrv = curCtx->Device_()->Driver_();
     }
     return curDrv->PointerGetAttributes(attributes, ptr);
+}
+
+rtError_t ApiImpl::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    RT_LOG(RT_LOG_DEBUG, "get memory attribute.");
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    Driver *curDrv = nullptr;
+
+    if (!ContextManage::CheckContextIsValid(curCtx, true)) {
+        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    } else {
+        const ContextProtect cp(curCtx);
+        curDrv = curCtx->Device_()->Driver_();
+    }
+    return curDrv->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
+}
+
+rtError_t ApiImpl::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes)
+{
+    RT_LOG(RT_LOG_DEBUG, "get memory attributes.");
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    Driver *curDrv = nullptr;
+
+    if (!ContextManage::CheckContextIsValid(curCtx, true)) {
+        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    } else {
+        const ContextProtect cp(curCtx);
+        curDrv = curCtx->Device_()->Driver_();
+    }
+    return curDrv->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
 }
 
 rtError_t ApiImpl::PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes)
