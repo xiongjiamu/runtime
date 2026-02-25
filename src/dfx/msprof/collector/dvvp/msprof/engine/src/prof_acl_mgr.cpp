@@ -54,6 +54,9 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
+using ProfSignalHandler = void (*)(int);
+
+static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
@@ -271,12 +274,30 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
+static ProfAclMgr* profAclMgrObjPtr = NULL;
+
+static void newSigHandler(int signum) {
+    if (profAclMgrObjPtr != NULL) {
+        profAclMgrObjPtr->MsprofFinalizeHandle();
+    }
+    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
+        oldSigHandler(signum);
+    }
+}
+
+static void RegisterSiganlHandler(ProfAclMgr* ptr) {
+    oldSigHandler = signal(SIGINT, newSigHandler);
+    profAclMgrObjPtr = ptr;
+    MSPROF_LOGI("RegisterSiganlHandler done");
+}
+
 /**
  * Init resources for acl api call
  */
 int32_t ProfAclMgr::Init()
 {
     MSPROF_LOGI("ProfAclMgr Init");
+    RegisterSiganlHandler(this);
     if (isReady_) {
         return PROFILING_SUCCESS;
     }
@@ -1458,7 +1479,6 @@ int32_t ProfAclMgr::MsprofAclJsonParamConstruct(NanoJson::Json &acljsonCfg)
     params_->geApi = GetJsonStringParam(acljsonCfg, "ge_api", MSVP_PROF_OFF);
     params_->acl = GetJsonStringParam(acljsonCfg, "ascendcl", MSVP_PROF_ON);
     params_->runtimeApi = GetJsonStringParam(acljsonCfg, "runtime_api", MSVP_PROF_ON);
-    params_->taskTrace = GetJsonStringParam(acljsonCfg, "task_trace", MSVP_PROF_ON);
     params_->taskTrace = GetJsonStringParam(acljsonCfg, "task_time", MSVP_PROF_ON);
     params_->prof_level = params_->taskTrace;
     if (GetJsonStringParam(acljsonCfg, "task_block", MSVP_PROF_OFF).compare(MSVP_PROF_ALL) == 0) {
@@ -1546,9 +1566,6 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
         if (iter->first == "hccl") {
             MSPROF_LOGW("[Note] [hccl] This option will be discarded in later versions.");
         }
-        if (iter->first == "task_trace") {
-            MSPROF_LOGW("[Note] [task_trace] This option will be discarded in later versions.Use task_time instead");
-        }
         if (iter->first == "switch" && iter->second.GetValue<std::string>() == "on") {
             aclJsonSwitch = true;
         }
@@ -1618,7 +1635,6 @@ void ProfAclMgr::MsprofInitGeOptionsParamAdaper(SHARED_PTR_ALIA<analysis::dvvp::
     params->taskMemory = GetJsonStringParam(geoptionCfg, "task_memory", MSVP_PROF_OFF);
     params->geApi = GetJsonStringParam(geoptionCfg, "ge_api", MSVP_PROF_OFF);
     params->runtimeApi = GetJsonStringParam(geoptionCfg, "runtime_api", MSVP_PROF_OFF);
-    params->taskTrace = GetJsonStringParam(geoptionCfg, "task_trace", MSVP_PROF_ON);
     params->taskTrace = GetJsonStringParam(geoptionCfg, "task_time", MSVP_PROF_ON);
     params->prof_level = params->taskTrace;
     if (GetJsonStringParam(geoptionCfg, "task_block", MSVP_PROF_OFF).compare(MSVP_PROF_ALL) == 0) {
@@ -1795,9 +1811,6 @@ int32_t ProfAclMgr::CheckGeOptionConfigInvalid(const NanoJson::Json &geoptionCfg
         }
         if (iter->first == "hccl") {
             MSPROF_LOGW("[Note] [hccl] This option will be discarded in later versions.");
-        }
-        if (iter->first == "task_trace") {
-            MSPROF_LOGW("[Note] [task_trace] This option will be discarded in later versions.Use task_time instead");
         }
         if (iter->first == "output" || iter->first == "storage_limit" ||
             iter->first == "fp_point" || iter->first == "bp_point" ||
@@ -2420,7 +2433,12 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
     AddModelLoadConf(profSwitch);
     AddRuntimeTraceConf(profSwitch);
     AddOpDetailConf(profSwitch);
-    int32_t ret = CommandHandleProfStop(config->devIdList, config->devNums, profSwitch, profSwitchHi);
+    std::vector<uint32_t> devIds;
+    GetRunningDevices(devIds);
+    uint32_t devIdList[PROF_MAX_DEV_NUM] = {0};
+    std::copy(devIds.begin(), devIds.end(), devIdList);
+    MSPROF_LOGI("[ProfStopCommon] get running device task success, devTask size: %zu", devIds.size());
+    int32_t ret = CommandHandleProfStop(devIdList, devIds.size(), profSwitch, profSwitchHi);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to execute CommandHandleProfStop.");
         return ret;
@@ -2428,8 +2446,8 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
     MSPROF_EVENT("Received ProfAclStop request from acl");
     UploaderMgr::instance()->SetAllUploaderTransportStopped();
     std::lock_guard<std::mutex> lk(mtx_);
-    for (uint32_t i = 0; i < config->devNums; i++) {
-        uint32_t devId = config->devIdList[i];
+    for (auto i = 0; i < devIds.size(); i++) {
+        uint32_t devId = devIds[i];
         auto iter = devTasks_.find(devId);
         if (iter != devTasks_.end()) {
             MSPROF_LOGI("Processing ProfAclStop of device %u", devId);

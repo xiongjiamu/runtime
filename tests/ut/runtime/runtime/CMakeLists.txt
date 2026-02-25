@@ -308,6 +308,7 @@ set(runtimeut_src_tiny_include_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_v100.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf_tiny_stub.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader_tiny_stub.cc
@@ -388,6 +389,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v100/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -400,6 +402,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_error_proc.cc
@@ -521,6 +524,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -533,6 +537,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_error_proc.cc
@@ -574,6 +579,8 @@ add_library(runtime_ut_david_static_lib STATIC ${runtimeut_david_src_list})
 
 target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
+    ${RUNTIME_DIR}/src/inc/runtime
+    ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
@@ -647,7 +654,6 @@ add_library(runtimeut_camodel_src_v200_static_lib STATIC
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device_res_camodel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v200_base/task_proc_func_register.cc
 )
-
 
 target_compile_definitions(runtimeut_camodel_src_v200_static_lib PUBLIC
     TEMP_PERFORMANCE
@@ -1022,6 +1028,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/drv/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
 )
 
@@ -1115,6 +1122,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
     ${TOP_DIR}/src/runtime/feature/src/task/
+    ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
@@ -1133,7 +1141,9 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
+    ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/inc/external
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/pkg_inc/runtime/runtime
@@ -1308,6 +1318,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -1319,6 +1330,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/fp16_t.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
@@ -1362,7 +1374,8 @@ add_executable(runtime_utest_task_v201
 )
 
 target_include_directories(
-    runtime_utest_task_v201 PUBLIC 
+    runtime_utest_task_v201 PUBLIC
+    ${RUNTIME_DIR}/src/inc/runtime 
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
