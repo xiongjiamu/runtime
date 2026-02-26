@@ -185,6 +185,7 @@ public:
     rtError_t DelStream(Stream * const streamIn);
     rtError_t BindSqPerStream(Stream * const streamIn, const uint32_t flag);
     rtError_t UnBindSqPerStream(Stream * const streamIn);
+    rtError_t ModelDestroyRegistorCallback(const char* regName, const rtCallback_t fn, void* ptr);
 
     void SetModelExecutorType(uint32_t executorFlag)
     {
@@ -535,6 +536,8 @@ private:
     bool isHasD2d_ = false;
     bool isHasH2d_ = false;
     bool isHaveProcJettyInfo_ = false;
+    std::unordered_map<std::string, rtMdlDestroyCallback_t> callbackMap_;
+    std::mutex callbackMapMutex_;
 };
 }
 }
