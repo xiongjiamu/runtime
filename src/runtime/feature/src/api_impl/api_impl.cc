@@ -8902,44 +8902,52 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
 
 static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) 
 {
-    // 没有配meta段的算子，taskRatio=2，需要做特殊处理
-    static const struct {
-        uint32_t mixType;
-        uint32_t taskRatio;
-        uint16_t r0;
-        uint16_t r1;
-    } ratio_table[] = {
-        {NO_MIX, 0, 0, 0},
-        {NO_MIX, 2, 0, 0}, // 没有配meta段的算子
-        {MIX_AIC, 0, 1, 0},
-        {MIX_AIC, 2, 1, 0}, // 没有配meta段的算子
-        {MIX_AIV, 0, 0, 1},
-        {MIX_AIV, 2, 0, 1},  // 没有配meta段的算子
-        {MIX_AIC_AIV_MAIN_AIC, 1, 1, 1},
-        {MIX_AIC_AIV_MAIN_AIC, 2, 1, 2},
-        {MIX_AIC_AIV_MAIN_AIV, 1, 1, 1},
-        {MIX_AIC_AIV_MAIN_AIV, 2, 2, 1},
-    };
-    
-    // 查找匹配项
-    for (size_t i = 0; i < sizeof(ratio_table)/sizeof(ratio_table[0]); i++) {
-        if (ratio_table[i].mixType == mixType && ratio_table[i].taskRatio == taskRatio) {
-            ratio[0] = ratio_table[i].r0;
-            ratio[1] = ratio_table[i].r1;
-            return;
-        }
-    }
-    
-    // 未找到匹配
     ratio[0] = 0;
     ratio[1] = 0;
-    RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
+    switch (mixType) {
+        case NO_MIX:
+            ratio[0] = 0;
+            ratio[1] = 0;
+            break;
+        case MIX_AIC:
+            ratio[0] = 1;
+            ratio[1] = 0;
+            break;
+        case MIX_AIV:
+            ratio[0] = 0;
+            ratio[1] = 1;
+            break;
+        case MIX_AIC_AIV_MAIN_AIC:
+            if(taskRatio == 1) {
+                ratio[0] = 1;
+                ratio[1] = 1;
+            } else if(taskRatio == 2) {
+                ratio[0] = 1;
+                ratio[1] = 2;
+            } else {
+                RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
+            }
+            break;
+        case MIX_AIC_AIV_MAIN_AIV:
+            if(taskRatio == 1) {
+                ratio[0] = 1;
+                ratio[1] = 1;
+            } else if(taskRatio == 2) {
+                ratio[0] = 2;
+                ratio[1] = 1;
+            } else {
+                RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
+            }
+            break;
+        default:
+            RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
+            break;
+    }
 }
 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
-
     uint32_t taskRatio = 0U;
     uint32_t mixType = 0U;
     uint16_t ratio[2];
@@ -8954,9 +8962,9 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
             mixType = kernel->GetMixType();
             (void)compute_ratio(ratio, mixType, taskRatio);
             ratioArr = reinterpret_cast<uint16_t*>(attrValue);
-            ratioArr[0] = ratio[1];
             ratioArr[1] = ratio[0];
-            RT_LOG(RT_LOG_DEBUG, "taskRatio=%u, mixType=%u, ratio[0]=%u, ratio[1]=%u.", taskRatio, mixType, ratio[0], ratio[1]);
+            ratioArr[0] = ratio[1];
+            RT_LOG(RT_LOG_DEBUG, "mixType=%u, ratio[0]=%u, ratio[1]=%u.", mixType, ratio[0], ratio[1]);
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
