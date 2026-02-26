@@ -93,7 +93,7 @@ public:
         return taskResBaseAddr_;
     }
 
-    virtual uint16_t GetPendingNum(Stream *stm) const;
+    virtual uint16_t GetPendingNum(const Stream *stm) const;
 
 public:
     TaskRes* taskRes_{nullptr};
