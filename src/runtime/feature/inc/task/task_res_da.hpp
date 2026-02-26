@@ -46,7 +46,7 @@ public:
         return allocNum_;
     }
 
-    uint16_t GetPendingNum();
+    uint16_t GetPendingNum(const Stream *stm) const override;
     bool IsRecyclePosValid(uint16_t recyclePos) const;
     bool CreateTaskRes(Stream* stm) override;
 

@@ -114,12 +114,12 @@ rtError_t TryRecycleTask(Stream * const stm)
         deviceStatus,
         "stream is in device task abort status, try recycle task fail, stream_id=%d, task_head=%u,"
         "task_tail=%u, pendingNum=%hu.", stm->Id_(), taskResMang->GetTaskPosHead(),
-        taskResMang->GetTaskPosTail(), taskResMang->GetPendingNum());
+        taskResMang->GetTaskPosTail(), taskResMang->GetPendingNum(stm));
     COND_RETURN_ERROR((streamAbortStatus == RT_ERROR_STREAM_ABORT),
         streamAbortStatus,
         "stream is in stream abort status, try recycle task fail, stream_id=%d, task_head=%u,"
         "task_tail=%u, pendingNum=%hu.", stm->Id_(), taskResMang->GetTaskPosHead(),
-        taskResMang->GetTaskPosTail(), taskResMang->GetPendingNum());
+        taskResMang->GetTaskPosTail(), taskResMang->GetPendingNum(stm));
 
     // recycle every 64 task
     if (stm->GetBindFlag() || stm->IsBindDvppGrp() ||
