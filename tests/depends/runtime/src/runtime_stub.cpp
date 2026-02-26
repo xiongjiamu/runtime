@@ -406,7 +406,7 @@ rtError_t aclStub::rtSubscribeReport(uint64_t threadId, rtStream_t stream)
 
 rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
 {
-    const uint64_t MAX_SIZE_LIMIT = 4ULL * 1024 * 1024 * 1024;
+    const uint64_t MAX_SIZE_LIMIT = 8ULL * 1024 * 1024 * 1024 * 1024;
     if (size == 0 || size > MAX_SIZE_LIMIT) {
         return RT_ERROR_INVALID_VALUE; 
     }
