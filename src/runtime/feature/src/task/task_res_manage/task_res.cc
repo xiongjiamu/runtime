@@ -435,7 +435,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     return task;
 }
 
-uint16_t TaskResManage::GetPendingNum(Stream* stm) const
+uint16_t TaskResManage::GetPendingNum(const Stream *stm) const
 {
     return stm->pendingNum_.Value();
 }
