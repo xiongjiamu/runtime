@@ -66,7 +66,7 @@ private:
     bool SetConfigDataOnServer(const SinkPackageConfig &hdcConfig);
     bool SetConfigDataOnHost(std::ifstream &inFile, const std::string &fileName, const std::string &pkgTitle);
     std::string GetHostFilePath(const std::string &fileDir, const std::string &fileName) const;
-    void SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName, const std::string &pkgTitle) const;
+    bool SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName, const std::string &pkgTitle) const;
     PackageProcessConfig();
     ~PackageProcessConfig() = default;
     bool ParseSinglePara(std::string &inputLine, PackConfDetail &tempNode,

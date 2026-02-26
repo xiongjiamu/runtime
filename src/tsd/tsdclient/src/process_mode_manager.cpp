@@ -2381,7 +2381,7 @@ std::string ProcessModeManager::GetCurHostMutexFile(bool useCannPath) const
 bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
 {
     char_t socVersion[SOC_VERSION_LEN] = {};
-    const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
+    const auto drvRet = halGetSocVersion(logicDeviceId_, &socVersion[0U], SOC_VERSION_LEN);
     if (drvRet != DRV_ERROR_NONE) {
         TSD_RUN_WARN("get soc_version by halGetSocVersion failed");
         return false;
