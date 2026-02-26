@@ -2427,5 +2427,26 @@ rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t in
 
     return RT_ERROR_NONE;
 }
+
+rtError_t RawDevice::restoreForSoftwareSq()
+{
+    for (auto sqCqInfo : deviceSqCqOccupyList_) {
+        deviceSqCqFreeList_.push_back(sqCqInfo);
+        (void)deviceSqCqOccupyList_.erase(sqCqInfo);
+    }
+    uint32_t drvFlag = (TSDRV_FLAG_SPECIFIED_SQ_ID | TSDRV_FLAG_SPECIFIED_CQ_ID | TSDRV_FLAG_NO_SQ_MEM);
+
+    for (auto sqCqInfo : deviceSqCqFreeList_) {
+        rtError_t error = deviceSqCqPool_->AllocSqCqFromDrv(sqCqInfo, drvFlag);
+        ERROR_RETURN_MSG_INNER(error, "Fail to realloc sqcq from driver, deviceId=%u, sqId=%u.", deviceId_, sqCqInfo.sqId);
+        error = deviceSqCqPool_->AllocSqRegVirtualAddr(sqCqInfo.sqId, sqCqInfo.sqRegVirtualAddr);
+        /* Failure rollback: The SQ and CQ requested in the current loop need to be released;
+           instead, those obtained in previous loops are retained in the freeList. */
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)deviceSqCqPool_->FreeSqCqToDrv(sqCqInfo.sqId, sqCqInfo.cqId),
+            "Failed to alloc sq reg addr, loop=%u, retCode=0x%#x.", loop, static_cast<uint32_t>(error));
+    }
+
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }

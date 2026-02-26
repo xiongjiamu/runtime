@@ -43,11 +43,10 @@ rtError_t DeviceSqCqPool::Init(void) const
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceSqCqPool::AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo) const
+rtError_t DeviceSqCqPool::AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, const uint32_t drvFlag) const
 {
     rtStreamAllocInfo_t info = {};
     constexpr uint32_t streamId = UINT32_MAX;
-    constexpr uint32_t drvFlag = TSDRV_FLAG_NO_SQ_MEM;
     rtStreamInfoExMsg_t infoEx = {};
     (void)memset_s(&infoEx, sizeof(rtStreamInfoExMsg_t), 0, sizeof(rtStreamInfoExMsg_t));
     info.streamId = streamId;
@@ -112,7 +111,7 @@ rtError_t DeviceSqCqPool::BatchAllocSqCq(const uint32_t allcocNum)
     rtDeviceSqCqInfo_t sqCqInfo = {};
     for (uint32_t loop = 0U; loop < allcocNum; loop++) {
         (void)memset_s(&sqCqInfo, sizeof(sqCqInfo), 0x0, sizeof(sqCqInfo));
-        rtError_t error = AllocSqCqFromDrv(&sqCqInfo);
+        rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM);
         COND_RETURN_INFO((error != RT_ERROR_NONE), error, "alloc sq cq, loop=%u, retCode=0x%#x.",
             loop, static_cast<uint32_t>(error));
 
