@@ -6287,7 +6287,12 @@ rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFun
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((static_cast<uint32_t>(attrType) < RT_FUNCTION_ATTR_KERNEL_TYPE) ||
         (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)), RT_ERROR_INVALID_VALUE, 
         attrType, "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
-
+    if(attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
+        const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+        const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
+        COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+            ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
