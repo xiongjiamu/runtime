@@ -4192,6 +4192,18 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetName(aclmdlRI modelRI, uint32_t maxLen, 
 
 /**
  * @ingroup AscendCL
+ * @brief register callback func for model destroy
+ * @param [in] modelRI  model to execute
+ * @param [in] regName  register name
+ * @param [in] fn       callback func
+ * @param [in] ptr      User data to be passed to the callback function
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIDestroyRegistorCallback(aclmdlRI modelRI, const char *regName, aclrtCallback fn, void *ptr);
+
+/**
+ * @ingroup AscendCL
  * @brief init dump
  *
  * @retval ACL_SUCCESS The function is successfully executed.

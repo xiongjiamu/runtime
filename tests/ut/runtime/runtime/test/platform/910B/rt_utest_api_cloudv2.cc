@@ -1239,3 +1239,19 @@ TEST_F(RtApiTest, model_json_print_stream_active)
     error = rtStreamDestroy(activeStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(RtApiTest, ModelDestroyRegistorCallback_test)
+{
+    rtModel_t model;
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    rtModelCreate(&model, 0);
+    const char* regName = "hccl";
+    rtError_t ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
