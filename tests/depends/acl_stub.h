@@ -311,6 +311,7 @@ public:
     virtual rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode *mode);
     virtual rtError_t rtModelExecute(rtModel_t mdl, rtStream_t stm, uint32_t flag);
     virtual rtError_t rtModelDestroy(rtModel_t mdl);
+    virtual rtError_t rtModelDestroyRegistorCallback(rtModel_t mdl, const char *regName, rtCallback_t fn, void *ptr);
     virtual rtError_t rtsStreamBeginTaskGrp(rtStream_t stm);
     virtual rtError_t rtsStreamEndTaskGrp(rtStream_t stm, rtTaskGrp_t *handle);
     virtual rtError_t rtsStreamBeginTaskUpdate(rtStream_t stm, rtTaskGrp_t handle);
