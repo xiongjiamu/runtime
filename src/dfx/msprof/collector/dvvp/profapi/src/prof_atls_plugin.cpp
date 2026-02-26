@@ -295,8 +295,10 @@ int32_t ProfAtlsPlugin::ProfRegisterCallback(uint32_t moduleId, ProfCommandHandl
 int32_t ProfAtlsPlugin::ProfReportData(uint32_t moduleId, uint32_t type, VOID_PTR data, uint32_t len)
 {
     if (reporter_ == nullptr) {
+        MSPROF_LOGE("atls plugin 1, module %u", moduleId);
         return PROFILING_FAILED;
     }
+    MSPROF_LOGE("atls plugin 2, module %u", moduleId);
     return reporter_(moduleId, type, data, len);
 }
 
