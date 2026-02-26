@@ -502,6 +502,8 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
 
     if (IsSoftwareSqEnable()) {
         StarsAclGraphAddTaskToStream(tsk, sendSqeNum);
+    } else {
+        SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // 非aclgraph模型流，task->id就是pos
     }
 
     return RT_ERROR_NONE;
