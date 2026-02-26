@@ -93,6 +93,8 @@ public:
         return taskResBaseAddr_;
     }
 
+    virtual uint16_t GetPendingNum(Stream *stm) const;
+
 public:
     TaskRes* taskRes_{nullptr};
     uint16_t taskResHead_ = 0U; // recycle
