@@ -2314,7 +2314,7 @@ TSD_StatusT ProcessModeManager::LoadPackageToDeviceByConfig()
         std::string orgFile;
         std::string dstFile = dstDirPreFix;
         TSD_RUN_INFO("begin to load package:%s to device:%u", pkgPureName.c_str(), logicDeviceId_);
-        if (!SupportLoadPkg(pkgPureName)) {
+        if ((!iter->second.loadAsPerSoc) && (!SupportLoadPkg(pkgPureName))) {
             TSD_RUN_INFO("current package package:%s dose not need to load to device:%u", pkgPureName.c_str(), logicDeviceId_);
             continue;
         }

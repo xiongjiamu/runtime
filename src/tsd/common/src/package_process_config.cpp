@@ -243,7 +243,7 @@ namespace tsd {
         const uint32_t configItemNum = static_cast<uint32_t>(configParaParseFuncMap_.size());
         PackConfDetail tempNode = {};
         std::unordered_set<std::string> finishedParseItemSet;
-        while ((getline(inFile, inputLine)) && (itCnt < configItemNum)) {
+        while ((itCnt < configItemNum) && (getline(inFile, inputLine))) {
             if (!ParseSinglePara(inputLine, tempNode, finishedParseItemSet)) {
                 TSD_ERROR("parse config line failed:%s", inputLine.c_str());
                 return false;
