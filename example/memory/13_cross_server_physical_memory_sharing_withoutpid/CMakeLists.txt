@@ -29,8 +29,8 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
 link_directories(${ASCEND_CANN_PACKAGE_PATH}/lib64)
 
-add_executable(server_a server_a.cpp ../file_ops.cpp)
-add_executable(server_b server_b.cpp ../file_ops.cpp)
+add_executable(server server.cpp ../file_ops.cpp)
+add_executable(client client.cpp ../file_ops.cpp)
 
-target_link_libraries(server_a PRIVATE ascendcl kernels)
-target_link_libraries(server_b PRIVATE ascendcl)
+target_link_libraries(server PRIVATE ascendcl kernels)
+target_link_libraries(client PRIVATE ascendcl kernels)

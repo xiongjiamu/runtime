@@ -14,7 +14,6 @@ _ASCEND_INSTALL_PATH=$ASCEND_INSTALL_PATH
 source $_ASCEND_INSTALL_PATH/bin/setenv.bash
 echo "[INFO]: Current compile soc version is ${SOC_VERSION}"
 
-# Compile project
 rm -rf build
 mkdir -p build
 cmake -B build \
@@ -22,58 +21,42 @@ cmake -B build \
 cmake --build build -j
 cmake --install build
 
-# Clean and create file directory
 rm -rf file
 mkdir -p file
 
 # Cross-server mode
 echo "[INFO]: Running cross-server mode"
 
-# Get server information
-read -p "Please enter Server B's IP address: " server_b_ip
-read -p "Please enter Server B's username: " server_b_user
-read -p "Please enter project path on Server B: " server_b_path
+# Get server and client information
+read -p "Please enter your local IP address (Server IP): " server_ip
+read -p "Please enter Client's IP address: " client_ip
+read -p "Please enter Client's username: " client_user
+read -p "Please enter project path on Client: " client_path
 
-# Check if remote server path exists
-if ! ssh $server_b_user@$server_b_ip "mkdir -p $server_b_path"; then
-    echo "[ERROR]: Failed to access remote server or create directory"
-    exit 1
-fi
+# Run server locally
+echo "[INFO]: Running server locally..."
+./build/server > output_msg_server.txt 2>&1 &
+pid_server=$!
 
-echo "[INFO]: Preparing cross-server running environment..."
+# Wait a moment for server to start
+ sleep 2
 
-# Copy executable files and file directory to remote server
-echo "[INFO]: Copying executable files to remote server..."
-if ! scp ./build/server_b $server_b_user@$server_b_ip:$server_b_path/; then
-    echo "[ERROR]: Failed to copy server_b to remote server"
-    exit 1
-fi
+# Run client on remote server with Server IP address
+echo "[INFO]: Running client on remote server..."
+ssh $client_user@$client_ip "cd $client_path && ./build/client $server_ip" > output_msg_client.txt 2>&1 &
+pid_client=$!
 
-if ! scp -r ./file $server_b_user@$server_b_ip:$server_b_path/; then
-    echo "[ERROR]: Failed to copy file directory to remote server"
-    exit 1
-fi
-
-# Run server_a locally
-echo "[INFO]: Running server_a locally..."
-./build/server_a > output_msg_server_a.txt 2>&1 &
-pid_a=$!
-
-# Run server_b on remote server
-echo "[INFO]: Running server_b on remote server..."
-ssh $server_b_user@$server_b_ip "cd $server_b_path && ./server_b" > output_msg_server_b.txt 2>&1
-
-# Wait for server_a to complete
-wait $pid_a
+# Wait for both server and client to complete
+wait $pid_server $pid_client
 
 # Check test results
-source_value=$(grep "Source data:" output_msg_server_a.txt | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
-destination_value=$(grep "Destination data:" output_msg_server_b.txt | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
+source_value=$(grep "Source data:" output_msg_server.txt | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
+destination_value=$(grep "Destination data:" output_msg_client.txt | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
 
 if [ "$source_value" = "$destination_value" ] && [ -n "$source_value" ]; then
-    echo "[INFO]: Cross-server memory sharing successfully."
+    echo "[SUCCESS]: Cross-server memory sharing test completed"
 else
-    echo "[INFO]: Cross-server memory sharing failed."
+    echo "[FAILURE]: Cross-server memory sharing test completed"
 fi
 
 exit 0
