@@ -975,9 +975,9 @@ public:
         return taskPersistentTail_.Value();
     }
 
-    uint32_t UpdateCurSqPos(uint32_t value) const
+    void UpdateCurSqPos(uint32_t value)
     {
-        return taskPersistentTail_.Set(value);
+        taskPersistentTail_.Set(value);
     }
 
     void *GetMemContainOverflowAddr() const {
@@ -1344,6 +1344,8 @@ public:
     {
         return argsHandle_;
     }
+
+    rtError_t restoreForSoftwareSq(const Device *dev);
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();

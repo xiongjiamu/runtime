@@ -235,11 +235,6 @@ public:
         isNeedUpdateEndGraph_ = false;
     }
 
-    void UpdateModelLoadComplete(void)
-    {
-        isModelComplete_ = false;
-    }
-
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
@@ -249,6 +244,7 @@ public:
     void CaptureModelExecuteFinish(void);
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
+    rtError_t restoreForSoftwareSq(const Device *dev);
 
 private:
     rtError_t SendSqe(void);      // copy sqe to sqe addr
