@@ -10,7 +10,7 @@
 
 /*
  * This sample demonstrates cross-server memory sharing
- * using two independent processes (i.e., Process A and Process B) on different devices.
+ * using two independent servers (i.e., Server A and Server B) on different devices.
  */
 
 #include "acl/acl.h"
@@ -26,21 +26,21 @@ int32_t main()
     aclrtStream stream = nullptr;
     aclrtCreateStream(&stream);
 
-    // Get Process B's pid
+    // Get Server B's pid
     int32_t pid = 0;
     CHECK_ERROR(aclrtDeviceGetBareTgid(&pid));
-    INFO_LOG("Process B: get Process B's pid successfully");
+    INFO_LOG("Server B: get Server B's pid successfully");
 
-    // Write Process B's pid to the file
+    // Write Server B's pid to the file
     memory::WriteFile("file/pid.bin", "file/pid.bin.done", &pid, sizeof(pid));
-    INFO_LOG("Process B: write Process B's pid to the file successfully, Process B's pid = %d", pid);
+    INFO_LOG("Server B: write Server B's pid to the file successfully, Server B's pid = %d", pid);
 
     // Get the shareable handle from the file
     aclrtMemFabricHandle shareableHandle = {};
     aclrtDrvMemHandle handle = nullptr;
     memory::ReadFile("file/handle.bin", "file/handle.bin.done", &shareableHandle);
     CHECK_ERROR(aclrtMemImportFromShareableHandleV2(&shareableHandle, ACL_MEM_SHARE_HANDLE_TYPE_FABRIC, 0x0, &handle));
-    INFO_LOG("Process B: import shareable handle successfully");
+    INFO_LOG("Server B: import shareable handle successfully");
 
     // Get memory allocation granularity
     const size_t data_size = 1024 * sizeof(float);
@@ -53,16 +53,16 @@ int32_t main()
 
     size_t granularity = 0UL;
     CHECK_ERROR(aclrtMemGetAllocationGranularity(&prop, ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity));
-    INFO_LOG("Process B: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
+    INFO_LOG("Server B: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
 
     // Reserve virtual memory
     void *virPtr = nullptr;
     CHECK_ERROR(aclrtReserveMemAddress(&virPtr, granularity, 0, nullptr, 0));
-    INFO_LOG("Process B: reserve virtual memory successfully");
+    INFO_LOG("Server B: reserve virtual memory successfully");
 
     // Map virtual memory to physical memory
     CHECK_ERROR(aclrtMapMem(virPtr, granularity, 0, handle, 0));
-    INFO_LOG("Process B: map virtual memory address to physical memory handle");
+    INFO_LOG("Server B: map virtual memory address to physical memory handle");
 
     // Set memory access permissions
     aclrtMemAccessDesc accessDesc = {};
@@ -70,13 +70,13 @@ int32_t main()
     accessDesc.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
     accessDesc.location.id = deviceId;
     CHECK_ERROR(aclrtMemSetAccess(virPtr, granularity, &accessDesc, 1));
-    INFO_LOG("Process B: set memory access permissions successfully");
+    INFO_LOG("Server B: set memory access permissions successfully");
 
     // Copy memory from device to host
     int *hostPtrA;
     CHECK_ERROR(aclrtMallocHost(reinterpret_cast<void**>(&hostPtrA), granularity));
     CHECK_ERROR(aclrtMemcpy(hostPtrA, granularity, virPtr, granularity, ACL_MEMCPY_DEVICE_TO_HOST));
-    INFO_LOG("Process B: copy memory from device address %p to host address %p", virPtr, hostPtrA);
+    INFO_LOG("Server B: copy memory from device address %p to host address %p", virPtr, hostPtrA);
 
     // Read the value at address hostPtrA
     int readValue = *hostPtrA;
@@ -84,17 +84,17 @@ int32_t main()
 
     // Unmap virtual memory from physical memory
     CHECK_ERROR(aclrtUnmapMem(virPtr));
-    INFO_LOG("Process B: unmap virtual memory from physical memory");
+    INFO_LOG("Server B: unmap virtual memory from physical memory");
 
     // Write the completion flag to the file
     int32_t flag = 1;
     memory::WriteFile("file/flag.bin", "file/flag.bin.done", &flag, sizeof(flag));
-    INFO_LOG("Process B: complete physical memory sharing");
+    INFO_LOG("Server B: complete physical memory sharing");
 
     // Release the virtual and physical memory
     CHECK_ERROR(aclrtReleaseMemAddress(virPtr));
     CHECK_ERROR(aclrtFreePhysical(handle));
-    INFO_LOG("Process B: release the virtual and physical memory successfully");
+    INFO_LOG("Server B: release the virtual and physical memory successfully");
 
     aclrtDestroyStreamForce(stream);
     aclrtFreeHost(hostPtrA);
