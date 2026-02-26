@@ -7034,3 +7034,17 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinarySetExceptionCallback)
     ret = aclrtBinarySetExceptionCallback(handle, funcHandle, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);            
 }
+
+TEST_F(UTEST_ACL_Runtime, aclmdlRIDestroyRegistorCallback)
+{
+    auto ret = aclmdlRIDestroyRegistorCallback(nullptr, nullptr, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    aclmdlRI modelRI = (aclmdlRI)0x01;
+    ret = aclmdlRIDestroyRegistorCallback(&modelRI, nullptr, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    const char* regName = "hccl";
+    ret = aclmdlRIDestroyRegistorCallback(&modelRI, regName, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}

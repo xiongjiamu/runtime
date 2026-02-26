@@ -1239,3 +1239,48 @@ TEST_F(RtApiTest, model_json_print_stream_active)
     error = rtStreamDestroy(activeStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(RtApiTest, ModelDestroyRegistorCallback_test)
+{
+    rtModel_t model;
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    rtModelCreate(&model, 0);
+    const char* regName = "hccl";
+    rtError_t ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+
+TEST_F(RtApiTest, ModelDestroyRegistorCallback_decorator_test)
+{
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    Api* oldApi_ = const_cast<Api*>(Runtime::runtime_->api_);
+    ApiDecorator* apiDecorator_ = new ApiDecorator(oldApi_);
+    ApiImpl impl;
+    ApiDecorator apiDecorator(&impl);
+    rtModel_t model;
+    rtError_t error = rtsModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    const char* regName = "hccl";
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    error = apiDecorator_->ModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiDecorator_->ModelDestroyRegistorCallback(static_cast<Model*>(model), nullptr, stub_func, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    error = apiDecorator_->ModelDestroyRegistorCallback(nullptr, regName, nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete apiDecorator_;
+    error = rtsModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
