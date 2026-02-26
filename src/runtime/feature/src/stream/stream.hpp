@@ -1339,6 +1339,8 @@ public:
     {
         return argsHandle_;
     }
+
+    rtError_t restoreForSoftwareSq(const Device *dev);
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
