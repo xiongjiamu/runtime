@@ -46,10 +46,8 @@ rtError_t rtsStreamCreate(rtStream_t *stream, rtStreamCreateConfig_t *config)
 {
     int32_t priority = RT_STREAM_PRIORITY_DEFAULT;
     uint32_t flags = RT_STREAM_DEFAULT;
-
     if (config != nullptr) {
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE((config->attrs == nullptr),
-            RT_ERROR_INVALID_VALUE, "Invalid config, attrs is nullptr .");
+        PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(config->attrs, RT_ERROR_INVALID_VALUE);
         for (uint32_t i = 0; i < config->numAttrs; ++i) {
             switch (config->attrs[i].id) {
                 case RT_STREAM_CREATE_ATTR_FLAGS:
@@ -59,9 +57,9 @@ rtError_t rtsStreamCreate(rtStream_t *stream, rtStreamCreateConfig_t *config)
                     priority = config->attrs[i].value.priority;
                     break;
                 default:
-                    RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attribute id: %d, "
-                        "Supported stream attribute IDs: [%d, %d).", config->attrs[i].id,
-                        RT_STREAM_CREATE_ATTR_FLAGS, RT_STREAM_CREATE_ATTR_MAX);
+                    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, config->attrs[i].id,
+                        "config->attrs[" + std::to_string(i) + "].id",
+                        "[" + std::to_string(RT_STREAM_CREATE_ATTR_FLAGS) + ", " + std::to_string(RT_STREAM_CREATE_ATTR_MAX) + ")");
                     return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
             }
         }
@@ -370,8 +368,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsSwitchStream(void *leftValue, rtCondition_t cond, void *rightValue, rtSwitchDataType_t dataType,
                           rtStream_t trueStream, rtStream_t falseStream, rtStream_t stream)
 {
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((falseStream != nullptr), RT_ERROR_INVALID_VALUE,
-        "falseStream is a reserved parameter, only support nullptr.");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((falseStream != nullptr), RT_ERROR_INVALID_VALUE, falseStream, "nullptr");
     return rtStreamSwitchEx(leftValue, cond, rightValue, trueStream, stream, dataType);
 }
 
@@ -414,7 +411,7 @@ rtError_t rtStreamWaitEventWithTimeout(rtStream_t stm, rtEvent_t evt, uint32_t t
 VISIBILITY_DEFAULT
 rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStreamAttrValue_t *attrValue)
 {
-    NULL_PTR_RETURN_MSG_OUTER(attrValue, ACL_ERROR_RT_PARAM_INVALID);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(attrValue, RT_ERROR_INVALID_VALUE);
     rtError_t error;
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -452,9 +449,8 @@ rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
             break;
         }
         default:
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,  "Invalid stream attribute ID: %d, "
-                "Supported stream attribute IDs: [%d, %d).", stmAttrId,
-                RT_STREAM_ATTR_FAILURE_MODE, RT_STREAM_ATTR_MAX);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
+               "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
@@ -465,10 +461,8 @@ rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
 VISIBILITY_DEFAULT
 rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStreamAttrValue_t *attrValue)
 {
-    NULL_PTR_RETURN_MSG_OUTER(attrValue, ACL_ERROR_RT_PARAM_INVALID);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(attrValue, RT_ERROR_INVALID_VALUE);
     rtError_t error;
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 	Stream * const exeStream = static_cast<Stream *>(stm);
@@ -483,6 +477,8 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
             break;
         }
         case RT_STREAM_ATTR_USER_CUSTOM_TAG: {
+            const Runtime * const rtInstance = Runtime::Instance();
+            NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
             if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_ATTR_USER_CUSTOM_TAG)) {
                 RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return success.", static_cast<int32_t>(rtInstance->GetChipType()));
                 return ACL_RT_SUCCESS;
@@ -495,9 +491,8 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
             break;
         }
         default:
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,  "Invalid stream attribute ID: %d, "
-                "Supported stream attribute IDs: [%d, %d).", stmAttrId,
-                RT_STREAM_ATTR_FAILURE_MODE, RT_STREAM_ATTR_MAX);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
+               "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");  
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
@@ -648,8 +643,9 @@ VISIBILITY_DEFAULT
 rtError_t rtsStreamDestroy(rtStream_t stm, uint64_t flags)
 {
     constexpr uint64_t STREAM_DESTROY_VALID_FLAGS = (RT_STREAM_DESTORY_FLAG_DEFAULT | RT_STREAM_DESTORY_FLAG_FORCE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((flags & (~STREAM_DESTROY_VALID_FLAGS)) != 0U, ACL_ERROR_RT_PARAM_INVALID,
-        "flags=%" PRIu64 " does not support.", flags);
+
+    COND_RETURN_AND_MSG_OUTER((flags & (~STREAM_DESTROY_VALID_FLAGS)) != 0U, ACL_ERROR_RT_PARAM_INVALID,
+            ErrorCode::EE1006, __func__, "flags=" + std::to_string(flags));
     if ((flags & RT_STREAM_DESTORY_FLAG_FORCE) != 0U) {
         return rtStreamDestroyForce(stm);
     }
@@ -665,8 +661,8 @@ rtError_t rtsStreamAbort(rtStream_t stm)
 VISIBILITY_DEFAULT
 rtError_t rtsStreamSynchronize(rtStream_t stm, int32_t timeout)
 {
-    COND_RETURN_OUT_ERROR_MSG_CALL((timeout < -1) || (timeout == 0), ACL_ERROR_RT_PARAM_INVALID,
-        "timeout=%dms does not support.", timeout);
+    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), ACL_ERROR_RT_PARAM_INVALID, 
+        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
     if (timeout == -1) {
         return rtStreamSynchronize(stm);
     }

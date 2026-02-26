@@ -28,6 +28,7 @@
 #include "stub_task.hpp"
 #include "hwts.hpp"
 #include "device.hpp"
+#include "raw_device.hpp"
 #include "atrace_log.hpp"
 #include "task_info.h"
 #include "task_manager.h"
@@ -525,6 +526,48 @@ void FillFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const comman
     return;
 }
 
+static QosMasterType GetQosMasterTypeForCtx(const rtFftsPlusMixAicAivCtx_t *fftsCtx)
+{
+    QosMasterType masterType = QosMasterType::MASTER_INVALID;
+    switch (fftsCtx->contextType) {
+        case RT_CTX_TYPE_MIX_AIC:
+            masterType = QosMasterType::MASTER_AIC_INS;
+            break;
+        case RT_CTX_TYPE_MIX_AIV:
+            masterType = QosMasterType::MASTER_AIV_INS;
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "fftsCtx->contextType is %u, there is no matching masterType.", fftsCtx->contextType);
+            break;
+    }
+    return masterType;
+}
+
+static void UpdateQosCfgInFftsCtx(rtFftsPlusMixAicAivCtx_t *fftsCtx, TaskInfo* const taskInfo)
+{
+    RawDevice * const dev = RtPtrToPtr<RawDevice*>(taskInfo->stream->Device_());
+    if (!dev->GetQosCfg().isAicoreQosConfiged) {
+        return;
+    }
+    QosMasterType masterType = GetQosMasterTypeForCtx(fftsCtx);
+    RT_LOG(RT_LOG_INFO, "Begin to update fftsCtx qos info, masterType is %u.", static_cast<uint32_t>(masterType));
+    if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
+        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
+        if (aicoreQosCfg[index].mode == 0) {     // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
+            fftsCtx->pmg = aicoreQosCfg[index].pmg;
+            fftsCtx->partId = aicoreQosCfg[index].mpamId;
+            fftsCtx->qos = aicoreQosCfg[index].qos;
+        } else {
+            RT_LOG(RT_LOG_INFO, "mode is not 0, no need to update ctx, mode=%u, index=%u.",
+                aicoreQosCfg[index].mode, index);
+        }
+    } else {
+        RT_LOG(RT_LOG_ERROR, "masterType (%u) is invalid, the QoS will not be updated.", static_cast<uint32_t>(masterType));
+    }
+    return;
+}
+
 void FillFftsAicAivCtxForDavinciTask(TaskInfo* const taskInfo, rtFftsPlusMixAicAivCtx_t *fftsCtx, uint32_t& minStackSize)
 {
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
@@ -648,6 +691,8 @@ void FillFftsAicAivCtxForDavinciTask(TaskInfo* const taskInfo, rtFftsPlusMixAicA
     fftsCtx->qos = 0U;
     fftsCtx->srcSlot[0] = 0U;
     fftsCtx->srcSlot[1] = 0U;
+
+    UpdateQosCfgInFftsCtx(fftsCtx, taskInfo);
     return;
 }
 
@@ -859,6 +904,48 @@ void ConstructFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const c
     return;
 }
 
+static QosMasterType GetQosMasterTypeForSqe(const RtFftsPlusKernelSqe *sqe)
+{
+    QosMasterType masterType = QosMasterType::MASTER_INVALID;
+    switch (sqe->fftsType) {
+        case TS_FFTS_TYPE_AIC_ONLY:
+            masterType = QosMasterType::MASTER_AIC_INS;
+            break;
+        case TS_FFTS_TYPE_AIV_ONLY:
+            masterType = QosMasterType::MASTER_AIV_INS;
+            break;
+        default:
+            RT_LOG(RT_LOG_INFO, "sqe->fftsType is %u, there is no matching masterType.", sqe->fftsType);
+            break;
+    }
+    return masterType;
+}
+
+static void UpdateQosCfgInAicoreSqe(RtFftsPlusKernelSqe *sqe, TaskInfo* const taskInfo)
+{
+    RawDevice * const dev = RtPtrToPtr<RawDevice*>(taskInfo->stream->Device_());
+    if (!dev->GetQosCfg().isAicoreQosConfiged) {
+        return;
+    }
+    QosMasterType masterType = GetQosMasterTypeForSqe(sqe);
+    RT_LOG(RT_LOG_INFO, "Begin to update sqe qos info, masterType is %u.", static_cast<uint32_t>(masterType));
+    if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
+        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
+        if (aicoreQosCfg[index].mode == 0) {    // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
+            sqe->pmg = aicoreQosCfg[index].pmg;
+            sqe->part_id = aicoreQosCfg[index].mpamId;
+            sqe->qos = aicoreQosCfg[index].qos;
+        } else {
+            RT_LOG(RT_LOG_INFO, "mode is not 0, no need to update sqe, mode=%u, index=%u.",
+                aicoreQosCfg[index].mode, index);
+        }
+    } else {
+        RT_LOG(RT_LOG_ERROR, "masterType (%u) is invalid, the QoS will not be updated.", static_cast<uint32_t>(masterType));
+    }
+    return;
+}
+
 void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *const command)
 {
     RtFftsPlusKernelSqe *sqe = &(command->fftsPlusKernelSqe);
@@ -866,8 +953,6 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     Stream * const stm = taskInfo->stream;
     Device *dev = stm->Device_();
     uint64_t stackSize = KERNEL_STACK_SIZE_32K;
-    constexpr uint32_t MAX_LEN_PER_LINE = 1024U;
-    char programBuffStr[MAX_LEN_PER_LINE] = {0};
     const uint64_t funcAddr = aicTaskInfo->funcAddr;
     uint8_t funcType = 0U;
     uint32_t prefetchCnt1 = 0U;
@@ -875,13 +960,6 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     if (aicTaskInfo->kernel != nullptr) {
         funcType = aicTaskInfo->kernel->GetFuncType();
         prefetchCnt1 = aicTaskInfo->kernel->PrefetchCnt1_();
-        Program *programPtr = aicTaskInfo->kernel->Program_();
-        if (programPtr != nullptr) {
-            stackSize = programPtr->GetStackSize();
-            (void)snprintf_s(programBuffStr, MAX_LEN_PER_LINE, MAX_LEN_PER_LINE - 1,
-            "stackSize is [%lu], SoName is [%s], kernelName is [%s]",
-            stackSize, programPtr->GetSoName().c_str(), programPtr->GetKernelNamesBuffer().c_str());
-        }
         minStackSize = aicTaskInfo->kernel->GetMinStackSize1();
     }
 
@@ -938,10 +1016,10 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     sqe->sqe_index = 0U;
     sqe->kernel_credit = GetAicoreKernelCredit(aicTaskInfo->timeout);
     RT_LOG(RT_LOG_INFO, "bindFlag=%d, biuperfProfFla=%d, fftsType=%u, funcType=%u, prefetchCnt1=%u, chipType=%u, "
-        "schemMode=%u, taskType=%u, kernelFlag=%u, l2CacheProfFlag=%u, kernelCredit=%u, buff=%s, machine=%u.",
+        "schemMode=%u, taskType=%u, kernelFlag=%u, l2CacheProfFlag=%u, kernelCredit=%u, machine=%u.",
         stm->GetBindFlag(), Runtime::Instance()->GetBiuperfProfFlag(), sqe->fftsType, funcType, prefetchCnt1,
         Runtime::Instance()->GetChipType(), aicTaskInfo->schemMode, taskInfo->type, aicTaskInfo->comm.kernelFlag,
-        Runtime::Instance()->GetL2CacheProfFlag(), sqe->kernel_credit, programBuffStr, aicTaskInfo->machine);
+        Runtime::Instance()->GetL2CacheProfFlag(), sqe->kernel_credit, aicTaskInfo->machine);
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_FFTS_PLUS)) {
         if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) || (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             sqe->schem = static_cast<uint16_t>(aicTaskInfo->schemMode);
@@ -961,6 +1039,8 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
     sqe->pc_addr_low = static_cast<uint32_t>(funcAddr);
     sqe->pcAddrHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
     sqe->res7 = 0U;
+
+    UpdateQosCfgInAicoreSqe(sqe, taskInfo);
 
     const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
     sqe->paramAddrLow = static_cast<uint32_t>(addr);

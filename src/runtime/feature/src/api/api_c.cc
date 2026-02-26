@@ -286,9 +286,8 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t blockDim, void *args, ui
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = stubFunc;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -304,11 +303,11 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t blockDim, void *args, ui
     argsInfo.args = args;
     argsInfo.argsSize = argsSize;
     Context * const curCtx = rtInstance->CurrentContext();
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curCtx == nullptr, RT_ERROR_CONTEXT_NULL, "current context is nullptr");
 
     Stream * const curStm = (exeStream == nullptr) ? curCtx->DefaultStream_() : exeStream;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     // 0 : need h2d copy  1: no need h2d copy
@@ -333,9 +332,8 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -361,9 +359,8 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -560,12 +557,12 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memcpy_s failed, copy size is %zu", sizeof(launchArg.smDesc));
+        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
+            "Call memcpy_s failed, copy size is %zu.", sizeof(launchArg.smDesc));
     } else {
         launchArg.smUsed = false;
         ret = memset_s(&launchArg.smDesc, sizeof(launchArg.smDesc), 0, sizeof(launchArg.smDesc));
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memset_s failed, set size is %zu.",
+        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memset_s failed, set size is %zu.",
                                            sizeof(launchArg.smDesc));
     }
     launchArg.isConfig = true;
@@ -668,6 +665,7 @@ rtError_t rtEventCreateExWithFlag(rtEvent_t *evt, uint32_t flag)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), static_cast<uint64_t>(flag));
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1684,9 +1682,10 @@ VISIBILITY_DEFAULT
 rtError_t rtProfSetProSwitch(void *data, uint32_t len)
 {
     RT_LOG(RT_LOG_DEBUG, "len:%u.", len);
-    if ((data == nullptr) || (len != sizeof(rtProfCommandHandle_t))) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "check data is null or Invalid len=%u(bytes), valid len=%zu(bytes)",
-            len, sizeof(rtProfCommandHandle_t));
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
+ 
+    if (len != sizeof(rtProfCommandHandle_t)) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(len, sizeof(rtProfCommandHandle_t));
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
@@ -2007,16 +2006,6 @@ rtError_t rtRegDeviceStateCallbackEx(const char_t *regName, rtDeviceStateCallbac
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemGetL2Info(rtStream_t stm, void **ptr, uint32_t *size)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MemGetL2Info(static_cast<Stream *>(stm), ptr, size);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtGetAiCoreCount(uint32_t *aiCoreCnt)
 {
     const auto rtInstance = Runtime::Instance();
@@ -2038,56 +2027,6 @@ rtError_t rtGetAiCpuCount(uint32_t *aiCpuCnt)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->GetAiCpuCount(aiCpuCnt);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtGetAiCoreSpec(rtAiCoreSpec_t *aiCoreSpec)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetAiCoreSpec(aiCoreSpec);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtAiCoreMemorySizes(rtAiCoreMemorySize_t *aiCoreMemorySize)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetAiCoreMemorySizes(aiCoreMemorySize);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtGetAiCoreMemoryRates(rtAiCoreMemoryRates_t *aiCoreMemoryRates)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetAiCoreMemoryRates(aiCoreMemoryRates);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtGetMemoryConfig(rtMemoryConfig_t *memoryConfig)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetMemoryConfig(memoryConfig);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtSetAiCoreMemorySizes(rtAiCoreMemorySize_t *aiCoreMemorySize)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->SetAiCoreMemorySizes(aiCoreMemorySize);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2266,8 +2205,8 @@ rtError_t rtNotifyGetPhyInfo(rtNotify_t notify, uint32_t *phyDevId, uint32_t *ts
 
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_NOTIFY_USER_VA_MAPPING)) {
-        NULL_PTR_RETURN_MSG_OUTER(phyDevId, ACL_ERROR_RT_PARAM_INVALID);
-        NULL_PTR_RETURN_MSG_OUTER(tsId, ACL_ERROR_RT_PARAM_INVALID);
+        PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(phyDevId, RT_ERROR_INVALID_VALUE);
+        PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(tsId, RT_ERROR_INVALID_VALUE);
         Notify * const notifyPtr = static_cast<Notify *>(notify);
         rtNotifyPhyInfo notifyInfo;
         const rtError_t error = apiInstance->GetNotifyPhyInfo(notifyPtr, &notifyInfo);
@@ -3909,6 +3848,7 @@ rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t blockDim,
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3928,6 +3868,7 @@ rtError_t rtLaunchKernelByFuncHandleV2(rtFuncHandle funcHandle, uint32_t blockDi
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3944,6 +3885,7 @@ rtError_t rtLaunchKernelByFuncHandleV3(rtFuncHandle funcHandle, uint32_t blockDi
     const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), blockDim, argsInfo,
                                                     static_cast<Stream *>(stm), cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -4177,10 +4119,7 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    if (omSocVersion == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Check param failed, omSocVersion can not be null.");
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
-    }
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(omSocVersion, RT_ERROR_INVALID_VALUE);
     if (omSocVersion[0U] == '\0') {
         RT_LOG(RT_LOG_WARNING, "Input omSocVersion is null, please check.");
     }
@@ -4194,9 +4133,7 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
             RT_LOG(RT_LOG_ERROR, "rtGetSocVersion failed, retCode=%#x", rtRet);
             return ACL_ERROR_RT_INTERNAL_ERROR;
         } else {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "ModelCheckCompatibility failed, supported socVersion=%s, but the model socVersion=%s",
-                socType, omSocVersion);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(omSocVersion, socType);
         }
     }
 
@@ -4235,10 +4172,7 @@ RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSetExceptionExtInfo(const rtArgsSizeInfo_t * const sizeInfo)
 {
-    if (sizeInfo == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "sizeInfo can not be null.");
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
-    }
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(sizeInfo, RT_ERROR_INVALID_VALUE);
 
     rtArgsSizeInfo_t &launchArg = ThreadLocalContainer::GetArgsSizeInfo();
     launchArg.infoAddr = sizeInfo->infoAddr;
@@ -4441,7 +4375,7 @@ rtError_t rtNeedDevVA2PA(bool *need)
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "Failed to get dev properties, chipType = %u", chipType);
     if (devProperty.isSupportDevVA2PA) {
         *need = true;
@@ -4458,7 +4392,7 @@ rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsyn
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "Failed to get dev properties, chipType = %u", chipType);
     if (!(devProperty.isSupportDevVA2PA)) {
         RT_LOG(RT_LOG_ERROR, "Chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
@@ -4481,9 +4415,8 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)),
-        RT_ERROR_INVALID_VALUE, "argCount=%u is invalid, valid range is [0, %u)", launchArg.argCount,
-        (ARG_ENTRY_SIZE / MIN_ARG_SIZE));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+        launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
         launchArg.argCount = 1U;
@@ -4684,15 +4617,14 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((userdata == nullptr), RT_ERROR_INVALID_VALUE,
-        "Invalid userdata, the parameter cannot be a null pointer.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(userdata, RT_ERROR_INVALID_VALUE);
     const int32_t dataSize = static_cast<int32_t>(sizeof(rtProfTraceUserData));
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE,
-        "Invalid length=%d, valid range is (0, %d].", length, dataSize);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE, 
+        length, "(0, " + std::to_string(dataSize) + "]");
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(ret != EOK, RT_ERROR_SEC_HANDLE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
         "Call memcpy_s failed in rtsProfTrace, copy size is %d", dataSize);
 
     Stream * const exeStream = static_cast<Stream *>(stream);

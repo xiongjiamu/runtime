@@ -26,7 +26,9 @@ TIMESTAMP_EXTERN(rtInvalidCache);
 TIMESTAMP_EXTERN(rtsMemFlushCache);
 TIMESTAMP_EXTERN(rtsMemInvalidCache);
 TIMESTAMP_EXTERN(rtsHostRegister);
+TIMESTAMP_EXTERN(rtHostRegisterV2);
 TIMESTAMP_EXTERN(rtsHostUnregister);
+TIMESTAMP_EXTERN(rtHostGetDevicePointer);
 TIMESTAMP_EXTERN(rtsPointerGetAttributes);
 TIMESTAMP_EXTERN(rtsMemcpy);
 TIMESTAMP_EXTERN(rtsMemcpyBatch);
@@ -66,8 +68,9 @@ VISIBILITY_DEFAULT
 rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    if ((params == nullptr) || (config != nullptr)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "params can not be null, config must be null.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
+    if (config != nullptr) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(config, "nullptr");
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
@@ -115,8 +118,9 @@ VISIBILITY_DEFAULT
 rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    if ((params == nullptr) || (config != nullptr)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "params can not be null, config must be null.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
+    if (config != nullptr) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(config, "nullptr");
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
@@ -235,6 +239,32 @@ rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, voi
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtHostRegisterV2(void *ptr, size_t size, uint32_t flag)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtHostRegisterV2);
+    const rtError_t error = apiInstance->HostRegisterV2(ptr, size, flag);
+    TIMESTAMP_END(rtHostRegisterV2);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtHostGetDevicePointer);
+    const rtError_t error = apiInstance->HostGetDevicePointer(pHost, pDevice, flag);
+    TIMESTAMP_END(rtHostGetDevicePointer);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtsHostUnregister(void *ptr)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -310,11 +340,7 @@ rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t *descSize)
         RT_LOG(RT_LOG_WARNING, "Kind should be %u, but now is %u.", RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, kind);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    if (descSize == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "descSize should not be null.");
-        REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
-    }
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(descSize, RT_ERROR_INVALID_VALUE);
     DevProperties properties;
     (void)GET_DEV_PROPERTIES(rtInstance->GetChipType(), properties);
     *descSize = properties.memcpyDescriptorSize;
@@ -635,19 +661,21 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
     
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(srcAddrPtr == nullptr, RT_ERROR_INVALID_VALUE, "srcAddPtr is nullptr.");
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(srcLen == 0, RT_ERROR_INVALID_VALUE, "srcLen must be bigger than 0, but srcLen is zero.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(srcAddrPtr, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(srcLen == 0, RT_ERROR_INVALID_VALUE, srcLen, "greater than 0");
     
     // support prefetch, write back, invalid, flush
     // when invalid op, logicId must set >0, other ops logicId must set 0.
     switch (cmoType){
         case RT_CMO_INVALID:
-            COND_RETURN_ERROR_WITH_EXT_ERRCODE(logicId == 0 , RT_ERROR_INVALID_VALUE, "logicId is invalid, cmoType(%d) must input valid logicId(>0).", static_cast<int32_t>(cmoType));
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+                "Parameter logicId is invalid. If parameter cmoType is equal to " + std::to_string(cmoType) + ", parameter logicId cannot be 0.");
             break;
         case RT_CMO_PREFETCH:
         case RT_CMO_WRITEBACK:
         case RT_CMO_FLUSH:
-            COND_RETURN_ERROR_WITH_EXT_ERRCODE(logicId != 0 , RT_ERROR_INVALID_VALUE, "cmoType(%d) not support logicId, logicId must be 0.", static_cast<int32_t>(cmoType));
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+                "Parameter logicId is invalid. If parameter cmoType is equal to " + std::to_string(cmoType) + ", the value of parameter logicId should be 0.");
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH]",
@@ -668,17 +696,15 @@ VISIBILITY_DEFAULT
 rtError_t rtsLaunchBarrierTask(rtBarrierTaskInfo_t *taskInfo, rtStream_t stm, uint32_t flag)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(taskInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(taskInfo->logicIdNum == 0, RT_ERROR_INVALID_VALUE, "logicIdNum should not be 0.");
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE(taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM, RT_ERROR_INVALID_VALUE,
-        "logicIdNum=%hhu is invalid, valid range is [1, %u]", taskInfo->logicIdNum, RT_CMO_MAX_BARRIER_NUM);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM || taskInfo->logicIdNum == 0), 
+        RT_ERROR_INVALID_VALUE, taskInfo->logicIdNum, "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
     // loop cmoInfo array to validate whether cmoType is 1(invalid) or not
     for (uint8_t i = 0; i < taskInfo->logicIdNum; i++) {
         auto cmoInfo = taskInfo->cmoInfo[i];
         // if cmoType!=invalid return error
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE,
-            "cmoType=(%d) is not supported, only support cmoType(%d) just now.", static_cast<int32_t>(cmoInfo.cmoType), static_cast<int32_t>(RT_CMO_INVALID));
-        COND_RETURN_ERROR_WITH_EXT_ERRCODE(cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE,
-            "logicId 0 is invalid.");
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE,
+            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=" + std::to_string(RT_CMO_INVALID));
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE, cmoInfo.logicId, "not equal to 0");
     }
     
     return rtBarrierTaskLaunch(taskInfo, stm, flag);
@@ -741,8 +767,8 @@ rtError_t rtsMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_t
 VISIBILITY_DEFAULT
 rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, const void *reserve)
 {
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((taskCfg == nullptr), RT_ERROR_INVALID_VALUE, "taskCfg is nullptr.");
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((reserve != nullptr), RT_ERROR_INVALID_VALUE, "reserve only support nullptr.");
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(taskCfg, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
 
     rtCmoTaskInfo_t taskInfo = {};
     taskInfo.qos = 6U; // to avoid the cross-chip D2D problem, set QoS to 6.

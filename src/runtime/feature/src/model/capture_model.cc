@@ -36,14 +36,6 @@ CaptureModel::CaptureModel(ModelType type) : Model(type)
 CaptureModel::~CaptureModel() noexcept
 {
     // 清空capturestream和单算子流关系
-    Device * const dev = Context_()->Device_();
-    for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
-        Stream *oriStm = nullptr;
-        (void)dev->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(iter.first), &oriStm);
-        if (oriStm != nullptr) {
-            oriStm->ResetCaptureInfo();
-        }
-    }
     singleOperStmIdAndCaptureStmIdMap_.clear();
 
     for (Event *evt : captureEvents_) {
@@ -620,8 +612,9 @@ rtError_t CaptureModel::BindSqCq(void)
         switchInfo_[index].stream_id = static_cast<uint32_t>(stm->Id_());
         switchInfo_[index].sq_id = stm->GetSqId();
         switchInfo_[index].sq_depth = stm->GetSqDepth();
+        uint64_t sqIdTmp = stm->GetSqId();
         error = dev->Driver_()->MemCopySync(RtValueToPtr<void *>(stm->GetSqIdMemAddr()),
-            sizeof(uint64_t), RtPtrToPtr<void *>(&(switchInfo_[index].sq_id)),
+            sizeof(uint64_t), RtPtrToPtr<void *>(&(sqIdTmp)),
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "stream set sq id failed, device_id=%u, model_id=%u, stream_id=%u, sqId=%u, retCode=%#x.",
@@ -717,6 +710,8 @@ rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
                 Context_()->Device_()->Id_(), Id_());
             return RT_ERROR_TASK_NULL;
         }
+
+        COND_PROC((task->type != TS_TASK_TYPE_STREAM_ACTIVE), return RT_ERROR_TASK_BASE);
 
         StreamActiveTaskInfo *streamActiveTask = &(task->u.streamactiveTask);
         if (streamActiveTask->activeStream != nullptr) {

@@ -78,6 +78,7 @@ set(common_src_files
     src/common/rt_log.cc
     src/common/dev_info_manage.cc
     src/common/global_state_manager.cc
+    src/common/register_memory.cc
 )
 
 set(libruntime_context_src_files
@@ -295,6 +296,7 @@ set(RUNTIME_INC_DIR_OPEN
     ${RUNTIME_DIR}/include/trace/awatchdog
     ${RUNTIME_DIR}/include
     ${RUNTIME_DIR}/src/dfx/adump/inc/metadef
+    ${RUNTIME_DIR}/src/platform
 )
 
 #------------------------- runtime common -------------------------

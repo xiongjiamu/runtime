@@ -182,6 +182,8 @@ public:
         rtMallocHostSharedMemoryOut * const out) override;
     rtError_t FreeHostSharedMemory(rtFreeHostSharedMemoryIn * const in) override;
     rtError_t HostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr) override;
+    rtError_t HostRegisterV2(void *ptr, uint64_t size, uint32_t flag) override;
+    rtError_t HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag) override;
     rtError_t HostUnregister(void *ptr) override;
     rtError_t ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
@@ -223,7 +225,6 @@ public:
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
     rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
     rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
-    rtError_t MemGetL2Info(Stream * const stm, void ** const ptr, uint32_t * const size) override;
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height,
         const rtMemcpyKind_t kind = RT_MEMCPY_RESERVED, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX) override;
@@ -374,11 +375,6 @@ public:
         const uint32_t profDataNum) override;
     rtError_t AdcProfiler(const uint64_t addr, const uint32_t length) override;
     rtError_t SetMsprofReporterCallback(const MsprofReporterCallback callback) override;
-    // ai core memory size
-    rtError_t GetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize) override;
-
-    // set ai core buffer size
-    rtError_t SetAiCoreMemorySizes(rtAiCoreMemorySize_t * const aiCoreMemorySize) override;
 
     // inquire information
     rtError_t GetMaxStreamAndTask(const uint32_t streamType, uint32_t * const maxStrCount,
@@ -426,9 +422,6 @@ public:
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;
     rtError_t GetAiCpuCount(uint32_t * const aiCpuCnt) override;
-    rtError_t GetAiCoreSpec(rtAiCoreSpec_t * const aiCoreSpec) override;
-    rtError_t GetAiCoreMemoryRates(rtAiCoreMemoryRates_t * const aiCoreMemoryRates) override;
-    rtError_t GetMemoryConfig(rtMemoryConfig_t * const memoryConfig) override;
     rtError_t SetDeviceSatMode(const rtFloatOverflowMode_t floatOverflowMode) override;
     rtError_t GetDeviceSatMode(rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
@@ -759,8 +752,8 @@ private:
     rtError_t CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
     rtError_t CaptureEventReset(const Event * const evt, Stream * const stm);
     rtError_t ProcError(rtError_t error);
-    rtError_t GetMallocHostConfigInfo(const rtMallocConfig_t *cfg, uint16_t *moduleId) const;
-    rtError_t GetMallocHostConfigAttr(rtMallocAttribute_t* attr, uint16_t *moduleId) const;
+    rtError_t GetMallocHostConfigInfo(const rtMallocConfig_t *cfg, uint16_t *moduleId, uint32_t *vaFlag) const;
+    rtError_t GetMallocHostConfigAttr(rtMallocAttribute_t* attr, uint16_t *moduleId, uint32_t *vaFlag) const;
     void CheckMallocHostCfg(uint16_t *moduleId) const;
 
     rtError_t ParseMallocCfg(const rtMallocConfig_t * const cfg, rtConfigValue_t *cfgVal) const;

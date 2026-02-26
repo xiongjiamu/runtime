@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "../../data/elf.h"
+#include "platform_manager_v2.h"
 
 class CloudV2ApiTest : public testing::Test
 {
@@ -2237,6 +2238,17 @@ TEST_F(CloudV2ApiTest, rtsGetHardwareSyncAddr)
 {
     rtError_t error;
     void *addr = nullptr;
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    uint64_t c2cAddr = 0x10;
+    uint32_t addrLen = 2;
+    MOCKER_CPP_VIRTUAL((NpuDriver *)driver, &NpuDriver::GetC2cCtrlAddr)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&c2cAddr, sizeof(c2cAddr)), outBoundP(&addrLen, sizeof(addrLen)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtsGetHardwareSyncAddr(&addr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtsGetHardwareSyncAddr(&addr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -2678,4 +2690,190 @@ TEST_F(CloudV2ApiTest, get_stream_cache_opinfo_switch_coverage_apidecorator)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiTest, check_get_soc_spec)
+{
+    rtError_t error;
+
+    uint32_t rtn = 0U;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    char npuArch[32];
+    error = rtGetSocSpec("Version", "NpuArch", npuArch, 32);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+TEST_F(CloudV2ApiTest, check_get_soc_spec_no_platform_info)
+{
+    rtError_t error;
+
+    uint32_t rtn = 0xFFFFFFFFU;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    char npuArch[32];
+    error = rtGetSocSpec("Version", "NpuArch", npuArch, 32);
+    EXPECT_EQ(error, rtn);
+}
+
+TEST_F(CloudV2ApiTest, check_get_soc_spec_error_return)
+{
+    rtError_t error;
+
+    uint32_t rtn = 0x1U;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    char npuArch[32];
+    error = rtGetSocSpec("Version", "NpuArch", npuArch, 32);
+    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
+}
+
+TEST_F(CloudV2ApiTest, check_get_soc_spec_exceed_limit)
+{
+    rtError_t error;
+
+    uint32_t rtn = 0U;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    char npuArch[32];
+    error = rtGetSocSpec("Version", "NpuArch", npuArch, 0);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(CloudV2ApiTest, stream_switchN_error_unbind_model)
+{
+    rtStream_t streamA;
+    rtStream_t streamB;
+    rtError_t error;
+    int64_t dev_val, dev_val_target;
+    int64_t* devMem = &dev_val;
+    int64_t* devMem_target = &dev_val_target;
+    error = rtStreamCreate(&streamA, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamCreate(&streamB, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t trueStream[1];
+    trueStream[0] = streamB;
+    error =
+        rtStreamSwitchN((void*)devMem, 1, (void*)devMem_target, (rtStream_t*)&trueStream, 1, streamA, RT_SWITCH_INT64);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    rtModel_t model;
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtModelBindStream(model, streamB, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error =
+        rtStreamSwitchN((void*)devMem, 1, (void*)devMem_target, (rtStream_t*)&trueStream, 1, streamA, RT_SWITCH_INT64);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamA);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamB);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiTest, stream_active_error_unbind_model)
+{
+    rtStream_t streamA;
+    rtStream_t streamB;
+    rtError_t error;
+    error = rtStreamCreate(&streamA, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamCreate(&streamB, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamActive(streamA, streamB);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    rtModel_t model;
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtModelBindStream(model, streamB, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamActive(streamA, streamB);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamA);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamB);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiTest, model_switch_stream_ex)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStream_t streamA;
+    rtStream_t streamB;
+    rtStream_t streamC;
+    rtStream_t exeStream;
+    int64_t dev_val, dev_val_target;
+
+    int64_t* devMem = &dev_val;
+    int64_t* devMem_target = &dev_val_target;
+
+    error = rtStreamCreate(&streamA, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&streamB, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&exeStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamSwitchEx((void*)devMem, RT_EQUAL, (void*)devMem_target, streamB, streamA, RT_SWITCH_INT64);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    error = rtModelBindStream(model, streamB, 1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamSwitchEx((void*)devMem, RT_EQUAL, (void*)devMem_target, streamB, streamA, RT_SWITCH_INT64);
+    EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
+
+    // Main Stream
+    error = rtModelBindStream(model, streamA, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamSwitchEx((void*)devMem, RT_EQUAL, (void*)devMem_target, streamB, streamA, RT_SWITCH_INT64);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelUnbindStream(model, streamA);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelUnbindStream(model, streamB);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(streamA);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(streamB);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(exeStream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
 }

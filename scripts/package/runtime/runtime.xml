@@ -37,6 +37,7 @@
         <file value="run_runtime_install.sh"/>
         <file value="run_runtime_uninstall.sh"/>
         <file value="run_runtime_upgrade.sh"/>
+        <file value="runtime_custom_install.sh"/>
         <file value="runtime_func.sh"/>
         <file value="uninstall.sh"/>
         <file value="help.info"/>
@@ -70,7 +71,8 @@
     </block_info>
     <dir_info value="runtime" install_path="runtime" install_type="all">
         <path value="runtime" install_mod="550"/>
-        <path value="share" install_mod="550"/>
+        <path value="runtime/include" install_mod="550"/>
+        <path value="share" install_mod="750"/>
         <path value="share/info" install_mod="750"/>
         <path value="share/info/runtime" install_mod="750"/>
         <path value="share/info/runtime/bin" install_mod="550"/>

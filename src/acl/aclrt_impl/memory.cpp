@@ -341,6 +341,48 @@ aclError aclrtHostRegisterImpl(void *ptr, uint64_t size, aclrtHostRegisterType t
     return ACL_SUCCESS;
 }
 
+aclError aclrtHostRegisterV2Impl(void *ptr, uint64_t size, uint32_t flag)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtHostRegisterV2);
+    ACL_LOG_DEBUG("start to execute aclrtHostRegisterV2");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    // size must be greater than zero
+    if (size == 0UL) {
+        ACL_LOG_ERROR("register size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtHostRegisterV2(ptr, size, flag);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtHostRegisterV2 failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtHostGetDevicePointerImpl(void *pHost, void **pDevice, uint32_t flag)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtHostGetDevicePointer);
+    ACL_LOG_DEBUG("start to execute aclrtHostGetDevicePointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pHost);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pDevice);
+    if (flag != 0UL) {
+        ACL_LOG_ERROR("register flag must be zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"flag", std::to_string(flag).c_str(), "flag must be zero"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtHostGetDevicePointer(pHost, pDevice, flag);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call aclrtHostGetDevicePointer failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtHostUnregisterImpl(void *ptr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtHostUnregister);
@@ -863,18 +905,106 @@ aclError aclrtMallocPhysicalImpl(aclrtDrvMemHandle *handle,
     rtProp.devid = prop->location.id;
     rtProp.module_id = acl::APP_MODE_ID_U16;
     rtProp.reserve = prop->reserve;
+    // host alloc
+    bool IsHostAlloc = (prop->location.type == ACL_MEM_LOCATION_TYPE_HOST) || (prop->location.type == ACL_MEM_LOCATION_TYPE_HOST_NUMA);
+    // device alloc
+    bool IsDeviceAlloc = (prop->location.type == ACL_MEM_LOCATION_TYPE_DEVICE);
+    if (IsDeviceAlloc && ((prop->memAttr == ACL_DDR_MEM_HUGE) || (prop->memAttr == ACL_DDR_MEM_NORMAL) || (prop->memAttr == ACL_DDR_MEM_P2P_HUGE)
+        || (prop->memAttr == ACL_DDR_MEM_P2P_NORMAL))) {
+            ACL_LOG_ERROR("memAttr [%d] only support ACL_MEM_LOCATION_TYPE_HOST/ACL_MEM_LOCATION_TYPE_HOST_NUMA.", 
+                static_cast<int32_t>(prop->memAttr));
+            return ACL_ERROR_INVALID_PARAM;
+        }
     switch (prop->memAttr) {
         case ACL_HBM_MEM_HUGE:
-            rtProp.pg_type = 1U;
-            rtProp.mem_type = 0U;
+            rtProp.pg_type = HUGE_PAGE_TYPE;
+            rtProp.mem_type = HBM_TYPE;
             break;
         case ACL_HBM_MEM_NORMAL:
-            rtProp.pg_type = 0U;
-            rtProp.mem_type = 0U;
+            rtProp.pg_type = NORMAL_PAGE_TYPE;
+            rtProp.mem_type = HBM_TYPE;
             break;
         case ACL_HBM_MEM_HUGE1G:
-            rtProp.pg_type = 2U; // 1G huge page
-            rtProp.mem_type = 0U;
+            rtProp.pg_type = HUGE1G_PAGE_TYPE; // 1G huge page
+            rtProp.mem_type = HBM_TYPE;
+            break;
+        case ACL_DDR_MEM_HUGE:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = DDR_TYPE; 
+            }
+            break;
+        case ACL_DDR_MEM_NORMAL:
+            if (IsHostAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;
+                rtProp.mem_type = DDR_TYPE;  
+            }
+            break;
+        case ACL_DDR_MEM_P2P_HUGE:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = P2P_DDR_TYPE;  // p2p_ddr 
+            }
+            break;
+        case ACL_DDR_MEM_P2P_NORMAL:
+            if (IsHostAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;  
+                rtProp.mem_type = P2P_DDR_TYPE;  // p2p_ddr
+            }
+            break;
+        case ACL_MEM_NORMAL:
+            if (IsHostAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;
+                rtProp.mem_type = DDR_TYPE;
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;
+                rtProp.mem_type = HBM_TYPE;
+            }
+            break;
+        case ACL_MEM_HUGE:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = DDR_TYPE;
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = HBM_TYPE;
+            }
+            break;
+        case ACL_MEM_HUGE1G:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE1G_PAGE_TYPE;
+                rtProp.mem_type = DDR_TYPE;
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = HUGE1G_PAGE_TYPE;
+                rtProp.mem_type = HBM_TYPE;
+            }
+            break;
+        case ACL_MEM_P2P_NORMAL:
+            if (IsHostAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;
+                rtProp.mem_type = P2P_DDR_TYPE; // p2p_ddr
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = NORMAL_PAGE_TYPE;
+                rtProp.mem_type = P2P_HBM_TYPE; // p2p_hbm
+            }
+            break;
+        case ACL_MEM_P2P_HUGE:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = P2P_DDR_TYPE; // p2p_ddr
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = HUGE_PAGE_TYPE;
+                rtProp.mem_type = P2P_HBM_TYPE; // p2p_hbm
+            }
+            break;
+        case ACL_MEM_P2P_HUGE1G:
+            if (IsHostAlloc) {
+                rtProp.pg_type = HUGE1G_PAGE_TYPE;
+                rtProp.mem_type = P2P_DDR_TYPE; // p2p_ddr
+            } else if (IsDeviceAlloc) {
+                rtProp.pg_type = HUGE1G_PAGE_TYPE;
+                rtProp.mem_type = P2P_HBM_TYPE; // p2p_hbm
+            }
             break;
         default:
             ACL_LOG_ERROR("memAttr [%d] support ACL_HBM_MEM_HUGE/ACL_HBM_MEM_NORMAL/ACL_HBM_MEM_HUGE1G. "

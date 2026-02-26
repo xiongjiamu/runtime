@@ -24,6 +24,7 @@
 #include "errcode_manage.hpp"
 #include "error_message_manage.hpp"
 #include "npu_driver_record.hpp"
+#include "register_memory.hpp"
 
 namespace {
     constexpr int32_t MEMQ_EVENT_CROSS_DEV_VERSION = 0x72316; // MAJOR:0x07, MINOR:0x23, PATCH:0x16
@@ -1101,7 +1102,7 @@ rtError_t NpuDriver::DevMemAllocHugePageManaged(void ** const dptr, const uint64
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed:size=%" PRIu64
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed:size=%" PRIu64
             "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u, %s",
             size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId, errorStr.c_str());
         } else {
@@ -1156,7 +1157,7 @@ rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t si
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed:size=%" PRIu64
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed:size=%" PRIu64
             "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u, %s",
             size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId, errorStr.c_str());
         } else {
@@ -1223,7 +1224,7 @@ rtError_t NpuDriver::DevMemAllocManaged(void ** const dptr, const uint64_t size,
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed:size=%" PRIu64
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed:size=%" PRIu64
             "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u, %s",
             size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId, errorStr.c_str());
         } else {
@@ -1550,7 +1551,7 @@ rtError_t NpuDriver::MemAllocHugePolicyPageOffline(void ** const dptr, const uin
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: "
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
             "device_id=%u, size=%" PRIu64 "(bytes), type=%u, drvRetCode=%d, drvFlag=%#" PRIx64 ", %s", deviceId, size,
             type, static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
         return rtErrorCode;
@@ -1586,7 +1587,7 @@ rtError_t NpuDriver::MemAllocPolicyOffline(void ** const dptr, const uint64_t si
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: "
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
             "memPolicy=%u, device_id=%u, type=%u, size=%" PRIu64 "(bytes), drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
             memPolicy, deviceId, type, size, static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
         return rtErrorCode;
@@ -1632,7 +1633,7 @@ rtError_t NpuDriver::DevMemAllocOffline(void **dptr, const uint64_t size,
         if (drvRet != DRV_ERROR_NONE) {
             const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: "
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
                 "device_id=%u, size=%" PRIu64 "(bytes), drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
                 deviceId, size, static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
             return rtErrorCode;
@@ -1683,8 +1684,7 @@ rtError_t NpuDriver::DevMemAlloc(void ** const dptr, const uint64_t size, const 
         temptRet = DevMemAllocOnline(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag, starsTillingFlag,
             isNewApi, cpOnlyFlag);
     } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) && ((type & p2PTypeSet) != 0U)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Not support P2P memory type at OFFLINE mode: "
-            "device_id=%u, type=%u.", deviceId, static_cast<uint32_t>(type));
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "P2P memory type at OFFLINE mode");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) ||
         (devRunMode == static_cast<uint32_t>(RT_RUN_MODE_AICPU_SCHED))) {
@@ -1770,7 +1770,7 @@ rtError_t NpuDriver::DevDvppMemAlloc(void ** const dptr, const uint64_t size, co
         RT_LOG(RT_LOG_ERROR, "[drv api] dvpp halMemAlloc failed: "
             "virtMemType=%#" PRIx64 ", memType=%#" PRIx64 ", alignSize=%u, memAttr=%#" PRIx64 ,
             virtMemType, memType, alignSize, memAttr);
-        DRV_ERROR_PROCESS(drvRet, "[drv api] dvpp halMemAlloc failed: "
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] dvpp halMemAlloc failed: "
             "device_id=%u, size=%" PRIu64 "(bytes), drvFlag=%#" PRIx64 ", drvRetCode=%d",
             deviceId, size, drvFlag, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1862,7 +1862,7 @@ rtError_t NpuDriver::DevMemAllocForPctrace(void ** const dptr, const uint64_t si
 {
     TIMESTAMP_NAME(__func__);
     if (GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Pctrace does not support online mode");
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "online mode");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
@@ -1872,7 +1872,7 @@ rtError_t NpuDriver::DevMemAllocForPctrace(void ** const dptr, const uint64_t si
         static_cast<UINT64>(MEM_ADVISE_TS) | static_cast<UINT64>(NODE_TO_DEVICE(deviceId)));        
 
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc for pctrace failed: size=%" PRIu64 "(bytes), drvRetCode=%d,"
+        DRV_MALLOC_ERROR_PROCESS(drvRet, RUNTIME_MODULE_ID, "[drv api] halMemAlloc for pctrace failed: size=%" PRIu64 "(bytes), drvRetCode=%d,"
             " device_id=%u!", size, static_cast<int32_t>(drvRet), deviceId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1920,7 +1920,7 @@ rtError_t NpuDriver::DevMemAllocCached(void ** const dptr, const uint64_t size,
         if (drvRet != DRV_ERROR_NONE) {
             const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc cached failed: "
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc cached failed: "
                 "device_id=%u, size=%" PRIu64 "(bytes), drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
                 deviceId, size, static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
             return rtErrorCode;
@@ -1960,14 +1960,21 @@ rtError_t NpuDriver::DevMemFree(void * const dptr, const uint32_t deviceId)
 }
 
 rtError_t NpuDriver::HostMemAlloc(void ** const dptr, const uint64_t size, const uint32_t deviceId,
-    const uint16_t moduleId)
+    const uint16_t moduleId, const uint32_t vaFlag)
 {
     TIMESTAMP_NAME(__func__);
     uint64_t drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) | static_cast<uint64_t>(MEM_HOST);
+    if (vaFlag == 1U) {
+        // 接口cfg里面配置了使用UVA特性，但是驱动不支持，直接返回
+        COND_RETURN_WARN(!CheckIsSupportFeature(deviceId, FEATURE_SVM_MEM_HOST_UVA),
+            RT_ERROR_DRV_NOT_SUPPORT, "[drv api] driver not support uva feature.");
+        drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) | static_cast<uint64_t>(MEM_HOST_UVA);
+    }
+
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
     const drvError_t drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
             "drvFlag=%" PRIu64 ", moduleId=%hu!", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -2073,7 +2080,7 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
             if (drvRet != DRV_ERROR_NONE) {
                 const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
                 const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-                DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: "
+                DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
                     "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
                     deviceId, size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag,
                     errorStr.c_str());
@@ -2090,7 +2097,7 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
         if (drvRet != DRV_ERROR_NONE) {
             const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_ERROR_PROCESS(drvRet, "[drv api] halMemAlloc failed: "
+            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
                 "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s", deviceId,
                 size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
             return rtErrorCode;
@@ -2496,7 +2503,7 @@ rtError_t NpuDriver::PointerGetAttributes(rtPointerAttributes_t * const attribut
         attributes->locationType = RT_MEMORY_LOC_MANAGED;
     } else if ((dvAttributes.memType & DV_MEM_USER_MALLOC) != 0U) {
         attributes->memoryType = RT_MEMORY_TYPE_USER;
-        attributes->locationType = RT_MEMORY_LOC_UNREGISTERED;
+        attributes->locationType = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
     } else {
         RT_LOG(RT_LOG_ERROR, "not support this type, drvMemGetAttribute get memType=%u", dvAttributes.memType);
         return RT_ERROR_INVALID_VALUE;
@@ -2539,7 +2546,7 @@ rtError_t NpuDriver::PtrGetAttributes(const void * const ptr, rtPtrAttributes_t 
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_SVM)) != 0U) {
         attributes->location.type = RT_MEMORY_LOC_MANAGED;
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_MALLOC)) != 0U) {
-        attributes->location.type = RT_MEMORY_LOC_UNREGISTERED;
+        attributes->location.type = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
     } else {
         RT_LOG(RT_LOG_ERROR, "not support this type, drvMemGetAttribute get memType=%u", dvAttributes.memType);
         return RT_ERROR_INVALID_VALUE;
@@ -2584,7 +2591,7 @@ rtError_t NpuDriver::PtrGetRealLocation(const void * const ptr, rtMemLocationTyp
         location = RT_MEMORY_LOC_MANAGED;
         realLocation = RT_MEMORY_LOC_HOST; // to be check
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_MALLOC)) != 0U) {
-        location = RT_MEMORY_LOC_UNREGISTERED;
+        location = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
         realLocation = RT_MEMORY_LOC_HOST;
     } else {
         RT_LOG(RT_LOG_ERROR, "not support this type, drvMemGetAttribute get memType=%u", dvAttributes.memType);
@@ -2640,11 +2647,11 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
 {
     TIMESTAMP_NAME(__func__);
 
-    if ((static_cast<uint32_t>(kind) >= RT_MEMCPY_RESERVED) || (src == nullptr) || (dst == nullptr)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "memcpy kind or address is invalid, current kind=%d, cnt size=%" PRIu64
-            "(bytes), valid kind range is [%d, %d)", static_cast<int32_t>(kind),
-            size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_HOST), static_cast<int32_t>(RT_MEMCPY_RESERVED));
+    NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    if (kind >= RT_MEMCPY_RESERVED) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(
+            kind, "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
         return RT_ERROR_DRV_INPUT;
     }
 
@@ -2688,11 +2695,11 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
 rtError_t NpuDriver::MemCopyAsync(void * const dst, const uint64_t destMax, const void * const src,
                                   const uint64_t size, const rtMemcpyKind_t kind, volatile uint64_t &copyFd)
 {
-    if ((static_cast<uint32_t>(kind) >= RT_MEMCPY_RESERVED) || (src == nullptr) || (dst == nullptr)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "mem async copy, kind or addr is invalid, current kind=%d, size=%" PRIu64
-            "(bytes), valid kind range is [%d, %d)!", static_cast<int32_t>(kind),
-            size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_HOST), static_cast<int32_t>(RT_MEMCPY_RESERVED));
+    NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    if (kind >= RT_MEMCPY_RESERVED) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(
+            kind, "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
         return RT_ERROR_DRV_INPUT;
     }
 
@@ -4121,6 +4128,8 @@ bool NpuDriver::CheckIsSupportFeature(uint32_t devId, int32_t featureType)
         {FEATURE_HOST_PIN_REGISTER_SUPPORT_UVA, "FEATURE_HOST_PIN_REGISTER_SUPPORT_UVA"},
         {FEATURE_SVM_VMM_NORMAL_GRANULARITY, "FEATURE_SVM_VMM_NORMAL_GRANULARITY"},
         {FEATURE_TRSDRV_IS_SQ_SUPPORT_DYNAMIC_BIND_VERSION, "FEATURE_TRSDRV_IS_SQ_SUPPORT_DYNAMIC_BIND_VERSION"},
+        {FEATURE_SVM_MEM_HOST_UVA, "FEATURE_SVM_MEM_HOST_UVA"},
+        {FEATURE_DMS_GET_QOS_MASTER_CONFIG, "FEATURE_DMS_GET_QOS_MASTER_CONFIG"},
     };
 
     auto iter = featureNameMap.find(static_cast<drvFeature_t>(featureType));
@@ -5143,8 +5152,7 @@ rtError_t NpuDriver::GetAllUtilizations(const int32_t devId, const rtTypeUtil_t 
             infoType = MODULE_TYPE_AICPU;
             break;
         default:
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "invalid util type=%d, valid range is (0, %d).",
-                kind, RT_UTIL_TYPE_MAX);
+            RT_LOG_OUTER_MSG_INVALID_PARAM(kind, "(0, " + std::to_string(RT_UTIL_TYPE_MAX) + ")");
             return RT_ERROR_INVALID_VALUE;
     }
     int64_t value = 0;

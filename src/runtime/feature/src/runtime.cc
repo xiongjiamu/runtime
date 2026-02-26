@@ -1016,16 +1016,13 @@ Runtime::~Runtime()
             Context *context = priCtxs_[i][j].GetVal(false);
             priCtxs_[i][j].ResetVal();
             if (context != nullptr) {
-                const rtError_t ret = ContextManage::EraseContextFromSet(context);
-                if (ret != RT_ERROR_CONTEXT_NULL) {
-                    if (context->ContextOutUse() == 0ULL) {
-                        try {
-                            (void)context->TearDown();
-                        } catch (...) {
-                        }
-                        delete context;
-                        context = nullptr;
+                if (context->GetCount() == 0ULL) {
+                    try {
+                        (void)context->TearDown();
+                    } catch (...) {
                     }
+                    delete context;
+                    context = nullptr;
                 }
             }
         }
@@ -1134,6 +1131,11 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         RT_LOG_CALL_MSG(ERR_MODULE_GE, "Program register failed, magic error, magic: %#x", bin->magic);
         return RT_ERROR_INVALID_VALUE;
     }
+
+    ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
+ 	if (elfProg != nullptr) {
+ 	    elfProg->SetElfMagic(bin->magic);
+ 	}
 
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NEW);
     const rtError_t error = prog->Register(bin->data, bin->length);
@@ -1441,7 +1443,8 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
 static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKernel *rtKernel, const uint32_t kernelType,
     const char_t *kernelInfo)
 {
-    const uint32_t nameOffset = prog->AppendKernelName(rtKernel->name);
+    prog->AdaptKernelAttrType(rtKernel, kernel);
+ 	const uint32_t nameOffset = prog->AppendKernelName(rtKernel->name);
     kernel->SetNameOffset(nameOffset);
     kernel->SetKernelType_(kernelType);
     if (kernelInfo != nullptr) {
@@ -1507,6 +1510,7 @@ rtError_t Runtime::AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const Rt
             const uint8_t type = kernels[idx].funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
                 MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
             (*kernelPtr)->SetMixType(type);
+            (*kernelPtr)->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
             RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
                 (*kernelPtr)->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type, (*kernelPtr)->SimtFlag_(), (*kernelPtr)->ShareMemSize_());
             break;
@@ -1554,8 +1558,9 @@ rtError_t Runtime::KernelRegisterV2(Program *prog, const void *stubFunc, const c
 {
     const Kernel *kernelTmp = kernelTable_.Lookup(stubFunc);
     if (kernelTmp != nullptr) {
-        PutProgram(prog);
-        RT_LOG(RT_LOG_ERROR, "kernel had registered stubFunc=%p, stubName=%s.", stubFunc, stubName);
+        PutProgram(kernelTmp->Program_());
+        RT_LOG(RT_LOG_WARNING, "kernel had registered stubFunc=%p, stubName=%s, prog=%p, found prog=%p.",
+            stubFunc, stubName, prog, kernelTmp->Program_());
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 
@@ -1712,6 +1717,7 @@ rtError_t Runtime::AllKernelRegister(Program * const prog, const bool isHostApiR
                 uint32_t shareMemSize = (mixType == MIX_AIV) ? kernels[idx].shareMemSize : kernelPtrTmp->ShareMemSize_();
                 kernelPtrTmp->SetShareMemSize_(shareMemSize);
                 (void)GetPrefetchCnt(prog, kernelPtrTmp);
+                kernelPtrTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
                 if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_INIT_BY_CTRL_CODE)) {
                     continue;
                 }
@@ -1773,6 +1779,7 @@ rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const 
     (*kernelPtr)->SetSimtFlag_(kernel->simtFlag);
     (*kernelPtr)->SetShareMemSize_(kernel->shareMemSize);
     (void)GetPrefetchCnt(prog, *kernelPtr);
+    prog->AdaptKernelAttrType(kernel, (*kernelPtr));
     const rtError_t error = prog->AllKernelAdd(*kernelPtr);
     if (error != RT_ERROR_NONE) {
         delete *kernelPtr;
@@ -1825,6 +1832,7 @@ bool Runtime::IsFoundKernelByTilingKey(Program * const prog, const RtKernel * co
         const uint8_t type = kernel->funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
             MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
         kernelTmp->SetMixType(type);
+        kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
         (void)GetPrefetchCnt(prog, kernelTmp);
         RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
             kernelTmp->Offset2_(), static_cast<uint32_t>(kernel->length), type, kernelTmp->SimtFlag_(), kernelTmp->ShareMemSize_());
@@ -2147,6 +2155,7 @@ rtError_t Runtime::MixKernelRegister(Program * const prog)
                     MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
                 kernelTmp->SetMixType(type);
                 (void)GetPrefetchCnt(prog, kernelTmp);
+                kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
                 RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, simtFlag=%d, shareMemSize=%u.",
                     kernelTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type,
                     kernelTmp->SimtFlag_(), kernelTmp->ShareMemSize_());
@@ -2918,8 +2927,8 @@ rtError_t Runtime::GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int3
 {
     *flags = 0U; // 0 means SCHED_AUTO;
     *active = 0;
-    COND_RETURN_ERROR_MSG_INNER((static_cast<uint32_t>(devId) >= RT_MAX_DEV_NUM || devId < 0), RT_ERROR_DEVICE_ID,
-        "Invalid para, devId=%u, valid range is [0,%u)", devId, RT_MAX_DEV_NUM);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((static_cast<uint32_t>(devId) >= RT_MAX_DEV_NUM || devId < 0),
+        RT_ERROR_DEVICE_ID, devId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
 
     COND_RETURN_ERROR_MSG_INNER((tsNum_ == 0U) || (tsNum_ > RT_MAX_TS_NUM), RT_ERROR_DEVICE_ID,
         "Invalid para, tsNum=%u, valid range is [1,%u]", tsNum_, RT_MAX_TS_NUM);
@@ -2954,8 +2963,8 @@ void Runtime::PrimaryContextCallBackAfterTeardown(const uint32_t devId) const
 rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForceReset)
 {
     bool ret = false;
-    COND_RETURN_ERROR_MSG_INNER(devId >= RT_MAX_DEV_NUM, RT_ERROR_DEVICE_ID,
-        "Primary context release failed, devId=%u, valid range is [0,%u)", devId, RT_MAX_DEV_NUM);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(devId >= RT_MAX_DEV_NUM, RT_ERROR_DEVICE_ID, devId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     COND_RETURN_ERROR_MSG_INNER((tsNum_ == 0U) || (tsNum_ > RT_MAX_TS_NUM), RT_ERROR_CONTEXT_DEL,
         "release failed, tsNum=%u, valid range is [1,%u]", devId, RT_MAX_TS_NUM);
     const Device * const dev = GetDevice(devId, 0U);
@@ -3111,13 +3120,15 @@ rtError_t Runtime::InitOpExecTimeout(Device *dev)
         return RT_ERROR_NONE;
     }
 
+    const bool isSupportScaleMdy = dev->IsSupportFeature(
+        RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY);
+    const bool isSupportOpTimeoutMs = dev->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS);
     std::lock_guard<std::mutex> lock(timeoutConfig_.mtx);
     if (timeoutConfig_.isInit) {
         return RT_ERROR_NONE;
     }
 
-    if ((!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY)) ||
-        (!dev->CheckFeatureSupport(TS_FEATURE_OP_EXEC_TIMEOUT_MS))) {
+    if ((!isSupportScaleMdy) || (!isSupportOpTimeoutMs)) {
         timeoutConfig_.interval = GetKernelCreditScaleUS();
         timeoutConfig_.isInit = true;
         RT_LOG(RT_LOG_INFO, "Do not support op execute timeout with ms.");
@@ -3135,7 +3146,7 @@ rtError_t Runtime::InitOpExecTimeout(Device *dev)
     timeoutConfig_.interval = static_cast<float64_t>(timeoutInterval) / RT_TIMEOUT_US_TO_NS;
     timeoutConfig_.isOpTimeoutMs =
         (timeoutConfig_.interval < RT_STARS_OP_TIMEOUT_THRESHOLD &&
-        timeoutConfig_.interval >= RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN) ?
+        timeoutConfig_.interval > RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN) ?
         true : false;
     timeoutConfig_.isInit = true;
     RT_LOG(RT_LOG_INFO, "devId=%u, tsId=%u, op execute timeout interval=%" PRIu64 "ns, isOpTimeoutMs=%d.",
@@ -4802,7 +4813,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
                static_cast<uint32_t>(error), static_cast<uint64_t>(devSize + INSTR_ALIGN_SIZE));
         return error;
     }
-    prog->SetBinBaseAddr(devMem);
+    prog->SetBinBaseAddr(devMem, device->Id_());
 
     // cce instr addr should align to 4K for ARM instr ADRP
     if ((RtPtrToPtr<uintptr_t>(devMem) & 0xFFFULL) != 0ULL) {
@@ -4810,7 +4821,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         const uintptr_t devMemAlign = (((RtPtrToPtr<uintptr_t>(devMem)) >> 12U) + 1UL) << 12U;
         devMem = RtPtrToPtr<void *>(devMemAlign);
     }
-    prog->SetBinAlignBaseAddr(devMem);
+    prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
     TIMESTAMP_BEGIN(rtBinaryLoad_MemCopySync);
     error = curDrv->MemCopySync(devMem, static_cast<uint64_t>(size), data,
@@ -4820,14 +4831,13 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         RT_LOG(RT_LOG_ERROR,  "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
 
-        if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr())) {
-            device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(), alignSize);
+        if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
+            device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(device->Id_()), alignSize);
         } else {
-            (void)curDrv->DevMemFree(prog->GetBinBaseAddr(), device->Id_());
+            (void)curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
         }
-        prog->SetBinBaseAddr(nullptr);
-        prog->SetBinAlignBaseAddr(nullptr);
-        return error;
+        prog->SetBinBaseAddr(nullptr, device->Id_());
+        prog->SetBinAlignBaseAddr(nullptr, device->Id_());
     }
 
     RT_LOG(RT_LOG_DEBUG,
@@ -4971,6 +4981,8 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
 {
     const Program * const prog = binHandle;
     Program * const progTmp = const_cast<Program *>(prog);
+    rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
+    ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
     const Kernel *kernel = progTmp->GetKernelByName(kernelName);
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
         "Can not find kernel by name = %s.", kernelName);
@@ -4983,30 +4995,29 @@ rtError_t Runtime::BinaryUnLoad(const Device *const device, Program * const prog
 {
     TIMESTAMP_BEGIN(rtBinaryUnLoad_DevMemRelease);
     rtError_t ret = RT_ERROR_NONE;
-    if (prog->GetBinBaseAddr() != nullptr) {
-        if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr())) {
+    if (prog->GetBinBaseAddr(device->Id_()) != nullptr) {
+        if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
             const uint32_t devSize = device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_SIMT) ?
                 (prog->LoadSize() + SIMT_PREFETCH_INCREASE_SIZE) : prog->LoadSize();
             const uint32_t alignSize = (devSize + POOL_ALIGN_SIZE) & (~POOL_ALIGN_SIZE);
-            device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(), alignSize);
+            device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(device->Id_()), alignSize);
         } else {
             Driver * const curDrv = device->Driver_();
-            ret = curDrv->DevMemFree(prog->GetBinBaseAddr(), device->Id_());
+            ret = curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
         }
         ERROR_RETURN(ret, "Free svm mem free failed, retCode=%#x, dev_id=%u.", ret, device->Id_());
-        prog->SetBinBaseAddr(nullptr);
-        prog->SetBinAlignBaseAddr(nullptr);
+        prog->SetBinBaseAddr(nullptr, device->Id_());
+        prog->SetBinAlignBaseAddr(nullptr, device->Id_());
     }
 
     ret = prog->FreeKernelLiteralNameDevMem(device);
     ERROR_RETURN(ret, "Fail to FreeKernelLiteralNameDevMem, retCode=%#x, dev_id=%u.", ret, device->Id_());
 
     // 此处考虑prog的释放，做log记录，不return
-    ret = prog->ProcCpuKernelH2DMem(false);
+    ret = prog->ProcCpuKernelH2DMem(false, const_cast<Device *const>(device));
     COND_PROC((ret != RT_ERROR_NONE),
         RT_LOG(RT_LOG_ERROR, "fail to free cpu so dev mem, retCode=%#x", ret));
 
-    delete prog;
     TIMESTAMP_END(rtBinaryUnLoad_DevMemRelease);
     return ret;
 }
@@ -5154,7 +5165,12 @@ rtError_t Runtime::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
     if (type == RT_BIN_HOST_ADDR) {
         *bin = programHdl->GetBinary();
     } else if (type == RT_BIN_DEVICE_ADDR) {
-        *bin = programHdl->GetBinBaseAddr();
+        Context *curCtx = CurrentContext();
+        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+        const rtError_t ret = programHdl->CopySoAndNameToCurrentDevice();
+        COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "copy bin to device failed device_id=%u, retCode=%#x.",
+            curCtx->Device_()->Id_(), ret);
+        *bin = programHdl->GetBinBaseAddr(curCtx->Device_()->Id_());
     } else {
         // do nothing
     }
@@ -5590,13 +5606,15 @@ rtError_t Runtime::SaveModelAicpuInfo(const Module* const module, const uint32_t
 rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
 {
     rtError_t ret = RT_ERROR_NONE;
-    if (prog->GetBinAlignBaseAddr() != nullptr) {
-        // save program load addr
-        std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(UINT32_MAX, prog->LoadSize(),
-            prog->GetBinAlignBaseAddr(), nullptr));
-        COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
-        NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
-        moduleBackupList_.push_back(std::move(progMemInfo));
+    for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
+        if (prog->GetBinAlignBaseAddr(i) != nullptr) {
+            // save program load addr
+            std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(UINT32_MAX, prog->LoadSize(),
+                prog->GetBinAlignBaseAddr(i), nullptr));
+            COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+            NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
+            moduleBackupList_.push_back(std::move(progMemInfo));
+        }
     }
 
     for (const auto iter : prog->GetCtxMap()) {
@@ -5617,7 +5635,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
                 devId, memSize, devAddr, curDrv));
         COND_PROC(kernelMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
         NULL_PTR_RETURN(kernelMemInfo, RT_ERROR_MEMORY_ALLOCATION);
-        COND_PROC((prog->GetBinAlignBaseAddr() != devAddr && prog->LoadSize() != memSize),
+        COND_PROC((prog->GetBinAlignBaseAddr(devId) != devAddr && prog->LoadSize() != memSize),
             moduleBackupList_.push_back(std::move(kernelMemInfo)));
 
         ret = SaveModelAicpuInfo(module, devId, curDrv);
@@ -5634,7 +5652,7 @@ rtError_t Runtime::SaveModule(void)
     ObjAllocator<RefObject<Program *>> *programAllocator = rt->GetProgramAllocator();
     NULL_PTR_RETURN_MSG_OUTER(programAllocator, RT_ERROR_PROGRAM_BASE);
  
-    COND_PROC(moduleBackupList_.empty() == false, (void)DeleteModuleBackupPoint());
+    COND_PROC(moduleBackupList_.empty() == false, DeleteModuleBackupPoint());
 
     RefObject<Program *> **progPool = programAllocator->GetObjAllocatorPool();
     NULL_PTR_RETURN(progPool, RT_ERROR_PROGRAM_BASE);
@@ -5696,13 +5714,11 @@ rtError_t Runtime::RestoreModule(void) const
     return ret;
 }
  
-rtError_t Runtime::DeleteModuleBackupPoint(void)
+void Runtime::DeleteModuleBackupPoint(void)
 {
-    rtError_t ret = RT_ERROR_NONE;
-    RT_LOG(RT_LOG_DEBUG, "Delete begain");
+    RT_LOG(RT_LOG_DEBUG, "Delete begin");
     moduleBackupList_.clear();
     RT_LOG(RT_LOG_DEBUG, "Delete finish");
-    return ret;
 }
 
 bool Runtime::JudgeNeedSubscribe(const uint64_t threadId, Stream *stm, const uint32_t deviceId)

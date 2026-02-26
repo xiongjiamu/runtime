@@ -80,6 +80,45 @@ enum rtTschVersion {
     TS_VERSION_LATEST
 };
 
+#define MAX_ACC_QOS_CFG_NUM 4
+#define QOS_CFG_RESERVED_LEN 8
+#define QOS_MASTER_BITMAP_LEN 4
+
+enum class QosMasterType : uint32_t {
+    MASTER_DVPP_ALL     = 0,
+    MASTER_DVPP_VPC     = 1,
+    MASTER_DVPP_VDEC    = 2,
+    MASTER_DVPP_JPEGE   = 3,
+    MASTER_DVPP_JPEGD   = 4,
+    MASTER_ROCE         = 5,
+    MASTER_NIC          = 6,
+    MASTER_PCIE         = 7,
+    MASTER_AICPU        = 8,
+    MASTER_AIC_DAT      = 9,
+    MASTER_AIC_INS      = 10,
+    MASTER_AIV_DAT      = 11,
+    MASTER_AIV_INS      = 12,
+    MASTER_SDMA         = 13,
+    MASTER_STARS        = 14,
+    MASTER_INVALID,
+};
+    
+// 这个结构体需要和QOS drv中定义的结构体保持一致
+typedef struct qos_master_config_type {
+    QosMasterType type;
+    uint32_t mpamId;
+    uint32_t qos;
+    uint32_t pmg;
+    uint64_t bitmap[QOS_MASTER_BITMAP_LEN];
+    uint32_t mode = MAX_UINT32_NUM;
+    uint32_t reserved[QOS_CFG_RESERVED_LEN - 1];
+} qos_master_config_type_t;
+
+typedef struct qos_master_config {
+    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg;
+    bool isAicoreQosConfiged{false};
+} qos_master_config_t;	 
+
 typedef struct {
     uint64_t addr;
     std::string kernelName;
@@ -277,6 +316,10 @@ public:
     virtual rtError_t DevSetOnlineProfStart(const bool profEnable) = 0;
     virtual bool DevGetOnlineProfStart() = 0;
     virtual rtError_t DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length) = 0;
+    virtual bool IsSupportStopOnStreamError(void) = 0;
+    virtual uint64_t GetC2cCtrlAddr(void) = 0;
+    virtual uint32_t GetC2cCtrlAddrLen(void) = 0;
+    virtual void SetC2cCtrlAddr(const uint64_t addr, const uint32_t addrLen) = 0; 	 
 
     virtual rtError_t AicpuModelLoad(void * const modelInfo) = 0;
     virtual rtError_t AicpuModelDestroy(const uint32_t modelId) = 0;
@@ -434,6 +477,10 @@ public:
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
+    virtual void RegisterProgram(Program *prog) = 0;
+    virtual void UnRegisterProgram(Program *prog) = 0;
+    virtual bool ProgramSetMutexTryLock() = 0;
+    virtual void ProgramSetMutexUnLock() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {

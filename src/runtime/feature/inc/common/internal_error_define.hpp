@@ -20,7 +20,7 @@ constexpr uint32_t MASK_32_BIT = 0xFFFFFFFFU;
 constexpr uint32_t MASK_17_BIT = 0x0001FFFFU;
 constexpr uint32_t RT_MAX_STRING_LEN = 512U;
 constexpr uint32_t RT_GENERAL_SQE_NUM = 3U;
-constexpr uint8_t MEM_WAIT_SQE_NUM = 2U;
+constexpr uint8_t MEM_WAIT_SQE_NUM = 3U;
 
 constexpr uint64_t RT_MEMCPYASYNC_SPLIT_SIZE = 67108864UL; // 64*1024*1024
 constexpr uint64_t RT_MAX_MEMCPY2D_HEIGHT = 5242880UL; // 5*1024*1024
@@ -204,6 +204,7 @@ constexpr int32_t RT_ERROR_KERNEL_TYPE              = 0x07080005;
 constexpr int32_t RT_ERROR_KERNEL_OFFSET            = 0x07080006;
 constexpr int32_t RT_ERROR_KERNEL_DUPLICATE         = 0x07080007;
 constexpr int32_t RT_ERROR_KERNEL_UNREGISTERING     = 0x07080008;
+constexpr int32_t RT_ERROR_KERNEL_INVALID           = 0x07080009;
 
 constexpr int32_t RT_ERROR_PROGRAM_BASE             = 0x07090000;
 constexpr int32_t RT_ERROR_PROGRAM_NULL             = 0x07090001;
@@ -469,6 +470,9 @@ constexpr int32_t RT_ERROR_SNAPSHOT_LOCK_FAILED                        = 0x071D0
 constexpr int32_t RT_ERROR_SNAPSHOT_UNLOCK_FAILED                      = 0x071D0002;
 constexpr int32_t RT_ERROR_SNAPSHOT_BACKUP_FAILED                      = 0x071D0003;
 constexpr int32_t RT_ERROR_SNAPSHOT_RESTORE_FAILED                     = 0x071D0004;
+
+constexpr int32_t RT_ERROR_HOST_MEMORY_ALREADY_REGISTERED              = 0x071E0001;
+constexpr int32_t RT_ERROR_HOST_MEMORY_NOT_REGISTERED                  = 0x071E0002;
 
 enum class DeviceFaultType : uint8_t {
     MTE_ERROR,

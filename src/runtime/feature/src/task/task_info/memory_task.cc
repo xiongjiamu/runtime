@@ -1267,6 +1267,7 @@ rtError_t NormalKernelUpdatePrepare(TaskInfo * const updateTask, void ** const h
     Stream * const stream = updateTask->stream;
     const uint32_t devId = static_cast<uint32_t>(stream->Device_()->Id_());
     Driver * const driver = updateTask->stream->Device_()->Driver_();
+    CaptureModel *captureModel = dynamic_cast<CaptureModel *>(stream->Model_());
     rtStarsSqe_t sqe = {};
 
     /* alloc host memory */
@@ -1278,6 +1279,13 @@ rtError_t NormalKernelUpdatePrepare(TaskInfo * const updateTask, void ** const h
         devId, stream->Id_(), updateTask->id);
 
     ConstructAICoreSqeForDavinciTask(updateTask, &sqe);
+
+    if (stream->IsSoftwareSqEnable() && (captureModel != nullptr)) {
+        if (!captureModel->IsSendSqe()) {
+            (void)memcpy_s(RtPtrToPtr<void *>(stream->GetSqeBuffer() + sizeof(rtStarsSqe_t) * updateTask->pos),
+                           sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtStarsSqe_t *>(&sqe), sizeof(rtStarsSqe_t));
+        }
+    }
 
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(&sqe),
                                 sizeof(sqe), RT_MEMCPY_HOST_TO_HOST);
@@ -1382,11 +1390,10 @@ void DoCompleteSuccessForIpcRecordTask(TaskInfo* taskInfo, const uint32_t devId)
         RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
             devId, curIndex, vaHandle->currentIndex);
     }
-    if ((vaHandle->deviceMemRef[curIndex] == 0U) &&
-        (curIndex != vaHandle->currentIndex)) {
-        uint16_t* addr = event->GetCurrentHostMem() + curIndex;
+    if (vaHandle->deviceMemRef[curIndex] == 0U) {
+        uint8_t* addr = event->GetCurrentHostMem() + curIndex;
         event->SetIpcFinished();
-        (void)memset_s(RtPtrToPtr<void*>(addr), INDEX_LENGTH, 0, INDEX_LENGTH);
+        (void)memset_s(RtPtrToPtr<void*>(addr), sizeof(uint8_t), 0, sizeof(uint8_t));
     }
     event->IpcEventCountSub();
     event->IpcVaUnLock();
@@ -1475,6 +1482,7 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
 {
     MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
     Stream * const stream = taskInfo->stream;
+    const uint32_t rtsqDepth = stream->GetSqDepth();
     const uint32_t taskPosTail = stream->GetBindFlag() ?
         stream->GetCurSqPos() : stream->GetTaskPosTail();
     const uint32_t firstSqePos = taskPosTail;
@@ -1485,8 +1493,8 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
     fcPara.maxLoop = 15ULL;  /* the max loop num */
     fcPara.sqId = stream->GetSqId();
     fcPara.sqIdMemAddr = stream->GetSqIdMemAddr();
-    fcPara.sqHeadPre = firstSqePos;
-
+    fcPara.sqHeadPre = (firstSqePos + 1U) % rtsqDepth;
+    fcPara.awSize = memWaitValueTask->awSize;
     return;
 }
 
@@ -1504,6 +1512,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     memWaitValueTask->funcCallSvmMem2 = nullptr;
     memWaitValueTask->writeValueAddr = nullptr;
     memWaitValueTask->funCallMemSize2 = 0ULL;
+    memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
     const rtError_t ret = AllocFuncCallMemForMemWaitTask(taskInfo);
     ERROR_RETURN(ret, "Alloc func call svm failed, retCode=%#x.", ret);
 
@@ -1602,10 +1611,10 @@ void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
 {
     RtStarsMemWaitValueInstrFcPara fcPara = {};
     InitFuncCallParaForMemWaitTask(taskInfo, fcPara);
- 
-    ConstructSecondSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_0]));
-    ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_1]), fcPara);
 
+    ConstructSqeForNopTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_0]));
+    ConstructSecondSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_1]));
+    ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_2]), fcPara);
     return;
 }
 
@@ -1625,10 +1634,9 @@ void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId)
         RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
             devId, curIndex, vaHandle->currentIndex);
     }
-    if ((vaHandle->deviceMemRef[curIndex] == 0U) &&
-        (curIndex != vaHandle->currentIndex)) {
-        uint16_t* addr = event->GetCurrentHostMem() + curIndex;
-        (void)memset_s(RtPtrToPtr<void*>(addr), INDEX_LENGTH, 0, INDEX_LENGTH);
+    if (vaHandle->deviceMemRef[curIndex] == 0U) {
+        uint8_t* addr = event->GetCurrentHostMem() + curIndex;
+        (void)memset_s(RtPtrToPtr<void*>(addr), sizeof(uint8_t), 0, sizeof(uint8_t));
     }
     event->IpcEventCountSub();
     event->IpcVaUnLock();
