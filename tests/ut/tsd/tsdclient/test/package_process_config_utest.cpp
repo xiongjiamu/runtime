@@ -82,12 +82,6 @@ bool WriteConfigFile3(const std::string fileName)
     return true;
 }
 
-drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len)
-{
-    socVersion = "Ascend910B";
-    return DRV_ERROR_NONE;
-}
-
 TEST_F(PackageProcessConfigTest, GetConfigDetailInfoSuccess) 
 {
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();

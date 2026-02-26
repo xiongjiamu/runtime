@@ -85,6 +85,13 @@ int dladdrFake2 (const void *__address, Dl_info *__info)
     __info->dli_fname = "/home/test";
     return 1;
 }
+
+
+drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len)
+{
+    socVersion = "Ascend910B";
+    return DRV_ERROR_NONE;
+}
 }
 namespace {
     int32_t g_Choice = 0;
