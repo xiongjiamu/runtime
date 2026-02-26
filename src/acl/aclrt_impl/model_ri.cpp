@@ -398,3 +398,19 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
     ACL_LOG_INFO("successfully execute aclmdlRIAbort");
     return ACL_SUCCESS;
 }
+
+aclError aclmdlRIDestroyRegistorCallbackImpl(aclmdlRI modelRI, const char *regName, aclrtCallback fn, void *ptr) {
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyRegistorCallback);
+    ACL_LOG_INFO("start to execute aclmdlRIDestroyRegistorCallback");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(regName);
+
+    const rtError_t rtErr = rtModelDestroyRegistorCallback(static_cast<rtModel_t>(modelRI), regName, (rtCallback_t)(fn), ptr);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelDestroyRegistorCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRIDestroyRegistorCallback");
+    return ACL_SUCCESS;
+}
