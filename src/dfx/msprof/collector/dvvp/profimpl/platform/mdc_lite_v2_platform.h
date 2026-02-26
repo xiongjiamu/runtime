@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef DVVP_COLLECT_PLATFORM_MDC_LITE_PLATFORM_H
-#define DVVP_COLLECT_PLATFORM_MDC_LITE_PLATFORM_H
+#ifndef DVVP_COLLECT_PLATFORM_MDC_LITE_V2_PLATFORM_H
+#define DVVP_COLLECT_PLATFORM_MDC_LITE_V2_PLATFORM_H
 #include "platform_interface.h"
 
 namespace Dvvp {

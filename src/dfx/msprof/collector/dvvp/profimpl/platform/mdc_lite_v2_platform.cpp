@@ -12,14 +12,14 @@
 namespace Dvvp {
 namespace Collect {
 namespace Platform {
-constexpr char LITE_PIPEUTILIZATION[] = "0x500,0x301,0x1,0x701,0x202,0x203,0x34,0x35";
-constexpr char LITE_PIPELINEEXECUTEUTILIZATION[] = "0x500,0x301,0x1,0x701,0x202,0x203,0x714";
-constexpr char LITE_MEMORY[] = "0x404,0x406,0x566,0x567,0x707,0x709";
-constexpr char LITE_MEMORYL0[] = "0x304,0x702,0x306,0x703,0x712,0x30a,0x308";
-constexpr char LITE_MEMORYUB[] = "0x3,0x5,0x70c,0x206,0x204,0x57b,0x57c";
-constexpr char LITE_AIRTHMETICUTILIZATION[] = "0x302,0x303";
-constexpr char LITE_RESOURCECONFLICTRATIO[] = "0x54f,0x551,0x552,0x561,0x563,0x564,0x557";
-constexpr char LITE_L2CACHEEVENT[] = "0x78,0x79,0x77,0x71,0x6a,0x6c,0x74,0x62";
+constexpr char LITE_V2_PIPEUTILIZATION[] = "0x500,0x301,0x1,0x701,0x202,0x203,0x34,0x35";
+constexpr char LITE_V2_PIPELINEEXECUTEUTILIZATION[] = "0x500,0x301,0x1,0x701,0x202,0x203,0x714";
+constexpr char LITE_V2_MEMORY[] = "0x404,0x406,0x566,0x567,0x707,0x709";
+constexpr char LITE_V2_MEMORYL0[] = "0x304,0x702,0x306,0x703,0x712,0x30a,0x308";
+constexpr char LITE_V2_MEMORYUB[] = "0x3,0x5,0x70c,0x206,0x204,0x57b,0x57c";
+constexpr char LITE_V2_AIRTHMETICUTILIZATION[] = "0x302,0x303";
+constexpr char LITE_V2_RESOURCECONFLICTRATIO[] = "0x54f,0x551,0x552,0x561,0x563,0x564,0x557";
+constexpr char LITE_V2_L2CACHEEVENT[] = "0x78,0x79,0x77,0x71,0x6a,0x6c,0x74,0x62";
 
 PLATFORM_REGISTER(CHIP_MDC_LITE_V2, MdcLiteV2Platform);
 MdcLiteV2Platform::MdcLiteV2Platform()
@@ -61,42 +61,42 @@ MdcLiteV2Platform::MdcLiteV2Platform()
 
 std::string MdcLiteV2Platform::GetPipeUtilizationMetrics()
 {
-    return LITE_PIPEUTILIZATION;
+    return LITE_V2_PIPEUTILIZATION;
 }
 
 std::string MdcLiteV2Platform::GetPipelineExecuteUtilizationMetrics()
 {
-    return LITE_PIPELINEEXECUTEUTILIZATION;
+    return LITE_V2_PIPELINEEXECUTEUTILIZATION;
 }
 
 std::string MdcLiteV2Platform::GetMemoryMetrics()
 {
-    return LITE_MEMORY;
+    return LITE_V2_MEMORY;
 }
 
 std::string MdcLiteV2Platform::GetMemoryL0Metrics()
 {
-    return LITE_MEMORYL0;
+    return LITE_V2_MEMORYL0;
 }
 
 std::string MdcLiteV2Platform::GetMemoryUBMetrics()
 {
-    return LITE_MEMORYUB;
+    return LITE_V2_MEMORYUB;
 }
 
 std::string MdcLiteV2Platform::GetArithmeticUtilizationMetrics()
 {
-    return LITE_AIRTHMETICUTILIZATION;
+    return LITE_V2_AIRTHMETICUTILIZATION;
 }
 
 std::string MdcLiteV2Platform::GetResourceConflictRatioMetrics()
 {
-    return LITE_RESOURCECONFLICTRATIO;
+    return LITE_V2_RESOURCECONFLICTRATIO;
 }
 
 std::string MdcLiteV2Platform::GetL2CacheEvents()
 {
-    return LITE_L2CACHEEVENT;
+    return LITE_V2_L2CACHEEVENT;
 }
 }
 }
