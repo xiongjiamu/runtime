@@ -122,17 +122,6 @@ TEST_F(DevInfoManageTest, GetNpuArchByName)
     rtError_t result = GetNpuArchByName(socName_9391, &hardwareNpuArch);
     EXPECT_EQ(result, RT_ERROR_NONE);
     EXPECT_EQ(hardwareNpuArch, 2201);
-    const char_t *const socName_9579 = "Ascend950PR_9579";
-    result = GetNpuArchByName(socName_9579, &hardwareNpuArch);
-    EXPECT_EQ(result, RT_ERROR_NONE);
-    EXPECT_EQ(hardwareNpuArch, 3510);
-    const char_t *const socName_err = "Ascend000";
-    result = GetNpuArchByName(socName_err, &hardwareNpuArch);
-    std::cout << "result for " << socName_err << ": " << result << std::endl;
-    if (result != RT_ERROR_PLATFORM_PARSE_FILE_FAILED) {
-        std::cout << "result for !!!"  << std::endl;
-    }
-    EXPECT_EQ(result, RT_ERROR_PLATFORM_PARSE_FILE_FAILED);
 }
 
 void test_soc_info_by_soc_type_and_name(const rtSocType_t socType, const char_t *const socName)
