@@ -376,6 +376,7 @@ inline int32_t InternalErrorCodeToExternal(int32_t internalErrorCode)
 
 int32_t ProfReportData(uint32_t moduleId, uint32_t type, VOID_PTR data, uint32_t len)
 {
+    MSPROF_LOGE("module %u", moduleId);
     switch (moduleId) {
         case MSPROF_MODULE_FRAMEWORK:
         case MSPROF_MODULE_ACL:
