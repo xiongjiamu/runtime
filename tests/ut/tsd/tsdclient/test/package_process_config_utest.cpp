@@ -77,7 +77,7 @@ bool WriteConfigFile(const std::string fileName, const std::vector<std::string> 
     while (getline(inFile, line)) {
         std::cout<<line<<std::endl;
     }
-    inFile3.close();
+    inFile.close();
     return true;
 }
 
