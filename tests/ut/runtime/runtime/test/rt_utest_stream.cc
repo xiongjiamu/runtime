@@ -1870,6 +1870,37 @@ TEST_F(StreamTest, ShowDfxInfo_test)
     delete device;
 }
 
+TEST_F(StreamTest, GetPendingNum_test)
+{
+    RawDevice *device = new RawDevice(0);
+    MOCKER_CPP(&Stream::CheckASyncRecycle).stubs().will(returnValue(true));
+
+    device->Init();
+    EXPECT_NE(device->engine_, nullptr);
+    MOCKER_CPP_VIRTUAL(device->engine_, &Engine::WakeUpRecycleThread).stubs();
+
+    Stream *stream = new Stream(device, 0);
+    uint16_t pendingNumExpect = 100;
+    stream->pendingNum_.Set(pendingNumExpect);
+    TaskResManage *taskRes = new (std::nothrow) TaskResManage();
+
+    uint32_t taskPoolSize = taskRes->taskPoolNum_ * sizeof(TaskRes);
+    uint8_t *taskResBaseAddr_ = new (std::nothrow) uint8_t[taskPoolSize];
+
+    memset_s(taskResBaseAddr_, taskPoolSize, 0U, taskPoolSize);
+    taskRes->taskRes_ = (TaskRes*)taskResBaseAddr_;
+    stream->taskResMang_ = taskRes;
+    uint16_t pendingNumReal = (stream->taskResMang_)->GetPendingNum(stream);
+    EXPECT_EQ(pendingNumReal, pendingNumExpect);
+    stream->taskResMang_ = nullptr;
+    taskRes->taskRes_ = nullptr;
+
+    delete[] taskResBaseAddr_;
+    delete taskRes;
+    delete stream;
+    delete device;
+}
+
 TEST_F(StreamTest, Apply_CntValue)
 {
     RawDevice *device = new RawDevice(0);
