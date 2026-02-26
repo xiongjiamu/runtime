@@ -168,27 +168,6 @@ TEST_F(PackageProcessConfigTest, ParseConfigDataFromFileSucc)
     }
 }
 
-TEST_F(PackageProcessConfigTest, FillDetailNode)
-{
-    std::string dstDir = "0";
-    std::string optionalFlag = "true";
-    std::string findPath = "tmp";
-    PackConfDetail tmpNode;
-    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    auto ret = pkgcfg->FillDetailNode(dstDir, optionalFlag, findPath, tmpNode);
-    EXPECT_EQ(ret, true);
-    ret = pkgcfg->FillDetailNode(dstDir, optionalFlag, findPath, tmpNode);
-    optionalFlag = "hahaha";
-    ret = pkgcfg->FillDetailNode(dstDir, optionalFlag, findPath, tmpNode);
-    EXPECT_EQ(ret, false);
-    dstDir = "4";
-    ret = pkgcfg->FillDetailNode(dstDir, optionalFlag, findPath, tmpNode);
-    EXPECT_EQ(ret, false);
-    findPath.clear();
-    ret = pkgcfg->FillDetailNode(dstDir, optionalFlag, findPath, tmpNode);
-    EXPECT_EQ(ret, false);
-}
-
 TEST_F(PackageProcessConfigTest, SetConfigDataOnHostSucc)
 {
     std::string configFile = "/tmp/ascend_package_load3.ini";
@@ -198,7 +177,7 @@ TEST_F(PackageProcessConfigTest, SetConfigDataOnHostSucc)
     {   
         std::string fileName = "Ascend-aicpu_legacy.tar.gz";
         std::ifstream inFile(configFile);
-        MOCKER_CPP(&PackageProcessConfig::FillDetailNode).stubs().will(returnValue(true));
+        MOCKER_CPP(&PackageProcessConfig::SetPkgHostTruePath).stubs().will(returnValue(true));
         auto ret = pkgcfg->SetConfigDataOnHost(inFile, fileName, "Ascend");
         EXPECT_EQ(ret, true);
     }

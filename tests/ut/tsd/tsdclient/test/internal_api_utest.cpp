@@ -194,3 +194,19 @@ TEST_F(InternalAPITest, IsDirEmptyTest)
     const std::string rmFileCmd = "rm -f " + fileName;
     system(rmFileCmd.c_str());
 }
+
+TEST_F(InternalAPITest, GetRealPathTest)
+{
+    std::string longPath(PATH_MAX + 2, '0');
+    EXPECT_EQ(GetRealPath(longPath), "");
+    std::string path = "error path";
+    EXPECT_EQ(GetRealPath(path), "");
+    path = "/tmp/test_get_real_path";
+    EXPECT_EQ(GetRealPath(path), path);
+    std::string softLinkPath = "/tmp/test_get_real_path/test_get_real_path_link";
+    const std::string makeSoftLinkCmd = "ln -s " + path + " " + softLinkPath;
+    system(makeSoftLinkCmd.c_str());
+    EXPECT_EQ(GetRealPath(softLinkPath), path);
+    const std::string rmFileCmd = "rm -f " + path;
+    system(rmFileCmd.c_str());
+}
