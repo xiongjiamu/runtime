@@ -2034,10 +2034,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     char version[50] = {0};
     int32_t canCompatible = 0;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtArchType_t oriArchType = rtInstance->GetArchType();
     rtSocType_t socBak = rtInstance->GetSocType();
-
-    rtInstance->SetArchType(ARCH_C220);
     rtInstance->SetSocType(SOC_ASCEND910B1);
 
     // OmSocVersion is null
@@ -2053,7 +2050,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
 
     // OmSocVersion is not same as archType
     error = rtCheckArchCompatibility("Ascend310", &canCompatible);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // OmSocVersion is not find
     error = rtCheckArchCompatibility("Ascend000", &canCompatible);
@@ -2061,15 +2058,14 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
 
     // OmSocVersion is same as archType
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    rtInstance->SetArchType(ARCH_V100);
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
+    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     // restore all type
-    rtInstance->SetArchType(oriArchType);
     rtInstance->SetSocType(socBak);
 }
 

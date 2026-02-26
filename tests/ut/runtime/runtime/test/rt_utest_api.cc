@@ -3783,46 +3783,46 @@ TEST_F(ApiTest, rtCheckArchCompatibility_socVersion)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtSocType_t socBak = rtInstance->GetSocType();
 
-    // // change SocType
-    // rtInstance->SetSocType(SOC_ASCEND910B3);
-    // error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
-    // EXPECT_EQ(canCompatible, 1);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
-    // EXPECT_EQ(canCompatible, 0);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend", &canCompatible);
-    // EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    // change SocType
+    rtInstance->SetSocType(SOC_ASCEND910B3);
+    error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    // rtInstance->SetSocType(SOC_ASCEND910A);
-    // error = rtCheckArchCompatibility("Ascend910A", &canCompatible);
-    // EXPECT_EQ(canCompatible, 1);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
-    // EXPECT_EQ(canCompatible, 0);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend", &canCompatible);
-    // EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    rtInstance->SetSocType(SOC_ASCEND910A);
+    error = rtCheckArchCompatibility("Ascend910A", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    // rtInstance->SetSocType(SOC_ASCEND950PR_9579);
-    // error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
-    // EXPECT_EQ(canCompatible, 1);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend310P5", &canCompatible);
-    // EXPECT_EQ(canCompatible, 0);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend", &canCompatible);
-    // EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    rtInstance->SetSocType(SOC_ASCEND950PR_9579);
+    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend310P5", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    // rtInstance->SetSocType(SOC_ASCEND310P5);
-    // error = rtCheckArchCompatibility("Ascend310P5", &canCompatible);
-    // EXPECT_EQ(canCompatible, 1);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
-    // EXPECT_EQ(canCompatible, 0);
-    // EXPECT_EQ(error, ACL_RT_SUCCESS);
-    // error = rtCheckArchCompatibility("Ascend", &canCompatible);
-    // EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    rtInstance->SetSocType(SOC_ASCEND310P5);
+    error = rtCheckArchCompatibility("Ascend310P5", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtCheckArchCompatibility("Ascend", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // restore all type
     rtInstance->SetSocType(socBak);
