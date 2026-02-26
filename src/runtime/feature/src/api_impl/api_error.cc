@@ -5802,6 +5802,13 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiErrorDecorator::ModelDestroyRegistorCallback(Model* const mdl, const char* regName, const rtCallback_t fn, void* ptr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(regName, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelDestroyRegistorCallback(mdl, regName, fn, ptr);
+}
+
 rtError_t ApiErrorDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     NULL_PTR_RETURN_MSG_OUTER(mode, RT_ERROR_INVALID_VALUE);
