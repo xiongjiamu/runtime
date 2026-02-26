@@ -50,6 +50,7 @@ bool WriteConfigFile(const std::string fileName)
     outFile << "install_path:2"<<std::endl;
     outFile << "optional:true"<<std::endl;
     outFile << "package_path:opp"<<std::endl;
+    outFile << "load_as_per_soc:false"<<std::endl;
     outFile.close();
     std::ifstream inFile(fileName);
     if(!inFile) {

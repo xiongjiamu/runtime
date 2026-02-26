@@ -2289,8 +2289,7 @@ TSD_StatusT ProcessModeManager::LoadPackageToDeviceByConfig()
     if ((IsSupportCommonSink() == false) ||
         (&drvHdcSendFileV2 == nullptr) ||
         (&drvHdcGetTrustedBasePathV2 == nullptr) ||
-        IsAdcEnv() ||
-        (&halGetSocVersion == nullptr)) {
+        IsAdcEnv()) {
         TSD_RUN_INFO("device does not support common sink package config info");
         return TSD_OK;
     }
