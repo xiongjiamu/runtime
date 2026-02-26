@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <fstream> 
+#include <vector>
 #include <unordered_set>
 #include <pwd.h> 
 #include "gtest/gtest.h" 
@@ -35,67 +36,37 @@ protected:
 
 bool WriteConfigFile2(const std::string fileName)
 {
-    std::ofstream outFile2(fileName);
-    if(!outFile2) {
-        std::cout<<"Can not creat file."<<std::endl;
-        return false;
-    }
-    outFile2 << "name:Ascend-aicpu_legacy.tar.gz"<<std::endl;
-    outFile2 << "install_path:2"<<std::endl;
-    outFile2 << "optional:true"<<std::endl;
-    outFile2 << "package_path:opp"<<std::endl;
-    outFile2 << "load_as_per_soc:false"<<std::endl;
-    outFile2.close();
-    std::ifstream inFile2(fileName);
-    if(!inFile2) {
-        std::cout<<"Can not read file."<<std::endl;
-        return false;
-    }
-    std::string line;
-    while (getline(inFile2, line)) {
-        std::cout<<line<<std::endl;
-    }
-    inFile2.close();
-    return true;
+    std::vector<std::string> itemVec{
+        "name:Ascend-aicpu_legacy.tar.gz",
+        "install_path:3",
+        "optional:true",
+        "package_path:opp",
+        "load_as_per_soc:false"
+    };
+    return WriteConfigFile(fileName, itemVec);
 }
 
 bool WriteConfigFile3(const std::string fileName)
 {
-    std::ofstream outFile(fileName);
-    if(!outFile) {
-        std::cout<<"Can not creat file."<<std::endl;
-        return false;
-    }
-    outFile << "install_path:3"<<std::endl;
-    outFile << "optional:true"<<std::endl;
-    outFile << "package_path:opp"<<std::endl;
-    outFile << "load_as_per_soc:false"<<std::endl;
-    
-    outFile.close();
-    std::ifstream inFile(fileName);
-    if(!inFile) {
-        std::cout<<"Can not read file."<<std::endl;
-        return false;
-    }
-    std::string line;
-    while (getline(inFile, line)) {
-        std::cout<<line<<std::endl;
-    }
-    inFile.close();
-    return true;
+    std::vector<std::string> itemVec{
+        "install_path:3",
+        "optional:true",
+        "package_path:opp",
+        "load_as_per_soc:false"
+    };
+    return WriteConfigFile(fileName, itemVec);
 }
 
-bool WriteInCompleteConfigFile(const std::string fileName)
+bool WriteConfigFile(const std::string fileName, const std::vector<std::string> itemVec)
 {
     std::ofstream outFile(fileName);
     if(!outFile) {
         std::cout<<"Can not creat file."<<std::endl;
         return false;
     }
-    outFile << "install_path:3"<<std::endl;
-    outFile << "optional:true"<<std::endl;
-    outFile << "package_path:opp"<<std::endl;
-    
+    for(auto &item:itemVec) {
+        outFile << item <<std::endl;
+    }
     outFile.close();
     std::ifstream inFile(fileName);
     if(!inFile) {
@@ -106,7 +77,7 @@ bool WriteInCompleteConfigFile(const std::string fileName)
     while (getline(inFile, line)) {
         std::cout<<line<<std::endl;
     }
-    inFile.close();
+    inFile3.close();
     return true;
 }
 
@@ -232,7 +203,13 @@ TEST_F(PackageProcessConfigTest, SetConfigDataOnHost_NotAllItemParsed_Failed)
     std::string configFile = "/tmp/ascend_package_load3.ini";
     MOCKER(access).stubs().will(returnValue(0));
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    if (WriteInCompleteConfigFile(configFile)) 
+    std::vector<std::string> itemVec{
+        "install_path:3",
+        "optional:true",
+        "package_path:opp",
+        "load_as_per_soc:false"
+    };
+    if (WriteConfigFile(configFile, itemVec)) 
     {   
         std::string fileName = "Ascend-aicpu_legacy.tar.gz";
         std::ifstream inFile(configFile);
