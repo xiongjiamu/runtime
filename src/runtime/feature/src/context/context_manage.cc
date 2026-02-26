@@ -457,8 +457,47 @@ static rtError_t ResourceRestore()
  
         ret = dev->ResourceRestore();
         ERROR_RETURN(ret, "Device resource restore failed, devId=%d, ret=%#x.", devId, ret);
+
+        ret = dev->EventExpandingPoolRestore();
+ 	    ERROR_RETURN(ret, "EventexpandingPool restore failed, devId=%d, ret=%#x.", devId, ret);
     }
     return ret;
+}
+
+rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
+{
+    // 当模型被执行过，销毁notify
+    // if (mdl->IsModelLoadComplete()) {
+    //     Notify *notify = mdl->GetEndGraphNotify();
+    //     if (notify != nullptr) {
+    //         std::list<Stream *> streams = mdl->StreamList_();
+    //         for (auto stm : streams) {
+    //             const std::vector<uint16_t>& taskIds = stm->GetDelayRecycleTaskId();
+    //             const size_t size = taskIds.size();
+    //             Device *dev = stm->Device_();
+    //             for (uint16_t i = 0U; i < size; i++) {
+    //                 const uint16_t taskId = taskIds[i];
+    //                 TaskInfo *task = dev->GetTaskFactory()->GetTask(stm->Id_(), taskId);
+    //                 if (task == nullptr) {
+    //                     RT_LOG(RT_LOG_WARNING, "get task is nullptr, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
+    //                     continue;
+    //                 }
+    //                 RT_LOG(RT_LOG_DEBUG, "stream_id==%d, taskId=%u, type=%d.", stm->Id_(), taskId, task->type);
+    //                 if (task->type == TS_TASK_TYPE_NOTIFY_RECORD && taskInfo->u.notifyrecordTask->notifyId == notify->Id()) {
+    //                     stm->UpdateCurSqPos(GetCurSqPos() - 1);
+    //                 }
+    //             }
+    //         }
+    //         DELETE_O(notify);
+    //         SetEndGraphNotify(nullptr);
+    //     }
+    // }
+
+    // // 恢复为模型未执行前的状态
+    // CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
+    // captureMdl->UpdateNeedUpdateEndGraph();
+    mdl->UpdateModelLoadComplete();
+    return RT_ERROR_NONE;
 }
 
 rtError_t ContextManage::aclGraphRestore(const Device *dev)
@@ -483,6 +522,11 @@ rtError_t ContextManage::aclGraphRestore(const Device *dev)
             
             err = mdl->restoreForSoftwareSq(dev);
             ERROR_RETURN(err, "CaptureModel restoreForSoftwareSq failed, devId=%u, tsId=%u, retCode=%#x!",
+                deviceId, tsId, static_cast<uint32_t>(err));
+            
+            // endgraphnotify恢复
+            error = EndGraphNotifyRestore(mdl);
+            ERROR_RETURN(err, "Restore endGraphNotify failed, devId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
         }
     }
