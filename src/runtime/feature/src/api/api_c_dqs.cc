@@ -13,6 +13,7 @@
 #include "errcode_manage.hpp"
 #include "error_code.h"
 #include "runtime_keeper.h"
+#include "global_state_manager.hpp"
 
 using namespace cce::runtime;
 
@@ -22,6 +23,7 @@ extern "C" {
 
 static rtError_t DqsTaskLaunch(const rtStream_t stm, const rtDqsTaskCfg_t * const taskCfg)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t ret = apiInstance->LaunchDqsTask(RtPtrToPtr<Stream *>(stm), taskCfg);

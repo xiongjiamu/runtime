@@ -1325,6 +1325,7 @@ rtError_t rtCtxDestroy(rtContext_t destroyCtx)
 VISIBILITY_DEFAULT
 rtError_t rtCtxSetCurrent(rtContext_t currentCtx)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Context * const ctx = static_cast<Context *>(currentCtx);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);

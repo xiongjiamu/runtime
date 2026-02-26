@@ -35,6 +35,7 @@ rtError_t rtModelCreate(rtModel_t *mdl, uint32_t flag)
 VISIBILITY_DEFAULT
 rtError_t rtSetModelName(rtModel_t mdl, const char_t *mdlName)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->ModelNameSet(RtPtrToPtr<Model *>(mdl), mdlName);
