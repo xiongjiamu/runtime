@@ -239,6 +239,7 @@ public:
     void CaptureModelExecuteFinish(void);
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
+    rtError_t restoreForSoftwareSq(const Device *dev);
 
 private:
     rtError_t SendSqe(void);      // copy sqe to sqe addr
