@@ -461,6 +461,62 @@ static rtError_t ResourceRestore()
     return ret;
 }
 
+rtError_t ContextManage::captureStreamRestore(const Model *mdl)
+{
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    
+    for (auto &stream : mdl->StreamList_()) {
+        //streamID 重申请
+        //logicCqID 重申请
+        //sqIdMemAddr内存重置
+        //SqId_恢复默认值
+        //cqId_恢复默认值
+        //sqRegVirtualAddr恢复默认值
+        //sqDepth_恢复默认值
+        //sqAddr还回池子，并恢复为默认值
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ContextManage::restoreAclGraphPoolsInDevice(const Device *dev)
+{
+    // 恢复devieSqCqPool,重新申请sqcq
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t ContextManage::aclGraphRestore(const Device *dev)
+{
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    int32_t devId = dev->Id_;
+    auto mdlList = std::make_unique<rtModelList_t>();
+    NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
+    DeviceGetModelList(devId, mdlList.get());
+    COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
+        RT_ERROR_NONE, "No model needs to be restore, devId=%d.", devId);
+
+    for (uint32_t i = 0; i < mdlList->mdlNum; i++) {
+        Model *mdl = RtPtrToPtr<Model *>(mdlList->mdls[i]);
+        // 只恢复非扩流场景的mode
+        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && mdl->IsSoftwareSqEnable()) {
+            // 恢复modelID
+            const uint32_t tsId = dev->DevGetTsId();
+            rtError_t err = dev->Driver_()->ReAllocResourceId(deviceId, tsId, 0U, mdl->Id_(), DRV_MODEL_ID);
+            ERROR_RETURN(err, "Realloc modelId failed, devId=%u, tsId=%u, retCode=%#x!",
+                deviceId, tsId, static_cast<uint32_t>(err));
+            
+            err = captureStreamRestore(mdl);
+            ERROR_RETURN(err, "Restore captureStream failed, devId=%u, tsId=%u, retCode=%#x!",
+                deviceId, tsId, static_cast<uint32_t>(err));
+        }
+    }
+    
+    restoreAclGraphPoolsInDevice(dev);
+    
+    return RT_ERROR_NONE;
+}
+
+
 rtError_t ContextManage::SnapShotProcessRestore()
 {
     RT_LOG(RT_LOG_INFO, "start to restore resource");
@@ -489,6 +545,9 @@ rtError_t ContextManage::SnapShotProcessRestore()
 
         ret = ModelRestore(static_cast<int32_t>(devId));
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
+
+        ret = aclGraphRestore(static_cast<int32_t>(devId));
+        ERROR_RETURN(ret, "aclGraphRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
     }
 
@@ -522,6 +581,11 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
         COND_RETURN_WARN((mdl->GetModelExecutorType() != EXECUTOR_TS),
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Snapshots cannot be created for models with the AICPU execution type.");
+        // 扩流场景的mode不做备份，数据本身就在host中
+        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && mdl->IsSoftwareSqEnable()) {
+            continue;
+        }
+        // 根据情况看要不要放开
         COND_RETURN_WARN(
             (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
             "Now, snapshot does not support aclGraph.");
@@ -550,6 +614,10 @@ rtError_t ContextManage::ModelRestore(const int32_t devId)
         COND_RETURN_WARN((mdl->GetModelExecutorType() != EXECUTOR_TS),
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Models with the AICPU executor type cannot be restored.");
+        // 只恢复非扩流场景的mode
+        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && mdl->IsSoftwareSqEnable()) {
+            continue;
+        }
         const rtError_t ret = mdl->ReBuild();
         ERROR_RETURN(ret, "Rebuild model failed, ret=%#x, devId=%d.", static_cast<uint32_t>(ret), devId);
     }
