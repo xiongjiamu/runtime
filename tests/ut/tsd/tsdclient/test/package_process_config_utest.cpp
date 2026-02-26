@@ -325,7 +325,7 @@ TEST_F(PackageProcessConfigTest, ParseInstallPath_Success)
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
     const auto ret = pkgcfg->ParseInstallPath(para, tempNode);
     EXPECT_EQ(ret, true);
-    EXPECT_EQ(tempNode.installPath, static_cast<DeviceInstallPath>(0));
+    EXPECT_EQ(tempNode.decDstDir, static_cast<DeviceInstallPath>(0));
 }
 
 TEST_F(PackageProcessConfigTest, ParseInstallPath_Failed)
