@@ -195,7 +195,7 @@ TEST_F(ProcessManagerTest, OpenProcessFailed)
     MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen)
         .stubs()
         .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::LoadPackageToDeviceByConfig)
+    MOCKER_CPP(&ProcessModeManager::LoadPackageConfigInfoToDevice)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel)
