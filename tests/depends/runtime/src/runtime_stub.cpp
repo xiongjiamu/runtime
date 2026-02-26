@@ -1238,6 +1238,15 @@ rtError_t aclStub::rtModelDestroy(rtModel_t mdl)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtModelDestroyRegistorCallback(rtModel_t mdl, const char* regName, rtCallback_t fn, void* ptr)
+{
+    (void)mdl;
+    (void)regName;
+    (void)fn;
+    (void)ptr;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config, rtStream_t stream)
 {
     return RT_ERROR_NONE;
@@ -3435,6 +3444,11 @@ rtError_t rtModelExecute(rtModel_t mdl, rtStream_t stm, uint32_t flag)
 rtError_t rtModelDestroy(rtModel_t mdl)
 {
     return MockFunctionTest::aclStubInstance().rtModelDestroy(mdl);
+}
+
+rtError_t rtModelDestroyRegistorCallback(rtModel_t mdl, const char* regName, rtCallback_t fn, void* ptr)
+{
+    return MockFunctionTest::aclStubInstance().rtModelDestroyRegistorCallback(mdl, regName, fn, ptr);
 }
 
 rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config, rtStream_t stream)

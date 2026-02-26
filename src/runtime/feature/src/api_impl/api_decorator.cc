@@ -2209,6 +2209,11 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiDecorator::ModelDestroyRegistorCallback(Model * const mdl, const char *regName, const rtCallback_t fn, void *ptr)
+{
+    return impl_->ModelDestroyRegistorCallback(mdl, regName, fn, ptr);
+}
+
 rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     return impl_->ThreadExchangeCaptureMode(mode);

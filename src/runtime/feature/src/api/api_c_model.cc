@@ -212,6 +212,16 @@ rtError_t rtsModelAbort(rtModel_t mdl)
     return rtModelAbort(mdl);
 }
 
+VISIBILITY_DEFAULT
+rtError_t rtModelDestroyRegistorCallback(rtModel_t mdl, const char *regName, rtCallback_t fn, void *ptr) {
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+
+    const rtError_t error = apiInstance->ModelDestroyRegistorCallback(RtPtrToPtr<Model *>(mdl), regName, fn, ptr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
