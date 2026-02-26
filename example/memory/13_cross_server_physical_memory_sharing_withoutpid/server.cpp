@@ -24,15 +24,25 @@
 
 extern void WriteDo(uint32_t blockDim, void* stream, int* devPtrB, int value);
 
-int32_t main()
+int32_t main(int argc, char* argv[])
 {
+    int32_t port = 8888;
+    if (argc > 1) {
+        port = atoi(argv[1]);
+        if (port <= 0 || port > 65535) {
+            ERROR_LOG("Server: invalid port number, using default port 8888");
+            port = 8888;
+        }
+    }
+
+    INFO_LOG("Server: starting on port %d", port);
+
     aclInit(nullptr);
     int32_t deviceId = 0;
     aclrtSetDevice(deviceId);
     aclrtStream stream = nullptr;
     aclrtCreateStream(&stream);
 
-    // Get memory allocation granularity
     const size_t dataSize = 1024 * sizeof(float);
     aclrtPhysicalMemProp prop = {};
     prop.handleType = ACL_MEM_HANDLE_TYPE_NONE;
@@ -43,26 +53,23 @@ int32_t main()
 
     size_t granularity = 0UL;
     CHECK_ERROR(aclrtMemGetAllocationGranularity(&prop, ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity));
-    INFO_LOG("Server: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
+    INFO_LOG(
+        "Server: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
 
-    // Start allocating physical memory based on memory allocation granularity
-    size_t alignedSize =  ((dataSize + granularity - 1U) / granularity) * granularity;
+    size_t alignedSize = ((dataSize + granularity - 1U) / granularity) * granularity;
     INFO_LOG("Server: aligned size = %zu", alignedSize);
 
     aclrtDrvMemHandle handle = nullptr;
     CHECK_ERROR(aclrtMallocPhysical(&handle, alignedSize, &prop, 0));
     INFO_LOG("Server: allocate physical memory successfully");
 
-    // Reserve virtual memory
-    void *virPtr;
+    void* virPtr;
     CHECK_ERROR(aclrtReserveMemAddress(&virPtr, granularity, 0, nullptr, 0));
     INFO_LOG("Server: reserve virtual memory successfully");
 
-    // Map virtual memory to physical memory
     CHECK_ERROR(aclrtMapMem(virPtr, granularity, 0, handle, 0));
     INFO_LOG("Server: map virtual memory address to physical memory handle");
 
-    // Set memory access permissions
     aclrtMemAccessDesc accessDesc = {};
     accessDesc.flags = ACL_RT_MEM_ACCESS_FLAGS_READWRITE;
     accessDesc.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
@@ -70,41 +77,39 @@ int32_t main()
     CHECK_ERROR(aclrtMemSetAccess(virPtr, granularity, &accessDesc, 1));
     INFO_LOG("Server: set memory access permissions successfully");
 
-    // Write the value to the virtual memory
     constexpr uint32_t blockDim = 1;
     int writeValue = 123;
-    WriteDo(blockDim, stream, (int *)virPtr, writeValue);
-    INFO_LOG("Write data %d to the virtual address %p", writeValue, virPtr);
+    WriteDo(blockDim, stream, (int*)virPtr, writeValue);
+    aclrtSynchronizeStream(stream);
+    INFO_LOG("Source data: %d", writeValue);
 
-    // Export a shareable handle for cross-server
     aclrtMemFabricHandle shareableHandle = {};
     aclrtMemSharedHandleType shareType = ACL_MEM_SHARE_HANDLE_TYPE_FABRIC;
     CHECK_ERROR(aclrtMemExportToShareableHandleV2(handle, 0x1, shareType, &shareableHandle));
-    INFO_LOG("Server: export a shareable handle successfully");
+    INFO_LOG("Server: export shareable handle successfully");
 
-    // Create UDP socket
     int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (sockfd < 0) {
         ERROR_LOG("Server: create socket failed");
         return -1;
     }
+    INFO_LOG("Server: create socket successfully, sockfd = %d", sockfd);
 
-    // Bind to port 8888
     struct sockaddr_in server_addr, client_addr;
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_addr.s_addr = INADDR_ANY;
-    server_addr.sin_port = htons(8888);
+    server_addr.sin_port = htons(port);
 
     if (bind(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
         ERROR_LOG("Server: bind failed");
         close(sockfd);
         return -1;
     }
+    INFO_LOG("Server: bind successfully on port %d", port);
 
-    INFO_LOG("Server: UDP server started on port 8888");
+    INFO_LOG("Server: listening on port %d", port);
 
-    // Wait for Server B to connect and send any message
     char buffer[1];
     socklen_t client_len = sizeof(client_addr);
     int recv_len = recvfrom(sockfd, buffer, sizeof(buffer), 0, (struct sockaddr*)&client_addr, &client_len);
@@ -113,18 +118,19 @@ int32_t main()
         close(sockfd);
         return -1;
     }
-    INFO_LOG("Server: Client connected");
+    INFO_LOG(
+        "Server: receive client socket successfully from %s:%d", inet_ntoa(client_addr.sin_addr),
+        ntohs(client_addr.sin_port));
 
-    // Send shareable handle to Server B
-    int send_len = sendto(sockfd, &shareableHandle, sizeof(shareableHandle), 0, (struct sockaddr*)&client_addr, client_len);
+    int send_len =
+        sendto(sockfd, &shareableHandle, sizeof(shareableHandle), 0, (struct sockaddr*)&client_addr, client_len);
     if (send_len < 0) {
         ERROR_LOG("Server: send shareable handle failed");
         close(sockfd);
         return -1;
     }
-    INFO_LOG("Server: transfer shareable handle to Client");
+    INFO_LOG("Server: send ipc message successfully, size = %d", send_len);
 
-    // Receive completion flag from Server B
     int32_t flag = 0;
     recv_len = recvfrom(sockfd, &flag, sizeof(flag), 0, (struct sockaddr*)&client_addr, &client_len);
     if (recv_len < 0) {
@@ -132,19 +138,15 @@ int32_t main()
         close(sockfd);
         return -1;
     }
-    INFO_LOG("Server: receive the completion signal from Client, completion signal = %d", flag);
+    INFO_LOG("Server: receive ipc message successfully, flag = %d", flag);
 
-    // Close socket
     close(sockfd);
+    INFO_LOG("Server: ipc close successfully");
 
-    // Unmap virtual memory from physical memory
     CHECK_ERROR(aclrtUnmapMem(virPtr));
-    INFO_LOG("Server: unmap virtual memory from physical memory");
-
-    // Release the virtual and physical memory
     CHECK_ERROR(aclrtReleaseMemAddress(virPtr));
     CHECK_ERROR(aclrtFreePhysical(handle));
-    INFO_LOG("Server: release the virtual and physical memory successfully");
+    INFO_LOG("Server: released memory successfully");
 
     aclrtDestroyStreamForce(stream);
     aclrtResetDeviceForce(deviceId);

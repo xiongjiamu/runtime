@@ -24,33 +24,42 @@
 
 int32_t main(int argc, char* argv[])
 {
-    if (argc != 2) {
-        ERROR_LOG("Client: usage: %s <Server IP address>", argv[0]);
+    if (argc < 2) {
+        ERROR_LOG("Client: usage: %s <Server IP address> [port]", argv[0]);
         return -1;
     }
 
     const char* server_ip = argv[1];
+    int32_t port = 8888;
+    if (argc > 2) {
+        port = atoi(argv[2]);
+        if (port <= 0 || port > 65535) {
+            ERROR_LOG("Client: invalid port number, using default port 8888");
+            port = 8888;
+        }
+    }
+
+    INFO_LOG("Client: connecting to server %s:%d", server_ip, port);
+
     aclInit(nullptr);
     int32_t deviceId = 0;
     aclrtSetDevice(deviceId);
     aclrtStream stream = nullptr;
     aclrtCreateStream(&stream);
 
-    // Create UDP socket
     int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (sockfd < 0) {
         ERROR_LOG("Client: create socket failed");
         return -1;
     }
+    INFO_LOG("Client: create socket successfully, sockfd = %d", sockfd);
 
-    // Server address
     struct sockaddr_in server_addr;
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_addr.s_addr = inet_addr(server_ip);
-    server_addr.sin_port = htons(8888);
+    server_addr.sin_port = htons(port);
 
-    // Send a connection message to Server
     char buffer[1] = {0};
     int send_len = sendto(sockfd, buffer, sizeof(buffer), 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
     if (send_len < 0) {
@@ -58,22 +67,22 @@ int32_t main(int argc, char* argv[])
         close(sockfd);
         return -1;
     }
-    INFO_LOG("Client: connected to Server");
+    INFO_LOG("Client: send ipc message successfully, size = %d", send_len);
 
-    // Receive shareable handle from Server
     aclrtMemFabricHandle shareableHandle = {};
     aclrtDrvMemHandle handle = nullptr;
     socklen_t server_len = sizeof(server_addr);
-    int recv_len = recvfrom(sockfd, &shareableHandle, sizeof(shareableHandle), 0, (struct sockaddr*)&server_addr, &server_len);
+    int recv_len =
+        recvfrom(sockfd, &shareableHandle, sizeof(shareableHandle), 0, (struct sockaddr*)&server_addr, &server_len);
     if (recv_len < 0) {
         ERROR_LOG("Client: receive shareable handle failed");
         close(sockfd);
         return -1;
     }
+    INFO_LOG("Client: receive ipc message successfully, size = %d", recv_len);
     CHECK_ERROR(aclrtMemImportFromShareableHandleV2(&shareableHandle, ACL_MEM_SHARE_HANDLE_TYPE_FABRIC, 0x0, &handle));
     INFO_LOG("Client: import shareable handle successfully");
 
-    // Get memory allocation granularity
     const size_t data_size = 1024 * sizeof(float);
     aclrtPhysicalMemProp prop = {};
     prop.handleType = ACL_MEM_HANDLE_TYPE_NONE;
@@ -84,18 +93,16 @@ int32_t main(int argc, char* argv[])
 
     size_t granularity = 0UL;
     CHECK_ERROR(aclrtMemGetAllocationGranularity(&prop, ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity));
-    INFO_LOG("Client: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
+    INFO_LOG(
+        "Client: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
 
-    // Reserve virtual memory
-    void *virPtr = nullptr;
+    void* virPtr = nullptr;
     CHECK_ERROR(aclrtReserveMemAddress(&virPtr, granularity, 0, nullptr, 0));
     INFO_LOG("Client: reserve virtual memory successfully");
 
-    // Map virtual memory to physical memory
     CHECK_ERROR(aclrtMapMem(virPtr, granularity, 0, handle, 0));
     INFO_LOG("Client: map virtual memory address to physical memory handle");
 
-    // Set memory access permissions
     aclrtMemAccessDesc accessDesc = {};
     accessDesc.flags = ACL_RT_MEM_ACCESS_FLAGS_READWRITE;
     accessDesc.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
@@ -103,40 +110,34 @@ int32_t main(int argc, char* argv[])
     CHECK_ERROR(aclrtMemSetAccess(virPtr, granularity, &accessDesc, 1));
     INFO_LOG("Client: set memory access permissions successfully");
 
-    // Copy memory from device to host
-    int *hostPtrA;
+    int* hostPtrA;
     CHECK_ERROR(aclrtMallocHost(reinterpret_cast<void**>(&hostPtrA), granularity));
     CHECK_ERROR(aclrtMemcpy(hostPtrA, granularity, virPtr, granularity, ACL_MEMCPY_DEVICE_TO_HOST));
-    INFO_LOG("Client: copy memory from device address %p to host address %p", virPtr, hostPtrA);
+    INFO_LOG("Client: copy memory from device to host");
 
-    // Read the value at address hostPtrA
     int readValue = *hostPtrA;
     INFO_LOG("Destination data: %d", readValue);
 
-    // Unmap virtual memory from physical memory
+    aclrtFreeHost(hostPtrA);
     CHECK_ERROR(aclrtUnmapMem(virPtr));
-    INFO_LOG("Client: unmap virtual memory from physical memory");
 
-    // Write the completion flag to Server
     int32_t flag = 1;
-    int send_len = sendto(sockfd, &flag, sizeof(flag), 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
+    send_len = sendto(sockfd, &flag, sizeof(flag), 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
     if (send_len < 0) {
         ERROR_LOG("Client: send completion flag failed");
         close(sockfd);
         return -1;
     }
-    INFO_LOG("Client: complete physical memory sharing");
+    INFO_LOG("Client: send ipc message successfully, size = %d", send_len);
 
-    // Close socket
     close(sockfd);
+    INFO_LOG("Client: ipc close successfully");
 
-    // Release the virtual and physical memory
     CHECK_ERROR(aclrtReleaseMemAddress(virPtr));
     CHECK_ERROR(aclrtFreePhysical(handle));
-    INFO_LOG("Client: release the virtual and physical memory successfully");
+    INFO_LOG("Client: released memory successfully");
 
     aclrtDestroyStreamForce(stream);
-    aclrtFreeHost(hostPtrA);
     aclrtResetDeviceForce(deviceId);
     aclFinalize();
     return 0;

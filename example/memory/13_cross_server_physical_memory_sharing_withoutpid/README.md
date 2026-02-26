@@ -1,13 +1,33 @@
 ## 13_cross_server_physical_memory_sharing_withoutpid
 
 ## 描述
-本样例展示了两个服务器、两个进程间的内存共享，并在共享内存时关闭进程白名单校验。
+本样例展示了跨服务器内存共享，使用 UDP 协议传输共享内存句柄，并通过 `aclrtMemExportToShareableHandleV2` 和 `aclrtMemImportFromShareableHandleV2` 接口实现跨机内存共享（withoutpid 模式）。
 
 ## 支持的产品型号
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品 
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品
 
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../README.md)。
+
+### 运行步骤
+本样例需要在两台服务器上分别运行：
+
+1. **在 Server 端运行**:
+   ```bash
+   bash run_server.sh
+   ```
+   脚本会提示输入端口号（默认 8888），然后启动服务器等待客户端连接。
+
+2. **在 Client 端运行**:
+   ```bash
+   bash run_client.sh
+   ```
+   脚本会提示输入 Server IP 地址和端口号，然后连接到服务器并导入共享内存。
+
+### 预期结果
+- Server 端输出：`Source data: 123`
+- Client 端输出：`Destination data: 123`
+- 两端数据一致，表示跨服务器内存共享成功。
 
 ## CANN RUNTIME API
 在该Sample中，涉及的关键功能点及其关键接口，如下所示：
@@ -26,11 +46,11 @@
     - 调用aclrtReserveMemAddress预留虚拟内存。
     - 调用aclrtMapMem将虚拟内存映射到物理内存。
     - 调用aclrtMemSetAccess设置虚拟内存的访问权限。
-    - 调用aclrtMemExportToShareableHandleV2将通过aclrtMallocPhysical接口获取到的物理内存handle导出。
+    - 调用aclrtMemExportToShareableHandleV2将通过aclrtMallocPhysical接口获取到的物理内存handle导出为跨服务器可共享的句柄。
+    - 调用aclrtMemImportFromShareableHandleV2在本进程中获取shareableHandle里的信息，并返回本进程中的handle。
     - 调用aclrtUnmapMem取消虚拟内存与物理内存之间的映射关系。
     - 调用aclrtReleaseMemAddress释放通过aclrtReserveMemAddress接口申请的虚拟内存。
     - 调用aclrtFreePhysical释放通过aclrtMallocPhysical接口申请的物理内存。
-    - 调用aclrtMemImportFromShareableHandleV2在本进程中获取shareableHandle里的信息，并返回本进程中的handle。
     - 调用aclrtMallocHost接口申请Host上的内存。
     - 调用aclrtFreeHost接口释放Host上的内存。
 - 数据传输
