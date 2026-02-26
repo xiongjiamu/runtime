@@ -63,7 +63,7 @@ SegmentManager::SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete) 
 {
     if (seg == nullptr) {
         RT_LOG(RT_LOG_WARNING,
-            "The mempool is being initialized using an empty segment, memPoolID=%" PRIx64 ".", MemPoolId());
+            "The mempool is being initialized using an empty segment, memPoolID=%" PRIx64, MemPoolId());
     } else {
         base_ = seg->basePtr;
         size_ = seg->size;
@@ -103,6 +103,7 @@ SegmentManager::~SegmentManager()
     if (it != nullptr) {
         it->next = tail_;
     }
+    delete tail_;
 }
 
 Segment* SegmentManager::TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag)
@@ -125,7 +126,7 @@ Segment* SegmentManager::TryToReuse(size_t size, const int32_t streamId, PoolDep
 
 rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag)
 {
-    RT_LOG(RT_LOG_DEBUG, "Allocating segment, size=%lu streamId=%d.", size, streamId);
+    RT_LOG(RT_LOG_DEBUG, "Allocating segment, size=%lu streamId=%d", size, streamId);
     COND_RETURN_ERROR(tail_ == nullptr, RT_ERROR_MEM_POOL_ALLOC,
         "Segment not properly initialized, memPoolID=%" PRIx64, MemPoolId());
     
@@ -146,13 +147,13 @@ rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamI
         maxReservedSize_ = max(maxReservedSize_, reserveSize_);
     } else {
         RT_LOG(RT_LOG_DEBUG,
-            "Allocating new segment from cached segments, size=%lu, cached block size=%lu.", size, reuseSegment->size);
+            "Allocating new segment from cached segments, size=%lu, cached block size=%lu", size, reuseSegment->size);
         reuseSegment->streamId = streamId;
-        RT_LOG(RT_LOG_DEBUG, "Update reuseSegment streamId to %d.", streamId);
+        RT_LOG(RT_LOG_DEBUG, "Update reuseSegment streamId to %d", streamId);
         (void)cachedSegs_.erase(reuseSegment);
         ret = reuseSegment->SplitLeft(size);
         COND_RETURN_ERROR(ret == nullptr, RT_ERROR_MEM_POOL_ALLOC,
-            "Unable to alloc segments(size=%lu) from segment(size=%lu).", size, reuseSegment->size);
+            "Unable to alloc segments(size=%lu) from segment(size=%lu)", size, reuseSegment->size);
 
         ret->state = SegmentState::BUSY;
         (void)allocedMap_.insert(std::make_pair(ret->basePtr, ret));
@@ -189,7 +190,7 @@ void SegmentManager::MergeIntoCachedSegs(Segment* &seg)
     while ((seg->basePtr != base_) && seg->prev != nullptr && seg->prev->state == SegmentState::CACHED && CheckMergeRules(seg->prev, seg)) {
         auto mergedSeg = seg->prev;
         RT_LOG(RT_LOG_DEBUG,
-            "Merging segment and its previous segment,  base from %" PRIx64 " to %" PRIx64 " size from %" PRIx64 " to %" PRIx64 ".",
+            "Merging segment and its previous segment,  base from %" PRIx64 " to %" PRIx64 " size from %" PRIx64 " to %" PRIx64,
             seg->basePtr, mergedSeg->basePtr, seg->size, seg->size + mergedSeg->size);
         (void)cachedSegs_.erase(seg->prev);
         seg->MergeLeft();
@@ -198,7 +199,7 @@ void SegmentManager::MergeIntoCachedSegs(Segment* &seg)
     while (seg->next != nullptr && seg->next->state == SegmentState::CACHED && CheckMergeRules(seg, seg->next)) {
         auto mergedSeg = seg->next;
         RT_LOG(RT_LOG_DEBUG,
-            "Merging segment and its next segment, base from %" PRIx64 " to %" PRIx64 " size from %" PRIx64 " to %" PRIx64 ".",
+            "Merging segment and its next segment, base from %" PRIx64 " to %" PRIx64 " size from %" PRIx64 " to %" PRIx64,
             seg->basePtr, seg->basePtr, seg->size, seg->size + mergedSeg->size);
         (void)cachedSegs_.erase(seg->next);
         seg = seg->next;
@@ -492,7 +493,7 @@ rtError_t PoolRegistry::Init()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (poolAllocator_ != nullptr) {
-        RT_LOG(RT_LOG_WARNING, "PoolRegistry already init. PoolAllocator address: %p.", poolAllocator_);
+        RT_LOG(RT_LOG_WARNING, "PoolRegistry already init. PoolAllocator address: %p", poolAllocator_);
         return RT_ERROR_NONE;
     }
 
@@ -521,15 +522,12 @@ PoolRegistry::~PoolRegistry()
 {
     RT_LOG(RT_LOG_EVENT, "SOMA PoolRegistry destructor.");
     std::lock_guard<std::mutex> lock(mutex_);
-    if (poolAllocator_ != nullptr) {
-        delete poolAllocator_;
-    }
-    if (globalSegment_ != nullptr) {
+    if (poolAllocator_ != nullptr && globalSegment_ != nullptr) {
         rtError_t error = NpuDriver::ReleaseMemAddress(RtPtrToPtr<void*>(globalSegment_->basePtr));
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Release mem address failed, devptr=%" PRIx64 ", reCode=%#x.", globalSegment_->basePtr, error);
+            RT_LOG(RT_LOG_ERROR, "Release mem address failed, devptr=%" PRIx64 ", reCode=%#x", globalSegment_->basePtr, error);
         }
-        delete globalSegment_;
+        delete poolAllocator_;
     }
 }
 
@@ -546,9 +544,10 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
     Segment *seg = nullptr;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
     rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
-    ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=%lu.", size);
+    ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=%lu", size);
 
-    memPool = CreateManager(seg, device, canDelete);
+    Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
+    memPool = CreateManager(memPoolSeg, device, canDelete);
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
         "Failed to allocate New SegmentManager: Host out of memory.");
 
