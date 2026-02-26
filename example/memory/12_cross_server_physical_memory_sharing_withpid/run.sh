@@ -24,18 +24,18 @@ cmake --install build
 rm -rf file
 mkdir -p file
 
-file_path_proc_a=output_msg_proc_a.txt
-file_path_proc_b=output_msg_proc_b.txt
+file_path_server_a=output_msg_server_a.txt
+file_path_server_b=output_msg_server_b.txt
 
-./build/proc_a | tee "$file_path_proc_a" &
+./build/server_a | tee "$file_path_server_a" &
 pid_a=$!
-./build/proc_b | tee "$file_path_proc_b" &
+./build/server_b | tee "$file_path_server_b" &
 pid_b=$!
 
 wait $pid_a $pid_b
 
-source_value=$(grep "Source data:" $file_path_proc_a | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
-destination_value=$(grep "Destination data:" $file_path_proc_b | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
+source_value=$(grep "Source data:" $file_path_server_a | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
+destination_value=$(grep "Destination data:" $file_path_server_b | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
 
 if [ "$source_value" = "$destination_value" ]; then
     echo "[SUCCESS] Memory sharing successfully. Values at source and destination are equal: $source_value"
