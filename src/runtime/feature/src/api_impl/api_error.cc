@@ -5137,11 +5137,6 @@ rtError_t ApiErrorDecorator::MallocPhysical(rtDrvMemHandle* handle, size_t size,
     }
     // check feature is support
     if (prop->side == NUMA_TYPE) {
-        Context *curCtx = Runtime::Instance()->CurrentContext();
-        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-        NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
-        COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_SVM_VMM_NORMAL_GRANULARITY))), 
-            RT_ERROR_DRV_NOT_SUPPORT, "[drv api] driver not support alloc mem via numa id feature.");
         // rt location type covert drv location type
         prop->side = DRV_MEM_HOST_NUMA_SIDE;
     }
