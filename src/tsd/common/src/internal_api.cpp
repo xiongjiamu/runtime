@@ -425,6 +425,9 @@ namespace tsd {
 
     std::string GetRealPath(const std::string &path)
     {
+#ifdef WIN_TSD
+        return path;
+#else
         if (path.length() >= static_cast<size_t>(PATH_MAX)) {
             TSD_RUN_WARN("Get real path not success, path length >= PATH_MAX, path=%s", path.c_str());
             return "";
@@ -440,5 +443,6 @@ namespace tsd {
             return "";
         }
         return std::string(buf.get());
+#endif
     }
 }

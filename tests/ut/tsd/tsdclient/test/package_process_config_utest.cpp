@@ -81,6 +81,13 @@ bool WriteConfigFile3(const std::string fileName)
     inFile.close();
     return true;
 }
+
+drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len)
+{
+    socVersion = "Ascend910B";
+    return DRV_ERROR_NONE;
+}
+
 TEST_F(PackageProcessConfigTest, GetConfigDetailInfoSuccess) 
 {
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
@@ -190,6 +197,25 @@ TEST_F(PackageProcessConfigTest, SetPkgHostTruePathSucc)
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
     pkgcfg->SetPkgHostTruePath(tempNode, pkgName, "");
 }
+
+TEST_F(PackageProcessConfigTest, GetShortSocVersionSucc)
+{
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub));
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    std::string socVersion = "Ascend910B1";
+    const auto ret = pkgcfg->GetShortSocVersion(socVersion);
+    EXPECT_EQ(socVersion, "Ascend910B");
+    EXPECT_EQ(ret, true);
+}
+
+TEST_F(PackageProcessConfigTest, GetShortSocVersion_halGetSocVersionFailed_Failed)
+{
+    MOCKER(halGetSocVersion).stubs().will(returnValue(1));
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->GetShortSocVersion(socVersion);
+    EXPECT_EQ(ret, false);
+}
+
 
 
 
