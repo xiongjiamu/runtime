@@ -243,7 +243,17 @@ rtError_t Model::TearDown()
         }
         labelMap_.clear();
     }
-    return RT_ERROR_NONE;
+    std::unordered_map<std::string, rtMdlDestroyCallback_t> notifyMap;
+    {
+        const std::unique_lock<std::mutex> cbMapLock(callbackMapMutex_);
+        notifyMap.insert(callbackMap_.cbegin(), callbackMap_.cend());
+    }
+    for (const auto& info : notifyMap) {
+        RT_LOG(RT_LOG_DEBUG, "notify [%s] mdlDestroy callback start.", info.first.c_str());
+        auto callback = info.second.callback;
+        void* ptr = info.second.ptr;
+        callback(ptr);
+    }
 }
 
 void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle)
@@ -1970,5 +1980,19 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
     return RT_ERROR_NONE;
 }
 
+rtError_t Model::ModelDestroyRegistorCallback(const char* regName, const rtCallback_t fn, void* ptr)
+{
+    const std::unique_lock<std::mutex> callbackMapLock(callbackMap_);
+    if (fn == nullptr) {
+        (void)callbackMap_.erase(regName);
+        RT_LOG(RT_LOG_DEBUG, "ModelDestroy unregistor callback finish, name:%s.", regName);
+        return RT_ERROR_NONE;
+    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        callbackMap_.count(regName) > 0, RT_ERROR_INVALID_VALUE, "regName:%s has already been registered.", regName);
+    callbackMap_[regName].callback = fn;
+    callbackMap_[regName].ptr = ptr;
+    return RT_ERROR_NONE;
+}
 }
 }
