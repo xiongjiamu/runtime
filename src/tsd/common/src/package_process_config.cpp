@@ -358,11 +358,8 @@ namespace tsd {
                 fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
             }
         }
-        std::string hostPath = GetRealPath(GetHostFilePath(fileDirWholePath, pkgName));
-        if(hostPath == "") {
-            TSD_ERROR("get package real path failed, package:%s", pkgName.c_str());
-            return false;
-        }
+        std::string hostPath = GetHostFilePath(fileDirWholePath, pkgName);
+        hostPath = hostPath.empty() ? "" : GetRealPath(hostPath);
         tempNode.hostTruePath = hostPath;
         TSD_INFO("get package:%s host real path:%s", pkgName.c_str(), tempNode.hostTruePath.c_str());
         return true;
