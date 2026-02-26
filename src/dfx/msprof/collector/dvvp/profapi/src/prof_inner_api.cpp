@@ -33,6 +33,11 @@ MSVP_PROF_API int32_t profRegCtrlCallback(MsprofCtrlHandle handle)
     return ProfAPI::ProfAtlsPlugin::instance()->ProfRegisterCtrl(handle);
 }
 
+MSVP_PROF_API void profResetPlugin()
+{
+    ProfAPI::ProfPluginManager::instance()->SetProfPlugin(ProfAPI::ProfCannPlugin::instance());
+}
+
 MSVP_PROF_API int32_t profRegDeviceStateCallback(MsprofSetDeviceHandle handle)
 {
     return ProfAPI::ProfAtlsPlugin::instance()->ProfRegisterDeviceNotify(handle);

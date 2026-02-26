@@ -301,8 +301,10 @@ int32_t ProfCannPlugin::ProfRegisterCallback(uint32_t moduleId, ProfCommandHandl
 int32_t ProfCannPlugin::ProfReportData(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     if (profReportData_ != nullptr) {
+        MSPROF_LOGE("cann plugin 1, module %u", moduleId);
         return profReportData_(moduleId, type, data, len);
     }
+    MSPROF_LOGE("cann plugin 2, module %u", moduleId);
     return 0;
 }
 

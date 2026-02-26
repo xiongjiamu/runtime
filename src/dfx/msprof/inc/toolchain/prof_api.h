@@ -44,6 +44,15 @@ MSVP_PROF_API int32_t profRegReporterCallback(MsprofReportHandle reporter);
  */
 MSVP_PROF_API int32_t profRegCtrlCallback(MsprofCtrlHandle handle);
 
+
+/*
+ * @ingroup libprofapi
+ * @name  profResetPlugin
+ * @brief reset plugin to cann plugin, interface for atlas
+ * @return void
+ */
+MSVP_PROF_API void profResetPlugin();
+
 /*
  * @ingroup libprofapi
  * @name  profRegDeviceStateCallback
