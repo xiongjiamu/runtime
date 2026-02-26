@@ -32,7 +32,30 @@ protected:
         GlobalMockObject::verify();
     } 
 }; 
-
+namespace {
+bool WriteConfigFile(const std::string fileName, const std::vector<std::string> itemVec)
+{
+    std::ofstream outFile(fileName);
+    if(!outFile) {
+        std::cout<<"Can not creat file."<<std::endl;
+        return false;
+    }
+    for(auto &item:itemVec) {
+        outFile << item <<std::endl;
+    }
+    outFile.close();
+    std::ifstream inFile(fileName);
+    if(!inFile) {
+        std::cout<<"Can not read file."<<std::endl;
+        return false;
+    }
+    std::string line;
+    while (getline(inFile, line)) {
+        std::cout<<line<<std::endl;
+    }
+    inFile.close();
+    return true;
+}
 
 bool WriteConfigFile2(const std::string fileName)
 {
@@ -56,29 +79,6 @@ bool WriteConfigFile3(const std::string fileName)
     };
     return WriteConfigFile(fileName, itemVec);
 }
-
-bool WriteConfigFile(const std::string fileName, const std::vector<std::string> itemVec)
-{
-    std::ofstream outFile(fileName);
-    if(!outFile) {
-        std::cout<<"Can not creat file."<<std::endl;
-        return false;
-    }
-    for(auto &item:itemVec) {
-        outFile << item <<std::endl;
-    }
-    outFile.close();
-    std::ifstream inFile(fileName);
-    if(!inFile) {
-        std::cout<<"Can not read file."<<std::endl;
-        return false;
-    }
-    std::string line;
-    while (getline(inFile, line)) {
-        std::cout<<line<<std::endl;
-    }
-    inFile.close();
-    return true;
 }
 
 TEST_F(PackageProcessConfigTest, GetConfigDetailInfoSuccess) 
