@@ -892,7 +892,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
 rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
 {
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
-    for (auto &stream : streams_) {
+    for (auto &stream : StreamList_()) {
         rtError_t error = stream->restoreForSoftwareSq(dev);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream restoreForSoftwareSq failed, streamId=%d, deviceId=%u, ret=%d.",
             stream->Id_(), dev->Id_(), error);
