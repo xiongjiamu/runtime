@@ -435,6 +435,11 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     return task;
 }
 
+uint16_t GetPendingNum(Stream *stm) const
+{
+    return stm->pendingNum_.Value();
+}
+
 void TaskResManage::ShowDfxInfo(void) const
 {
     RT_LOG(RT_LOG_EVENT, "task res info, taskResHead=%hu, taskResTail=%hu", taskResHead_, taskResTail_);
