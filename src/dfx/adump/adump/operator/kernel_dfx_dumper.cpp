@@ -1,0 +1,283 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#include <cctype>
+#include <cinttypes>
+#include <map>
+#include <cerrno>
+#include "str_utils.h"
+#include "sys_utils.h"
+#include "lib_path.h"
+#include "file_utils.h"
+#include "log/adx_log.h"
+#include "dump_config_converter.h"
+#include "kernel_dfx_dumper.h"
+
+namespace Adx {
+static const int32_t WAIT_TASK_INTERVAL_TIME = 500;
+static const std::string KERNEL_DFX_TYPE_ALL = "all";
+static const std::string KERNEL_DFX_TYPE_PRINTF = "printf";
+static const std::string KERNEL_DFX_TYPE_TENSOR = "tensor";
+static const std::string KERNEL_DFX_TYPE_ASSERT = "assert";
+static const std::string KERNEL_DFX_TYPE_TIMESTAMP = "timestamp";
+static const std::string KERNEL_DFX_TYPE_BLOCKINFO = "BlockInfo";
+static const std::map<uint32_t, std::string> DFX_CORE_TYPE_MAP = {
+    {0U, "aic"},
+    {1U, "aiv"},
+    {2U, "simt"}
+};
+
+static const std::map<rtKernelDfxInfoType, std::string> DFX_TYPE_STR_MAP = {
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, KERNEL_DFX_TYPE_ALL},
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_PRINTF, KERNEL_DFX_TYPE_PRINTF},
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TENSOR, KERNEL_DFX_TYPE_TENSOR},
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_ASSERT, KERNEL_DFX_TYPE_ASSERT},
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TIME_STAMP, KERNEL_DFX_TYPE_TIMESTAMP},
+    {rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_BLOCK_INFO, KERNEL_DFX_TYPE_BLOCKINFO}
+};
+
+static void DumpKernelDfxInfoCallback(rtKernelDfxInfoType dfxType, uint32_t coreType, uint32_t coreId,
+                                      const uint8_t *buffer, size_t length)
+{
+    KernelDfxDumper::Instance().DumpKernelDfxInfo(dfxType, coreType, coreId, buffer, length);
+}
+
+IdeThreadArg DumpDfxInfoTask(const IdeThreadArg arg)
+{
+    UNUSED(arg);
+    IDE_LOGI("The task of dump dfx info is started");
+    KernelDfxDumper::Instance().RecordDfxInfo();
+    IDE_LOGI("The task of dump dfx info is exit");
+    return nullptr;
+}
+
+void KernelDfxDumper::PushDfxInfoToQueue(DumpDfxInfo &dfxInfo)
+{
+    if (dumpDfxInfoQueue_.IsFull()) {
+        IDE_LOGE("Cannot push the dfx info into the queue. Memory usage exceeds 85% or queue size exceeds 60!");
+    } else {
+        if (dumpDfxInfoQueue_.Push(dfxInfo)) {
+            IDE_LOGI("Push the dfx info into the queue success.");
+        } else {
+            IDE_LOGE("Failed to push the dfx info into the queue.");
+        }
+    }
+}
+
+void KernelDfxDumper::RecordDfxInfo()
+{
+    taskRunning_ = true;
+    while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
+        DumpDfxInfo dfxInfo{"", nullptr, 0UL};
+        if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
+            RecordDfxInfoToDisk(dfxInfo);
+        }
+    }
+    taskRunning_ = false;
+}
+
+void KernelDfxDumper::RecordDfxInfoToDisk(DumpDfxInfo &dfxInfo)
+{
+    if (dfxInfo.path.empty() || dfxInfo.data == nullptr || dfxInfo.length == 0UL) {
+        IDE_LOGW("The dfx info is invalid! path=%s, data=%p, length=%u",
+            dfxInfo.path.c_str(), dfxInfo.data.get(), dfxInfo.length);
+        return;
+    }
+
+    IDE_LOGI("Pop the dfx info success. path=%s, length=%u", dfxInfo.path.c_str(), dfxInfo.length);
+    Path path = Path(dfxInfo.path);
+    std::string fileName = path.GetFileName();
+    path = path.ParentPath();
+    IDE_CTRL_VALUE_FAILED(path.CreateDirectory(true), return,
+        "Cannot create the dfx info directory for path[%s]", path.GetCString());
+    IDE_CTRL_VALUE_FAILED(path.RealPath(), return,
+        "Cannot get the real path for path[%s]", path.GetCString());
+    IDE_CTRL_VALUE_FAILED(!FileUtils::IsDiskFull(path.GetString(), static_cast<uint64_t>(dfxInfo.length)),
+        return, "Don't have enough free disk for %u bytes", dfxInfo.length);
+    path.Concat(fileName);
+    IdeErrorT err = FileUtils::WriteFile(path.GetString(), dfxInfo.data.get(), dfxInfo.length, -1);
+    if (err != IDE_DAEMON_NONE_ERROR) {
+        (void)remove(path.GetCString());
+        IDE_LOGE("Cannot write the dfx info into path[%s]! err: %d", path.GetCString(), err);
+        return;
+    }
+    IDE_LOGI("Record the dfx info into path[%s] success.", path.GetCString());
+}
+
+int32_t KernelDfxDumper::InitProcess()
+{
+    IDE_LOGI("Begin to start the task of dump dfx info.");
+    if (taskInit_) {
+        return IDE_DAEMON_OK;
+    }
+
+    taskInit_ = true;
+
+    mmUserBlock_t funcBlock;
+    funcBlock.procFunc = DumpDfxInfoTask;
+    funcBlock.pulArg = nullptr;
+    mmThread tid = 0;
+    int32_t ret = Thread::CreateDetachTaskWithDefaultAttr(tid, funcBlock);
+    IDE_LOGI("Create the thread of dump dfx info. ret: %d", ret);
+    return (ret == EN_OK) ? IDE_DAEMON_OK : IDE_DAEMON_ERROR;
+}
+
+int32_t KernelDfxDumper::UnInitProcess()
+{
+    IDE_LOGI("Begin to stop the task of dump dfx info.");
+    taskInit_ = false;
+    // Push一个空元素，唤醒任务结束
+    DumpDfxInfo dfxInfo{"", nullptr, 0UL};
+    dumpDfxInfoQueue_.Push(dfxInfo);
+    while (taskRunning_) {
+        mmSleep(WAIT_TASK_INTERVAL_TIME);
+    }
+    while (!dumpDfxInfoQueue_.IsEmpty()) {
+        dumpDfxInfoQueue_.Pop(dfxInfo);
+    }
+    dumpPath_.clear();
+    enabledDfxTypes_.clear();
+    return IDE_DAEMON_OK;
+}
+
+KernelDfxDumper::KernelDfxDumper()
+{
+    EnableDfxDumper();
+}
+
+KernelDfxDumper::~KernelDfxDumper()
+{
+}
+
+void KernelDfxDumper::EnableDfxDumper() {
+    DumpDfxConfig dumpDfxConfig;
+    if (DumpConfigConverter::EnableKernelDfxDumpWithEnv(dumpDfxConfig)) {
+        if (EnableDfxDumper(dumpDfxConfig)) {
+            IDE_LOGW("Enable kernel dfx dump with env failed");
+        }
+    }
+}
+
+bool KernelDfxDumper::InitDumpPath(const std::string &dumpPath)
+{
+    IDE_CTRL_VALUE_FAILED(!dumpPath.empty(), return false, "The dfx info dump path is empty");
+    IDE_CTRL_VALUE_WARN(dumpPath_.empty(), return true,
+        "The dfx info dump path has been set with [%s]", dumpPath_.c_str());
+    Path path = Path(dumpPath).Append(SysUtils::GetCurrentTime());
+    IDE_CTRL_VALUE_FAILED(path.CreateDirectory(true), return false,
+        "Cannot create the dfx info dump path[%s]", path.GetCString());
+    IDE_CTRL_VALUE_FAILED(path.RealPath(), return false,
+        "Cannot get the dfx info dump real path[%s]", path.GetCString());
+    dumpPath_ = path.GetString();
+    IDE_LOGI("Set the dfx info dump path with [%s]", dumpPath_.c_str());
+    return true;
+}
+
+std::string KernelDfxDumper::GetDfxTypeStr(const rtKernelDfxInfoType rtDfxType)
+{
+    auto it = DFX_TYPE_STR_MAP.find(rtDfxType);
+    return it != DFX_TYPE_STR_MAP.end() ? it->second : "";
+}
+
+std::string KernelDfxDumper::GetCoreTypeStr(const uint32_t coreType)
+{
+    auto it = DFX_CORE_TYPE_MAP.find(coreType);
+    return it != DFX_CORE_TYPE_MAP.end() ? it->second : "";
+}
+
+int32_t KernelDfxDumper::EnableDfxDumper(const DumpDfxConfig config)
+{
+    if (config.dfxTypes.empty() || config.dumpPath.empty()) {
+        return ADUMP_SUCCESS;
+    }
+    std::set<rtKernelDfxInfoType> rtDfxTypes;
+    GetRegisterDfxTypes(config.dfxTypes, rtDfxTypes);
+    for (auto& rtDfxType : rtDfxTypes) {
+        if (!IsEnabled(rtDfxType)) {
+            rtError_t ret = rtSetKernelDfxInfoCallback(rtDfxType, DumpKernelDfxInfoCallback);
+            IDE_CTRL_VALUE_FAILED(ret == RT_ERROR_NONE, return ADUMP_FAILED,
+                "Register the dfx info dump callback to RTS failed. dfxType=%s, ret=%d",
+                GetDfxTypeStr(rtDfxType).c_str(), ret);
+            enabledDfxTypes_.insert(rtDfxType);
+            IDE_LOGI("Register the dfx info dump callback to RTS success. dfxType=%s",
+                GetDfxTypeStr(rtDfxType).c_str());
+        }
+    }
+    IDE_CTRL_VALUE_FAILED(InitDumpPath(config.dumpPath), return ADUMP_FAILED,
+        "Set the dfx info dump path[%s] failed", config.dumpPath.c_str());
+    IDE_CTRL_VALUE_FAILED(InitProcess() == IDE_DAEMON_OK, return ADUMP_FAILED,
+        "Init the task of dump dfx info failed");
+    return ADUMP_SUCCESS;
+}
+
+void KernelDfxDumper::GetRegisterDfxTypes(const std::vector<std::string> &cfgDfxTypes,
+    std::set<rtKernelDfxInfoType> &rtDfxTypes)
+{
+    for (auto& dfxType : cfgDfxTypes) {
+        if (dfxType == "all") {
+            rtDfxTypes.insert(rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT);
+        } else if (dfxType == "printf") {
+            rtDfxTypes.insert({rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_PRINTF,
+                rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_BLOCK_INFO});
+        } else if (dfxType == "tensor") {
+            rtDfxTypes.insert({rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TENSOR,
+                rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_BLOCK_INFO});
+        } else if (dfxType == "assert") {
+            rtDfxTypes.insert({rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_ASSERT,
+                rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_BLOCK_INFO});
+        } else if (dfxType == "timestamp") {
+            rtDfxTypes.insert({rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TIME_STAMP,
+                rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_BLOCK_INFO});
+        }
+    }
+}
+
+bool KernelDfxDumper::IsEnabled(const rtKernelDfxInfoType dfxType)
+{
+    return enabledDfxTypes_.find(dfxType) != enabledDfxTypes_.end();
+}
+
+bool KernelDfxDumper::IsEnabled()
+{
+    return !enabledDfxTypes_.empty();
+}
+
+std::string KernelDfxDumper::GetDfxInfoFilePath(uint32_t coreId, std::string &coreType)
+{
+    std::string fileName = "asc_kernel_data_" + coreType + "_" + std::to_string(coreId) + ".bin";
+    return Path(dumpPath_).Concat(fileName).GetString();
+}
+
+void KernelDfxDumper::DumpKernelDfxInfo(rtKernelDfxInfoType dfxType, uint32_t coreType, uint32_t coreId,
+    const uint8_t *buffer, size_t length)
+{
+    std::string dfxTypeStr = GetDfxTypeStr(dfxType);
+    std::string coreTypeStr = GetCoreTypeStr(coreType);
+    IDE_CTRL_VALUE_WARN(IsEnabled(dfxType), return, "dfxType=%d[%s] is not enabled", coreType, coreTypeStr.c_str());
+    if (buffer == nullptr || length == 0UL || length > std::numeric_limits<uint32_t>::max()
+        || dfxTypeStr.empty() || coreTypeStr.empty()) {
+        IDE_LOGW("The dfx info is invalid! dfxType=%d[%s], coreType=%u[%s], coreId=%u, buffer=%p, length=%zu",
+            dfxType, dfxTypeStr.c_str(), coreType, coreTypeStr.c_str(), coreId, buffer, length);
+        return;
+    }
+    IDE_LOGI("Receive kernel dfx info. dfxType=%d[%s], coreType=%u[%s], coreId=%u, buffer=%p, length=%zu",
+        dfxType, dfxTypeStr.c_str(), coreType, coreTypeStr.c_str(), coreId, buffer, length);
+
+    std::shared_ptr<uint8_t> data(new(std::nothrow) uint8_t[length], [](uint8_t* ptr) { delete[] ptr; });
+    IDE_CTRL_VALUE_FAILED(data.get() != nullptr, return, "Cannot create the new dfx info buffer");
+    auto err = memcpy_s(data.get(), length, buffer, length);
+    if (err != EOK) {
+        IDE_LOGE("Cannot copy the dfx info to the new buffer, err: %d", err);
+        return;
+    }
+    DumpDfxInfo dfxInfo{GetDfxInfoFilePath(coreId, coreTypeStr), data, static_cast<uint32_t>(length)};
+    PushDfxInfoToQueue(dfxInfo);
+}
+}
