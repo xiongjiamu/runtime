@@ -2108,30 +2108,28 @@ TEST_F(NewCloudV2ApiTest, api_rtCmoTaskLaunch)
 {
     rtCmoTaskInfo_t cmoTask = {0};
 
-    // opCode not support
+    // NewCloudV2ApiTest uses Ascend310 in SetUpTestCase, CMO feature is unsupported.
     rtError_t error = rtCmoTaskLaunch(&cmoTask, NULL, 0);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(NewCloudV2ApiTest, api_rtCmoAsync)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-
-    // cmotype is not prefetch
+    // NewCloudV2ApiTest uses Ascend310 in SetUpTestCase, CMO feature is unsupported.
     uint64_t srcAddr = 0;
     rtError_t error = rtCmoAsync(&srcAddr, 5, RT_CMO_WRITEBACK, stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    // srcLen is zero
+    // feature gate is checked before parameter validation
     error = rtCmoAsync(&srcAddr, 0, RT_CMO_PREFETCH, stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    // srcAddrPtr is nullptr
+    // feature gate is checked before parameter validation
     error = rtCmoAsync(nullptr, 5, RT_CMO_PREFETCH, stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     error = rtCmoAsync(&srcAddr, 5, RT_CMO_PREFETCH, stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(NewCloudV2ApiTest, api_rtCmoAddrTaskLaunch)
