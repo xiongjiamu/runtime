@@ -798,7 +798,7 @@ void DavidStream::StarsShowStmDfxInfo(void)
 uint32_t DavidStream::GetPendingNum() const 
 {
     if (likely(taskResMang_ != nullptr)) {
-        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum();
+        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum(this);
     }
     return 0U;
 }
@@ -966,13 +966,13 @@ rtError_t DavidStream::ResClear(uint64_t timeout)
     uint64_t tryCount = 0ULL;
     constexpr uint64_t perDetectTimes = 1000ULL;
     if (taskResMang_ != nullptr) {
-        while ((dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum() > 0U) {
+        while ((dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum(this) > 0U) {
             COND_RETURN_ERROR((device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR,
                 "device_id=%u is down, clear stream_id=%u", device_->Id_(), streamId_);
             isForceRecycle_ = true;
             SetNeedRecvCqeFlag(false);
             RT_LOG(RT_LOG_INFO, "stream_id=%d, pendingNum=%d, forcerecycle.", streamId_,
-                (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum());
+                (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum(this));
             StreamSyncLock();
             if (IsSeparateSendAndRecycle()) {
                 StreamRecycleLock();

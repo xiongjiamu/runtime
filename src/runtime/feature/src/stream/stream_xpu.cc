@@ -320,7 +320,7 @@ uint32_t XpuStream::GetArgPos() const
 uint32_t XpuStream::GetPendingNum() const
 {
     if (likely(taskResMang_ != nullptr)) {
-        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum();
+        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum(this);
     }
     return 0U;
 }
