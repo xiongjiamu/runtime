@@ -342,9 +342,14 @@ namespace tsd {
         const std::string &pkgTitle) const
     {
         const auto pos = pkgTitle.find(';');
-        const std::string packageTitle = pkgTitle.substr(0, pos);
-        const std::string shortSocVersion = pkgTitle.substr(pos + 1);
-
+        std::string packageTitle;
+        std::string shortSocVersion;
+        if (pos == std::string::npos) {
+            packageTitle = pkgTitle;
+        } else {
+            packageTitle = pkgTitle.substr(0, pos);
+            shortSocVersion = pkgTitle.substr(pos + 1);
+        }
         std::string fileDirWholePath;
         if (pkgName.find("-aicpu_legacy.tar.gz") != std::string::npos) {
             fileDirWholePath = tempNode.findPath + "/" + packageTitle + "/aicpu/";

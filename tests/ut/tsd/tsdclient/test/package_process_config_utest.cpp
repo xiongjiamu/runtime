@@ -193,10 +193,10 @@ TEST_F(PackageProcessConfigTest, SetConfigDataOnHostSucc)
 TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_Success)
 {
     PackConfDetail tempNode;
-    std::string pkgName;
-    MOCKER(GetRealPath).stubs().will(returnValue("test"));
+    std::string pkgName = "-aicpu_legacy.tar.gz";
+    std::string pkgTitle = "";
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, "");
+    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, pkgTitle);
     EXPECT_EQ(ret, true);
 }
 
@@ -205,10 +205,9 @@ TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_UseShortSocVersion_Success)
     PackConfDetail tempNode;
     tempNode.loadAsPerSocFlag = true;
     std::string pkgName;
-    MOCKER(GetRealPath).stubs().will(returnValue("test"));
-    MOCKER_CPP(&PackageProcessConfig::GetShortSocVersion).stubs().will(returnValue(true));
+    std::string pkgTitle = "Ascend;Ascend910B";
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, "");
+    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, pkgTitle);
     EXPECT_EQ(ret, true);
 }
 
@@ -217,22 +216,20 @@ TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_UseShortSocVersion_Failed)
     PackConfDetail tempNode;
     tempNode.loadAsPerSocFlag = true;
     std::string pkgName;
-    MOCKER(GetRealPath).stubs().will(returnValue("test"));
-    MOCKER_CPP(&PackageProcessConfig::GetShortSocVersion).stubs().will(returnValue(false));
+    std::string pkgTitle = "Ascend;";
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, "");
+    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, pkgTitle);
     EXPECT_EQ(ret, false);
 }
 
-TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_GetRealPathFailed_Failed)
+TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_NoSocVersion_Failed)
 {
     PackConfDetail tempNode;
     tempNode.loadAsPerSocFlag = true;
     std::string pkgName;
-    MOCKER(GetRealPath).stubs().will(returnValue(""));
-    MOCKER_CPP(&PackageProcessConfig::GetShortSocVersion).stubs().will(returnValue(false));
+    std::string pkgTitle = "Ascend";
     PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
-    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, "");
+    const auto ret = pkgcfg->SetPkgHostTruePath(tempNode, pkgName, pkgTitle);
     EXPECT_EQ(ret, false);
 }
 
