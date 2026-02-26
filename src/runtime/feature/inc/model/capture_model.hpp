@@ -230,6 +230,16 @@ public:
         return isSqeSendFinish_;
     }
 
+    void UpdateNeedUpdateEndGraph(void)
+    {
+        isNeedUpdateEndGraph_ = false;
+    }
+
+    void UpdateModelLoadComplete(void)
+    {
+        isModelComplete_ = false;
+    }
+
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task

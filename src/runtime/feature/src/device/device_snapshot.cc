@@ -92,7 +92,7 @@ void DeviceSnapshot::RecordFuncCallAddrAndSize(TaskInfo *const task)
         AddOpVirtualAddr(stmLabelSwitchByIdxTaskInfo->indexPtr, sizeof(uint64_t));
         const uint32_t labelMemSize = sizeof(rtLabelDevInfo) * stmLabelSwitchByIdxTaskInfo->max;
         AddOpVirtualAddr(stmLabelSwitchByIdxTaskInfo->labelInfoPtr, labelMemSize);
-    } else if (task->type == TS_TASK_TYPE_MEM_WAIT_VALUE) {
+    } else if (task->type == TS_TASK_TYPE_MEM_WAIT_VALUE || task->type == TS_TASK_TYPE_CAPTURE_WAIT) {
         MemWaitValueTaskInfo *memWaitValueTask = &(task->u.memWaitValueTask);
         void *addr = memWaitValueTask->funcCallSvmMem2;
         size_t size = memWaitValueTask->funCallMemSize2;
