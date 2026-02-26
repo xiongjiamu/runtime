@@ -15,10 +15,10 @@
 namespace Dvvp {
 namespace Collect {
 namespace Platform {
-class MdcLitePlatform : public PlatformInterface {
+class MdcLiteV2Platform : public PlatformInterface {
 public:
-    MdcLitePlatform();
-    ~MdcLitePlatform() override {}
+    MdcLiteV2Platform();
+    ~MdcLiteV2Platform() override {}
 protected:
     std::string GetPipeUtilizationMetrics() override;
     std::string GetPipelineExecuteUtilizationMetrics() override;
