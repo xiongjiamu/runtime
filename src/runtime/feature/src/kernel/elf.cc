@@ -478,6 +478,7 @@ static void ElfParseKernelArgNum(const uint8_t * const buf, ElfKernelInfo *tlvIn
     }
 
     tlvInfo->userArgsNum = argNum;
+    RT_LOG(RT_LOG_INFO, "wda debug , userArgsNum = %u", tlvInfo->userArgsNum);
 }
 
 static void setMetaFlag(rtElfData * const elfData, uint32_t type)
@@ -791,6 +792,7 @@ static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section
     kernelInfo->functionEntryFlag = KERNEL_FUNCTION_ENTRY_DISABLE;
     kernelInfo->isSupportFuncEntry = false;
     kernelInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    kernelInfo->userArgsNum = USER_ARGS_MAX_NUM;
 }
 
 static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *section,
@@ -873,12 +875,12 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
         RT_LOG(RT_LOG_INFO, "kernel_name=%s, ration[0]=%u, ration[1]=%u, isSupportMix=%d, isUpdate=%d, "
             "dfxAddr=0x%llx, dfxSize=%u, "
             "funcType=%u, crossCoreSync=%u, kernelVfType=%u, shareMemSize=%u, minStackSize=%u, "
-            "isSupportFuncEntry=%d, functionEntryFlag=%u, functionEntry=%" PRIu64 ".",
+            "isSupportFuncEntry=%d, functionEntryFlag=%u, functionEntry=%" PRIu64 ", userArgsNum=%u.",
             kernelName.c_str(), kernelInfo->taskRation[0], kernelInfo->taskRation[1], *isSupportMix, *isUpdate, 
             RtPtrToValue(kernelInfo->dfxAddr), kernelInfo->dfxSize,
             kernelInfo->funcType, kernelInfo->crossCoreSync,
             kernelInfo->kernelVfType, kernelInfo->shareMemSize, kernelInfo->minStackSize,
-            kernelInfo->isSupportFuncEntry, kernelInfo->functionEntryFlag, kernelInfo->functionEntry);
+            kernelInfo->isSupportFuncEntry, kernelInfo->functionEntryFlag, kernelInfo->functionEntry, kernelInfo->userArgsNum);
     } else if (stringTab.find(ELF_SECTION_ASCEND_STACK_SIZE_RECORD) != std::string::npos) {
         ParseElfStackInfoFromSection(elfData, (RtPtrToPtr<uint8_t *>(elfData->obj_ptr_origin) + section->sh_offset),
             static_cast<uint32_t>(section->sh_size));
