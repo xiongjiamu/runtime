@@ -54,7 +54,7 @@ int32_t main(int argc, char* argv[])
     INFO_LOG("Client: create socket successfully, sockfd = %d", sockfd);
 
     struct sockaddr_in server_addr;
-    memset(&server_addr, 0, sizeof(server_addr));
+    memset_s(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_addr.s_addr = inet_addr(server_ip);
     server_addr.sin_port = htons(port);

@@ -22,8 +22,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-extern void WriteDo(uint32_t blockDim, void* stream, int* devPtrB, int value);
+#include "write_do.h"
 
 int32_t main(int argc, char* argv[])
 {
@@ -98,7 +97,7 @@ int32_t main(int argc, char* argv[])
     INFO_LOG("Server: create socket successfully, sockfd = %d", sockfd);
 
     struct sockaddr_in server_addr, client_addr;
-    memset(&server_addr, 0, sizeof(server_addr));
+    memset_s(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_addr.s_addr = INADDR_ANY;
     server_addr.sin_port = htons(port);
@@ -120,9 +119,7 @@ int32_t main(int argc, char* argv[])
         close(sockfd);
         return -1;
     }
-    INFO_LOG(
-        "Server: receive client socket successfully from %s:%d", inet_ntoa(client_addr.sin_addr),
-        ntohs(client_addr.sin_port));
+    INFO_LOG("Server: receive client socket successfully.");
 
     int send_len =
         sendto(sockfd, &shareableHandle, sizeof(shareableHandle), 0, (struct sockaddr*)&client_addr, client_len);
