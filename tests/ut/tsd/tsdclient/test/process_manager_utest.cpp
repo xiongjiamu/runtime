@@ -89,7 +89,7 @@ int dladdrFake2 (const void *__address, Dl_info *__info)
 
 drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len)
 {
-    socVersion = "Ascend910B";
+    strncpy(socVersion, "Ascend910B");
     return DRV_ERROR_NONE;
 }
 }
