@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <fstream> 
+#include <unordered_set>
 #include <pwd.h> 
 #include "gtest/gtest.h" 
 #include "mockcpp/mockcpp.hpp" 
@@ -43,6 +44,7 @@ bool WriteConfigFile2(const std::string fileName)
     outFile2 << "install_path:2"<<std::endl;
     outFile2 << "optional:true"<<std::endl;
     outFile2 << "package_path:opp"<<std::endl;
+    outFile2 << "load_as_per_soc:false"<<std::endl;
     outFile2.close();
     std::ifstream inFile2(fileName);
     if(!inFile2) {
@@ -66,7 +68,33 @@ bool WriteConfigFile3(const std::string fileName)
     }
     outFile << "install_path:3"<<std::endl;
     outFile << "optional:true"<<std::endl;
-    outFile << "package_path:oppp"<<std::endl;
+    outFile << "package_path:opp"<<std::endl;
+    outFile << "load_as_per_soc:false"<<std::endl;
+    
+    outFile.close();
+    std::ifstream inFile(fileName);
+    if(!inFile) {
+        std::cout<<"Can not read file."<<std::endl;
+        return false;
+    }
+    std::string line;
+    while (getline(inFile, line)) {
+        std::cout<<line<<std::endl;
+    }
+    inFile.close();
+    return true;
+}
+
+bool WriteInCompleteConfigFile(const std::string fileName)
+{
+    std::ofstream outFile(fileName);
+    if(!outFile) {
+        std::cout<<"Can not creat file."<<std::endl;
+        return false;
+    }
+    outFile << "install_path:3"<<std::endl;
+    outFile << "optional:true"<<std::endl;
+    outFile << "package_path:opp"<<std::endl;
     
     outFile.close();
     std::ifstream inFile(fileName);
@@ -184,6 +212,51 @@ TEST_F(PackageProcessConfigTest, SetConfigDataOnHostSucc)
     }
 }
 
+TEST_F(PackageProcessConfigTest, SetConfigDataOnHost_ParseSingleParaFailed_Failed)
+{
+    std::string configFile = "/tmp/ascend_package_load3.ini";
+    MOCKER(access).stubs().will(returnValue(0));
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    if (WriteConfigFile3(configFile)) 
+    {   
+        std::string fileName = "Ascend-aicpu_legacy.tar.gz";
+        std::ifstream inFile(configFile);
+        MOCKER_CPP(&PackageProcessConfig::ParseSinglePara).stubs().will(returnValue(false));
+        auto ret = pkgcfg->SetConfigDataOnHost(inFile, fileName, "Ascend");
+        EXPECT_EQ(ret, false);
+    }
+}
+
+TEST_F(PackageProcessConfigTest, SetConfigDataOnHost_NotAllItemParsed_Failed)
+{
+    std::string configFile = "/tmp/ascend_package_load3.ini";
+    MOCKER(access).stubs().will(returnValue(0));
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    if (WriteInCompleteConfigFile(configFile)) 
+    {   
+        std::string fileName = "Ascend-aicpu_legacy.tar.gz";
+        std::ifstream inFile(configFile);
+        MOCKER_CPP(&PackageProcessConfig::ParseSinglePara).stubs().will(returnValue(false));
+        auto ret = pkgcfg->SetConfigDataOnHost(inFile, fileName, "Ascend");
+        EXPECT_EQ(ret, false);
+    }
+}
+
+TEST_F(PackageProcessConfigTest, SetConfigDataOnHost_SetPkgHostTruePathFailed_Failed)
+{
+    std::string configFile = "/tmp/ascend_package_load3.ini";
+    MOCKER(access).stubs().will(returnValue(0));
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    if (WriteConfigFile3(configFile)) 
+    {   
+        std::string fileName = "Ascend-aicpu_legacy.tar.gz";
+        std::ifstream inFile(configFile);
+        MOCKER_CPP(&PackageProcessConfig::SetPkgHostTruePath).stubs().will(returnValue(false));
+        auto ret = pkgcfg->SetConfigDataOnHost(inFile, fileName, "Ascend");
+        EXPECT_EQ(ret, false);
+    }
+}
+
 TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_Success)
 {
     PackConfDetail tempNode;
@@ -227,9 +300,119 @@ TEST_F(PackageProcessConfigTest, SetPkgHostTruePath_NoSocVersion_Failed)
     EXPECT_EQ(ret, false);
 }
 
+TEST_F(PackageProcessConfigTest, ParseSinglePara_Success)
+{
+    std::string inputLine = "optional:true";
+    PackConfDetail tempNode;
+    std::unordered_set<std::string> finishedParseItemSet;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseSinglePara(inputLine, tempNode, finishedParseItemSet);
+    EXPECT_EQ(tempNode.optionalFlag, true);
+    EXPECT_EQ(ret, true);
+}
 
+TEST_F(PackageProcessConfigTest, ParseSinglePara_ItemWithoutColon_Failed)
+{
+    std::string inputLine = "optional";
+    PackConfDetail tempNode;
+    std::unordered_set<std::string> finishedParseItemSet;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseSinglePara(inputLine, tempNode, finishedParseItemSet);
+    EXPECT_EQ(ret, false);
+}
 
+TEST_F(PackageProcessConfigTest, ParseSinglePara_InvalidConfigItem_Failed)
+{
+    std::string inputLine = "invalidItem:123";
+    PackConfDetail tempNode;
+    std::unordered_set<std::string> finishedParseItemSet;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseSinglePara(inputLine, tempNode, finishedParseItemSet);
+    EXPECT_EQ(ret, false);
+}
 
+TEST_F(PackageProcessConfigTest, ParseSinglePara_ParseItemFailed_Failed)
+{
+    std::string inputLine = "optional:123";
+    PackConfDetail tempNode;
+    std::unordered_set<std::string> finishedParseItemSet;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseSinglePara(inputLine, tempNode, finishedParseItemSet);
+    EXPECT_EQ(ret, false);
+}
 
+TEST_F(PackageProcessConfigTest, ParseInstallPath_Success)
+{
+    std::string para = "0";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseInstallPath(para, tempNode);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(tempNode.installPath, static_cast<DeviceInstallPath>(0));
+}
 
+TEST_F(PackageProcessConfigTest, ParseInstallPath_Failed)
+{
+    std::string para = "-1";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseInstallPath(para, tempNode);
+    EXPECT_EQ(ret, false);
+}
 
+TEST_F(PackageProcessConfigTest, ParseOptionalFlag_Success)
+{
+    std::string para = "true";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseOptionalFlag(para, tempNode);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(tempNode.optionalFlag, true);
+}
+
+TEST_F(PackageProcessConfigTest, ParseOptionalFlag_Failed)
+{
+    std::string para = "123";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseOptionalFlag(para, tempNode);
+    EXPECT_EQ(ret, false);
+}
+
+TEST_F(PackageProcessConfigTest, ParsePackagePath_Success)
+{
+    std::string para = "opp";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParsePackagePath(para, tempNode);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(tempNode.findPath, para);
+}
+
+TEST_F(PackageProcessConfigTest, ParsePackagePath_Failed)
+{
+    std::string para = "";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParsePackagePath(para, tempNode);
+    EXPECT_EQ(ret, false);
+}
+
+TEST_F(PackageProcessConfigTest, ParseLoadAsPerSocFlag_Success)
+{
+    std::string para = "true";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseLoadAsPerSocFlag(para, tempNode);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(tempNode.loadAsPerSocFlag, true);
+}
+
+TEST_F(PackageProcessConfigTest, ParseLoadAsPerSocFlag_Failed)
+{
+    std::string para = "123";
+    PackConfDetail tempNode;
+    PackageProcessConfig *pkgcfg = PackageProcessConfig::GetInstance();
+    const auto ret = pkgcfg->ParseLoadAsPerSocFlag(para, tempNode);
+    EXPECT_EQ(ret, false);
+}

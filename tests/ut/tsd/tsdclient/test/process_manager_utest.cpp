@@ -86,12 +86,14 @@ int dladdrFake2 (const void *__address, Dl_info *__info)
     return 1;
 }
 
-
 drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len)
 {
-    strncpy(socVersion, "Ascend910B");
+    const char* version = "Ascend910B1";
+    size_t required_len = strlen(version) + 1;
+    strncpy_s(socVersion, len, version, required_len);
     return DRV_ERROR_NONE;
 }
+
 }
 namespace {
     int32_t g_Choice = 0;
