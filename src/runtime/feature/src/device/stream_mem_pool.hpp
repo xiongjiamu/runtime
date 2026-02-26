@@ -1,0 +1,206 @@
+/*
+* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+* Description: stream_mem_pool.hpp
+*/
+#ifndef STREAM_MEM_POOL_HPP
+#define STREAM_MEM_POOL_HPP
+
+#include <cstdint>
+#include <set>
+#include <vector>
+#include <mutex>
+#include <map>
+#include <unordered_map>
+#include <bitset>
+#include <list>
+#include <functional>
+
+#include "base.hpp"
+#include "device.hpp"
+#include "runtime/mem.h"
+#include "model.hpp"
+#include "stream.hpp"
+#include "event.hpp"
+
+namespace cce {
+namespace runtime {
+
+constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (128ULL << 30);  // 128 GB
+constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
+constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
+constexpr int INVALID_STREAM_ID = -1;
+constexpr int INVALID_SEQ_ID = -1;
+
+struct Segment {
+    Segment(uint64_t base, uint64_t size);
+    Segment(uint64_t base, uint64_t size, Segment *prev, Segment *next);
+    Segment* SplitLeft(uint64_t splitedSize, bool mustSplit = false);
+    void MergeLeft();
+
+    uint64_t basePtr;
+    uint64_t size;
+    Segment *prev;
+    Segment *next;
+    int32_t streamId;
+    int32_t graphId;
+    int32_t eventId;
+    int32_t seqId;
+    bool inUse;
+    };
+
+struct SegmentComparator {
+    bool operator()(const Segment *a, const Segment *b) const
+    {
+        if (a->size != b->size) {
+            return a->size < b->size;
+        }
+        return a->basePtr < b->basePtr;
+    }
+};
+
+struct PairHash {
+    size_t operator()(const pair<int, int>& p) const {
+        size_t h1 = hash<int>()(p.first);
+        size_t h2 = hash<int>()(p.second);
+        return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
+    }
+};
+
+enum class AicpuOpType : uint8_t {
+    MALLOC = 0,
+    FREE = 1,
+};
+
+// aicpu算子下发参数；用于MallocAsync FreeAsync MallocFromPoolAsync
+struct AicpuPoolCtxArgs {
+    uint64_t size;
+    uint64_t va;
+    uint64_t mempoolId;
+    uint32_t deviceId;
+    int32_t memAsyncOpType;  // Malloc(0) Free(1)
+    int32_t memAsyncSubCMD;  // Distinguish between Malloc reuse strategies and Free explicit/implicit reuse methods
+};
+
+struct PoolDependencyFea {
+    uint32_t singleDependencies = 1;     // 单流复用；申请传入的流id和复用申请的流id必须匹配
+    uint32_t eventDependencies = 0;      // 跨流事件复用；流id可以不匹配，但eventID必须匹配，优先单流复用
+    uint32_t internalDependencies = 0;   // 隐式依赖；流id和eventID都可以不匹配，优先单流复用、事件跨流复用
+    uint32_t opportunistic = 0;          // 机会主义；流id和eventID都可以不匹配，优先单流复用、事件跨流复用
+    uint64_t waterMark = 0;             // 水线；内存池收缩最多收缩到该点为止
+};
+
+enum class ReuseFlag : int32_t {
+    REUSE_FLAG_STANDARD = 0,
+    REUSE_FLAG_INTERNAL = 1,
+    REUSE_FLAG_NONE = 2,
+    REUSE_FLAG_INVALID = 0XFFFF,
+};
+
+// 内存池虚存段管理器
+class SegmentManager {
+public:
+    SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete);
+    ~SegmentManager();
+    rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag);
+    rtError_t SegmentFree(uint64_t ptr);
+    static inline Segment* CreateSegment(uint64_t base, uint64_t size);
+    static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
+    
+    uint64_t MemPoolId() const { return RtPtrToValue(this); }
+    uint64_t PoolSegAddr() const { return base_; }
+    uint64_t PoolSize() const { return static_cast<uint64_t>(size_); }
+    uint32_t DeviceId() const { return deviceId_; }
+    int32_t GraphId() const { return graphId_; }
+    bool CanDelete() const { return canDelete_; }
+    rtError_t GetAttribute(rtMemPoolAttr attr, void* value);
+    rtError_t SetAttribute(rtMemPoolAttr attr, const void* value);
+    Segment* SingleStreamReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
+    Segment* StreamInternalReuse(size_t size, const int32_t streamId, bool reuseType, ReuseFlag &flag);
+    Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
+    Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
+    rtError_t TrimTo(const uint64_t minBytesToKeep);
+
+private:
+    void MergeIntoCachedSegs(Segment* &seg);
+    bool CheckMergeRules(const Segment *segLeft, const Segment *segRight) const;
+    void MergeIntoFreeSegs(Segment* &seg);
+    void TrimCachedSegs(const uint64_t minBytesToKeep);
+
+    std::mutex mutex_;
+    std::unordered_map<uint64_t, Segment *> allocedMap_;
+    std::set<Segment *, SegmentComparator> cachedSegs_;
+    std::set<Segment *, SegmentComparator> freeSegs_;
+    
+    PoolDependencyFea state_;
+    Segment *tail_;
+    uint64_t base_;
+    uint64_t size_;
+    uint64_t busySize_; // allocated
+    uint64_t reserveSize_; // allocated + cached
+    uint64_t maxBusySize_;
+    uint64_t maxReservedSize_;
+    uint32_t deviceId_;
+    int32_t graphId_;
+    bool canDelete_;
+    bool isIPCPool_;
+};
+
+struct SegmentManagerComparator {
+    bool operator()(const SegmentManager *a, const SegmentManager *b) const
+    {
+        return a->PoolSegAddr() < b->PoolSegAddr();
+    }
+};
+
+class PoolRegistry {
+public:
+    // 单例访问
+    static PoolRegistry &Instance() {
+        std::call_once(initFlag_, []() {
+            poolRegistry_ = new PoolRegistry();
+        });
+        return *poolRegistry_;
+    }
+
+    static void DestroyPoolRegistry() {
+        delete poolRegistry_;
+    }
+
+    rtError_t Init();
+    ~PoolRegistry();
+    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
+    rtError_t CheckRemoveMemPool(SegmentManager *memPool);
+    rtError_t RemoveMemPool(SegmentManager* memPool);
+    static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
+    void CleanupDevice(uint32_t deviceId);
+    bool QueryMemPool(SegmentManager *p);
+    std::unordered_map<std::pair<int32_t, int32_t>, int32_t, PairHash> GetSequenceMap() const {return sequenceMap_;}
+    std::unordered_map<int32_t, int32_t> GetStreamSeqId() const {return streamSeqId_;}
+    void UpdateSeqMap(const int32_t streamId, const int32_t eventId);
+    void UpdateEventsMap(const int32_t streamId, const int32_t eventId);
+    void RemoveFromEventMap(const int32_t eventId);
+
+    // Binary search to determine which memory pool the segment belongs to
+    SegmentManager* FindMemPoolByPtr(uint64_t ptr);
+    std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
+
+private:
+    PoolRegistry() = default;
+    PoolRegistry(const PoolRegistry &) = delete;
+    PoolRegistry &operator=(const PoolRegistry &) = delete;
+
+private:
+    std::mutex mutex_;
+    std::set<SegmentManager*, SegmentManagerComparator> entries_;
+    Segment *globalSegment_ = nullptr;
+    SegmentManager *poolAllocator_ = nullptr;
+    std::unordered_map<int32_t, std::pair<int32_t, int32_t>> eventsMap_;
+    std::unordered_map<std::pair<int32_t, int32_t>, int32_t, PairHash> sequenceMap_;
+    std::unordered_map<int32_t, int32_t> streamSeqId_;
+    static PoolRegistry *poolRegistry_;
+    static std::once_flag initFlag_;
+};
+
+}  // namespace runtime
+}  // namespace cce
+#endif // STREAM_MEM_POOL_HPP
