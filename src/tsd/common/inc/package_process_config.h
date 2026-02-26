@@ -62,15 +62,11 @@ public:
     TSD_StatusT GetPkgHostAndDeviceDstPath(const std::string &pkgName, std::string &orgFile, std::string &dstFile,
         const pid_t hostPid);
     std::string GetPackageHostTruePath(const std::string &pkgName);
-    void SetDeviceId(const uint32_t deviceId)
-    {
-        deviceId_ = deviceId;
-    }
 private:
     bool SetConfigDataOnServer(const SinkPackageConfig &hdcConfig);
     bool SetConfigDataOnHost(std::ifstream &inFile, const std::string &fileName, const std::string &pkgTitle);
     std::string GetHostFilePath(const std::string &fileDir, const std::string &fileName) const;
-    bool SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName, const std::string &pkgTitle) const;
+    void SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName, const std::string &pkgTitle) const;
     PackageProcessConfig();
     ~PackageProcessConfig() = default;
     bool ParseSinglePara(std::string &inputLine, PackConfDetail &tempNode,
@@ -79,9 +75,7 @@ private:
     bool ParseOptionalFlag(const std::string &para, PackConfDetail &tempNode) const;
     bool ParsePackagePath(const std::string &para, PackConfDetail &tempNode) const;
     bool ParseLoadAsPerSocFlag(const std::string &para, PackConfDetail &tempNode) const;
-    bool GetShortSocVersion(std::string &shortSocVersion) const;
 private:
-    uint32_t deviceId_;
     std::map<std::string, PackConfDetail> configMap_;
     std::mutex configMut_;
     bool finishParse_ = false;

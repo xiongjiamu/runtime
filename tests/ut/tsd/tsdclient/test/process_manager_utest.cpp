@@ -2982,3 +2982,22 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_load_finish)
     EXPECT_EQ(ret, tsd::TSD_OK);
     GlobalMockObject::verify();
 }
+
+TEST_F(ProcessManagerTest, GetShortSocVersion_Success)
+{
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub));
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string socVersion = "Ascend910B1";
+    const auto ret = processModeManager.GetShortSocVersion(socVersion);
+    EXPECT_EQ(socVersion, "Ascend910B");
+    EXPECT_EQ(ret, true);
+}
+
+TEST_F(ProcessManagerTest, GetShortSocVersion_halGetSocVersionFailed_Failed)
+{
+    MOCKER(halGetSocVersion).stubs().will(returnValue(1));
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string socVersion = "Ascend910B1";
+    const auto ret = processModeManager.GetShortSocVersion(socVersion);
+    EXPECT_EQ(ret, false);
+}

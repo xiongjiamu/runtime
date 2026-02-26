@@ -29,6 +29,7 @@
 #include "env_internal_api.h"
 #include "inc/package_process_config.h"
 #include "inc/process_util_common.h"
+#include "platform_info.h"
 
 
 namespace {
@@ -62,6 +63,7 @@ constexpr uint32_t DRIVER_EXTEND_MAX_PROCESS_TIME = 140U;
 const std::string QUEUE_SCHEDULE_SO = "libqueue_schedule.so";
 constexpr uint32_t INVALID_NUMBER = 0xffffffffU;
 constexpr uint32_t DEFUALT_NET_SERVICE = 2U;
+constexpr uint32_t SOC_VERSION_LEN = 50U;
 const std::map<std::string, std::vector<tsd::ChipType_t>> PKG_CHIP_SUPPORT_MAP = {
     {"aicpu_hccl.tar.gz", {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
     {"aicpu_hcomm.tar.gz", {tsd::CHIP_DC, tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
@@ -2199,8 +2201,10 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     TSD_CHECK_NULLPTR(hdcTsdClient_, TSD_INSTANCE_NOT_FOUND, "hdcTsdClient is null");
     std::string packageTitle;
     (void)GetPackageTitle(packageTitle);
+    std::string shortSocVersion;
+    (void)GetShortSocVersion(shortSocVersion);
+    packageTitle = packageTitle + ";" + shortSocVersion;
     PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
-    pkgConInst->SetDeviceId(logicDeviceId_);
     ret = pkgConInst->ParseConfigDataFromFile(packageTitle);
     if (ret != TSD_OK) {
         TSD_ERROR("Parse config data not success");
@@ -2372,5 +2376,23 @@ std::string ProcessModeManager::GetCurHostMutexFile(bool useCannPath) const
             masterId, logicDeviceId_, phyId, devOsId, mutexFile.c_str(), SUPPORT_MAX_DEVICE_PER_HOST);
         return mutexFile;
     }
+}
+
+bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
+{
+    char_t socVersion[SOC_VERSION_LEN] = {};
+    const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
+    if (drvRet != DRV_ERROR_NONE) {
+        TSD_RUN_WARN("get soc_version by halGetSocVersion failed");
+        return false;
+    }
+    TSD_INFO("get soc_version:%s", socVersion);
+    fe::PlatformInfoManager::Instance().InitializePlatformInfo();
+    fe::OptionalInfos optionalInfos;
+    fe::PlatFormInfos platformInfos;
+    fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
+    auto ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+    TSD_RUN_INFO("get short_soc_version:%s", shortSocVersion.c_str());
+    return ret;
 }
 }  // namespace tsd

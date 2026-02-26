@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <csignal>
 #include <cstring>
-#include <climits>
 #include <dirent.h>
 #include "inc/log.h"
 #include "inc/tsd_feature_ctrl.h"
@@ -421,24 +420,5 @@ namespace tsd {
 
         closedir(dir);
         return true;
-    }
-
-    std::string GetRealPath(const std::string &path)
-    {
-        if (path.length() >= static_cast<size_t>(PATH_MAX)) {
-            TSD_RUN_WARN("Get real path not success, path length >= PATH_MAX, path=%s", path.c_str());
-            return "";
-        }
-        std::unique_ptr<char []> buf(new (std::nothrow) char[PATH_MAX + 1]);
-        if (buf == nullptr) {
-            TSD_RUN_WARN("Alloc memory for realpath buffer failed, path=%s", path.c_str());
-            return "";
-        }
-        if (realpath(path.c_str(), buf.get()) == nullptr) {
-            TSD_RUN_WARN("Get real path not success, path=%s, reason=%s",
-                        path.c_str(), SafeStrerror().c_str());
-            return "";
-        }
-        return std::string(buf.get());
     }
 }

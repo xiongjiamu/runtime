@@ -17,7 +17,6 @@
 #include "inc/process_util_common.h"
 #include "inc/package_worker.h"
 #include "inc/internal_api.h"
-#include "platform_info.h"
 
 namespace tsd {
     namespace {
@@ -25,11 +24,9 @@ namespace tsd {
         const std::string COMMON_SINK_PKG_CONFIG_NAME = "ascend_package_load.ini";
         const std::string COMMON_SINK_PKG_CONFIG_DIR = "/conf/";
         const size_t MAX_CONFIG_NUM = 100UL;
-        constexpr uint32_t SOC_VERSION_LEN = 50U;
     }
 
     PackageProcessConfig::PackageProcessConfig() : 
-        deviceId_(0),
         configParaParseFuncMap_({
         {"install_path", &PackageProcessConfig::ParseInstallPath},
         {"optional", &PackageProcessConfig::ParseOptionalFlag},
@@ -135,13 +132,14 @@ namespace tsd {
 
         std::ifstream inFile(conFile);
         if (!inFile) {
-            TSD_RUN_WARN("open file:%s nok, errno=%d, strerror=%s", conFile.c_str(), errno, strerror(errno));
+            TSD_ERROR("open file:%s nok, errno=%d, strerror=%s", conFile.c_str(), errno, strerror(errno));
             return TSD_START_FAIL;
         }
         const ScopeGuard fileGuard([&inFile] () { inFile.close(); });
-       
+        
         std::string inputLine;
-        while (getline(inFile, inputLine)) {
+        size_t itCnt = 0;
+        while (getline(inFile, inputLine) && itCnt < MAX_CONFIG_NUM) {
             TSD_INFO("read config data current line:%s", inputLine.c_str());
             std::string packageName;
             const size_t pos = inputLine.find(PACKAGE_CONFIG_NAME);
@@ -149,17 +147,18 @@ namespace tsd {
                 packageName = inputLine.substr(pos + PACKAGE_CONFIG_NAME.size());
                 Trim(packageName);
                 if (packageName.empty()) {
-                    TSD_RUN_WARN("valid package name is empty read line:%s", inputLine.c_str());
+                    TSD_ERROR("valid package name is empty read line:%s", inputLine.c_str());
                     configMap_.clear();
                     return TSD_START_FAIL;
                 }
                 if (configMap_.find(packageName) == configMap_.end()) { 
                     if (!SetConfigDataOnHost(inFile, packageName, pkgTitle)) {
-                        TSD_RUN_WARN("package:%s config read but not store, clear all config", packageName.c_str());
+                        TSD_ERROR("package:%s config read but not store, clear all config", packageName.c_str());
                         configMap_.clear();
                         return TSD_START_FAIL;
                     }
                 }
+                itCnt++;
             }
         }
         finishParse_ = true;
@@ -171,7 +170,7 @@ namespace tsd {
     {
         const std::size_t pos = inputLine.find(":");
         if (pos == std::string::npos) {
-            TSD_RUN_WARN("invalid config line:%s", inputLine.c_str());
+            TSD_ERROR("invalid config line:%s", inputLine.c_str());
             return false;
         }
         std::string key = inputLine.substr(0, pos);
@@ -180,7 +179,7 @@ namespace tsd {
         Trim(value);
         const auto iter = configParaParseFuncMap_.find(key);
         if (iter == configParaParseFuncMap_.end()) {
-            TSD_RUN_WARN("invalid config item:%s, line:%s", key.c_str(), inputLine.c_str());
+            TSD_ERROR("invalid config item:%s, line:%s", key.c_str(), inputLine.c_str());
             return false;
         }
         if ((this->*(iter->second))(value, tempNode)) {
@@ -197,7 +196,7 @@ namespace tsd {
            (void)TransStrToInt(para, result);
            tempNode.decDstDir = static_cast<DeviceInstallPath>(result);
         } else {
-            TSD_RUN_WARN("invalid installPath:%s", para.c_str());
+            TSD_ERROR("invalid installPath:%s", para.c_str());
             return false;
         }
         return true;
@@ -208,7 +207,7 @@ namespace tsd {
         if ((para == "true") || (para == "false")) {
             tempNode.optionalFlag = para == "true" ? true : false;
         } else {
-            TSD_RUN_WARN("invalid optionalFlag:%s", para.c_str());
+            TSD_ERROR("invalid optionalFlag:%s", para.c_str());
             return false;
         }
         return true;
@@ -219,7 +218,7 @@ namespace tsd {
         if (!para.empty()) {
             tempNode.findPath = para;
         } else {
-            TSD_RUN_WARN("invalid packagePath:%s", para.c_str());
+            TSD_ERROR("invalid packagePath:%s", para.c_str());
             return false;
         }
         return true;
@@ -230,7 +229,7 @@ namespace tsd {
         if ((para == "true") || (para == "false")) {
             tempNode.loadAsPerSocFlag = para == "true" ? true : false;
         } else {
-            TSD_RUN_WARN("invalid loadAsPerSocFlag:%s", para.c_str());
+            TSD_ERROR("invalid loadAsPerSocFlag:%s", para.c_str());
             return false;
         }
         return true;
@@ -246,13 +245,13 @@ namespace tsd {
         std::unordered_set<std::string> finishedParseItemSet;
         while ((getline(inFile, inputLine)) && (itCnt < configItemNum)) {
             if (!ParseSinglePara(inputLine, tempNode, finishedParseItemSet)) {
-                TSD_RUN_WARN("parse config line failed:%s", inputLine.c_str());
+                TSD_ERROR("parse config line failed:%s", inputLine.c_str());
                 return false;
             }
             itCnt++;
         }
         if (finishedParseItemSet.size() != configItemNum) {
-            TSD_RUN_WARN("not all config items parsed");
+            TSD_ERROR("not all config items parsed");
             return false;
         }
         tempNode.validFlag = true;
@@ -342,25 +341,25 @@ namespace tsd {
     bool PackageProcessConfig::SetPkgHostTruePath(PackConfDetail &tempNode, const std::string &pkgName,
         const std::string &pkgTitle) const
     {
+        const auto pos = pkgTitle.find(';');
+        const std::string packageTitle = pkgTitle.substr(0, pos);
+        const std::string shortSocVersion = pkgTitle.substr(pos + 1);
+
         std::string fileDirWholePath;
         if (pkgName.find("-aicpu_legacy.tar.gz") != std::string::npos) {
-            fileDirWholePath = tempNode.findPath + "/" + pkgTitle + "/aicpu/";
+            fileDirWholePath = tempNode.findPath + "/" + packageTitle + "/aicpu/";
         } else {
             fileDirWholePath = tempNode.findPath + "/";
         }
         if (tempNode.loadAsPerSocFlag) {
-            std::string shortSocVersion;
-            if (!GetShortSocVersion(shortSocVersion)) {
-                TSD_ERROR("get short_soc_version failed, package:%s", pkgName.c_str());
+            if (shortSocVersion.empty()) {
+                TSD_ERROR("short_soc_version is empty, package:%s", pkgName.c_str());
                 return false;
             } else {
-                TSD_INFO("get short_soc_version:%s", shortSocVersion.c_str());
                 fileDirWholePath = fileDirWholePath + shortSocVersion + "/";
             }
         }
-        std::string hostPath = GetHostFilePath(fileDirWholePath, pkgName);
-        hostPath = hostPath.empty() ? "" : GetRealPath(hostPath);
-        tempNode.hostTruePath = hostPath;
+        tempNode.hostTruePath = GetHostFilePath(fileDirWholePath, pkgName);
         TSD_INFO("get package:%s host real path:%s", pkgName.c_str(), tempNode.hostTruePath.c_str());
         return true;
     }
@@ -374,21 +373,5 @@ namespace tsd {
         } else {
             return "";
         }
-    }
-
-    bool PackageProcessConfig::GetShortSocVersion(std::string &shortSocVersion) const
-    {
-        char_t socVersion[SOC_VERSION_LEN] = {};
-        const auto drvRet = halGetSocVersion(deviceId_, &socVersion[0U], SOC_VERSION_LEN);
-        if (drvRet != DRV_ERROR_NONE) {
-            TSD_RUN_WARN("get soc_version by halGetSocVersion failed");
-            return false;
-        }
-        TSD_INFO("get soc_version:%s", socVersion);
-        fe::PlatformInfoManager::Instance().InitializePlatformInfo();
-        fe::OptionalInfos optionalInfos;
-        fe::PlatFormInfos platformInfos;
-        fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
-        return platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
     }
 } // namespace tsd
