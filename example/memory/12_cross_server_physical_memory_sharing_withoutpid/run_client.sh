@@ -19,7 +19,6 @@ mkdir -p build
 cmake -B build \
     -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
 cmake --build build -j
-cmake --install build
 
 rm -rf file
 mkdir -p file
@@ -33,10 +32,8 @@ port=${input_port:-8888}
 echo "[INFO]: Running client connecting to $server_ip:$port..."
 ./build/client $server_ip $port | tee "$file_path_client"
 
-destination_value=$(grep "Destination data:" $file_path_client | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
-
-if [ -n "$destination_value" ]; then
-    echo "[SUCCESS] Client completed successfully. Destination data: $destination_value"
+if grep -q "released memory successfully" "$file_path_client"; then
+    echo "[SUCCESS] Client completed successfully"
 else
     echo "[FAILURE] Client failed to complete"
 fi

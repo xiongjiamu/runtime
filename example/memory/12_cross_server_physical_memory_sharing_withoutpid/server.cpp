@@ -18,6 +18,7 @@
 #include "mem_utils.h"
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -35,8 +36,7 @@ int32_t main(int argc, char* argv[])
         }
     }
 
-    INFO_LOG("Server: starting on port %d", port);
-
+    // Initialize ACL and set device
     aclInit(nullptr);
     int32_t deviceId = 0;
     aclrtSetDevice(deviceId);
@@ -56,13 +56,13 @@ int32_t main(int argc, char* argv[])
     INFO_LOG(
         "Server: get memory allocation granularity successfully, granularity = %d", static_cast<int32_t>(granularity));
 
+    // Start allocating physical memory based on memory allocation granularity
     size_t alignedSize = ((dataSize + granularity - 1U) / granularity) * granularity;
-    INFO_LOG("Server: aligned size = %zu", alignedSize);
-
     aclrtDrvMemHandle handle = nullptr;
     CHECK_ERROR(aclrtMallocPhysical(&handle, alignedSize, &prop, 0));
     INFO_LOG("Server: allocate physical memory successfully");
 
+    // Reserve virtual memory
     void* virPtr;
     CHECK_ERROR(aclrtReserveMemAddress(&virPtr, granularity, 0, nullptr, 0));
     INFO_LOG("Server: reserve virtual memory successfully");
@@ -83,11 +83,13 @@ int32_t main(int argc, char* argv[])
     aclrtSynchronizeStream(stream);
     INFO_LOG("Source data: %d", writeValue);
 
+    // Export a shareable handle
     aclrtMemFabricHandle shareableHandle = {};
     aclrtMemSharedHandleType shareType = ACL_MEM_SHARE_HANDLE_TYPE_FABRIC;
     CHECK_ERROR(aclrtMemExportToShareableHandleV2(handle, 0x1, shareType, &shareableHandle));
     INFO_LOG("Server: export shareable handle successfully");
 
+    // Transfer the shareable handle to client by UDP
     int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (sockfd < 0) {
         ERROR_LOG("Server: create socket failed");
@@ -131,6 +133,7 @@ int32_t main(int argc, char* argv[])
     }
     INFO_LOG("Server: send ipc message successfully, size = %d", send_len);
 
+    // Read the completion flag from client
     int32_t flag = 0;
     recv_len = recvfrom(sockfd, &flag, sizeof(flag), 0, (struct sockaddr*)&client_addr, &client_len);
     if (recv_len < 0) {
@@ -139,10 +142,10 @@ int32_t main(int argc, char* argv[])
         return -1;
     }
     INFO_LOG("Server: receive ipc message successfully, flag = %d", flag);
-
     close(sockfd);
     INFO_LOG("Server: ipc close successfully");
 
+     // Release memory resources
     CHECK_ERROR(aclrtUnmapMem(virPtr));
     CHECK_ERROR(aclrtReleaseMemAddress(virPtr));
     CHECK_ERROR(aclrtFreePhysical(handle));

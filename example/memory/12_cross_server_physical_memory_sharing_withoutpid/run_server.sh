@@ -19,7 +19,6 @@ mkdir -p build
 cmake -B build \
     -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
 cmake --build build -j
-cmake --install build
 
 rm -rf file
 mkdir -p file
@@ -35,7 +34,7 @@ fi
 echo "[INFO]: Running server on port $port..."
 ./build/server $port | tee "$file_path_server"
 
-source_value=$(grep "Source data:" $file_path_server | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
+source_value=$(grep "Server: verify data from shared memory, value" $file_path_server | awk -F'=' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
 
 if [ -n "$source_value" ]; then
     echo "[SUCCESS] Server completed successfully. Source data: $source_value"
