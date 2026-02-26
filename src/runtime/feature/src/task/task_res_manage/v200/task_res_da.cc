@@ -189,8 +189,9 @@ void TaskResManageDavid::RollbackTail(uint16_t pos)
     allocNum_ = allocNum_ >= 1U ? (allocNum_ - 1U) : 0U;
 }
 
-uint16_t TaskResManageDavid::GetPendingNum()
+uint16_t TaskResManageDavid::GetPendingNum(Stream* stm) const
 {
+    UNUSED(stm);
     return (taskResATail_.Value() + taskPoolNum_ - taskResAHead_.Value()) % taskPoolNum_;
 }
 
