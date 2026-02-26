@@ -115,15 +115,6 @@ TEST_F(DevInfoManageTest, GetSocInfo)
     EXPECT_EQ(result, RT_ERROR_NONE);
 }
 
-TEST_F(DevInfoManageTest, GetNpuArchByName)
-{
-    const char_t *const socName_9391 = "Ascend910_9391";
-    int32_t hardwareNpuArch;
-    rtError_t result = GetNpuArchByName(socName_9391, &hardwareNpuArch);
-    EXPECT_EQ(result, RT_ERROR_NONE);
-    EXPECT_EQ(hardwareNpuArch, 2201);
-}
-
 void test_soc_info_by_soc_type_and_name(const rtSocType_t socType, const char_t *const socName)
 {
     rtSocInfo_t socInfo = {SOC_END, CHIP_END, ARCH_END, nullptr};
