@@ -34,6 +34,9 @@ static void MacroInitSolomon(rtSocType_t socType, RtMacroValue &value)
     value.maxModelNum = 2048U;
     value.rtsqDepth = rtsqDepth;
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
+    value.expandStreamRsvTaskNum = 8U;
+    value.expandStreamSqDepthAdapt = 7U;
+    value.expandStreamAdditionalSqeNum = 0U;
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_V5_PROC_FUNC = {
