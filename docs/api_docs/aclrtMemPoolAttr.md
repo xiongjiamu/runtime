@@ -1,34 +1,25 @@
-# aclrtMemPoolAttr
+# aclRtMemPoolAttr
 
 ```
-typedef enum aclrtMemPoolAttr{
-    ACLRT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES = 0x1,
-    ACLRT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC = 0x2,
-    ACLRT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES = 0x3,
-    ACLRT_MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x4,
-    ACLRT_MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x5,
-    ACLRT_MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x6,
-    ACLRT_MEM_POOL_ATTR_USED_MEM_CURRENT = 0x7,
-    ACLRT_MEM_POOL_ATTR_USED_MEM_HIGH = 0x8
-} aclrtMemPoolAttr;
+typedef enum aclRtMemPoolAttr{
+    ACL_RT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES = 0x1,
+    ACL_RT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC = 0x2,
+    ACL_RT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES = 0x3,
+    ACL_RT_MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x4,
+    ACL_RT_MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x5,
+    ACL_RT_MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x6,
+    ACL_RT_MEM_POOL_ATTR_USED_MEM_CURRENT = 0x7,
+    ACL_RT_MEM_POOL_ATTR_USED_MEM_HIGH = 0x8
+} aclRtMemPoolAttr;
 ```
 
-| 枚举项 | 对应类型 | 说明 |
-| --- | --- | --- |
-| ACLRT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES| uint32_t | 事件依赖内存复用特性开关：该属性设置为 1 时表示打开内存池事件依赖内存复用特性，该特性通过识别用户插入的流间依赖（Event）来识别可在流间复用的内存，并保证复用成功；该属性设置为 0 时表示关闭该特性。|
-| ACLRT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC | uint32_t | 机会主义内存复用特性开关：该属性设置为 1 时表示打开内存池机会主义内存复用特性，该特性会尽可能复用一切可以复用的内存，但不保证内存复用一定成功。当内存复用失败时，程序会报错停止；该属性设置为 0 时表示关闭该特性。 |
-| ACLRT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES | uint32_t | 隐式依赖内存复用特性开关：该属性设置为 1 时表示打开内存池隐式依赖内存复用特性，该特性会尽可能复用一切可以复用的内存，并插入同步等待来确保前一个使用该部分内存的任务结束，以此确保复用成功；该属性设置为 0 时表示关闭该特性。 |
-| ACLRT_MEM_POOL_ATTR_RELEASE_THRESHOLD | uint64_t | 内存池在尝试将多余内存归还给操作系统时要保留的字节数。当池持有的空闲内存超过此阈值时，在下一次流/事件/上下文同步时会尝试释放多余内存。默认为 0|
-| ACLRT_MEM_POOL_ATTR_RESERVED_MEM_CURRENT | uint64_t | 当前内存池当前申请的内存总量，该属性不可写入 |
-| ACLRT_MEM_POOL_ATTR_RESERVED_MEM_HIGH | uint64_t| 内存池申请的内存量的内存总量的历史峰值，写入该属性时只能写入 0 |
-| ACLRT_MEM_POOL_ATTR_USED_MEM_CURRENT | uint64_t| 内存池当前实际正在使用的内存总量，该属性不可写入 |
-| ACLRT_MEM_POOL_ATTR_USED_MEM_HIGH | uint64_t | 内存池当前实际正在使用的内存总量历史峰值，写入该属性时只能写入 0 |
-
-当 ACLRT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES, ACLRT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC, ACLRT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES 等特性均为打开状态时，内存复用会按照以下优先级执行：
-
-1. 尝试在流内进行复用
-2. 尝试 ACLRT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES 特性进行复用
-3. 尝试 ACLRT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC 特性进行复用
-4. 尝试 ACLRT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES 特性进行复用
-
-当某一个特性复用成功时，程序会直接以该特性复用结果为准，不再进行后续的复用判定。
+| 枚举项 | 说明 |
+| --- | --- |
+| ACL_RT_MEM_POOL_REUSE_FOLLOW_EVENT_DEPENDENCIES | 事件依赖内存复用开关。<br>在执行某个Stream任务时，系统会查找与该Stream通过Event关联的其他Stream，并复用这些关联Stream中的任务已归还到内存池中的内存。此机制适用于用户应用程序中通过Event实现Stream间任务同步的场景。<br>属性值类型为uint32_t，取值如下：<br><ul><li> 1: 启用事件依赖内存复用。<li> 2: 关闭事件依赖内存复用。</ul>|
+| ACL_RT_MEM_POOL_REUSE_ALLOW_OPPORTUNISTIC | 机会主义内存复用开关。<br>在执行某个Stream的任务时，系统会检索内存池中可复用的内存，但不保证内存复用一定成功。当内存复用失败时，程序会报错停止。<br>属性值类型为uint32_t，取值如下：<br><ul><li> 1: 启用机会主义内存复用。<li> 2: 关闭机会主义内存复用。</ul>|
+| ACL_RT_MEM_POOL_REUSE_ALLOW_INTERNAL_DEPENDENCIES | 隐式依赖流间内存复用特性开关。<br>在执行某个Stream的任务时，系统会检索内存池中可复用的内存。若这些内存曾被其他Stream使用，但相关Stream之间不存在任务依赖关系，则系统将自动在相关Stream之间增加Event同步等待逻辑，以确保前一个Stream中的任务对内存的访问已经结束，从而实现安全的内存复用。<br>属性值类型为uint32_t，取值如下：<br><ul><li> 1: 启用隐式依赖内存复用。<li> 2: 关闭隐式依赖内存复用。</ul> |
+| ACL_RT_MEM_POOL_ATTR_RELEASE_THRESHOLD | 释放空闲物理内存时，内存池中要保留的内存大小阈值，单位Byte。默认值为0。<br>当内存池中的空闲物理内存超过该阈值时，在下一次Stream同步（例如调用aclrtSynchronizeStream接口）时，系统将尝试释放空闲内存。<br>属性值类型为uint64_t。|
+| ACL_RT_MEM_POOL_ATTR_RESERVED_MEM_CURRENT | 内存池中当前被申请的内存总量，该属性只读。<br>属性值类型为uint64_t。|
+| ACL_RT_MEM_POOL_ATTR_RESERVED_MEM_HIGH | 内存池中当前被申请的内存总量的历史峰值。<br>属性值类型为uint64_t。<br>设置该属性时，属性值只能为0。|
+| ACL_RT_MEM_POOL_ATTR_USED_MEM_CURRENT | 内存池中实际正在使用的内存总量，该属性只读。<br>属性值类型为uint64_t。|
+| ACL_RT_MEM_POOL_ATTR_USED_MEM_HIGH | 内存池中实际正在使用的内存总量的历史峰值。<br>属性值类型为uint64_t。<br>设置该属性时，属性值只能为0。|

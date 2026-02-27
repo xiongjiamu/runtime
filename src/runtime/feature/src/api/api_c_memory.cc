@@ -38,13 +38,13 @@ TIMESTAMP_EXTERN(rtsMemcpyAsync);
 TIMESTAMP_EXTERN(rtsSetMemcpyDesc);
 TIMESTAMP_EXTERN(rtsMemcpyAsyncWithDesc);
 TIMESTAMP_EXTERN(rtMemAlloc);
+TIMESTAMP_EXTERN(rtsFree);
+TIMESTAMP_EXTERN(rtsMemReserveAddress);
+TIMESTAMP_EXTERN(rtsMemMallocPhysical);
 TIMESTAMP_EXTERN(rtMemPoolCreate);
 TIMESTAMP_EXTERN(rtMemPoolDestroy);
 TIMESTAMP_EXTERN(rtMemPoolSetAttr);
 TIMESTAMP_EXTERN(rtMemPoolGetAttr);
-TIMESTAMP_EXTERN(rtsFree);
-TIMESTAMP_EXTERN(rtsMemReserveAddress);
-TIMESTAMP_EXTERN(rtsMemMallocPhysical);
 }  // namespace runtime
 }  // namespace cce
 
