@@ -1485,7 +1485,6 @@ RTS_API rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void
 * @return RT_ERROR_INVALID_VALUE for error input
 */
 RTS_API rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
-
 #if defined(__cplusplus)
 }
 #endif
