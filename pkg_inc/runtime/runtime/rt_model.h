@@ -411,11 +411,6 @@ typedef struct tagMdlTaskUpdateInfo {
 
 typedef void (*rtCallback_t)(void *fnData);
 
-typedef struct tagMdlDestroyCallbackInfo {
-    rtCallback_t callback;
-    void *ptr;
-} rtMdlDestroyCallback_t;
-
 typedef rtError_t (*rtTaskGenCallback)(rtModel_t mdl, rtTaskInfo_t *taskInfo);
 
 /**
@@ -767,13 +762,22 @@ RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
  * @ingroup rt_model
  * @brief register callback func for model destroy
  * @param [in] mdl
- * @param [in] regName
  * @param [in] fn
  * @param [in] ptr
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtModelDestroyRegistorCallback(rtModel_t mdl, const char *regName, rtCallback_t fn, void *ptr);
+RTS_API rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr);
+
+/**
+ * @ingroup rt_model
+ * @brief unregister callback func for model destroy
+ * @param [in] mdl
+ * @param [in] fn
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn);
 
 #if defined(__cplusplus)
 }
