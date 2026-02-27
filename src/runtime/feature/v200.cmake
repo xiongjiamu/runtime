@@ -275,6 +275,8 @@ set(libruntime_v200_v201_common_src_files
     src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_david.cc
     src/launch/cond_c.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc

@@ -212,6 +212,8 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_stars.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -266,6 +268,7 @@ set(libruntime_v100_src_files
 
 set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
