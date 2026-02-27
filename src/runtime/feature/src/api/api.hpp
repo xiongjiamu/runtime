@@ -460,7 +460,6 @@ public:
         Stream * const stm) = 0;
     virtual rtError_t ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId,
         Stream * const stm) = 0;
-
     virtual rtError_t StartOnlineProf(Stream * const stm, const uint32_t sampleNum) = 0;
     virtual rtError_t StopOnlineProf(Stream * const stm) = 0;
     virtual rtError_t GetOnlineProfData(Stream * const stm, rtProfDataInfo_t * const pProfData,
