@@ -11,6 +11,7 @@
 #include "mockcpp/mockcpp.hpp"
 #include "dev_info_manage.h"
 #include "soc_info.h"
+#include "platform_manager_v2.h"
 
 using namespace testing;
 using namespace cce::runtime;
