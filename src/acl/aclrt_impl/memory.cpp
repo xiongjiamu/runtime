@@ -22,6 +22,7 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+#include "inc/runtime/rt_inner_mem.h"
 
 namespace {
 constexpr uint32_t MEM_SIZE_MAX = 96U;
