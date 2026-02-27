@@ -37,5 +37,16 @@ rtError_t ApiImpl::ResetXpuDevice(const rtXpuDevType devType, const uint32_t dev
     UNUSED(devId);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImpl::ProfilerXpuStart()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::ProfilerXpuStop()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
