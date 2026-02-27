@@ -48,6 +48,7 @@
 #include <fstream>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <cstring>
 #include "thread_local_container.hpp"
 #include "heterogenous.h"
@@ -60,6 +61,11 @@
 
 using namespace testing;
 using namespace cce::runtime;
+
+static std::string GetUniqueDebugJsonPath(const char *prefix)
+{
+    return std::string(prefix) + "_" + std::to_string(getpid()) + ".json";
+}
 
 class ApiCloudV2DisableThreadTest : public testing::Test
 {
@@ -809,7 +815,8 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade)
     error = rtModelDebugDotPrint(model);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    error = rtModelDebugJsonPrint(model, "test.json", 0);
+    const std::string debugJsonPath = GetUniqueDebugJsonPath("test");
+    error = rtModelDebugJsonPrint(model, debugJsonPath.c_str(), 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtModelDebugJsonPrint(model, "test.json", 1);
@@ -1041,7 +1048,7 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
     MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&task));
     ((Stream *)stream1)->SetBindFlag(true);
     ((Stream *)stream1)->StarsAddTaskToStream(&task, 1);
-    std::ofstream outputFile("graph_dump.json");
+    std::ofstream outputFile(GetUniqueDebugJsonPath("graph_dump"));
     ((Stream *)stream1)->DebugJsonPrintForModelStm(outputFile, 0, true, 1);
     ((Stream *)stream1)->SetBindFlag(false);
     outputFile.close();

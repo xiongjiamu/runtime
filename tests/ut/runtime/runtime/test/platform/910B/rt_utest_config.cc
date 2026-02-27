@@ -9,6 +9,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <fstream>
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
@@ -30,12 +31,12 @@ class CloudV2ConfigTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        std::cout<<"Config test start"<<std::endl;
+        std::cout<<"910B Config test start"<<std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout<<"Config test end"<<std::endl;
+        std::cout<<"910B Config test end"<<std::endl;
     }
 
     virtual void SetUp()
@@ -54,10 +55,8 @@ static void CreateACorrectIniFile(const char * const filename)
 {
     std::ofstream myfile;
     myfile.open(filename);
-
     myfile<<"[Global Config]\n";
     myfile<<"IsHeterogenousMode=1\n";
-
     myfile.close();
 }
 
@@ -112,42 +111,43 @@ static void MakeDir(const char * const dirName)
     system(full_command.c_str());
 }
 
+static std::string MakeUniqueTestPath(const std::string &prefix, const std::string &suffix)
+{
+    return prefix + "_" + std::to_string(getpid()) + suffix;
+}
+
 TEST_F(CloudV2ConfigTest, test_config_ini_reader)
 {
     const std::string key("IsHeterogenousMode=");
 
-    const char * const file1 = "tmpCorrect.ini";
-    CreateACorrectIniFile(file1);
+    const std::string file1 = MakeUniqueTestPath("910B_tmpCorrect", ".ini");
+    CreateACorrectIniFile(file1.c_str());
     int32_t val = -1;
-    const std::string strfile1(file1);
-    bool ret = GetConfigIniValueInt32(strfile1, key, val);
+    bool ret = GetConfigIniValueInt32(file1, key, val);
     EXPECT_EQ(ret, true);
     EXPECT_EQ(val, 1);
-    RemoveFile(file1);
+    RemoveFile(file1.c_str());
 
-    const char * const file2 = "tmpWrong.ini";
-    CreateAWrongIniFile(file2);
-    const std::string strfile2(file2);
+    const std::string file2 = MakeUniqueTestPath("910B_tmpWrong", ".ini");
+    CreateAWrongIniFile(file2.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile2, key, val);
+    ret = GetConfigIniValueInt32(file2, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file2);
+    RemoveFile(file2.c_str());
 
-    const char * const file3 = "tmpInvalidArg.ini";
-    CreateAInvalidArgIniFile(file3);
-    const std::string strfile3(file3);
+    const std::string file3 = MakeUniqueTestPath("910B_tmpInvalidArg", ".ini");
+    CreateAInvalidArgIniFile(file3.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile3, key, val);
+    ret = GetConfigIniValueInt32(file3, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file3);
+    RemoveFile(file3.c_str());
 
-    const char * const file4 = "tmpOutOfRange.ini";
-    CreateAOutOfRangeIniFile(file4);
-    const std::string strfile4(file4);
+    const std::string file4 = MakeUniqueTestPath("910B_tmpOutOfRange", ".ini");
+    CreateAOutOfRangeIniFile(file4.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile4, key, val);
+    ret = GetConfigIniValueInt32(file4, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file4);
+    RemoveFile(file4.c_str());
 
     ret = GetConfigIniValueInt32("", key, val);
     EXPECT_EQ(ret, false); // filename is empty
@@ -155,16 +155,16 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
 
 TEST_F(CloudV2ConfigTest, test_heterogenous_with_set_env)
 {
-    const std::string pathDirPrefix = "/tmp";
+    const std::string pathDirPrefix = MakeUniqueTestPath("/tmp/910b_hetero", "");
     const std::string pathDirPosfix = "/runtime/conf/";
     const std::string pathDir = pathDirPrefix + pathDirPosfix;
-    const std::string pathFilename = "RuntimeConfig.ini";
-    const std::string pathFull = pathDir + pathFilename;
+    const std::string runtimeConfigPathFilename = "RuntimeConfig.ini";
+    const std::string runtimeConfigPathFull = pathDir + runtimeConfigPathFilename;
     MakeDir(pathDir.c_str());
-    CreateACorrectIniFile(pathFull.c_str());
+    CreateACorrectIniFile(runtimeConfigPathFull.c_str());
     setenv("ASCEND_LATEST_INSTALL_PATH", pathDirPrefix.c_str(), 1);
     EXPECT_EQ(ReadHeterogenousModeFromConfigIni(), 1);
-    RemoveFile(pathFull.c_str());
+    RemoveFile(runtimeConfigPathFull.c_str());
     unsetenv("ASCEND_LATEST_INSTALL_PATH");
 }
 
