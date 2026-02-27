@@ -2053,7 +2053,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    rtn = RT_ERROR_NOT_FOUND;
+    int32_t rtn = RT_ERROR_NOT_FOUND;
 
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
