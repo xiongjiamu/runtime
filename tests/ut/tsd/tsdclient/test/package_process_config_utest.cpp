@@ -165,6 +165,8 @@ TEST_F(PackageProcessConfigTest, ParseConfigDataFromFileSucc)
         MOCKER_CPP(&PackageProcessConfig::SetConfigDataOnHost).stubs().will(returnValue(true));
         EXPECT_EQ(ret, TSD_OK);
         EXPECT_EQ(pkgConf->finishParse_, true);
+        pkgConf->configMap_.clear();
+        pkgConf->finishParse_ = false;
     }
 }
 
@@ -173,7 +175,7 @@ TEST_F(PackageProcessConfigTest, ParseConfigDataFromFile_EmptyPkgName_Failed)
     std::string configFile = "/tmp/ascend_package_load.ini";
     MOCKER(access).stubs().will(returnValue(0));
     std::vector<std::string> itemVec{
-        "name:"
+        "name:",
         "install_path:3",
         "optional:true",
         "package_path:opp",
