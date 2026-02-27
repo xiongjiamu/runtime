@@ -21,7 +21,7 @@
 
 #include "base.hpp"
 #include "device.hpp"
-#include "mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "model.hpp"
 #include "stream.hpp"
 #include "event.hpp"
