@@ -1240,18 +1240,21 @@ TEST_F(RtApiTest, model_json_print_stream_active)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(RtApiTest, ModelDestroyRegistorCallback_test)
+TEST_F(RtApiTest, ModelDestroyRegisterCallback_test)
 {
     rtModel_t model;
     rtCallback_t stub_func = (rtCallback_t)0x12345;
     rtModelCreate(&model, 0);
-    const char* regName = "hccl";
-    rtError_t ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    rtError_t ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), stub_func, nullptr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, stub_func, nullptr);
+    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), stub_func, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-    ret = rtModelDestroyRegistorCallback(static_cast<Model*>(model), regName, nullptr, nullptr);
+
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), stub_func);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), stub_func);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
