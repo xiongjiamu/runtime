@@ -237,13 +237,15 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
     const TaskCfg* const taskCfg, Stream* const stm, const uint32_t flag, const uint32_t kernelType,
     const Kernel* const kernel, const size_t cpuParamHeadOffset)
 {
-    if (cpuParamHeadOffset == 0U) {
+    if (kernel == nullptr) {
         return InternalLaunchWithArgs(coreDim, argsInfo, stm, flag, kernelType);
     }
     rtCpuKernelArgs_t rtCpuKernelArgs = {};
     rtCpuKernelArgs.baseArgs = *argsInfo;
     rtCpuKernelArgs.cpuParamHeadOffset = cpuParamHeadOffset;
-    return InternalLaunchWithKernelAndArgs(kernel, coreDim, &rtCpuKernelArgs, *taskCfg, stm, flag);
+    const TaskCfg defaultTaskCfg = {};
+    const TaskCfg* cfg = (taskCfg == nullptr) ? &defaultTaskCfg : taskCfg;
+    return InternalLaunchWithKernelAndArgs(kernel, coreDim, &rtCpuKernelArgs, *cfg, stm, flag);
 }
 } // namespace runtime
 } // namespace cce
