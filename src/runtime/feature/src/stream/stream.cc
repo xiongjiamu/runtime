@@ -3221,18 +3221,6 @@ rtError_t Stream::UpdateALLTask()
         device_->Id_(), streamId_, totalSendSqeNum, ret);
         taskPersistentHead_.Set(0U);
         taskPersistentTail_.Set(0U);
-
-        if (sqId_ != UINT32_MAX) {
-            // set head and tail to 0
-            error = device_->Driver_()->SetSqTail(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
-            COND_RETURN_ERROR(
-                (error != RT_ERROR_NONE), error, "SetSqTail fail, device_id=%u, stream_id=%d, sq_id=%, retCode=%#x.",
-                device_->Id_(), streamId_, sqId_, static_cast<uint32_t>(error));
-            error = device_->Driver_()->SetSqHead(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
-            COND_RETURN_ERROR(
-                (error != RT_ERROR_NONE), error, "SetSqHead fail, device_id=%u, stream_id=%d, sq_id=%, retCode=%#x.",
-                device_->Id_(), streamId_, sqId_, static_cast<uint32_t>(error));
-        }
     }
     RT_LOG(RT_LOG_INFO, "update all task finish, stream_id=%d, totalSendSqeNum=%u.", streamId_, totalSendSqeNum);
     return RT_ERROR_NONE;

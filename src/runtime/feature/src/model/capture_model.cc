@@ -808,18 +808,22 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
 
 rtError_t CaptureModel::Update(void)
 {
-    rtError_t error = RT_ERROR_NONE;
+    uint32_t releaseNum = 0U;
+    rtError_t error = ReleaseSqCq(releaseNum);
+    ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
     for (Stream* stm : StreamList_()) {
+        const int32_t streamId = stm->Id_();
         error = stm->UpdateALLTask();
-        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", stm->Id_(), Id_());
+        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        if(stm->GetDelayRecycleTaskSqeNum() == 0U) {
+            error = Context_()->ModelDelStream(this, stm);
+            ERROR_RETURN(error, "remove stream from model failed, stream_id=%d, model_id=%d.", streamId, Id_());
+            error = Context_()->StreamDestroy(stm, true);
+            ERROR_RETURN(error, "destroy stream failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        }
     }
 
-    if (isSqeSendFinish_) {
-        isSqeSendFinish_ = false;
-        error = SendSqe();
-        ERROR_RETURN(error, "send sqe failed, model_id=%d.", Id_());
-    }
-    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u.", Id_());
+    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
     return RT_ERROR_NONE;
 }
 
