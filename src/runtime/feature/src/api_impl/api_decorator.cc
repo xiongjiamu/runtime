@@ -34,6 +34,16 @@ rtError_t ApiDecorator::ProfilerStop(
     return impl_->ProfilerStop(profConfig, numsDev, deviceList, profSwitchHi);
 }
 
+rtError_t ApiDecorator::ProfilerXpuStart()
+{
+    return impl_->ProfilerXpuStart();
+}
+
+rtError_t ApiDecorator::ProfilerXpuStop()
+{
+    return impl_->ProfilerXpuStop();
+}
+
 rtError_t ApiDecorator::GetBinaryDeviceBaseAddr(const Program * const prog, void **deviceBase)
 {
     return impl_->GetBinaryDeviceBaseAddr(prog, deviceBase);
