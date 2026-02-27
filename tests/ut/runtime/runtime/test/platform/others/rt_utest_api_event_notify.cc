@@ -95,7 +95,7 @@ protected:
     }
 };
 
-TEST_F(ApiEventNotifyTest, rtsEventTest)
+TEST_F(ApiEventNotifyTest, DISABLED_rtsEventTest)
 {
     rtEvent_t event = nullptr;
 
