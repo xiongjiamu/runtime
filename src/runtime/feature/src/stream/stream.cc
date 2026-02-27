@@ -3154,7 +3154,6 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
 
 rtError_t Stream::UpdateALLTask()
 {
-    const uint32_t oldTotalSqeNum = GetDelayRecycleTaskSqeNum();
     std::vector<uint16_t> taskIdVec = delayRecycleTaskid_;
     delayRecycleTaskid_.clear();
     taskPersistentHead_.Set(0U);
@@ -3164,10 +3163,11 @@ rtError_t Stream::UpdateALLTask()
     Model* mdl = Model_();
     COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[oldTotalSqeNum*sizeof(rtStarsSqe_t)]);
+    // 存在融合后sqe变多的场景
+    std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[sqeBufferSize_]);
     // 错误码重新定义下
-    COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "new sqeBufferBackup failed, size=%u", oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
-    auto ret = memset_s(sqeBufferBackup.get(), oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)), 0U, oldTotalSqeNum*sizeof(sizeof(rtStarsSqe_t)));
+    COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "new sqeBufferBackup failed, size=%u", sqeBufferSize_);
+    auto ret = memset_s(sqeBufferBackup.get(), sqeBufferSize_, 0U, sqeBufferSize_);
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset sqeBufferBackup failed, retCode=%d.", ret);
 
     uint32_t totalSendSqeNum = 0U;
@@ -3177,11 +3177,15 @@ rtError_t Stream::UpdateALLTask()
         COND_RETURN_ERROR(
             workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", streamId_, taskId);
         const uint32_t sendSqeNum = GetSendSqeNum(workTask);
-        // 这个应该不需要了，是不是先不支持multi task
         COND_RETURN_ERROR(
             sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
             "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
+        if (workTask->updateFlag == RT_TASK_UPDATE || workTask->updateFlag == RT_TASK_DEFAULT) {
+            COND_RETURN_ERROR(
+                (totalSendSqeNum + sendSqeNum) > STREAM_SQ_MAX_DEPTH, RT_ERROR_INVALID_VALUE,
+                "tatal sqe num more than max num %d.", STREAM_SQ_MAX_DEPTH);
+        }
         switch (workTask->updateFlag) {
             case RT_TASK_UPDATE:
                 error = HandleTaskUpdate(workTask, captureModel, sqeBufferBackup.get(), sendSqeNum);
