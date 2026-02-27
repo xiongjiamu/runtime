@@ -232,7 +232,7 @@ public:
 
     void UpdateNeedUpdateEndGraph(void)
     {
-        isNeedUpdateEndGraph_ = false;
+        isNeedUpdateEndGraph_ = true;
     }
 
     rtError_t ReleaseNotifyId(void);

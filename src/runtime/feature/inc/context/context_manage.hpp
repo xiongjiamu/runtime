@@ -44,6 +44,8 @@ public:
     static bool CheckStreamPtrIsValid(Stream * const stm);
     static rtError_t DeviceResourceClean(int32_t devId);
     static void QueryContextInUse(const int32_t devId, bool &isInUse);
+    static rtError_t EndGraphNotifyRestore(Model *mdl);
+    static rtError_t aclGraphRestore(Device *dev);
 private:
 };
 }

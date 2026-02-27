@@ -459,7 +459,7 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
     COND_RETURN_ERROR(streamNum == 0U, RT_ERROR_INVALID_VALUE,
         "stream num is 0, model_id=%u.", Id_());
 
-    if (!IsModelLoadComplete()) {
+    if (!IsModelLoadComplete() && (GetEndGraphNotify() == nullptr)) {
         Stream *origCaptureStream = GetOriginalCaptureStream();
         COND_RETURN_ERROR((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
             "capture stream is null, model_id=%u.", Id_());

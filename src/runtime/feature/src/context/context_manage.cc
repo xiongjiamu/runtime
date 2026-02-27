@@ -465,7 +465,7 @@ static rtError_t ResourceRestore()
     return ret;
 }
 
-rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
+rtError_t ContextManage::EndGraphNotifyRestore(Model *mdl)
 {
     // 当模型被执行过，销毁notify
     // if (mdl->IsModelLoadComplete()) {
@@ -497,7 +497,13 @@ rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
     // // 恢复为模型未执行前的状态
     // CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
     // captureMdl->UpdateNeedUpdateEndGraph();
-    mdl->UpdateModelLoadComplete();
+
+    Notify *notify = mdl->GetEndGraphNotify();
+    if (notify != nullptr) {
+        CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
+        captureMdl->UpdateNeedUpdateEndGraph();
+        mdl->UpdateModelLoadComplete();
+    }
     return RT_ERROR_NONE;
 }
 
