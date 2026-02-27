@@ -353,7 +353,6 @@ set(libruntime_v100_src_files
 )
 
 set(RUNTIME_INC_DIR_TINY
-    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
