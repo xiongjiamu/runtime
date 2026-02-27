@@ -519,7 +519,7 @@ rtError_t ContextManage::aclGraphRestore(Device *dev)
 
     for (uint32_t i = 0; i < mdlList->mdlNum; i++) {
         Model *mdl = RtPtrToPtr<Model *>(mdlList->mdls[i]);
-        // 只恢复非扩流场景的mode
+        // 只恢复扩流场景的mode
         if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()) {
             // 恢复modelID
             const uint32_t tsId = dev->DevGetTsId();
