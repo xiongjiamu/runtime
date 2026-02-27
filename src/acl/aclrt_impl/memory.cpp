@@ -18,6 +18,7 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rt_stars.h"
 #include "runtime/rt_mem_queue.h"
+#include "inc/runtime/rt_inner_mem.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
