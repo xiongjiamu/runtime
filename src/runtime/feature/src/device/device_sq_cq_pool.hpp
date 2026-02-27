@@ -56,6 +56,8 @@ public:
     {
         return deviceSqCqOccupyList_;
     }
+    rtError_t ReAllocSqCqForFreeList(void);
+    void ReturnSqCqToFreeList(void);
 
 private:
     Device *device_;
