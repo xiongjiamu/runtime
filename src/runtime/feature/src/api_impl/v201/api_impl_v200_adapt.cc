@@ -38,6 +38,16 @@ rtError_t ApiImplDavid::ResetXpuDevice(const rtXpuDevType devType, const uint32_
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImpl::ProfilerXpuStart()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::ProfilerXpuStop()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiImplDavid::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
                                   Stream * const stm, const rtKernelLaunchCfg_t * const cfg)
 {
