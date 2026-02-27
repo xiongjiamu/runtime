@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -19,29 +19,27 @@
 namespace cce {
 namespace runtime {
 
-rtError_t CondLabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
-    Stream * const stm)
+rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void* const labelInfoPtr, Stream* const stm)
 {
     const int32_t streamId = stm->Id_();
-    Context *ctx = stm->Context_();
+    Context* ctx = stm->Context_();
     if (ctx == nullptr) {
         return RT_ERROR_STREAM_CONTEXT;
     }
 
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
-    TaskInfo *rtStreamLabelSwitchIndexTask =
+    TaskInfo* rtStreamLabelSwitchIndexTask =
         stm->AllocTask(&taskSubmit, TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX, errorReason);
     NULL_PTR_RETURN_MSG(rtStreamLabelSwitchIndexTask, errorReason);
 
     rtError_t error = StreamLabelSwitchByIndexTaskInit(rtStreamLabelSwitchIndexTask, ptr, maxIndex, labelInfoPtr);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream label switch by index task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Stream label switch by index task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
         streamId, rtStreamLabelSwitchIndexTask->id, error);
 
     error = ctx->Device_()->SubmitTask(rtStreamLabelSwitchIndexTask, ctx->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream label switch by index task submit failed, retCode=%#x", error);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream label switch by index task submit failed, retCode=%#x", error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtStreamLabelSwitchIndexTask, streamId);
     return error;
@@ -51,5 +49,5 @@ ERROR_RECYCLE:
     return error;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
