@@ -27,6 +27,7 @@
 #include "runtime/base.h"
 #include "runtime/config.h"
 #include "acl/acl_rt_allocator.h"
+#include "acl/acl_rt_memory.h"
 #include "acl_stub.h"
 #define private public
 #include "aclrt_impl/init_callback_manager.h"
@@ -7033,4 +7034,17 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinarySetExceptionCallback)
                 .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtBinarySetExceptionCallback(handle, funcHandle, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);            
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolFreeAsync)
+{
+    aclrtStream stream = (aclrtStream)0x01U;
+    void *ptr = nullptr;
+
+    rtError_t error = aclrtMemPoolFreeAsync(ptr, stream);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    ptr = (void*)0xff;
+    error = aclrtMemPoolFreeAsync(ptr, stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }

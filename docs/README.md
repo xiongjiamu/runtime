@@ -174,6 +174,7 @@ Runtime API参考的目录如下：
     -   [aclrtReserveMemAddress](api_docs/aclrtReserveMemAddress.md)
     -   [aclrtReserveMemAddressNoUCMemory](api_docs/aclrtReserveMemAddressNoUCMemory.md)
     -   [aclrtReleaseMemAddress](api_docs/aclrtReleaseMemAddress.md)
+    -   [aclrtMemPoolFreeAsync](api_docs/aclrtMemPoolGetAttr.md)
     -   [aclrtMapMem](api_docs/aclrtMapMem.md)
     -   [aclrtUnmapMem](api_docs/aclrtUnmapMem.md)
     -   [aclrtMemExportToShareableHandle](api_docs/aclrtMemExportToShareableHandle.md)
