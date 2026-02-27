@@ -21,6 +21,7 @@
 #include "runtime/event.h"
 #include "runtime/rts/rts_event.h"
 #include "runtime/mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "runtime/rts/rts_mem.h"
 #include "runtime/kernel.h"
 #include "runtime/base.h"
@@ -34,7 +35,6 @@
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rt_ras.h"
 #include "runtime/rts/rts_snapshot.h"
-
 #include "adx_datadump_server.h"
 #include "adump_pub.h"
 #include "mmpa/mmpa_api.h"
