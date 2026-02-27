@@ -38,7 +38,7 @@ uint32_t TprtDeviceClose(uint32_t devId)
     return cce::tprt::TprtManage::Instance()->TprtDeviceClose(devId);
 }
 
-uint32_t TprtSqCqCreate(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, const TprtSqCqInputInfo *cqInfo)
+uint32_t TprtSqCqCreate(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, const TprtSqCqInputInfo *cqInfo, bool reportTaskEnable)
 {
     if (sqInfo == nullptr) {
         TPRT_LOG(TPRT_LOG_ERROR, "[tprt]sqInfo is null, device_id=%u.", devId);
@@ -90,6 +90,9 @@ uint32_t TprtSqCqCreate(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, c
             sqInfo->reqId,
             cqInfo->reqId);
         return error;
+    }
+    if (reportTaskEnable) {
+        cce::tprt::TprtManage::Instance()->setTprtTaskReportEnable(reportTaskEnable);
     }
     return TPRT_SUCCESS;
 }

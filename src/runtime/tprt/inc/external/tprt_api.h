@@ -16,7 +16,7 @@ extern "C" {
 #endif
 uint32_t TprtDeviceOpen(const uint32_t devId, const TprtCfgInfo_t *cfg);
 uint32_t TprtDeviceClose(uint32_t devId);
-uint32_t TprtSqCqCreate(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, const TprtSqCqInputInfo *cqInfo);
+uint32_t TprtSqCqCreate(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, const TprtSqCqInputInfo *cqInfo, bool reportTaskEnable);
 uint32_t TprtSqCqDestroy(const uint32_t devId, const TprtSqCqInputInfo *sqInfo, const TprtSqCqInputInfo *cqInfo);
 uint32_t TprtSqPushTask(const uint32_t devId, const TprtTaskSendInfo_t *sendInfo);
 uint32_t TprtOpSqCqInfo(uint32_t devId, TprtSqCqOpInfo_t *opInfo);
