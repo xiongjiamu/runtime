@@ -5177,9 +5177,14 @@ rtError_t Context::StreamAddToModel(Stream * const stm, Model * const captureMdl
     return static_cast<CaptureModel *>(captureMdl)->AddStreamToCaptureModel(stm);
 }
 
-rtError_t Context::ModelDestroyRegistorCallback(Model* const mdl, const char* regName, const rtCallback_t fn, void* ptr)
+rtError_t Context::ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void *ptr)
 {
-    return mdl->ModelDestroyRegistorCallback(regName, fn, ptr);
+    return mdl->ModelDestroyRegisterCallback(fn, ptr);
+}
+
+rtError_t Context::ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn)
+{
+    return mdl->ModelDestroyUnregisterCallback(fn);
 }
 
 rtError_t Context::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const
