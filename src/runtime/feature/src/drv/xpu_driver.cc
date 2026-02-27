@@ -82,7 +82,7 @@ rtError_t XpuDriver::XpuDriverSetSqCqStatus(const uint32_t devId, const uint32_t
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuDriver::XpuDriverDeviceSqCqAlloc(const uint32_t devId, const uint32_t sqId, const uint32_t cqId)
+rtError_t XpuDriver::XpuDriverDeviceSqCqAlloc(const uint32_t devId, const uint32_t sqId, const uint32_t cqId, bool reportTaskEnable)
 {
     TprtSqCqInputInfo sqInfo = {0, TPRT_INVALID_TYPE};
     sqInfo.reqId = sqId;
@@ -91,7 +91,7 @@ rtError_t XpuDriver::XpuDriverDeviceSqCqAlloc(const uint32_t devId, const uint32
     TprtSqCqInputInfo cqInfo = {0, TPRT_INVALID_TYPE};
     cqInfo.reqId = cqId;
     cqInfo.inputType = TPRT_ALLOC_CQ_TYPE;
-    uint32_t error = TprtSqCqCreate(devId, &sqInfo, &cqInfo);
+    uint32_t error = TprtSqCqCreate(devId, &sqInfo, &cqInfo, bool reportTaskEnable);
     COND_RETURN_ERROR_MSG_INNER(error != TPRT_SUCCESS,
         GetDrvErrCode(error),
         "AllocXpuStreamSqCq failed, device_id=%u, sq_id=%u, cq_id=%u, retCode=%u.",
