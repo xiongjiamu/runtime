@@ -124,10 +124,6 @@ TEST_F(DevInfoManageTest, GetNpuArchByName)
     EXPECT_EQ(result, RT_ERROR_NONE); 
     EXPECT_EQ(hardwareNpuArch, 2201); 
     
-    int32_t rtn = RT_ERROR_NOT_FOUND;
-    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
-        .stubs()
-        .will(returnValue(rtn));
     const char_t *const socName_err = "Ascend"; 
     result = GetNpuArchByName(socName_err, &hardwareNpuArch); 
     EXPECT_EQ(result, RT_ERROR_INVALID_VALUE);

@@ -128,6 +128,20 @@ PlatformManagerV2 &PlatformManagerV2::Instance() {
 int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std::string &label,
     const std::string &key, std::string &value)
 {
-  value = "2201";
-  return 0U;
+  if (soc_version == "Ascend910B3") {
+    value = "2201";
+    return 0U;
+  } else if (soc_version == "Ascend950PR_9579") {
+    value = "3510";
+    return 0U;
+  } else if (soc_version == "Ascend310P5") {
+    value = "2002";
+    return 0U;
+  } else if (soc_version == "Ascend910A") {
+    value = "1001";
+    return 0U;
+  } else{
+    value = "test";
+    return 0U;
+  }
 }
