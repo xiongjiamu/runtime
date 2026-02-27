@@ -23,12 +23,15 @@ rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t
 
     std::string binPath = GetBinPath();
     binHandle_ = mmDlopen(binPath.c_str(), RTLD_LAZY);
-    if (binHandle_ != nullptr) {
-        funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
-        if (funcPc == nullptr) {
-            RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
-            return RT_ERROR_INVALID_VALUE;
-        }
+    if (binHandle_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Open binary file[%s] failed", binPath.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    funcPc = mmDlsym(binHandle_, kernel->Name_().c_str());
+    if (funcPc == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "The func symbol[%s] cannot be found", kernel->Name_().c_str());
+        return RT_ERROR_INVALID_VALUE;
     }
 
     kernel->SetKernelLiteralNameDevAddr(nullptr, funcPc, devId);

@@ -115,6 +115,34 @@ TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_null)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
+TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_binhandle_null)
+{
+    char* binPath = "stub";
+    void *binHandle = nullptr;
+
+    MOCKER(mmDlopen)
+    .stubs()
+    .will(returnValue(binHandle));
+
+    void *funcPc = &binPath;
+    MOCKER(mmDlsym)
+    .stubs()
+    .will(returnValue(funcPc));
+
+    MOCKER(mmDlclose)
+    .stubs()
+    .will(returnValue(EN_OK));
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    const char* stub = "";
+    void* stubFunc = nullptr;
+    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+
+    rtError_t error = program->XpuSetKernelLiteralNameDevAddr(kernel, 0);
+    delete kernel;
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
 TEST_F(XpuKernelTest, rtsXpuSetKernelLiteralNameDevAddr_funcPc_not_null)
 {
     char* binPath = "stub";
