@@ -71,7 +71,7 @@ TEST_F(XpuDeviceTest, GetConfigIniValueDouble_Success)
 
 TEST_F(XpuDeviceTest, GetConfigIniValueDouble_FilePathNull)
 {
-    const std::string fileName = "TestRuntimeConfig.ini";
+    const std::string fileName = "TestRuntimeConfig_" + std::to_string(getpid()) + ".ini";
     double val = 0;
     EXPECT_FALSE(GetConfigIniValueDouble(fileName, "ver1=", val));
 }
@@ -79,7 +79,7 @@ TEST_F(XpuDeviceTest, GetConfigIniValueDouble_FilePathNull)
 TEST_F(XpuDeviceTest, GetConfigIniValueDouble_OpenFailed)
 {
     MOCKER(RealPath).stubs().will(returnValue(string("stub")));
-    const std::string fileName = "TestRuntimeConfig.ini";
+    const std::string fileName = "TestRuntimeConfig_" + std::to_string(getpid()) + ".ini";
     double val = 0;
     EXPECT_FALSE(GetConfigIniValueDouble(fileName, "ver1=", val));
 }

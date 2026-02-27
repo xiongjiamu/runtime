@@ -38,6 +38,8 @@
 #include "api_profile_log_decorator.hpp"
 #include "device_state_callback_manager.hpp"
 #include "task_fail_callback_manager.hpp"
+#include <string>
+#include <unistd.h>
 #include "model.hpp"
 #include "subscribe.hpp"
 #include "rdma_task.h"
@@ -556,7 +558,8 @@ TEST_F(CloudV2ApiAbnormalTest, ModelDebugJsonPrint_Error)
 
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    error = rtModelDebugJsonPrint(nullptr, "graph_dump.json", 0);
+    const std::string debugJsonPath = "graph_dump_" + std::to_string(getpid()) + ".json";
+    error = rtModelDebugJsonPrint(nullptr, debugJsonPath.c_str(), 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 

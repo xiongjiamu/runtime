@@ -11,6 +11,8 @@
 #include "cmo_task.h"
 #include "profiling_task.h"
 #include "rt_utest_config_define.hpp"
+#include <string>
+#include <unistd.h>
 
 class ApiTest7 : public testing::Test
 {
@@ -7562,7 +7564,8 @@ TEST_F(ApiTest, ModelDebugJsonPrint_Error_02)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    error = rtModelDebugJsonPrint(nullptr, "graph_dump.json", 0);
+    const std::string debugJsonPath = "graph_dump_" + std::to_string(getpid()) + ".json";
+    error = rtModelDebugJsonPrint(nullptr, debugJsonPath.c_str(), 0);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     rtInstance->SetChipType(chipType);
