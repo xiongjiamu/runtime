@@ -12,7 +12,9 @@
 
 ## 功能说明
 
-设置内存池属性
+设置内存池属性。
+
+多次对同一个内存池的同一个属性值进行设置，以最后一次为准。即后一次 set 会覆盖前一次 set 的值。
 
 ## 函数原型
 
@@ -25,9 +27,9 @@ aclError aclrtMemPoolSetAttr(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| [memPool](aclrtMemPool.md) | 输入 | 内存池实例 |
-| [attr](aclrtMemPoolAttr.md) | 输入 | 要设置的内存池属性项 |
-| value | 输入 | 指向写入数据地址的指针，写入的数据需要与 attr 中的内存池属性类型相对应，详见 [aclrtMemPoolAttr](aclrtMemPoolAttr.md) 定义 |
+| memPool | 输入 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
+| attr | 输入 | 要设置的内存池属性项，类型为 [aclrtMemPoolAttr](aclrtMemPoolAttr.md)。 |
+| value | 输入 | 指向写入数据地址的指针，写入的数据需要与 attr 中的内存池属性类型相对应，详见 [aclrtMemPoolAttr](aclrtMemPoolAttr.md) 定义。 |
 
 ## 返回值说明
 

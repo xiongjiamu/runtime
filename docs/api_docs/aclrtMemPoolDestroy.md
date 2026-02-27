@@ -12,7 +12,7 @@
 
 ## 功能说明
 
-销毁流式内存的内存池
+销毁流式内存的内存池。
 
 ## 函数原型
 
@@ -25,7 +25,7 @@ aclError aclrtMemPoolDestroy(const aclrtMemPool memPool)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| [memPool](aclrtMemPool.md) | 输入 | 内存池实例 |
+| memPool | 输入 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
 
 ## 返回值说明
 
