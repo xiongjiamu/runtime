@@ -97,7 +97,6 @@ TEST_F(CloudV2ContextTest, memcpy_invalid_stream)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
-
     error = MemcopyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
@@ -2365,10 +2364,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = CondLabelCreate((Label **)&label, NULL, ctx);
+    error = CondLabelCreate((Label**)&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = CondLabelDestroy((Label *)label);
+    error = CondLabelDestroy((Label*)label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
