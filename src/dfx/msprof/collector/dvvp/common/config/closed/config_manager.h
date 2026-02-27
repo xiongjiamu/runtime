@@ -37,6 +37,7 @@ enum class PlatformType {
     CHIP_MDC_LITE = 12,
     CHIP_CLOUD_V3 = 15,
     CHIP_CLOUD_V4 = 16,
+    CHIP_MDC_V2 = 17,
     END_TYPE
 };
 
@@ -51,7 +52,8 @@ const std::map<PlatformType, std::string> FREQUENCY_TYPE = {
     {PlatformType::CHIP_TINY_V1, "48"},
     {PlatformType::CHIP_MDC_LITE, "38.4"},
     {PlatformType::CHIP_CLOUD_V3, "50"},
-    {PlatformType::CHIP_CLOUD_V4, "1000"}
+    {PlatformType::CHIP_CLOUD_V4, "1000"},
+    {PlatformType::CHIP_MDC_V2, "50"}
 };
 
 const std::map<PlatformType, std::string> AIC_TYPE = {
@@ -65,7 +67,8 @@ const std::map<PlatformType, std::string> AIC_TYPE = {
     {PlatformType::CHIP_TINY_V1, "1250"},
     {PlatformType::CHIP_MDC_LITE, "1250"},
     {PlatformType::CHIP_CLOUD_V3, "800"},
-    {PlatformType::CHIP_CLOUD_V4, "1650"}
+    {PlatformType::CHIP_CLOUD_V4, "1650"},
+    {PlatformType::CHIP_MDC_V2, "800"}
 };
 
 class ConfigManager : public analysis::dvvp::common::singleton::Singleton<ConfigManager> {
