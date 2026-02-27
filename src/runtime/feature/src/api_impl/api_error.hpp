@@ -206,6 +206,9 @@ public:
         const uint64_t cnt) override;
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) override;
+    rtError_t MemPoolMallocAsync(void ** const ptr, const uint64_t size, const rtMemPool_t memPoolId,
+        Stream * const stm) override;
+    rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm) override;
     rtError_t MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize) override;
     rtError_t MemGetInfo(size_t * const freeSize, size_t * const totalSize) override;
     rtError_t MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t * const info) override;

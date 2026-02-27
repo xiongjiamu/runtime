@@ -272,6 +272,8 @@ namespace acl {
         {AclProfType::AclrtGetMemUsageInfo,                     "aclrtGetMemUsageInfo"},
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
+        {AclProfType::AclrtMemPoolMallocAsync,                 "aclrtMemPoolMallocAsync"},
+        {AclProfType::AclrtMemPoolFreeAsync,                    "aclrtMemPoolFreeAsync"},
 };
 
 aclError RegisterType(const uint32_t index) {

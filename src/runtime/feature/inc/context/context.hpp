@@ -168,6 +168,16 @@ public:
         const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
         Stream * const stm, const uint64_t fixedSize);
 
+    rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm);
+ 
+    rtError_t MemPoolMallocAsync(void **ptr, const size_t size, const rtMemPool_t memPool, Stream * const stm);
+ 
+    rtError_t SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
+    const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd);
+ 
+    rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
+        const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
+
     virtual rtError_t StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp = nullptr,
         const bool isSoftWareSqEnable = false);
 

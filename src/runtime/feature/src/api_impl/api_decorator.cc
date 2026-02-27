@@ -734,6 +734,17 @@ rtError_t ApiDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t *
     return impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
 }
 
+rtError_t ApiDecorator::MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                            Stream * const stm)
+{
+    return impl_->MemPoolMallocAsync(devPtr, size, memPoolId, stm); 
+}
+ 
+rtError_t ApiDecorator::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    return impl_->MemPoolFreeAsync(ptr, stm);
+}
+
 rtError_t ApiDecorator::PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr)
 {
     return impl_->PointerGetAttributes(attributes, ptr);
