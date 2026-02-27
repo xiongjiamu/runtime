@@ -143,5 +143,15 @@ rtError_t ApiDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *dev
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+ rtError_t ApiErrorDecorator::ProfilerXpuStart()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::ProfilerXpuStop()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
