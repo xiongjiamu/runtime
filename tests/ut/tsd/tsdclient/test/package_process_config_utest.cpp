@@ -168,6 +168,41 @@ TEST_F(PackageProcessConfigTest, ParseConfigDataFromFileSucc)
     }
 }
 
+TEST_F(PackageProcessConfigTest, ParseConfigDataFromFile_EmptyPkgName_Failed) 
+{ 
+    std::string configFile = "/tmp/ascend_package_load.ini";
+    MOCKER(access).stubs().will(returnValue(0));
+    std::vector<std::string> itemVec{
+        "name:"
+        "install_path:3",
+        "optional:true",
+        "package_path:opp",
+    };
+    if (WriteConfigFile(configFile, itemVec)) {
+        PackageProcessConfig *pkgConf = PackageProcessConfig::GetInstance();
+        MOCKER_CPP(&PackageProcessConfig::GetHostFilePath)
+        .stubs()
+        .will(returnValue(configFile));
+        auto ret = pkgConf->ParseConfigDataFromFile("Ascend");
+        EXPECT_EQ(ret, TSD_START_FAIL);
+    }
+}
+
+TEST_F(PackageProcessConfigTest, ParseConfigDataFromFile_SetConfigDataOnHostFailed_Failed) 
+{ 
+    std::string configFile = "/tmp/ascend_package_load.ini";
+    MOCKER(access).stubs().will(returnValue(0));
+    if (WriteConfigFile2(configFile)) {
+        PackageProcessConfig *pkgConf = PackageProcessConfig::GetInstance();
+        MOCKER_CPP(&PackageProcessConfig::GetHostFilePath)
+        .stubs()
+        .will(returnValue(configFile));
+        MOCKER_CPP(&PackageProcessConfig::SetConfigDataOnHost).stubs().will(returnValue(false));
+        auto ret = pkgConf->ParseConfigDataFromFile("Ascend");
+        EXPECT_EQ(ret, TSD_START_FAIL);
+    }
+}
+
 TEST_F(PackageProcessConfigTest, SetConfigDataOnHostSucc)
 {
     std::string configFile = "/tmp/ascend_package_load3.ini";
@@ -207,13 +242,11 @@ TEST_F(PackageProcessConfigTest, SetConfigDataOnHost_NotAllItemParsed_Failed)
         "install_path:3",
         "optional:true",
         "package_path:opp",
-        "load_as_per_soc:false"
     };
     if (WriteConfigFile(configFile, itemVec)) 
     {   
         std::string fileName = "Ascend-aicpu_legacy.tar.gz";
         std::ifstream inFile(configFile);
-        MOCKER_CPP(&PackageProcessConfig::ParseSinglePara).stubs().will(returnValue(false));
         auto ret = pkgcfg->SetConfigDataOnHost(inFile, fileName, "Ascend");
         EXPECT_EQ(ret, false);
     }
