@@ -232,7 +232,7 @@ public:
 
     void UpdateNeedUpdateEndGraph(void)
     {
-        isNeedUpdateEndGraph_ = false;
+        isNeedUpdateEndGraph_ = true;
     }
 
     void UpdateModelLoadComplete(void)

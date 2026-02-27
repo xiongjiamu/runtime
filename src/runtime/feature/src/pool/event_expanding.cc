@@ -102,7 +102,7 @@ void EventExpandingPool::FreeEventId(int32_t eventId)
 
 rtError_t EventExpandingPool::ResetBufferForEvent()
 {
-    size_t poolIndex = GetPoolIndex();
+    const size_t poolIndex = GetPoolIndex();
     for (size_t i = 0U; i <= poolIndex; ++i) {
         BufferAllocator* allocator = eventAllocator_[i];
         uint8_t *volatile *pool = allocator->GetPool();
