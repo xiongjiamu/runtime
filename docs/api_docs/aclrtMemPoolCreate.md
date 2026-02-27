@@ -12,12 +12,12 @@
 
 ## 功能说明
 
-创建流式内存的内存池
+创建内存池。
 
 ## 函数原型
 
 ```
-aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps)
+aclError aclrtMemPoolCreate(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps)
 ```
 
 ## 参数说明
@@ -25,8 +25,8 @@ aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| [memPool](aclrtMemPool.md) | 输出 | 内存池实例 |
-| [poolProps](aclrtMemPoolProps.md) | 输入 | 内存池 |
+| memPool | 输出 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
+| poolProps | 输入 | 内存池，类型为 [aclrtMemPoolProps](aclrtMemPoolProps.md)。 |
 
 ## 返回值说明
 
