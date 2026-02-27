@@ -2801,9 +2801,9 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     while (remainSize > 0U) {
         const uint64_t doingSize = (remainSize >= sqSize) ? sqSize : remainSize;
         realSize = doingSize;
-        error = MemcopyAsync((static_cast<char_t *>(dst)) + doneSize,
-            destMax - doneSize, (static_cast<const char_t *>(src)) + doneSize, doingSize,
-            kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
+        error = MemcopyAsync(
+            (static_cast<char_t*>(dst)) + doneSize, destMax - doneSize, (static_cast<const char_t*>(src)) + doneSize,
+            doingSize, kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
             return error;
@@ -5359,8 +5359,6 @@ rtError_t ApiImpl::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, 
                                     lbIdx, modelId, mdl->Id_());
     }
 
-
-
     return CondLabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
 }
 
@@ -6910,8 +6908,9 @@ rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
 
-    error = MemcopyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
-        outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm, &realSize, nullptr, nullptr);
+    error = MemcopyAsync(
+        outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(), outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm,
+        &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);
     }

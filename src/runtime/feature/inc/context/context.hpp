@@ -144,7 +144,6 @@ public:
 
     rtError_t DebugUnRegisterForStream(Stream * const debugStream);
 
-
     rtError_t MemcpyAsyncPtr(rtMemcpyAddrInfo * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
         Stream *stm, const std::shared_ptr<void> &guardMem = nullptr, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const bool isMemcpyDesc = false) const;
@@ -258,12 +257,13 @@ public:
 
     rtError_t RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm);
 
-    rtError_t StreamSwitch(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
-                           const Stream * const trueStream, Stream * const stm,
-                           const rtSwitchDataType_t dataType);
+    rtError_t StreamSwitch(
+        const void* const ptr, const rtCondition_t condition, const void* const valuePtr,
+        const Stream* const trueStream, Stream* const stm, const rtSwitchDataType_t dataType);
 
-    rtError_t StreamSwitchTaskInitV2(TaskInfo * const task, const void *ptr, const rtCondition_t condition,
-                                     const Stream *trueStream, const void *valuePtr, const rtSwitchDataType_t dataType);
+    rtError_t StreamSwitchTaskInitV2(
+        TaskInfo* const task, const void* ptr, const rtCondition_t condition, const Stream* trueStream,
+        const void* valuePtr, const rtSwitchDataType_t dataType);
 
     rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm);
 
@@ -357,7 +357,7 @@ public:
                                 const uint32_t profDataNum) const;
 
     rtError_t AdcProfiler(Stream * const stm, const uint64_t addr, const uint32_t length);
-    rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const;
+    rtError_t LabelSwitchListCreate(Label** const labels, const size_t num, void** const labelList) const;
 
     rtError_t StarsLaunchDvppRRProcess(Stream * const stm);
     rtError_t StarsLaunch(const void * const sqe, const uint32_t sqeLen, Stream * const stm, const uint32_t flag);
