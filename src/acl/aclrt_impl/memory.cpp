@@ -18,6 +18,7 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rt_stars.h"
 #include "runtime/rt_mem_queue.h"
+#include "runtime/rt_inner_mem.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -1936,17 +1937,15 @@ aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *
     ACL_LOG_INFO("start to execute aclrtMemPoolCreate.");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(poolProps);
-    ACL_CHECK_RANGE_INT(poolProps->handleType, 0, 1);
 
-    if (poolProps->allocType != 0) {
-        ACL_LOG_ERROR("[Check]param:poolProp.allocType must be 0, but got: %d",
+    if (poolProps->allocType != aclrtMemAllocationType::ACL_MEM_ALLOCATION_TYPE_PINNED) {
+        ACL_LOG_ERROR("[Check]param:poolProp.allocType must be ACL_MEM_ALLOCATION_TYPE_PINNED, but got: %d.",
             poolProps->allocType);
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    if (poolProps->location.type != 1)
-    {
-        ACL_LOG_ERROR("[Check]param:poolProp.location.type must be 1, but got: %d",
+    if (poolProps->location.type != aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE) {
+        ACL_LOG_ERROR("[Check]param:poolProp.location.type must be ACL_MEM_LOCATION_TYPE_DEVICE, but got: %d.",
             poolProps->location.type);
         return ACL_ERROR_INVALID_PARAM;
     }
@@ -1966,7 +1965,7 @@ aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *
 
     const auto rtErr = rtMemPoolCreate(reinterpret_cast<rtMemPool_t*>(memPool), &rtPoolProps);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtMemPoolCreate failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtMemPoolCreate failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
@@ -1977,9 +1976,10 @@ aclError aclrtMemPoolDestroyImpl(const aclrtMemPool memPool)
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolDestroy);
     ACL_LOG_INFO("start to execute aclrtMemPoolDestroy.");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
     const auto rtErr = rtMemPoolDestroy(static_cast<rtMemPool_t>(memPool));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtMemPoolDestroy failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtMemPoolDestroy failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
@@ -1990,9 +1990,10 @@ aclError aclrtMemPoolSetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, vo
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolSetAttr);
     ACL_LOG_INFO("start to execute aclrtMemPoolSetAttr.");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
     const auto rtErr = rtMemPoolSetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtMemPoolSetAttr failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtMemPoolSetAttr failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
@@ -2003,9 +2004,10 @@ aclError aclrtMemPoolGetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, vo
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAttr);
     ACL_LOG_INFO("start to execute aclrtMemPoolGetAttr.");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
     const auto rtErr = rtMemPoolGetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtMemPoolGetAttr failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtMemPoolGetAttr failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
