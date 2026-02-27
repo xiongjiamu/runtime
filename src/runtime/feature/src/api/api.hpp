@@ -135,8 +135,10 @@ public:
                                               Kernel ** const funcHandle) = 0;
     virtual rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                                Kernel ** const funcHandle) = 0;
-    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,  
-                                        void *data, const uint32_t length) = 0;
+    virtual rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,  
+                                       size_t *numOfMeta) = 0;
+    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                        void **data, const size_t *dataSize) = 0;
     virtual rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
                                           void *data, const uint32_t length) = 0;
     virtual rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
