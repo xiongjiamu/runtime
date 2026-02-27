@@ -415,8 +415,8 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
-    rtError_t ModelDestroyRegistorCallback(
-        Model* const mdl, const char* regName, const rtCallback_t fn, void* ptr) override;
+    rtError_t ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void* ptr) override;
+    rtError_t ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn) override;
 
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;
