@@ -2036,13 +2036,13 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     int32_t canCompatible = 0;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtSocType_t socBak = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B3);
+    rtInstance->SetSocType(SOC_ASCEND910B1);
 
     // OmSocVersion is null
     error = rtCheckArchCompatibility(nullptr, &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = rtCheckArchCompatibility("Ascend910B3", nullptr);
+    error = rtCheckArchCompatibility("Ascend910B1", nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // OmSocVersion is ""
@@ -2050,7 +2050,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // OmSocVersion is same as hardwareSocVersion
-    error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(canCompatible, 1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -2070,7 +2070,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
 
     // hardwareSocVersion is not find
     rtInstance->SetSocType(SOC_END);
-    error = rtCheckArchCompatibility("Ascend910B3", &canCompatible);
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // restore all type

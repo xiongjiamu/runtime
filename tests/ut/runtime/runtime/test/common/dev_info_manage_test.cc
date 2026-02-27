@@ -118,9 +118,9 @@ TEST_F(DevInfoManageTest, GetSocInfo)
 
 TEST_F(DevInfoManageTest, GetNpuArchByName)
 {
-    const char_t *const socName_910B3 = "Ascend910B3"; 
+    const char_t *const socName_910B1 = "Ascend910B1"; 
     int32_t hardwareNpuArch; 
-    rtError_t result = GetNpuArchByName(socName_910B3, &hardwareNpuArch); 
+    rtError_t result = GetNpuArchByName(socName_910B1, &hardwareNpuArch); 
     EXPECT_EQ(result, RT_ERROR_NONE); 
     EXPECT_EQ(hardwareNpuArch, 2201); 
     
