@@ -18,10 +18,59 @@
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "xpu_aicpu_c.hpp"
+#include "xpu_device.hpp"
+#include "tprt_api.h"
+#include "tprt.hpp"
 #include "task_fail_callback_manager.hpp"
 
 namespace cce {
 namespace runtime {
+
+static rtError_t ProfSetXpuProSwitch(void *data, uint32_t len)
+{
+    RT_LOG(RT_LOG_DEBUG, "len:%u.", len);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
+ 
+    if (len != sizeof(rtProfCommandHandle_t)) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(len, sizeof(rtProfCommandHandle_t));
+        REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
+    }
+
+    rtProfCommandHandle_t * const profilerConfig = static_cast<rtProfCommandHandle_t *>(data);
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    if (profilerConfig->type == PROF_COMMANDHANDLE_TYPE_START) {
+        Context * const curCtx = CurrentContext();
+        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+        XpuDevice * const xpuDevice = static_cast<XpuDevice *>(curCtx->Device_());
+        xpuDevice->SetXpuTaskReportEnable(true);
+        TprtProfilingEnable(true);
+        return RT_ERROR_NONE;
+    } else if (profilerConfig->type == PROF_COMMANDHANDLE_TYPE_STOP) {
+        Context * const curCtx = CurrentContext();
+        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+        XpuDevice * const xpuDevice = static_cast<XpuDevice *>(curCtx->Device_());
+        xpuDevice->SetXpuTaskReportEnable(false);
+        TprtProfilingEnable(false);
+        return RT_ERROR_NONE;
+    } else {
+        RT_LOG(RT_LOG_INFO, "runtime does not support type:%u", profilerConfig->type);
+    }
+
+    return ACL_RT_SUCCESS;
+}
+
+static rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
+{
+    if (type == PROF_CTRL_SWITCH) {
+        RT_LOG(RT_LOG_INFO, "Profiling type: %u", type);
+        return ProfSetXpuProSwitch(data, len);
+    } else {
+        RT_LOG(RT_LOG_WARNING, "dose not support the type: %u", type);
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+    }
+}
 
 rtError_t ApiImplDavid::SetXpuDevice(const rtXpuDevType devType, const uint32_t devId)
 {
@@ -38,9 +87,11 @@ rtError_t ApiImplDavid::SetXpuDevice(const rtXpuDevType devType, const uint32_t 
             NULL_PTR_RETURN_MSG(context, RT_ERROR_CONTEXT_NULL);
         }
     }
+    MsprofRegisterCallback(RUNTIME, &XpuProfilingCommandHandle);
 
     InnerThreadLocalContainer::SetCurRef(nullptr);
     InnerThreadLocalContainer::SetCurCtx(context);
+    MsprofNotifySetDevice(0, devId, true);
     RT_LOG(RT_LOG_INFO, "Set current context success, device_id=%u, curCtx=%p.", devId, context);
     return RT_ERROR_NONE;
 }
