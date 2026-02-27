@@ -13,6 +13,7 @@
 #include "xpu_driver.hpp"
 #include "stream_xpu.hpp"
 #include "error_message_manage.hpp"
+#include "xpu_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -35,9 +36,13 @@ rtError_t XpuStreamSqCqManage::AllocXpuStreamSqCq(const Stream *const newStm)
         return RT_ERROR_STREAM_DUPLICATE;
     }
 
+    bool reportTaskEnable;
+    if (static_cast<XpuDevice *>(newStm->Device_()->GetXpuReportEnable())) {
+        reportTaskEnable = true;
+    }
     XpuDriver *xpuDriver = static_cast<XpuDriver *>(Device_()->Driver_());
     rtError_t error =
-        xpuDriver->XpuDriverDeviceSqCqAlloc(newStm->Device_()->Id_(), newStm->GetSqId(), newStm->GetCqId());
+        xpuDriver->XpuDriverDeviceSqCqAlloc(newStm->Device_()->Id_(), newStm->GetSqId(), newStm->GetCqId(), reportTaskEnable);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "Alloc xpu sq cq failed, stream_id=%d.", streamId);
     streamIdToSqIdMap_[streamId] = newStm->GetSqId();
