@@ -128,6 +128,6 @@ PlatformManagerV2 &PlatformManagerV2::Instance() {
 int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std::string &label,
     const std::string &key, std::string &value)
 {
-  value = "test";
+  value = "2201";
   return 0U;
 }
