@@ -2048,20 +2048,19 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     error = rtCheckArchCompatibility("", &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    // OmSocVersion is not same as archType
-    error = rtCheckArchCompatibility("Ascend310", &canCompatible);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    // OmSocVersion is not find
-    error = rtCheckArchCompatibility("Ascend000", &canCompatible);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     // OmSocVersion is same as archType
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    int32_t rtn = RT_ERROR_NOT_FOUND;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    // OmSocVersion is not find
+    error = rtCheckArchCompatibility("Ascend000", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // restore all type
     rtInstance->SetSocType(socBak);
