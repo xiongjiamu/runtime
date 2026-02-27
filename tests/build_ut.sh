@@ -198,7 +198,7 @@ build_rts() {
   echo "create build directory and build";
   mk_dir "${BUILD_PATH}"
   cd "${BUILD_PATH}"
-
+  echo "build path: ${BUILD_PATH}"
   CMAKE_ARGS="-DENABLE_OPEN_SRC=True \
               -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
               -DCMAKE_INSTALL_PREFIX=${OUTPUT_PATH} \
@@ -225,7 +225,7 @@ build_rts() {
     # make all
     cmake --build . -j${THREAD_NUM}
   fi
-
+  echo "build ssspath: ${BUILD_PATH}"
   if [[ "X$MAKE_PKG" = "Xon" ]]; then
     make package -j${THREAD_NUM}
     if [ $? -ne 0 ]; then
