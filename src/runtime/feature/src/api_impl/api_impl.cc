@@ -9097,7 +9097,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->grpHandle = NULL;
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
-    params->opInfoPtr = taskInfo->infoPtr;
+    params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);
     params->opInfoSize = taskInfo->infoSize;
     params->numBlocks = aicTaskInfo->comm.dim;
 
