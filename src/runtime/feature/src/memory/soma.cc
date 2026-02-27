@@ -17,9 +17,15 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     rtMemPoolProps curPoolProps = *poolProps;
     size_t freeSize = 0;
     size_t totalSize = 0;
+    uint32_t phyDevId;
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(curPoolProps.devId, &phyDevId, false);
+    ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
+        curPoolProps.devId, static_cast<uint32_t>(error));
 
-    rtError_t error = rtMemGetInfoEx(RT_MEMORYINFO_HBM, &freeSize, &totalSize);
-    ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, retCode=%#x!", static_cast<uint32_t>(error));
+    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->MemGetInfoEx(phyDevId, 
+        RT_MEMORYINFO_HBM, &freeSize, &totalSize);
+    ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
+        phyDevId, static_cast<uint32_t>(error));
 
     SegmentManager *retMemPool = nullptr;
     error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool);
@@ -48,14 +54,14 @@ rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
     error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolDestroy(
         delMemPool->DeviceId(), delMemPool->MemPoolId());
     ERROR_RETURN(error, "Failed to destroy memPoolId in device, deviceId=",
-    delMemPool->DeviceId(), delMemPool->MemPoolId());
+        delMemPool->DeviceId(), delMemPool->MemPoolId());
     (void)SomaApi::DestroyMemPool(delMemPool);
     return error;
 }
 
 rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
-    if (PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool)) == false) {
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
@@ -64,7 +70,7 @@ rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
 
 rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
-    if (PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool)) == false) {
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
