@@ -12,7 +12,7 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "device_snapshot.hpp"
-#incldue "raw_device.hpp"
+#include "raw_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -465,6 +465,42 @@ static rtError_t ResourceRestore()
     return ret;
 }
 
+rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
+{
+    // 当模型被执行过，销毁notify
+    // if (mdl->IsModelLoadComplete()) {
+    //     Notify *notify = mdl->GetEndGraphNotify();
+    //     if (notify != nullptr) {
+    //         std::list<Stream *> streams = mdl->StreamList_();
+    //         for (auto stm : streams) {
+    //             const std::vector<uint16_t>& taskIds = stm->GetDelayRecycleTaskId();
+    //             const size_t size = taskIds.size();
+    //             Device *dev = stm->Device_();
+    //             for (uint16_t i = 0U; i < size; i++) {
+    //                 const uint16_t taskId = taskIds[i];
+    //                 TaskInfo *task = dev->GetTaskFactory()->GetTask(stm->Id_(), taskId);
+    //                 if (task == nullptr) {
+    //                     RT_LOG(RT_LOG_WARNING, "get task is nullptr, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
+    //                     continue;
+    //                 }
+    //                 RT_LOG(RT_LOG_DEBUG, "stream_id==%d, taskId=%u, type=%d.", stm->Id_(), taskId, task->type);
+    //                 if (task->type == TS_TASK_TYPE_NOTIFY_RECORD && taskInfo->u.notifyrecordTask->notifyId == notify->Id()) {
+    //                     stm->UpdateCurSqPos(GetCurSqPos() - 1);
+    //                 }
+    //             }
+    //         }
+    //         DELETE_O(notify);
+    //         SetEndGraphNotify(nullptr);
+    //     }
+    // }
+
+    // // 恢复为模型未执行前的状态
+    // CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
+    // captureMdl->UpdateNeedUpdateEndGraph();
+    mdl->UpdateModelLoadComplete();
+    return RT_ERROR_NONE;
+}
+
 rtError_t ContextManage::aclGraphRestore(Device *dev)
 {
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
@@ -489,6 +525,11 @@ rtError_t ContextManage::aclGraphRestore(Device *dev)
             
             err = dynamic_cast<CaptureModel *>(mdl)->restoreForSoftwareSq(dev);
             ERROR_RETURN(err, "CaptureModel restoreForSoftwareSq failed, devId=%u, tsId=%u, retCode=%#x!",
+                deviceId, tsId, static_cast<uint32_t>(err));
+            
+            // endgraphnotify恢复
+            err = EndGraphNotifyRestore(mdl);
+            ERROR_RETURN(err, "Restore endGraphNotify failed, devId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
         }
     }
@@ -529,7 +570,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
         ret = ModelRestore(static_cast<int32_t>(devId));
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
-        ret = aclGraphRestore(static_cast<int32_t>(devId));
+        ret = aclGraphRestore(dev);
         ERROR_RETURN(ret, "aclGraphRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
