@@ -88,9 +88,7 @@ int dladdrFake2 (const void *__address, Dl_info *__info)
 }
 
 drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len) 
-{ 
-    (void)devId;
-    len = 50U;
+{
     const char* version = "Ascend910B1"; 
     size_t required_len = strlen(version) + 1; 
     strncpy_s(socVersion, len, version, required_len); 
@@ -3001,7 +2999,7 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_load_finish)
  { 
      MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub)); 
      ProcessModeManager processModeManager(deviceId, 0); 
-     std::string shortSocVersion; 
+     std::string shortSocVersion;
      const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
      EXPECT_EQ(shortSocVersion, "Ascend910B"); 
      EXPECT_EQ(ret, true); 
@@ -3011,7 +3009,7 @@ TEST_F(ProcessManagerTest, GetShortSocVersion_halGetSocVersionFailed_Failed)
  { 
      MOCKER(halGetSocVersion).stubs().will(returnValue(1)); 
      ProcessModeManager processModeManager(deviceId, 0); 
-     std::string shortSocVersion; 
+     std::string shortSocVersion;
      const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
      EXPECT_EQ(ret, false); 
  }
