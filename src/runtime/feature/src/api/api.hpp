@@ -18,6 +18,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_inner_dfx.h"
+#include "runtime/rt_inner_mem.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {

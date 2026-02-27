@@ -1,6 +1,6 @@
 # aclrtMemPoolDestroy
 
-**须知：本接口为试验特性，后续版本可能会存在变更，不支持应用于商用产品中。**
+**须知：本接口为预留接口，暂不支持使用。**
 
 ## 产品支持情况
 
@@ -12,7 +12,7 @@
 
 ## 功能说明
 
-销毁流式内存的内存池
+销毁通过 [aclrtMemPoolCreate](aclrtMemPoolCreate.md) 创建的内存池。
 
 ## 函数原型
 
@@ -25,7 +25,7 @@ aclError aclrtMemPoolDestroy(const aclrtMemPool memPool)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| [memPool](aclrtMemPool.md) | 输入 | 内存池实例 |
+| memPool | 输入 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
 
 ## 返回值说明
 
