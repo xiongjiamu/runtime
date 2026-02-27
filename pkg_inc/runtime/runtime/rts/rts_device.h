@@ -542,6 +542,7 @@ RTS_API rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId);
  * @return RT_ERROR_NONE for ok
  */
 RTS_API rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId);
+
 #if defined(__cplusplus)
 }
 #endif
