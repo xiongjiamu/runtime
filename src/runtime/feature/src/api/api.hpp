@@ -516,8 +516,8 @@ public:
     virtual rtError_t ModelDebugDotPrint(const Model * const mdl) = 0;
     virtual rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) = 0;
     virtual rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) = 0;
-    virtual rtError_t ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams) = 0;
-    virtual rtError_t StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks) = 0;
+    virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
+    virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
     virtual rtError_t ModelUpdate(Model* mdl) = 0;
 

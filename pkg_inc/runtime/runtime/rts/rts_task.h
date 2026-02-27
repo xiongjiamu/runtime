@@ -99,6 +99,14 @@ typedef struct rtTaskMemValueParams {
     void *pExtend;              // 兼容扩展字段
 } rtTaskMemValueParams_t;
 
+/**
+ * @ingroup rt_task
+ * @brief get task type 
+ * @param [in] task
+ * @param [out] type
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
 RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
 
 RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);

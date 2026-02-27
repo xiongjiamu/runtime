@@ -3285,10 +3285,40 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
 
+/**
+ * @ingroup AscendCL
+ * @brief Model get streams
+ * @param [in] modelRI
+ * @param [in] streams
+ * @param [in] numStreams
+ * @param [out] streams
+ * @param [out] numStreams
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
 ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
 
+/**
+ * @ingroup AscendCL
+ * @brief Model stream get tasks
+ * @param [in] stream
+ * @param [in] tasks
+ * @param [in] numTasks
+ * @param [out] tasks
+ * @param [out] numTasks
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
 ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
 
+/**
+ * @ingroup AscendCL
+ * @brief Task get type
+ * @param [in] task
+ * @param [out] type
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);

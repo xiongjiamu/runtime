@@ -1930,20 +1930,18 @@ rtError_t Model::ModelDebugJsonPrint(const char* path, const unsigned int flags)
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
+rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
 {
-    RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
+    RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, streams=%p, input numStreams=%u.",
+        id_, streams, *numStreams);
     if (!isModelComplete_) {
-        RT_LOG(RT_LOG_WARNING, "model is not load complete, modelId=%u.", Id_());
+        RT_LOG(RT_LOG_WARNING, "model is not load complete, modelId=%u.", id_);
     }
-    std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
     const uint32_t mdlStreamNum = static_cast<uint32_t>(streams_.size());
     if (streams == nullptr) {
         *numStreams = mdlStreamNum;
-        RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u.", *numStreams);
-        return RT_ERROR_NONE;
-    }
-    if (*numStreams == 0U) {
+        RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u, deviceId=%u, modelId=%u.",
+            *numStreams, context_->Device_()->Id_(), id_);
         return RT_ERROR_NONE;
     }
     const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
@@ -1956,13 +1954,13 @@ rtError_t Model::ModelGetStreams(Stream ** streams, uint32_t* numStreams) const
     }
     // 如果numStreams大于实际stm数量，剩余空间填充null
     for (uint32_t i = retStreamNum; i < *numStreams; i++) {
-        streams[i] = nullptr;
+        streams[i] = NULL;
     }
     *numStreams = retStreamNum;
-    RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, streams=%p, numStreams=%u.", Id_(), streams, *numStreams);
-    // todo：错误信息待评审
-    COND_RETURN_OUT_ERROR_MSG_CALL(*numStreams < mdlStreamNum, RT_ERROR_INVALID_VALUE,
-        "numStreams %u is less than mdlStreamNum %u", *numStreams, mdlStreamNum);
+    RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, output numStreams=%u, mdlNumStreams=%u.",
+        id_, *numStreams, mdlStreamNum);
+    COND_RETURN_AND_MSG_OUTER(*numStreams < mdlStreamNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
+        *numStreams, "numStreams", "Insufficient array space for retrieving the model stream");
     return RT_ERROR_NONE;
 }
 

@@ -455,9 +455,6 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
 aclError aclrtStreamGetTasksImpl(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamGetTasks);
-    ACL_LOG_INFO("start to execute aclrtStreamGetTasks");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(numTasks);
 
     const rtError_t rtErr = rtStreamGetTasks(static_cast<rtStream_t>(stream), static_cast<rtTask_t *>(tasks), numTasks);
     if (rtErr != RT_ERROR_NONE) {
@@ -465,6 +462,5 @@ aclError aclrtStreamGetTasksImpl(aclrtStream stream, aclrtTask *tasks, uint32_t 
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtStreamGetTasks");
     return ACL_SUCCESS;
 }

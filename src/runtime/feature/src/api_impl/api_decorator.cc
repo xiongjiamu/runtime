@@ -2219,12 +2219,12 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
-rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream ** streams, uint32_t* numStreams)
+rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
 {
     return impl_->ModelGetStreams(mdl, streams, numStreams);
 }
 
-rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void ** tasks, uint32_t* numTasks)
+rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
 {
     return impl_->StreamGetTasks(stm, tasks, numTasks);
 }
