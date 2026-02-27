@@ -1128,8 +1128,9 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
-    auto error = MemcopyAsync(targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem),
-        RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream, &realSize);
+    auto error = MemcopyAsync(
+        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
+        &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
         exeStream->Id_(), origCaptureStream->Id_(), rtNotifyRecord->pos);
@@ -2580,9 +2581,10 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         uint64_t doneSize = 0UL;
         // memcpyaync this Host memory to ptr
         while (remainSize > 0ULL) {
-            error = MemcopyAsync((RtPtrToPtr<char_t *, void *>(ptr)) + doneSize, destMax - doneSize,
-                RtPtrToPtr<char_t *, void *>(hostPtr) + doneSize,
-                remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize, hostPtrGuard);
+            error = MemcopyAsync(
+                (RtPtrToPtr<char_t*, void*>(ptr)) + doneSize, destMax - doneSize,
+                RtPtrToPtr<char_t*, void*>(hostPtr) + doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
+                hostPtrGuard);
 
             ERROR_RETURN_MSG_INNER(error, "Memcpy async step1 failed, retCode=%#x,"
                 " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
@@ -2595,9 +2597,9 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memBlockNum = fillCount / MEM_BLOCK_SIZE;
             uint64_t idx = 1UL;
             for (; idx < memBlockNum; idx++) {
-                error = MemcopyAsync(RtPtrToPtr<char_t *, void *>(ptr) + (idx * MEM_BLOCK_SIZE),
-                    destMax - (idx * MEM_BLOCK_SIZE), RtPtrToPtr<char_t *, void *>(ptr), MEM_BLOCK_SIZE,
-                    RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+                error = MemcopyAsync(
+                    RtPtrToPtr<char_t*, void*>(ptr) + (idx * MEM_BLOCK_SIZE), destMax - (idx * MEM_BLOCK_SIZE),
+                    RtPtrToPtr<char_t*, void*>(ptr), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step2 failed,"
                     " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                     destMax - (idx * MEM_BLOCK_SIZE), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE);
@@ -2606,8 +2608,9 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memRemain = fillCount % MEM_BLOCK_SIZE;
             if (memRemain > 0ULL) {
                 char_t * const dstAddr = (RtPtrToPtr<char_t *, void *>(ptr)) + (memBlockNum * MEM_BLOCK_SIZE);
-                error = MemcopyAsync(dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t *>(ptr),
-                    memRemain, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+                error = MemcopyAsync(
+                    dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t*>(ptr), memRemain,
+                    RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step3 failed,"
                     " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                     destMax - (memBlockNum * MEM_BLOCK_SIZE), memRemain, RT_MEMCPY_DEVICE_TO_DEVICE);
@@ -4373,8 +4376,9 @@ rtError_t Context::GetSatStatusForStars(const uint64_t outputSize, Stream * cons
         curStm->SetMemContainOverflowAddr(memAddr);
     }
 
-    error = MemcopyAsync(curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t),
-        RT_MEMCPY_HOST_TO_DEVICE_EX, curStm, &realSize, hostPtrGuard);
+    error = MemcopyAsync(
+        curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE_EX,
+        curStm, &realSize, hostPtrGuard);
     ERROR_RETURN(error, "MemcpyAsync failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = NpuGetFloatStatus(curStm->GetMemContainOverflowAddr(), outputSize, 0U, curStm);
