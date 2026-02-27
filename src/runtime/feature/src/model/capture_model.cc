@@ -844,7 +844,7 @@ void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     }
 }
 
-rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize,
+rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const uint32_t taskId, const VOID * const infoPtr, const size_t infoSize,
     MsprofShapeInfo * const shapeInfo) const
 {
     MsprofShapeHeader header;
@@ -877,6 +877,12 @@ rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * cons
 
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
 
+    TaskInfo* workTask = stm->Device_()->GetTaskFactory()->GetTask(stm->Id_(), taskId);
+    COND_RETURN_ERROR(
+            workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", stm->Id_(), taskId);
+    
+    workTask->infoPtr = RtValueToPtr<void*>(offset);
+    workTask->infoSize = infoSize;
     return RT_ERROR_NONE;
 }
 
@@ -897,7 +903,7 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
 
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
     // 这里将shape info与taskInfo关联起来
-    const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
+    const rtError_t ret = FillShapeInfo(stm, lastTaskId, infoPtr, infoSize, shapeInfo);
     ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
  
     AddShapeInfo(rawMemPtr);

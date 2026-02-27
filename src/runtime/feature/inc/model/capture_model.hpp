@@ -171,7 +171,7 @@ public:
     void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
-    rtError_t FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize, 
+    rtError_t FillShapeInfo(const Stream* const stm, const uint32_t taskId, const VOID * const infoPtr, const size_t infoSize, 
         MsprofShapeInfo * const shapeInfo) const;
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm);
     void ReportShapeInfoForProfiling() const;

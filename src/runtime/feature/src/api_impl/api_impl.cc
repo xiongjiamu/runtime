@@ -9097,14 +9097,16 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->grpHandle = NULL;
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
+    params->opInfoPtr = taskInfo->infoPtr;
+    params->opInfoSize = taskInfo->infoSize;
     params->numBlocks = aicTaskInfo->comm.dim;
 
     RT_LOG(
         RT_LOG_INFO,
-        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, "
+        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, opInfoPtr=%p, opInfoSize=%zu"
         "blockDim=%u",
         taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
-        params->binHandle, params->devArgs, params->argsSize, params->numBlocks);
+        params->binHandle, params->devArgs, params->argsSize, params->opInfoPtr, params->opInfoSize, params->numBlocks);
     return RT_ERROR_NONE;
 }
 
