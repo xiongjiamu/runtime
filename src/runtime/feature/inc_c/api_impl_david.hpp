@@ -15,6 +15,8 @@
 
 namespace cce {
 namespace runtime {
+rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
+rtError_t ProfSetXpuProSwitch(void *data, uint32_t len);
 class ApiImplDavid : public ApiImpl {
 public:
     rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
