@@ -66,5 +66,15 @@ rtError_t ApiErrorDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t
     return impl_->GetXpuDevCount(devType, devCount);
 }
 
+rtError_t ApiErrorDecorator::ProfilerXpuStart()
+{
+    return impl_->ProfilerXpuStart();
+}
+
+rtError_t ApiErrorDecorator::ProfilerXpuStop()
+{
+    return impl_->ProfilerXpuStop();
+}
+
 }
 }

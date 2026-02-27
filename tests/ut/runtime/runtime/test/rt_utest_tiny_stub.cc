@@ -383,6 +383,10 @@ TEST_F(TinyStubTest, api_profile_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = api.GetXpuDevCount(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ret = api.ProfilerXpuStart();
+ 	EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ret = api.ProfilerXpuStop();
+    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(TinyStubTest, api_profile_log_stub)
