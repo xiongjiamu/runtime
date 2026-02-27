@@ -140,7 +140,7 @@ int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std:
   } else if (soc_version == "Ascend910A") {
     value = "1001";
     return 0U;
-  } else{
+  } else {
     value = "test";
     return 0U;
   }
