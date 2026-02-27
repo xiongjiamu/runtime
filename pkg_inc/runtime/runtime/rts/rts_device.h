@@ -542,6 +542,17 @@ RTS_API rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId);
  * @return RT_ERROR_NONE for ok
  */
 RTS_API rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId);
+
+/**
+ * @ingroup profiling_base
+ * @brief set profling switch, called by profiling
+ * @param [in]  data  rtXpuProfilingCommandHandle
+ * @param [out] len   length of data
+ * @return RT_ERROR_NONE for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtXpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
+
 #if defined(__cplusplus)
 }
 #endif
