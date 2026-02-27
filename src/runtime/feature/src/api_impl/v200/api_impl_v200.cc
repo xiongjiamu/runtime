@@ -18,6 +18,9 @@
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "xpu_aicpu_c.hpp"
+#include "xpu_device.hpp"
+#include "tprt_api.h"
+#include "tprt.hpp"
 
 namespace cce {
 namespace runtime {
@@ -40,6 +43,7 @@ rtError_t ApiImplDavid::SetXpuDevice(const rtXpuDevType devType, const uint32_t 
 
     InnerThreadLocalContainer::SetCurRef(nullptr);
     InnerThreadLocalContainer::SetCurCtx(context);
+    MsprofNotifySetDevice(0, devId, true);
     RT_LOG(RT_LOG_INFO, "Set current context success, device_id=%u, curCtx=%p.", devId, context);
     return RT_ERROR_NONE;
 }
@@ -108,6 +112,26 @@ rtError_t ApiImplDavid::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim,
     }
 
     return LaunchKernelByArgsWithType(kernel, blockDim, curStm, argsWithType, taskCfg);
+}
+
+rtError_t ApiImplDavid::ProfilerXpuStart()
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    XpuDevice * const xpuDevice = static_cast<XpuDevice *>(curCtx->Device_());
+    xpuDevice->SetXpuTaskReportEnable(true);
+    TprtProfilingEnable(true);
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImplDavid::ProfilerXpuStop()
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    XpuDevice * const xpuDevice = static_cast<XpuDevice *>(curCtx->Device_());
+    xpuDevice->SetXpuTaskReportEnable(false);
+    TprtProfilingEnable(false);
+    return RT_ERROR_NONE;
 }
 
 }
