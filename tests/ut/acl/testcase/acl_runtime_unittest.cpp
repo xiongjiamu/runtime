@@ -7034,7 +7034,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolDestroy)
 TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAttr)
 {
     aclrtMemPool memPool = (void*)0xff;
-    aclrtMemPoolAttr attr = aclrtMemPoolAttr::ACLRT_MEM_POOL_ATTR_RELEASE_THRESHOLD;
+    aclrtMemPoolAttr attr = aclrtMemPoolAttr::ACL_RT_MEM_POOL_ATTR_RELEASE_THRESHOLD;
     uint64_t waterMark = (2UL << 30);
     rtError_t error = aclrtMemPoolSetAttr(memPool, attr, (void *)&waterMark);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7043,7 +7043,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAttr)
 TEST_F(UTEST_ACL_Runtime, aclrtMemPoolGetAttr)
 {
     aclrtMemPool memPool = (void*)0xff;
-    aclrtMemPoolAttr attr = aclrtMemPoolAttr::ACLRT_MEM_POOL_ATTR_RELEASE_THRESHOLD;
+    aclrtMemPoolAttr attr = aclrtMemPoolAttr::ACL_RT_MEM_POOL_ATTR_RELEASE_THRESHOLD;
     uint64_t waterMark = (2UL << 30);
     rtError_t error = aclrtMemPoolGetAttr(memPool, attr, (void *)&waterMark);
     EXPECT_EQ(error, RT_ERROR_NONE);

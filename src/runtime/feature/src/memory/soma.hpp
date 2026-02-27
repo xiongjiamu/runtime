@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef SOMA_HPP
-#define SOMA_HPP
+#ifndef CCE_RUNTIME_SOMA_HPP
+#define CCE_RUNTIME_SOMA_HPP
 #include "stream_mem_pool.hpp"
 
 namespace cce {
@@ -29,4 +29,4 @@ public:
 
 }  // namespace runtime
 }  // namespace cce
-#endif  // SOMA_HPP
+#endif  // CCE_RUNTIME_SOMA_HPP

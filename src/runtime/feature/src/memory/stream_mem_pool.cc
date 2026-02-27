@@ -73,8 +73,8 @@ Segment* SegmentManager::CreateSegment(uint64_t base, uint64_t size, Segment *ne
 
 SegmentManager::~SegmentManager()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     RT_LOG(RT_LOG_DEBUG, "SegmentManager destroy.");
+    std::lock_guard<std::mutex> lock(mutex_);
 
     if (tail_ == nullptr) {
         return ;

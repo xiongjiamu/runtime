@@ -21,7 +21,7 @@
 
 #include "base.hpp"
 #include "device.hpp"
-#include "mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "model.hpp"
 #include "stream.hpp"
 #include "event.hpp"
@@ -77,8 +77,8 @@ struct AicpuPoolCtxArgs {
 struct PoolDependencyFea {
     uint32_t singleDependencies = 1; // Reuse in a single Stream
     uint32_t eventDependencies = 1;  // Reuse between streams with event
-    uint32_t internalDependencies = 1; // Reuse between streams, alloc must wait until free
-    uint32_t opportunistic = 1;      // Reuse between streams, failed when free not executed before alloc
+    uint32_t internalDependencies = 0; // Reuse between streams, alloc must wait until free
+    uint32_t opportunistic = 0;      // Reuse between streams, failed when free not executed before alloc
     uint32_t waterMark = 0;
 };
 
