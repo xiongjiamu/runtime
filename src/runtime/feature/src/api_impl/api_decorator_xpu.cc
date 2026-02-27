@@ -25,5 +25,16 @@ rtError_t ApiDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *dev
 {
     return impl_->GetXpuDevCount(devType, devCount);
 }
+
+rtError_t ApiDecorator::ProfilerXpuStart()
+{
+    return impl_->ProfilerXpuStart();
+}
+
+rtError_t ApiDecorator::ProfilerXpuStop()
+{
+    return impl_->ProfilerXpuStop();
+}
+
 }  // namespace runtime
 }  // namespace cce
