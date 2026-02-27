@@ -455,6 +455,8 @@ public:
     virtual rtError_t ProfilerStart(const uint64_t profConfig, const int32_t numsDev,
         uint32_t * const deviceList, const uint32_t cacheFlag, const uint64_t profSwitchHi = 0) = 0;
     virtual rtError_t ProfilerStop(const uint64_t profConfig, const int32_t numsDev, uint32_t * const deviceList, const uint64_t profSwitchHi = 0) = 0;
+    virtual rtError_t ProfilerXpuStart() = 0;
+    virtual rtError_t ProfilerXpuStop() = 0;
     virtual rtError_t GetBinaryDeviceBaseAddr(const Program * const prog, void **deviceBase) = 0;
     virtual rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
         Stream * const stm) = 0;

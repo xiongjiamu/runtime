@@ -44,6 +44,7 @@ rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId)
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
