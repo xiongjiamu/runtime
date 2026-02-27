@@ -13,6 +13,7 @@
 #include <string>
 #include <stdlib.h>
 #include <stdio.h>
+#include <unistd.h>
 #include "securec.h"
 #include "mockcpp/mockcpp.hpp"
 #include "mmpa_linux.h"
@@ -29,6 +30,11 @@ class UtestJsonParseTest : public testing::Test {
     GlobalMockObject::verify();
   }
 };
+
+static std::string GetJsonTestFilePath()
+{
+  return "test_" + std::to_string(getpid()) + ".json";
+}
 
 TEST_F(UtestJsonParseTest, JsonParseCaseBasicNull) {
   const char *json = "null";
@@ -378,12 +384,12 @@ TEST_F(UtestJsonParseTest, JsonParseCaseJsonFile) {
   const char *json = "{\"a\" : [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  CJsonObj *jsonObj = CJsonFileParse(filePath);
+  CJsonObj *jsonObj = CJsonFileParse(filePath.c_str());
   ASSERT_TRUE((jsonObj != nullptr));
   ASSERT_TRUE(CJsonIsObj(jsonObj));
   CJsonObj *jsonObjA1 = GetCJsonSubObj(jsonObj, "a");
@@ -434,12 +440,12 @@ TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKey) {
   const char *json = "{\"a\" : [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "a");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "a");
   ASSERT_TRUE((subJson != nullptr));
   ASSERT_STREQ(subJson, "[{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                       "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
@@ -451,17 +457,17 @@ TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKey1) {
   const char *json = "{\"a\" : 123, \"b\": [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "a");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "a");
   ASSERT_TRUE((subJson != nullptr));
   ASSERT_STREQ(subJson, "123");
   free(subJson);
 
-  subJson = CJsonFileParseKey(filePath, "b");
+  subJson = CJsonFileParseKey(filePath.c_str(), "b");
   ASSERT_TRUE((subJson != nullptr));
   ASSERT_STREQ(subJson, "[{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                       "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
@@ -473,48 +479,48 @@ TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKeyFail) {
   const char *json = "{\"a\" : 123, \"b\": [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false; \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "a");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "a");
   ASSERT_TRUE((subJson == nullptr));
 
-  subJson = CJsonFileParseKey(filePath, "b");
+  subJson = CJsonFileParseKey(filePath.c_str(), "b");
   ASSERT_TRUE((subJson == nullptr));
 }
 
 TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKeyFail0) {
   const char *json = "null";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "null");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "null");
   ASSERT_TRUE((subJson == nullptr));
 }
 
 TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKeyFail1) {
   const char *json = "123";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "123");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "123");
   ASSERT_TRUE((subJson == nullptr));
 }
 
 TEST_F(UtestJsonParseTest, JsonParseCaseJsonFileKeyFail2) {
   const char *json = "\"123\"";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
-  char *subJson = CJsonFileParseKey(filePath, "123");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "123");
   ASSERT_TRUE((subJson == nullptr));
 }
 
@@ -540,14 +546,14 @@ TEST_F(UtestJsonParseTest, CJsonFileParse_mmRealPath_Abnormal) {
   const char *json = "{\"a\" : [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
   char *path = nullptr;
   MOCKER(realpath).stubs().will(returnValue(path));
-  CJsonObj *jsonObj = CJsonFileParse(filePath);
+  CJsonObj *jsonObj = CJsonFileParse(filePath.c_str());
   ASSERT_TRUE(jsonObj == nullptr);
 }
 
@@ -555,14 +561,14 @@ TEST_F(UtestJsonParseTest, CJsonFileParse_mmOpenFile_Abnormal) {
   const char *json = "{\"a\" : [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                                 "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
   mmFileHandle *fd = nullptr;
   MOCKER(fopen).stubs().will(returnValue(fd));
-  CJsonObj *jsonObj = CJsonFileParse(filePath);
+  CJsonObj *jsonObj = CJsonFileParse(filePath.c_str());
   ASSERT_TRUE(jsonObj == nullptr);
 }
 
@@ -579,13 +585,13 @@ TEST_F(UtestJsonParseTest, CJsonFileParseKey_Memcpy_s_Abnormal) {
   const char *json = "{\"a\" : [{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}, "
                     "{\"a\" : true, \"b\" : false, \"c\" : 123, \"d\" : \"123\"}]}";
-  const char *filePath = "test.json";
+  const std::string filePath = GetJsonTestFilePath();
   std::ofstream stream(filePath);
   stream << json;
   stream.close();
 
   // invoke in will not effect.
   MOCKER(memcpy_s).stubs().will(invoke(MemcpyStub)).then(invoke(MemcpyStub)).then(invoke(MemcpyStubFail));
-  char *subJson = CJsonFileParseKey(filePath, "a");
+  char *subJson = CJsonFileParseKey(filePath.c_str(), "a");
   ASSERT_TRUE((subJson == nullptr));
 }
