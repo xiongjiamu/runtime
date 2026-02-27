@@ -243,17 +243,8 @@ rtError_t Model::TearDown()
         }
         labelMap_.clear();
     }
-    std::unordered_map<std::string, rtMdlDestroyCallback_t> notifyMap;
-    {
-        const std::unique_lock<std::mutex> cbMapLock(callbackMapMutex_);
-        notifyMap.insert(callbackMap_.cbegin(), callbackMap_.cend());
-    }
-    for (const auto& info : notifyMap) {
-        RT_LOG(RT_LOG_DEBUG, "notify [%s] mdlDestroy callback start.", info.first.c_str());
-        auto callback = info.second.callback;
-        void* ptr = info.second.ptr;
-        callback(ptr);
-    }
+    error = ModelDestroyCallback();
+    return error;
 }
 
 void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle)
@@ -1980,18 +1971,54 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::ModelDestroyRegistorCallback(const char* regName, const rtCallback_t fn, void* ptr)
+rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr)
 {
-    const std::unique_lock<std::mutex> callbackMapLock(callbackMapMutex_);
-    if (fn == nullptr) {
-        (void)callbackMap_.erase(regName);
-        RT_LOG(RT_LOG_DEBUG, "ModelDestroy unregistor callback finish, name:%s.", regName);
-        return RT_ERROR_NONE;
+    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
+    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+    const auto &callBackIter = std::find_if(mdlDestroyCallbackList_.begin(),
+        mdlDestroyCallbackList_.end(),
+        [fn](const MdlDestroyCallbackInfo &info) { return info.callback == fn; });
+    if (callBackIter != mdlDestroyCallbackList_.end()) {
+        RT_LOG(RT_LOG_ERROR,
+            "this callback function already registered , callback=%p.",
+            fn);
+        return RT_ERROR_INVALID_VALUE;
     }
-    COND_RETURN_OUT_ERROR_MSG_CALL(
-        callbackMap_.count(regName) > 0, RT_ERROR_INVALID_VALUE, "regName:%s has already been registered.", regName);
-    callbackMap_[regName].callback = fn;
-    callbackMap_[regName].ptr = ptr;
+    mdlDestroyCallbackList_.push_back({fn, ptr});
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
+{
+    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
+    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+    const auto &callBackIter = std::find_if(mdlDestroyCallbackList_.begin(),
+        mdlDestroyCallbackList_.end(),
+        [fn](const MdlDestroyCallbackInfo &info) { return info.callback == fn; });
+    if (callBackIter == mdlDestroyCallbackList_.end()) {
+        RT_LOG(RT_LOG_ERROR,
+            "this callback function was not registered , callback=%p.",
+            fn);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    (void)mdlDestroyCallbackList_.erase(callBackIter);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ModelDestroyCallback()
+{
+    std::list<MdlDestroyCallbackInfo> callbackList;
+    {
+        const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+        callbackList = mdlDestroyCallbackList_;
+    }
+    for (const auto& CallBackInfo : callbackList) {
+        if (CallBackInfo.callback == nullptr) {
+            continue;
+        }
+        //RT_LOG(RT_LOG_DEBUG, "func [%p] mdlDestroy callback start.", CallBackInfo.callback);
+        CallBackInfo.callback(CallBackInfo.ptr);
+    }
     return RT_ERROR_NONE;
 }
 }
