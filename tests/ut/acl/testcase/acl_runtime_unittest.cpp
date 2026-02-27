@@ -7035,16 +7035,22 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinarySetExceptionCallback)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);            
 }
 
-TEST_F(UTEST_ACL_Runtime, aclmdlRIDestroyRegistorCallback)
+TEST_F(UTEST_ACL_Runtime, aclmdlRIDestroyRegisterCallback)
 {
-    auto ret = aclmdlRIDestroyRegistorCallback(nullptr, nullptr, nullptr, nullptr);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
     aclmdlRI modelRI = (aclmdlRI)0x01;
-    ret = aclmdlRIDestroyRegistorCallback(&modelRI, nullptr, nullptr, nullptr);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    const char* regName = "hccl";
-    ret = aclmdlRIDestroyRegistorCallback(&modelRI, regName, nullptr, nullptr);
+    auto ret = aclmdlRIDestroyRegisterCallback(&modelRI, nullptr, nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclmdlRIDestroyUnregisterCallback(&modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDestroyRegisterCallback(_, _, _))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRIDestroyRegisterCallback(&modelRI, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDestroyUnregisterCallback(_, _))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRIDestroyUnregisterCallback(&modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
