@@ -105,6 +105,9 @@ rtError_t EventExpandingPool::ResetBufferForEvent()
     const size_t poolIndex = GetPoolIndex();
     for (size_t i = 0U; i <= poolIndex; ++i) {
         BufferAllocator* allocator = eventAllocator_[i];
+        if (allocator == nullptr) {
+            continue;
+        }
         uint8_t *volatile *pool = allocator->GetPool();
         const uint32_t poolSize = allocator->GetPoolSize();
         for (uint32_t i = 0U; i < poolSize; i++) {
