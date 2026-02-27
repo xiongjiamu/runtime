@@ -23,7 +23,7 @@ class XpuDriver : public NpuDriver {
 public:
     XpuDriver();
     ~XpuDriver() override = default;
-    rtError_t XpuDriverDeviceSqCqAlloc(const uint32_t devId, const uint32_t sqId, const uint32_t cqId);
+    rtError_t XpuDriverDeviceSqCqAlloc(const uint32_t devId, const uint32_t sqId, const uint32_t cqId, bool reportTaskEnable);
     rtError_t XpuDriverDeviceOpen(const uint32_t devId, TprtCfgInfo_t *devInfo) const;
     rtError_t XpuDriverDeviceClose(const uint32_t devId) const;
     rtError_t XpuDriverSetSqCqStatus(const uint32_t devId, const uint32_t sqId);
