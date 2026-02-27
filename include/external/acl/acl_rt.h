@@ -294,7 +294,6 @@ typedef enum aclrtMemAllocationType {
 
 typedef enum aclrtMemHandleType {
     ACL_MEM_HANDLE_TYPE_NONE = 0,
-    ACL_MEM_HANDLE_TYPE_POSIX = 1,
 } aclrtMemHandleType;
 
 typedef enum aclrtMemSharedHandleType {
