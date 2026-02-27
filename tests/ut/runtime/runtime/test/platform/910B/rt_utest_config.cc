@@ -119,7 +119,7 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
 {
     const std::string key("IsHeterogenousMode=");
 
-    const char * const file1 = "tmpCorrect.ini";
+    const char * const file1 = "910B_tmpCorrect.ini";
     CreateACorrectIniFile(file1);
     int32_t val = -1;
     const std::string strfile1(file1);
@@ -128,7 +128,7 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
     EXPECT_EQ(val, 1);
     RemoveFile(file1);
 
-    const char * const file2 = "tmpWrong.ini";
+    const char * const file2 = "910B_tmpWrong.ini";
     CreateAWrongIniFile(file2);
     const std::string strfile2(file2);
     val = -1;
@@ -136,7 +136,7 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
     EXPECT_EQ(ret, false);
     RemoveFile(file2);
 
-    const char * const file3 = "tmpInvalidArg.ini";
+    const char * const file3 = "910B_tmpInvalidArg.ini";
     CreateAInvalidArgIniFile(file3);
     const std::string strfile3(file3);
     val = -1;
@@ -144,7 +144,7 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
     EXPECT_EQ(ret, false);
     RemoveFile(file3);
 
-    const char * const file4 = "tmpOutOfRange.ini";
+    const char * const file4 = "910B_tmpOutOfRange.ini";
     CreateAOutOfRangeIniFile(file4);
     const std::string strfile4(file4);
     val = -1;
@@ -158,7 +158,7 @@ TEST_F(CloudV2ConfigTest, test_config_ini_reader)
 
 TEST_F(CloudV2ConfigTest, test_heterogenous_with_set_env)
 {
-    const std::string pathDirPrefix = "/tmp";
+    const std::string pathDirPrefix = "/tmp/910b_hetero";
     const std::string pathDirPosfix = "/runtime/conf/";
     const std::string pathDir = pathDirPrefix + pathDirPosfix;
     const std::string pathFilename = "RuntimeConfig.ini";

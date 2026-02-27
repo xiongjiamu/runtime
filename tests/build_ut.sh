@@ -256,18 +256,53 @@ run_ut() {
     local ut_dir="${BUILD_PATH}/${ut_path_map["${UT_TARGET}"]}"
     echo "ut_dir = ${ut_dir}"
     exec_file_cnt=0
+    local ut_files=()
     while read -r ut_exec; do
-        filename=$(basename "$ut_exec")
-        RUN_TEST_CASE="$ut_exec --gtest_output=xml:${report_dir}/${filename}.xml" && ${RUN_TEST_CASE}
-        echo "Executing: $filename"
-        exec_file_cnt=${exec_file_cnt+1}
+        ut_files+=("$ut_exec")
     done < <(find "$ut_dir" -type f -executable -not -name "*.so")
+
+    exec_file_cnt=${#ut_files[@]}
 
     if [[ $exec_file_cnt -eq 0 ]]; then
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
 
+    local cpu_cores=$(nproc 2>/dev/null || echo 1)
+    local parallel_jobs=$((cpu_cores / 2))
+    if [[ $parallel_jobs -lt 1 ]]; then
+      parallel_jobs=1
+    fi
+
+    local pids=()
+    local pids_name=()
+    for ut_exec in "${ut_files[@]}"; do
+        filename=$(basename "$ut_exec")
+        echo "Executing: $filename"
+        "$ut_exec" --gtest_output="xml:${report_dir}/${filename}.xml" &
+        pids+=($!)
+        pids_name+=("$filename")
+        
+        while [[ $(jobs -p | wc -l) -ge $parallel_jobs ]]; do
+            sleep 0.1
+        done
+    done
+
+    # Wait for all background jobs and calculate fail count
+    local fail_cnt=0
+    for i in "${!pids[@]}"; do
+        pid="${pids[$i]}"
+        name="${pids_name[$i]}"
+        if ! wait "$pid"; then
+            echo "ERROR: Test failed -> $name"
+            fail_cnt=$((fail_cnt + 1))
+        fi
+    done
+
+    if [[ $fail_cnt -ne 0 ]]; then
+        echo "ERROR: $fail_cnt test(s) failed!"
+        exit 1
+    fi
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else
