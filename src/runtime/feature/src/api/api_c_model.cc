@@ -213,11 +213,19 @@ rtError_t rtsModelAbort(rtModel_t mdl)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtModelDestroyRegistorCallback(rtModel_t mdl, const char *regName, rtCallback_t fn, void *ptr) {
+rtError_t  rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr) {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelDestroyRegisterCallback(RtPtrToPtr<Model *>(mdl), fn, ptr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
 
-    const rtError_t error = apiInstance->ModelDestroyRegistorCallback(RtPtrToPtr<Model *>(mdl), regName, fn, ptr);
+VISIBILITY_DEFAULT
+rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn) {
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelDestroyUnregisterCallback(RtPtrToPtr<Model *>(mdl), fn);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
