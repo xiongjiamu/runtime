@@ -276,6 +276,8 @@ set(libruntime_v200_v201_common_src_files
     src/launch/cond_david.cc
     src/launch/label_common.cc
     src/launch/label_david.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_david.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
     src/launch/memcpy_david.cc
