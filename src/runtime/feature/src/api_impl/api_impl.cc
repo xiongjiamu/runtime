@@ -962,7 +962,7 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
     return RT_ERROR_NONE;
 }
 
-rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
+rtError_t ApiImpl::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
     const rtError_t error = binHandle->BinaryGetMetaNum(type, numOfMeta);
     if (error != RT_ERROR_NONE) {
