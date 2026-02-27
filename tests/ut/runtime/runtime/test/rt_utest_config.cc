@@ -7,22 +7,25 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
+#include <stdio.h>
 #include <fstream>
-#include "driver/ascend_hal.h"
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "heterogenous.h"
 #include "utils.h"
+#include "driver/ascend_hal.h"
+#include "driver.hpp"
+#include "config.hpp" 
+#include "runtime.hpp" 
+#include "task_info.hpp" 
+#include "stream.hpp"
 #define private public
 #define protected public
-#include "runtime.hpp"
-#include "task_info.hpp"
-#include "stream.hpp"
 #undef protected
 #undef private
-#include "driver.hpp"
+
 
 
 using namespace testing;
@@ -114,42 +117,43 @@ static void MakeDir(const char * const dirName)
     system(full_command.c_str());
 }
 
+static std::string MakeUniqueTestPath(const std::string &prefix, const std::string &suffix)
+{
+    return prefix + "_" + std::to_string(getpid()) + suffix;
+}
+
 TEST_F(ConfigTest, test_config_ini_reader)
 {
     const std::string key("IsHeterogenousMode=");
 
-    const char * const file1 = "tmpCorrect.ini";
-    CreateACorrectIniFile(file1);
+    const std::string file1 = MakeUniqueTestPath("general_tmpCorrect", ".ini");
+    CreateACorrectIniFile(file1.c_str());
     int32_t val = -1;
-    const std::string strfile1(file1);
-    bool ret = GetConfigIniValueInt32(strfile1, key, val);
+    bool ret = GetConfigIniValueInt32(file1, key, val);
     EXPECT_EQ(ret, true);
     EXPECT_EQ(val, 1);
-    RemoveFile(file1);
+    RemoveFile(file1.c_str());
 
-    const char * const file2 = "tmpWrong.ini";
-    CreateAWrongIniFile(file2);
-    const std::string strfile2(file2);
+    const std::string file2 = MakeUniqueTestPath("general_tmpWrong", ".ini");
+    CreateAWrongIniFile(file2.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile2, key, val);
+    ret = GetConfigIniValueInt32(file2, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file2);
+    RemoveFile(file2.c_str());
 
-    const char * const file3 = "tmpInvalidArg.ini";
-    CreateAInvalidArgIniFile(file3);
-    const std::string strfile3(file3);
+    const std::string file3 = MakeUniqueTestPath("general_tmpInvalidArg", ".ini");
+    CreateAInvalidArgIniFile(file3.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile3, key, val);
+    ret = GetConfigIniValueInt32(file3, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file3);
+    RemoveFile(file3.c_str());
 
-    const char * const file4 = "tmpOutOfRange.ini";
-    CreateAOutOfRangeIniFile(file4);
-    const std::string strfile4(file4);
+    const std::string file4 = MakeUniqueTestPath("general_tmpOutOfRange", ".ini");
+    CreateAOutOfRangeIniFile(file4.c_str());
     val = -1;
-    ret = GetConfigIniValueInt32(strfile4, key, val);
+    ret = GetConfigIniValueInt32(file4, key, val);
     EXPECT_EQ(ret, false);
-    RemoveFile(file4);
+    RemoveFile(file4.c_str());
 
     ret = GetConfigIniValueInt32("", key, val);
     EXPECT_EQ(ret, false); // filename is empty
@@ -157,7 +161,7 @@ TEST_F(ConfigTest, test_config_ini_reader)
 
 TEST_F(ConfigTest, test_heterogenous_with_set_env)
 {
-    const std::string pathDirPrefix = "/tmp";
+    const std::string pathDirPrefix = MakeUniqueTestPath("/tmp/general_hetero", "");
     const std::string pathDirPosfix = "/runtime/conf/";
     const std::string pathDir = pathDirPrefix + pathDirPosfix;
     const std::string pathFilename = "RuntimeConfig.ini";
