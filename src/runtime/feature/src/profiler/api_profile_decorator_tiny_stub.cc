@@ -136,6 +136,16 @@ rtError_t ApiDecorator::ResetXpuDevice(const rtXpuDevType devType, const uint32_
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiDecorator::ProfilerXpuStop()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiDecorator::ProfilerXpuStart()
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount)
 {
     UNUSED(devType);
