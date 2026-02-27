@@ -515,9 +515,11 @@ typedef enum aclrtTaskFlag {
     ACL_RT_TASK_VALID
 } aclrtTaskFlag;
 
+// 考虑提取公共的数据结构
 typedef struct aclrtTaskKernelParams {
     aclrtTaskType type; // get的时候返回，set的时候暂时不变
     aclrtTaskFlag flag; // set的设置
+    uint32_t sequenceId;        // Task的序号
     aclrtFuncHandle funcHandle; // get的时候返回，set的设置
     aclrtBinHandle binHandle; // get的时候返回，set的可以不设置
     aclrtLaunchKernelCfg* cfg; // get的时候不返回，set时设置

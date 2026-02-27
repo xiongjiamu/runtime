@@ -37,6 +37,7 @@ typedef enum {
 typedef struct rtTaskKernelParams {
     rtTaskType type;
     rtTaskFlag flag;
+    uint32_t sequenceId;        // Task的序号
     rtFuncHandle funcHandle;
     rtBinHandle binHandle;
     rtKernelLaunchCfg_t* cfg;

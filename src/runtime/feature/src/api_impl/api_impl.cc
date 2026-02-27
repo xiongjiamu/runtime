@@ -9090,6 +9090,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
     params->flag = RT_TASK_VALID;
+    params->sequenceId = taskInfo->modelSeqId;
     params->funcHandle = aicTaskInfo->kernel;
     params->binHandle = aicTaskInfo->progHandle;
     params->cfg = NULL;
