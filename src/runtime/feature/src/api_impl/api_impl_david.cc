@@ -22,6 +22,8 @@
 #include "event_david.hpp"
 #include "model_c.hpp"
 #include "cond_c.hpp"
+#include "label_c.hpp"
+#include "cmo_barrier_c.hpp"
 #include "profiler_c.hpp"
 #include "coredump_c.hpp"
 #include "thread_local_container.hpp"
@@ -39,6 +41,7 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
+
 namespace cce {
 namespace runtime {
 
@@ -378,10 +381,7 @@ rtError_t ApiImplDavid::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, St
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
     COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
-    
-    COND_RETURN_WARN((curStm->Model_() != nullptr), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "CMO task stream does not support in model.");
-    return CmoTaskLaunchForDavid(taskInfo, curStm, flag);
+    return cce::runtime::CmoTaskLaunch(taskInfo, curStm, flag);
 }
 
 rtError_t ApiImplDavid::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t destMax,
@@ -443,11 +443,11 @@ rtError_t ApiImplDavid::EventDestroy(Event *evt)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt)
+rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt)
 {
     std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
     Event *curEvent = evt->GetCaptureEvent();
-    if ((!isNewEvt) && (curEvent != nullptr)) {
+    if (curEvent != nullptr) {
         RT_LOG(RT_LOG_INFO, "Capture event has been created, event_id=[%d->%d].",
             evt->EventId_(), curEvent->EventId_());
         *captureEvt = curEvent;
@@ -464,12 +464,10 @@ rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const 
 
     Event *newEvent = nullptr;
     rtError_t error;
-    if (GlobalContainer::IsEventHardMode()) {
-         // hardware mode, use single bit notify
-        error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
-    } else {
-        // software mode, use memory wait
+    if (evt->IsNewMode()) {
         error = EventCreate(&newEvent, RT_EVENT_DEFAULT);
+    } else {
+        error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
     }
     COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
         "Create capture event failed, stream_id=[%d->%d], event_id=%d, error=%d.",
@@ -495,19 +493,14 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
             stm->Id_(), evt->EventId_(), error);
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt, true);
+    error = GetCaptureEvent(stm, evt, &captureEvt);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtRecord(captureEvt, stm);
-    } else {
-        error = EvtRecordSoftwareMode(captureEvt, stm);
-    }
-    
+    error = EvtRecord(captureEvt, stm);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
             "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
@@ -566,12 +559,7 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
 
-    rtError_t error;
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtReset(captureEvt, stm);
-    } else {
-        error = EvtResetSoftwareMode(captureEvt, stm);
-    }
+    const rtError_t error = EvtReset(captureEvt, stm);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
             "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
@@ -627,6 +615,10 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
 rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt,
     const uint32_t timeout)
 {
+    if (IsCaptureEventWaitNonOp(stm, evt)) {
+        return RT_ERROR_NONE;
+    }
+
     Stream *captureStm = nullptr;
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
@@ -639,14 +631,11 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
 
     COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
         RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtWait(captureEvt, stm, timeout);
-    } else {
-        error = EvtWaitSoftwareMode(captureEvt, stm);
-    }
+
+    error = EvtWait(captureEvt, stm, timeout);
     ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
         stm->Id_(), captureStm->Id_(), error);
-    captureEvt->InsertWaitTaskStream(captureStm);
+
     Stream * const newCaptureStm = stm->GetCaptureStream();
     RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
         stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
@@ -806,8 +795,6 @@ rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch
     uint64_t remainSize = width * height;
     uint64_t realSize = 0UL;
     uint64_t fixedSize = 0UL;
-    uint64_t srcoffset = 0UL;
-    uint64_t dstoffset = 0UL;
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -820,15 +807,7 @@ rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch
         "Memcpy2D async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     while (remainSize > 0UL) {
-        if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
-            error = Memcpy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
-                (static_cast<const char_t *>(src)) + srcoffset, srcPitch, width, height, kind,
-                &realSize, curStm, fixedSize);
-            dstoffset += dstPitch;
-            srcoffset += srcPitch;
-        } else {
-            error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
-        }
+        error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
         fixedSize += realSize;
         remainSize -= realSize;
@@ -927,10 +906,6 @@ rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
 rtError_t ApiImplDavid::StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
     Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm, const rtSwitchDataType_t dataType)
 {
-    UNUSED(ptr);
-    UNUSED(size);
-    UNUSED(valuePtr);
-    UNUSED(dataType);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -944,7 +919,7 @@ rtError_t ApiImplDavid::StreamSwitchN(void * const ptr, const uint32_t size, voi
                                 "Stream switchN failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
-    return RT_ERROR_NONE;  
+    return CondStreamSwitchN(ptr, size, valuePtr, trueStreamPtr, elementSize, stm, dataType, curCtx);
 }
 
 rtError_t ApiImplDavid::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
@@ -1488,31 +1463,6 @@ rtError_t ApiImplDavid::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stre
     return MdlTaskUpdate(desStm, desTaskId, sinkStm, para);
 }
 
-rtError_t ApiImplDavid::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
-    Stream * const stm)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Label switch by index failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
-            0, "stm->modelNum", "The stream is not bound to a model");
-    return CondLabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
-}
-
-rtError_t ApiImplDavid::StreamActive(Stream * const activeStream, Stream * const stm)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
-        0, "stm->modelNum", "The stream is not bound to a model");
-    COND_RETURN_AND_MSG_OUTER(activeStream->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
-        0, "activeStream->modelNum", "The stream is not bound to a model");
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Stream active failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return CondStreamActive(activeStream, stm);
-}
-
 rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
     const bool isBlock)
 {
@@ -1579,7 +1529,7 @@ rtError_t ApiImplDavid::StreamSwitchEx(void * const ptr, const rtCondition_t con
         0, "stm->modelNum", "The stream is not bound to a model");
     COND_RETURN_AND_MSG_OUTER(trueStream->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
         0, "trueStream->modelNum", "The stream is not bound to a model");
-    return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType);
+    return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType, curCtx);
 }
 
 rtError_t ApiImplDavid::LabelSet(Label * const lbl, Stream * const stm)
@@ -2056,11 +2006,11 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
     return error;
 }
 
-rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
+rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize)
 {
-    RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, stackType %u, coreType %u, coreId %u", binHandle, stackType, coreType, coreId);
-    return GetStackBufferInfo(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
+    RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
+    return GetStackBufferInfo(binHandle, coreType, coreId, stack, stackSize);
 }
 
 rtError_t ApiImplDavid::DebugReadAICore(rtDebugMemoryParam_t *const param)

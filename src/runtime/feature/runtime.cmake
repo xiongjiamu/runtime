@@ -134,7 +134,6 @@ set(libruntime_src_files_optional
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
-    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -212,7 +211,13 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_stars.cc
+    src/launch/memcpy_stars.cc
     src/launch/label.cc
+    src/launch/cond_stars.cc
+    src/launch/label_common.cc
+    src/launch/label_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -266,6 +271,7 @@ set(libruntime_v100_src_files
 
 set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
@@ -365,7 +371,6 @@ macro(add_runtime_common_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
-            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>
             $<BUILD_INTERFACE:atrace_headers>
@@ -459,7 +464,6 @@ macro(add_runtime_api_library target_name)
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
-            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:dl>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:rt>
@@ -560,7 +564,6 @@ macro(add_runtime_v100_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
-            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>

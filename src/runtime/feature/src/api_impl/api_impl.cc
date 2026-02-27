@@ -7,6 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "cond_c.hpp"
+#include "label_c.hpp"
+#include "cmo_barrier_c.hpp"
 #include "api_impl.hpp"
 #include "base.hpp"
 #include "stream.hpp"
@@ -32,6 +35,7 @@
 #include "dvpp_grp.hpp"
 #include "driver/ascend_hal.h"
 #include "task_submit.hpp"
+#include "runtime/rt_preload_task.h"
 #include "platform/platform_info.h"
 #include "stream_factory.hpp"
 #include "device/device_error_proc.hpp"
@@ -41,6 +45,7 @@
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "stars_engine.hpp"
+#include "memcpy_c.hpp"
 #include "binary_loader.hpp"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"
@@ -50,8 +55,6 @@
 #include "register_memory.hpp"
 #include "global_state_manager.hpp"
 #include "mem_type.hpp"
-#include "inner_kernel.h"
-#include "kernel_dfx_info.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1490,6 +1493,10 @@ rtError_t ApiImpl::GetCaptureEvent(const Stream * const stm, Event * const evt, 
 rtError_t ApiImpl::CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt,
     const uint32_t timeout)
 {
+    if (IsCaptureEventWaitNonOp(stm, evt)) {
+        return RT_ERROR_NONE;
+    }
+
     Stream *captureStm = nullptr;
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
@@ -2799,7 +2806,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     while (remainSize > 0U) {
         const uint64_t doingSize = (remainSize >= sqSize) ? sqSize : remainSize;
         realSize = doingSize;
-        error = curCtx->MemcpyAsync((static_cast<char_t *>(dst)) + doneSize,
+        error = MemcopyAsync((static_cast<char_t *>(dst)) + doneSize,
             destMax - doneSize, (static_cast<const char_t *>(src)) + doneSize, doingSize,
             kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
         if (error != RT_ERROR_NONE) {
@@ -4883,7 +4890,7 @@ rtError_t ApiImpl::StreamSwitchEx(void * const ptr, const rtCondition_t conditio
         RT_ERROR_STREAM_CONTEXT,
         "Stream switch(extend) failed, stream is not in current ctx, stream_id=%d.",
         stm->Id_());
-    return curCtx->StreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType);
+    return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType, curCtx);
 }
 
 rtError_t ApiImpl::StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
@@ -4903,7 +4910,7 @@ rtError_t ApiImpl::StreamSwitchN(void * const ptr, const uint32_t size, void * c
                                 "Stream switchN failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
-    return curCtx->StreamSwitchN(ptr, size, valuePtr, trueStreamPtr, elementSize, stm, dataType);
+    return CondStreamSwitchN(ptr, size, valuePtr, trueStreamPtr, elementSize, stm, dataType, curCtx);
 }
 
 
@@ -4918,7 +4925,7 @@ rtError_t ApiImpl::StreamActive(Stream * const activeStream, Stream * const stm)
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Stream active failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
 
-    return curCtx->StreamActive(activeStream, stm);
+    return CondStreamActive(activeStream, stm, curCtx);
 }
 
 rtError_t ApiImpl::LabelCreate(Label ** const lbl, Model * const mdl)
@@ -4929,7 +4936,7 @@ rtError_t ApiImpl::LabelCreate(Label ** const lbl, Model * const mdl)
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
                                 "Label create failed, stream is not in current ctx.");
 
-    return curCtx->LabelCreate(lbl, mdl);
+    return CondLabelCreate(lbl, mdl, curCtx);
 }
 
 rtError_t ApiImpl::LabelDestroy(Label * const lbl)
@@ -4940,7 +4947,7 @@ rtError_t ApiImpl::LabelDestroy(Label * const lbl)
 
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
                                 "Label is not in current ctx");
-    return curCtx->LabelDestroy(lbl);
+    return CondLabelDestroy(lbl);
 }
 
 rtError_t ApiImpl::LabelSet(Label * const lbl, Stream * const stm)
@@ -5307,7 +5314,7 @@ rtError_t ApiImpl::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, v
     COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
             0, "stm->modelNum", "The stream is not bound to a model");
 
-    return curCtx->LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
+    return CondLabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
 }
 
 rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
@@ -5357,7 +5364,9 @@ rtError_t ApiImpl::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, 
                                     lbIdx, modelId, mdl->Id_());
     }
 
-    return curCtx->LabelListCpy(lbl, labelNumber, dst, dstMax);
+
+
+    return CondLabelListCpy(lbl, labelNumber, dst, dstMax, curCtx->Device_());
 }
 
 rtError_t ApiImpl::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm)
@@ -5369,7 +5378,7 @@ rtError_t ApiImpl::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream *
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->Context_() != curCtx), RT_ERROR_MODEL_CONTEXT,
                                 "Model is not in current ctx");
 
-    const rtError_t error = curCtx->LabelCreate(lbl, mdl);
+    const rtError_t error = CondLabelCreate(lbl, mdl, curCtx);
     ERROR_RETURN_MSG_INNER(error, "Create label failed, retCode=%#x", static_cast<uint32_t>(error));
     NULL_PTR_RETURN_MSG(*lbl, error);
     return (*lbl)->SetStream(stm);
@@ -6651,12 +6660,12 @@ rtError_t ApiImpl::MemcpyHostTask(void * const dst, const uint64_t destMax, cons
     RT_LOG(RT_LOG_INFO, "memCopy for host task, kind=%d.", kind);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
-        "The current capture mode:threadCaptureMode=%d, exchangCaptureMode=%d, contextCaptureMode=%d",
-        InnerThreadLocalContainer::GetThreadCaptureMode(),
-        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
 
     if (Runtime::Instance()->ChipIsHaveStars()) {
+        COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
+            "The current capture mode:threadCaptureMode=%d, exchangCaptureMode=%d, contextCaptureMode=%d",
+            InnerThreadLocalContainer::GetThreadCaptureMode(),
+            InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
         return curCtx->Device_()->Driver_()->MemCopySync(dst, destMax, src, cnt, kind);
     }
     Stream *curStm = stm;
@@ -6695,7 +6704,7 @@ rtError_t ApiImpl::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream 
     }
     COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
 
-    return curCtx->CmoTaskLaunch(taskInfo, curStm, flag);
+    return cce::runtime::CmoTaskLaunch(taskInfo, curStm, flag);
 }
 
 rtError_t ApiImpl::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t destMax,
@@ -6728,7 +6737,7 @@ rtError_t ApiImpl::BarrierTaskLaunch(const rtBarrierTaskInfo_t * const taskInfo,
     }
     COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
 
-    return curCtx->BarrierTaskLaunch(taskInfo, curStm, flag);
+    return cce::runtime::BarrierTaskLaunch(taskInfo, curStm, flag);
 }
 
 rtError_t ApiImpl::SetDeviceSatMode(const rtFloatOverflowMode_t floatOverflowMode)
@@ -6906,7 +6915,7 @@ rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
 
-    error = curCtx->MemcpyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
+    error = MemcopyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
         outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm, &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);
@@ -7335,15 +7344,12 @@ rtError_t ApiImpl::StreamAbort(Stream * const stm)
     return curCtx->StreamAbort(stm);
 }
 
-rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
+rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
                                   const void **stack, uint32_t *stackSize)
 {
-    UNUSED(deviceId);
     RT_LOG(RT_LOG_INFO, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR(((stackType > RT_STACK_TYPE_SCALAR)), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "only support scalar stack type");
     return curCtx->GetStackBuffer(binHandle, coreType, coreId, stack, stackSize);
 }
 
@@ -8524,7 +8530,7 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     rtMemLocationType inputDstType = (memAttr.dstLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.dstLoc.type;
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputDstType) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (dstAttr.location.id != memAttr.dstLoc.id))), RT_ERROR_INVALID_VALUE,
-        "The real memory type of dst is %d(%s), and the input type is %d(%s), dst ptr is %#" PRIx64 ". "
+        "The real memory type of dst is %d(%s), and the input type is %d(%s), dst ptr is 0x%llx. "
         "Or the real device ID is %d, but the input ID is %d.", dstAttr.location.type,
         MemLocationTypeToStr(dstAttr.location.type), memAttr.dstLoc.type, MemLocationTypeToStr(memAttr.dstLoc.type),
         RtPtrToValue(dst), dstAttr.location.id, memAttr.dstLoc.id);
@@ -8535,7 +8541,7 @@ rtError_t ApiImpl::CheckMemCpyAttr(const void * const dst, const void * const sr
     rtMemLocationType inputSrcType = (memAttr.srcLoc.type == NUMA_TYPE) ? RT_MEMORY_LOC_HOST : memAttr.srcLoc.type;
     COND_RETURN_OUT_ERROR_MSG_CALL(((memType != inputSrcType) ||
         ((memType == RT_MEMORY_LOC_DEVICE) && (srcAttr.location.id != memAttr.srcLoc.id))), RT_ERROR_INVALID_VALUE,
-        "The real memory type of src is %d(%s), and the input type is %d(%s), src ptr is %#" PRIx64 ". "
+        "The real memory type of src is %d(%s), and the input type is %d(%s), src ptr is 0x%llx. "
         "Or the real device ID is %d, but the input ID is %d.", srcAttr.location.type,
         MemLocationTypeToStr(srcAttr.location.type), memAttr.srcLoc.type, MemLocationTypeToStr(memAttr.srcLoc.type),
         RtPtrToValue(src), srcAttr.location.id, memAttr.srcLoc.id);
@@ -8888,26 +8894,6 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     }
 
     error = Runtime::Instance()->BinaryGetFunctionByName(binHandle, kernelName, &kernelTmp);
-    // mix kernel retry, remove mix_aic or mix_aiv from kernel name
-    if (error == RT_ERROR_KERNEL_NULL) {
-        std::string originalName(kernelName);
-        std::string adjustedName(kernelName);
-        const std::string mixAicName = "_mix_aic";
-        const std::string mixAivName = "_mix_aiv";
-        const auto aicPos = adjustedName.rfind(mixAicName);
-        if (aicPos != std::string::npos) {
-            adjustedName.erase(aicPos, mixAicName.length());
-        }
-        const auto aivPos = adjustedName.rfind(mixAivName);
-        if (aivPos != std::string::npos) {
-            adjustedName.erase(aivPos, mixAivName.length());
-        }
-
-        if (adjustedName.compare(originalName) != 0) {
-            error = Runtime::Instance()->BinaryGetFunctionByName(binHandle, adjustedName.c_str(), &kernelTmp);
-        }
-    }
-
     ERROR_RETURN(error, "Get func handle from exception info failed, ret=%#x", error);
     RT_LOG(RT_LOG_INFO, "Get func handle from exception info success, binHandle=%p, binHandle_id=%u, kernelName=%p",
         binHandle, binHandle->Id_(), kernelName);
@@ -8915,16 +8901,5 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
-{
-    KernelDfxInfo *kernelDfxInfoInstance = KernelDfxInfo::Instance();
-    NULL_PTR_RETURN(kernelDfxInfoInstance, RT_ERROR_INSTANCE_NULL);
-    const rtError_t error = kernelDfxInfoInstance->SetKernelDfxInfoCallback(type, func);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "SetKernelDfxInfoCallback failed, retCode=%#x", error);
-        return error;
-    }
-    return RT_ERROR_NONE;
-}
 }  // namespace runtime
 }  // namespace cce
