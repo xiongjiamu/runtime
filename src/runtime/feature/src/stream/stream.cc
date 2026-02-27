@@ -4791,7 +4791,7 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
         if (sqAddrMemoryManage != nullptr) {
             error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(sqAddr_), sqMemOrderType_);
             COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "Stream free sq addr failed, streamId=%d, deviceId=%u, ret=%d.", streamId, deviceId, error);
+                "Stream free sq addr failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
             SetSqBaseAddr(0ULL);
         }
     }
