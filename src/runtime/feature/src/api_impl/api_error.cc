@@ -2908,6 +2908,16 @@ rtError_t ApiErrorDecorator::ProfilerStop(const uint64_t profConfig, const int32
     return impl_->ProfilerStop(profConfig, numsDev, deviceList, profSwitchHi);
 }
 
+rtError_t ApiErrorDecorator::ProfilerXpuStart()
+{
+    return impl_->ProfilerXpuStart();
+}
+
+rtError_t ApiErrorDecorator::ProfilerXpuStop()
+{
+    return impl_->ProfilerXpuStop();
+}
+
 rtError_t ApiErrorDecorator::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
     Stream * const stm)
 {
