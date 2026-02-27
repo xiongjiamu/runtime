@@ -547,7 +547,7 @@ typedef struct aclrtMemoryEventInfo {
     void *eventAddr;            // 内存语义的device地址
     uint64_t value;             // 当前默认是写1
     uint32_t valueSize;         // 当前默认是1字节
-    uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
+    uint32_t waitFlag;          // 使用captureWait的默认比较策略
 } aclrtMemoryEventInfo;
 
 typedef struct aclrtTaskEventParams {
