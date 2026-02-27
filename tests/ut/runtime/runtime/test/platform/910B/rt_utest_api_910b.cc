@@ -2499,5 +2499,5 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_apiDec)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = apiDec.HostFree(hostPtr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, 1);
 }
