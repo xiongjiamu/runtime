@@ -5972,21 +5972,21 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
     Runtime *const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
     const rtSocType_t hardwareSocType = rtInstance->GetSocType();
-    const std::string socType = GetSocVersionStrByType(hardwareSocType);
+    const std::string socVersion = GetSocVersionStrByType(hardwareSocType);
 
     // Get the NpuArch to the omSocVersion
     int32_t inputNpuArch;
     rtError_t ret = GetNpuArchByName(omSocVersion, &inputNpuArch);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", omSocVersion);
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", omSocVersion);
         return RT_ERROR_INVALID_VALUE;
     }
 
     // Get the NpuArch to the hardwareSocVersion
     int32_t hardwareNpuArch;
-    ret = GetNpuArchByName(socType.c_str(), &hardwareNpuArch);
+    ret = GetNpuArchByName(socVersion.c_str(), &hardwareNpuArch);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid", socType.c_str());
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", socVersion.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
 

@@ -96,13 +96,15 @@ rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch
     const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
         key, result);
     if (ret != RT_ERROR_NONE) {
-        return ret;
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
     }
     try {
         *hardwareNpuArch = std::stoi(result);
     } catch (...) {
         *hardwareNpuArch = MAX_INT32_NUM;
-        RT_LOG(RT_LOG_EVENT, "NpuArch [%s] is inValid.", result.c_str());
+        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
     }
     return RT_ERROR_NONE;
 }
