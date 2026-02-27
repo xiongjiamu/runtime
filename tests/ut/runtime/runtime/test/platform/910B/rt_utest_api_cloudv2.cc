@@ -48,6 +48,7 @@
 #include <fstream>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <cstring>
 #include "thread_local_container.hpp"
 #include "heterogenous.h"
@@ -62,6 +63,11 @@
 
 using namespace testing;
 using namespace cce::runtime;
+
+static std::string GetUniqueDebugJsonPath(const char *prefix)
+{
+    return std::string(prefix) + "_" + std::to_string(getpid()) + ".json";
+}
 
 class RtApiTest : public testing::Test
 {
@@ -1292,7 +1298,8 @@ TEST_F(RtApiTest, model_json_print_record_wait)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = static_cast<Stream *>(stream);
 
-    error = rtModelDebugJsonPrint(model, "test.json", 0);
+    const std::string debugJsonPath = GetUniqueDebugJsonPath("test");
+    error = rtModelDebugJsonPrint(model, debugJsonPath.c_str(), 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     // synchronize execute
@@ -1338,7 +1345,8 @@ TEST_F(RtApiTest, model_json_print_stream_active)
     error = rtStreamActive(activeStream, dstStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtModelDebugJsonPrint(model, "test.json", 0);
+    const std::string debugJsonPath = GetUniqueDebugJsonPath("test");
+    error = rtModelDebugJsonPrint(model, debugJsonPath.c_str(), 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDebugJsonPrint(model, "test.json", 1);
