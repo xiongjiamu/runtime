@@ -448,7 +448,6 @@ set(libruntime_cmodel_v200_src_files
 )
 
 set(RUNTIME_CMODEL_INC_DIR_COMMON
-    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
