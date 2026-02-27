@@ -907,6 +907,15 @@ rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId)
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtXpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
+{
+    UNUSED(type);
+    UNUSED(data);
+    UNUSED(len);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtEventWorkModeSet(uint8_t mode)
 {
     UNUSED(mode);
