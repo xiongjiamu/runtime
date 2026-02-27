@@ -123,6 +123,8 @@ set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_c.cc
     ${TOP_DIR}/src/runtime/feature/src/device/v200_base/device_error_proc_c.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cond_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_david.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify_c.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event_c.cc
     ${TOP_DIR}/src/runtime/feature/src/model/model_c.cc
@@ -382,6 +384,8 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
