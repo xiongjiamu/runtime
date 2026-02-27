@@ -12,7 +12,7 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "device_snapshot.hpp"
-#incldue "raw_device.hpp"
+#include "raw_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -501,7 +501,7 @@ rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextManage::aclGraphRestore(const Device *dev)
+rtError_t ContextManage::aclGraphRestore(Device *dev)
 {
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     const int32_t deviceId = dev->Id_();
@@ -526,7 +526,7 @@ rtError_t ContextManage::aclGraphRestore(const Device *dev)
                 deviceId, tsId, static_cast<uint32_t>(err));
             
             // endgraphnotify恢复
-            error = EndGraphNotifyRestore(mdl);
+            err = EndGraphNotifyRestore(mdl);
             ERROR_RETURN(err, "Restore endGraphNotify failed, devId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
         }
@@ -568,7 +568,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
         ret = ModelRestore(static_cast<int32_t>(devId));
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
-        ret = aclGraphRestore(static_cast<int32_t>(dev));
+        ret = aclGraphRestore(dev);
         ERROR_RETURN(ret, "aclGraphRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
     }
