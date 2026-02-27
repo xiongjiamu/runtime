@@ -13,6 +13,7 @@
 #include "xpu_driver.hpp"
 #include "stream_xpu.hpp"
 #include "error_message_manage.hpp"
+#include "xpu_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -34,7 +35,6 @@ rtError_t XpuStreamSqCqManage::AllocXpuStreamSqCq(const Stream *const newStm)
         RT_LOG(RT_LOG_ERROR, "CQ id is duplicate, stream_id=%d.", streamId);
         return RT_ERROR_STREAM_DUPLICATE;
     }
-
     XpuDriver *xpuDriver = static_cast<XpuDriver *>(Device_()->Driver_());
     rtError_t error =
         xpuDriver->XpuDriverDeviceSqCqAlloc(newStm->Device_()->Id_(), newStm->GetSqId(), newStm->GetCqId());
