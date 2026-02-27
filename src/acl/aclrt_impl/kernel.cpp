@@ -696,8 +696,6 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
 aclError aclrtTaskGetTypeImpl(aclrtTask task, aclrtTaskType *type)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtTaskGetType);
-    ACL_LOG_INFO("start to execute aclrtTaskGetType");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(task);
     
     const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
     if (rtErr != RT_ERROR_NONE) {
@@ -705,6 +703,5 @@ aclError aclrtTaskGetTypeImpl(aclrtTask task, aclrtTaskType *type)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtTaskGetType");
     return ACL_SUCCESS;
 }
