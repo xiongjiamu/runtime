@@ -116,9 +116,6 @@ public:
         rtMdlTaskUpdateInfo_t *para) override;
     rtError_t CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) override;
-    rtError_t StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
-        Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm,
-        const rtSwitchDataType_t dataType) override;
     rtError_t ModelAbort(Model * const mdl) override;
     rtError_t ModelEndGraph(Model * const mdl, Stream * const stm, const uint32_t flags) override;
     rtError_t ModelExit(Model * const mdl, Stream * const stm) override;
