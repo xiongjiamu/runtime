@@ -219,17 +219,25 @@ static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t 
 
 void DavidStream::DebugDotPrintForModelStm()
 {
-    if (!GetBindFlag() || (taskResMang_ == nullptr)) {
+    if (!GetBindFlag()) {
         RT_LOG(RT_LOG_DEBUG, " device_id=%u, stream_id=%d.", device_->Id_(), Id_());
         return;
     }
     uint16_t head = 0U;
     uint16_t tail = 0U;
-    (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+
+    if (this->IsSoftwareSqEnable()) {
+        head = delayRecycleTaskid_.begin();
+        tail = delayRecycleTaskid_.end();
+    } else {
+        COND_RETURN_DEBUG((taskResMang_ == nullptr), , " device_id=%u, stream_id=%d.", device_->Id_(), Id_());
+        (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+    }
+
     RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
     TaskInfo* nextTask = nullptr;
     for (uint32_t i = head; i < tail;) {
-        nextTask = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(i);
+        nextTask = GetTaskInfo(this->Device_(), Id_(), i);
         if (unlikely(nextTask == nullptr)) {
             i++;
             continue;
@@ -1375,8 +1383,7 @@ void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
     (void)memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0xFFU,
         posToTaskIdMapSize_ * sizeof(uint16_t));
     posToTaskIdMapLock_.unlock();
-
-    // lastTaskId_ 审视下要不要清，原流程没清
+    SetLastTaskId(0);
 
     return;
 }

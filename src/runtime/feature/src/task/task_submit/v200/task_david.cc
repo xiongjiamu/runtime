@@ -450,6 +450,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
     }
 
     if (stm->IsSoftwareSqEnable()) {
+        dev->GetTaskFactory()->SetSerialId(stm, taskInfo);
         const auto ret = memcpy_s(RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos),
             taskInfo->sqeNum * sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(sqeAddr), 
             taskInfo->sqeNum * sizeof(rtStarsSqe_t));
