@@ -9109,7 +9109,15 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->binHandle = aicTaskInfo->progHandle;
     params->cfg = NULL;
     params->argsHandle = NULL;
-    params->grpHandle = NULL;
+
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const Model* mdl = stream->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    params->grpHandle = const_cast<void*>(captureModel->GetTaskGroup(stm->Id_(), taskInfo->id));
+
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
     params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);
@@ -9120,7 +9128,7 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
         RT_LOG_INFO,
         "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, opInfoPtr=%p, opInfoSize=%zu"
         "blockDim=%u",
-        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
+        stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
         params->binHandle, params->devArgs, params->argsSize, params->opInfoPtr, params->opInfoSize, params->numBlocks);
     return RT_ERROR_NONE;
 }
@@ -9134,14 +9142,8 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     Device* dev = stm->Device_();
     error = CheckAclGraphSupportModelUpdate(dev);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
-    if (aicTask->descBuf != nullptr) {
-        error = (dev->Driver_())->DevMemFree(aicTask->descBuf, dev->Id_());
-        ERROR_RETURN(
-            error, "free old descBuf failed, retCode=%#x, descBuf=%p, device_id=%u, stream_id=%d, task_id=%hu.", error,
-            aicTask->descBuf, dev->Id_(), stm->Id_(), taskInfo->id);
-        aicTask->descBuf = nullptr;
-    }
+    // 将mix算子的subContext的device地址释放
+    TaskUnInitProc(taskInfo);
 
     uint8_t mixType = NO_MIX;
     uint32_t prefetchCnt1 = 0U;
@@ -9169,6 +9171,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     // 这个cfg如何处理, set的时候，是否支持用户直接在原地址上修改，是否可以get的时候不返回
     bool isNeedAllocSqeDevBuf = false;
     AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->mixOpt = mixOpt;
     aicTask->kernel = kernel;
     aicTask->progHandle = prog;

@@ -229,6 +229,7 @@ public:
         return isSqeSendFinish_;
     }
 
+    const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId) const;
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
     rtError_t ReleaseNotifyId(void);

@@ -276,6 +276,20 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
     return RT_ERROR_NONE;
 }
 
+const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId) const
+{
+    // taskGroupList_ 需要加原始流的锁保护
+    for (const auto& taskGroup : taskGroupList_) {
+        // streamIdAndTaskId 需要加capture stm->StreamLock();
+        for (const auto& streamIdAndTaskId : taskGroup.taskIds) {
+            if (streamIdAndTaskId.first == streamId && streamIdAndTaskId.second == taskId) {
+                return taskGroup.get();
+            }
+        }
+    }
+    return nullptr;
+}
+
 void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
 {
     uint16_t taskGroupId = 0U;
