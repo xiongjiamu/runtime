@@ -5971,8 +5971,8 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
 {
     Runtime *const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-    const rtSocType_t hardwareSocType = rtInstance->GetSocType();
-    const std::string socVersion = GetSocVersionStrByType(hardwareSocType);
+    const int32_t isHetero = RtGetHeterogenous();
+    const std::string socVersion = GetSocVersionStr(isHetero);
 
     // Get the NpuArch to the omSocVersion
     int32_t inputNpuArch;
