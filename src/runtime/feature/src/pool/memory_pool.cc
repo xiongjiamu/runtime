@@ -16,7 +16,7 @@ MemoryPool::MemoryPool(Device *dev, const bool isReadOnly) : NoCopy(), device_(d
     driver_(dev->Driver_()), usedSize_(0), isReadOnly_(isReadOnly)
 {
 }
-
+ 
 MemoryPool::~MemoryPool() noexcept
 {
     // 释放内存池内存
