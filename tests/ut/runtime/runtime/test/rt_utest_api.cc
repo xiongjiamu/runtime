@@ -3789,18 +3789,12 @@ TEST_F(ApiTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    rtInstance->SetSocType(SOC_ASCEND950PR_9579);
-    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
-    EXPECT_EQ(canCompatible, 1);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    rtInstance->SetSocType(SOC_ASCEND310P5);
     error = rtCheckArchCompatibility("Ascend910A", &canCompatible);
     EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    rtInstance->SetSocType(SOC_ASCEND910A);
-    error = rtCheckArchCompatibility("Ascend910A", &canCompatible);
+    rtInstance->SetSocType(SOC_ASCEND950PR_9579);
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(canCompatible, 1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 

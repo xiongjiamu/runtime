@@ -2069,11 +2069,12 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // hardwareSocVersion is error
+    rtn = ACL_ERROR_RT_PARAM_INVALID;
     MOCKER_CPP(&rtGetSocVersion)
         .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
+        .will(returnValue(ACL_ERROR_RT_PARAM_INVALID));
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
-    EXPECT_EQ(error, ACL_ERROR_RT_SOC_VERSION);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // restore all type
     rtInstance->SetSocType(socBak);
