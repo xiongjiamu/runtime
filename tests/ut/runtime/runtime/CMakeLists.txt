@@ -113,7 +113,7 @@ set(runtimeut_src_api_list
 
 set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/launch/aix_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_c.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/fusion_c.cc
 
