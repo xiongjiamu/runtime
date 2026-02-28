@@ -820,15 +820,7 @@ rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch
         "Memcpy2D async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     while (remainSize > 0UL) {
-        if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
-            error = Memcpy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
-                (static_cast<const char_t *>(src)) + srcoffset, srcPitch, width, height, kind,
-                &realSize, curStm, fixedSize);
-            dstoffset += dstPitch;
-            srcoffset += srcPitch;
-        } else {
-            error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
-        }
+        error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
         fixedSize += realSize;
         remainSize -= realSize;
