@@ -12,6 +12,7 @@
 #include "error_message_manage.hpp"
 #include "arg_loader.hpp"
 #include "task_res_da.hpp"
+#include "stream_sqcq_manage.hpp"
 
 #define TASK_NUM_FOR_HEAD_UPDATE (64U)
 namespace cce {

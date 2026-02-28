@@ -228,8 +228,12 @@ void DavidStream::DebugDotPrintForModelStm()
     uint16_t tail = 0U;
 
     if (this->IsSoftwareSqEnable()) {
-        head = delayRecycleTaskid_.begin();
-        tail = delayRecycleTaskid_.end();
+        std::vector<uint16_t>::iterator headTask;
+        std::vector<uint16_t>::iterator tailTask;
+        headTask = delayRecycleTaskid_.begin();
+        head = *headTask;
+        tailTask = delayRecycleTaskid_.end();
+        tail = *tailTask;
     } else {
         COND_RETURN_DEBUG((taskResMang_ == nullptr), , " device_id=%u, stream_id=%d.", device_->Id_(), Id_());
         (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
