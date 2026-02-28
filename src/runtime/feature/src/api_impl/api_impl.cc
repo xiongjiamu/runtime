@@ -9110,13 +9110,12 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     params->cfg = NULL;
     params->argsHandle = NULL;
 
-    const Stream* stm = taskInfo->stream;
-    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
-    const Model* mdl = stream->Model_();
+    const Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
     COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
-    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    params->grpHandle = const_cast<void*>(captureModel->GetTaskGroup(stm->Id_(), taskInfo->id));
+    const CaptureModel* captureModel = dynamic_cast<const CaptureModel*>(mdl);
+    const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
+    params->grpHandle = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
 
     params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
     params->argsSize = aicTaskInfo->comm.argsSize;
