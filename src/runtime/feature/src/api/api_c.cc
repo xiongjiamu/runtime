@@ -3724,7 +3724,13 @@ RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *
 {
     Api *const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CheckArchCompatibility(omSocVersion, canCompatible);
+    char_t socVersion[SOC_VERSION_LEN] = {0};
+    const rtError_t rtRet = rtGetSocVersion(socVersion, SOC_VERSION_LEN);
+    if (rtRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "rtGetSocVersion failed, retCode=%#x", rtRet);
+        return ACL_ERROR_RT_SOC_VERSION;
+    }
+    const rtError_t error = apiInstance->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

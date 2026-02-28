@@ -5967,13 +5967,8 @@ rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiImpl::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
 {
-    Runtime *const rtInstance = Runtime::Instance();
-    NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-    const int32_t isHetero = RtGetHeterogenous();
-    const std::string socVersion = GetSocVersionStr(isHetero);
-
     // Get the NpuArch to the omSocVersion
     int32_t inputNpuArch;
     rtError_t ret = GetNpuArchByName(omSocVersion, &inputNpuArch);
@@ -5984,9 +5979,9 @@ rtError_t ApiImpl::CheckArchCompatibility(const char_t *omSocVersion, int32_t *c
 
     // Get the NpuArch to the hardwareSocVersion
     int32_t hardwareNpuArch;
-    ret = GetNpuArchByName(socVersion.c_str(), &hardwareNpuArch);
+    ret = GetNpuArchByName(socVersion, &hardwareNpuArch);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", socVersion.c_str());
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", socVersion);
         return RT_ERROR_INVALID_VALUE;
     }
 
