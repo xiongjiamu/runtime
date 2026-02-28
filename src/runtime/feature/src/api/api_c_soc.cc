@@ -21,7 +21,6 @@
 
 using namespace cce::runtime;
 
-namespace {
 const std::string GetSocVersionStr(const int32_t isHeterogenous)
 {
     if ((isHeterogenous == 0) && (halGetSocVersion != nullptr)) {
@@ -42,7 +41,6 @@ const std::string GetSocVersionStr(const int32_t isHeterogenous)
     const Runtime * const rtInstance = Runtime::Instance();
     const rtSocType_t socType = (isHeterogenous == 1) ? GlobalContainer::GetSocType() : rtInstance->GetSocType();
     return GetSocVersionStrByType(socType);
-}
 }
 
 #ifdef __cplusplus
