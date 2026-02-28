@@ -4288,7 +4288,7 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
-        Model *m = Model_();
+        Model *m = curCaptureStream->Model_();
         if (m != nullptr) {
             (*task)->modelSeqId = m->GenerateSeqId();
         }
