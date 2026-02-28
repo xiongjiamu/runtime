@@ -93,6 +93,7 @@ int32_t ChannelReader::Init()
 
 int32_t ChannelReader::Uinit()
 {
+//    std::lock_guard<std::mutex> lk(mtx_);
     MSPROF_EVENT("device id %d, channel: %d, total_size_channel: %lld bytes, warmup_size: %lld bytes, "
                  "file:%s, job_id:%s, channelReadCnt:%lld, readExecCnt: %u, dispatchInCnt: %u, "
                  "dispatchOutCnt: %u, uploadDataMaxDuration: %llu.",
@@ -139,11 +140,13 @@ void ChannelReader::SetSchedulingStatus(bool isScheduling)
 
 int32_t ChannelReader::Execute()
 {
+    MSPROF_LOGI("start execute, device id %d, channel: %d," deviceId_, static_cast<int32_t>(channelId_));
     int32_t totalLen = 0;
     int32_t currLen = 0;
     readExecCnt_++;
     std::unique_lock<std::mutex> guard(flushMutex_, std::defer_lock);
     do {
+        MSPROF_LOGI("in execute loop, device id %d, channel: %d," deviceId_, static_cast<int32_t>(channelId_));
         drvChannelReadCont_++;
         if (!isInited_ || isChannelStopped_) {
             break;
@@ -180,6 +183,7 @@ int32_t ChannelReader::Execute()
         totalLen += currLen;
         totalSize_ += static_cast<long long>(currLen);
         dataSize_ += currLen;
+        MSPROF_LOGI("out execute loop, device id %d, channel: %d," deviceId_, static_cast<int32_t>(channelId_));
     } while ((currLen > 0) && (totalLen < MAX_READ_LEN));
     SetSchedulingStatus(false);
     return PROFILING_SUCCESS;
@@ -193,6 +197,8 @@ size_t ChannelReader::HashId()
 void ChannelReader::UploadData()
 {
     std::lock_guard<std::mutex> lk(mtx_);
+    MSPROF_LOGI("UploadData: device id %d, channel: %d, dataSize_: %lld bytes",
+                deviceId_, static_cast<int32_t>(channelId_), dataSize_);
     const uint64_t uploadStartTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
     if (dataSize_ == 0) {
         return;
@@ -227,6 +233,8 @@ void ChannelReader::UploadData()
 
 void ChannelReader::FlushBuffToUpload()
 {
+    MSPROF_LOGI("FlushBuffToUpload: device id %d, channel: %d, dataSize_: %lld bytes",
+                deviceId_, static_cast<int32_t>(channelId_), dataSize_);
     UploadData();
 }
 
