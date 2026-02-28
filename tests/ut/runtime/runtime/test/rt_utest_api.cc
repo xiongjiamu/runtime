@@ -3784,7 +3784,7 @@ TEST_F(ApiTest, rtCheckArchCompatibility_socVersion)
     rtSocType_t socBak = rtInstance->GetSocType();
 
     // change SocType
-    rtInstance->SetSocType(SOC_ASCEND910B3);
+    rtInstance->SetSocType(SOC_ASCEND910B1);
     error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
     EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);

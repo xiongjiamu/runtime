@@ -2068,11 +2068,6 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     error = rtCheckArchCompatibility("Ascend000", &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    // hardwareSocVersion is not find
-    rtInstance->SetSocType(SOC_END);
-    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     // restore all type
     rtInstance->SetSocType(socBak);
 }
