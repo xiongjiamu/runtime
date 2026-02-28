@@ -98,7 +98,6 @@ namespace acl {
         {AclProfType::AclrtGetDeviceCount,                      "aclrtGetDeviceCount"},
         {AclProfType::AclrtGetDevice,                           "aclrtGetDevice"},
         {AclProfType::AclrtMalloc,                              "aclrtMalloc"},
-        {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
         {AclProfType::AclrtSetStreamFailureMode,                "aclrtSetStreamFailureMode"},
         {AclProfType::AclrtQueryDeviceStatus,                   "aclrtQueryDeviceStatus"},
         {AclProfType::AclrtReserveMemAddress,                   "aclrtReserveMemAddress"},
@@ -273,6 +272,7 @@ namespace acl {
         {AclProfType::AclrtGetMemUsageInfo,                     "aclrtGetMemUsageInfo"},
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
+        {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
 };
 
 aclError RegisterType(const uint32_t index) {
