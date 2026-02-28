@@ -26,7 +26,6 @@ set(libruntime_feature_src_files
 
 set(RUNTIME_INC_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../../include/external/acl
 )
 
