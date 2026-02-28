@@ -60,7 +60,7 @@ TaskInfo* TaskResManageDavid::GetTaskInfo(uint32_t taskId) const
     if (dev != nullptr) {
         Stream *stm = nullptr;
         const rtError_t error = dev->GetStreamSqCqManage()->GetStreamById(streamId_, &stm);
-        NULL_PTR_RETURN_MSG(dev, nullptr);
+        NULL_PTR_RETURN_MSG(stm, nullptr);
 
         if (stm->IsSoftwareSqEnable()) {
             return dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId_), static_cast<uint16_t>(taskId));
