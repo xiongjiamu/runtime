@@ -57,6 +57,7 @@ include(${RUNTIME_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
 
 # third_party
 include(cmake/func.cmake)
+include(cmake/third_party/package_comm.cmake)
 include(cmake/third_party/protobuf.cmake)
 include(cmake/third_party/json.cmake)
 include(cmake/third_party/acl_compat.cmake)
