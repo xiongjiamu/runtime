@@ -275,10 +275,8 @@ rtError_t DeviceSqCqPool::TryFreeSqCqToDrv(void)
 
 void DeviceSqCqPool::ReturnSqCqToFreeList(void)
 {
-    for (auto it = deviceSqCqOccupyList_.begin(); it != deviceSqCqOccupyList_.end(); it++) {
-        deviceSqCqFreeList_.push_back(*it);
-        (void)deviceSqCqOccupyList_.erase(it);
-    }
+    deviceSqCqFreeList_.splice(deviceSqCqFreeList_.end(), deviceSqCqOccupyList_);
+    return;
 }
 
 rtError_t DeviceSqCqPool::ReAllocSqCqForFreeList(void)
