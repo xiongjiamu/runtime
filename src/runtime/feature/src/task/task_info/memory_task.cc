@@ -1650,8 +1650,10 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
 
     fcPara.profDisableAddr = memWaitValueTask->profDisableStatusAddr;
 
-    RT_LOG(RT_LOG_ERROR, "sqHeadPre=%u, sqHeadNext=%u, lastSqePos=%u, profDisableAddr=0x%lx, "
+    RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, task_id=%u, sqHeadPre=%u, sqHeadNext=%u, "
+        "lastSqePos=%u, profDisableAddr=0x%lx, "
         "profSwitchAddr=0x%lx, sqIdMemAddr=0x%lx, sqRegAddrArray=0x%lx.",
+        stream->Device_()->Id_(), stream->Id_(), static_cast<uint32_t>(taskInfo->id),
         fcPara.sqHeadPre, fcPara.sqHeadNext, fcPara.lastSqePos, fcPara.profDisableAddr,
         fcPara.profSwitchAddr, fcPara.sqIdMemAddr, fcPara.sqRegAddrArray);
 
