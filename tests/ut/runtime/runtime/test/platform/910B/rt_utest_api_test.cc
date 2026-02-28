@@ -2068,13 +2068,10 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     error = rtCheckArchCompatibility("Ascend000", &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    rtn = RT_ERROR_NOT_FOUND;
-
-    MOCKER_CPP(rtGetSocVersion)
-    .stubs()
-    .will([](char*, const uint32_t) { return RT_ERROR_INSTANCE_VERSION; });
-
-    // OmSocVersion is not find
+    // hardwareSocVersion is error
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(error, ACL_ERROR_RT_SOC_VERSION);
 
