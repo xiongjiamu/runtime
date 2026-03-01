@@ -372,6 +372,11 @@ rtError_t PoolRegistry::Init()
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     RT_LOG(RT_LOG_DEBUG, "Init mem address success, devptr=%" PRIx64 ".", globalSegment_->basePtr);
+
+    error = RegisterSomaCallBack();
+    // [CHR]TODO: error code
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID, "Soma Callback register failed, reCode=%#x",
+        error);
     return RT_ERROR_NONE;
 }
 
@@ -463,6 +468,73 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
     std::lock_guard<std::mutex> lock(mutex_);
     return entries_.find(p) != entries_.end();
 }
+
+SegmentManager *PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    COND_RETURN_DEBUG(entries_.empty(), nullptr, "No memory pools created.");
+
+    auto it = std::lower_bound(entries_.begin(), entries_.end(), ptr,
+        [](const SegmentManager *memPool, const uint64_t p) {
+            return memPool->PoolSegAddr() + memPool->PoolSize() <= p;
+        });
+    COND_RETURN_DEBUG((it == entries_.end() || ptr < (*it)->PoolSegAddr()), nullptr,
+        "Pointer %" PRIx64 " not found in any memory pool range.", ptr);
+
+    return *it;
+}
+
+void PoolRegistry::AddEventId(const int32_t streamId, const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto it = entries_.begin(); it != entries_.end(); ++it) {
+        (*it)->AddEventIdToSegment(streamId, eventId);
+    }
+}
+
+void PoolRegistry::InsertEventIdToStream(const int32_t streamId, const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    eventsMap_[streamId].insert(eventId);
+}
+
+void PoolRegistry::EraseEventIdFromStream(const int32_t streamId, const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    eventsMap_[streamId].erase(eventId);
+}
+
+void PoolRegistry::EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args)
+{
+    RT_LOG(RT_LOG_DEBUG, "PoolRegistry event callback start, period %u."period);
+    UNUSED(args);
+
+    COND_RETURN_VOID(event == nullptr, "PoolRegistry event callback event nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_DESTROY) {
+        // [CHR]TODO: 这个接口我本地代码里面没有
+        // PoolRegistry::Instance().RemoveFromEventMap(event->EventId_());
+    }
+
+    COND_RETURN_VOID(stream == nullptr, "PoolRegistry event callback stream nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_RECORD) {
+        PoolRegistry::Instance().AddEventId(stream->Id_(), event->EventId_());
+    } else if (period == EventStatePeriod::EVENT_STATE_PERIOD_WAIT) {
+        PoolRegistry::Instance().InsertEventIdToStream(stream->Id_(), event->EventId_());
+    } else {
+        RT_LOG(RT_LOG_ERROR, "EventStatePeriod period err, period=%u.", period);
+    }
+}
+
+rtError_t PoolRegistry::RegisterSomaCallBack()
+{
+    rtErrno_t error = EventStateCallbackManager::Instance().RegEventStateCallback("Inner#SomaEventCallback",
+        PoolRegistry::EventStateCallbackWrapper, nullptr, EventStateCallbackType::RT_EVENT_STATE_CALLBACK);
+    // [CHR]TODO: error code
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
+        "Soma event state callback register failed, reCode=%#x", error);
+    return RT_ERROR_NONE;
+}
+
 
 }  // namespace runtime
 }  // namespace cce
