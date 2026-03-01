@@ -22,10 +22,12 @@
 #include "base.hpp"
 #include "device.hpp"
 #include "runtime/rt_inner_mem.h"
+#include "mem.h"
 #include "model.hpp"
 #include "stream.hpp"
 #include "event.hpp"
 #include "stream_state_callback_manager.hpp"
+#include "event_state_callback_manager.hpp"
 
 namespace cce {
 
@@ -107,7 +109,6 @@ public:
     rtError_t SegmentFree(uint64_t ptr);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
-
     uint64_t MemPoolId() const { return RtPtrToValue(this); }
     uint64_t PoolSegAddr() const { return base_; }
     uint64_t PoolSize() const { return static_cast<uint64_t>(size_); }
@@ -127,7 +128,6 @@ private:
     std::mutex mutex_;
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
-
     PoolDependencyFea state_;
     Segment *tail_;
     uint64_t base_;
@@ -160,7 +160,6 @@ public:
     static void DestroyPoolRegistry() {
         delete poolRegistry_;
     }
-
     rtError_t Init();
     ~PoolRegistry();
     rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
@@ -176,6 +175,7 @@ public:
     void RemoveFromEventMap(const int32_t eventId);
     void RemoveSeqMap(rtStream_t stream);
     static void StreamStateCallback(rtStream_t stm, rtStreamState type, void *args);
+    static void EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args);
     rtError_t RegisterSomaCallBack();
 
 private:

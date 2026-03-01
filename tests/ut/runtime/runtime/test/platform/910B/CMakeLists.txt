@@ -139,6 +139,7 @@ set(runtimeut_src_callback_list
     ${TOP_DIR}/src/runtime/feature/src/device/device_state_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_fail_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_state_callback_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/event/event_state_callback_manager.cc
 )
 
 set(runtimeut_src_common_list
@@ -422,6 +423,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
+    ${TOP_DIR}/src/runtime/feature/src/event
     ${C_SEC_INCLUDE}
 )
 
