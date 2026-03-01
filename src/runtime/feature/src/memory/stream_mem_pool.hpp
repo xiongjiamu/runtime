@@ -22,9 +22,11 @@
 #include "base.hpp"
 #include "device.hpp"
 #include "runtime/rt_inner_mem.h"
+#include "mem.h"
 #include "model.hpp"
 #include "stream.hpp"
 #include "event.hpp"
+#include "event_state_callback_manager.hpp"
 
 namespace cce {
 
@@ -99,7 +101,6 @@ public:
     rtError_t SegmentFree(uint64_t ptr);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
-
     uint64_t MemPoolId() const { return RtPtrToValue(this); }
     uint64_t PoolSegAddr() const { return base_; }
     uint64_t PoolSize() const { return static_cast<uint64_t>(size_); }
@@ -118,7 +119,6 @@ private:
     std::mutex mutex_;
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
-
     PoolDependencyFea state_;
     Segment *tail_;
     uint64_t base_;
@@ -151,7 +151,6 @@ public:
     static void DestroyPoolRegistry() {
         delete poolRegistry_;
     }
-
     rtError_t Init();
     ~PoolRegistry();
     rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
@@ -161,6 +160,13 @@ public:
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
+    void AddEventId(const int32_t streamId, const int32_t eventId);
+    void InsertEventIdToStream(const int32_t streamId, const int32_t eventId);
+    void EraseEventIdFromStream(const int32_t streamId, const int32_t eventId);
+    static void EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args);
+    rtError_t RegisterSomaCallBack();
+    // Binary search to determine which memory pool the segment belongs to
+    SegmentManager* FindMemPoolByPtr(uint64_t ptr);
 
 private:
     PoolRegistry() = default;
