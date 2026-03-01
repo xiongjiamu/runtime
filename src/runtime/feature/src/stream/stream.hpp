@@ -975,11 +975,6 @@ public:
         return taskPersistentTail_.Value();
     }
 
-    void UpdateCurSqPos(uint32_t value)
-    {
-        taskPersistentTail_.Set(value);
-    }
-
     void *GetMemContainOverflowAddr() const {
         return memContainOverflowAddr_;
     }
