@@ -28,6 +28,7 @@
 #include "stream_c.hpp"
 #include "stream_state_callback_manager.hpp"
 #include <thread>
+#include "raw_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -227,12 +228,14 @@ void DavidStream::DebugDotPrintForModelStm()
     uint16_t tail = 0U;
 
     if (this->IsSoftwareSqEnable()) {
-        std::vector<uint16_t>::iterator headTask;
-        std::vector<uint16_t>::iterator tailTask;
-        headTask = delayRecycleTaskid_.begin();
-        head = *headTask;
-        tailTask = delayRecycleTaskid_.end();
-        tail = *tailTask;
+        if (!delayRecycleTaskid_.empty()) {
+            std::vector<uint16_t>::iterator headTask;
+            std::vector<uint16_t>::iterator tailTask;
+            headTask = delayRecycleTaskid_.begin();
+            head = *headTask;
+            tailTask = delayRecycleTaskid_.end();
+            tail = *tailTask;
+        }
     } else {
         COND_RETURN_DEBUG((taskResMang_ == nullptr), , " device_id=%u, stream_id=%d.", device_->Id_(), Id_());
         (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
@@ -486,7 +489,10 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
         (void)TaskReclaimByStream(this, false);
         StreamSyncUnLock();
     }
-    
+
+    RawDevice* const rawDev = dynamic_cast<RawDevice *>(device_);
+    rawDev->PollEndGraphNotifyInfo();
+
     dev->DelStreamFromMessageQueue(this);
     while (isRecycleThreadProc_) {
         (void)mmSleep(1U);
