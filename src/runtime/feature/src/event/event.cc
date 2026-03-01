@@ -23,6 +23,8 @@
 #include "capture_model.hpp"
 #include "stub_task.hpp"
 #include "memory_task.h"
+#include "event_state_callback_manager.hpp"
+
 namespace cce {
 namespace runtime {
 Event::Event()
@@ -489,6 +491,9 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
         GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
     }
     isNotify_ = false;
+    // [CHR]todo
+    // EventStateCallbackManager::Instance().Notify(stm->Id_(), eventId_);
+    PoolRegistry::Instance().AddEventId(stm->Id_(), eventId_);
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:
@@ -621,6 +626,9 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit wait task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
+    // [CHR]todo
+    // EventStateCallbackManager::Instance().Notify(stm->Id_(), eventId_);
+    PoolRegistry::Instance().InsertEventIdToStream(stm->Id_(), eventId_);
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:

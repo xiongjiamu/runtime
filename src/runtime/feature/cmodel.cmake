@@ -191,6 +191,7 @@ set(libruntime_cmodel_callback_files
     src/device/device_state_callback_manager.cc
     src/task/task_fail_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
 )
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
@@ -317,6 +318,7 @@ set(libruntime_cmodel_src_files
     src/launch/cond_stars.cc
     src/launch/label_stars.cc
     src/memory/mem_type.cc
+    src/memory/stream_mem_pool.cc
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -432,6 +434,7 @@ set(libruntime_cmodel_v200_src_files
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
     src/memory/mem_type.cc
+    src/memory/stream_mem_pool.cc
     ${libruntime_cmodel_v200_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}

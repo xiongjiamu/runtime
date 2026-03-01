@@ -261,6 +261,7 @@ set(runtimeut_src_callback_list
     ${TOP_DIR}/src/runtime/feature/src/device/device_state_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_fail_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_state_callback_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/event/event_state_callback_manager.cc
 )
 
 set(runtimeut_src_tiny_exclude_list
@@ -397,6 +398,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v100/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -533,6 +535,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc
@@ -1034,6 +1037,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
 )
@@ -1323,6 +1327,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/feature/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/capability.cc

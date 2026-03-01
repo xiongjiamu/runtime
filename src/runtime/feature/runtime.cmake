@@ -126,6 +126,7 @@ set(libruntime_callback_files
     src/device/device_state_callback_manager.cc
     src/task/task_fail_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
 )
 
 set(libruntime_src_files_optional
@@ -251,6 +252,7 @@ set(libruntime_v100_src_files
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
+    src/memory/stream_mem_pool.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
@@ -262,6 +264,7 @@ set(libruntime_v100_src_files
     ${libruntime_arg_loader_files}
     src/device/device_state_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
     src/plugin_manage/v100/plugin_old_arch.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}

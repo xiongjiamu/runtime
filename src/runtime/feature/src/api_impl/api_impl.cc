@@ -26,6 +26,7 @@
 #include "device_state_callback_manager.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "prof_ctrl_callback_manager.hpp"
+#include "event_state_callback_manager.hpp"
 #include "profiling_agent.hpp"
 #include "error_message_manage.hpp"
 #include "device_msg_handler.hpp"
@@ -4380,6 +4381,15 @@ rtError_t ApiImpl::RegDeviceStateCallback(const char_t *regName, void *callback,
 {
     RT_LOG(RT_LOG_INFO, "Reg device state callback, regName=%s.", regName);
     const rtError_t error = DeviceStateCallbackManager::Instance().RegDeviceStateCallback(regName, callback, args, type, notifyPos);
+    ERROR_RETURN(error, "Register device state callback failed, regName=%s.", regName);
+    return error;
+}
+
+rtError_t ApiImpl::RegEventStateCallback(const char_t *regName, void *callback, void *args,
+    DeviceStateCallback type, rtDevCallBackDir_t notifyPos)
+{
+    RT_LOG(RT_LOG_INFO, "Reg device state callback, regName=%s.", regName);
+    const rtError_t error = EventStateCallbackManager::Instance().RegDeviceStateCallback(regName, callback, args, type, notifyPos);
     ERROR_RETURN(error, "Register device state callback failed, regName=%s.", regName);
     return error;
 }
