@@ -159,6 +159,7 @@ set(libruntime_v200_callback_files
     src/device/device_state_callback_manager.cc
     src/task/task_fail_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
 )
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
@@ -283,6 +284,7 @@ set(libruntime_v200_v201_common_src_files
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
     src/memory/mem_type.cc
+    src/memory/stream_mem_pool.cc
 )
 
 #------------------------- runtime v200 -------------------------
