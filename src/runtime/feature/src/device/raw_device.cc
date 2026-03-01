@@ -2344,7 +2344,7 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
     return (sqePosList.size() == 0);    
 }
 
-void RawDevice::PollEndGraphNotifyInfo()
+void RawDevice::    ()
 {
     captureModelExeInfoLock_.lock();
 
