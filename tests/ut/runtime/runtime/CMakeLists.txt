@@ -261,6 +261,7 @@ set(runtimeut_src_callback_list
     ${TOP_DIR}/src/runtime/feature/src/device/device_state_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_fail_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_state_callback_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/event/event_state_callback_manager.cc
 )
 
 set(runtimeut_src_tiny_exclude_list
