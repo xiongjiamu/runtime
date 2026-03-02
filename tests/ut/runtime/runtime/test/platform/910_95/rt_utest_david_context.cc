@@ -32,7 +32,7 @@
 #include "rdma_task.h"
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
-
+#include "dvpp_c.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
