@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <cstddef>
 #include "context.hpp"
 #include <cinttypes>
 #include <queue>
@@ -2351,6 +2352,45 @@ rtError_t Context::MemcpyAsyncPtr(rtMemcpyAddrInfo * const memcpyAddrInfo, const
 ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(cpyAsyncTask);
     return error;
+}
+
+rtError_t Context::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
+    const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+
+    NULL_PTR_RETURN_MSG_OUTER(launchNames->kernelName, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(argsInfo->args, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(argsInfo->argsSize);
+
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U,
+        RT_ERROR_STREAM_INVALID,
+        "CPU kernel launch ex with args failed, the stm can not be coprocessor stream flag=%u",
+        stm->Flags()
+    );
+
+    RT_LOG(RT_LOG_DEBUG,
+           "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
+           " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
+
+    Device* dev = Device_();
+    COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "Device is NULL.");
+    
+    const bool isMc2SupportHccl = CheckSupportMC2Feature(dev);
+    COND_RETURN_ERROR(!isMc2SupportHccl, RT_ERROR_FEATURE_NOT_SUPPORT, "Current ts version[%u] does not support aicpu kfc kernel launch.", dev->GetTschVersion());
+
+    Runtime* rtInstance = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
+    COND_RETURN_ERROR_MSG_INNER(
+        (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_AICPU_DOT_SUPPORT_CHECK)) 
+        && (rtInstance->GetAicpuCnt() == 0),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support aicpu task!");
+    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(dev),
+        "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.");
+
+    return RT_ERROR_NONE;
 }
 
 rtError_t Context::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,

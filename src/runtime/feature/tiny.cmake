@@ -161,6 +161,7 @@ set(libruntime_common_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
     src/launch/cond_stars.cc
     src/launch/label_common.cc
@@ -202,6 +203,7 @@ set(libruntime_common_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/v100/program_plat.cc
+    src/memory/soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
@@ -259,6 +261,7 @@ set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
     src/api_impl/api_decorator.cc
     src/api_impl/api_impl.cc
+    src/api_impl/api_impl_soma.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
@@ -297,6 +300,7 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.c
     src/launch/memcpy_stars.cc
     src/launch/label.cc
     src/launch/cond_stars.cc

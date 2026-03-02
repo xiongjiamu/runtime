@@ -287,6 +287,10 @@ public:
     virtual rtError_t MemcpyAsync(void * const dst, uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true, const rtMemcpyConfig_t * const memcpyConfig = nullptr) = 0;
+    virtual rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) = 0;
+    virtual rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) = 0;
+    virtual rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
+    virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                           Stream * const stm, bool needCpuTask = false) = 0;
     virtual rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -300,6 +304,7 @@ public:
         const uint64_t cnt) = 0;
     virtual rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) = 0;
+    virtual rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) = 0;
     virtual rtError_t MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize) = 0;
     virtual rtError_t MemGetInfo(size_t * const freeSize, size_t * const totalSize) = 0;
     virtual rtError_t MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t * const info) = 0;

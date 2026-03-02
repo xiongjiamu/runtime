@@ -612,11 +612,36 @@ rtError_t ApiDecorator::MemCopySyncEx(void * const dst, const uint64_t destMax, 
     return impl_->MemCopySyncEx(dst, destMax, src, cnt, kind);
 }
 
+rtError_t ApiDecorator::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    return impl_->MemPoolTrimTo(memPool, minBytesToKeep);
+}
+
 rtError_t ApiDecorator::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src,
     const uint64_t cnt, const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
     const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
 {
     return impl_->MemcpyAsync(dst, destMax, src, cnt, kind, stm, cfgInfo, addrCfg, checkKind, memcpyConfig);
+}
+
+rtError_t ApiDecorator::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+{
+    return impl_->StreamMemPoolCreate(memPool, poolProps);
+}
+
+rtError_t ApiDecorator::StreamMemPoolDestroy(const rtMemPool_t memPool)
+{
+    return impl_->StreamMemPoolDestroy(memPool);
+}
+
+rtError_t ApiDecorator::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    return impl_->StreamMemPoolSetAttr(memPool, attr, value);
+}
+
+rtError_t ApiDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    return impl_->StreamMemPoolGetAttr(memPool, attr, value);
 }
 
 rtError_t ApiDecorator::LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
