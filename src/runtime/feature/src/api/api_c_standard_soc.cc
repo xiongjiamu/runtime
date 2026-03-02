@@ -1388,6 +1388,24 @@ rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoPr
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr) {
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelDestroyRegisterCallback(RtPtrToPtr<Model *>(mdl), fn, ptr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn) {
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->ModelDestroyUnregisterCallback(RtPtrToPtr<Model *>(mdl), fn);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int num)
 {
     // notify to ipc name
@@ -1407,6 +1425,7 @@ rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int num)
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

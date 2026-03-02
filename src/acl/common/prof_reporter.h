@@ -277,6 +277,8 @@ namespace acl {
         AclrtReserveMemAddressNoUCMemory,
         AclrtMemGetAddressRange,
         AclrtMemAllocManaged,
+        AclmdlRIDestroyRegisterCallback,
+        AclmdlRIDestroyUnregisterCallback,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
