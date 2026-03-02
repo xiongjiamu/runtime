@@ -8,6 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+  // 测试 1971RDV
+
+
 #ifndef CCE_RUNTIME_BASE_H
 #define CCE_RUNTIME_BASE_H
 
