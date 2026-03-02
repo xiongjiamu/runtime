@@ -502,6 +502,16 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
+typedef enum aclrtTaskType {
+    ACL_RT_TASK_DEFAULT,
+    ACL_RT_TASK_KERNEL,
+    ACL_RT_TASK_EVENT_RECORD,
+    ACL_RT_TASK_EVENT_WAIT,
+    ACL_RT_TASK_EVENT_RESET,
+    ACL_RT_TASK_VALUE_WRITE,
+    ACL_RT_TASK_VALUE_WAIT,
+} aclrtTaskType;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -4221,6 +4231,42 @@ ACL_FUNC_VISIBILITY aclError aclmdlSetDump(const char *dumpCfgPath);
  * @retval OtherValues Failure
 */
 ACL_FUNC_VISIBILITY aclError aclmdlFinalizeDump();
+
+/**
+ * @ingroup AscendCL
+ * @brief Model get streams
+ * @param [in] modelRI
+ * @param [in] streams
+ * @param [in] numStreams
+ * @param [out] streams
+ * @param [out] numStreams
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
+
+/**
+ * @ingroup AscendCL
+ * @brief Model stream get tasks
+ * @param [in] stream
+ * @param [in] tasks
+ * @param [in] numTasks
+ * @param [out] tasks
+ * @param [out] numTasks
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+
+/**
+ * @ingroup AscendCL
+ * @brief Task get type
+ * @param [in] task
+ * @param [out] type
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
 /**
  * @ingroup AscendCL
