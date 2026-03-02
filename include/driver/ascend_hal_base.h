@@ -5602,6 +5602,34 @@ enum vmng_split_mode {
  */
 DLLEXPORT drvError_t halGetDeviceSplitMode(unsigned int dev_id, unsigned int *mode);
 
+typedef struct {
+    uint64_t poolId;
+    uint32_t devId;
+} soma_mem_pool_t;
+ 
+typedef struct {
+    drv_mem_handle_type handle_type;
+    struct drv_mem_prop mem_prop;
+    uint64_t va;
+    uint64_t maxSize;
+} soma_mem_pool_prop;
+ 
+typedef struct {
+    uint64_t pool_offset;
+    uint64_t size;
+} soma_mem_pool_ptr_export_data;
+ 
+typedef enum {
+    MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x1,
+    MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x2,
+    MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x3,
+    MEM_POOL_ATTR_USED_MEM_CURRENT = 0x4,
+    MEM_POOL_ATTR_USED_MEM_HIGH = 0x5,
+    MEM_POOL_ATTR_MAX
+} soma_mem_pool_attr;
+ 
+DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(uint32_t devId, uint64_t poolId, uint64_t *reservedSize, uint64_t usedSize, uint64_t freeSize);
+
 #ifdef __cplusplus
 }
 #endif
