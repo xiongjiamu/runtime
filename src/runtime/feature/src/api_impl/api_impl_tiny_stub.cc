@@ -270,5 +270,21 @@ rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** con
     UNUSED(handle);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+{
+    UNUSED(mdl);
+    UNUSED(fn);
+    UNUSED(ptr);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+{
+    UNUSED(mdl);
+    UNUSED(fn);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
