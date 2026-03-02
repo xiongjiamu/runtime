@@ -35,6 +35,12 @@ constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr int INVALID_STREAM_ID = -1;
 constexpr int INVALID_SEQ_ID = -1;
 
+enum class SegmentState : uint8_t {
+    FREE = 0,
+    CACHED = 1,
+    BUSY = 2,
+};
+
 struct Segment {
     Segment(uint64_t base, uint64_t size);
     Segment(uint64_t base, uint64_t size, Segment *prev, Segment *next);
@@ -49,8 +55,8 @@ struct Segment {
     int32_t graphId;
     int32_t eventId;
     int32_t seqId;
-    bool inUse;
-    };
+    SegmentState state;
+};
 
 struct SegmentComparator {
     bool operator()(const Segment *a, const Segment *b) const
@@ -125,6 +131,7 @@ public:
 private:
     void MergeIntoCachedSegs(Segment* &seg);
     bool CheckMergeRules(const Segment *segLeft, const Segment *segRight) const;
+    Segment* AllocFromFreeSegs(uint64_t size);
     void MergeIntoFreeSegs(Segment* &seg);
     void TrimCachedSegs(const uint64_t minBytesToKeep);
 
