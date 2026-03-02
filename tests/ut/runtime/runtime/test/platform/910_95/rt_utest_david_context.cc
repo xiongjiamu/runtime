@@ -214,3 +214,49 @@ TEST_F(ContextTestDavid, CopyTilingTabToDevForDavid_test)
     delete [] memoryPtr;
     GlobalMockObject::verify();
 }
+
+TEST_F(ContextTestDavid, LaunchMultipleTaskInfo_test)
+{
+    GlobalMockObject::verify();
+    int32_t devId;
+    rtError_t error;
+    Context *ctx;
+
+    error = rtGetDevice(&devId);
+    RawDevice *device = new RawDevice(0);
+    EXPECT_NE(device, nullptr);
+    device->Init();
+
+    Stream *stream = new Stream(device, 0);
+    EXPECT_NE(stream, nullptr);
+    int tempMemory;
+    auto preVal = stream->taskResMang_;
+    stream->taskResMang_ = reinterpret_cast<TaskResManage *>(&tempMemory);
+
+    RefObject<Context*> *refObject = NULL;
+    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
+    EXPECT_NE(refObject, nullptr);
+    ctx = refObject->GetVal();
+    EXPECT_NE(ctx, nullptr);
+
+    rtTaskDesc_t taskDesc;
+    rtMultipleTaskInfo_t multipleTaskInfo = {0};
+    multipleTaskInfo.taskNum = 1;
+    multipleTaskInfo.taskDesc = &taskDesc;
+    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
+    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.reserved = 1U;
+
+    MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    EXPECT_NE(error, RT_ERROR_NONE);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+    stream->taskResMang_ = preVal;
+    delete stream;
+    delete device;
+    GlobalMockObject::verify();
+}
