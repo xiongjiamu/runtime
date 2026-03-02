@@ -19,6 +19,9 @@
 extern "C" {
 #endif
 
+#define RT_STREAM_DQS_CTRL (0x4000U)
+#define RT_STREAM_DQS_INTER_CHIP (0x8000U)
+
 /**
  * @ingroup dvrt_stream
  * @brief create stream instance
@@ -51,6 +54,17 @@ RTS_API rtError_t rtStreamGetCqid(const rtStream_t stm, uint32_t *cqId, uint32_t
  */
 RTS_API rtError_t rtDebugRegisterForStream(rtStream_t stm, uint32_t flag, const void *addr,
                                            uint32_t *streamId, uint32_t *taskId);
+
+/**
+ * @ingroup dvrt_stream
+ * @brief create stream instance
+ * @param [in|out] stm   created stream
+ * @param [in] priority   stream priority
+ * @param [in] flags  stream op flags
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uint32_t flags);
 
 #if defined(__cplusplus)
 }
