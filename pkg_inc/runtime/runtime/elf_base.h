@@ -22,6 +22,7 @@ typedef enum {
     RT_BINARY_TYPE_OPTIONAL_PARAM = 3U,
     RT_BINARY_TYPE_RUNTIME_IMPLICIT_INFO = 4U,
     RT_BINARY_TYPE_SK_INFO = 5U,
+    RT_BINARY_TYPE_MAX
 } rtBinaryMetaType;
 
 typedef enum {
