@@ -1238,3 +1238,114 @@ TEST_F(RtApiTest, model_json_print_stream_active)
     error = rtStreamDestroy(activeStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(RtApiTest, model_get_streams_and_tasks)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStreamCaptureStatus status;
+    rtStream_t stream;
+
+    void *args[] = {&error, NULL};
+    void *stubFunc;
+
+    uint32_t numStreams = 0;
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamGetCaptureInfo(stream, &status, &model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(status, RT_STREAM_CAPTURE_STATUS_ACTIVE);
+
+    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelGetStreams(model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 1);
+
+    rtStream_t addStream;
+    error = rtStreamCreate(&addStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamAddToModel(addStream, model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamEndCapture(stream, &model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // rtModelGetStreams
+    error = rtModelGetStreams(model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    error = rtModelGetStreams(nullptr, inputStreams, &numStreams);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelGetStreams(model, inputStreams, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    uint32_t numStreamsLess = 1;
+    rtStream_t *inputStreamsLess = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreamsLess);
+    error = rtModelGetStreams(model, inputStreamsLess, &numStreamsLess);
+    EXPECT_EQ(error, ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY);
+    EXPECT_EQ(numStreamsLess, 1);
+
+    uint32_t numStreamsLarger = 5;
+    rtStream_t *inputLargerStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreamsLarger);
+    error = rtModelGetStreams(model, inputLargerStreams, &numStreamsLarger);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreamsLarger, 2);
+
+    // rtStreamGetTasks
+    uint32_t numTasks = 0;
+    rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasks);
+
+    error = rtStreamGetTasks(inputStreams[1], nullptr, &numTasks);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasks, 3);
+
+    // The stream is not bound to a model.
+    error = rtStreamGetTasks(stream, nullptr, &numTasks);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtStreamGetTasks(nullptr, tasks, &numTasks);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtStreamGetTasks(inputStreams[1], tasks, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtStreamGetTasks(inputStreams[1], tasks, &numTasks);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasks, 3);
+
+    uint32_t numTasksLess = 2;
+    rtTask_t *inputTasksLess = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasksLess);
+    error = rtStreamGetTasks(inputStreams[1], inputTasksLess, &numTasksLess);
+    EXPECT_EQ(error, ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY);
+    EXPECT_EQ(numTasksLess, 2);
+
+    uint32_t numTasksLarger = 5;
+    rtTask_t *inputTasksLarger = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasksLarger);
+    error = rtStreamGetTasks(inputStreams[1], inputTasksLarger, &numTasksLarger);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasksLarger, 3);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(RtApiTest, task_get_type)
+{}
