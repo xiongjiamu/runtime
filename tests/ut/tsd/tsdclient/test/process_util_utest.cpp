@@ -151,34 +151,8 @@ TEST_F(ProcessUtilTest, ReadCuIsInBlackEnvList_No)
     EXPECT_FALSE(ProcessUtilCommon::IsInBlackEnvList("Unknown"));
 }
 
-TEST(ProcessUtilTest, TransformTest) {
-    // 1. 测试已知的SHA256初始块处理（空字符串的第一个块）
-    uint32_t state[8] = {
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
-    };
-
-    // 空字符串的预处理后的数据块（补1 + 补0 + 长度0）
-    uint8_t emptyBlock[64] = {0};
-    emptyBlock[0] = 0x80;  // 补1
-    // 长度为0（64位大端序），最后8字节为0
-    for (int i = 56; i < 64; ++i) {
-        emptyBlock[i] = 0x00;
-    }
-
-    // 执行transform
-    ProcessUtilCommon::transform(state, emptyBlock);
-
-    // 验证空字符串SHA256的中间状态（已知标准值）
-    uint32_t expectedEmptyState[8] = {
-        0x8863131b, 0x66fc9807, 0xb89f5913, 0x52f49262,
-        0x8b238658, 0x04d94089, 0x32a66c72, 0x1a082599
-    };
-    for (int i = 0; i < 8; ++i) {
-        EXPECT_EQ(state[i], expectedEmptyState[i]) << "State index " << i << " mismatch";
-    }
-
-    // 2. 测试单个块数据（"abc"的预处理块）
+TEST_F(ProcessUtilTest, TransformTest) {
+    // 测试单个块数据（"abc"的预处理块）
     uint32_t abcState[8] = {
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
@@ -206,7 +180,7 @@ TEST(ProcessUtilTest, TransformTest) {
 }
 
 // 测试 ProcessUtilCommon::CalSha256Hash 完整哈希计算
-TEST(ProcessUtilTest, CalSha256HashTest) {
+TEST_F(ProcessUtilTest, CalSha256HashTest) {
     // 测试1：空字符串
     std::string emptyInput = "";
     std::string emptyHash = ProcessUtilCommon::CalSha256Hash(emptyInput);
@@ -234,7 +208,7 @@ TEST(ProcessUtilTest, CalSha256HashTest) {
 }
 
 // 测试辅助函数 rotr（循环右移）
-TEST(ProcessUtilTest, RotrTest) {
+TEST_F(ProcessUtilTest, RotrTest) {
     // 测试1：x=0x80000000, n=1 → 0x40000000
     EXPECT_EQ(ProcessUtilCommon::rotr(0x80000000, 1), 0x40000000);
     // 测试2：x=0x00000001, n=31 → 0x80000000

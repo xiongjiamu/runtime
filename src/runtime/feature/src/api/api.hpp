@@ -10,16 +10,14 @@
 #ifndef CCE_RUNTIME_API_HPP
 #define CCE_RUNTIME_API_HPP
 
-#include "rts/rts.h"
 #include "runtime.hpp"
 #include "ipc_event.hpp"
 #include "model.hpp"
 #include "runtime/event.h"
 #include "runtime/base.h"
-#include "runtime/mem.h"
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
-#include "runtime/elf_base.h"
+#include "runtime/rt_inner_dfx.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {
@@ -202,7 +200,7 @@ public:
     virtual rtError_t GetKernelBin(const char_t *const binFileName, char_t **const buffer, uint32_t *length) = 0;
     virtual rtError_t GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                                    uint32_t *binSize) = 0;
-    virtual rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    virtual rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                                      const void **stack, uint32_t *stackSize) = 0;
     virtual rtError_t FreeKernelBin(char_t * const buffer) = 0;
     virtual rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) = 0;
@@ -533,6 +531,9 @@ public:
         TaskFailCallbackType type) = 0;
     virtual rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) = 0;
+    virtual rtError_t XpuSetTaskFailCallback(
+        const rtXpuDevType devType, const char_t *regName, void *callback) = 0;
+
     // IPC API
     virtual rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
         const uint32_t len, const uint64_t flags = 0UL) = 0;
@@ -607,6 +608,7 @@ public:
     virtual rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) = 0;
     virtual rtError_t GetRunMode(rtRunMode * const runMode) = 0;
     virtual rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) = 0;
+    virtual rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) = 0;
 
     // stream label func
     virtual ::rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
@@ -798,6 +800,8 @@ public:
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+
+    virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };
 }
 }

@@ -120,9 +120,11 @@ set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_c.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/coredump_c.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/fast_recover.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_david.cc
     ${TOP_DIR}/src/runtime/feature/src/device/v200_base/device_error_proc_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/cond_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cond_david.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_david.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify_c.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event_c.cc
     ${TOP_DIR}/src/runtime/feature/src/model/model_c.cc
@@ -145,6 +147,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/feature/src/common/soc_info.cc
     ${TOP_DIR}/src/runtime/feature/src/common/context_data_manage.cc
     ${TOP_DIR}/src/runtime/feature/src/common/task_fail_callback_data_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/common/xpu_task_fail_callback_data_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/common/performance_record.cc
     ${TOP_DIR}/src/runtime/feature/src/common/profiling_agent.cc
     ${TOP_DIR}/src/runtime/feature/src/common/errcode_manage.cc
@@ -308,6 +311,7 @@ set(runtimeut_src_tiny_include_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_v100.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf_tiny_stub.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader_tiny_stub.cc
@@ -374,14 +378,18 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/binary_loader_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
@@ -401,6 +409,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_error_proc.cc
@@ -450,6 +459,7 @@ set(runtime_xpu_src
     ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_log.cc
     ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_sqhandle.cc
     ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_worker.cc
+    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_timer.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_res_manage/v200/task_res_da.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_recycle/xpu/task_xpu_recycle.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader/arg_manage_david.cc
@@ -458,6 +468,7 @@ set(runtime_xpu_src
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader/arg_loader_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_xpu_c.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_info/xpu_kernel_task.cc
+    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_profiling.cc
 )
 
 set(runtimeut_david_src_list
@@ -510,7 +521,6 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/binary_loader_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
@@ -535,6 +545,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_error_proc.cc
@@ -564,11 +575,9 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_queue.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v200/runtime_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/program_plat.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/binary_loader_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/binary_loader_c.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
 )
@@ -577,6 +586,7 @@ add_library(runtime_ut_david_static_lib STATIC ${runtimeut_david_src_list})
 target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
     ${RUNTIME_DIR}/src/inc/runtime
+    ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/runtime/tprt/inc/external
     ${TOP_DIR}/src/runtime/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
@@ -612,6 +622,7 @@ target_link_libraries(runtimeut_src_static_lib PRIVATE $<BUILD_INTERFACE:runtime
 set(stub_src_list
     stub/atrace_stub.cc
     stub/awatch_dog_stub.cc
+    stub/cond_launch_stub.cc
     stub/error_manager_stub.cc
     stub/log_stub.cc
     stub/prof_stub.cc
@@ -650,7 +661,6 @@ add_library(runtimeut_camodel_src_v200_static_lib STATIC
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device_res_camodel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v200_base/task_proc_func_register.cc
 )
-
 
 target_compile_definitions(runtimeut_camodel_src_v200_static_lib PUBLIC
     TEMP_PERFORMANCE
@@ -952,8 +962,6 @@ add_executable(runtime_utest_task_normal
     ${TOP_DIR}/src/runtime/feature/src/drv/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/binary_loader_plat.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     stub/hal_stub.cc
     test/main.cc
     test/rt_utest_task.cc
@@ -1027,6 +1035,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
 )
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
@@ -1138,7 +1147,9 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
+    ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/inc/external
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/include/external/acl
     ${TOP_DIR}/include/external/acl/error_codes
     ${TOP_DIR}/pkg_inc/runtime/runtime
@@ -1296,14 +1307,12 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/binary_loader_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/binary_loader_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v200/runtime_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
@@ -1325,6 +1334,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/fp16_t.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
+    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc

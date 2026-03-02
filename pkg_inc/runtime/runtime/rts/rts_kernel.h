@@ -35,7 +35,8 @@ typedef enum {
  */
 typedef enum {
     RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
-    RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE,
+    RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE = 2, // DEPRECATED: Use RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
+    RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     // vector core使能使用
     RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE,
     // vector core使能使用
@@ -62,7 +63,8 @@ typedef struct {
  */
 typedef union {
     uint8_t schemMode;
-    uint32_t localMemorySize;
+    uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
+    uint32_t dynUBufSize;
     rtEngineType engineType;
     uint32_t blockDimOffset;
     uint8_t isBlockTaskPrefetch;  // 任务下发时判断是否sqe后续需要刷新标记（tiling key依赖下沉场景）0:disable 1:enable
@@ -560,21 +562,6 @@ RTS_API rtError_t rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackF
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtsBinaryGetDevAddress(const rtBinHandle binHandle, void **bin, uint32_t *binSize);
-
-
-/**
- * @ingroup rt_kernel
- * @brief Get Stack Buffer
- * @param [in] binHandle    bin handle
- * @param [in] coreType     core type
- * @param [in] coreId       core id
- * @param [out] stack       stack buffer
- * @param [out] stackSize   stack size
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtsGetStackBuffer(const rtBinHandle binHandle, const rtCoreType_t coreType, const uint16_t coreId,
-                                   const void **stack, uint32_t *stackSize);
 
 #if defined(__cplusplus)
 }

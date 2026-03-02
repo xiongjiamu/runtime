@@ -63,7 +63,6 @@ const std::vector<std::string> ACLJSON_CONFIG_VECTOR = {
     "instr_profiling_freq",
     "task_tsfw",
     "ascendcl",
-    "task_trace",
     "task_time",
     "runtime_api",
     "ge_api",

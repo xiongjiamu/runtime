@@ -9,6 +9,7 @@
  */
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
+#include "cond_c.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
 #include "group_device.hpp"
@@ -810,7 +811,6 @@ rtError_t Stream::SetupWithoutBindSq()
         "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
 
     SetSqIdMemAddr(sqIdMemAddr);
-
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
@@ -1679,8 +1679,9 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
         if (!IsSeparateSendAndRecycle() || GetBindFlag()) {
             error = StarsWaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
         } else {
-            RT_LOG(RT_LOG_DEBUG, "lastTaskId_=%u, latestConcernedTaskId=%u", static_cast<uint16_t>(lastTaskId_), latestConcernedTaskId.Value());
-            error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            if (!IsSyncFinished()) {
+                error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            }
         }
         if (context_ != nullptr) {
             context_->PopContextErrMsg();
@@ -1941,6 +1942,11 @@ rtError_t Stream::AddTaskToStream(const TaskInfo * const tsk)
         COND_RETURN_WARN(taskPersistentHead_.Value() == ((taskPersistentTail_.Value() + 1U) % STREAM_TASK_BUFF_SIZE),
             RT_ERROR_STREAM_FULL, "task persistent buff full, stream_id=%d, task_id=%hu, tail=%u",
             streamId_, tsk->id, taskPersistentTail_.Value());
+
+        const rtError_t ret = PackingTaskGroup(tsk, static_cast<uint16_t>(streamId_));
+        COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
+            "pack task group failed, stream_id=%d, task_id=%hu.", streamId_, tsk->id);
+
         taskPersistentBuff_[taskPersistentTail_.Value() % STREAM_TASK_BUFF_SIZE] = tsk->id;
         taskPersistentTail_.Set((taskPersistentTail_.Value() + 1U) % STREAM_TASK_BUFF_SIZE);
         delayRecycleTaskid_.push_back(tsk->id);
@@ -2402,7 +2408,7 @@ rtError_t Stream::ProcRecordTask(TaskInfo *&tsk)
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(lastHalfRecord_), "Gen event id failed");
     }
 
-    TaskInfo *eventRecordTsk = AllocTask(tsk, TS_TASK_TYPE_EVENT_RECORD, errorReason);
+    TaskInfo *eventRecordTsk = AllocTask(tsk, TS_TASK_TYPE_EVENT_RECORD, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
     COND_PROC_RETURN_ERROR(eventRecordTsk == nullptr, errorReason, DELETE_O(lastHalfRecord_),
                            "Task new failed");
     tsk = eventRecordTsk;
@@ -2565,6 +2571,9 @@ uint32_t Stream::GetMaxTryCount() const
 
 bool Stream::IsSyncFinished()
 {
+    if (unlikely(GetBindFlag() || !Runtime::Instance()->GetDisableThread())) {
+        return false;
+    }
     if (IsSeparateSendAndRecycle()) {
         return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
             (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
@@ -3693,7 +3702,8 @@ void Stream::EnterFailureAbort()
 }
 bool Stream::IsSeparateSendAndRecycle()
 {
-    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() && !IsBindDvppGrp() && !IsSoftwareSqEnable();
+    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
+         !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
 }
 
 void Stream::EraseEventTask(TaskInfo* const tsk)
@@ -4108,7 +4118,7 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = ctx->StreamActive(newCaptureStream, curCaptureStream);
+        error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
@@ -4468,7 +4478,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
     std::vector<uint16_t>::iterator it;
     std::vector<TraceEvent> recordArray;
     pid_t pid = getpid();
-    uint32_t taskDur = 0;
+    uint32_t taskDur = 0U;
     for (it = delayRecycleTaskid_.begin(); it != delayRecycleTaskid_.end(); ++it) {
         TraceEvent record;
         const uint16_t taskId = *it;
@@ -4522,17 +4532,17 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
         if (taskType == "NOP") {
-            record.dur = 0.5f;
-            taskDur += 1;
+            record.dur = NOP_TASK_DURATION;
+            taskDur += NOP_TASK_E2E_DURATION;
         } else if (taskType.find("RECORD") != std::string::npos) {
-            record.dur = 4.5f;
-            taskDur += 5;
+            record.dur = RECORD_TASK_DURATION;
+            taskDur += RECORD_TASK_E2E_DURATION;
         } else if (taskType.find("WAIT") != std::string::npos) {
-            record.dur = 14.5f;
-            taskDur += 15;
+            record.dur = WAIT_TASK_DURATION;
+            taskDur += WAIT_TASK_E2E_DURATION;
         } else {
-            record.dur = 9.5f;
-            taskDur += 10;
+            record.dur = DEFAULT_TASK_DURATION;
+            taskDur += DEFAULT_TASK_E2E_DURATION;
         }
         record.ph =  "X";	
         record.args.modelId = modelId;
