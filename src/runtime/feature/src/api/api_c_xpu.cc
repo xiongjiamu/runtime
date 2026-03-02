@@ -9,6 +9,7 @@
  */
 #include "api.hpp"
 #include "api_c.h"
+#include "runtime\rt_external_base.h"
 using namespace cce::runtime;
 
 #ifdef __cplusplus
