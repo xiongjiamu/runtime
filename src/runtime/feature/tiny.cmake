@@ -149,6 +149,9 @@ set(libruntime_api_src_files_exclude_for_tiny
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
     src/api/api_david.cc
+    src/launch/dvpp_starsv2.cc
+    src/launch/memcpy_david.cc
+    src/launch/cond_david.cc
 )
 
 set(libruntime_api_src_files_include_for_tiny
@@ -302,6 +305,7 @@ set(libruntime_v100_src_files
     src/launch/cond_stars.cc
     src/launch/label_common.cc
     src/launch/label_stars.cc
+    src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
