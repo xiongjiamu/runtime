@@ -282,6 +282,8 @@ namespace acl {
         AclrtMemPoolDestroy,
         AclrtMemPoolSetAttr,
         AclrtMemPoolGetAttr,
+        AclmdlRIDestroyRegisterCallback,
+        AclmdlRIDestroyUnregisterCallback,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
