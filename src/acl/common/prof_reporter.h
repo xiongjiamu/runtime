@@ -276,6 +276,8 @@ namespace acl {
         AclrtHostGetDevicePointer,
         AclrtReserveMemAddressNoUCMemory,
         AclrtMemGetAddressRange,
+        AclmdlRIDestroyRegisterCallback,
+        AclmdlRIDestroyUnregisterCallback,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
