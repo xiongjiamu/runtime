@@ -4001,7 +4001,7 @@ rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
 {
     NULL_PTR_RETURN_MSG_OUTER(omSocVersion, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(canCompatible, RT_ERROR_INVALID_VALUE);
@@ -4009,7 +4009,7 @@ rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, 
         RT_LOG(RT_LOG_ERROR, "Input omSocVersion is null, please check.");
         return RT_ERROR_INVALID_VALUE;
     }
-    const rtError_t error = impl_->CheckArchCompatibility(omSocVersion, canCompatible);
+    const rtError_t error = impl_->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN(error, "Check ArchType Compatibility failed, omSocVersion=%s.", omSocVersion);
     return error;
 }
@@ -5174,12 +5174,6 @@ rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccess
 {
     NULL_PTR_RETURN_MSG(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(desc, RT_ERROR_INVALID_VALUE);
-    // convert acl location type to drv side
-    for (size_t i = 0; i < count; ++i) {
-        if (desc[i].location.type == NUMA_TYPE) {
-            desc[i].location.type = static_cast<rtMemLocationType>(DRV_MEM_HOST_NUMA_SIDE);
-        }
-    }
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
@@ -6291,6 +6285,27 @@ rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, 
         RT_ERROR_INVALID_VALUE, type, "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
     NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
     return impl_->SetKernelDfxInfoCallback(type, func);
+}
+
+rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetType(task, type);
 }
 
 }  // namespace runtime

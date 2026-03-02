@@ -59,6 +59,7 @@ set(libruntime_api_src_files
     src/api/api_c_kernel.cc
     src/api/api_c_memory.cc
     src/api/api_c_stream.cc
+    src/api/api_c_task.cc
     src/api/api_c_model.cc
     src/api/api_c_event.cc
     src/api/api_c_mbuf.cc
@@ -216,6 +217,7 @@ set(libruntime_v100_src_files
     src/launch/cond_stars.cc
     src/launch/label_common.cc
     src/launch/label_stars.cc
+    src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc

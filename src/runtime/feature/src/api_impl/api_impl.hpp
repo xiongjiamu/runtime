@@ -326,7 +326,7 @@ public:
         int32_t * const val) override;
 
     rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
-    rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) override;
+    rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
         uint32_t len, uint32_t *eventCount) override;
@@ -425,6 +425,9 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
+    rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
+    rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
+    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
 
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;

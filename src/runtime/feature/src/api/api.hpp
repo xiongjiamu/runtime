@@ -510,6 +510,9 @@ public:
     virtual rtError_t ModelDebugDotPrint(const Model * const mdl) = 0;
     virtual rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) = 0;
     virtual rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) = 0;
+    virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
+    virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
+    virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;
@@ -628,7 +631,7 @@ public:
     virtual rtError_t SetOpExecuteTimeOut(const uint32_t timeout, const RtTaskTimeUnitType timeUnitType) = 0;
     virtual rtError_t GetOpExecuteTimeOut(uint32_t * const timeout) = 0;
     virtual rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout) = 0;
-    virtual rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) = 0;
+    virtual rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) = 0;
     virtual rtError_t GetOpTimeOutInterval(uint64_t *interval) = 0;
     virtual rtError_t SetOpExecuteTimeOutV2(uint64_t timeout, uint64_t *actualTimeout) = 0;
 
