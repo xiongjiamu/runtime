@@ -1642,7 +1642,7 @@ rtError_t GetBinaryMetaNum(const rtElfData * const elfData, const uint16_t type,
 {
     NULL_PTR_RETURN(elfData, RT_ERROR_INVALID_VALUE);
     // 考虑合适的错误码
-    COND_RETURN_WARN((type > RT_BINARY_TYPE_RUNTIME_IMPLICIT_INFO), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_INVALID_VALUE,
         "No data segment with the type value of %u was found.", type);
 
     Elf_Internal_Shdr *section = nullptr;
@@ -1659,7 +1659,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 {
     NULL_PTR_RETURN(elfData, RT_ERROR_INVALID_VALUE);
     // 考虑合适的错误码和描述
-    COND_RETURN_WARN((type > RT_BINARY_TYPE_RUNTIME_IMPLICIT_INFO), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_INVALID_VALUE,
         "No data segment with the type value of %u was found.", type);
 
     Elf_Internal_Shdr *section = nullptr;
