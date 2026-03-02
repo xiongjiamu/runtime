@@ -756,6 +756,27 @@ RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_
  */
 RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 
+/**
+ * @ingroup rt_model
+ * @brief register callback func for model destroy
+ * @param [in] mdl
+ * @param [in] fn
+ * @param [in] ptr
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr);
+
+/**
+ * @ingroup rt_model
+ * @brief unregister callback func for model destroy
+ * @param [in] mdl
+ * @param [in] fn
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn);
+
 #if defined(__cplusplus)
 }
 #endif
