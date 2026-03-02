@@ -17,6 +17,11 @@
 extern "C" {
 #endif
 
+#define RTS_WEAK __attribute__((weak))
+
+#define RT_DQS_MAX_INPUT_QUEUE_NUM      10U
+#define RT_DQS_MAX_OUTPUT_QUEUE_NUM     10U
+
 typedef enum {
     RT_DQS_SCHED_TYPE_NN = 1,    // NN+Q硬化调度
     RT_DQS_SCHED_TYPE_VPC = 2,   // VPC/NSC+Q硬化调度
@@ -84,7 +89,7 @@ typedef struct {
     uint64_t cqHeadRegAddr;     // ADSPC CQ head寄存器地址
     uint64_t cqTailRegAddr;     // ADSPC CQ tail寄存器地址
 } rtDqsAdspcTaskCfg_t;
- 
+
 typedef enum {
     RT_DQS_TASK_SCHED_CONFIG,
     RT_DQS_TASK_NOTIFY_WAIT,
