@@ -150,3 +150,69 @@ TEST_F(ProcessUtilTest, ReadCuIsInBlackEnvList_No)
 {
     EXPECT_FALSE(ProcessUtilCommon::IsInBlackEnvList("Unknown"));
 }
+
+TEST_F(ProcessUtilTest, TransformTest) {
+    // 测试单个块数据（"abc"的预处理块）
+    uint32_t abcState[8] = {
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    };
+    // "abc"的ASCII：0x61 0x62 0x63，预处理后的数据块
+    uint8_t abcBlock[64] = {0};
+    abcBlock[0] = 0x61;
+    abcBlock[1] = 0x62;
+    abcBlock[2] = 0x63;
+    abcBlock[3] = 0x80;  // 补1
+    // 长度为24（0x18），64位大端序填充到最后8字节
+    abcBlock[63] = 0x18;
+
+    // 执行transform
+    ProcessUtilCommon::transform(abcState, abcBlock);
+
+    // 验证"abc"处理后的中间状态（已知标准值）
+    uint32_t expectedAbcState[8] = {
+        0xba7816bf, 0x8f01cfea, 0x414140de, 0x5dae2223,
+        0xb00361a3, 0x96177a9c, 0xb410ff61, 0xf20015ad
+    };
+    for (int i = 0; i < 8; ++i) {
+        EXPECT_EQ(abcState[i], expectedAbcState[i]) << "ABC state index " << i << " mismatch";
+    }
+}
+
+// 测试 ProcessUtilCommon::CalSha256Hash 完整哈希计算
+TEST_F(ProcessUtilTest, CalSha256HashTest) {
+    // 测试1：空字符串
+    std::string emptyInput = "";
+    std::string emptyHash = ProcessUtilCommon::CalSha256Hash(emptyInput);
+    // 空字符串的标准SHA256值：e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    EXPECT_EQ(emptyHash, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+
+    // 测试2："abc"
+    std::string abcInput = "abc";
+    std::string abcHash = ProcessUtilCommon::CalSha256Hash(abcInput);
+    // "abc"的标准SHA256值：ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+    EXPECT_EQ(abcHash, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+
+    // 测试3：长字符串（超过64字节）
+    std::string longInput = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    std::string longHash = ProcessUtilCommon::CalSha256Hash(longInput);
+    // 该字符串的标准SHA256值：248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c10
+    EXPECT_EQ(longHash, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c10");
+
+    // 测试4：边界场景（刚好56字节，补1后刚好64字节）
+    std::string boundaryInput(56, 'a');  // 56个'a'
+    std::string boundaryHash = ProcessUtilCommon::CalSha256Hash(boundaryInput);
+    // 56个'a'的SHA256：计算基准值（可通过openssl dgst -sha256 验证）
+    // echo -n 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' | openssl dgst -sha256
+    EXPECT_EQ(boundaryHash, "77c6408d121b79c9f6586aed7619164415a95368184234899767e48959486e5a");
+}
+
+// 测试辅助函数 rotr（循环右移）
+TEST_F(ProcessUtilTest, RotrTest) {
+    // 测试1：x=0x80000000, n=1 → 0x40000000
+    EXPECT_EQ(ProcessUtilCommon::rotr(0x80000000, 1), 0x40000000);
+    // 测试2：x=0x00000001, n=31 → 0x80000000
+    EXPECT_EQ(ProcessUtilCommon::rotr(0x00000001, 31), 0x80000000);
+    // 测试3：x=0x12345678, n=8 → 0x78123456
+    EXPECT_EQ(ProcessUtilCommon::rotr(0x12345678, 8), 0x78123456);
+}

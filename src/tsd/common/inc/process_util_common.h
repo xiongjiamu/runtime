@@ -34,6 +34,13 @@ namespace tsd {
         static bool IsInBlackEnvList(const std::string &curEnv);
 
         static std::string CalFileSha256HashValue(const std::string &filePath);
+    private:
+        static std::string CalSha256Hash(const std::string &inputData);
+
+        static uint32_t rotr(uint32_t x, uint32_t n);
+
+        static void transform(uint32_t *state, const uint8_t *block);
+
     };
 } // namespace tsd
 #endif // TDT_COMMON_COMMON_INC_PROCESS_UTIL_COMMON_H
