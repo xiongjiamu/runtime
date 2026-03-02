@@ -756,6 +756,19 @@ RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_
  */
 RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 
+/**
+ * @ingroup rt_model
+ * @brief get all streams in the model 
+ * @param [in] mdl
+ * @param [in] streams
+ * @param [in] numStreams
+ * @param [out] streams
+ * @param [out] numStreams
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE, RT_ERROR_INSUFFICIENT_INPUT_ARRAY for error input
+ */
+RTS_API rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams);
+
 #if defined(__cplusplus)
 }
 #endif
