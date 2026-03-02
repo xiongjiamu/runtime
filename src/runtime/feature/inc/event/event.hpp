@@ -138,6 +138,12 @@ public:
         const std::lock_guard<std::mutex> latestStateLock(recordStateMutex_);
         return latestRecord_;
     }
+    
+    virtual uint32_t GetLatestRecordStreamId() const {
+        const std::lock_guard<std::mutex> latestStateLock(recordStateMutex_);
+        return static_cast<uint32_t>(latestRecord_.streamId);
+    }
+
     void SetEventSyncTimeoutFlag(const bool isTimeout)
     {
         isEventSyncTimeout_ = isTimeout;
