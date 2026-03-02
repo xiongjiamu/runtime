@@ -235,6 +235,7 @@ set(libruntime_v200_v201_common_src_files
     src/event/event.cc
     src/event/event_david.cc
     src/notify/notify.cc
+    src/notify/v200/notify_adapt.cc
     src/engine/logger.cc
     src/runtime.cc
     src/utils/capability.cc
