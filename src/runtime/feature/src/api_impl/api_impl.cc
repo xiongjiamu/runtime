@@ -7934,6 +7934,24 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
     return curCtx->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+{
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, 
+        "model context is not current ctx, model_id=%u.", mdl->Id_());
+    return curCtx->ModelDestroyRegisterCallback(mdl, fn, ptr);
+}
+
+rtError_t ApiImpl::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+{
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, 
+        "model context is not current ctx, model_id=%u.", mdl->Id_());
+    return curCtx->ModelDestroyUnregisterCallback(mdl, fn);
+}
+
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     Context * const curCtx = CurrentContext();
