@@ -2260,6 +2260,14 @@ rtError_t aclStub::rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *inf
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
+{
+    (void)stm;
+    (void)tasks;
+    (void)numTasks;
+    return RT_ERROR_NONE;
+}
+
 MockFunctionTest& MockFunctionTest::aclStubInstance()
 {
     static MockFunctionTest stub;
@@ -4098,4 +4106,9 @@ rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallb
 rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func)
 {
     return MockFunctionTest::aclStubInstance().rtGetFuncHandleFromExceptionInfo(info, func);
+}
+
+rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
+{
+    return MockFunctionTest::aclStubInstance().rtStreamGetTasks(stm, tasks, numTasks);
 }
