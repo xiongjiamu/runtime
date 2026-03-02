@@ -7,6 +7,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
+/*
+ * Description: Stream Ordered Memory Allocator
+ */
+
 #ifndef CCE_RUNTIME_SOMA_HPP
 #define CCE_RUNTIME_SOMA_HPP
 #include "stream_mem_pool.hpp"
@@ -24,6 +29,12 @@ public:
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
     static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     static rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+
+    static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag);
+    static rtError_t FreeToMemPool(void *ptr);
+    static SegmentManager* FindMemPoolByPtr(void *ptr);
+    static rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+    static rtError_t MemPoolTrimImplicit(bool includeGraphPool);
 };
 
 
