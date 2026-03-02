@@ -131,7 +131,7 @@ int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std:
   if (soc_version == "Ascend910B1" && label == "version" && key == "NpuArch") {
     value = "2201";
     return 0U;
-  } else if (soc_version == "Ascend950PR_9579" && label == "version" && key == "NpuArch") {
+  } else if (soc_version == "Ascend950PR_9599" && label == "version" && key == "NpuArch") {
     value = "3510";
     return 0U;
   } else if (soc_version == "Ascend310P5" && label == "version" && key == "NpuArch") {

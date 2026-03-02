@@ -9650,7 +9650,7 @@ TEST_F(ApiDavidTest, rtCheckArchCompatibility_socVersion)
     char version[50] = {0};
     int32_t canCompatible = 0;
    
-    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
+    error = rtCheckArchCompatibility("Ascend950PR_9599", &canCompatible);
     EXPECT_EQ(canCompatible, 1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 

@@ -2055,7 +2055,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     // OmSocVersion is different from hardwareSocVersion
-    error = rtCheckArchCompatibility("Ascend950PR_9579", &canCompatible);
+    error = rtCheckArchCompatibility("Ascend950PR_9599", &canCompatible);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     int32_t rtn = RT_ERROR_NOT_FOUND;
