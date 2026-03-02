@@ -901,6 +901,7 @@ rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
     sqCqNum_ = 0U;
     DELETE_A(switchInfo_);
     isSqeSendFinish_ = false;
+    refCount_ = 0;
     return RT_ERROR_NONE;
 }
 
