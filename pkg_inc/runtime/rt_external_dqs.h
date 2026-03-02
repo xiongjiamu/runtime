@@ -84,7 +84,7 @@ typedef struct {
     uint64_t cqHeadRegAddr;     // ADSPC CQ head寄存器地址
     uint64_t cqTailRegAddr;     // ADSPC CQ tail寄存器地址
 } rtDqsAdspcTaskCfg_t;
- 
+
 typedef enum {
     RT_DQS_TASK_SCHED_CONFIG,
     RT_DQS_TASK_NOTIFY_WAIT,
