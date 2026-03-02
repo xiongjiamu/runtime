@@ -9,6 +9,7 @@
  */
 #include "cond_c.hpp"
 #include "label_c.hpp"
+#include "dvpp_c.hpp"
 #include "api_impl.hpp"
 #include "base.hpp"
 #include "stream.hpp"
@@ -708,7 +709,7 @@ rtError_t ApiImpl::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const tas
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "task info launch failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
-    return curCtx->LaunchMultipleTaskInfo(taskInfo, curStm, flag);
+    return LaunchMultipleTaskInfo(taskInfo, curStm, flag);
 }
 
 rtError_t ApiImpl::CalcLaunchArgsSize(size_t const argsSize, size_t const hostInfoTotalSize, size_t hostInfoNum,
@@ -6052,7 +6053,7 @@ rtError_t ApiImpl::StarsTaskLaunch(const void * const sqe, const uint32_t sqeLen
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Stars task launch failed, stream is not in current ctx");
 
-    return curCtx->StarsLaunch(sqe, sqeLen, curStm, flag);
+    return StarsLaunch(sqe, sqeLen, curStm, flag);
 }
 
 bool ApiImpl::IsDevSupportGetDevMsg(const Device * const dev)
@@ -8155,7 +8156,7 @@ rtError_t ApiImpl::LaunchDvppTask(const void * const sqe, const uint32_t sqeLen,
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
-    const rtError_t error = curCtx->LaunchDvppTask(sqe, sqeLen, curStm, cfg);
+    const rtError_t error = StarsTaskLaunch(sqe, sqeLen, curStm, cfg);
     ERROR_RETURN(error, "Stars launch dvpp task failed.");
     return error;
 }
