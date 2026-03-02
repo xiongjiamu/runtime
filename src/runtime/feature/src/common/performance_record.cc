@@ -44,6 +44,8 @@ TIMESTAMP_DEFINE(rtsSetMemcpyDesc);
 TIMESTAMP_DEFINE(rtsMemcpyAsyncWithDesc);
 TIMESTAMP_DEFINE(rtMemAlloc);
 TIMESTAMP_DEFINE(rtsFree);
+TIMESTAMP_DEFINE(rtMemPoolMallocAsync);
+TIMESTAMP_DEFINE(rtMemPoolFreeAsync);
 TIMESTAMP_DEFINE(rtsMemReserveAddress);
 TIMESTAMP_DEFINE(rtsMemMallocPhysical);
 TIMESTAMP_DEFINE(rtStreamCreate);

@@ -206,6 +206,8 @@ public:
     rtError_t CheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve) override;
     rtError_t GetMemUsageInfo(const uint32_t deviceId, rtMemUsageInfo_t * const memUsageInfo,
                               const size_t inputNum, size_t * const outputNum) override;
+    rtError_t MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const stm) override;
+    rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm) override;
     rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) override;
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;

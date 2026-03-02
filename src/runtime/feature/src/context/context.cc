@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <cstddef>
 #include "context.hpp"
 #include <cinttypes>
 #include <queue>
@@ -53,6 +54,12 @@
 #include "binary_loader.hpp"
 #include "buffer_allocator.hpp"
 #include "ctrl_sq.hpp"
+#include "soma.hpp"
+#include "stream_mem_pool.hpp"
+#include "global_state_manager.hpp"
+#include "api_c.h"
+#include "api_impl.hpp"
+#include "securec.h"
 
 namespace cce {
 namespace runtime {
@@ -2351,6 +2358,118 @@ rtError_t Context::MemcpyAsyncPtr(rtMemcpyAddrInfo * const memcpyAddrInfo, const
 ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(cpyAsyncTask);
     return error;
+}
+
+rtError_t Context::SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
+    const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd)
+{   
+    rtKernelLaunchNames_t launchNames;
+    launchNames.kernelName = kernelName;
+    launchNames.soName = nullptr;
+    launchNames.opName = nullptr;
+ 
+    SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
+    
+    AicpuPoolCtxArgs args;
+    args.size = size;
+    args.va = va;
+    args.mempoolId = mempool->MemPoolId();
+    args.deviceId = mempool->DeviceId();
+    args.memAsyncOpType = opType;
+    args.memAsyncSubCMD = subCmd;
+    RT_LOG(RT_LOG_DEBUG,
+        "AICPU arguments: Kernel Name: %s, Size: %" PRIu64 ", VA: %" PRIx64 ", "
+        "MemPool: %" PRIx64 ", DeviceID: %u, MemAsyncOpType: %d, MemAsyncSubCMD: %d",
+        launchNames.kernelName, args.size, args.va, args.mempoolId, args.deviceId, args.memAsyncOpType, args.memAsyncSubCMD);
+ 
+    rtArgsEx_t rtArgs;
+    rtError_t error = memset_s(&rtArgs, sizeof(rtArgs), 0, sizeof(rtArgs));
+    COND_RETURN_ERROR(error != EOK, static_cast<rtError_t>(error), "[SomaAicpuKernelLaunch] memset_s failed.");
+    rtArgs.args = &args;
+    rtArgs.argsSize = sizeof(args);
+ 
+    rtError_t validation_error = SomaAicpuLaunchValidation(&launchNames, 1, &rtArgs, stm, 0);
+    ERROR_GOTO_MSG_INNER(validation_error, ERROR_RECYCLE, "[SomaAicpuKernelLaunch] Aicpu kernel validation failed");
+ 
+    error = LaunchCpuKernel(&launchNames, 1, &rtArgs, stm, 0);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "[SomaAicpuKernelLaunch] LaunchCpuKernelExWithArgs failed");
+ 
+    return RT_ERROR_NONE;
+ 
+ERROR_RECYCLE:
+    opType == 1 ? (void)0 : (void)SomaApi::FreeToMemPool(RtValueToPtr<void*>(va));
+    return error;
+}
+ 
+rtError_t Context::MemPoolMallocAsync(void **ptr, const uint64_t size, const rtMemPool_t memPool, Stream *const stm)
+{
+    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
+    const int32_t streamId = stm->Id_();
+    RT_LOG(RT_LOG_DEBUG, "Memory allocation stream_id=%d.", streamId);
+ 
+    // Align the allocation size to DEVICE_POOL_MIN_BLOCK_SIZE
+    uint64_t aligned_size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
+    rtError_t error = SomaApi::AllocFromMemPool(ptr, aligned_size, memPool, streamId);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
+    RT_LOG(RT_LOG_INFO, "Memory allocated success! Start ptr=0x%llx, end ptr=0x%llx", size, RtPtrToValue<void *>(memPool),
+           RtPtrToValue(*ptr), (RtPtrToValue(*ptr) + size));
+    uint64_t va = RtPtrToValue(*ptr);
+ 
+    return SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPool, stm, 0, 3);
+}
+ 
+rtError_t Context::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
+    const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+ 
+    NULL_PTR_RETURN_MSG_OUTER(launchNames->kernelName, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(argsInfo->args, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(argsInfo->argsSize);
+ 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U,
+        RT_ERROR_STREAM_INVALID,
+        "CPU kernel launch ex with args failed, the stm can not be coprocessor stream flag=%u",
+        stm->Flags()
+    );
+ 
+    RT_LOG(RT_LOG_DEBUG,
+           "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
+           " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
+ 
+    Device* dev = Device_();
+    COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "Device is NULL.");
+    
+    const bool isMc2SupportHccl = CheckSupportMC2Feature(dev);
+    COND_RETURN_ERROR(!isMc2SupportHccl, RT_ERROR_FEATURE_NOT_SUPPORT, "Current ts version[%u] does not support aicpu kfc kernel launch.", dev->GetTschVersion());
+ 
+    Runtime* rtInstance = Runtime::Instance();
+    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    COND_RETURN_ERROR_MSG_INNER(
+        (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_AICPU_DOT_SUPPORT_CHECK)) 
+        && (rtInstance->GetAicpuCnt() == 0),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support aicpu task!");
+    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(dev),
+        "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.");
+ 
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t Context::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for mempool free async.");
+    RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
+ 
+    rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+    uint64_t va = RtPtrToValue(ptr);
+    rtError_t error = SomaApi::FreeToMemPool(ptr);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "FreeToMemPool failed.");
+    RT_LOG(RT_LOG_INFO, "FreeToMemPool Success!");
+ 
+    return SomaAicpuKernelLaunch("SomaMemMng", 0, va, memPool, stm, 1, 4);
 }
 
 rtError_t Context::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,

@@ -1592,6 +1592,29 @@ rtError_t ApiErrorDecorator::InvalidCache(const uint64_t base, const size_t len)
     return error;
 }
 
+rtError_t ApiErrorDecorator::MemPoolMallocAsync(void ** const ptr, const uint64_t size, const rtMemPool_t memPoolId,
+                                                 Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(size);
+    NULL_PTR_RETURN_MSG_OUTER(memPoolId, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->MemPoolMallocAsync(ptr, size, memPoolId, stm);
+    RT_LOG(RT_LOG_INFO, "Memory allocated from pool, size=%" PRIu64 "(bytes), memPoolId=%" PRIx64,
+           size, RtPtrToValue<void *>(memPoolId));
+    return error;
+}
+
+rtError_t ApiErrorDecorator::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    RT_LOG(RT_LOG_INFO, "Free memory ptr=%" PRIx64 ".", RtPtrToValue(ptr));
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    
+    const rtError_t error = impl_->MemPoolFreeAsync(ptr, stm);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error,  "MemPoolFreeAsync failed.");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::MemCopySync(void * const dst, const uint64_t destMax, const void * const src,
     const uint64_t cnt, const rtMemcpyKind_t kind, const uint32_t checkKind)
 {

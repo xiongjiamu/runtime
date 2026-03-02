@@ -306,6 +306,9 @@ public:
     virtual rtError_t CheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve) = 0;
     virtual rtError_t GetMemUsageInfo(const uint32_t deviceId, rtMemUsageInfo_t * const memUsageInfo,
                                       const size_t inputNum, size_t * const outputNum) = 0;
+    virtual rtError_t MemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+        Stream * const exeStream) = 0;
+    virtual rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm) = 0;
     virtual rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) = 0;
     virtual rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) = 0;

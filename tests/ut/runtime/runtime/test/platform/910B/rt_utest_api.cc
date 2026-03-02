@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "platform_manager_v2.h"
+#include "soma.hpp"
 
 class CloudV2ApiTest : public testing::Test
 {
@@ -3303,4 +3304,47 @@ TEST_F(CloudV2ApiTest, model_switch_stream_ex)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiTest2, MallocFromPoolAsyncSuccess)
+{
+    rtError_t error;
+    rtStream_t streamId;
+    error = rtStreamCreate(&streamId, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+ 
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+ 
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+ 
+    rtMemPool_t memPoolId = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    error = rtMemPoolCreate(&memPoolId, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+ 
+    size_t size = 1;
+    void *devPtr = nullptr;
+    rtMemType_t asyncpolicy = RT_MEMORY_DEFAULT;
+    rtError_t ret = rtMemPoolMallocAsync(&devPtr, size, memPoolId, streamId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+ 
+    ret = rtMemPoolFreeAsync(devPtr, streamId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+ 
+    delete device;
 }
