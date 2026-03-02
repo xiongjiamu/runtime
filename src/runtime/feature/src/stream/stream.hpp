@@ -1354,6 +1354,7 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+    virtual rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
