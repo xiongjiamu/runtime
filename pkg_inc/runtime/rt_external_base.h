@@ -92,7 +92,6 @@ typedef enum tagRtCondition {
 typedef enum schemModeType {
     RT_SCHEM_MODE_NORMAL = 0,
     RT_SCHEM_MODE_BATCH,
-    RT_SCHEM_MODE_SYNC,
     RT_SCHEM_MODE_END
 } rtschemModeType_t;
 
@@ -244,6 +243,11 @@ typedef enum rtUbExType {
     RT_UB_TYPE_DOORBELL,
     RT_UB_TYPE_DIRECT_WQE
 } rtUbExType_t;
+
+typedef enum tagRtXpuDevType {
+    RT_DEV_TYPE_DPU = 0,
+    RT_DEV_TYPE_REV
+} rtXpuDevType;
 
 typedef struct rtUbExDetailInfo {
     rtUbExType_t ubType;

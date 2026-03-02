@@ -143,5 +143,21 @@ rtError_t ApiDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *dev
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiDecorator::XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback)
+{
+    UNUSED(devType);
+    UNUSED(regName);
+    UNUSED(callback);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiDecorator::XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
+{
+    UNUSED(type);
+    UNUSED(data);
+    UNUSED(len);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }

@@ -6761,7 +6761,7 @@ TEST_F(ApiTest, rtSetMsprofReporterCallback)
 TEST_F(ApiTest, rtSetDeviceSatMode)
 {
     rtError_t ret;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
 
@@ -6770,6 +6770,20 @@ TEST_F(ApiTest, rtSetDeviceSatMode)
 
     ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_INFNAN);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    rtInstance->SetChipType(CHIP_910_B_93);
+    GlobalContainer::SetRtChipType(CHIP_910_B_93);
+    ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_SATURATION);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
+    ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_INFNAN);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
+
+    rtInstance->SetChipType(CHIP_DAVID);
+    GlobalContainer::SetRtChipType(CHIP_DAVID);
+    ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_SATURATION);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_INFNAN);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
 }
 
 TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_aicpuTask)
@@ -7033,9 +7047,9 @@ TEST_F(ApiTest, get_bin_and_stack_buffer)
 
     const void *stack = nullptr;
     uint32_t stackSize = 0U;
-    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, &stack, &stackSize), RT_ERROR_NONE);
-    EXPECT_EQ(rtGetStackBuffer(bin_handle, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
-    EXPECT_EQ(api.GetStackBuffer(bin_handle, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, 0, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
 }
 
@@ -7094,9 +7108,9 @@ TEST_F(ApiTest, rts_get_bin_and_stack_buffer)
 
     const void *stack = nullptr;
     uint32_t stackSize = 0U;
-    EXPECT_EQ(rtsGetStackBuffer(bin_handle, RT_CORE_TYPE_AIC, 0, &stack, &stackSize), RT_ERROR_NONE);
-    EXPECT_EQ(rtsGetStackBuffer(bin_handle, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
-    EXPECT_EQ(api.GetStackBuffer(bin_handle, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIC, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
 }
 
@@ -7732,8 +7746,8 @@ TEST_F(ApiTest, create_args_test_01)
     rtLaunchKernelAttr_t attrs[7];
     attrs[0].id = RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE;
     attrs[0].value.schemMode = 0;
-    attrs[1].id = RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE;
-    attrs[1].value.localMemorySize = 100;
+    attrs[1].id = RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE;
+    attrs[1].value.dynUBufSize = 100;
     attrs[2].id = RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE;
     attrs[2].value.engineType = RT_ENGINE_TYPE_AIV;
     attrs[3].id = RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET;
@@ -7782,8 +7796,8 @@ TEST_F(ApiTest, create_args_test_03)
     rtLaunchKernelAttr_t attrs[5];
     attrs[0].id = RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE;
     attrs[0].value.schemMode = 0;
-    attrs[1].id = RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE;
-    attrs[1].value.localMemorySize = 100;
+    attrs[1].id = RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE;
+    attrs[1].value.dynUBufSize = 100;
     attrs[2].id = RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE;
     attrs[2].value.engineType = RT_ENGINE_TYPE_AIV;
     attrs[3].id = RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET;

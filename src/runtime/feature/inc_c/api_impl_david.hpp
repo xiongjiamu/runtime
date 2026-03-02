@@ -15,6 +15,7 @@
 
 namespace cce {
 namespace runtime {
+
 class ApiImplDavid : public ApiImpl {
 public:
     rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
@@ -114,14 +115,8 @@ public:
     rtError_t SubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stream *sinkStm,
         rtMdlTaskUpdateInfo_t *para) override;
-    rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
-        Stream * const stm) override;
     rtError_t CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) override;
-    rtError_t StreamActive(Stream * const activeStream, Stream * const stm) override;
-    rtError_t StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
-        Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm,
-        const rtSwitchDataType_t dataType) override;
     rtError_t ModelAbort(Model * const mdl) override;
     rtError_t ModelEndGraph(Model * const mdl, Stream * const stm, const uint32_t flags) override;
     rtError_t ModelExit(Model * const mdl, Stream * const stm) override;
@@ -153,7 +148,7 @@ public:
     rtError_t DeviceTaskAbort(const int32_t devId, const uint32_t timeout) override;
     rtError_t GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
     rtError_t RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo) override;
-    rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize) override;
     rtError_t DebugReadAICore(rtDebugMemoryParam_t *const param) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
@@ -170,6 +165,9 @@ public:
     rtError_t SetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
     rtError_t GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount) override;
     rtError_t ResetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
+    
 protected:
     rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val) override;
     rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback) override;
@@ -177,7 +175,7 @@ protected:
 private:
     rtError_t CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureResetEvent(const Event * const evt, Stream * const stm);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt);
+    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false);
     rtError_t CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
     rtError_t LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
         const RtArgsWithType * const argsWithType, const TaskCfg &taskCfg);

@@ -286,7 +286,8 @@ typedef enum tagRtBinBufferType {
 
 typedef union rtLaunchAttributeValue_union {
     uint32_t blockDim;
-    uint32_t dynamicShareMemSize;
+    uint32_t dynamicShareMemSize; // DEPRECATED: Use dynUBufSize
+    uint32_t dynUBufSize;
     struct {
         uint32_t groupDim;
         uint32_t groupBlockDim;
@@ -300,7 +301,8 @@ typedef union rtLaunchAttributeValue_union {
 
 typedef enum rtLaunchAttributeId {
     RT_LAUNCH_ATTRIBUTE_BLOCKDIM = 0,
-    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE = 1,
+    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE = 1, // DEPRECATED: Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE
+    RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE = 1,
     RT_LAUNCH_ATTRIBUTE_GROUP = 2,
     RT_LAUNCH_ATTRIBUTE_QOS = 3,
     RT_LAUNCH_ATTRIBUTE_PARTID = 4,
@@ -1265,20 +1267,6 @@ RTS_API rtError_t rtGetKernelBin(const char_t * const binFileName, char_t **cons
  */
 RTS_API rtError_t rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                                  uint32_t *binSize);
-
-/**
- * @ingroup rt_kernel
- * @brief Get Stack Buffer
- * @param [in] binHandle    bin handle
- * @param [in] coreType     core type
- * @param [in] coreId       core id
- * @param [out] stack       stack buffer
- * @param [out] stackSize   stack size
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
-                                   const void **stack, uint32_t *stackSize);
 
 /**
  * @ingroup rt_kernel

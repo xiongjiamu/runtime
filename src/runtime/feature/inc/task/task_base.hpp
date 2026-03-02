@@ -146,6 +146,7 @@ typedef enum tagTsTaskType {
     TS_TASK_TYPE_BARRIER = 54,             /* CMO task, CMO type is Barrier */
     TS_TASK_TYPE_WRITE_VALUE = 55,         /* stars write value task */
     TS_TASK_TYPE_MULTIPLE_TASK = 56,       /* for dvpp launch multiple task */
+    TS_TASK_TYPE_TASK_SQE_UPDATE = 57,     /* update task tiling and args */
     TS_TASK_TYPE_PROFILING_ENABLE = 64,    /* profiling enable task */
     TS_TASK_TYPE_PROFILING_DISABLE = 65,   /* profiling disable task */
     TS_TASK_TYPE_KERNEL_AIVEC = 66,        /* AI vector task */
@@ -209,7 +210,7 @@ typedef enum tagTsTaskType {
     TS_TASK_TYPE_DQS_ADSPC = 124, /* dqs adspc task */
     TS_TASK_TYPE_TSFW_AICPU_MSG_VERSION = 125, /* send tsfw-aicpu msg version to aicpu */
     TS_TASK_TYPE_CAPTURE_RECORD = 126,  /* mem write value task */
-    TS_TASK_TYPE_CAPTURE_WAIT  = 127,  /* mem wait value task */
+    TS_TASK_TYPE_CAPTURE_WAIT = 127,  /* mem wait value task */
     TS_TASK_TYPE_DQS_BATCH_DEQUEUE = 128, /* dqs batch dequeue*/
     TS_TASK_TYPE_IPC_RECORD = 129,  /* ipc record task */
     TS_TASK_TYPE_IPC_WAIT  = 130,  /* ipc wait task */
