@@ -2250,10 +2250,9 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     }
 
-    RecordTaskInfo latestRecord = evt->GetLatestRecord();
     std::shared_ptr<Stream> stm = nullptr;
     error = evt->Device_()->GetStreamSqCqManage()->GetStreamSharedPtrById(
-        static_cast<uint32_t>(latestRecord.streamId), stm);
+        evt->GetLatestRecordStreamId(), stm);
     if ((error == RT_ERROR_NONE) && (stm != nullptr) && (stm->GetBindFlag())) {
         RT_LOG(RT_LOG_ERROR, "Event synchronize is not supported for event in model.");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
