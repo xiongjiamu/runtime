@@ -960,6 +960,30 @@ rtError_t rtLaunchDqsTask(const rtStream_t stm, const rtDqsTaskCfg_t* const task
     UNUSED(taskCfg);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
+
+VISIBILITY_DEFAULT
+virtual rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
+{
+    UNUSED(mdl);
+    UNUSED(streams);
+    UNUSED(numStreams);
+}
+
+VISIBILITY_DEFAULT
+virtual rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
+{
+    UNUSED(stm);
+    UNUSED(tasks);
+    UNUSED(numTasks);
+}
+
+VISIBILITY_DEFAULT
+virtual rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
+{
+    UNUSED(task);
+    UNUSED(type);
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
