@@ -4757,5 +4757,39 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }
+
+rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
+{
+    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, tasks=%p, input numTasks=%u.", streamId_, tasks, *numTasks);
+    const std::lock_guard<std::mutex> stmLock(streamMutex_);
+    const uint32_t taskNum = static_cast<uint32_t>(delayRecycleTaskid_.size());
+    if (tasks == nullptr) {
+        *numTasks = taskNum;
+        RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u, deviceId=%u, streamId=%u.",
+            device_->Id_(), streamId_, *numTasks);
+        return RT_ERROR_NONE;
+    }
+    const uint32_t retTaskNum = std::min(*numTasks, taskNum);
+    for (uint32_t i = 0U; i < retTaskNum; i++) {
+        const uint16_t taskId = delayRecycleTaskid_[i];
+        TaskInfo *task = device_->GetTaskFactory()->GetTask(streamId_, taskId);
+        if (!task) {
+            RT_LOG(RT_LOG_ERROR, "task is nullptr, deviceId=%u, streamId=%u.", device_->Id_(), streamId_);
+            return RT_ERROR_INVALID_VALUE;
+        }
+        tasks[i] = reinterpret_cast<void *>(task);
+    }
+    // 如果numTasks大于实际task数量，剩余空间填充null
+    for (uint32_t i = retTaskNum; i < *numTasks; i++) {
+        tasks[i] = NULL;
+    }
+    *numTasks = retTaskNum;
+    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, output numTasks=%u, streamNumTasks=%u.",
+        streamId_, *numTasks, taskNum);
+    COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
+        *numTasks, "numTasks", "Insufficient array space for retrieving all tasks in the model stream");
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }  // namespace cce
