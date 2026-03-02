@@ -1224,6 +1224,16 @@ CaptureModel *Event::GetCaptureModel(void) const
     return nullptr;
 }
 
+Stream *Event::GetRecordStream(void) const
+{
+    const std::lock_guard<std::mutex> lock(taskMapMutex_);
+    if (!recordResetMap_.empty()) {
+        const auto it = recordResetMap_.begin();
+        return it->second.first;
+    }
+    return nullptr;
+}
+
 bool Event::IsCapturing() const
 {
     if (eventFlag_ == RT_EVENT_EXTERNAL) {
