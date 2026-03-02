@@ -239,6 +239,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
+    ${TOP_DIR}/src/runtime/feature/src/notify/v100/notify_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/logger.cc
