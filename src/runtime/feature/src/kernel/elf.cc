@@ -1627,9 +1627,10 @@ static std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * con
         if ((sizeof(ElfTlvHead) + tlvLength) > remainLen) {
             break;
         }
+        RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%u", tlvType , tlvLength);
         if (tlvType == type) {
             out.push_back({curBuf + sizeof(ElfTlvHead), tlvLength});
-            RT_LOG(RT_LOG_INFO, "Get meta info segment, type = %u", type);
+            RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u", type);
         }
         curBuf = curBuf + sizeof(ElfTlvHead) + tlvLength;
         remainLen = remainLen - (sizeof(ElfTlvHead) + tlvLength);
