@@ -2250,6 +2250,17 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     }
     RT_LOG(RT_LOG_DEBUG, "Event synchronize entry, timeout=%dms.", timeout);
+    
+    RecordTaskInfo latestRecord = evt->GetLatestRecord();
+    if (latestRecord.streamId != -1) {
+        Stream *stm = nullptr;
+        error = eventCtx->GetStreamById(static_cast<uint32_t>(latestRecord.streamId), &stm);
+        if ((error == RT_ERROR_NONE) && (stm != nullptr) && (stm->GetModelNum() != 0)) {
+            RT_LOG(RT_LOG_ERROR, "Event synchronize is not supported for event in model.");
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
+        }
+    }
+    
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventSync(timeout);
     } else {
