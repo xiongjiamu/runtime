@@ -489,7 +489,8 @@ rtError_t ContextManage::aclGraphRestore(Device *dev)
     for (uint32_t i = 0; i < mdlList->mdlNum; i++) {
         Model *mdl = RtPtrToPtr<Model *>(mdlList->mdls[i]);
         // 只恢复扩流场景的mode
-        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()) {
+        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()
+            && dynamic_cast<CaptureModel *>(mdl)->IsCaptureFinish()) {
             // 恢复modelID
             const uint32_t tsId = dev->DevGetTsId();
             rtError_t err = dev->Driver_()->ReAllocResourceId(deviceId, tsId, 0U, mdl->Id_(), DRV_MODEL_ID);
@@ -582,10 +583,6 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
         if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()) {
             continue;
         }
-        // 根据情况看要不要放开
-        COND_RETURN_WARN(
-            (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "Now, snapshot does not support aclGraph.");
         COND_RETURN_ERROR((!mdl->IsModelLoadComplete()),
             RT_ERROR_SNAPSHOT_BACKUP_FAILED,
             "The model is not complete, model_id=%u.", mdl->Id_());
