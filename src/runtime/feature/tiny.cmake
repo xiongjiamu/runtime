@@ -205,6 +205,7 @@ set(libruntime_common_src_files
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
+    src/notify/v100/notify_adapt.cc
     src/engine/logger.cc
     src/runtime.cc
     src/runtime_v100/runtime_adapt.cc
@@ -304,6 +305,7 @@ set(libruntime_v100_src_files
     src/launch/label_stars.cc
     src/event/event.cc
     src/notify/notify.cc
+    src/notify/v100/notify_adapt.cc
     src/engine/logger.cc
     src/runtime.cc
     src/runtime_v100/runtime_adapt.cc

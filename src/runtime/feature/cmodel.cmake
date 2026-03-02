@@ -282,6 +282,7 @@ set(libruntime_cmodel_src_files
     src/launch/label.cc
     src/event/event.cc
     src/notify/notify.cc
+    src/notify/v100/notify_adapt.cc
     src/engine/logger.cc
     src/runtime.cc
     src/runtime_v100/runtime_adapt.cc
@@ -384,6 +385,7 @@ set(libruntime_cmodel_v200_src_files
     src/event/event.cc
     src/event/event_david.cc
     src/notify/notify.cc
+    src/notify/v200/notify_adapt.cc
     src/engine/logger.cc
     src/runtime.cc
     src/runtime_v100/runtime_adapt.cc

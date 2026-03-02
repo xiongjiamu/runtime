@@ -2101,5 +2101,31 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
     return CondMemWaitValue(devAddr, value, flag, curStm);
 }
 
+rtError_t ApiImplDavid::IpcOpenNotify(Notify ** const retNotify, const char_t * const name, uint32_t flag)
+{
+    RT_LOG(RT_LOG_INFO, "open ipc notify. name=%s, flag=%#x.", name, flag);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
+
+    if ((flag & RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV) != 0) {
+        const bool isMc2SupportHccl = CheckSupportMC2Feature(dev);
+        if (!isMc2SupportHccl) {
+            RT_LOG(RT_LOG_WARNING, "Current ts version[%u] does not support ipc open coprocessor notify.",
+                dev->GetTschVersion());
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
+        }
+    }
+
+    *retNotify = new (std::nothrow) Notify(0U, dev->DevGetTsId());
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *retNotify == nullptr, RT_ERROR_NOTIFY_NEW,
+                                "Ipc open notify failed, new notify failed.");
+
+    rtError_t error = (*retNotify)->OpenIpcNotify(name, flag);
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retNotify);,
+                                "Ipc open notify failed, retCode=%#x", static_cast<uint32_t>(error));
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
