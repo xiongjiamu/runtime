@@ -2250,6 +2250,24 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     }
     RT_LOG(RT_LOG_DEBUG, "Event synchronize entry, timeout=%dms.", timeout);
+    
+    RT_LOG(RT_LOG_DEBUG, "judge model event");
+    RecordTaskInfo latestRecord = evt->GetLatestRecord();
+    if (latestRecord.streamId != -1) {
+        RT_LOG(RT_LOG_DEBUG, "latestRecord.streamId=%d.", latestRecord.streamId);
+        Stream *stm = nullptr;
+        Device *device = evt->Device_();
+        StreamSqCqManage *streamSqCqManage = device->GetStreamSqCqManage();
+        error = streamSqCqManage->GetStreamById(static_cast<uint32_t>(latestRecord.streamId), &stm);
+        if (stm != nullptr) {
+            RT_LOG(RT_LOG_DEBUG, "stm->GetModelNum()=%d.", stm->GetModelNum());
+        }
+        if ((error == RT_ERROR_NONE) && (stm != nullptr) && (stm->GetModelNum() != 0)) {
+            RT_LOG(RT_LOG_ERROR, "Event synchronize is not supported for event in model.");
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
+        }
+    }
+    
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventSync(timeout);
     } else {
