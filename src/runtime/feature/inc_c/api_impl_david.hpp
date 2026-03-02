@@ -15,6 +15,7 @@
 
 namespace cce {
 namespace runtime {
+
 class ApiImplDavid : public ApiImpl {
 public:
     rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
@@ -114,14 +115,8 @@ public:
     rtError_t SubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stream *sinkStm,
         rtMdlTaskUpdateInfo_t *para) override;
-    rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
-        Stream * const stm) override;
     rtError_t CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) override;
-    rtError_t StreamActive(Stream * const activeStream, Stream * const stm) override;
-    rtError_t StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
-        Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm,
-        const rtSwitchDataType_t dataType) override;
     rtError_t ModelAbort(Model * const mdl) override;
     rtError_t ModelEndGraph(Model * const mdl, Stream * const stm, const uint32_t flags) override;
     rtError_t ModelExit(Model * const mdl, Stream * const stm) override;
@@ -170,6 +165,9 @@ public:
     rtError_t SetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
     rtError_t GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount) override;
     rtError_t ResetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
+    
 protected:
     rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val) override;
     rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback) override;

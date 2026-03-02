@@ -31,11 +31,9 @@ set(xpu_tprt_src_file
     src/kernel/arg_loader/arg_loader_xpu.cc
     src/kernel/arg_loader/arg_manage_xpu.cc
     src/launch/xpu_aicpu_c.cc
-    src/kernel/xpu/binary_loader_plat.cc
     src/kernel/xpu/program_plat.cc
     src/kernel/json_parse.cc
     src/api_impl/v200/api_impl_v200.cc
-    src/kernel/v200_base/binary_loader_c.cc
 )
 
 set(david_series_common_task_src_file
@@ -171,6 +169,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
+    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -276,10 +275,12 @@ set(libruntime_v200_v201_common_src_files
     src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
-    src/launch/cond_c.cc
+    src/launch/cond_david.cc
+    src/launch/label_common.cc
+    src/launch/label_david.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
-    src/launch/memcpy_c.cc
+    src/launch/memcpy_david.cc
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
@@ -321,9 +322,7 @@ set(libruntime_v201_src_files
     src/common/ioctl/v201/ioctl_utils.cc
     src/drv/v201/npu_driver.cc
     src/task/v201/stars_dqs_cond_isa_helper.cc
-    src/kernel/v100/binary_loader_c.cc
     src/kernel/v100/program_plat.cc
-    src/kernel/v100/binary_loader_plat.cc
     src/device/device_snapshot.cc
     ${libruntime_v201_task_src_files}
     ${libruntime_v200_context_src_files}
@@ -342,6 +341,7 @@ set(XPU_TPRT_INC_DIR
 )
 
 set(RUNTIME_INC_DIR_COMMON_V200
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args

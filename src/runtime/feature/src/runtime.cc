@@ -5393,6 +5393,7 @@ rtError_t Runtime::BinaryGetFunction(const Program * const prog, const uint64_t 
 rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, const char *kernelName,
                                            Kernel ** const funcHandle) const
 {
+    rtError_t ret;
     const Program * const prog = binHandle;
     Program * const progTmp = const_cast<Program *>(prog);
 
@@ -5401,14 +5402,20 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     const Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     if (!IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
-        rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
+        ret = progTmp->CopySoAndNameToCurrentDevice();
         ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
     }
 
-    const Kernel *kernel = progTmp->GetKernelByName(kernelName);
+    Kernel *kernel = const_cast<Kernel*>(progTmp->GetKernelByName(kernelName));
+    const uint32_t devId = static_cast<uint32_t>(dev->Id_());
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
-        "Can not find kernel by name = %s.", kernelName);
-    *funcHandle = const_cast<Kernel *>(kernel);
+                                "Can not find kernel by name = %s.", kernelName);
+
+    *funcHandle = kernel;
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        ret = progTmp->XpuSetKernelLiteralNameDevAddr(kernel, devId);
+        ERROR_RETURN(ret, "Set xpu kernel litera name dev addr failed, retCode=%#x.", ret);
+    }
     return RT_ERROR_NONE;
 }
 
@@ -5436,7 +5443,7 @@ rtError_t Runtime::BinaryUnLoad(const Device *const device, Program * const prog
     ERROR_RETURN(ret, "Fail to FreeKernelLiteralNameDevMem, retCode=%#x, dev_id=%u.", ret, device->Id_());
 
     // 此处考虑prog的释放，做log记录，不return
-    ret = prog->ProcCpuKernelH2DMem(false, const_cast<Device *const>(device));
+    ret = prog->ProcCpuKernelH2DMem(false, RtPtrToUnConstPtr<Device *const>(device));
     COND_PROC((ret != RT_ERROR_NONE),
         RT_LOG(RT_LOG_ERROR, "fail to free cpu so dev mem, retCode=%#x", ret));
 
