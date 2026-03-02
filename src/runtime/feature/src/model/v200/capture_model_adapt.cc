@@ -22,9 +22,6 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
     rtError_t error = BindSqCq();
     ERROR_RETURN_MSG_INNER(error, "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    error = UpdateAsyncDmaTask();
-    ERROR_RETURN_MSG_INNER(error, "update sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-
     error = SendSqe();
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
@@ -34,43 +31,6 @@ rtError_t CaptureModel::BindSqCqAndSendSqe(void)
     error = ConfigSqTail();
     ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    return error;
-}
-
-rtError_t CaptureModel::UpdateAsyncDmaTask(void)
-{
-    rtError_t error = RT_ERROR_NONE;
-    errno_t ret = 0U;
-    TaskFactory * const taskFactory = Context_()->Device_()->GetTaskFactory();
-    NULL_PTR_RETURN_MSG(taskFactory, RT_ERROR_INVALID_VALUE);
-    /*
-        场景1:acl graph下的ub dma task, 延迟获取sq id, 刷新memcpy sqe
-        场景2:sqe update, 从memcpy改成直接刷新aic/aiv/fusion的sqe
-    */
-   size_t size = sizeof(rtDavidSqe_t);
-    for (auto stm : StreamList_()) {
-        DavidStream *davidStm = static_cast<DavidStream *>(stm);
-        const std::list<uint16_t> &taskIdList = davidStm->GetAsyncDmaTaskList();
-        for (const auto &taskId : taskIdList) {
-            size = sizeof(rtDavidSqe_t);
-            // TODO: 这里的task id应该是task sn? 要确认taskFactory 中task id分配策略
-            TaskInfo * taskInfo = taskFactory->GetTask(stm->Id_(), taskId);
-            rtDavidSqe_t sqe = {};
-            if (taskInfo->type == TS_TASK_TYPE_MEMCPY) {
-                // ub dma
-                error = ConvertAsyncDma(taskInfo, nullptr);
-                ERROR_RETURN_MSG_INNER(error, "Convert async dma task failed, retCode=%#x.", error);
-            } else if (taskInfo->type == TS_TASK_TYPE_FUSION_KERNEL) {
-                size *= taskInfo->u.fusionKernelTask.sqeLen;
-            }
-            ToConstructDavidSqe(taskInfo, &sqe, stm->GetSqBaseAddr());
-            ret = memcpy_s(RtPtrToPtr<void *>(RtPtrToValue(stm->GetSqeBuffer()) + sizeof(rtDavidSqe_t) * taskInfo->pos),
-                size, RtPtrToPtr<void *, rtDavidSqe_t *>(&sqe), size);
-            COND_RETURN_ERROR_MSG_INNER((ret != EOK), RT_ERROR_INVALID_VALUE,
-                "Update async dma task, memcpy failed, retCode=%#x", static_cast<uint32_t>(ret));
-        }
-        davidStm->ClearAsyncDmaTaskList();
-    }
     return error;
 }
 

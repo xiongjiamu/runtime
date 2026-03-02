@@ -172,12 +172,6 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
 {
     void *srcHostAddr = nullptr;
     uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
-    // 扩流适配update sqe场景, 如果已绑定sq, 流程不变, 否则加到队列里等待模型执行时刷新sqe
-    if (updateTask->stream->IsSoftwareSqEnable() && updateTask->stream->GetSqBaseAddr() == 0ULL) {
-        DavidStream* davidStm = static_cast<DavidStream*>(updateTask->stream);
-        davidStm->AddAsyncDmaTaskInfo(updateTask->id);
-        return RT_ERROR_NONE;
-    }
     // 将updateTask转成sqe，并拷贝放到host svm内存中
     rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
     if (error != RT_ERROR_NONE) {
