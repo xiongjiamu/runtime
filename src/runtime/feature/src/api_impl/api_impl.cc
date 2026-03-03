@@ -1863,14 +1863,15 @@ rtError_t ApiImpl::SetDeviceFailureMode(uint64_t failureMode)
         return RT_ERROR_NONE;
     }
 
-    if ((currentMode != CONTINUE_ON_FAILURE)) {
-        RT_LOG(
-            RT_LOG_ERROR, "The current mode is %llu, do not support change it, device_id=%u.", currentMode, dev->Id_());
+    if (currentMode != CONTINUE_ON_FAILURE) {
+        RT_LOG(RT_LOG_ERROR, "The current mode is %llu, does not support change, device_id=%u.", 
+            currentMode, dev->Id_());
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
     dev->SetDevFailureMode(failureMode);
-    RT_LOG(RT_LOG_INFO, "Set device=%u failure mode success, failureMode=%llu.", dev->Id_(), failureMode);
+    curCtx->SetCtxMode(STOP_ON_FAILURE);
+    RT_LOG(RT_LOG_INFO, "Set device=%u failure mode to %llu success.", dev->Id_(), failureMode);
     return RT_ERROR_NONE;
 }
 
