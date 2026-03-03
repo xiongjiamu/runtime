@@ -10,6 +10,7 @@
 #include "info_json.h"
 #include <cstdio>
 #include <fstream>
+#include <cmath>
 #if (defined(linux) || defined(__linux__))
 #include <unistd.h>
 #endif
