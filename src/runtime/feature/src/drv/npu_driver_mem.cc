@@ -814,9 +814,7 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
                   static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
         drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-        if (drvRet == DRV_ERROR_NONE) {
-            hugePage = 0U;
-        }
+        hugePage = 0U;
     }
 
     if (drvRet != DRV_ERROR_NONE) {
