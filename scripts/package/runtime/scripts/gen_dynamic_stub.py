@@ -18,6 +18,14 @@ from enum import Enum
 ACL_RT_SET = {"acl_rt_impl.h"}
 ACL_MODEL_SET = set()
 ACL_OP_EXECUTOR_SET = set()
+WRAPPER_FILE_NAME = "acl_rt_wrapper.h"
+TARGET_WRAPPER_MAPS = {"ACL_RT_FUNC_MAP", "ACL_MDLRI_FUNC_MAP"}
+EXTRA_ALLOWED_SYMBOLS = {
+    "aclmdlRICaptureBeginImpl",
+    "aclmdlRICaptureEndImpl",
+    "aclmdlRIBindStreamImpl",
+    "aclmdlRIUnbindStreamImpl"
+}
 
 
 def get_func_infos(func):
@@ -140,6 +148,14 @@ class PathType(Enum):
     GE_INC = 2
 
 
+def is_aclrt_impl_symbol(symbol_name):
+    return symbol_name.startswith("aclrt") and symbol_name.endswith("Impl")
+
+
+def is_target_impl_symbol(symbol_name):
+    return is_aclrt_impl_symbol(symbol_name) or symbol_name in EXTRA_ALLOWED_SYMBOLS
+
+
 def collect_header_files(path, path_type):
     """input path,return relevant header files"""
     acl_headers = []
@@ -159,14 +175,152 @@ def collect_header_files(path, path_type):
 
 
 def collect_functions(file_path):
-    signatures = []
+    file_name = os.path.basename(file_path)
+    if file_name in ACL_RT_SET:
+        function_entries = []
+        seen_symbols = set()
+        wrapper_path = os.path.join(os.path.dirname(file_path), WRAPPER_FILE_NAME)
+        if os.path.exists(wrapper_path):
+            wrapper_entries = collect_functions_from_wrapper(wrapper_path)
+            for entry in wrapper_entries:
+                symbol_name = entry["symbol"]
+                if symbol_name in seen_symbols:
+                    continue
+                seen_symbols.add(symbol_name)
+                function_entries.append(entry)
+        else:
+            logging.warning("wrapper file not found, fallback to regex parse: %s", wrapper_path)
+        visibility_entries = collect_functions_from_visibility(file_path)
+        for entry in visibility_entries:
+            symbol_name = entry["symbol"]
+            if symbol_name in seen_symbols:
+                continue
+            seen_symbols.add(symbol_name)
+            function_entries.append(entry)
+        return function_entries
+    return collect_functions_from_visibility(file_path)
+
+
+def collect_functions_from_visibility(file_path):
+    function_entries = []
     with open(file_path, encoding='utf-8') as f:
         content = f.read()
         matches = PATTERN_FUNCTION.findall(content)
         for signature in matches:
-            signatures.append(signature)
             return_type, func_name, param_names = get_func_infos(signature)
-    return signatures
+            if return_type is None or func_name is None:
+                continue
+            sig_match = re.search(r'\w+\s*(\([^;]*\))\s*;', signature)
+            if sig_match is None:
+                logging.warning("No signature body match for function: %s", signature)
+                continue
+            func_signature = sig_match.group(1).strip()
+            call_args = "()"
+            if len(param_names) > 0:
+                call_args = "(" + ", ".join(param_names) + ")"
+            if not is_target_impl_symbol(func_name):
+                continue
+            function_entries.append({
+                "symbol": func_name,
+                "return_type": return_type.strip(),
+                "signature": func_signature,
+                "call_args": call_args
+            })
+    return function_entries
+
+
+def split_top_level_commas(text):
+    parts = []
+    depth = 0
+    start = 0
+    for i, ch in enumerate(text):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
+def extract_wrapper_macro_body(content, macro_name):
+    lines = content.splitlines()
+    define_prefix = "#define {}(".format(macro_name)
+    collecting = False
+    body_lines = []
+    for line in lines:
+        stripped = line.strip()
+        if not collecting:
+            if stripped.startswith(define_prefix):
+                collecting = True
+            continue
+        body_lines.append(line)
+        if not line.rstrip().endswith("\\"):
+            break
+    return "\n".join(body_lines)
+
+
+def parse_wrapper_entries(wrapper_body):
+    function_entries = []
+    idx = 0
+    while True:
+        start = wrapper_body.find("_(", idx)
+        if start == -1:
+            break
+        depth = 1
+        end = start + 2
+        while end < len(wrapper_body) and depth > 0:
+            if wrapper_body[end] == '(':
+                depth += 1
+            elif wrapper_body[end] == ')':
+                depth -= 1
+            end += 1
+        if depth != 0:
+            logging.warning("unmatched function tuple when parsing wrapper map, start=%d", start)
+            break
+        tuple_body = wrapper_body[start + 2:end - 1].strip()
+        idx = end
+
+        fields = split_top_level_commas(tuple_body)
+        if len(fields) != 4:
+            continue
+
+        return_type, func_name, signature, call_args = [field.strip() for field in fields]
+        symbol_name = "{}Impl".format(func_name)
+        if not is_target_impl_symbol(symbol_name):
+            continue
+        function_entries.append({
+            "symbol": symbol_name,
+            "return_type": return_type,
+            "signature": signature,
+            "call_args": call_args
+        })
+    return function_entries
+
+
+def collect_functions_from_wrapper(wrapper_path):
+    function_entries = []
+    seen_symbols = set()
+    with open(wrapper_path, encoding='utf-8') as f:
+        content = f.read()
+
+    for map_name in TARGET_WRAPPER_MAPS:
+        map_body = extract_wrapper_macro_body(content, map_name)
+        if map_body == "":
+            logging.warning("map not found in wrapper: %s", map_name)
+            continue
+        parsed_entries = parse_wrapper_entries(map_body)
+        logging.info("parsed map %s, functions numbers:%s", map_name, len(parsed_entries))
+        for entry in parsed_entries:
+            symbol_name = entry["symbol"]
+            if symbol_name in seen_symbols:
+                continue
+            seen_symbols.add(symbol_name)
+            function_entries.append(entry)
+
+    return function_entries
     
 
 def process_headers(headers, inc_dir, content):
@@ -183,44 +337,37 @@ def process_headers(headers, inc_dir, content):
         if file_name in ACL_MODEL_SET:
             so_handler = "GetSoHandleAclModel"
         content.append("// stub for {}\n".format(header[len(inc_dir):]))
-        functions = collect_functions(header)
-        logging.info("inc file:%s, functions numbers:%s", header, len(functions))
-        total += len(functions)
-        for func in functions:
-            content.append("{}\n".format(implement_function(func, so_handler)))
+        function_entries = collect_functions(header)
+        logging.info("inc file:%s, functions numbers:%s", header, len(function_entries))
+        total += len(function_entries)
+        for function_entry in function_entries:
+            content.append("{}\n".format(implement_function(function_entry, so_handler)))
             content.append("\n")
     return total
 
 
-def implement_function(func, so_handler):
-    pattern = r'^(.*)\b(\w+)\('
-    func_ptr = re.sub(pattern, r'\1(*)(', func)
-    func_ptr = re.sub(r'\s\s+', r' ', func_ptr)
-    func_ptr = func_ptr[:len(func_ptr) - 1]
-    
-    func_prototype = re.sub(pattern, r'\1(*temp_func_ptr)(', func)
-    func_prototype = re.sub(r'\s\s+', r' ', func_prototype)
-    func_prototype = func_prototype[:len(func_prototype) - 1]
-    
-    return_type, func_name, param_names = get_func_infos(func)
+def implement_function(function_entry, so_handler):
+    symbol_name = function_entry["symbol"].strip()
+    return_type = function_entry["return_type"].strip()
+    signature = function_entry["signature"].strip()
+    call_args = function_entry["call_args"].strip()
+    declaration = "{} {}{}".format(return_type, symbol_name, signature)
+    func_ptr = "{} (*){}".format(return_type, signature)
+    func_prototype = "{} (*temp_func_ptr){}".format(return_type, signature)
 
     function_def = ""
-    if func_name == "aclAppLog":
-        logging.info(func_name)
-    else:
-        function_def += func[:len(func) - 1]
-        function_def += '\n'
-        function_def += '{\n'
-        function_def += '   static ' + func_prototype + ' ='
-        function_def += '\n'
-        function_def += '       (' + func_ptr + ')dlsym(' + so_handler + '(), "' + func_name + '");\n'
-        function_def += '   ASSERT_SOHANDLE_VALID(temp_func_ptr);\n'
-        function_def += '   return temp_func_ptr'
-        function_def += '('
-        function_def += ", ".join(param_names)
-        function_def += ');'
-        function_def += '\n'
-        function_def += '}'
+    function_def += declaration
+    function_def += '\n'
+    function_def += '{\n'
+    function_def += '   static ' + func_prototype + ' ='
+    function_def += '\n'
+    function_def += '       (' + func_ptr + ')dlsym(' + so_handler + '(), "' + symbol_name + '");\n'
+    function_def += '   ASSERT_SOHANDLE_VALID(temp_func_ptr);\n'
+    function_def += '   return temp_func_ptr'
+    function_def += call_args
+    function_def += ';'
+    function_def += '\n'
+    function_def += '}'
     return function_def
 
 
@@ -230,27 +377,13 @@ def generate_stub_file(ge_inc_dir, runtime_inc_dir):
     runtime_header_files = collect_header_files(runtime_inc_dir, PathType.RUNTIME_INC)
     logging.info("header files has been generated")
     acl_content = generate_function(ge_header_files, runtime_header_files, ge_inc_dir, runtime_inc_dir)
-    acl_content.append("extern \"C\" void aclAppLogWithArgs(aclLogLevel logLevel, const char *func,")
-    acl_content.append(" const char *file, uint32_t line, const char *fmt, va_list args);\n\n")
-    acl_content.append("void aclAppLog(aclLogLevel logLevel, const char *func, const char *file,")
-    acl_content.append(" uint32_t line, const char *fmt, ...) {\n")
-    acl_content.append("    va_list args;\n")
-    acl_content.append("    va_start(args, fmt);\n")
-    acl_content.append("    static void (*temp_func_ptr)(aclLogLevel logLevel, const char *func,")
-    acl_content.append(" const char *file, uint32_t line, const char *fmt, va_list args) =\n")
-    acl_content.append("        (void (*)(aclLogLevel logLevel, const char *func, const char *file,")
-    acl_content.append(" uint32_t line, const char *fmt, va_list args))dlsym(GetSoHandleAclRt(),")
-    acl_content.append(" \"aclAppLogWithArgs\");\n")
-    acl_content.append("    temp_func_ptr(logLevel, func, file, line, fmt, args);\n")
-    acl_content.append("    va_end(args);\n")
-    acl_content.append("}\n\n")
     acl_content.append("extern \"C\" {\n")
     acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtSetDeviceWithoutTsdVXX(int32_t deviceID);\n")
     acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtResetDeviceWithoutTsdVXX(int32_t deviceID);\n")
     acl_content.append("}\n")
     acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtSetDeviceWithoutTsdVXX(int32_t deviceId\n)" +
     "{\n    return ACL_ERROR_COMPILING_STUB_MODE;\n}\n\n")
-    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtReSetDeviceWithoutTsdVXX(int32_t deviceId\n)" +
+    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtResetDeviceWithoutTsdVXX(int32_t deviceId\n)" +
     "{\n    return ACL_ERROR_COMPILING_STUB_MODE;\n}\n\n")
     logging.info("acl_content has been generated")
     return acl_content
