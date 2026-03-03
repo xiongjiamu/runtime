@@ -12,7 +12,6 @@
 #include "msprof_dlog.h"
 #include "prof_plugin.h"
 #include "prof_cann_plugin.h"
-#include "prof_atls_plugin.h"
 #include "prof_api.h"
 #include "prof_inner_api.h"
 #include "mmpa_api.h"
@@ -35,22 +34,12 @@ protected:
     virtual void TearDown() {}
 };
 
-int32_t profInitStub(uint32_t moduleId, void *data, uint32_t dataLen)
-{
-  return 0;
-}
-
 int32_t profRegisterCallbackStub(uint32_t moduleId, ProfCommandHandle handle)
 {
   return 0;
 }
 
 int32_t profStartStub(uint32_t deviceId, bool isOpen)
-{
-  return 0;
-}
-
-int32_t profReportDataStub(uint32_t moduleId, uint32_t type, void* data, uint32_t len)
 {
   return 0;
 }
@@ -66,11 +55,6 @@ int32_t profUnsetDeviceIdByGeModelIdxStub(const uint32_t geModelIdx, const uint3
 }
 
 int32_t profNotifySetDeviceStub(uint32_t chipId, uint32_t deviceId, bool isOpen)
-{
-  return 0;
-}
-
-int32_t profSetDeviceStub(void *data, uint32_t len)
 {
   return 0;
 }
@@ -215,18 +199,6 @@ int ProfApiInitStub(void)
    return 0;
 }
 
-int32_t TestCallbackHandle1(uint32_t dataType, void *data, uint32_t dataLen) { return 0; };
-TEST_F(PROF_API_STTEST, ProfCannAtlasRegisterCallback)
-{
-    MsprofCommandHandle command1;
-    command1.type = PROF_COMMANDHANDLE_TYPE_INIT;
-    auto data1 = reinterpret_cast<void *>(&command1);
-    auto cnt = ProfAPI::ProfAtlsPlugin::instance()->moduleCallbacks_.size();
-    EXPECT_EQ(0, ProfAPI::ProfCannPlugin::instance()->ProfRegisterCallback(0, &TestCallbackHandle1));
-    EXPECT_EQ(0, ProfAPI::ProfAtlsPlugin::instance()->ProfRegisterCallback(1, &TestCallbackHandle1));
-    EXPECT_EQ(ProfAPI::ProfAtlsPlugin::instance()->moduleCallbacks_.size(), cnt + 2);
-}
-
 TEST_F(PROF_API_STTEST, PROF_API_INIT)
 {
   GlobalMockObject::verify();
@@ -344,17 +316,12 @@ TEST_F(PROF_API_STTEST, PROF_API)
   EXPECT_EQ(0, ProfAclSetStampPayload(nullptr, 0, nullptr));
   EXPECT_EQ(0, ProfAclGetCompatibleFeatures(nullptr, nullptr));
 
-  EXPECT_EQ(0, profRegReporterCallback(&profReportDataStub));
-  EXPECT_EQ(0, profRegCtrlCallback(&profInitStub));
-  EXPECT_EQ(0, profRegDeviceStateCallback(&profSetDeviceStub));
   EXPECT_EQ(0, profSetProfCommand(nullptr, 0));
-  EXPECT_EQ(-1, profSetStepInfo(0, 0, nullptr));
   EXPECT_EQ(0, MsprofInit(1, (void*)p1, data1.size()));
   EXPECT_EQ(0, MsprofInit(1, (void*)p, data.size()));
   EXPECT_EQ(-1, MsprofRegisterCallback(0, nullptr));
   EXPECT_EQ(0, MsprofReportData(0, 0, nullptr, 0));
   EXPECT_EQ(0, MsprofSetDeviceIdByGeModelIdx(0, 0));
-  EXPECT_EQ(0, profGetDeviceIdByGeModelIdx(0, &devid));
   EXPECT_EQ(0, MsprofUnsetDeviceIdByGeModelIdx(0, 0));
   EXPECT_EQ(0, MsprofNotifySetDevice(0, 0, true));
   EXPECT_EQ(0, MsprofFinalize());
