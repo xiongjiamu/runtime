@@ -13,12 +13,15 @@
 #include "securec.h"
 #include <map>
 #include <vector>
+#include "log/adx_log.h"
 #include "dump_common.h"
 #include "runtime/rt.h"
 #include "runtime/mem.h"
 #include "rts/rts_device.h"
 #include "rts/rts_stream.h"
 #include "rts/rts_kernel.h"
+#include "rt_inner_dfx.h"
+#include "inner_kernel.h"
 #include "acl/acl.h"
 
 #ifndef UNUSED
@@ -647,4 +650,8 @@ aclError aclrtDestroyStream(rtStream_t stream)
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
+}
+rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
+{
+    return RT_ERROR_NONE;
 }
