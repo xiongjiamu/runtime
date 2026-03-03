@@ -799,21 +799,19 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
                   static_cast<uint64_t>(MEM_SVM_HUGE) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
         needRetry = true;
-    }
-    else if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag == MANAGED_MEM_UVM) {
+    } else if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag == MANAGED_MEM_UVM) {
         drvFlag = static_cast<uint64_t>(MEM_UVM) | static_cast<uint64_t>(MEM_PAGE_HUGE);
-    }
-    else {
+    } else {
         hugePage = 0U;
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
-                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));        
+                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
     }
 
     drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
     if (needRetry && drvRet != DRV_ERROR_NONE) {
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
-                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId)); 
+                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
         drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
         if (drvRet == DRV_ERROR_NONE) {
