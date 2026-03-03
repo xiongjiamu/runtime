@@ -10,19 +10,29 @@
 
 ############ libacl_rt_impl.so ############
 # This library provides runtime forwarding to libruntime.so using auto-generated stubs.
+set(ACL_RT_IMPL_STUB_SCRIPT ${CMAKE_CURRENT_LIST_DIR}/../../../scripts/package/runtime/scripts/gen_dynamic_stub.py)
+set(ACL_RT_IMPL_HEADER ${CMAKE_CURRENT_LIST_DIR}/acl_rt_impl.h)
+set(ACL_RT_WRAPPER_HEADER ${CMAKE_CURRENT_LIST_DIR}/acl_rt_wrapper.h)
+set(ACL_RT_IMPL_STUB_CPP ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp)
+
 add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp
+    OUTPUT ${ACL_RT_IMPL_STUB_CPP}
     COMMAND echo "Generating stub files:acl_rt_impl_stub.cpp."
-            && python3 ${CMAKE_CURRENT_LIST_DIR}/../../../scripts/package/runtime/scripts/gen_dynamic_stub.py
+            && python3 ${ACL_RT_IMPL_STUB_SCRIPT}
             ${CMAKE_CURRENT_LIST_DIR}/../../../air/inc/external/acl
             ${CMAKE_CURRENT_LIST_DIR}
-            ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp
+            ${ACL_RT_IMPL_STUB_CPP}
             && echo "Generating stub files end."
+    DEPENDS
+            ${ACL_RT_IMPL_STUB_SCRIPT}
+            ${ACL_RT_IMPL_HEADER}
+            ${ACL_RT_WRAPPER_HEADER}
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    VERBATIM
 )
 
 add_library(acl_rt_impl SHARED
-    acl_rt_impl_stub.cpp
+    ${ACL_RT_IMPL_STUB_CPP}
 )
 
 set(ACL_INC_EXTERNAL_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../include/external)
@@ -42,7 +52,7 @@ target_compile_definitions(acl_rt_impl PRIVATE
     FUNC_VISIBILITY
 )
 
-# Use --filter to redirect all symbol lookups to libruntime.so
+# Link options for the generated forwarding stub library.
 target_link_options(acl_rt_impl PRIVATE
     -Wl,-Bsymbolic
     -Wl,--exclude-libs,ALL
