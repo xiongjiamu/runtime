@@ -1412,6 +1412,7 @@ rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int num)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
 rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
