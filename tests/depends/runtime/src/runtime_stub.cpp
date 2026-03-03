@@ -24,14 +24,11 @@
 #include "runtime/rt_ras.h"
 #include "rt_error_codes.h"
 #include "acl/acl_base.h"
-#include "internal_error_define.hpp"
 
 #include <stdlib.h>
 #include <string.h>
 #include "securec.h"
 #include "acl_stub.h"
-
-using namespace cce::runtime;
 
 rtError_t aclStub::rtSetDevice(int32_t device)
 {
@@ -408,7 +405,7 @@ rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, c
 {
     const uint64_t MAX_SIZE_LIMIT = 8ULL * 1024 * 1024 * 1024 * 1024;
     if (size == 0 || size > MAX_SIZE_LIMIT) {
-        return RT_ERROR_INVALID_VALUE; 
+        return ACL_ERROR_INVALID_PARAM; 
     }
     *ptr = malloc(size);
     return RT_ERROR_NONE;
