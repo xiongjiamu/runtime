@@ -45,7 +45,7 @@ set(ascendDumpSrcList
     ${ADUMP_ADUMP_DIR}/manage/adump_api.cpp
     ${ADUMP_ADUMP_DIR}/manage/adump_api_platform.cpp
     ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_manager.cpp
-    ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_resource_safe_map.cpp
+    ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_stream_info.cpp
     ${ADUMP_ADUMP_DIR}/manage/dump_manager/close/dump_manager_platform.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_dumper.cpp
     ${ADUMP_ADUMP_DIR}/operator/kernel_dfx_dumper.cpp
