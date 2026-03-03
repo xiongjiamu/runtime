@@ -291,3 +291,12 @@ extern "C" MSVP_PROF_API void ProfImplSetVarAddBlockBufIndexShift(const ProfVarA
 {
     Msprof::Engine::ReceiveData::varAdditionalBufferIndexShift_ = func;
 }
+
+extern "C" MSVP_PROF_API int32_t ProfImplSetProfCommand(VOID_PTR command, uint32_t len)
+{
+    if (static_cast<size_t>(len) != sizeof(ProfCommand) || command == nullptr) {
+        MSPROF_LOGE("Invalid command to set");
+        return PROFILING_FAILED;
+    }
+    return Analysis::Dvvp::ProfilerCommon::ProfSetProfCommand(*reinterpret_cast<ProfCommand*>(command));
+}
