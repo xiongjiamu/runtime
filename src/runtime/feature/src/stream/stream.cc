@@ -1051,6 +1051,16 @@ rtError_t Stream::ReAllocStreamId()
     return error;
 }
 
+rtError_t Stream::FreeStreamIdAndReAllocStreamIdWithoutSqCq()
+{
+    rtError_t error = device_->Driver_()->StreamIdReservedFree(streamId_, device_->Id_(), device_->DevGetTsId());
+    COND_RETURN_ERROR(error, error, "free stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
+    error = device_->Driver_()->ReAllocResourceId(device_->Id_(), device_->DevGetTsId(), priority_,
+        static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
+    COND_RETURN_ERROR(error, error, "realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
+    return error;
+}
+
 rtError_t Stream::Restore()
 {
     rtError_t error = ReAllocStreamId();
@@ -3082,8 +3092,12 @@ static void ReportProfData(TaskInfo* const workTask, const Device* device)
     }
 }
 
-rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
+rtError_t Stream::HandleTaskUpdate(
+    TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
+    RT_LOG(
+        RT_LOG_INFO, "update task begin, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
+        workTask->type, workTask->typeName);
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
@@ -3110,7 +3124,9 @@ rtError_t Stream::HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     // 这个排查一下，是否可以直接将argsHandle放到模型中，不要掉complete方法
     Complete(workTask, device_->Id_());
-    RT_LOG(RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu.", streamId_, workTask->id);
+    RT_LOG(
+        RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
+        workTask->type, workTask->typeName);
     return RT_ERROR_NONE;
 }
 

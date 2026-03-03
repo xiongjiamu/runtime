@@ -174,6 +174,7 @@ public:
     virtual rtError_t SqCqUpdate();
 
     virtual rtError_t ReAllocStreamId();
+    rtError_t FreeStreamIdAndReAllocStreamIdWithoutSqCq();
 
     virtual rtError_t Restore();
 
