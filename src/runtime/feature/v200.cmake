@@ -195,7 +195,6 @@ set(libruntime_v200_v201_common_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl_david.cc
     src/api_impl/api_impl.cc
-    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
     src/config.cc
     src/context/context.cc

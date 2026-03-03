@@ -173,7 +173,6 @@ set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
     src/api_impl/api_decorator.cc
     src/api_impl/api_impl.cc
-    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_error.cc
 
