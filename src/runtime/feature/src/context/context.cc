@@ -2914,7 +2914,7 @@ rtError_t Context::ModelDestroy(Model *mdl)
         constexpr auto checkInterval = std::chrono::milliseconds(1);  // 1ms 检查一次
         uint32_t count = 0U;
         while (captureModel->IsCaptureModelRunning()) {
-            RawDevice* const rawDev = dynamic_cast<RawDevice *>(dev);
+            RawDevice* const rawDev = dynamic_cast<RawDevice *>(device_);
             rawDev->PollEndGraphNotifyInfo();
 
             COND_RETURN_ERROR((count >= totalCheckCount), RT_ERROR_MODEL_RUNNING,
