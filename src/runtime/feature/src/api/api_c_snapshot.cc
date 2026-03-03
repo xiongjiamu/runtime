@@ -49,14 +49,21 @@ rtError_t rtSnapShotProcessLock()
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessUnlock()
 {
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]123");
     rtError_t error = CheckSnapShotFeatureSupport();
     if(error != RT_ERROR_NONE) {
         return error;
     }
-
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234");
     Api * const apiInstance = Api::Instance();
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234-1");
+    RT_LOG_FLUSH();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234-2");
+    RT_LOG_FLUSH();
     error = apiInstance->SnapShotProcessUnlock();
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]666");
+    RT_LOG_FLUSH();
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -89,6 +96,8 @@ rtError_t rtSnapShotProcessBackup()
     return ACL_RT_SUCCESS;
 }
 
+bool g_is_restore = false;
+
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessRestore()
 {
@@ -102,6 +111,7 @@ rtError_t rtSnapShotProcessRestore()
     error = apiInstance->SnapShotProcessRestore();
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    g_is_restore = true;
     return ACL_RT_SUCCESS;
 }
 

@@ -71,6 +71,8 @@ rtError_t GlobalStateManager::Locked()
     return RT_ERROR_NONE;
 }
 
+extern bool g_is_restore;
+
 rtError_t GlobalStateManager::Unlocked()
 {
     {
@@ -85,7 +87,14 @@ rtError_t GlobalStateManager::Unlocked()
         // 解除阻塞，通知所有等待的线程
         globalLockCv_.notify_all();
     }
-    const auto ret = WaitForAllBackgroundThreadUnlocked();
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]WAIT UNLOCK0. g_is_restore=%d.", g_is_restore);
+    RT_LOG_FLUSH();
+    rtError_t ret = RT_ERROR_NONE;
+    if (!g_is_restore) {
+        ret = WaitForAllBackgroundThreadUnlocked();
+    }
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]WAIT UNLOCK1.");
+    RT_LOG_FLUSH();
     COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
     RT_LOG(RT_LOG_EVENT, "unlocked success.");
     return RT_ERROR_NONE;
