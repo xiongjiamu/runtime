@@ -129,6 +129,7 @@ private:
     std::string GetHostOscFrequency() const;
     std::string GetDeviceOscFrequency(uint32_t deviceId, const std::string &freq) const;
     std::string EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) const;
+    std::string getHwtsFreq(std::string freq) const;
     void SetDrvVersion(SHARED_PTR_ALIA<InfoMain> infoMain) const;
 
 private:
