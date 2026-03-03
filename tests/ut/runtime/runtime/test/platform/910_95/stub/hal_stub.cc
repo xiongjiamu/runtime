@@ -1761,8 +1761,3 @@ DLLEXPORT drvError_t halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo
 {
     return DRV_ERROR_NONE;
 }
-
-drvError_t halMemPoolTrim(uint32_t devId, uint64_t poolId, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
-{
-    return DRV_ERROR_NONE;
-}

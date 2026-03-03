@@ -1638,11 +1638,6 @@ drvError_t halStreamRestore(uint32_t dev_id, struct stream_backup_info *in)
     return DRV_ERROR_NONE;
 }
 
-drvError_t halMemPoolTrim(uint32_t devId, uint64_t poolId, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
-{
-    return DRV_ERROR_NONE;
-}
-
 #if defined(__cplusplus)
 }
 #endif

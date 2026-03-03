@@ -506,6 +506,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    ${TOP_DIR}/tests/ut/runtime/runtime/stub/hal_mempool_stub.cc
     main.cc
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc
@@ -553,6 +554,7 @@ add_executable(runtime_utest_api_910B
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    ${TOP_DIR}/tests/ut/runtime/runtime/stub/hal_mempool_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
     rt_utest_api_cloudv2.cc
