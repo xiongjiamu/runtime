@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef DUMP_RESOURCE_MAP_H
-#define DUMP_RESOURCE_MAP_H
+#ifndef DUMP_STREAM_INFO_H
+#define DUMP_STREAM_INFO_H
 
 #include <map>
 #include <mutex>
@@ -20,11 +20,14 @@
 #include <thread>
 #include <queue>
 #include <atomic>
+#include <sstream>
 #include "acl/acl_base.h"
 #include "acl/acl_rt.h"
 #include "log/adx_log.h"
 #include "adump_pub.h"
 #include "dump_tensor.h"
+#include "proto/dump_task.pb.h"
+#include "impl/dump_memory.h"
 
 namespace Adx {
 typedef struct DumpStreamInfo {
@@ -36,10 +39,51 @@ typedef struct DumpStreamInfo {
     std::string mainStreamKey;
     std::string opType;
     std::string opName;
+    uint32_t taskId;
+    uint32_t streamId;
+    uint32_t deviceId;
+    uint32_t contextId;
+    uint32_t threadId;
+    uint64_t timestamp;
+    uint64_t dumpNumber;
+    std::string dumpPath;
 } DumpStreamInfo;
+
+typedef struct DumpInfoParams {
+    std::string mainStreamKey;
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+    std::string opType;
+    std::string opName;
+    uint32_t streamId;
+    uint32_t taskId;
+    uint32_t deviceId;
+    uint32_t contextId;
+    uint32_t threadId;
+    uint64_t timestamp;
+    uint64_t dumpNumber;
+    std::string dumpPath;
+} DumpInfoParams;
 
 int32_t DumpStreamCreate(DumpStreamInfo** ptr);
 void DumpStreamFree(DumpStreamInfo* ptr);
+uint64_t GetNextDumpNumber();
+
+std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr);
+void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::DumpData& data, bool isInput);
+toolkit::dump::DumpData BuildDumpDataProto(const DumpStreamInfo* dumpInfoPtr);
+size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors);
+void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr);
+
+inline int32_t GetPrimaryFormat(int32_t format)
+{
+    return static_cast<int32_t>(static_cast<uint32_t>(format) & 0xffU);
+}
+
+inline int32_t GetSubFormat(int32_t format)
+{
+    return static_cast<int32_t>((static_cast<uint32_t>(format) & 0xffff00U) >> 8);
+}
 
 class DumpResourceSafeMap {
 public:
@@ -86,6 +130,7 @@ public:
     void waitAndClear()
     {
         StopCleanupThread();
+        clear();
         IDE_LOGI("All dump operations completed and resources cleared");
     }
 
