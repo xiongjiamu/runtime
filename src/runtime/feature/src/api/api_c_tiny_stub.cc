@@ -962,7 +962,17 @@ rtError_t rtLaunchDqsTask(const rtStream_t stm, const rtDqsTaskCfg_t* const task
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int num)
+{
+    UNUSED(notify);
+    UNUSED(pid);
+    UNUSED(num);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 virtual rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
+rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
 {
     UNUSED(mdl);
     UNUSED(streams);
@@ -970,7 +980,7 @@ virtual rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t
 }
 
 VISIBILITY_DEFAULT
-virtual rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
+rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
 {
     UNUSED(stm);
     UNUSED(tasks);
@@ -978,7 +988,7 @@ virtual rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *nu
 }
 
 VISIBILITY_DEFAULT
-virtual rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
+rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 {
     UNUSED(task);
     UNUSED(type);
