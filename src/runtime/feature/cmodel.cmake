@@ -241,7 +241,6 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
-    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
 
     # for V100
@@ -339,7 +338,6 @@ set(libruntime_cmodel_v200_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
-    src/api_impl/api_impl_soma.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_impl_david.cc
 
