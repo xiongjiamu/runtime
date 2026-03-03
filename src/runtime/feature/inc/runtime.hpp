@@ -523,8 +523,6 @@ public:
                                       Kernel ** const funcHandle) const;
     rtError_t BinaryUnLoad(const Device *const device, Program * const prog) const;
     rtError_t ModelCheckArchVersion(const char_t * const omArchVersion, const rtArchType_t archType) const;
-    rtError_t CheckArchVersionIsCompatibility(
-        const rtArchType_t inputArchType, const rtArchType_t hardwareArchType) const;
     rtError_t SetWatchDogDevStatus(const Device *device, rtDeviceStatus deviceStatus);
     rtError_t GetWatchDogDevStatus(uint32_t deviceId, rtDeviceStatus *deviceStatus);
     rtError_t RegKernelLaunchFillFunc(const char* symbol, rtKernelLaunchFillFunc callback) override;

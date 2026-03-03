@@ -5649,27 +5649,6 @@ rtError_t Runtime::ModelCheckArchVersion(const char_t * const omArchVersion, con
     return RT_ERROR_NONE;
 }
 
-rtError_t Runtime::CheckArchVersionIsCompatibility(const rtArchType_t inputArchType, const rtArchType_t hardwareArchType) const
-{
-    if (hardwareArchType == ARCH_V100) {
-        DevProperties prop;
-        rtError_t ret = GET_DEV_PROPERTIES(chipType_, prop);
-        COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
-        if ((prop.checkArchVersionCompatibility == CheckArchVersionCompatibility::Arch_Version_Compat_V220) && (inputArchType == ARCH_C220)) {
-            return RT_ERROR_NONE;
-        } else if ((prop.checkArchVersionCompatibility == CheckArchVersionCompatibility::Arch_Version_Compat_V100) && (inputArchType == ARCH_C100)) {
-            return RT_ERROR_NONE;
-        } else {
-            RT_LOG(RT_LOG_DEBUG, "need to check archVersion");
-        }
-    }
-    if (inputArchType != hardwareArchType) {
-        RT_LOG(RT_LOG_WARNING, "ModelCheckArchVersion failed, omArchVersion=%d, archType=%d", inputArchType, hardwareArchType);
-        return RT_ERROR_INSTANCE_VERSION;
-    }
-    return RT_ERROR_NONE;
-}
-
 rtError_t Runtime::GetWatchDogDevStatus(uint32_t deviceId, rtDeviceStatus *deviceStatus)
 {
     if (deviceId > RT_MAX_DEV_NUM) {
