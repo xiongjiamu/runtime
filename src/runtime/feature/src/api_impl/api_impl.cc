@@ -3771,9 +3771,12 @@ rtError_t ApiImpl::SnapShotProcessLock()
 
 rtError_t ApiImpl::SnapShotProcessUnlock()
 {
+    RT_LOG(RT_LOG_ERROR, "777");
     rtError_t error = GlobalStateManager::GetInstance().Unlocked();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    RT_LOG(RT_LOG_ERROR, "888");
     error = Runtime::Instance()->SnapShotCallback(RT_SNAPSHOT_UNLOCK_POST);
+    RT_LOG(RT_LOG_ERROR, "333");
     return error;
 }
 

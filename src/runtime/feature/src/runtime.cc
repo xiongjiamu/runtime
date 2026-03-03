@@ -4642,6 +4642,7 @@ rtError_t Runtime::SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSna
 
 rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
 {
+     RT_LOG(RT_LOG_ERROR, "999, stage=%d.", stage);
     const std::unique_lock<std::mutex> SnapShotMapLock(snapShotCallBackMapMutex_);
     const auto& iter = snapShotCallBackMap_.find(stage);
     if (iter == snapShotCallBackMap_.end()) {
@@ -4649,6 +4650,7 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
         return RT_ERROR_NONE;
     }
 
+    RT_LOG(RT_LOG_ERROR, "999 enter");
     for (const auto& snapShotCallBackInfo : iter->second) {
         if (snapShotCallBackInfo.callback == nullptr) {
             continue;
@@ -4672,6 +4674,7 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
                 userDeviceId, stage, static_cast<uint32_t>(error))
         }
     }
+    RT_LOG(RT_LOG_ERROR, "999 endl");
     return RT_ERROR_NONE;
 }
 

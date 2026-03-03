@@ -2732,6 +2732,7 @@ rtError_t ApiErrorDecorator::SnapShotProcessLock()
 
 rtError_t ApiErrorDecorator::SnapShotProcessUnlock()
 {
+    RT_LOG(RT_LOG_ERROR, "789");
     return impl_->SnapShotProcessUnlock();
 }
 

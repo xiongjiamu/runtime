@@ -49,14 +49,18 @@ rtError_t rtSnapShotProcessLock()
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessUnlock()
 {
+    RT_LOG(RT_LOG_ERROR, "123");
     rtError_t error = CheckSnapShotFeatureSupport();
     if(error != RT_ERROR_NONE) {
         return error;
     }
-
+    RT_LOG(RT_LOG_ERROR, "234");
     Api * const apiInstance = Api::Instance();
+    RT_LOG(RT_LOG_ERROR, "234-1");
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_LOG(RT_LOG_ERROR, "234-2");
     error = apiInstance->SnapShotProcessUnlock();
+    RT_LOG(RT_LOG_ERROR, "666");
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
