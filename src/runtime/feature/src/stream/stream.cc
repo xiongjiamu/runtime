@@ -2574,6 +2574,7 @@ bool Stream::IsSyncFinished()
     if (unlikely(GetBindFlag() || !Runtime::Instance()->GetDisableThread())) {
         return false;
     }
+
     if (IsSeparateSendAndRecycle()) {
         return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
             (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
