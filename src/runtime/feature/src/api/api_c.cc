@@ -3726,7 +3726,10 @@ RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     char_t socVersion[SOC_VERSION_LEN] = {0};
     const rtError_t rtRet = rtGetSocVersion(socVersion, SOC_VERSION_LEN);
-    ERROR_RETURN_WITH_EXT_ERRCODE(rtRet);
+    if (rtRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "rtGetSocVersion failed, retCode=%#x", rtRet);
+        return ACL_ERROR_RT_PARAM_INVALID;
+    }
     const rtError_t error = apiInstance->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
