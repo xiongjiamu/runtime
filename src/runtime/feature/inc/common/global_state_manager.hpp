@@ -39,6 +39,12 @@ public:
     // Background thread checks the status and waits if it is blocked.
     void BackgroundThreadWaitIfLocked(const char *name);
     static const char *StateToString(const rtProcessState state);
+    void Restore() {
+        isRestore_ = true;
+    }
+    bool isRestore() {
+        return isRestore_;
+    }
 
 private:
     GlobalStateManager(const GlobalStateManager &) = delete;
@@ -51,6 +57,8 @@ private:
     std::mutex stateMtx_;
     std::condition_variable globalLockCv_;
     std::atomic<rtProcessState> currentState_{RT_PROCESS_STATE_RUNNING};
+
+    bool isRestore_{false};
 
     // 监控线程的管理
     std::atomic<uint32_t> backgroundThreadCount_{0};        // 需要阻塞的背景线程个数
