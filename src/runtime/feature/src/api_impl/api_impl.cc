@@ -9318,50 +9318,36 @@ rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParam
     return RT_ERROR_NONE;
 }
 
-static uint16_t ConvertAwSize(uint32_t valueSize)
-{
-    uint16_t awSize = 0;
-    while (valueSize != 0) {
-        awSize++;
-        valueSize /= 2;
-    }
-    return awSize;
-}
-
 static rtError_t UpdateEventTaskInfo(TaskInfo *taskInfo, rtTaskEventParams_t *params)
 {
+    void *eventAddr = nullptr;
+    Event *event = nullptr;
+    if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+        eventAddr = RtValueToPtr<void *>(taskInfo->u.memWaitValueTask.devAddr);
+        event = taskInfo->u.memWaitValueTask.event;
+    } else {
+        eventAddr = RtValueToPtr<void *>(taskInfo->u.memWriteValueTask.devAddr);
+        event = taskInfo->u.memWriteValueTask.event;
+    }
+
     if (params->type == RT_TASK_EVENT_WAIT) {
+        rtError_t error = MemWaitValueTaskInit(taskInfo, eventAddr, 1, 0x0);
+        ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", static_cast<uint32_t>(error));
         taskInfo->typeName = "EVENT_WAIT";
         taskInfo->type = TS_TASK_TYPE_CAPTURE_WAIT;
-        MemWaitValueTaskInfo memWaitValueTaskInfo = {};
-        memWaitValueTaskInfo.devAddr = RtPtrToValue(params->u.memoryEventInfo.eventAddr);
-        memWaitValueTaskInfo.value = params->u.memoryEventInfo.value;
-        memWaitValueTaskInfo.flag = params->u.memoryEventInfo.waitFlag;
-        memWaitValueTaskInfo.awSize = ConvertAwSize(params->u.memoryEventInfo.valueSize);
-
-        (void)memset_s(&(taskInfo->u.memWaitValueTask), sizeof(MemWaitValueTaskInfo), 0, sizeof(MemWaitValueTaskInfo));
-        errno_t ret = memcpy_s(&(taskInfo->u.memWaitValueTask), sizeof(MemWaitValueTaskInfo), &memWaitValueTaskInfo,
-            sizeof(MemWaitValueTaskInfo));
-        COND_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, "memory copy memWaitValueTaskInfo failed");
+        taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
     } else {
         if (params->type == RT_TASK_EVENT_RECORD) {
+            (void)MemWriteValueTaskInit(taskInfo, eventAddr, 1ULL);
             taskInfo->typeName = "EVENT_RECORD";
             taskInfo->type = TS_TASK_TYPE_CAPTURE_RECORD;
+            taskInfo->u.memWriteValueTask.event = event;
         } else {
+            (void)MemWriteValueTaskInit(taskInfo, eventAddr, 0ULL);
             taskInfo->typeName = "EVENT_RESET";
             taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
         }
-
-        MemWriteValueTaskInfo memWriteValueTaskInfo = {};
-        memWriteValueTaskInfo.devAddr = RtPtrToValue(params->u.memoryEventInfo.eventAddr);
-        memWriteValueTaskInfo.value = params->u.memoryEventInfo.value;
-        memWriteValueTaskInfo.awSize = ConvertAwSize(params->u.memoryEventInfo.valueSize);
-
-        (void)memset_s(&(taskInfo->u.memWriteValueTask), sizeof(MemWriteValueTaskInfo), 0,
-            sizeof(MemWriteValueTaskInfo));
-        errno_t ret = memcpy_s(&(taskInfo->u.memWriteValueTask), sizeof(MemWriteValueTaskInfo), &memWriteValueTaskInfo,
-            sizeof(MemWriteValueTaskInfo));
-        COND_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, "memory copy memWriteValueTaskInfo failed");
+        taskInfo->u.memWriteValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
     }
     return RT_ERROR_NONE;
 }
@@ -9385,21 +9371,16 @@ rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *p
         return RT_ERROR_NONE;
     }
 
-    // 转换或者更新只能是内存语义的
-    COND_RETURN_ERROR(params->eventType == RT_EVENT_NORMAL, RT_ERROR_INVALID_VALUE,
-        "cannot set or update the normal event params");
-
-    // Event的类型互转以及刷新
-    if (IsEventTask(taskType) || IsMemValueTask(taskType)) {
-        // 只支持操作内存语义的Event
-        COND_RETURN_ERROR(IsNormalEventTask(taskInfo->type), RT_ERROR_INVALID_VALUE,
-            "cannot set or update the normal event task");
-
-        taskInfo->updateFlag = RT_TASK_UPDATE;
-        return UpdateEventTaskInfo(taskInfo, params);
+    // 转换或者更新只能是内存语义的， TOOD：params后续可能不传eventType
+    COND_RETURN_ERROR(params->eventType == RT_EVENT_NORMAL || IsNormalEventTask(taskInfo->type),
+        RT_ERROR_INVALID_VALUE, "cannot set or update the normal event params");
+    taskInfo->updateFlag = RT_TASK_UPDATE;
+    // Event的类型互转且复用当前的Event
+    if (IsEventTask(taskType) && params->event == nullptr) {
+        return UpdateEventTaskInfo(taskInfo, params);   // todo: check uninit流程是否需要
     }
 
-    // 其他类型转为Event(默认只能转内存语义)
+    // 使用者自己创建EventHandle
     COND_RETURN_ERROR(params->event == nullptr, RT_ERROR_INVALID_VALUE,
         "the event handle cannot be null while translating to eventTask");
     // 根据handle，生成一个内存语义的TaskInfo信息
@@ -9409,44 +9390,39 @@ rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *p
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
+    void *eventAddr = nullptr;
+    int32_t newEventId = INVALID_EVENT_ID;
+    TaskUnInitProc(taskInfo);
     // record使用的是AllocExpandingPoolEvent，另外两个直接获取地址，限定要先执行record
     if (paramsType == RT_TASK_EVENT_RECORD) {
-        // todo: 缺少 TaskUnInitProc
-        void *eventAddr = nullptr;
-        int32_t newEventId = INVALID_EVENT_ID;
         rtError_t error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
         ERROR_RETURN_MSG_INNER(error, "capture addr error, retCode=%#x!", error);
         event->SetEventId(newEventId);
         event->SetEventAddr(eventAddr);
+
+        (void)MemWriteValueTaskInit(taskInfo, eventAddr, static_cast<uint64_t>(1U));
         taskInfo->typeName = "EVENT_RECORD";
         taskInfo->type = TS_TASK_TYPE_CAPTURE_RECORD;
+        MemWriteValueTaskInfo *memWriteValueTask = &taskInfo->u.memWriteValueTask;
+        memWriteValueTask->event = event;
+        memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+        return RT_ERROR_NONE;
+    }
+    eventAddr = event->GetEventAddr();
+    COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL, "eventAddr is null");
 
-        MemWriteValueTaskInfo memWriteValueTaskInfo = {};
-        memWriteValueTaskInfo.devAddr = RtPtrToValue(eventAddr);
-        memWriteValueTaskInfo.value = 1U;
-        memWriteValueTaskInfo.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
-        memWriteValueTaskInfo.event = event;
-        (void)memset_s(&(taskInfo->u.memWriteValueTask), sizeof(MemWriteValueTaskInfo), 0, sizeof(MemWriteValueTaskInfo));
-        errno_t ret = memcpy_s(&(taskInfo->u.memWriteValueTask), sizeof(MemWriteValueTaskInfo), &memWriteValueTaskInfo,
-            sizeof(MemWriteValueTaskInfo));
-        COND_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, "memory copy failed");
-    } else {
-        void *eventAddr = event->GetEventAddr();
+    if (paramsType == RT_TASK_EVENT_WAIT) {
+        error = MemWaitValueTaskInit(taskInfo, eventAddr, 1, 0x0);
+        ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", static_cast<uint32_t>(error));
         taskInfo->typeName = "EVENT_WAIT";
         taskInfo->type = TS_TASK_TYPE_CAPTURE_WAIT;
-
-        MemWaitValueTaskInfo memWaitValueTaskInfo = {};
-        memWaitValueTaskInfo.devAddr = RtPtrToValue(eventAddr);
-        memWaitValueTaskInfo.value = 1U;
-        memWaitValueTaskInfo.flag = 0U;
-        memWaitValueTaskInfo.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
-        memWaitValueTaskInfo.event = event;
-        (void)memset_s(&(taskInfo->u.memWaitValueTask), sizeof(MemWaitValueTaskInfo), 0, sizeof(MemWaitValueTaskInfo));
-        errno_t ret = memcpy_s(&(taskInfo->u.memWaitValueTask), sizeof(MemWaitValueTaskInfo), &memWaitValueTaskInfo,
-            sizeof(MemWaitValueTaskInfo));
-        COND_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, "memory copy failed");
+        taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+    } else {
+        (void)MemWriteValueTaskInit(taskInfo, eventAddr, static_cast<uint64_t>(0));
+        taskInfo->typeName = "EVENT_RESET";
+        taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
+        taskInfo->u.memWriteValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
     }
-
     return RT_ERROR_NONE;
 }
 
