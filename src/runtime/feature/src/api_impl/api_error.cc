@@ -4001,7 +4001,7 @@ rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
 {
     NULL_PTR_RETURN_MSG_OUTER(omSocVersion, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(canCompatible, RT_ERROR_INVALID_VALUE);
@@ -4009,7 +4009,7 @@ rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, 
         RT_LOG(RT_LOG_ERROR, "Input omSocVersion is null, please check.");
         return RT_ERROR_INVALID_VALUE;
     }
-    const rtError_t error = impl_->CheckArchCompatibility(omSocVersion, canCompatible);
+    const rtError_t error = impl_->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN(error, "Check ArchType Compatibility failed, omSocVersion=%s.", omSocVersion);
     return error;
 }
@@ -5174,12 +5174,6 @@ rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccess
 {
     NULL_PTR_RETURN_MSG(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(desc, RT_ERROR_INVALID_VALUE);
-    // convert acl location type to drv side
-    for (size_t i = 0; i < count; ++i) {
-        if (desc[i].location.type == NUMA_TYPE) {
-            desc[i].location.type = static_cast<rtMemLocationType>(DRV_MEM_HOST_NUMA_SIDE);
-        }
-    }
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
