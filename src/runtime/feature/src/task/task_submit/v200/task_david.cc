@@ -441,6 +441,11 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
     if (sqBaseAddr != 0ULL) { // 非扩流场景
         sqeAddr = RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (pos << SHIFT_SIX_SIZE));
     }
+
+    if (stm->IsSoftwareSqEnable()) {
+        dev->GetTaskFactory()->SetSerialId(stm, taskInfo);
+    }
+
     ToConstructDavidSqe(taskInfo, sqeAddr, sqBaseAddr);
     // update the host-side head and tail
     rtError_t error = AddTaskToPublicQueue(taskInfo, taskInfo->sqeNum);
@@ -450,7 +455,6 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
     }
 
     if (stm->IsSoftwareSqEnable()) {
-        dev->GetTaskFactory()->SetSerialId(stm, taskInfo);
         const auto ret = memcpy_s(RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos),
             taskInfo->sqeNum * sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(sqeAddr), 
             taskInfo->sqeNum * sizeof(rtStarsSqe_t));
