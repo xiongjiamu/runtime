@@ -199,6 +199,7 @@ Runtime API参考的目录如下：
     -   [aclrtHostRegister](api_docs/aclrtHostRegister.md)
     -   [aclrtHostRegisterV2](api_docs/aclrtHostRegisterV2.md)
     -   [aclrtHostGetDevicePointer](api_docs/aclrtHostGetDevicePointer.md)
+    -   [aclrtHostMemMapCapabilities](api_docs/aclrtHostMemMapCapabilities.md)
     -   [aclrtHostUnregister](api_docs/aclrtHostUnregister.md)
     -   [aclrtValueWrite](api_docs/aclrtValueWrite.md)
     -   [aclrtValueWait](api_docs/aclrtValueWait.md)
