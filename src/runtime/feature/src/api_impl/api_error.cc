@@ -4870,7 +4870,7 @@ rtError_t ApiErrorDecorator::SetDeviceSatMode(const rtFloatOverflowMode_t floatO
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (floatOverflowMode >= RT_OVERFLOW_MODE_UNDEF) || (floatOverflowMode < RT_OVERFLOW_MODE_SATURATION),
-        RT_ERROR_INVALID_VALUE, floatOverflowMode, 
+        RT_ERROR_INVALID_VALUE, floatOverflowMode,
         "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
     return impl_->SetDeviceSatMode(floatOverflowMode);
 }
@@ -6283,6 +6283,14 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
+{
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type < RT_KERNEL_DFX_INFO_DEFAULT || type > RT_KERNEL_DFX_INFO_BLOCK_INFO),
+        RT_ERROR_INVALID_VALUE, type, "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
+    NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
+    return impl_->SetKernelDfxInfoCallback(type, func);
 }
 
 }  // namespace runtime
