@@ -22,11 +22,11 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     uint32_t rtsqDepth = 2049U;
     value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.maxSinkTaskNum = 63U * 1024U * 2048U;
-    value.maxSupportTaskNum = 63U * 1024U * 2048U;
+    value.maxSinkTaskNum = 64U * 1024U * 2048U;
+    value.maxSupportTaskNum = 64U * 1024U * 2048U;
     value.pctraceFileLength = 4864U;
     value.pctraceFileHead = 128U;
-    value.maxAllocStreamNum = 63U * 1024U;
+    value.maxAllocStreamNum = 64U * 1024U;
     value.stubEventCount = 131072U;
     value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
     value.maxTaskNumPerHugeStream = 0U;
@@ -37,6 +37,7 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     value.expandStreamRsvTaskNum = 8U;
     value.expandStreamSqDepthAdapt = 7U;
     value.expandStreamAdditionalSqeNum = 0U;
+    value.rsvAicpuStreamNum = 0U;
 }
 
 static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {
