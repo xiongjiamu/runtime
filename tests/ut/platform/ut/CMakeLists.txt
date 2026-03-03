@@ -39,7 +39,6 @@ target_include_directories(platform_utest PRIVATE
         ${TOP_DIR}/src/platform/inc
         ${TOP_DIR}/src/platform/inc/platform
         ${TOP_DIR}/src/runtime/feature/inc
-        ${TOP_DIR}/src/runtime/feature/inc_c
         ${TOP_DIR}/pkg_inc
         ${TOP_DIR}/pkg_inc/platform
         ${TOP_DIR}/abl/slog/inc
