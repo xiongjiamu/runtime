@@ -187,7 +187,7 @@ int32_t ProfReporterMgr::RegReportTypeInfo(uint16_t level, uint32_t typeId, cons
         MSPROF_LOGI("Register type info is invalid, level: [%u], type name %s", level, typeName.c_str());
         return PROFILING_FAILED;
     }
-    MSPROF_LOGD("Register type info of reporter[%u], type id %u, type name %s", level, typeId, typeName.c_str());
+    MSPROF_LOGE("Register type info of reporter[%u], type id %u, type name %s", level, typeId, typeName.c_str());
     std::lock_guard<std::mutex> lk(regTypeInfoMtx_);
     reportTypeInfoMap_[level][typeId] = typeName;
     auto itr = std::find_if(reportTypeInfoMapVec_[level].begin(), reportTypeInfoMapVec_[level].end(),
