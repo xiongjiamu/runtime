@@ -12,7 +12,6 @@
 #include "msprof_dlog.h"
 #include "prof_acl_plugin.h"
 #include "prof_plugin.h"
-#include "prof_atls_plugin.h"
 #include "prof_api.h"
 #include "acl/acl_prof.h"
 #include "prof_inner_api.h"
@@ -126,12 +125,6 @@ TEST_F(PROF_API_UTTEST, PROF_REPORT_GET_HASH_ID_Str_2_Id)
 TEST_F(PROF_API_UTTEST, PROF_SET_DEVICEID)
 {
   EXPECT_EQ(0, MsprofSetDeviceIdByGeModelIdx(0, 0));
-}
-
-TEST_F(PROF_API_UTTEST, PROF_GET_DEVICEID)
-{
-  uint32_t deviceId;
-  EXPECT_EQ(PROFILING_FAILED, profGetDeviceIdByGeModelIdx(0, &deviceId));
 }
 
 TEST_F(PROF_API_UTTEST, PROF_UNSET_DEVICEID)
@@ -294,25 +287,9 @@ TEST_F(PROF_API_UTTEST, PROF_PROFACLSETSTAMPPAYLOAD)
   EXPECT_EQ(PROFILING_FAILED, ProfAclSetStampPayload(nullptr, 0, nullptr));
 }
 
-TEST_F(PROF_API_UTTEST, PROF_PROFREGREPORTERCALLBACK)
-{
-  EXPECT_EQ(PROFILING_SUCCESS, profRegReporterCallback(nullptr));
-}
-
-TEST_F(PROF_API_UTTEST, PROF_PROFREGCTRLCALLBACK)
-{
-  EXPECT_EQ(PROFILING_SUCCESS, profRegCtrlCallback(nullptr));
-}
-
 int32_t profHandleStub(void *data, uint32_t len)
 {
   return 0;
-}
-
-TEST_F(PROF_API_UTTEST, PROF_PROFREGDEVICESTATECALLBACK)
-{
-  EXPECT_EQ(PROFILING_FAILED, profRegDeviceStateCallback(nullptr));
-  EXPECT_EQ(PROFILING_SUCCESS, profRegDeviceStateCallback(&profHandleStub));
 }
 
 TEST_F(PROF_API_UTTEST, PROF_PROFSETPROFCOMMAND)
@@ -331,7 +308,6 @@ TEST_F(PROF_API_UTTEST, PROF_ATLS_TEST)
 {
   EXPECT_EQ(PROFILING_FAILED, MsprofRegisterCallback(0, nullptr));
   EXPECT_EQ(PROFILING_SUCCESS, MsprofRegisterCallback(0, &profCommandStub));
-  EXPECT_EQ(PROFILING_FAILED, profSetStepInfo(0, 0, nullptr));
   EXPECT_EQ(PROFILING_FAILED, MsprofInit(0, nullptr, 0));
   EXPECT_EQ(PROFILING_FAILED, MsprofReportData(0, 0, nullptr, 0));
   EXPECT_EQ(PROFILING_SUCCESS, MsprofSetDeviceIdByGeModelIdx(0, 0));
