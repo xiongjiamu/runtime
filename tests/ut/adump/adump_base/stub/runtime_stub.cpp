@@ -592,6 +592,15 @@ aclError aclrtGetThreadLastTaskId(uint32_t* taskId)
     return ACL_SUCCESS;
 }
 
+aclError aclrtGetDevice(int32_t* deviceId)
+{
+    if (deviceId == nullptr) {
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    *deviceId = 0;
+    return ACL_SUCCESS;
+}
+
 // ACL Event operations
 aclError aclrtRecordEvent(aclrtEvent event, aclrtStream stream)
 {

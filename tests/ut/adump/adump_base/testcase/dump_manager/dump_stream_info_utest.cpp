@@ -11,16 +11,18 @@
 #include <thread>
 #include <chrono>
 #include "mockcpp/mockcpp.hpp"
-#include "dump_resource_safe_map.h"
+#include "dump_stream_info.h"
 
 using namespace Adx;
 
 class DumpResourceSafeMapUtest : public testing::Test {
 protected:
-    virtual void SetUp() {
+    virtual void SetUp()
+    {
         DumpResourceSafeMap::Instance().clear();
     }
-    virtual void TearDown() {
+    virtual void TearDown()
+    {
         DumpResourceSafeMap::Instance().clear();
         GlobalMockObject::verify();
     }
@@ -28,7 +30,7 @@ protected:
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamCreate_Success)
 {
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
     EXPECT_NE(dumpPtr, nullptr);
@@ -54,7 +56,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_NullPtr)
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_Normal)
 {
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
@@ -63,7 +65,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_Normal)
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Insert_Get)
 {
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
     dumpPtr->mainStreamKey = "test_key_1";
@@ -84,7 +86,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Get_NotFound)
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Remove)
 {
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
     std::shared_ptr<DumpStreamInfo> dumpInfo(dumpPtr, DumpStreamFree);
@@ -97,12 +99,11 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Remove)
     EXPECT_EQ(DumpResourceSafeMap::Instance().get("test_key"), nullptr);
 }
 
-
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Size)
 {
     EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 0);
 
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
     std::shared_ptr<DumpStreamInfo> dumpInfo(dumpPtr, DumpStreamFree);
@@ -116,8 +117,8 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Size)
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Clear)
 {
-    DumpStreamInfo *dumpPtr1 = nullptr;
-    DumpStreamInfo *dumpPtr2 = nullptr;
+    DumpStreamInfo* dumpPtr1 = nullptr;
+    DumpStreamInfo* dumpPtr2 = nullptr;
     int32_t ret1 = DumpStreamCreate(&dumpPtr1);
     int32_t ret2 = DumpStreamCreate(&dumpPtr2);
     ASSERT_EQ(ret1, ADUMP_SUCCESS);
@@ -136,7 +137,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_Clear)
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_WaitAndClear_Completed)
 {
-    DumpStreamInfo *dumpPtr = nullptr;
+    DumpStreamInfo* dumpPtr = nullptr;
     ;
     int32_t ret = DumpStreamCreate(&dumpPtr);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
@@ -153,8 +154,8 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_WaitAndClear_Completed
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_WaitAndClear_Multiple)
 {
-    DumpStreamInfo *dumpPtr1 = nullptr;
-    DumpStreamInfo *dumpPtr2 = nullptr;
+    DumpStreamInfo* dumpPtr1 = nullptr;
+    DumpStreamInfo* dumpPtr2 = nullptr;
     int32_t ret1 = DumpStreamCreate(&dumpPtr1);
     int32_t ret2 = DumpStreamCreate(&dumpPtr2);
     ASSERT_EQ(ret1, ADUMP_SUCCESS);
@@ -182,7 +183,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpResourceSafeMap_ThreadSafety)
     // Concurrent inserts
     for (int i = 0; i < numThreads; ++i) {
         threads.emplace_back([i]() {
-            DumpStreamInfo *dumpPtr = nullptr;
+            DumpStreamInfo* dumpPtr = nullptr;
             int32_t ret = DumpStreamCreate(&dumpPtr);
             if (ret == ADUMP_SUCCESS) {
                 std::shared_ptr<DumpStreamInfo> dumpInfo(dumpPtr, DumpStreamFree);

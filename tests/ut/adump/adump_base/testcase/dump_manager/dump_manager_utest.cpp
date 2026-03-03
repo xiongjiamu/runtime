@@ -24,6 +24,7 @@ protected:
     {}
     virtual void TearDown()
     {
+        DumpResourceSafeMap::Instance().waitAndClear();
         DumpManager::Instance().Reset();
         GlobalMockObject::verify();
     }
@@ -74,17 +75,41 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_Success)
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
+    int64_t data[1024];
+    for (int i = 0; i < 1024; i++) {
+        data[i] = 0;
+    }
+
     std::vector<TensorInfoV2> tensors;
     TensorInfoV2 tensor;
-    tensor.tensorAddr = reinterpret_cast<int64_t*>(0x1000);
+    tensor.tensorAddr = reinterpret_cast<int64_t*>(data);
     tensor.tensorSize = 1024;
     tensor.placement = TensorPlacement::kOnDeviceHbm;
     tensor.type = TensorType::INPUT;
     tensors.push_back(tensor);
 
     rtStream_t stream = reinterpret_cast<rtStream_t>(0x1);
+
+    std::string mainStreamKey = "1_1";
+    auto dumpInfoBefore = DumpResourceSafeMap::Instance().get(mainStreamKey);
+    if (dumpInfoBefore != nullptr) {
+        DumpResourceSafeMap::Instance().remove(mainStreamKey);
+    }
+
     ret = DumpManager::Instance().DumpOperatorV2("Add", "add_op", tensors, stream);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    auto dumpInfo = DumpResourceSafeMap::Instance().get(mainStreamKey);
+    if (dumpInfo != nullptr) {
+        EXPECT_EQ(dumpInfo->opType, "Add");
+        EXPECT_EQ(dumpInfo->opName, "add_op");
+        EXPECT_EQ(dumpInfo->streamId, 1);
+        EXPECT_EQ(dumpInfo->taskId, 1);
+        EXPECT_EQ(dumpInfo->deviceId, 0);
+        EXPECT_GE(dumpInfo->dumpNumber, 0);
+        EXPECT_GE(dumpInfo->timestamp, 0);
+        DumpResourceSafeMap::Instance().EnqueueCleanup(mainStreamKey);
+    }
 }
 
 TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_NullStream)
@@ -104,8 +129,8 @@ TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_CreateNew)
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
 
-    int32_t ret =
-        DumpManager::Instance().GetDumpInfoFromMap("test_key_123", inputTensors, outputTensors, "Add", "test_op");
+    DumpInfoParams params = {"test_key_123", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
+    int32_t ret = DumpManager::Instance().GetDumpInfoFromMap(params);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
 
     auto dumpInfo = DumpResourceSafeMap::Instance().get("test_key_123");
@@ -120,15 +145,15 @@ TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_ReuseExisting)
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
 
-    int32_t ret1 =
-        DumpManager::Instance().GetDumpInfoFromMap("test_key_456", inputTensors, outputTensors, "Add", "test_op");
+    DumpInfoParams params1 = {"test_key_456", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
+    int32_t ret1 = DumpManager::Instance().GetDumpInfoFromMap(params1);
     ASSERT_EQ(ret1, ADUMP_SUCCESS);
 
     auto dumpInfo1 = DumpResourceSafeMap::Instance().get("test_key_456");
     ASSERT_NE(dumpInfo1, nullptr);
 
-    int32_t ret2 =
-        DumpManager::Instance().GetDumpInfoFromMap("test_key_456", inputTensors, outputTensors, "Mul", "test_op2");
+    DumpInfoParams params2 = {"test_key_456", inputTensors, outputTensors, "Mul", "test_op2", 0, 0, 0, 0, 0, 0, 0, ""};
+    int32_t ret2 = DumpManager::Instance().GetDumpInfoFromMap(params2);
     EXPECT_EQ(ret2, ADUMP_SUCCESS);
 
     auto dumpInfo2 = DumpResourceSafeMap::Instance().get("test_key_456");
@@ -146,7 +171,8 @@ TEST_F(DumpManagerUtest, Test_UnSetDumpConfig_ClearsResourceMap)
     // Create some dump info
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
-    ret = DumpManager::Instance().GetDumpInfoFromMap("test_key_789", inputTensors, outputTensors, "Add", "test_op");
+    DumpInfoParams params = {"test_key_789", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
+    ret = DumpManager::Instance().GetDumpInfoFromMap(params);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
     EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 1);
@@ -166,10 +192,17 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_MultipleTensors)
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
+    int64_t data[3][1024];
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 1024; j++) {
+            data[i][j] = 0;
+        }
+    }
+
     std::vector<TensorInfoV2> tensors;
     for (int i = 0; i < 3; i++) {
         TensorInfoV2 tensor;
-        tensor.tensorAddr = reinterpret_cast<int64_t*>(0x1000 + i * 0x100);
+        tensor.tensorAddr = reinterpret_cast<int64_t*>(data[i]);
         tensor.tensorSize = 1024;
         tensor.placement = TensorPlacement::kOnDeviceHbm;
         tensor.type = (i % 2 == 0) ? TensorType::INPUT : TensorType::OUTPUT;
