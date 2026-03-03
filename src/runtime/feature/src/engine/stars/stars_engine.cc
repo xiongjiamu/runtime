@@ -120,10 +120,10 @@ rtError_t StarsEngine::Start()
 
     COND_RETURN_ERROR_MSG_INNER(CreateMonitorThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
                                 "stars create monitor thread failed.");
-#ifndef CFG_DEV_PLATFORM_PC
-    COND_RETURN_ERROR_MSG_INNER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-                                "stars create report ras thread failed.");
-#endif
+// #ifndef CFG_DEV_PLATFORM_PC
+//     COND_RETURN_ERROR_MSG_INNER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
+//                                 "stars create report ras thread failed.");
+// #endif
 
     Device * const dev = GetDevice();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_RECYCLE_THREAD)) {

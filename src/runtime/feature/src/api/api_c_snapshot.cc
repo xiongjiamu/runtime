@@ -49,14 +49,21 @@ rtError_t rtSnapShotProcessLock()
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessUnlock()
 {
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]123");
     rtError_t error = CheckSnapShotFeatureSupport();
     if(error != RT_ERROR_NONE) {
         return error;
     }
-
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234");
     Api * const apiInstance = Api::Instance();
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234-1");
+    RT_LOG_FLUSH();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]234-2");
+    RT_LOG_FLUSH();
     error = apiInstance->SnapShotProcessUnlock();
+    RT_LOG(RT_LOG_ERROR, "[LEIHUAN]666");
+    RT_LOG_FLUSH();
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
