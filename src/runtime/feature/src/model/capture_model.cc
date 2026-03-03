@@ -839,6 +839,7 @@ rtError_t CaptureModel::Update(void)
         }
     }
 
+    isSqeSendFinish_ = false;
     RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
     return RT_ERROR_NONE;
 }
