@@ -20,11 +20,46 @@ ACL_MODEL_SET = set()
 ACL_OP_EXECUTOR_SET = set()
 WRAPPER_FILE_NAME = "acl_rt_wrapper.h"
 TARGET_WRAPPER_MAPS = {"ACL_RT_FUNC_MAP", "ACL_MDLRI_FUNC_MAP"}
-EXTRA_ALLOWED_SYMBOLS = {
+TARGET_IMPL_SYMBOL_WHITELIST = {
+    "aclrtSetDeviceImpl",
+    "aclrtResetDeviceImpl",
+    "aclrtMallocImpl",
+    "aclrtFreeImpl",
+    "aclrtMapMemImpl",
+    "aclrtUnmapMemImpl",
+    "aclrtGetDeviceImpl",
+    "aclrtCreateContextImpl",
+    "aclrtQueryDeviceStatusImpl",
+    "aclrtGetDeviceCountImpl",
+    "aclrtGetDeviceInfoImpl",
+    "aclrtGetSocNameImpl",
+    "aclrtBinaryLoadFromFileImpl",
+    "aclrtBinaryGetFunctionImpl",
+    "aclrtLaunchKernelWithConfigImpl",
+    "aclrtLaunchKernelImpl",
+    "aclrtKernelArgsAppendImpl",
+    "aclrtKernelArgsAppendPlaceHolderImpl",
+    "aclrtKernelArgsGetPlaceHolderBufferImpl",
+    "aclrtKernelArgsFinalizeImpl",
+    "aclrtKernelArgsInitImpl",
+    "aclrtKernelArgsInitByUserMemImpl",
+    "aclrtMallocWithCfgImpl",
+    "aclrtKernelArgsParaUpdateImpl",
+    "aclrtBinaryGetFunctionByEntryImpl",
+    "aclrtLaunchKernelWithHostArgsImpl",
+    "aclrtBinaryLoadFromDataImpl",
+    "aclrtCreateBinaryImpl",
+    "aclrtBinaryLoadImpl",
+    "aclrtMemsetImpl",
+    "aclrtMemcpyImpl",
+    "aclrtIpcMemGetExportKeyImpl",
+    "aclrtIpcMemImportByKeyImpl",
+    "aclrtIpcMemCloseImpl",
     "aclmdlRICaptureBeginImpl",
     "aclmdlRICaptureEndImpl",
     "aclmdlRIBindStreamImpl",
-    "aclmdlRIUnbindStreamImpl"
+    "aclmdlRIUnbindStreamImpl",
+    "aclrtGetFunctionAttributeImpl"
 }
 
 
@@ -153,7 +188,7 @@ def is_aclrt_impl_symbol(symbol_name):
 
 
 def is_target_impl_symbol(symbol_name):
-    return is_aclrt_impl_symbol(symbol_name) or symbol_name in EXTRA_ALLOWED_SYMBOLS
+    return symbol_name in TARGET_IMPL_SYMBOL_WHITELIST
 
 
 def collect_header_files(path, path_type):
