@@ -28,6 +28,7 @@ public:
     rtError_t AddTaskToList(const TaskInfo * const tsk) override;
     rtError_t CreateStreamTaskRes(void) override;
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
+    bool IsSeparateSendAndRecycle() override;
     virtual rtError_t SetupByFlagAndCheck(void);
     rtError_t Setup(void) override;
     void StarsShowPublicQueueDfxInfo(void) override;
@@ -42,7 +43,6 @@ public:
     rtError_t ResClear(uint64_t timeout = 0) override;
     uint32_t StarsGetMaxTryCount() const override;
     void DebugDotPrintForModelStm() override;
-    void DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm) override;
     uint32_t GetDelayRecycleTaskSqeNum(void) const override;
     rtError_t QueryWaitTask(bool &isWaitFlag, const uint32_t taskId) override;
     rtError_t JudgeTaskFinish(uint16_t taskPos, bool &isFinished) override;
@@ -91,6 +91,7 @@ public:
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
+    Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
 protected:
     bool isHasArgPool_{false};
 

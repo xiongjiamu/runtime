@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,23 +7,17 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "binary_loader_c.hpp"
+#include "internal_error_define.hpp"
 
-#ifndef CCE_TPRT_PROFILING_HPP
-#define CCE_TPRT_PROFILING_HPP
-
-#include <stdbool.h>
-#include <stdint.h>
-#include "tprt_sqe_cqe.h"
 namespace cce {
-namespace tprt {
+namespace runtime {
+rtError_t XpuBinaryLoadFromFile(const BinaryLoader * const loader, Program **handle)
+{
+    UNUSED(loader);
+    UNUSED(handle);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
 
-class TprtProfiling {
-public:
-    explicit TprtProfiling();
-    ~TprtProfiling();
-    uint32_t TprtReportTask(uint64_t startTime, uint64_t endTime, uint32_t devId, TprtSqe_t headTask);
-};
 }
 }
-#endif
-

@@ -148,7 +148,6 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/feature/src/common/soc_info.cc
     ${TOP_DIR}/src/runtime/feature/src/common/context_data_manage.cc
     ${TOP_DIR}/src/runtime/feature/src/common/task_fail_callback_data_manager.cc
-    ${TOP_DIR}/src/runtime/feature/src/common/xpu_task_fail_callback_data_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/common/performance_record.cc
     ${TOP_DIR}/src/runtime/feature/src/common/profiling_agent.cc
     ${TOP_DIR}/src/runtime/feature/src/common/errcode_manage.cc
@@ -230,13 +229,8 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
@@ -256,7 +250,6 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/dfx/hifloat.cpp
     ${TOP_DIR}/src/runtime/feature/src/dfx/pctrace.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/printf.cc
-    ${TOP_DIR}/src/runtime/feature/src/dfx/kernel_dfx_info.cc
     ${TOP_DIR}/src/runtime/feature/src/utils/subscribe.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/onlineprof.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_error_proc.cc
@@ -289,6 +282,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_creator_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/v100/binary_loader_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v100/runtime_adapt.cc
@@ -306,7 +300,6 @@ target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runti
 set(runtimeut_910b_stub_list
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/atrace_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/awatch_dog_stub.cc
-    ${TOP_DIR}/tests/ut/runtime/runtime/stub/cond_launch_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/error_manager_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/log_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/prof_stub.cc
@@ -356,7 +349,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/inc/stars
     ${TOP_DIR}/src/runtime/feature/inc/stream
     ${TOP_DIR}/src/runtime/feature/inc/launch
-    ${TOP_DIR}/src/runtime/feature/inc_c
     ${TOP_DIR}/src/runtime/feature/inc/model
     ${TOP_DIR}/src/runtime/feature/inc/event
     ${TOP_DIR}/src/runtime/feature/inc/arg_loader
@@ -402,7 +394,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc
     ${TOP_DIR}/src/queue_schedule/dgwclient/inc
     ${TOP_DIR}/src/dfx/msprof/include/external/runtime/rts
-    ${TOP_DIR}/src/inc
     ${TOP_DIR}/src/inc/external
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/include/external/acl

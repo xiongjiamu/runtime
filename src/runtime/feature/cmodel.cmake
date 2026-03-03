@@ -45,7 +45,6 @@ set(libruntime_cmodel_v100_task_src_files
     src/task/v100/task_proc_func_register.cc
     src/task/v100/task_checker.cc
     src/task/v100/memory_task.cc
-    src/launch/memcpy_stars.cc
 )
 
 set(david_series_common_task_src_file_cmodel
@@ -133,14 +132,12 @@ set(common_src_files_cmodel
     src/common/errcode_manage.cc
     src/common/error_message_manage.cc
     src/common/task_fail_callback_data_manager.cc
-    src/common/xpu_task_fail_callback_data_manager.cc
     src/common/performance_record.cc
     src/common/prof_ctrl_callback_manager.cc
     src/common/rt_log.cc
     src/common/dev_info_manage.cc
     src/common/global_state_manager.cc
     src/common/register_memory.cc
-    src/launch/label_common.cc
 )
 
 set(libruntime_cmodel_context_src_files
@@ -201,7 +198,6 @@ set(libruntime_cmodel_src_files_optional
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
-    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -209,6 +205,7 @@ set(libruntime_cmodel_src_files_optional
     src/engine/hwts/shm_cq.cc
     src/engine/engine_factory.cc
     src/kernel/binary_loader.cc
+    src/kernel/v100/binary_loader_c.cc
     src/kernel/json_parse.cc
     src/profiler/api_profile_decorator_standard_soc.cc
     src/profiler/api_profile_log_decoratoc_standard_soc.cc
@@ -274,6 +271,7 @@ set(libruntime_cmodel_src_files
     src/kernel/args/para_convertor.cc
     src/kernel/v100/kernel.cc
     src/kernel/v100/program_plat.cc
+    src/kernel/v100/binary_loader_plat.cc
     src/kernel/elf.cc
     src/kernel/kernel.cc
     src/kernel/module.cc
@@ -314,8 +312,6 @@ set(libruntime_cmodel_src_files
     src/task/host_task.cc
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
-    src/launch/cond_stars.cc
-    src/launch/label_stars.cc
     src/memory/mem_type.cc
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
@@ -377,6 +373,7 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/elf.cc
     src/kernel/kernel.cc
     src/kernel/v100/program_plat.cc
+    src/kernel/v100/binary_loader_plat.cc
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
@@ -423,11 +420,10 @@ set(libruntime_cmodel_v200_src_files
     src/launch/aicpu_c.cc
     src/launch/fusion_c.cc
     src/launch/dvpp_c.cc
-    src/launch/cond_david.cc
-    src/launch/label_david.cc
+    src/launch/cond_c.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
-    src/launch/memcpy_david.cc
+    src/launch/memcpy_c.cc
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc

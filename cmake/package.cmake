@@ -83,9 +83,8 @@ set(CONF_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/cfg/RuntimeConfig.ini
 )
 
-install(FILES ${CMAKE_BINARY_DIR}/version.npu-runtime.info
+install(FILES ${RUNTIME_VERSION_FILE}
     DESTINATION share/info/runtime
-    RENAME version.info
     OPTIONAL
 )
 
@@ -213,7 +212,6 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_stars.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_stream.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts.h
-    ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_snapshot.h
     DESTINATION runtime/pkg_inc/runtime/runtime/rts
     OPTIONAL
 )
@@ -437,11 +435,5 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
     set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
     set(CPACK_EXTERNAL_ENABLE_STAGING true)
     set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
-    set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
-    set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/runtime")
-    set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
-    set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
-    set(CPACK_BUILD_MODE "RUN_COPY")
     include(CPack)
 endif()

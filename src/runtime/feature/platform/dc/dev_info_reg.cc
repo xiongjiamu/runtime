@@ -92,6 +92,7 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_DC_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_TASK_NUM_DOT_EXPAND,
     RtOptionalFeatureType::RT_FEATURE_MEM_DESTROY_ADDR_BATCH,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_JSON_PRINT
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DC, CHIP_DC_FEATURE);
@@ -101,7 +102,7 @@ static constexpr uint32_t DEFAULT_CQE_SIZE = 12U;
 constexpr uint32_t TS_FEATURE_MC2_RTS_SUPPORT_HCCL_DC_PROP = 25;
 static constexpr uint32_t RT_HWTS_MAX_KERNEL_CREDIT_UINT32 = 255U; // HWTS MAX KERNEL_CREDIT = 255.
 static constexpr uint32_t RT_HWTS_310P_DEFAULT_KERNEL_CREDIT_UINT32 = 255U; // The TS 310P reference time is 547608330.240 us.
-static constexpr double RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US = 2147483.648; // 2^31 / 1000M *1000*1000(us)
+static constexpr double RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US = 2147483.648F; // 2^31 / 1000M *1000*1000(us)
 
 static const DevProperties CHIP_DC_PROPERTIES = {
     .engineType = "HWTS",
@@ -113,7 +114,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .sqTailOffset = STARS_SIMPLE_SQ_TAIL_OFFSET,
     .maxGroupId = MAX_GROUP_ID,
     .reduceOverflow = ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCV2_SUPPORT_DC,
-    .supportOverflowMode = OVERFLOW_MODE_SATURATION,
+    .isSupportSetDeviceSatMode = false,
     .sdmaReduceKind = 0x6400U, // 12 and 13 bit is 0
     .starsResourceAddrCalculateMethod = StarsResourceAddrCalculateMethod::STARS_RESOURCE_ADDR_CALCULATE_STATIC,
     .eventBase = RT_STARS_BASE_ADDR_520000000 + STARS_EVENT_BASE_ADDR,

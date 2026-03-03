@@ -383,10 +383,6 @@ TEST_F(TinyStubTest, api_profile_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = api.GetXpuDevCount(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = api.XpuSetTaskFailCallback(RT_DEV_TYPE_DPU, nullptr, nullptr);
-    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = api.XpuProfilingCommandHandle(0, nullptr, 0);
-    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(TinyStubTest, api_profile_log_stub)
@@ -690,6 +686,9 @@ TEST_F(TinyStubTest, binary_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     BinaryLoader binaryLoader1(nullptr, 0, nullptr);
     ret = binaryLoader1.Load(nullptr);
+    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+    BinaryLoader binaryLoaderXpu(nullptr, 0, nullptr);
+    ret = binaryLoaderXpu.XpuLoad(nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 

@@ -54,10 +54,10 @@ rtError_t GetDrvSentinelMode(void)
     return RT_ERROR_NONE;
 }
 
-bool IsOfflineNotSupportMemType(const rtMemType_t &type)
+bool IsOfflineSupportMemType(const rtMemType_t &type)
 {
     UNUSED(type);
-    return false;
+    return true;
 }
 }  // namespace runtime
 }  // namespace cce

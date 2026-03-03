@@ -41,9 +41,6 @@
 #undef protected
 #undef private
 #include "ffts_task.h"
-#include "memcpy_c.hpp"
-#include "cond_c.hpp"
-#include "label_c.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -97,7 +94,8 @@ TEST_F(CloudV2ContextTest, memcpy_invalid_stream)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
-    error = MemcopyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, nullptr);
+
+    error = ctx->MemcpyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2364,10 +2362,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = CondLabelCreate((Label**)&label, NULL, ctx);
+    error = ctx->LabelCreate((Label **)&label, NULL);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = CondLabelDestroy((Label*)label);
+    error = ctx->LabelDestroy((Label *)label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2769,7 +2767,7 @@ TEST_F(CloudV2ContextTest, GetSatStatusForStars_test)
     rtStream_t stm;
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
-    MOCKER(MemcopyAsync).stubs().will(returnValue(1));
+    MOCKER_CPP(&Context::MemcpyAsync).stubs().will(returnValue(1));
     error = ctx->GetSatStatusForStars(0, (Stream *)stm);
     EXPECT_EQ(error, 1);
 
@@ -3509,11 +3507,11 @@ TEST_F(CloudV2ContextTest, StreamSwitchN_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_->ArgLoader_(), &ArgLoader::LoadStreamSwitchNArgs).stubs().will(returnValue(1));
-    error = CondStreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32, ctx);
+    error = ctx->StreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32);
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
-    error = CondStreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32, ctx);
+    error = ctx->StreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32);
     EXPECT_EQ(error, 1);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

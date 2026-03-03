@@ -11,10 +11,9 @@
 namespace cce {
 namespace runtime {
 
-rtError_t Program::XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t devId)
+rtError_t Program::XpuRegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos)
 {
-    UNUSED(kernel);
-    UNUSED(devId);
+    UNUSED(kernelInfos);
     return RT_ERROR_NONE;
 }
 

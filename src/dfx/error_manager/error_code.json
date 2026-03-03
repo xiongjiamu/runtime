@@ -638,6 +638,105 @@
       }
     },
     {
+      "errClass": "DVPP Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EN0001",
+      "ErrMessage": "Value [%s] for [%s] is invalid. Reason: %s.",
+      "Arglist": "value,param,reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EN0002",
+      "ErrMessage": "Some argument is invalid. See the %s API description in acl API Reference, the slog of device will display detailed errors.",
+      "Arglist": "functionname",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Invalid_Argument_Null_Pointer",
+      "ErrCode": "EN0003",
+      "ErrMessage": "Argument [%s] is null.",
+      "Arglist": "param",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "Try again with a correct pointer argument."
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "EN0004",
+      "ErrMessage": "The operation is not supported. Reason: %s.",
+      "Arglist": "reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Invalid_Argument_Channel_ID",
+      "ErrCode": "EN0005",
+      "ErrMessage": "An error occurred on channel resource %s. Reason: %s.",
+      "Arglist": "channel,reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "Check the input channel ID or the number of created channels."
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Invalid_Argument_Memory_Address",
+      "ErrCode": "EN0006",
+      "ErrMessage": "The passed memory address is incorrect.",
+      "Arglist": "",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "Use the hi_mpi_dvpp_malloc API to allocate memory."
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Execution_Error_DVPP_Operator_Timeout",
+      "ErrCode": "EN0007",
+      "ErrMessage": "%s times out. Reason: %s.",
+      "Arglist": "operation,reason",
+      "suggestion": {
+        "Possible Cause": "1. The input timeout interval is improper; 2. The buffer is full; 3. An internal error occurred.",
+        "Solution": "Set the timeout interval to a proper value."
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Not_Supported_File_Type",
+      "ErrCode": "EN0008",
+      "ErrMessage": "The input JPEG image is not supported. Reason: %s.",
+      "Arglist": "reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "DVPP Errors",
+      "errTitle": "Not_Supported_File_Type",
+      "ErrCode": "EN0009",
+      "ErrMessage": "The input PNG image is not supported. Reason: %s.",
+      "Arglist": "reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
       "errClass": "ACL Errors",
       "errTitle": "Invalid_Argument",
       "ErrCode": "EH0001",

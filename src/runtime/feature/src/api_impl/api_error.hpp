@@ -490,7 +490,6 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
-    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
 
     // callback api
     rtError_t SubscribeReport(const uint64_t threadId, Stream * const stm) override;
@@ -501,7 +500,6 @@ public:
     rtError_t GetRunMode(rtRunMode * const runMode) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
-    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // stream label func
     rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
         Stream * const stm) override;
@@ -681,8 +679,6 @@ public:
 
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
-
-    rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 private:
     rtError_t CheckArgs(const rtArgsEx_t * const argsInfo) const;
     rtError_t CheckCfg(const rtTaskCfgInfo_t * const cfgInfo) const;

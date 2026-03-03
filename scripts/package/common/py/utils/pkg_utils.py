@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: UTF-8 -*-
+# -*- coding: utf-8 -*-
 # -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -12,7 +12,7 @@
 
 """基础构件。"""
 
-import os
+import os 
 from functools import partial
 from itertools import chain, tee
 from operator import methodcaller
@@ -42,10 +42,6 @@ class PackageConfigError(PackageError):
 
 class BlockConfigError(PackageError):
     """块配置错误异常。"""
-
-
-class MultiPkgSoftlinkError(PackageError):
-    """多个pkg_softlink元素报错。"""
 
 
 class ParseOsArchError(PackageError):
@@ -94,18 +90,6 @@ class CompressError(PackageError):
     def __init__(self, package_name: Optional[str]):
         super().__init__(package_name)
         self.package_name = package_name
-
-
-class InstallScriptNotInPackageInfo(PackageError):
-    """package_info中没有配置install_script。"""
-
-
-class InstallScriptFormatError(PackageError):
-    """install_script配置格式错误。"""
-
-
-class VersionInfoNotExist(PackageError):
-    """version.info文件不存在。"""
 
 
 def flatten(list_of_lists):

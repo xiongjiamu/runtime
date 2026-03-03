@@ -2832,36 +2832,6 @@ DLLEXPORT drvError_t halMemGetAllocationGranularity(
 */
 DLLEXPORT drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *psize);
 
-/**
-* @ingroup driver
-* @brief This command is used to register a memory range as a UB segment.
-* @attention 
-* 1. Only support ONLINE scene.
-* 2. devid indicates the device where the input address belongs.
-* 3. Only addresses allocated by halMemAlloc or locally mapped by halMemMap are supported.
-* 4. Repeated registration of the same address is not supported.
-* 5. Token_value is not enabled when registering this segment.
-* @param [in] devid: requested input device id where the address belongs.
-* @param [in] va: requested start virtual address to be registered.
-* @param [in] size: requested byte size.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : register fail
-*/
-DLLEXPORT drvError_t halMemRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
-
-/**
-* @ingroup driver
-* @brief This command is used to unregister a registered UB segment.
-* @attention
-* 1. devid and va must be consistent with the corresponding halMemRegUbSegment call.
-* @param [in] devid: requested input device id.
-* @param [in] va: requested start virtual address to be unregistered.
-* @param [in] size: requested byte size.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : unregister fail
-*/
-DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
-
 struct MemPhyInfo {
 #ifndef __linux
     unsigned long long total;
@@ -3679,8 +3649,8 @@ typedef unsigned long long dma_addr_t;
 #define CHANNEL_BIU_GROUP24_AIV0 (97)
 #define CHANNEL_BIU_GROUP24_AIV1 (98)
 
-#define CHANNEL_IO_STARS_STREAM_LOG (126)
-#define CHANNEL_AI_STARS_STREAM_LOG (127)
+#define CHANNEL_STARS1_STREAM_LOG (126)  // IO die
+#define CHANNEL_STARS0_STREAM_LOG (127)  // AI die
 #define CHANNEL_TSCPU_MAX (128)
 #define CHANNEL_ROCE (129)
 #define CHANNEL_NPU_APP_MEM (130) /* HBM and DDR used on app level */

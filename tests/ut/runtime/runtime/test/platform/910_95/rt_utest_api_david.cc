@@ -5531,12 +5531,12 @@ TEST_F(ApiDavidTest, test_overflow_switch_task_on_david)
     EXPECT_EQ(flags, 0U);
 
     ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_SATURATION);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
     ret = rtSetStreamOverflowSwitch(stream_, 1U);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
     ret = rtGetStreamOverflowSwitch(stream_, &flags);
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
-    EXPECT_EQ(flags, 0U);
+    EXPECT_EQ(flags, 1U);
     stream_->SetSqBaseAddr(oldSqAddr);
     free(sqe);
     sqe = nullptr;
@@ -6674,8 +6674,8 @@ TEST_F(ApiDavidTest, rtLaunchKernelExByFuncHandleForADC)
     attrs[0].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
     attrs[0].value.blockDim = 1;
 
-    attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE;
-    attrs[1].value.dynUBufSize = 12U * 1024U;
+    attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE;
+    attrs[1].value.dynamicShareMemSize = 12U * 1024U;
 
     attrs[2].id = RT_LAUNCH_ATTRIBUTE_GROUP;
     attrs[2].value.Group.groupDim = 2U;
@@ -7994,7 +7994,7 @@ TEST_F(ApiDavidTest, TestRtsDeviceGetInfoSimt)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(2048, val);
 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_UBUF_PER_VECTOR_CORE, &val);
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(221184, val);
 
@@ -9528,118 +9528,4 @@ TEST_F(ApiDavidTest, ut_GetDcacheLockMixPath_David_EnvPathValid) {
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_NE(binaryPath.find("ascend910_95/dcache_lock_mix.o"), std::string::npos);
     EXPECT_NE(binaryPath.find("/some/path/runtime/lib64"), std::string::npos);
-}
-
-TEST_F(ApiDavidTest, memcpy2d_async_success_d2d)
-{
-    void *destPtr;
-    void *srcPtr;
-    rtError_t error = RT_ERROR_NONE; 
-    ApiImplDavid impl;
-
-    rtStream_t stm;
-    error = rtStreamCreateWithFlags(&stm, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream * const exeStream = static_cast<Stream *>(stm);
-
-    uint64_t size = 10;
-    uint64_t* realSize = &size;
-    MOCKER(Memcpy2DAsync)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(),
-         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), 
-         outBoundP(realSize), mockcpp::any(), mockcpp::any())
-         .will(returnValue(RT_ERROR_NONE));
-    error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 10, 2, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stm);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TaskInfo* CreateTask(TaskResManageDavid *taskResMng, uint32_t& pos, tsTaskType_t type, const char* typeName, uint32_t sqeNum = 1)
-{
-    TaskInfo *task = nullptr;
-    pos = UINT32_MAX;
-    rtError_t error = taskResMng->AllocTaskInfoAndPos(1U, pos, &task);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    task->type = type;
-    task->typeName = typeName;
-    task->id = pos;
-    task->sqeNum = sqeNum;
-    return task;
-}
-
-TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
-{
-    // 获取当前上下文
-    rtContext_t current = NULL;
-    EXPECT_EQ(rtCtxGetCurrent(&current), RT_ERROR_NONE);
-    Context *ctx = static_cast<Context *>(current);
-
-    // 创建模型
-    Model *model = NULL;
-    EXPECT_EQ(ctx->ModelCreate(&model, RT_MODEL_NORMAL), RT_ERROR_NONE);
-
-    // 创建流
-    rtStream_t stream;
-    EXPECT_EQ(rtStreamCreate(&stream, 0), ACL_RT_SUCCESS);
-    model->ModelPushFrontStream((Stream *)stream);
-
-    // 创建事件
-    rtEvent_t event;
-    EXPECT_EQ(rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG), ACL_RT_SUCCESS);
-
-    // 初始化任务管理器
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
-    uint32_t pos = UINT32_MAX;
-
-    // 创建事件记录任务
-    TaskInfo *task = CreateTask(taskResMng, pos, TS_TASK_TYPE_DAVID_EVENT_RECORD, "EVENT_RECORD");
-    task->u.davidEventRecordTaskInfo.isCountNotify = 1;
-    Event *getEvent = nullptr;
-    CaptureCntNotify cntInfo = {0, 0U};
-    EXPECT_EQ(GetCaptureEventFromTask(ctx->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo), RT_ERROR_NONE);
-
-    // 创建事件等待任务
-    TaskInfo *task1 = CreateTask(taskResMng, pos, TS_TASK_TYPE_DAVID_EVENT_WAIT, "EVENT_WAIT");
-    task1->u.davidEventWaitTaskInfo.isCountNotify = 1;
-    uint32_t num = 0;
-    EXPECT_EQ(rtModelGetNodes(model, &num), RT_ERROR_NONE);
-    EXPECT_EQ(num, 2);
-    EXPECT_EQ(GetCaptureEventFromTask(ctx->device_, ((Stream *)stream)->Id_(), pos, getEvent, cntInfo), RT_ERROR_STREAM_UNJOINED);
-
-    // 创建其他类型任务
-    CreateTask(taskResMng, pos, TS_TASK_TYPE_DAVID_EVENT_RESET, "EVENT_RESET");
-    CreateTask(taskResMng, pos, TS_TASK_TYPE_NOTIFY_WAIT, "NOTIFY_WAIT");
-    CreateTask(taskResMng, pos, TS_TASK_TYPE_NOTIFY_RECORD, "NOTIFY_RECORD");
-    CreateTask(taskResMng, pos, TS_TASK_TYPE_KERNEL_AICORE, "KERNEL_AICORE");
-    EXPECT_EQ(GetCaptureEventFromTask(ctx->device_, ((Stream *)stream)->Id_(), pos+1, getEvent, cntInfo), RT_ERROR_TASK_NULL);
-    CreateTask(taskResMng, pos, TS_TASK_TYPE_KERNEL_AICPU, "KERNEL_AICPU");
-    
-    TaskInfo *fusionTask1 = CreateTask(taskResMng, pos, TS_TASK_TYPE_FUSION_KERNEL, "FUSION_KERNEL");
-    fusionTask1->u.fusionKernelTask.sqeSubType = (1U << RT_FUSION_AICPU) | (1U << RT_FUSION_AICORE);
-    fusionTask1->u.fusionKernelTask.aicPart.kernel = nullptr;
-
-    TaskInfo *fusionTask2 = CreateTask(taskResMng, pos, TS_TASK_TYPE_FUSION_KERNEL, "FUSION_KERNEL");
-    fusionTask2->u.fusionKernelTask.sqeSubType = (1U << RT_FUSION_HCOM_CPU) | (1U << RT_FUSION_AICORE);
-    fusionTask2->u.fusionKernelTask.aicPart.kernel = nullptr;
-
-    TaskInfo *fusionTask3 = CreateTask(taskResMng, pos, TS_TASK_TYPE_FUSION_KERNEL, "FUSION_KERNEL");
-    fusionTask3->u.fusionKernelTask.sqeSubType = (1U << RT_FUSION_CCU);
-
-    // 测试JSON打印
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
-    ((Stream *)stream)->SetBindFlag(true);
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
-
-    // 清理资源
-    taskResMng->ResetTaskRes();
-    taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
-    ((Stream *)stream)->SetBindFlag(false);
-    model->ModelRemoveStream((Stream *)stream);
-    EXPECT_EQ(ctx->ModelDestroy(model), RT_ERROR_NONE);
-    EXPECT_EQ(ctx->StreamDestroy((Stream *)stream), RT_ERROR_NONE);
-    EXPECT_EQ(rtEventDestroy(event), ACL_RT_SUCCESS);
 }
