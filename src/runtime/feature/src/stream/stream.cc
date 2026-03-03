@@ -3680,6 +3680,7 @@ void Stream::EnterFailureAbort()
             context_->PushContextErrMsg();
         }
         if (context_->GetCtxMode() != STOP_ON_FAILURE) {
+            RT_LOG(RT_LOG_INFO, "stream_id=%d is no need abort.", Id_());
             return;
         }
         if (context_->GetFailureError() == RT_ERROR_NONE) {
