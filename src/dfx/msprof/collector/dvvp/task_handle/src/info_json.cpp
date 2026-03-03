@@ -55,7 +55,6 @@ std::string InfoJson::EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) con
     size_t deviceInfoSize = infoMain->deviceInfos.size();
     size_t netCardInfoSize = infoMain->netCardInfos.size();
     size_t infoCpuSize = infoMain->infoCpus.size();
-    double errorFrqValue;
 
     Json infoMainJson;
     infoMainJson["DeviceInfo"].SetArraySize(deviceInfoSize);
@@ -77,14 +76,7 @@ std::string InfoJson::EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) con
         infoMainJson["DeviceInfo"][i]["ctrl_cpu_id"] = infoMain->deviceInfos[i].ctrlCpuId;
         infoMainJson["DeviceInfo"][i]["ctrl_cpu"] = infoMain->deviceInfos[i].ctrlCpu;
         infoMainJson["DeviceInfo"][i]["ai_cpu"] = infoMain->deviceInfos[i].aiCpu;
-        errorFrqValue = std::fabs(std::stod(infoMain->deviceInfos[i].hwtsFrequency) - DAVID_BASE_HWTS_FREQ);
-        if (Analysis::Dvvp::Common::Platform::Platform::instance()->GetPlatformType() == CHIP_CLOUD_V4 &&
-            errorFrqValue > ERROR_THRESHOLD) {
-            MSPROF_LOGI("The original hwts_frequency is %s", infoMain->deviceInfos[i].hwtsFrequency.c_str());
-            infoMainJson["DeviceInfo"][i]["hwts_frequency"] = std::to_string(static_cast<int>(DAVID_BASE_HWTS_FREQ));
-        } else {
-            infoMainJson["DeviceInfo"][i]["hwts_frequency"] = infoMain->deviceInfos[i].hwtsFrequency;
-        }
+        infoMainJson["DeviceInfo"][i]["hwts_frequency"] = getHwtsFreq(infoMain->deviceInfos[i].hwtsFrequency);        
         infoMainJson["DeviceInfo"][i]["aic_frequency"] = infoMain->deviceInfos[i].aicFrequency;
         infoMainJson["DeviceInfo"][i]["aiv_frequency"] = infoMain->deviceInfos[i].aivFrequency;
     }
@@ -121,6 +113,20 @@ std::string InfoJson::EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) con
     infoMainJson["drvVersion"] = infoMain->drvVersion;
 
     return infoMainJson.ToString();
+}
+
+std::string InfoJson::getHwtsFreq(std::string freq) const
+{
+    double errorFrqValue = std::fabs(std::stod(freq) - DAVID_BASE_HWTS_FREQ);
+    std::string hwtsFrequency;
+    if (Analysis::Dvvp::Common::Platform::Platform::instance()->GetPlatformType() == CHIP_CLOUD_V3 &&
+        errorFrqValue > ERROR_THRESHOLD) {
+        MSPROF_LOGW("The original hwtsFrequency is %s", freq.c_str());
+        hwtsFrequency = std::to_string(static_cast<int>(DAVID_BASE_HWTS_FREQ));
+    } else {
+        hwtsFrequency = freq;
+    }
+    return hwtsFrequency;
 }
 
 int32_t InfoJson::Generate(std::string &content)
