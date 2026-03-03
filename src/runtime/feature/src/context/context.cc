@@ -53,6 +53,7 @@
 #include "binary_loader.hpp"
 #include "buffer_allocator.hpp"
 #include "ctrl_sq.hpp"
+#include "raw_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -2913,6 +2914,9 @@ rtError_t Context::ModelDestroy(Model *mdl)
         constexpr auto checkInterval = std::chrono::milliseconds(1);  // 1ms 检查一次
         uint32_t count = 0U;
         while (captureModel->IsCaptureModelRunning()) {
+            RawDevice* const rawDev = dynamic_cast<RawDevice *>(dev);
+            rawDev->PollEndGraphNotifyInfo();
+
             COND_RETURN_ERROR((count >= totalCheckCount), RT_ERROR_MODEL_RUNNING,
                 "model is still running, can't destroy, model_id=%u", captureModel->Id_());
             std::this_thread::sleep_for(checkInterval);
