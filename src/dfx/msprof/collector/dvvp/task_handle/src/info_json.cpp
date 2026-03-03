@@ -77,7 +77,7 @@ std::string InfoJson::EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) con
         infoMainJson["DeviceInfo"][i]["ctrl_cpu_id"] = infoMain->deviceInfos[i].ctrlCpuId;
         infoMainJson["DeviceInfo"][i]["ctrl_cpu"] = infoMain->deviceInfos[i].ctrlCpu;
         infoMainJson["DeviceInfo"][i]["ai_cpu"] = infoMain->deviceInfos[i].aiCpu;
-        infoMainJson["DeviceInfo"][i]["hwts_frequency"] = getHwtsFreq(infoMain->deviceInfos[i].hwtsFrequency);        
+        infoMainJson["DeviceInfo"][i]["hwts_frequency"] = GetHwtsFreq(infoMain->deviceInfos[i].hwtsFrequency);        
         infoMainJson["DeviceInfo"][i]["aic_frequency"] = infoMain->deviceInfos[i].aicFrequency;
         infoMainJson["DeviceInfo"][i]["aiv_frequency"] = infoMain->deviceInfos[i].aivFrequency;
     }
@@ -116,7 +116,7 @@ std::string InfoJson::EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) con
     return infoMainJson.ToString();
 }
 
-std::string InfoJson::getHwtsFreq(std::string freq) const
+std::string InfoJson::GetHwtsFreq(std::string freq) const
 {
     double errorFrqValue = std::fabs(std::stod(freq) - DAVID_BASE_HWTS_FREQ);
     std::string hwtsFrequency;

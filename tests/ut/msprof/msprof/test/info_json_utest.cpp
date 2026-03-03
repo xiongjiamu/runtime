@@ -29,6 +29,7 @@ using namespace analysis::dvvp::common::utils;
 using namespace analysis::dvvp::common::config;
 using namespace Analysis::Dvvp::Common::Platform;
 using namespace Analysis::Dvvp::Common::Config;
+using namespace analysis::dvvp::host;
 
 class INFO_JSON_TEST: public testing::Test {
 protected:
@@ -38,9 +39,14 @@ protected:
     }
 };
 
-TEST(INFO_JSON_TEST, getHwtsFreq) {
+TEST(INFO_JSON_TEST, GetHwtsFreq) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::GetPlatformType)
+        .stubs()
+        .will(returnValue(CHIP_CLOUD_V3));
+    InfoJson infoJson("1", "0", 1);
     std::string freq = "1005";
-    EXPECT_EQ("1000", getHwtsFreq(freq));
-    freq = "1000.1"
-    EXPECT_EQ("1000.1", getHwtsFreq(freq));
+    EXPECT_EQ("1000", GetHwtsFreq(freq));
+    freq = "1000.1";
+    EXPECT_EQ("1000.1", GetHwtsFreq(freq));
 }
