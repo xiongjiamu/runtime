@@ -970,6 +970,7 @@ rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int num)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+VISIBILITY_DEFAULT
 rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
     UNUSED(memPool);
