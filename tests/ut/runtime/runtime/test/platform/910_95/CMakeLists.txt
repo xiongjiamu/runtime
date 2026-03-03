@@ -15,6 +15,7 @@ add_executable(runtime_utest_api_david
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_standard_soc.cc
     stub/hal_stub.cc
+    stub/hal_mempool_stub.cc
     main.cc
     rt_utest_david.cc
     rt_utest_arg_manage_david.cc
@@ -44,6 +45,7 @@ add_executable(runtime_utest_task_david
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_standard_soc.cc
     stub/hal_stub.cc
+    stub/hal_mempool_stub.cc
     main.cc
     rt_utest_david_task_recycle.cc
     rt_utest_david_task_send.cc
@@ -78,6 +80,7 @@ add_executable(runtime_utest_xpu
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver.cc
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_standard_soc.cc
     stub/hal_stub.cc
+    stub/hal_mempool_stub.cc
     stub/xpu_stub.cc
     main.cc
     tprt/rt_utest_xpu_tprt_worker.cc

@@ -25,6 +25,7 @@ add_executable(runtime_utest_dc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    stub/hal_mempool_stub.cc
     main.cc
     rt_utest_model_api.cc
     rt_utest_launch.cc
