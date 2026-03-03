@@ -395,6 +395,16 @@ RTS_API rtError_t rtMalloc(void **devPtr, uint64_t size, rtMemType_t type, const
 RTS_API rtError_t rtFree(void *devPtr);
 
 /**
+ * @ingroup rts_mem
+ * @brief free mem from mempool async
+ * @param [in] ptr
+ * @param [in] stm
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_xxx for error
+ */
+RTS_API rtError_t rtMemPoolFreeAsync(void * ptr, rtStream_t stm);
+
+/**
  * @ingroup dvrt_mem
  * @brief alloc device memory for dvpp
  * @param [in|out] devPtr   memory pointer

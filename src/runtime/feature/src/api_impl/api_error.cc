@@ -2398,6 +2398,16 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
     return error;
 }
 
+rtError_t ApiErrorDecorator::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    RT_LOG(RT_LOG_INFO, "Free memory ptr=%" PRIx64 ".", RtPtrToValue(ptr));
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+
+    const rtError_t error = impl_->MemPoolFreeAsync(ptr, stm);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error, "MemPoolFreeAsync failed.");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);

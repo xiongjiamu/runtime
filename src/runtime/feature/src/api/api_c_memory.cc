@@ -41,6 +41,7 @@ TIMESTAMP_EXTERN(rtMemAlloc);
 TIMESTAMP_EXTERN(rtsFree);
 TIMESTAMP_EXTERN(rtsMemReserveAddress);
 TIMESTAMP_EXTERN(rtsMemMallocPhysical);
+TIMESTAMP_EXTERN(rtMemPoolFreeAsync);
 }  // namespace runtime
 }  // namespace cce
 
@@ -111,6 +112,25 @@ rtError_t rtMallocHost(void **hostPtr, uint64_t size, const uint16_t moduleId)
 
     const rtError_t error = apiInstance->HostMalloc(hostPtr, size, moduleId);
     TIMESTAMP_END(rtMallocHost);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolFreeAsync(void * ptr, rtStream_t stm)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Stream * const exeStream = static_cast<Stream*>(stm);
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+
+    TIMESTAMP_BEGIN(rtMemPoolFreeAsync);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemPoolFreeAsync(ptr, exeStream);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    TIMESTAMP_END(rtMemPoolFreeAsync);
+
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

@@ -450,6 +450,23 @@ TEST_F(CloudV2ApiImplTest, GetExceptionRegInfo_test_02)
     delete apiDecorator_;
 }
 
+TEST_F(CloudV2ApiImplTest, MemPoolFreeAsync_test)
+{
+    rtError_t error;
+
+    ApiImpl impl;
+    ApiDecorator apiDec(&impl);
+    void* ptr = (void*)0x290040000000;
+    Stream* stm = nullptr;
+    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::MemPoolFreeAsync)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    
+    error = apiDec.MemPoolFreeAsync(ptr, stm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 rtError_t GetDevMsgTaskInitStub(TaskInfo *task, const void *devMemAddr, uint32_t devMemSize,
                                 rtGetDevMsgType_t msgType)
 {

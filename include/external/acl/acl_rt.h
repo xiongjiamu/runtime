@@ -1242,6 +1242,19 @@ ACL_FUNC_VISIBILITY aclError aclrtSetSysParamOpt(aclSysParamOpt opt, int64_t val
 
 /**
  * @ingroup AscendCL
+ * @brief Asynchronous free memory from mempool
+ *
+ * @param ptr [IN]         address pointer of the memory to be released
+ * @param stream [IN]      asynchronized task stream
+ * 
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolFreeAsync(void * ptr,
+                                                   aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
  * @brief Specify the device to use for the operation
  * implicitly create the default context and the default stream
  *

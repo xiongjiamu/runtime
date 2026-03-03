@@ -807,6 +807,16 @@ rtError_t aclStub::rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *ev
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolFreeAsync(void* ptr, rtStream_t stm)
+{
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtStreamSetMode(rtStream_t stm, const uint64_t mode)
+{
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtStreamSetMode(rtStream_t stm, const uint64_t mode)
 {
   return RT_ERROR_NONE;
@@ -3150,6 +3160,10 @@ rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void
 
 rtError_t rtReleaseMemAddress(void *devPtr) {
     return MockFunctionTest::aclStubInstance().rtReleaseMemAddress(devPtr);
+}
+
+rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolFreeAsync(ptr, stm);
 }
 
 rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle) {
