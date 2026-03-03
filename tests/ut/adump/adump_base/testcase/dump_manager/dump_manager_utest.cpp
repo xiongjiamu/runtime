@@ -24,6 +24,7 @@ protected:
     {}
     virtual void TearDown()
     {
+        DumpResourceSafeMap::Instance().waitAndClear();
         DumpManager::Instance().Reset();
         GlobalMockObject::verify();
     }
@@ -74,9 +75,14 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_Success)
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
+    int64_t data[1024];
+    for(int i = 0; i < 1024; i++) {
+        data[i] = 0;
+    }
+
     std::vector<TensorInfoV2> tensors;
     TensorInfoV2 tensor;
-    tensor.tensorAddr = reinterpret_cast<int64_t*>(0x1000);
+    tensor.tensorAddr = reinterpret_cast<int64_t*>(data);
     tensor.tensorSize = 1024;
     tensor.placement = TensorPlacement::kOnDeviceHbm;
     tensor.type = TensorType::INPUT;
@@ -166,10 +172,17 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_MultipleTensors)
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
+    int64_t data[3][1024];
+    for (int i = 0; i < 3; i++) {
+        for(int j = 0; j < 1024; j++) {
+            data[i][j] = 0;
+        }
+    }
+
     std::vector<TensorInfoV2> tensors;
     for (int i = 0; i < 3; i++) {
         TensorInfoV2 tensor;
-        tensor.tensorAddr = reinterpret_cast<int64_t*>(0x1000 + i * 0x100);
+        tensor.tensorAddr = reinterpret_cast<int64_t*>(data[i]);
         tensor.tensorSize = 1024;
         tensor.placement = TensorPlacement::kOnDeviceHbm;
         tensor.type = (i % 2 == 0) ? TensorType::INPUT : TensorType::OUTPUT;

@@ -410,6 +410,7 @@ static void DumpTensorToQueue(
     for (size_t i = 0; i < tensors.size(); i++) {
         std::string fileName = opName + "." + tensorType + "." + std::to_string(i) + ".bin";
         DumpTensor item = tensors[i];
+        IDE_LOGE("Copy device args to host failed, ptr: %p, size: %lu bytes.", item.GetAddress(), item.GetSize());
         void* hostData = DumpMemory::CopyDeviceToHost(item.GetAddress(), item.GetSize());
         if (hostData == nullptr) {
             IDE_LOGE("Copy device args to host failed, ptr: %p, size: %lu bytes.", item.GetAddress(), item.GetSize());

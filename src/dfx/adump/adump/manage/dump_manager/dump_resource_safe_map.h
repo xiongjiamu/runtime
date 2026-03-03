@@ -86,6 +86,7 @@ public:
     void waitAndClear()
     {
         StopCleanupThread();
+        clear();
         IDE_LOGI("All dump operations completed and resources cleared");
     }
 

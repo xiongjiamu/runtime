@@ -111,7 +111,7 @@ int32_t AdxDataDumpServerUnInit()
     IDE_LOGI("start to do dump uninit");
     if (AdxDumpRecord::Instance().UnInit() != IDE_DAEMON_OK) {
         IDE_LOGE("dump record uninit failed");
-        return IDE_DAEMON_OK;
+        return IDE_DAEMON_ERROR;
     }
 
     std::string hostPid;
