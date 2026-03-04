@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CCE_RUNTIME_RTS_TASK_H
-#define CCE_RUNTIME_RTS_TASK_H
+#ifndef CCE_RUNTIME_RT_INNER_TASK_H
+#define CCE_RUNTIME_RT_INNER_TASK_H
 
 #include "base.h"
 #include "rts_kernel.h"
@@ -42,4 +42,4 @@ RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
 }
 #endif
 
-#endif // CCE_RUNTIME_KERNEL_H
+#endif // CCE_RUNTIME_RT_INNER_TASK_H
