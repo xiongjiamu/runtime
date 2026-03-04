@@ -16,6 +16,7 @@
 #include "runtime/rt.h"
 #include "runtime/rts/rts.h"
 #include "runtime/rt_ras.h"
+#include "runtime/rt_inner_task.h"
 #undef private
 #endif
 
