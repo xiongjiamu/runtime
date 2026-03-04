@@ -1021,6 +1021,21 @@ rtError_t NpuDriver::EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc,
     }
 }
 
+rtError_t NpuDriver::EnableP2PNotify(const uint32_t phyIdSrc, const uint32_t phyIdDes, const uint32_t flag)
+{
+    if (phyIdSrc != phyIdDes) {
+        const drvError_t drvRet = halDeviceEnableP2PNotify(phyIdSrc, phyIdDes, flag);
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "[drv api] halDeviceEnableP2PNotify failed: phyIdSrc=%u, phyIdDes=%u, "
+                "flag=%u, drvRetCode=%d!", phyIdSrc, phyIdDes, flag, static_cast<int32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        RT_LOG(RT_LOG_INFO, "phyIdSrc=%u, phyIdDes=%u, flag=%u", phyIdSrc, phyIdDes, flag);
+    }
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t NpuDriver::DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc)
 {
     const rtChipType_t type = Runtime::Instance()->GetChipType();
