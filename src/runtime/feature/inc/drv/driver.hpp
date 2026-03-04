@@ -637,6 +637,7 @@ rtError_t GetConnectUbFlagFromDrv(const uint32_t deviceId, bool &connectUbFlag);
 rtError_t InitDrvEventThread(const uint32_t deviceId);
 rtError_t GetDrvSentinelMode(void);
 bool IsOfflineNotSupportMemType(const rtMemType_t &type);
+rtError_t GetIpcNotifyVa(const uint32_t notifyId, const Device * const dev, const uint32_t phyId, uint64_t &Va);
 }  // namespace runtime
 }  // namespace cce
 

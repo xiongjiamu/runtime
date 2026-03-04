@@ -17,6 +17,16 @@
 
 namespace cce {
 namespace runtime {
+rtError_t GetIpcNotifyVa(const uint32_t notifyId, const Device * const dev, const uint32_t phyId, uint64_t &Va)
+{
+    UNUSED(curDrv);
+    UNUSED(deviceId);
+    UNUSED(phyId);
+    UNUSED(Va);
+    UNUSED(notifyId);
+    return RT_ERROR_NONE;
+}
+
 rtError_t GetConnectUbFlagFromDrv(const uint32_t deviceId, bool &connectUbFlag)
 {
     UNUSED(deviceId);
