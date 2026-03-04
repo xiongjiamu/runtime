@@ -4792,7 +4792,7 @@ rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
     RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, deviceId=%u, output numTasks=%u, streamNumTasks=%u.",
         streamId_, device_->Id_(),  *numTasks, taskNum);
     COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
-        *numTasks, "numTasks", "The array space is insufficient, less than the total number of tasks %u", taskNum);
+        *numTasks, "numTasks", "The array space is insufficient, less than the total number of tasks" + std::to_string(taskNum));
     return RT_ERROR_NONE;
 }
 
