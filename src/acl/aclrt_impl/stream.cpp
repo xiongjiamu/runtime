@@ -13,6 +13,7 @@
 
 #include "runtime/stream.h"
 #include "runtime/rts/rts_stream.h"
+#include "runtime/rt_inner_stream.h"
 
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"

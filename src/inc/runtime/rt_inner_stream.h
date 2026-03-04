@@ -8,38 +8,29 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CCE_RUNTIME_RTS_TASK_H
-#define CCE_RUNTIME_RTS_TASK_H
+#ifndef CCE_RUNTIME_RT_INNER_STREAM_H
+#define CCE_RUNTIME_RT_INNER_STREAM_H
 
 #include "base.h"
-#include "rts_kernel.h"
 
 #if defined(__cplusplus)
 extern "C" {
 #endif
 
-typedef enum {
-    RT_TASK_DEFAULT,
-    RT_TASK_KERNEL,
-    RT_TASK_EVENT_RECORD,
-    RT_TASK_EVENT_WAIT,
-    RT_TASK_EVENT_RESET,
-    RT_TASK_VALUE_WRITE,
-    RT_TASK_VALUE_WAIT,
-} rtTaskType;
-
 /**
- * @ingroup rt_task
- * @brief get the type of the task
- * @param [in] task: task handle
- * @param [in, out] type: variable to store the task type
+ * @ingroup dvrt_stream
+ * @brief get tasks from the model stream
+ * @param [in] stm: model stream handle
+ * @param [in, out] tasks: array to store the retrieved task
+ * @param [in] numTasks: size of tasks array
+ * @param [out] numTasks: actual number of tasks retrieved
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
+ * @return RT_ERROR_INSUFFICIENT_INPUT_ARRAY for insufficient tasks array size to hold all tasks
  */
-RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
+RTS_API rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t* tasks, uint32_t* numTasks);
 
 #if defined(__cplusplus)
 }
 #endif
-
-#endif // CCE_RUNTIME_KERNEL_H
+#endif // CCE_RUNTIME_RT_INNER_STREAM_H

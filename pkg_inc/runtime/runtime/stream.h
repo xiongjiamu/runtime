@@ -486,19 +486,6 @@ RTS_API rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus *
  */
 RTS_API rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode *mode);
 
-/**
- * @ingroup dvrt_stream
- * @brief get tasks from the model stream
- * @param [in] stm: model stream handle
- * @param [in, out] tasks: array to store the retrieved task
- * @param [in] numTasks: size of tasks array
- * @param [out] numTasks: actual number of tasks retrieved
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- * @return RT_ERROR_INSUFFICIENT_INPUT_ARRAY for insufficient tasks array size to hold all tasks
- */
-RTS_API rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t* tasks, uint32_t* numTasks);
-
 #if defined(__cplusplus)
 }
 #endif
