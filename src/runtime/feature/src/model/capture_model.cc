@@ -910,7 +910,7 @@ rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
     DELETE_A(switchInfo_);
     isSqeSendFinish_ = false;
     refCount_ = 0;
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, modelId=%u, deviceId=%u, streamNum=%u.", Id_(), dev->Id_(), StreamList_.size());
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, modelId=%u, deviceId=%u, streamNum=%u.", Id_(), dev->Id_(), StreamList_().size());
     return RT_ERROR_NONE;
 }
 
