@@ -838,7 +838,6 @@ TEST_F(DavidStreamTest, TestSyncDelayTime)
 
 TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
-    rtError_t error;
     DavidStream *stream = (DavidStream *)stream_;
 
     Stream *stream_var = static_cast<Stream *>(stream);
@@ -847,5 +846,4 @@ TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
     std::cout<<"stream create success."<<std::endl;
 
     stream->ExpandStreamRecycleModelBindStreamAllTask();
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
