@@ -1026,6 +1026,7 @@ typedef struct MemAccessDesc {
 
 typedef enum DrvMemHandleType {
     RT_MEM_HANDLE_TYPE_NONE = 0x0,
+    RT_MEM_HANDLE_TYP_POSIX = 0x1,
 } rtDrvMemHandleType;
 
 typedef enum rtMemSharedHandleType {
@@ -1398,30 +1399,6 @@ RTS_API rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *hand
 * @return RT_ERROR_DRV_ERR for driver error
 */
 RTS_API rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
-
-/**
- * @ingroup dvrt_mem
- * @brief get start address and size of memory block
- * @param  [in] ptr Address whithin a certain memory block range
- * @param  [out] pbase Start address of the memory block
- * @param  [out] psize Size of th memory block
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- * @return RT_ERROR_DRV_ERR for driver error
- */
-RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
-
-/**
- * @ingroup dvrt_mem
- * @brief Used for inter-card memory mapping within the same process
- * @param devPtr [IN]   Device memory address
- * @param size [IN]  Size of the memory
- * @param dstDevId [IN]  Device id to which the page table mapping is to be created
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- * @return RT_ERROR_DRV_ERR for driver error
- */
-RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
 #if defined(__cplusplus)
 }
 #endif
