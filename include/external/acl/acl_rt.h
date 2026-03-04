@@ -78,6 +78,9 @@ extern "C" {
 
 #define ACL_IPC_EVENT_HANDLE_SIZE 64U
 
+// for uvm memory
+#define ACL_RT_MEM_ATTACH_GLOBAL 0x01U
+
 typedef enum aclrtRunMode {
     ACL_DEVICE,
     ACL_HOST,
@@ -1882,6 +1885,23 @@ ACL_FUNC_VISIBILITY aclError aclrtFree(void *devPtr);
  * @see aclrtFreeHost
  */
 ACL_FUNC_VISIBILITY aclError aclrtMallocHost(void **hostPtr, size_t size);
+
+/**
+ * @ingroup AscendCL
+ * @brief alloc uvm memory
+ *
+ * @par Restriction
+ * @li The memory requested by the aclrtMemAllocManaged interface
+ * needs to be released through the aclrtFree interface.
+ *
+ * @param  ptr [OUT] pointer to pointer to allocated memory
+ * @param  size [IN] alloc memory size
+ * @param  flag [IN] flag of memory type
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag);
 
 /**
  * @ingroup AscendCL
@@ -4234,12 +4254,11 @@ ACL_FUNC_VISIBILITY aclError aclmdlFinalizeDump();
 
 /**
  * @ingroup AscendCL
- * @brief Model get streams
- * @param [in] modelRI
- * @param [in] streams
- * @param [in] numStreams
- * @param [out] streams
- * @param [out] numStreams
+ * @brief get streams from the model
+ * @param [in] modelRI: model handle
+ * @param [in, out] streams: array to store the retrieved streams
+ * @param [in] numStreams: size of streams array
+ * @param [out] numStreams: actual number of streams retrieved
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -4247,12 +4266,11 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *s
 
 /**
  * @ingroup AscendCL
- * @brief Model stream get tasks
- * @param [in] stream
- * @param [in] tasks
- * @param [in] numTasks
- * @param [out] tasks
- * @param [out] numTasks
+ * @brief get tasks from the model stream
+ * @param [in] stream: model stream handle
+ * @param [in, out] tasks: array to store the retrieved task
+ * @param [in] numTasks: size of tasks array
+ * @param [out] numTasks: actual number of tasks retrieved
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -4260,9 +4278,9 @@ ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *
 
 /**
  * @ingroup AscendCL
- * @brief Task get type
- * @param [in] task
- * @param [out] type
+ * @brief get the type of the task
+ * @param [in] task: task handle
+ * @param [in, out] type: variable to store the task type
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */

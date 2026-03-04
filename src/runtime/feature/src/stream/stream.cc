@@ -4771,7 +4771,7 @@ rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
     if (tasks == nullptr) {
         *numTasks = taskNum;
         RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u, deviceId=%u, streamId=%d.",
-            streamId_, device_->Id_(), *numTasks);
+            *numTasks, device_->Id_(), streamId_);
         return RT_ERROR_NONE;
     }
     const uint32_t retTaskNum = std::min(*numTasks, taskNum);
