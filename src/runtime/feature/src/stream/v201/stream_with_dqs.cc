@@ -279,9 +279,15 @@ rtError_t StreamWithDqs::SetCtrlSpaceOutputQueInfo(const rtDqsSchedCfg_t * const
 
 rtError_t StreamWithDqs::SetStreamCtrlSpaceInfo(const rtDqsSchedCfg_t * const dqsSchedCfg)
 {
+    rtError_t error = RT_ERROR_NONE;
+    if (dqsCtrlSpace_ == nullptr) {
+        error = CreateDqsCtrlSpace();
+        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    }
+
     NULL_PTR_RETURN(dqsCtrlSpace_, RT_ERROR_INVALID_VALUE);
 
-    rtError_t error = SetCtrlSpaceInputQueInfo(dqsSchedCfg);
+    error = SetCtrlSpaceInputQueInfo(dqsSchedCfg);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     error = SetCtrlSpaceOutputQueInfo(dqsSchedCfg);
@@ -317,6 +323,37 @@ rtError_t StreamWithDqs::InitDqsInterChipSpace(void)
 
     SetDqsInterChipSpace(RtPtrToPtr<stars_dqs_inter_chip_space_t *>(res.inter_chip_space_va));
     RT_LOG(RT_LOG_INFO, "ioctl success, dqs inter chip space va=%p, stream_id=%d", res.inter_chip_space_va, streamId_);
+    return RT_ERROR_NONE;
+}
+
+rtError_t StreamWithDqs::UpdateInterChipSqInfo()
+{
+    stars_ioctl_cmd_args_t args = {};
+    stars_update_inter_chip_sq_param_t updateSqParam = {};
+    updateSqParam.stream_id = static_cast<uint32_t>(streamId_);
+    args.input_ptr = &updateSqParam;
+    args.input_len = sizeof(stars_update_inter_chip_sq_param_t);
+    args.output_len = 0U;
+
+    const rtError_t error = IoctlUtil::GetInstance().IoctlByCmd(STARS_IOCTL_CMD_DQS_INTER_CHIP_SQ_INFO, &args);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "update inter chip sq ioctl failed, retCode=%#x", static_cast<uint32_t>(error));
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t StreamWithDqs::DoInterChipOption()
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (dqsInterChipSpace_ == nullptr) {
+        COND_RETURN_ERROR(Device_()->DevGetTsId() == RT_TSC_ID, RT_ERROR_INVALID_VALUE,
+            "Cannot create dqs inter chip stream with ts_id(%u), should use ts_id(%u)", RT_TSC_ID, RT_TSV_ID);
+        error = InitDqsInterChipSpace();
+        ERROR_RETURN(error, "Failed to init dqs inter chip space, retCode=%#x.", static_cast<uint32_t>(error));
+    }
+
+    error = UpdateInterChipSqInfo();
+    ERROR_RETURN(error, "Failed to update dqs inter chip sq info, retCode=%#x.", static_cast<uint32_t>(error));
+
     return RT_ERROR_NONE;
 }
 
