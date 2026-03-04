@@ -115,11 +115,12 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
     stm->Device_()->Driver_()->HostMemFree(hostAddr);
 }
 
- rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
- {
+rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
+{
     Driver * const curDrv = stm->Device_()->Driver_();
     void *srcHostAddr = nullptr;
     uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
+
     // 将updateTask转成sqe，并拷贝放到host svm内存中
     rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
     if (error != RT_ERROR_NONE) {
@@ -172,6 +173,7 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, pos=%u, retCode=%#x.",
         stm->Id_(), pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
+
     return RT_ERROR_NONE;
 }
 
