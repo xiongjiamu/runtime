@@ -239,7 +239,7 @@ rtError_t rtKernelGetAddrAndPrefCntV2(void *hdl, const uint64_t tilingKey,
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_ADDR_PREFETCH_CNT)) {
-        RT_LOG(RT_LOG_DEBUG, "chip type(%d) does not support, return.", static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(RT_LOG_DEBUG, "chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return ACL_RT_SUCCESS;
     }
     Api * const apiInstance = Api::Instance();
@@ -1553,7 +1553,6 @@ rtError_t rtSetMsprofReporterCallback(MsprofReporterCallback callback)
 VISIBILITY_DEFAULT
 rtError_t rtProfSetProSwitch(void *data, uint32_t len)
 {
-    RT_LOG(RT_LOG_DEBUG, "len:%u.", len);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
  
     if (len != sizeof(rtProfCommandHandle_t)) {
@@ -3209,23 +3208,33 @@ rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    if (!prop.isSupportSetDeviceSatMode) {
-        if (floatOverflowMode == RT_OVERFLOW_MODE_SATURATION) {
-            RT_LOG(RT_LOG_INFO, "Set mode saturation, chip type(%d) does not support, return success.",
-                   static_cast<int32_t>(rtInstance->GetChipType()));
+
+    if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && 
+        (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
+        uint32_t mode = 1 << floatOverflowMode;
+        const char* errorMsg = (floatOverflowMode == RT_OVERFLOW_MODE_INFNAN) ?
+                                "the Inf/NaN mode; only the saturation mode can be set" :
+                                "the saturation mode; only the Inf/NaN mode can be set";
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+            ((mode & prop.supportOverflowMode) == 0), 
+            RT_ERROR_FEATURE_NOT_SUPPORT, 
+            ErrorCode::EE1005, 
+            errorMsg);
+
+        if ((mode == OVERFLOW_MODE_SATURATION) && 
+            (prop.supportOverflowMode == OVERFLOW_MODE_SATURATION)) {
+            RT_LOG(RT_LOG_INFO, "Chip type(%d) supports only saturation mode.",
+                static_cast<int32_t>(rtInstance->GetChipType()));
             return ACL_RT_SUCCESS;
-        } else {
-            RT_LOG(RT_LOG_WARNING, "Set mode inf/nan, chip type(%d) does not support, return error.",
-                   static_cast<int32_t>(rtInstance->GetChipType()));
-            return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
         }
     }
-    Api * const apiInstance = Api::Instance();
+
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t ret = apiInstance->SetDeviceSatMode(floatOverflowMode);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -3472,7 +3481,7 @@ rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_LOAD_DOT_WITHOUT_TILING)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(chipType));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
@@ -3492,7 +3501,7 @@ rtError_t rtBinaryGetFunctionByName(rtBinHandle binHandle, const char *kernelNam
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_LOAD_DOT_WITHOUT_TILING)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(chipType));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
@@ -3728,7 +3737,12 @@ RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *
 {
     Api *const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CheckArchCompatibility(omSocVersion, canCompatible);
+    char_t socVersion[SOC_VERSION_LEN] = {0};
+    rtError_t error = rtGetSocVersion(socVersion, SOC_VERSION_LEN);
+    if (error != RT_ERROR_NONE) {
+        socVersion[0] = '\0';
+    }
+    error = apiInstance->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

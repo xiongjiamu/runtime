@@ -792,45 +792,40 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
     drvError_t drvRet;
     uint32_t hugePage = 1U;
     uint64_t drvFlag = 0;
-
-    // HugePage first
-    if (size > HUGE_PAGE_MEM_CRITICAL_VALUE) {
-        // HugePage
+    bool needRetry = false;
+    
+    if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag != MANAGED_MEM_UVM) {
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
                   static_cast<uint64_t>(MEM_SVM_HUGE) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
-        drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-        if (drvRet != DRV_ERROR_NONE) {
-            drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
-                      static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
-            drvFlag = FlagAddModuleId(drvFlag, moduleId);
-            drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-            if (drvRet != DRV_ERROR_NONE) {
-                const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
-                const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-                DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
-                    "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s",
-                    deviceId, size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag,
-                    errorStr.c_str());
-                return rtErrorCode;
-            }
-            hugePage = 0U;
-        }
+        needRetry = true;
+    } else if (size > HUGE_PAGE_MEM_CRITICAL_VALUE && flag == MANAGED_MEM_UVM) {
+        drvFlag = static_cast<uint64_t>(MEM_UVM) | static_cast<uint64_t>(MEM_PAGE_HUGE);
     } else {
         hugePage = 0U;
         drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
                   static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
         drvFlag = FlagAddModuleId(drvFlag, moduleId);
-        drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-        if (drvRet != DRV_ERROR_NONE) {
-            const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
-            const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-            DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
-                "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s", deviceId,
-                size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
-            return rtErrorCode;
-        }
     }
+
+    drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+    if (needRetry && drvRet != DRV_ERROR_NONE) {
+        drvFlag = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(9ULL)) |
+                  static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(deviceId));
+        drvFlag = FlagAddModuleId(drvFlag, moduleId);
+        drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+        hugePage = 0U;
+    }
+
+    if (drvRet != DRV_ERROR_NONE) {
+        const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
+        const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "[drv api] halMemAlloc failed: "
+            "device_id=%u, size=%" PRIu64 "(bytes), flag=%d, drvRetCode=%d, drvFlag=%" PRIu64 ", %s", deviceId,
+            size, static_cast<int32_t>(flag), static_cast<int32_t>(drvRet), drvFlag, errorStr.c_str());
+        return rtErrorCode;
+    }
+
     RT_LOG(RT_LOG_INFO, "Manager mem alloc, device_id=%u, size=%" PRIu64 ", flag=%d, huge=%u.",
            deviceId, size, static_cast<int32_t>(flag), hugePage);
     return RT_ERROR_NONE;
@@ -1223,7 +1218,7 @@ rtError_t NpuDriver::DevMemAllocOffline(void **dptr, const uint64_t size,
     RT_LOG(RT_LOG_DEBUG, "device offline alloc size=%" PRIu64 ", type=%u, device_id=%u, chipType=%d!",
            size, type, deviceId, chipType_);
 
-    COND_RETURN_ERROR_MSG_INNER(!IsOfflineSupportMemType(type), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(IsOfflineNotSupportMemType(type), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Offline mode does not support memType=%d", static_cast<int>(type));
     if (memPolicy == RT_MEMORY_POLICY_HUGE1G_PAGE_ONLY) {
         const rtError_t ret = CheckIfSupport1GHugePage();
@@ -1285,14 +1280,12 @@ rtError_t NpuDriver::DevMemAlloc(void ** const dptr, const uint64_t size, const 
 {
     rtError_t temptRet = RT_ERROR_DRV_ERR;
     const uint32_t devRunMode = GetRunMode();
-    constexpr uint32_t p2PTypeSet = RT_MEMORY_POLICY_HUGE_PAGE_FIRST_P2P |
-        RT_MEMORY_POLICY_HUGE_PAGE_ONLY_P2P | RT_MEMORY_POLICY_DEFAULT_PAGE_ONLY_P2P;
 
     RT_LOG(RT_LOG_DEBUG, "device_id=%d, type=%u, size=%" PRIu64 ", mode=%u.", deviceId, type, size, devRunMode);
     if (devRunMode == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) {
         temptRet = DevMemAllocOnline(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag, starsTillingFlag,
             isNewApi, cpOnlyFlag);
-    } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) && ((type & p2PTypeSet) != 0U)) {
+    } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) && (IsOfflineNotSupportMemType(type))) {
         RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "P2P memory type at OFFLINE mode");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) ||
