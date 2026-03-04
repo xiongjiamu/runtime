@@ -47,5 +47,31 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
     UNUSED(type);
     return false;
 }
+
+rtError_t NpuDriver::GetIpcNotifyVa(const uint32_t notifyId, uint32_t deviceId, uint64_t &Va)
+{
+    COND_RETURN_WARN(&halResAddrMap == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halResAddrMap does not exist");
+
+    struct res_addr_info devResInfo;
+    (void)memset_s(&devResInfo, sizeof(devResInfo), 0U, sizeof(devResInfo));
+    devResInfo.id = 0U;   // tsid
+    devResInfo.target_proc_type = PROCESS_CP1;
+    devResInfo.res_type = RES_ADDR_TYPE_STARS_NOTIFY_RECORD;
+    devResInfo.res_id = notifyId;
+    uint64_t addr = 0UL;
+    uint32_t len = 0U;
+    const drvError_t drvRet = halResAddrMap(deviceId, &devResInfo, &addr, &len);
+    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
+        "[drv api] halResAddrMap does not support, type=%d", );
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet,
+            "[drv api] halResAddrMap notify addr failed: device_id=%u, resId=%u, drvRetCode=%d.",
+            deviceId, static_cast<int32_t>(resInfo->procType), notifyId, static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    Va = addr;
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce

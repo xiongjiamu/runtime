@@ -40,5 +40,13 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
         return (static_cast<uint32_t>(type) & RT_MEMORY_POLICY_P2P_MASK) != 0U;
     }
 }
+
+rtError_t NpuDriver::GetIpcNotifyVa(const uint32_t notifyId, uint32_t deviceId, uint64_t &Va)
+{
+    UNUSED(notifyId);
+    UNUSED(deviceId);
+    UNUSED(Va);
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
