@@ -232,11 +232,16 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
@@ -341,6 +346,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/inc/external
     ${TOP_DIR}/abl/libc_sec/include
     ${TOP_DIR}/src/runtime/feature/inc
+    ${TOP_DIR}/src/runtime/feature/inc_c
     ${TOP_DIR}/src/runtime/feature/inc/context
     ${TOP_DIR}/src/runtime/feature/inc/spec
     ${TOP_DIR}/src/runtime/feature/inc/common
@@ -571,6 +577,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_npu_driver.cc
     rt_utest_device.cc
     rt_utest_aicpu_err_msg.cc
+    rt_utest_aicpu_kernel_launch.cc
     rt_utest_runtime.cc
     rt_utest_snapshot.cc
     rt_utest_ipc_event.cc

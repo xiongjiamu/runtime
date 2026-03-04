@@ -39,6 +39,7 @@ extern "C" {
 #define RT_MEMORY_HOST (0x81U)     // Memory on host
 #define RT_MEMORY_SVM (0x90U)      // Memory for SVM
 #define RT_MEMORY_HOST_SVM (0x90U) // Memory for host SVM
+#define RT_MEMORY_ATTACH_GLOBAL (0x01U) // Memory for UVM
 #define RT_MEMORY_RESERVED (0x100U)
 
 // MEMORY_UB (0x1U << 15U) It has been occupied by GE/FE. Do not use it.
@@ -1025,6 +1026,7 @@ typedef struct MemAccessDesc {
 
 typedef enum DrvMemHandleType {
     RT_MEM_HANDLE_TYPE_NONE = 0x0,
+    RT_MEM_HANDLE_TYP_POSIX = 0x1,
 } rtDrvMemHandleType;
 
 typedef enum rtMemSharedHandleType {
