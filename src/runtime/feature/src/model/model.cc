@@ -1994,11 +1994,11 @@ rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
     }
     // 如果numStreams大于实际stm数量，剩余空间填充null
     for (uint32_t i = retStreamNum; i < *numStreams; i++) {
-        streams[i] = NULL;
+        streams[i] = nullptr;
     }
     *numStreams = retStreamNum;
     COND_RETURN_AND_MSG_OUTER(*numStreams < mdlStreamNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
-        *numStreams, "numStreams", "The array space is insufficient, less than the total number of model streams %u", mdlStreamNum);
+        *numStreams, "numStreams", "The array space is insufficient, less than the total number of model streams " + std::to_string(mdlStreamNum));
     RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, deviceId=%u, output numStreams=%u, mdlNumStreams=%u.",
         id_, context_->Device_()->Id_(), *numStreams, mdlStreamNum);
     return RT_ERROR_NONE;
