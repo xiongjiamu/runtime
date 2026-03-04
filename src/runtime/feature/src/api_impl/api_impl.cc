@@ -8958,8 +8958,6 @@ rtError_t ApiImpl::ModelGetStreams(const Model * const mdl, Stream **streams, ui
 
 rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() == 0, RT_ERROR_INVALID_VALUE,
         "The stream is not bound to a model.");
     return stm->StreamGetTasks(tasks, numTasks);
@@ -8967,10 +8965,8 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     if (!task->stream) {
-        RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%hu.", task->id);
+        RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%u.", task->id);
         return RT_ERROR_INVALID_VALUE;
     }
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
@@ -8994,13 +8990,13 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
             taskType = RT_TASK_EVENT_RESET;
             break;
         case TS_TASK_TYPE_MEM_WRITE_VALUE:
-            taskType = strcmp(task->typeName, "EVENT_RESET") ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
+            taskType = strcmp(task->typeName, "EVENT_RESET") != 0 ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
             break;
         default:
             break;
     }
     *type = taskType;
-    RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%d, taskType=%d, taskName=%s, rtTaskType=%d.",
+    RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%u, taskType=%d, taskName=%s, rtTaskType=%d.",
         task->stream->Id_(), task->id, task->type, task->typeName, taskType);
     return RT_ERROR_NONE;
 }
