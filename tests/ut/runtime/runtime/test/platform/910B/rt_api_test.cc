@@ -564,3 +564,11 @@ TEST_F(CloudV2ApiAbnormalTest, rtDevBinaryRegister_Null)
     error = rtDevBinaryRegister(NULL, &handle);
     EXPECT_NE(error, RT_ERROR_NONE);
 }
+
+TEST_F(CloudV2ApiAbnormalTest, rtDevBinaryRegister_Null111)
+{
+    rtError_t error;
+    void *handle;
+    error = rtDevBinaryRegister(NULL, &handle);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
