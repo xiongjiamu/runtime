@@ -2438,14 +2438,13 @@ rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t in
 
 rtError_t RawDevice::restoreForSoftwareSq()
 {
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx Begin restoreForSoftwareSq, deviceId=%u.", Id_());
+    RT_LOG(RT_LOG_INFO, "Begin restoreForSoftwareSq, deviceId=%u.", Id_());
     deviceSqCqPool_->ReturnSqCqToFreeList();
     rtError_t err = deviceSqCqPool_->ReAllocSqCqForFreeList();
 
     COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "ReAllocSqCqForFreeList failed, deviceId=%u, retCode=%#x",
         deviceId_, static_cast<uint32_t>(err));
 
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, deviceId=%u.", Id_());
     return RT_ERROR_NONE;
 }
 }  // namespace runtime

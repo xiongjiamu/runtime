@@ -4755,7 +4755,7 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 
 rtError_t Stream::restoreForSoftwareSq(const Device *dev)
 {
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx Begin restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
+    RT_LOG(RT_LOG_INFO, "Begin restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     const int32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
@@ -4796,7 +4796,6 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
             SetSqBaseAddr(0ULL);
         }
     }
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
     return RT_ERROR_NONE;
 }
 
