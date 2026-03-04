@@ -865,6 +865,6 @@ TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
     AicpuTaskInit(task, 1, 0);
 
     task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
-    stream->StarsAclGraphAddTaskToStream(task, 1);
+    stream->StarsAclGraphAddTaskToStream(task, 0);
     EXPECT_NE(stream, nullptr);
 }
