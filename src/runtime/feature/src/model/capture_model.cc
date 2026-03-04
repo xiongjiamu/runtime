@@ -891,6 +891,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
 
 rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
 {
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx Begin restoreForSoftwareSq, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     for (auto &stream : StreamList_()) {
         rtError_t error = stream->restoreForSoftwareSq(dev);
@@ -902,6 +903,7 @@ rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
     DELETE_A(switchInfo_);
     isSqeSendFinish_ = false;
     refCount_ = 0;
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, modelId=%u, deviceId=%u, streamNum=%u.", Id_(), dev->Id_(), StreamList_.size());
     return RT_ERROR_NONE;
 }
 
