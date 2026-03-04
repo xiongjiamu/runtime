@@ -9205,16 +9205,18 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
 
 rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
-    Model* const mdl = taskInfo->stream->Model_();
-    if (mdl != nullptr) {
-        CaptureModel* const captureModel = dynamic_cast<CaptureModel*>(mdl);
-        if (captureModel != nullptr) {
-            if (!captureModel->CanUpdate()) {
-                RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
-                return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
-            }
-        }
+    Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    Model* const mdl = stm->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(
+                mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    CaptureModel* const captureModel = dynamic_cast<CaptureModel*>(mdl);
+    if (!captureModel->CanUpdate()) {
+        RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
+        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
     }
+    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_UPDATING);
 
     if (params->flag == RT_TASK_VALID) {
         taskInfo->updateFlag = RT_TASK_UPDATE;
@@ -9260,19 +9262,15 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    
-    if (!captureModel->CanUpdate()) {
+   
+    // 与set接口加锁互斥
+    if (captureModel->GetModelCaptureStatus() != RT_MODEL_CAPTURE_STATUS_UPDATING) {
         RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
         return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
     }
     
-    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_UPDATING);
     rtError_t ret = captureModel->Update();
-    if (ret == RT_ERROR_NONE) {
-        captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
-    } else {
-        captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
-    }
+    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
     return ret;
 }
 

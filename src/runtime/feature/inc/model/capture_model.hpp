@@ -60,6 +60,11 @@ public:
         captureStatus_ = captureStatus;
     }
 
+    RtModelCaptureStatus GetModelCaptureStatus() const
+    {
+        return captureStatus_;
+    }
+
     void TerminateCapture()
     {
         if (captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) {
@@ -90,7 +95,7 @@ public:
 
     bool CanUpdate() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
+        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH || captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)

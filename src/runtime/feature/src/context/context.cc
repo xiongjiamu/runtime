@@ -4729,6 +4729,7 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
             device_->Id_(), streamId, captureMdl->Id_());
         return RT_ERROR_MODEL_UPDATING;
     }
+
     const uint32_t flag = GetCaptureStreamFlag();
     /* create capture stream */
     rtError_t error = StreamCreate(0U, flag, &captureStream, nullptr, captureModelTmp->IsSoftwareSqEnable());

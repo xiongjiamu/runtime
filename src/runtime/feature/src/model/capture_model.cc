@@ -169,9 +169,9 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
-    if (IsUpdating()) {
-        RT_LOG(RT_LOG_ERROR, "model is updating, can't execute, model_id=%u!", Id_());
-        return RT_ERROR_MODEL_UPDATING;
+    if (IsCaptureFinish()) {
+        RT_LOG(RT_LOG_ERROR, "model is not finish, can't execute, model_id=%u!", Id_());
+        return RT_ERROR_MODEL_NOT_FINISH;
     }
 
     rtError_t error;
