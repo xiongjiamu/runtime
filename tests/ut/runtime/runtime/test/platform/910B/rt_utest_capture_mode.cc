@@ -1492,7 +1492,7 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-void createModel(rtModel_t *model, rtStream_t *stream)
+rtStream_t *createModelAndGetStreams(rtModel_t *model, rtStream_t *stream)
 {
     rtError_t error;
     rtStreamCaptureStatus status;
@@ -1520,6 +1520,17 @@ void createModel(rtModel_t *model, rtStream_t *stream)
 
     error = rtStreamEndCapture(*stream, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t numStreams = 0;
+    error = rtModelGetStreams(*model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+    error = rtModelGetStreams(*model, inputStreams, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    return inputStreams;
 }
 
 TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
@@ -1531,21 +1542,12 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    createModel(&model, &stream);
-
-    uint32_t numStreams = 0;
-    error = rtModelGetStreams(model, nullptr, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
-    error = rtModelGetStreams(model, inputStreams, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(numStreams, 2);
-
     // The stream is not bound to a model.
     uint32_t numTasks = 0;
     error = rtStreamGetTasks(stream, nullptr, &numTasks);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
 
     rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasks);
     error = rtStreamGetTasks(nullptr, tasks, &numTasks);
@@ -1570,16 +1572,7 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_normal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    createModel(&model, &stream);
-
-    uint32_t numStreams = 0;
-    error = rtModelGetStreams(model, nullptr, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
-    error = rtModelGetStreams(model, inputStreams, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(numStreams, 2);
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
 
     uint32_t numTasks = 0;
     error = rtStreamGetTasks(inputStreams[1], nullptr, &numTasks);
