@@ -247,6 +247,14 @@ TEST_F(DavidStreamTest, StarsShowDfx)
 
 TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
 {
+    DavidStream *stream = (DavidStream *)stream_;
+    stream->publicQueueHead_ = 0U;
+    stream->publicQueueTail_ = 0U;
+    stream->StarsShowPublicQueueDfxInfo();
+    stream->publicQueueHead_ = 20U;
+    stream->publicQueueTail_ = 40U;
+    stream->StarsShowPublicQueueDfxInfo();
+    stream->StarsShowStmDfxInfo();
     TaskInfo taskInfo = {};
     TaskInfo *task = &taskInfo;
 
@@ -255,7 +263,7 @@ TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
 
     task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
     stream->StarsAclGraphAddTaskToStream(task, 10);
-
+    EXPECT_NE(error, nullptr);
 }
 
 TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_normal)
