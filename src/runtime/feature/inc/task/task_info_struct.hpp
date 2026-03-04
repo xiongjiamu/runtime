@@ -324,7 +324,7 @@ struct SingleBitNotifyRecordInfo {
     bool isPod;
     uint32_t lastLocalId;
     uint64_t lastBaseAddr;
-    bool isNotifyReset;
+    bool isNotifyReset;   
 };
 
 struct NotifyRecordTaskInfo {
