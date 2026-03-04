@@ -494,22 +494,22 @@ rtError_t ContextManage::aclGraphRestore(Device *dev)
             // 恢复modelID
             const uint32_t tsId = dev->DevGetTsId();
             rtError_t err = dev->Driver_()->ReAllocResourceId(deviceId, tsId, 0U, mdl->Id_(), DRV_MODEL_ID);
-            ERROR_RETURN(err, "Realloc modelId failed, devId=%u, tsId=%u, retCode=%#x!",
+            ERROR_RETURN(err, "Realloc modelId failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
             
             err = dynamic_cast<CaptureModel *>(mdl)->restoreForSoftwareSq(dev);
-            ERROR_RETURN(err, "CaptureModel restoreForSoftwareSq failed, devId=%u, tsId=%u, retCode=%#x!",
+            ERROR_RETURN(err, "CaptureModel restoreForSoftwareSq failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
             
             // endgraphnotify恢复
             err = EndGraphNotifyRestore(mdl);
-            ERROR_RETURN(err, "Restore endGraphNotify failed, devId=%u, tsId=%u, retCode=%#x!",
+            ERROR_RETURN(err, "Restore endGraphNotify failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
         }
     }
     
     rtError_t err = dynamic_cast<RawDevice *>(dev)->restoreForSoftwareSq();
-    ERROR_RETURN(err, "Device restoreForSoftwareSq failed, devId=%u, retCode=%#x!",
+    ERROR_RETURN(err, "Device restoreForSoftwareSq failed, deviceId=%u, retCode=%#x!",
                 deviceId, static_cast<uint32_t>(err));
     return RT_ERROR_NONE;
 }
