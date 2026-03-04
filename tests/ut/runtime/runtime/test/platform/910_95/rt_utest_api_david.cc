@@ -9688,3 +9688,65 @@ TEST_F(ApiDavidTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+drvError_t halShrIdOpen_stub(const char *name, struct drvShrIdInfo *info)
+{
+    info->devid = 0;
+    info->shrid = 1;
+    info->id_type = SHR_ID_NOTIFY_TYPE;
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(ApiDavidTest, IpcOpenNotifyApi)
+{
+    rtNotify_t notify = nullptr;
+    ApiImpl apiImpl;
+    rtError_t error;
+    uint32_t devIndex = 1;
+    uint32_t phyId = 3;
+    MOCKER(halShrIdOpen).stubs().will(invoke(halShrIdOpen_stub));
+    MOCKER(drvDeviceGetIndexByPhyId)
+        .stubs()
+        .with(any(), outBoundP(&devIndex, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(drvDeviceGetPhyIdByIndex)
+        .stubs()
+        .with(any(), outBoundP(&phyId, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
+
+    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 0U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_TRUE(notify != nullptr);
+
+    error = apiImpl.NotifyDestroy((Notify *)notify);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, IpcOpenNotifyApi_Fail)
+{
+    rtNotify_t notify = nullptr;
+    ApiImpl apiImpl;
+    rtError_t error;
+    uint32_t devIndex = 1;
+    uint32_t phyId = 3;
+
+    MOCKER(halShrIdOpen).stubs().will(invoke(halShrIdOpen_stub));
+    MOCKER(drvDeviceGetIndexByPhyId)
+        .stubs()
+        .with(any(), outBoundP(&devIndex, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(drvDeviceGetPhyIdByIndex)
+        .stubs()
+        .with(any(), outBoundP(&phyId, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
+        MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 0U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_TRUE(notify != nullptr);
+
+    error = apiImpl.NotifyDestroy((Notify *)notify);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
