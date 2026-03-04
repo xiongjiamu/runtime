@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <cstddef>
 #include "context.hpp"
 #include <cinttypes>
 #include <queue>
@@ -54,6 +55,12 @@
 #include "buffer_allocator.hpp"
 #include "ctrl_sq.hpp"
 #include "raw_device.hpp"
+#include "soma.hpp"
+#include "stream_mem_pool.hpp"
+#include "global_state_manager.hpp"
+#include "api_c.h"
+#include "api_impl.hpp"
+#include "securec.h"
 
 namespace cce {
 namespace runtime {
