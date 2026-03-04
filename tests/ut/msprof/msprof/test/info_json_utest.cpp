@@ -42,7 +42,7 @@ protected:
 
 TEST(INFO_JSON_TEST, GetHwtsFreq) {
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::GetPlatformType)
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
         .will(returnValue(PlatformType::CHIP_CLOUD_V3));
     InfoJson infoJson("1", "0", 1);
