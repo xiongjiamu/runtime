@@ -478,6 +478,7 @@ rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
 
 rtError_t ContextManage::aclGraphRestore(Device *dev)
 {
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx  Start to restore aclgraph.");
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     const int32_t deviceId = dev->Id_();
     const int32_t deviceId = dev->Id_();
