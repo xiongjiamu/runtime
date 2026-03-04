@@ -823,7 +823,7 @@ static rtError_t OpenIpcNotifyWithFlag(const IpcNotifyOpenPara &openPara,
         *isPod = 1U;
     }
 
-    RT_LOG(RT_LOG_INFO, "Open ipc notify success,phyId=%u, name=%s, notifyId=%u, tsId=%u, adcDieId=%u.",
+    RT_LOG(RT_LOG_INFO, "Open ipc notify success, phyId=%u, name=%s, notifyId=%u, tsId=%u, adcDieId=%u.",
            *phyId, openPara.name, *notifyId, *tsId, *adcDieId);
     return RT_ERROR_NONE;
 }
@@ -1019,6 +1019,22 @@ rtError_t NpuDriver::EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc,
         RT_LOG(RT_LOG_INFO, "devIdDes=%u, phyIdSrc=%u, flag=%u", devIdDes, phyIdSrc, flag);
         return RT_ERROR_NONE;
     }
+}
+
+rtError_t NpuDriver::EnableP2PNotify(const uint32_t phyIdSrc, const uint32_t phyIdDes, const uint32_t flag)
+{
+    if (phyIdSrc != phyIdDes) {
+        const drvError_t drvRet = halDeviceEnableP2PNotify(phyIdSrc, phyIdDes, flag);
+        COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
+            "[drv api] halDeviceEnableP2PNotify does not support");
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "[drv api] halDeviceEnableP2PNotify failed: phyIdSrc=%u, phyIdDes=%u, "
+                "flag=%u, drvRetCode=%d!", phyIdSrc, phyIdDes, flag, static_cast<int32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+    }
+    RT_LOG(RT_LOG_INFO, "phyIdSrc=%u, phyIdDes=%u, flag=%u", phyIdSrc, phyIdDes, flag);
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc)

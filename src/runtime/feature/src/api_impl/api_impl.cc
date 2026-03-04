@@ -4848,10 +4848,16 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retNotify);,
                                 "Ipc open notify failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    if ((flag & RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS) != 0UL) {
-        uint32_t peerPhyDeviceId = 0U;
-        error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
+    uint32_t peerPhyDeviceId = 0U;
+    error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    if (&halDeviceEnableP2PNotify != nullptr) {
+        uint32_t phyDeviceId = 0U;
+        error = GetDevicePhyIdByIndex(dev->Id_(), &phyDeviceId);
+ 	    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+        error = NpuDriver::EnableP2PNotify(phyDeviceId, peerPhyDeviceId, flag);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    } else {
         error = dev->EnableP2PWithOtherDevice(peerPhyDeviceId);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
