@@ -369,6 +369,16 @@ rtError_t Notify::CheckIpcNotifyDevId()
     return RT_ERROR_NONE;
 }
 
+void Notify::SetNotifyInfo(const uint64_t vaAddr, const char_t * const ipcNotifyName, const uint32_t curNotifyId,
+    const uint32_t curTsId)
+{
+    notifyVa_ = vaAddr;
+    isIpcNotify_ = true;
+    (void)ipcName_.assign(ipcNotifyName);
+    notifyid_ = curNotifyId;
+    tsId_ = curTsId;
+}
+
 rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t flag)
 {
     COND_RETURN_ERROR_MSG_INNER(isIpcNotify_, RT_ERROR_NOTIFY_TYPE,
@@ -394,10 +404,11 @@ rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t fla
     rtError_t error = driver_->OpenIpcNotify(openPara, &phyId_, &curNotifyId, &curTsId, &isPod, &adcDieId_);
     ERROR_RETURN_MSG_INNER(error, "Failed to OpenIpcNotify, retCode=%#x!", static_cast<uint32_t>(error));
 
-    isIpcNotify_ = true;
-    (void)ipcName_.assign(ipcNotifyName);
-    notifyid_ = curNotifyId;
-    tsId_ = curTsId;
+    uint64_t vaAddr = 0UL;
+    error = GetIpcNotifyVa(curNotifyId, driver_, localDevId_, phyId_, vaAddr);
+    ERROR_RETURN_MSG_INNER(error, "Failed to GetIpcNotifyVa, retCode=%#x!", static_cast<uint32_t>(error));
+
+    SetNotifyInfo(vaAddr, ipcNotifyName, curNotifyId, curTsId);
 
     if (isPod == 0U) {
         isPod_ = false;
