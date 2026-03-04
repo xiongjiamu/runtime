@@ -45,7 +45,6 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/tsd_hash_verify.cpp
     ${TSD_SRC_PATH}/common/src/tsd_path_mgr.cpp
     ${TSD_SRC_PATH}/common/src/version_verify.cpp
-    ${TSD_SRC_PATH}/common/src/message_parse_server.cpp
 )
 set(TSD_UT_TEST_SRC_FILE
     test/aicpu_package_process_utest.cpp
@@ -65,7 +64,6 @@ set(TSD_UT_TEST_SRC_FILE
     test/tsdclient_utest.cpp
     test/version_verify_utest.cpp
     test/runtime_package_worker_utest.cpp
-    test/process_util_utest.cpp
     test/package_worker_utils_utest.cpp
     test/hash_verify_utest.cpp
     test/path_mgr_utest.cpp
@@ -102,7 +100,6 @@ add_executable(tsd_client_utest
 
 target_include_directories(tsd_client_utest PRIVATE
     ${TSD_SRC_PATH}/common/
-    ${TSD_SRC_PATH}/tsdaemon/
     ${TSD_SRC_PATH}/tsdclient/
     ${CMAKE_BINARY_DIR}/proto/tsd_client_proto/
     ${TSD_SRC_PATH}/tsdclient/inc/
