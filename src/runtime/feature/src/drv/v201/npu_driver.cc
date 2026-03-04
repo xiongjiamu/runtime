@@ -59,5 +59,16 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
     UNUSED(type);
     return false;
 }
+
+rtError_t GetIpcNotifyVa(const uint32_t notifyId, Driver * const curDrv, const uint32_t deviceId, const uint32_t phyId,
+    uint64_t &Va)
+{
+    UNUSED(notifyId);
+    UNUSED(curDrv);
+    UNUSED(deviceId);
+    UNUSED(phyId);
+    UNUSED(Va);
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
