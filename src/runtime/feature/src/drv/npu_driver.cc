@@ -1021,6 +1021,26 @@ rtError_t NpuDriver::EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc,
     }
 }
 
+rtError_t NpuDriver::EnableP2PNotify(const uint32_t phyIdSrc, const uint32_t phyIdDes, const uint32_t flag)
+{
+    const rtChipType_t type = Runtime::Instance()->GetChipType();
+    // Static function does not have featureSet
+    if (!IS_SUPPORT_CHIP_FEATURE(type, RtOptionalFeatureType::RT_FEATURE_DEVICE_P2P)) {
+        UNUSED(phyIdSrc);
+        UNUSED(phyIdDes);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    } else {
+        const drvError_t drvRet = halDeviceEnableP2PNotify(phyIdSrc, phyIdDes, flag);
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "[drv api] halDeviceEnableP2PNotify failed: phyIdSrc=%u, phyIdDes=%u, "
+                "flag=%u, drvRetCode=%d!", phyIdSrc, phyIdDes, flag, static_cast<int32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        RT_LOG(RT_LOG_INFO, "phyIdSrc=%u, phyIdDes=%u, flag=%u", phyIdSrc, phyIdDes, flag);
+        return RT_ERROR_NONE;
+    }
+}
+
 rtError_t NpuDriver::DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc)
 {
     const rtChipType_t type = Runtime::Instance()->GetChipType();
