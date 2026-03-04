@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under terms and conditions of
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
@@ -17,21 +17,23 @@
 
 using namespace Adx;
 
-class ADX_LOG_HDC_SERVER_UTEST : public testing::Test {
+class ADX_LOG_HDC_SERVER_UTEST: public testing::Test {
 protected:
-    virtual void SetUp()
-    {}
-    virtual void TearDown()
-    {
+    virtual void SetUp() {}
+    virtual void TearDown() {
         GlobalMockObject::verify();
     }
 };
 
 TEST_F(ADX_LOG_HDC_SERVER_UTEST, LogHdcServerInit)
 {
-    MOCKER(AdxRegisterComponentFunc).stubs().will(returnValue(IDE_DAEMON_ERROR)).then(returnValue(IDE_DAEMON_OK));
+    MOCKER(AdxRegisterComponentFunc).stubs()
+        .will(returnValue(IDE_DAEMON_ERROR))
+        .then(returnValue(IDE_DAEMON_OK));
 
-    MOCKER(AdxComponentServerStartup).stubs().will(returnValue(IDE_DAEMON_ERROR)).then(returnValue(IDE_DAEMON_OK));
+    MOCKER(AdxComponentServerStartup).stubs()
+        .will(returnValue(IDE_DAEMON_ERROR))
+        .then(returnValue(IDE_DAEMON_OK));
 
     struct LogServerInitInfo info;
     info.deviceId = -1;
