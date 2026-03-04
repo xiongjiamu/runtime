@@ -117,6 +117,29 @@ RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
  */
 RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
 
+/**
+* @ingroup dvrt_mem
+* @brief alloc device memory
+* @param [OUT] ptr The pointer pointing to the memory to be allocated.
+* @param [IN] size The size of memory to be allocated.
+* @param [IN] memPoolId Id of the target memory pool.
+* @param [IN] stm The stream to perform memory allocation task.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rtMemPool_t memPoolId,
+                                        const rtStream_t stm);
+ 
+/**
+ * @ingroup rts_mem
+ * @brief free mem from mempool async
+ * @param [IN] ptr The pointer to the memory to be released.
+ * @param [IN] stm The stream to perform memory releasing task.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
+
 #if defined(__cplusplus)
 }
 #endif
