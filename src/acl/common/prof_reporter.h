@@ -276,6 +276,7 @@ namespace acl {
         AclrtHostGetDevicePointer,
         AclrtReserveMemAddressNoUCMemory,
         AclrtMemGetAddressRange,
+        AclrtMemAllocManaged,
         AclmdlRIGetStreams,
         AclrtStreamGetTasks,
         AclrtTaskGetType,
