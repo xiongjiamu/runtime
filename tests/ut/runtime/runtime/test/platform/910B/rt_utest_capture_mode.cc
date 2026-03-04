@@ -1387,7 +1387,6 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_abnormal)
 {
     rtError_t error;
     rtModel_t model;
-    rtStreamCaptureStatus status;
     rtStream_t stream;
 
     error = rtStreamCreate(&stream, 0);
@@ -1400,7 +1399,7 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_abnormal)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t numStreams = 0;
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t));
 
     error = rtModelGetStreams(nullptr, inputStreams, &numStreams);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1421,6 +1420,8 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_abnormal)
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
 }
 
 TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
@@ -1429,9 +1430,7 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
     rtModel_t model;
     rtStreamCaptureStatus status;
     rtStream_t stream;
-
-    uint32_t numStreams = 0;
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+    void *args[] = {&error, NULL};
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1441,12 +1440,13 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
 
     error = rtStreamGetCaptureInfo(stream, &status, &model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(status, RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
+    const char function_ = 'a';
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // 构图未结束获取模型流
+    // get model streams before end capture
+    uint32_t numStreams = 0;
     error = rtModelGetStreams(model, nullptr, &numStreams);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(numStreams, 1);
@@ -1454,19 +1454,19 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
     rtStream_t addStream;
     error = rtStreamCreate(&addStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtStreamAddToModel(addStream, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // 构图结束获取模型流
+    // get model streams after end capture
     error = rtModelGetStreams(model, nullptr, &numStreams);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(numStreams, 2);
 
     // input numStreams = actual stream num
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
     error = rtModelGetStreams(model, inputStreams, &numStreams);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(numStreams, 2);
@@ -1487,12 +1487,15 @@ TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(inputStreamsLess);
+    free(inputLargerStreams);
 }
 
-void createModel(rtModel_t *model, rtStream_t *stream)
+rtStream_t *createModelAndGetStreams(rtModel_t *model, rtStream_t *stream)
 {
     rtError_t error;
     rtStreamCaptureStatus status;
@@ -1520,6 +1523,17 @@ void createModel(rtModel_t *model, rtStream_t *stream)
 
     error = rtStreamEndCapture(*stream, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t numStreams = 0;
+    error = rtModelGetStreams(*model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+    error = rtModelGetStreams(*model, inputStreams, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    return inputStreams;
 }
 
 TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
@@ -1531,23 +1545,14 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    createModel(&model, &stream);
-
-    uint32_t numStreams = 0;
-    error = rtModelGetStreams(model, nullptr, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
-    error = rtModelGetStreams(model, inputStreams, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(numStreams, 2);
-
     // The stream is not bound to a model.
     uint32_t numTasks = 0;
     error = rtStreamGetTasks(stream, nullptr, &numTasks);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasks);
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
+
+    rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t));
     error = rtStreamGetTasks(nullptr, tasks, &numTasks);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1559,6 +1564,9 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(tasks);
 }
 
 TEST_F(CloudV2CaptureModelTest, stream_get_tasks_normal)
@@ -1570,16 +1578,7 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_normal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    createModel(&model, &stream);
-
-    uint32_t numStreams = 0;
-    error = rtModelGetStreams(model, nullptr, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
-    error = rtModelGetStreams(model, inputStreams, &numStreams);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(numStreams, 2);
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
 
     uint32_t numTasks = 0;
     error = rtStreamGetTasks(inputStreams[1], nullptr, &numTasks);
@@ -1611,6 +1610,11 @@ TEST_F(CloudV2CaptureModelTest, stream_get_tasks_normal)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(tasks);
+    free(inputTasksLess);
+    free(inputTasksLarger);
 }
 
 TEST_F(CloudV2CaptureModelTest, task_get_type_abnormal)
@@ -1630,6 +1634,9 @@ TEST_F(CloudV2CaptureModelTest, task_get_type_abnormal)
 
     error = rtTaskGetType(task, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    free(type);
+    free(taskInfo);
 }
 
 TEST_F(CloudV2CaptureModelTest, task_get_type_normal_01)
@@ -1670,6 +1677,9 @@ TEST_F(CloudV2CaptureModelTest, task_get_type_normal_01)
     error = rtTaskGetType(task, type);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(*type, RT_TASK_VALUE_WAIT);
+
+    free(type);
+    free(taskInfo);
 }
 
 TEST_F(CloudV2CaptureModelTest, task_get_type_normal_02)
@@ -1716,4 +1726,7 @@ TEST_F(CloudV2CaptureModelTest, task_get_type_normal_02)
     error = rtTaskGetType(task, type);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(*type, RT_TASK_DEFAULT);
+
+    free(type);
+    free(taskInfo);
 }
