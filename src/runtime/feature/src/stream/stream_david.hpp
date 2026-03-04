@@ -95,11 +95,6 @@ public:
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
-
-    void ClearAsyncDmaTaskList()
-    {
-        asyncDmaTaskId_.clear();
-    }
 protected:
     bool isHasArgPool_{false};
 
