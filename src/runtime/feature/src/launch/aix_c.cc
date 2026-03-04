@@ -115,10 +115,9 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
     stm->Device_()->Driver_()->HostMemFree(hostAddr);
 }
 
- rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)	
+ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
  {
     Driver * const curDrv = stm->Device_()->Driver_();
-
     void *srcHostAddr = nullptr;
     uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
     // 将updateTask转成sqe，并拷贝放到host svm内存中
