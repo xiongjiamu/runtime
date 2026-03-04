@@ -53,7 +53,6 @@ add_dependencies(tsdclient tsd_host_proto)
 
 target_include_directories(tsdclient PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/
-    ${CMAKE_CURRENT_SOURCE_DIR}/../tsdaemon/
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/
     ${RUNTIME_DIR}/include/
@@ -150,7 +149,6 @@ add_library(tsdclient SHARED
 
 target_include_directories(tsdclient PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/
-    ${CMAKE_CURRENT_SOURCE_DIR}/../tsdaemon/
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_BINARY_DIR}/proto/tsd_host_proto/
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/
