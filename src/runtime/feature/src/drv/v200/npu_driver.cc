@@ -47,5 +47,33 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
     UNUSED(type);
     return false;
 }
+
+rtError_t GetIpcNotifyVa(const uint32_t notifyId, uint32_t deviceId, uint32_t phyId, uint64_t &Va)
+{
+    COND_RETURN_WARN(&halResAddrMap == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halResAddrMap does not exist");
+
+    struct res_addr_info devResInfo;
+    (void)memset_s(&devResInfo, sizeof(devResInfo), 0U, sizeof(devResInfo));
+    devResInfo.id = 0U;   // tsid
+    devResInfo.target_proc_type = PROCESS_CP1;
+    devResInfo.res_type = RES_ADDR_TYPE_STARS_NOTIFY_RECORD;
+    devResInfo.res_id = notifyId;
+    devResInfo.flag = RTS_MAP_REMOTE_FLAG;
+    devResInfo.rudevid = phyId;   // 创建notify的device对应的物理id
+    uint64_t addr = 0UL;
+    uint32_t len = 0U;
+    const drvError_t drvRet = halResAddrMap(deviceId, &devResInfo, &addr, &len);
+    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
+        "[drv api] halResAddrMap does not support");
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet,
+            "[drv api] halResAddrMap notify addr failed: device_id=%u, notifyId=%u, drvRetCode=%d.",
+            deviceId, notifyId, static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+    RT_LOG(RT_LOG_INFO, "device_id=%u, notifyId=%u, phyId=%u, flag=0x%x.", deviceId, notifyId, phyId, flag);
+    Va = addr;
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
