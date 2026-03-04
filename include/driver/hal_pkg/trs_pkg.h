@@ -131,6 +131,7 @@ enum res_addr_type {
 };
 
 #define RES_ADDR_INFO_RSV_LEN 2
+#define RTS_MAP_REMOTE_FLAG   (0x1 << 0)
 struct res_addr_info {
     unsigned int id;                 /* the meaning of 'id' depends on res_type, default is 0 */
     processType_t target_proc_type;
