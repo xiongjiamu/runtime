@@ -17,6 +17,7 @@
 #include "rts_event.h"
 #include "rts_mem.h"
 #include "rts_stream.h"
+#include "rts_task.h"
 #include "rts_kernel.h"
 #include "rts_model.h"
 #include "rts_stars.h"

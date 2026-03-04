@@ -68,6 +68,7 @@ class TaskResManage;
 class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
+class CaptureModel;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -181,6 +182,7 @@ public:
     virtual rtError_t SqCqUpdate();
 
     virtual rtError_t ReAllocStreamId();
+    rtError_t FreeStreamIdAndReAllocStreamIdWithoutSqCq();
 
     virtual rtError_t Restore();
 
@@ -535,6 +537,8 @@ public:
     bool CheckASyncRecycle();
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
+
+    rtError_t UpdateALLTask();
 
     void CacheBindTrackTaskId(const uint16_t taskId){
         cacheTrackTaskid_.push_back(taskId);
@@ -1347,6 +1351,8 @@ public:
     {
         return argsHandle_;
     }
+
+    virtual rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
@@ -1354,6 +1360,9 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+    rtError_t HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
+    rtError_t HandleTaskDisable(TaskInfo* workTask, CaptureModel* model);
+    rtError_t HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;

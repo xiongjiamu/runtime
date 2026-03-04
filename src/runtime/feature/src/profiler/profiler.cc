@@ -184,7 +184,7 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
     // When the stream is destroyed, clear the cached model stream object
     if ((taskInfo->stream != nullptr) && (taskInfo->stream->GetBindFlag())) {
         taskInfo->taskTrackTimeStamp = MsprofSysCycleTime();
-        taskInfo->stream->CacheBindTrackTaskId(taskInfo->id);
+        taskInfo->stream->CacheBindTrackTaskId(taskInfo->id); // model场景缓存下来
         // cache model task's stream, report when taskTrack switch is turned on
         RT_LOG(RT_LOG_DEBUG,
             "cache task profiling info, stream_id=%d, task_id=%u.",
@@ -193,6 +193,10 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
     }
 
     if (!GetTrackProfEnable()) {
+        return;
+    }
+
+    if (taskInfo->stream->Model_() != nullptr && taskInfo->stream->Model_()->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
         return;
     }
 

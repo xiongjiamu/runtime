@@ -505,6 +505,82 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
+typedef enum aclrtTaskType {
+    ACL_RT_TASK_DEFAULT,
+    ACL_RT_TASK_KERNEL,
+    ACL_RT_TASK_EVENT_RECORD,
+    ACL_RT_TASK_EVENT_WAIT,
+    ACL_RT_TASK_EVENT_RESET,
+    ACL_RT_TASK_VALUE_WRITE,
+    ACL_RT_TASK_VALUE_WAIT,
+} aclrtTaskType;
+
+typedef enum aclrtTaskFlag {
+    ACL_RT_TASK_INVALID,
+    ACL_RT_TASK_VALID
+} aclrtTaskFlag;
+
+// 考虑提取公共的数据结构
+typedef struct aclrtTaskKernelParams {
+    aclrtTaskType type; // get的时候返回，set的时候暂时不变
+    aclrtTaskFlag flag; // set的设置
+    uint32_t sequenceId;        // Task的序号
+    aclrtFuncHandle funcHandle; // get的时候返回，set的设置
+    aclrtBinHandle binHandle; // get的时候返回，set的可以不设置
+    aclrtLaunchKernelCfg* cfg; // get的时候不返回，set时设置
+    aclrtArgsHandle argsHandle;// get的时候不返回，set时设置
+    aclrtTaskGrp taskGrp;// get的时候返回，superkernel判断是否要融合，如果不为空，不能融合
+    void* devArgs;// get的时候返回，set时不设置
+    size_t argsSize;// get的时候返回，set时不设置
+    void* opInfoPtr;// get的时候返回，set时需要设置
+    size_t opInfoSize;// get的时候返回，set时需要设置
+    uint32_t numBlocks;// get的时候返回，set时需要设置
+    uint32_t reserve1[8]; // 需要一个id表征不同流的task 下发时序
+    void* pExtend;
+} aclrtTaskKernelParams;
+
+typedef enum aclrtEventType {
+    ACL_RT_EVENT_NORMAL,        // 普通Event
+    ACL_RT_EVENT_MEMORY         // Event转内存语义
+} aclrtEventType;
+
+typedef struct aclrtNormalEventInfo {
+    uint32_t eventId;
+} aclrtNormalEventInfo;
+
+typedef struct aclrtMemoryEventInfo {
+    void *eventAddr;            // 内存语义的device地址
+    uint64_t value;             // 当前默认是写1
+    uint32_t valueSize;         // 当前默认是1字节
+    uint32_t waitFlag;          // 使用captureWait的默认比较策略
+} aclrtMemoryEventInfo;
+
+typedef struct aclrtTaskEventParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    aclrtEvent event;           // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
+    aclrtEventType eventType;   // 区分是内存语义还是普通event
+    union {
+        aclrtNormalEventInfo normalEventInfo;
+        aclrtMemoryEventInfo memoryEventInfo;
+    } u;
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskEventParams;
+
+typedef struct aclrtTaskMemValueParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    void *valueAddr;            // 内存语义的device地址
+    uint64_t value;             // 用户写入的值
+    uint32_t valueSize;         // 当前默认是8字节
+    uint32_t waitFlag;          // 按已有枚举值直接返回
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskMemValueParams;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -718,6 +794,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
+    ACL_FUNC_ATTR_KERNEL_RATIO = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3057,6 +3134,17 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel size
+ * @param [in] funcHandle
+ * @param [out] aicSize
+ * @param [out] aivSize
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
+
+/**
+ * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -3220,6 +3308,95 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
 
+/**
+ * @ingroup AscendCL
+ * @brief Model get streams
+ * @param [in] modelRI
+ * @param [in] streams
+ * @param [in] numStreams
+ * @param [out] streams
+ * @param [out] numStreams
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
+
+/**
+ * @ingroup AscendCL
+ * @brief Model stream get tasks
+ * @param [in] stream
+ * @param [in] tasks
+ * @param [in] numTasks
+ * @param [out] tasks
+ * @param [out] numTasks
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+
+/**
+ * @ingroup AscendCL
+ * @brief Task get type
+ * @param [in] task
+ * @param [out] type
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
+
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get event param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set event param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+
+ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**
  * @ingroup AscendCL
  * @brief Finalize kernel args
@@ -4212,6 +4389,27 @@ ACL_FUNC_VISIBILITY aclError aclmdlRISetName(aclmdlRI modelRI, const char *name)
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRIGetName(aclmdlRI modelRI, uint32_t maxLen, char *name);
+
+/**
+ * @ingroup AscendCL
+ * @brief register callback func for model destroy
+ * @param [in] modelRI  model to execute
+ * @param [in] func     callback func
+ * @param [in] ptr      User data to be passed to the callback function
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIDestroyRegisterCallback(aclmdlRI modelRI, aclrtCallback func, void *ptr);
+
+/**
+ * @ingroup AscendCL
+ * @brief unregister callback func for model destroy
+ * @param [in] modelRI  model to execute
+ * @param [in] func       callback func
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIDestroyUnregisterCallback(aclmdlRI modelRI, aclrtCallback func);
 
 /**
  * @ingroup AscendCL

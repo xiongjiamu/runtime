@@ -74,6 +74,12 @@ CaptureModel::~CaptureModel() noexcept
          DELETE_O(notify);
     }
     executeNotifyList_.clear();
+
+    ArgLoader * const argLoaderObj = Context_()->Device_()->ArgLoader_();
+    for (auto argHandle : argLoaderBackup_) {
+        (void)argLoaderObj->Release(argHandle);
+    }
+    argLoaderBackup_.clear();
 }
 
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
@@ -163,6 +169,11 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
+    if (IsCaptureFinish()) {
+        RT_LOG(RT_LOG_ERROR, "model is not finish, can't execute, model_id=%u!", Id_());
+        return RT_ERROR_MODEL_NOT_FINISH;
+    }
+
     rtError_t error;
     // begin execute
     error = SetNotifyBeforeExecute(stm, this);
@@ -172,6 +183,8 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     error = BuildSqCq(stm);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
+
+    ReportCacheTrackData();
 
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
         error = Model::Execute(stm, timeout);
@@ -245,6 +258,11 @@ rtError_t CaptureModel::ResetCaptureEvents(Stream * const stm) const
 
 rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 {
+    if (IsUpdating()) {
+        RT_LOG(RT_LOG_ERROR, "model is updating, can't add stream to capture model, model_id=%u!", Id_());
+        return RT_ERROR_MODEL_UPDATING;
+    }
+
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 
@@ -266,6 +284,20 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
             "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, Context_()->Device_()->Id_(), Id_());
     }
     return RT_ERROR_NONE;
+}
+
+const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId) const
+{
+    // taskGroupList_ 需要加原始流的锁保护
+    for (const auto& taskGroup : taskGroupList_) {
+        // streamIdAndTaskId 需要加capture stm->StreamLock();
+        for (const auto& streamIdAndTaskId : taskGroup->taskIds) {
+            if (streamIdAndTaskId.first == streamId && streamIdAndTaskId.second == taskId) {
+                return taskGroup.get();
+            }
+        }
+    }
+    return nullptr;
 }
 
 void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
@@ -307,6 +339,19 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
             preStreamId = curStreamId;
         }
         taskGroupId++;
+    }
+}
+
+void CaptureModel::ReportCacheTrackData()
+{
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if (profilerPtr != nullptr) {
+        if (profilerPtr->GetTrackProfEnable() && !trackDataReportFlag_) { // 表面profiling已经打开, 且没有上报过
+            profilerPtr->ReportCacheTrack(1U);
+            profilerPtr->ReportCacheShapeInfo();
+            // captureModelTmp->ReportedStreamInfoForProfiling();
+            trackDataReportFlag_ = true;
+        }
     }
 }
 
@@ -778,6 +823,38 @@ rtError_t CaptureModel::SendSqe(void)
     return RT_ERROR_NONE;
 }
 
+void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
+{
+    void* argHandle = GetArgHandle(streamId, taskId);
+    if (argHandle != nullptr) {
+        argLoaderBackup_.insert(argHandle);
+    }
+}
+
+rtError_t CaptureModel::Update(void)
+{
+    uint32_t releaseNum = 0U;
+    rtError_t error = ReleaseSqCq(releaseNum);
+    ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
+    for (Stream* stm : StreamList_()) {
+        const int32_t streamId = stm->Id_();
+        error = stm->FreeStreamIdAndReAllocStreamIdWithoutSqCq();
+        ERROR_RETURN(error, "free stream id and realloc stream id failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        error = stm->UpdateALLTask();
+        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        if (stm->GetDelayRecycleTaskSqeNum() == 0U) {
+            error = Context_()->ModelDelStream(this, stm);
+            ERROR_RETURN(error, "remove stream from model failed, stream_id=%d, model_id=%d.", streamId, Id_());
+            error = Context_()->StreamDestroy(stm, true);
+            ERROR_RETURN(error, "destroy stream failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        }
+    }
+
+    isSqeSendFinish_ = false;
+    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
+    return RT_ERROR_NONE;
+}
+
 void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
@@ -795,7 +872,7 @@ void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     }
 }
 
-rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize,
+rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const uint32_t taskId, const VOID * const infoPtr, const size_t infoSize,
     MsprofShapeInfo * const shapeInfo) const
 {
     MsprofShapeHeader header;
@@ -828,6 +905,12 @@ rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * cons
 
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
 
+    TaskInfo* workTask = stm->Device_()->GetTaskFactory()->GetTask(stm->Id_(), taskId);
+    COND_RETURN_ERROR(
+            workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", stm->Id_(), taskId);
+    
+    workTask->infoPtr = RtValueToPtr<void*>(offset);
+    workTask->infoSize = infoSize;
     return RT_ERROR_NONE;
 }
 
@@ -847,8 +930,8 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
     }
 
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
-
-    const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
+    // 这里将shape info与taskInfo关联起来
+    const rtError_t ret = FillShapeInfo(stm, lastTaskId, infoPtr, infoSize, shapeInfo);
     ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
  
     AddShapeInfo(rawMemPtr);
