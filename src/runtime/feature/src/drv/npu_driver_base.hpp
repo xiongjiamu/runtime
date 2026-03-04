@@ -189,6 +189,7 @@ drvError_t __attribute__((weak)) halGetTsegInfoByVa(uint32_t devid, uint64_t va,
 drvError_t __attribute__((weak)) halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo);
 drvError_t __attribute__((weak)) halMemPoolCreate(uint32_t devId, uint64_t poolId, uint64_t va, uint64_t size);
 drvError_t __attribute__((weak)) halMemPoolDestroy(uint32_t devId, uint64_t poolId);
+drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
 };
 
 namespace cce {
