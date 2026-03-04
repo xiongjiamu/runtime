@@ -43,6 +43,8 @@ TIMESTAMP_EXTERN(rtMemPoolCreate);
 TIMESTAMP_EXTERN(rtMemPoolDestroy);
 TIMESTAMP_EXTERN(rtMemPoolSetAttr);
 TIMESTAMP_EXTERN(rtMemPoolGetAttr);
+TIMESTAMP_EXTERN(rtMemPoolMallocAsync);
+TIMESTAMP_EXTERN(rtMemPoolFreeAsync);
 }
 }
 
@@ -1462,6 +1464,46 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
     const rtError_t error = apiInstance->StreamMemPoolGetAttr(memPool, attr, value);
     TIMESTAMP_END(rtMemPoolGetAttr);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                const rtStream_t stm)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+ 
+    Stream * const exeStream = static_cast<Stream *>(stm);
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(exeStream);
+    TIMESTAMP_BEGIN(rtMemPoolMallocAsync);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemPoolMallocAsync(devPtr, size, memPoolId, exeStream);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    TIMESTAMP_END(rtMemPoolMallocAsync);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+ 
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Stream * const exeStream = static_cast<Stream *>(stm);
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    
+    TIMESTAMP_BEGIN(rtMemPoolFreeAsync);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemPoolFreeAsync(ptr, exeStream);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    TIMESTAMP_END(rtMemPoolFreeAsync);
+ 
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
