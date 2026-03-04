@@ -709,7 +709,8 @@ rtError_t Context::Synchronize(int32_t timeout)
         COND_RETURN_ERROR(syncStream->IsCapturing(),
             RT_ERROR_STREAM_CAPTURED, "Not allow to synchronize captured-stream, device_id=%u, stream_id=%d.",
             device_->Id_(), syncStream->Id_());
-        COND_PROC(syncStream->IsSyncFinished(), continue;);
+        // CONTINUE_ON_FAILURE need sync to get error code.
+        COND_PROC(syncStream->IsSyncFinished() && (GetCtxMode() == ABORT_ON_FAILURE), continue;);
         // not set fail mode
         if (syncStream->GetFailureMode() == CONTINUE_ON_FAILURE) {
             nonFailModeStreams.push_back(syncStream);
