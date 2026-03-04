@@ -412,14 +412,6 @@ def generate_stub_file(ge_inc_dir, runtime_inc_dir):
     runtime_header_files = collect_header_files(runtime_inc_dir, PathType.RUNTIME_INC)
     logging.info("header files has been generated")
     acl_content = generate_function(ge_header_files, runtime_header_files, ge_inc_dir, runtime_inc_dir)
-    acl_content.append("extern \"C\" {\n")
-    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtSetDeviceWithoutTsdVXX(int32_t deviceID);\n")
-    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtResetDeviceWithoutTsdVXX(int32_t deviceID);\n")
-    acl_content.append("}\n")
-    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtSetDeviceWithoutTsdVXX(int32_t deviceId\n)" +
-    "{\n    return ACL_ERROR_COMPILING_STUB_MODE;\n}\n\n")
-    acl_content.append("ACL_FUNC_VISIBILITY aclError aclrtResetDeviceWithoutTsdVXX(int32_t deviceId\n)" +
-    "{\n    return ACL_ERROR_COMPILING_STUB_MODE;\n}\n\n")
     logging.info("acl_content has been generated")
     return acl_content
 
