@@ -169,6 +169,11 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
+    if (IsUpdating()) {
+        RT_LOG(RT_LOG_ERROR, "model is updating, can't execute, model_id=%u!", Id_());
+        return RT_ERROR_MODEL_UPDATING;
+    }
+
     rtError_t error;
     // begin execute
     error = SetNotifyBeforeExecute(stm, this);
@@ -253,6 +258,11 @@ rtError_t CaptureModel::ResetCaptureEvents(Stream * const stm) const
 
 rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 {
+    if (IsUpdating()) {
+        RT_LOG(RT_LOG_ERROR, "model is updating, can't add stream to capture model, model_id=%u!", Id_());
+        return RT_ERROR_MODEL_UPDATING;
+    }
+
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 

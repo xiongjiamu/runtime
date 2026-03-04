@@ -41,7 +41,7 @@ rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const
 
     oldArgs.hostInputInfoPtr = specialArgsInfos;
     oldArgs.hostInputInfoNum = argsHandle->placeHolderNum;
-
+    RT_LOG(RT_LOG_DEBUG, "arrayArgsNum=%u", arrayArgsNum);
     return RT_ERROR_NONE;
 }
 

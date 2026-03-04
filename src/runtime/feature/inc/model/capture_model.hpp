@@ -24,7 +24,8 @@ enum RtModelCaptureStatus {
     RT_MODEL_CAPTURE_STATUS_NONE        = 0, /* init status */
     RT_MODEL_CAPTURE_STATUS_ACTIVE,  // 进入capture
     RT_MODEL_CAPTURE_STATUS_INVALIDATED, // capture 期间发生错误
-    RT_MODEL_CAPTURE_STATUS_FINISH       // 完成capture
+    RT_MODEL_CAPTURE_STATUS_FINISH,    // 完成capture
+    RT_MODEL_CAPTURE_STATUS_UPDATING   // 正在更新模型参数
 };
 
 struct MsprofShapeHeader {
@@ -80,6 +81,16 @@ public:
     bool IsCaptureInvalid() const
     {
         return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED);
+    }
+
+    bool IsUpdating() const
+    {
+        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
+    }
+
+    bool CanUpdate() const
+    {
+        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)

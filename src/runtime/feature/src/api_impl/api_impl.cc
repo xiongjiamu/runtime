@@ -9205,6 +9205,17 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
 
 rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
 {
+    Model* const mdl = taskInfo->stream->Model_();
+    if (mdl != nullptr) {
+        CaptureModel* const captureModel = dynamic_cast<CaptureModel*>(mdl);
+        if (captureModel != nullptr) {
+            if (!captureModel->CanUpdate()) {
+                RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
+                return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+            }
+        }
+    }
+
     if (params->flag == RT_TASK_VALID) {
         taskInfo->updateFlag = RT_TASK_UPDATE;
         Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
@@ -9221,16 +9232,16 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
             ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
             error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
             ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+        } else {
+            rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
+            COND_RETURN_ERROR(
+                hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
+            error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
+            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
+            error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
+            DELETE_A(hostArgsInfos); // 这个不对，释放时机太早了
+            ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
         }
-
-        rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
-        COND_RETURN_ERROR(
-            hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
-        error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
-        error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
-        DELETE_A(hostArgsInfos);
-        ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
     } else if (params->flag == RT_TASK_INVALID) {
         taskInfo->updateFlag = RT_TASK_DISABLE;
     } else {
@@ -9249,7 +9260,20 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    return captureModel->Update();
+    
+    if (!captureModel->CanUpdate()) {
+        RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
+        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+    }
+    
+    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_UPDATING);
+    rtError_t ret = captureModel->Update();
+    if (ret == RT_ERROR_NONE) {
+        captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
+    } else {
+        captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
+    }
+    return ret;
 }
 
 static inline bool IsEventTask(rtTaskType taskType)

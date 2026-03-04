@@ -237,6 +237,8 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_MODEL_CAPTURE_STATUS] = {ACL_ERROR_RT_INTERNAL_ERROR, "model status error"};
     rtErrMap_[RT_ERROR_MODEL_RUNNING] = {ACL_ERROR_RT_MODEL_RUNNING, "model is running"};
     rtErrMap_[RT_ERROR_MODEL_OP_CACHE_CLOSED] = {ACL_ERROR_RT_INTERNAL_ERROR, "model cache op info switch is closed"};
+    rtErrMap_[RT_ERROR_MODEL_UPDATING] = {ACL_ERROR_RT_INTERNAL_ERROR, "model is updating"};
+    rtErrMap_[RT_ERROR_MODEL_NOT_READY_FOR_UPDATE] = {ACL_ERROR_RT_INTERNAL_ERROR, "model is not ready for update"};
 
     // instance error
     rtErrMap_[RT_ERROR_INSTANCE_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "instance base error"};
