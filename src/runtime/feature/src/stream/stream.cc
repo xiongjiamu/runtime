@@ -4775,9 +4775,10 @@ rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
         return RT_ERROR_NONE;
     }
     const uint32_t retTaskNum = std::min(*numTasks, taskNum);
+    TaskFactory *taskFactory = device_->GetTaskFactory();
     for (uint32_t i = 0U; i < retTaskNum; i++) {
         const uint16_t taskId = taskIdList[i];
-        TaskInfo *task = device_->GetTaskFactory()->GetTask(streamId_, taskId);
+        TaskInfo *task = taskFactory->GetTask(streamId_, taskId);
         if (task == nullptr) {
             RT_LOG(RT_LOG_ERROR, "task is nullptr, deviceId=%u, streamId=%d.", device_->Id_(), streamId_);
             return RT_ERROR_INVALID_VALUE;
@@ -4789,10 +4790,10 @@ rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
         tasks[i] = NULL;
     }
     *numTasks = retTaskNum;
+    COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
+        *numTasks, "numTasks", "The array space is insufficient, less than the total number of tasks " + std::to_string(taskNum));
     RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, deviceId=%u, output numTasks=%u, streamNumTasks=%u.",
         streamId_, device_->Id_(),  *numTasks, taskNum);
-    COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
-        *numTasks, "numTasks", "The array space is insufficient, less than the total number of tasks %u", taskNum);
     return RT_ERROR_NONE;
 }
 
