@@ -51,6 +51,7 @@ public:
     rtError_t SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl);
     rtError_t SetNotifyAfterExecute(Stream * const exeStm, CaptureModel* const captureMdl);
     bool IsAddStream(const Stream *stm) const;
+    Stream *GetOriginStream(const Stream *stm);
 
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
     void ExitCaptureNotify();
@@ -250,7 +251,9 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
-
+    rtError_t BindSqCqAndSendSqe(void);
+    rtError_t ConfigSqTail(void);
+    rtError_t BindStreamToModel(void);
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::vector<std::unique_ptr<uint8_t []>> shapeInfoList_;
