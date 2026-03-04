@@ -120,7 +120,7 @@ std::string InfoJson::GetHwtsFreq(std::string freq) const
 {
     double errorFrqValue = std::fabs(std::stod(freq) - DAVID_BASE_HWTS_FREQ);
     std::string hwtsFrequency;
-    if (Analysis::Dvvp::Common::Platform::Platform::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3 &&
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3 &&
         errorFrqValue > ERROR_THRESHOLD) {
         MSPROF_LOGW("The original hwtsFrequency is %s", freq.c_str());
         hwtsFrequency = std::to_string(static_cast<int>(DAVID_BASE_HWTS_FREQ));

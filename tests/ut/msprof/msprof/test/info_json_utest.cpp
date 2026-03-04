@@ -44,7 +44,7 @@ TEST(INFO_JSON_TEST, GetHwtsFreq) {
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::GetPlatformType)
         .stubs()
-        .will(returnValue(15));
+        .will(returnValue(PlatformType::CHIP_CLOUD_V3));
     InfoJson infoJson("1", "0", 1);
     std::string freq = "1005";
     EXPECT_EQ("1000", infoJson.GetHwtsFreq(freq));
