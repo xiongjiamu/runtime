@@ -38,6 +38,7 @@ int main(int argc, char *argv[]) {
     aclError ret = aclprofSetConfig(ACL_PROF_SYS_HARDWARE_MEM_FREQ, memFreq.c_str(), memFreq.length());
     if (ret != ACL_SUCCESS) {
         ERROR_LOG("profiling set config error: %d", ret);
+        return -1;
     } 
     INFO_LOG("profiling set config done");
 
