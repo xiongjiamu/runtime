@@ -254,7 +254,6 @@ private:
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t ConfigSqTail(void);
     rtError_t BindStreamToModel(void);
-    rtError_t UpdateAsyncDmaTask(void);
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::vector<std::unique_ptr<uint8_t []>> shapeInfoList_;

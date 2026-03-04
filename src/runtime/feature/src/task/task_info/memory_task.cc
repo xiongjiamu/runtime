@@ -671,13 +671,6 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
             return RT_ERROR_NONE;
         }
         if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) {
-            if (stream->IsSoftwareSqEnable()) {
-                DavidStream *davidStm = static_cast<DavidStream *>(stream);
-                davidStm->AddAsyncDmaTaskInfo(taskInfo->id);
-                taskInfo->needPostProc = true;
-                return RT_ERROR_NONE;
-            }
-
             error = ConvertAsyncDma(taskInfo, nullptr);
             ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", error);
             taskInfo->needPostProc = true;
