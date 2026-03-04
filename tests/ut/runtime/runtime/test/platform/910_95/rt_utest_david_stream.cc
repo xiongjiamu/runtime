@@ -245,6 +245,19 @@ TEST_F(DavidStreamTest, StarsShowDfx)
     EXPECT_NE(endCnt, 0ULL);
 }
 
+TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
+{
+    TaskInfo taskInfo = {};
+    TaskInfo *task = &taskInfo;
+
+    InitByStream(task, stream_);
+    AicpuTaskInit(task, 1, 0);
+
+    task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
+    stream->StarsAclGraphAddTaskToStream(task, 10);
+
+}
+
 TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_normal)
 {
     uint64_t beginCnt = 0ULL;
@@ -834,4 +847,19 @@ TEST_F(DavidStreamTest, TestSyncDelayTime)
         .will(returnValue(false));
     isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
     EXPECT_EQ(isFinish, false); 
+}
+
+TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
+{
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream_var = static_cast<Stream *>(stream);
+    stream_var->pendingNum_.Set(0);
+    stream_var->delayRecycleTaskid_.push_back(0);
+    std::cout<<"stream create success."<<std::endl;
+
+    stream->ExpandStreamRecycleModelBindStreamAllTask();
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
