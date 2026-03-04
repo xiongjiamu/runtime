@@ -179,6 +179,7 @@ protected:
         rtInstance->SetDisableThread(false);
         rtInstance->SetConnectUbFlag(false);
         std::cout << "UbStreamTest end" << std::endl;
+        GlobalMockObject::verify();
     }
 
     virtual void SetUp()
@@ -241,7 +242,7 @@ protected:
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         rtDeviceReset(0);
-        GlobalMockObject::reset();
+        GlobalMockObject::verify();
     }
 
 public:
@@ -276,13 +277,13 @@ protected:
     static void TearDownTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub));
-        MOCKER_CPP(&IoctlUtil::CloseFd).stubs().will(invoke(TmpCloseFd));
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         rtInstance->SetDisableThread(false);
         rtInstance->SetConnectUbFlag(false);
         std::cout << "UbStreamTest end" << std::endl;
+        GlobalMockObject::verify();
     }
 
     virtual void SetUp()
