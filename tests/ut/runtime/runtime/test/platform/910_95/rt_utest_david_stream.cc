@@ -263,7 +263,7 @@ TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
 
     task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
     stream->StarsAclGraphAddTaskToStream(task, 10);
-    EXPECT_NE(error, nullptr);
+    EXPECT_NE(stream, nullptr);
 }
 
 TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_normal)
@@ -860,6 +860,7 @@ TEST_F(DavidStreamTest, TestSyncDelayTime)
 TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
     rtStream_t stream;
+    rtError_t error;
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
