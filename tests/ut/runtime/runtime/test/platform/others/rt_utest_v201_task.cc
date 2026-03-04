@@ -713,6 +713,8 @@ TEST_F(TaskTestV201, Test_DqsTask_02)
 
     rtDavidSqe_t davidSqe = {};
     MemcpyAsyncTaskInfo memcpyAsyncTaskInfo = {};
+    memcpyAsyncTaskInfo.copyKind = RT_MEMCPY_SDMA_AUTOMATIC_ADD;
+    memcpyAsyncTaskInfo.copyDataType = RT_DATA_TYPE_UINT32;
     task.u.memcpyAsyncTaskInfo = memcpyAsyncTaskInfo;
     ConstructDavidSqeForMemcpyAsyncTask(&task, &davidSqe, 0);
 
@@ -1477,6 +1479,13 @@ TEST_F(TaskTestV201, TestResetXpuDevice)
 {
     ApiImplDavid apiImpl;
     rtError_t error = apiImpl.ResetXpuDevice(RT_DEV_TYPE_DPU,0);
+    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(TaskTestV201, TestXpuSetTaskFailCallback)
+{
+    ApiImplDavid apiImpl;
+    rtError_t error = apiImpl.XpuSetTaskFailCallback(RT_DEV_TYPE_DPU, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 

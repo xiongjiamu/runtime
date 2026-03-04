@@ -114,6 +114,7 @@ public:
     enum ManagedMemFlag {
         MANAGED_MEM_RW = 0,
         MANAGED_MEM_EX = 1,
+        MANAGED_MEM_UVM = 2,
     };
 
     Driver();
@@ -589,8 +590,7 @@ public:
     virtual rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) = 0;
     virtual rtError_t GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                                      int64_t &chipId, int64_t &dieId) = 0;
-    virtual rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
-                                      const int32_t infoType, int64_t * const val) = 0;
+    virtual rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) = 0;
     uint32_t vfId_{MAX_UINT32_NUM};
 protected:
     // CallBack
@@ -630,7 +630,7 @@ private:
 rtError_t GetConnectUbFlagFromDrv(const uint32_t deviceId, bool &connectUbFlag);
 rtError_t InitDrvEventThread(const uint32_t deviceId);
 rtError_t GetDrvSentinelMode(void);
-bool IsOfflineSupportMemType(const rtMemType_t &type);
+bool IsOfflineNotSupportMemType(const rtMemType_t &type);
 }  // namespace runtime
 }  // namespace cce
 

@@ -78,6 +78,9 @@ extern "C" {
 
 #define ACL_IPC_EVENT_HANDLE_SIZE 64U
 
+// for uvm memory
+#define ACL_RT_MEM_ATTACH_GLOBAL 0x01U
+
 typedef enum aclrtRunMode {
     ACL_DEVICE,
     ACL_HOST,
@@ -444,7 +447,8 @@ typedef enum {
 
 typedef enum aclrtLaunchKernelAttrId {
     ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
-    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE = 2,
+    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
+    ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE = 3,
     ACL_RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET = 4,
     ACL_RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH = 5,
@@ -465,7 +469,8 @@ typedef struct {
 
 typedef union aclrtLaunchKernelAttrValue {
     uint8_t schemMode;
-    uint32_t localMemorySize;
+    uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
+    uint32_t dynUBufSize;
     aclrtEngineType engineType;
     uint32_t blockDimOffset;
     uint8_t isBlockTaskPrefetch;
@@ -509,7 +514,8 @@ typedef enum {
     ACL_DEV_ATTR_VECTOR_CORE_NUM = 201,  // number of Vector Cores
     ACL_DEV_ATTR_WARP_SIZE       = 202,  // number of threads in a Warp
     ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE = 203,    // maximum number of concurrent threads per Vector Core
-    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
+    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE  = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
+    ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
     ACL_DEV_ATTR_L2_CACHE_SIZE         = 302,    // L2 Cache size, in Bytes
@@ -1869,6 +1875,23 @@ ACL_FUNC_VISIBILITY aclError aclrtFree(void *devPtr);
  * @see aclrtFreeHost
  */
 ACL_FUNC_VISIBILITY aclError aclrtMallocHost(void **hostPtr, size_t size);
+
+/**
+ * @ingroup AscendCL
+ * @brief alloc uvm memory
+ *
+ * @par Restriction
+ * @li The memory requested by the aclrtMemAllocManaged interface
+ * needs to be released through the aclrtFree interface.
+ *
+ * @param  ptr [OUT] pointer to pointer to allocated memory
+ * @param  size [IN] alloc memory size
+ * @param  flag [IN] flag of memory type
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag);
 
 /**
  * @ingroup AscendCL

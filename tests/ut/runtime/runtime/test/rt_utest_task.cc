@@ -24,7 +24,6 @@
 #include "count_notify.hpp"
 #include "ffts_task.h"
 #include "kernel.hpp"
-#include "binary_loader_c.hpp"
 #include "binary_loader.hpp"
 #include "program_common.hpp"
 #undef protected
@@ -2957,24 +2956,6 @@ TEST_F(TaskTest, DoCompleteSuccessForDavinciTask)
     EXPECT_EQ(task.u.aicTaskInfo.descBuf, nullptr);
 }
 
-TEST_F(TaskTest, XpuBinaryLoadFromFile)
-{
-    EXPECT_EQ(XpuBinaryLoadFromFile(nullptr,nullptr), RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(TaskTest, XpuLoad)
-{
-    BinaryLoader *bl;
-    EXPECT_EQ(bl->XpuLoad(nullptr), RT_ERROR_NONE);
-}
-
-TEST_F(TaskTest, XpuRegisterCpuKernel)
-{
-    Program *pg;
-    std::vector<CpuKernelInfo> kernelInfos;
-    EXPECT_EQ(pg->XpuRegisterCpuKernel(kernelInfos), RT_ERROR_NONE);
-}
-
 TEST_F(TaskTest, SetStarsResultForDavinciTask)
 {
     TaskInfo task = {};
@@ -2993,4 +2974,29 @@ TEST_F(TaskTest, SetStarsResultForDavinciTask)
     task.type = TS_TASK_TYPE_KERNEL_AICORE;
     SetStarsResultForDavinciTask(&task, logicCq);
     EXPECT_EQ(task.errorCode, TS_ERROR_AICORE_EXCEPTION);
+}
+
+TEST_F(TaskTest, ConstructUpdateTaskTest)
+{
+    rtError_t error;
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    task.u.aicTaskInfo.funcAddr = 0x123U;
+    task.u.aicTaskInfo.comm.args = reinterpret_cast<void*>(0x123);
+    task.u.aicTaskInfo.comm.dim = 0x1U;
+    task.u.aicTaskInfo.blockDimOffset = 0x123U;
+    task.u.aicTaskInfo.infMode = 0x1U;
+    task.u.aicTaskInfo.schemMode = 0x1U;
+    task.id = 0x1U;
+ 
+    rtCommand_t command;
+    TaskInfo updateTask = {};
+    InitByStream(&updateTask, stream_);
+    SqeUpdateTaskInit(&updateTask, &task);
+    EXPECT_EQ(updateTask.type, TS_TASK_TYPE_TASK_SQE_UPDATE);
+    EXPECT_EQ(updateTask.u.sqeUpdateTask.desTaskId, 0x1U);
+    EXPECT_EQ(updateTask.u.sqeUpdateTask.desStreamId, stream_->Id_());
+    ToCommand(&updateTask, &command);
+    TaskUnInitProc(&task);
+    TaskUnInitProc(&updateTask);
 }

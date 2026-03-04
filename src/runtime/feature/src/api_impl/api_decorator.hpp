@@ -106,7 +106,7 @@ public:
     rtError_t GetKernelBin(const char_t *const binFileName, char_t **const buffer, uint32_t *length) override;
     rtError_t GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                            uint32_t *binSize) override;
-    rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
@@ -323,7 +323,7 @@ public:
     rtError_t GetDeviceCapability(const int32_t deviceId, const int32_t moduleType, const int32_t featureType,
         int32_t * const val) override;
     rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
-    rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) override;
+    rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
         uint32_t len, uint32_t *eventCount) override;
@@ -436,6 +436,7 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
     // IPC API
     rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
         const uint32_t len, const uint64_t flags) override;
@@ -509,6 +510,7 @@ public:
     rtError_t GetRunMode(rtRunMode * const runMode) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // stream label func
     ::rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
         Stream * const stm) override;
@@ -690,6 +692,7 @@ public:
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
 
+    rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 protected:
     Api *impl_;
 };

@@ -73,6 +73,7 @@ set(common_src_files
     src/common/errcode_manage.cc
     src/common/error_message_manage.cc
     src/common/task_fail_callback_data_manager.cc
+    src/common/xpu_task_fail_callback_data_manager.cc
     src/common/performance_record.cc
     src/common/prof_ctrl_callback_manager.cc
     src/common/rt_log.cc
@@ -135,7 +136,6 @@ set(libruntime_src_files_include_for_tiny
     src/engine/engine_factory_tiny_stub.cc
     src/kernel/binary_loader.cc
     src/kernel/json_parse.cc
-    src/kernel/v100/binary_loader_c.cc
     src/task/tiny/rdma_task_tiny_stub.cc
     src/task/tiny/ffts_task_tiny_stub.cc
     src/task/tiny/task_tiny_stub.cc
@@ -162,6 +162,9 @@ set(libruntime_common_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/launch/cond_stars.cc
+    src/launch/label_common.cc
+    src/launch/label_stars.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -234,6 +237,7 @@ set(libruntime_common_src_files
     src/task/host_task.cc
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
+    src/memory/mem_type.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_api_src_files}
     ${libruntime_context_src_files}
@@ -256,6 +260,8 @@ set(libruntime_v100_src_files
     src/api_impl/api_decorator.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_error.cc
+    src/api_impl/api_impl_creator.cc
+    src/api_impl/api_impl_mbuf.cc
 
     # for V100
     src/api_impl/v100/api_impl_creator_c.cc
@@ -291,7 +297,13 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/launch/memcpy_stars.cc
     src/launch/label.cc
+    src/launch/cond_stars.cc
+    src/launch/label_common.cc
+    src/launch/label_stars.cc
+    src/launch/aicpu_stars.cc
+    src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -326,6 +338,7 @@ set(libruntime_v100_src_files
     src/task/stars_cond_isa_helper.cc
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
+    src/memory/mem_type.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
@@ -383,6 +396,8 @@ set(RUNTIME_INC_DIR_TINY
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
     ## not open
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
@@ -420,8 +435,7 @@ macro(add_runtime_common_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fno-common
         -fno-strict-aliasing
         -Werror
@@ -441,6 +455,7 @@ macro(add_runtime_common_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>
             $<BUILD_INTERFACE:atrace_headers>
@@ -522,8 +537,7 @@ macro(add_runtime_api_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -546,6 +560,7 @@ macro(add_runtime_api_library target_name)
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:dl>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:rt>
@@ -613,8 +628,7 @@ macro(add_runtime_v100_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -O3
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -635,6 +649,7 @@ macro(add_runtime_v100_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>
@@ -722,8 +737,7 @@ set_target_properties(static_runtime
 )
 
 target_compile_options(static_runtime PRIVATE
-    $<$<CONFIG:Debug>:-O0>
-    $<$<NOT:$<CONFIG:Debug>>:-O3>
+    -O3
     -fvisibility=hidden
     -fno-common
     -fno-strict-aliasing
@@ -734,7 +748,7 @@ target_compile_options(static_runtime PRIVATE
 )
 
 target_include_directories(static_runtime PRIVATE
-    ${RUNTIME_INC_DIR}
+    ${RUNTIME_INC_DIR_TINY}
     ${RUNTIME_DIR}/include
 )
 
@@ -763,6 +777,7 @@ target_link_libraries(static_runtime
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:tsch_headers>
         $<BUILD_INTERFACE:npu_runtime_headers>
+        $<BUILD_INTERFACE:npu_runtime_inner_headers>
         $<BUILD_INTERFACE:atrace_headers>
         $<BUILD_INTERFACE:awatchdog_headers>
         $<BUILD_INTERFACE:platform_headers>

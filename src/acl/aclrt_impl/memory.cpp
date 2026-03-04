@@ -521,6 +521,23 @@ aclError aclrtMallocHostImpl(void **hostPtr, size_t size)
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemAllocManaged);
+    ACL_LOG_DEBUG("start to execute aclrtMemAllocManaged");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    if (flag != ACL_RT_MEM_ATTACH_GLOBAL) {
+        ACL_LOG_INNER_ERROR("flag must be ACL_RT_MEM_ATTACH_GLOBAL");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtMemAllocManaged(ptr, size, RT_MEMORY_ATTACH_GLOBAL, acl::APP_MODE_ID_U16);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("alloc uvm memory failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtFreeHostImpl(void *hostPtr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtFreeHost);
@@ -574,8 +591,6 @@ aclError aclrtMemcpyImpl(void *dst,
                          aclrtMemcpyKind kind)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemcpy);
-    ACL_LOG_INFO("start to execute aclrtMemcpy, destMaxSize = %zu, srcSize = %zu, kind = %d",
-        destMax, count, static_cast<int32_t>(kind));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
 
@@ -618,8 +633,6 @@ aclError aclrtMemcpyAsyncImpl(void *dst,
                               aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemcpyAsync);
-    ACL_LOG_DEBUG("start to execute aclrtMemcpyAsync, destMaxSize = %zu, srcSize = %zu, kind = %d",
-        destMax, count, static_cast<int32_t>(kind));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     rtMemcpyKind_t rtKindVal = RT_MEMCPY_RESERVED;
@@ -1238,7 +1251,6 @@ aclError aclrtDeviceGetBareTgidImpl(int32_t *pid)
 aclError aclrtCmoAsyncImpl(void *src, size_t size, aclrtCmoType cmoType, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCmoAsync);
-    ACL_LOG_DEBUG("start to execute aclrtCmoAsync");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     if (size == 0UL) {
         ACL_LOG_ERROR("size must be greater than zero");
@@ -1852,7 +1864,6 @@ aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrtDrvMemHandle handle,
 
     rtDrvMemProp_t rtProp = {};
     const rtError_t rtErr = rtMemGetAllocationPropertiesFromHandle(reinterpret_cast<rtDrvMemHandle>(handle), &rtProp);
-
     if (rtErr != ACL_RT_SUCCESS) {
         ACL_LOG_CALL_ERROR("get handle failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);

@@ -12,6 +12,7 @@
 #include <queue>
 #include <thread>
 #include "securec.h"
+#include "memcpy_c.hpp"
 #include "runtime.hpp"
 #include "coprocessor_stream.hpp"
 #include "event.hpp"
@@ -557,18 +558,8 @@ rtError_t Context::SyncStreamsWithTimeout(const std::list<Stream *> &streams, in
     rtError_t error;
     rtError_t firstError = RT_ERROR_NONE;
     int32_t remainTime = timeout;
-    COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
-        "Sync stream timeout, before sync stream.");
-
     for (const auto &syncStream : streams) {
-        if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
-            RT_LOG(RT_LOG_ERROR, "device is abort, device_id=%d.", device_->Id_());
-            return RT_ERROR_DEVICE_TASK_ABORT;
-        }
-        if (syncStream->IsSyncFinished()) {
-            continue;
-        }
-
+        COND_PROC(syncStream->IsSyncFinished(), continue;);
         error = syncStream->Synchronize(false, remainTime);
         COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
             "Sync stream timeout, stream_id=%d.", syncStream->Id_());
@@ -582,16 +573,13 @@ rtError_t Context::SyncStreamsWithTimeout(const std::list<Stream *> &streams, in
             }
         }
     }
-
-    error = defaultStream_->Synchronize(false, remainTime);
-    COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(start, timeout, &remainTime), RT_ERROR_STREAM_SYNC_TIMEOUT,
-        "Sync stream timeout, default stream.");
-
-    if (unlikely((error != RT_ERROR_NONE) && (firstError == RT_ERROR_NONE))) {
-        firstError = error;
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Synchronize defaultStream fail, retCode=%#x.", error);
+    if (!defaultStream_->IsSyncFinished()) {
+        error = defaultStream_->Synchronize(false, remainTime);
+        if (unlikely((error != RT_ERROR_NONE) && (firstError == RT_ERROR_NONE))) {
+            firstError = error;
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Synchronize defaultStream fail, retCode=%#x.", error);
+        }
     }
-
     return firstError;
 }
 
@@ -694,28 +682,27 @@ rtError_t Context::SyncAllStreamToGetError()
 
 rtError_t Context::Synchronize(int32_t timeout)
 {
+    const mmTimespec startTime = mmGetTickCount();
     const Stream *defaultStream = defaultStream_;
     NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     TIMESTAMP_NAME(__func__);
-    const std::unique_lock<std::mutex> taskLock(streamLock_);
     std::list<Stream *> syncStreams;
-
+    const std::unique_lock<std::mutex> taskLock(streamLock_);
     for (const auto &syncStream : streams_) {
-        if (IsStreamNotSync(syncStream->Flags()) || syncStream->IsSyncFinished()) {
+        if (IsStreamNotSync(syncStream->Flags())) {
             continue;
         }
         COND_RETURN_ERROR(syncStream->IsCapturing(),
             RT_ERROR_STREAM_CAPTURED, "Not allow to synchronize captured-stream, device_id=%u, stream_id=%d.",
             device_->Id_(), syncStream->Id_());
+        COND_PROC(syncStream->IsSyncFinished(), continue;);
         syncStreams.push_back(syncStream);
     }
-
-    const mmTimespec startTime = mmGetTickCount();
-
     // TaskReclaim
     (void)TaskReclaimforSyncDevice(startTime, timeout);
-
+    const rtError_t error = CheckStatus();
+    ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     return SyncStreamsWithTimeout(syncStreams, timeout, startTime);
 }
 
@@ -810,10 +797,10 @@ rtError_t Context::LaunchKernelPrepare(uint32_t &smArgsSize,
 {
     UNUSED(smArgsSize);
     UNUSED(l2ctrl);
-    Runtime * const rt = Runtime::Instance();
     rtError_t error = RT_ERROR_NONE;
 
     if (progHandle == nullptr) {
+        Runtime * const rt = Runtime::Instance();
         TIMESTAMP_BEGIN(rtKernelLaunch_KernelLookup);
         registeredKernel = rt->kernelTable_.Lookup(stubFunc);
         RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKernel=%s",
@@ -1083,9 +1070,40 @@ rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTa
     return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe);
 }
 
+rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm) const
+{
+    rtError_t errorReason;
+    TaskInfo submitTask = {};
+    TaskInfo *kernTask = nullptr;
+    kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_SQE_UPDATE, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
+    COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d,"
+        " retCode=%#x.", stm->Id_(), errorReason);
+    std::function<void()> const kernTaskRecycle = [&, kernTask]() {
+        (void)device_->GetTaskFactory()->Recycle(kernTask);
+    };
+    ScopeGuard taskGuarder(kernTaskRecycle);
+
+    errorReason = SqeUpdateTaskInit(kernTask, updateTask);
+    COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
+    errorReason = device_->SubmitTask(kernTask, taskGenCallback_);
+    COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
+
+    GET_THREAD_TASKID_AND_STREAMID(kernTask, stm->AllocTaskStreamId());
+    taskGuarder.ReleaseGuard();
+    return RT_ERROR_NONE;
+}
+
 rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm) const
 {
     rtError_t error = RT_ERROR_NONE;
+    if (!Runtime::Instance()->ChipIsHaveStars()) {
+        error = UpdateNormalKernelTaskByTS(updateTask, stm);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "submit SqeUpdate task failed, device_id=%u, stream_id=%d, retCode=%#x.",
+                device_->Id_(), stm->Id_(), error);
+        }
+        return error;
+    }
     if (updateTask->stream->IsSoftwareSqEnable()) {
         error = UpdateNormalKernelTaskForSoftwareSq(updateTask, stm);
         if (error != RT_ERROR_NONE) {
@@ -1127,8 +1145,9 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
-    auto error = MemcpyAsync(targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem),
-        RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream, &realSize);
+    auto error = MemcopyAsync(
+        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
+        &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
         exeStream->Id_(), origCaptureStream->Id_(), rtNotifyRecord->pos);
@@ -1255,10 +1274,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
             "Check kernel task failed, stream_id=%d, task_id=%hu, retCode=%#x.",
             stm->Id_(), kernTask->id, error);
     }
-    RT_LOG(RT_LOG_INFO, "kernel info : stream_id=%d, task_id=%hu, kernelType=%u, "
-           "arg_size=%u, mixType=%u, isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u,",
-           stm->Id_(), kernTask->id, kernelType, argsInfo->argsSize, mixType,
-           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
+
     if ((mixType != static_cast<uint8_t>(NO_MIX)) && (device_->ArgLoader_()->CheckPcieBar()) &&
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - static_cast<uint32_t>(CONTEXT_ALIGN_LEN))) &&
         !stm->NonSupportModelCompile() && !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1271,7 +1287,6 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
-        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoad);
         error = device_->ArgLoader_()->Load(kernelType, argsInfo, l2ctrl, stm, &result);
         TIMESTAMP_END(rtKernelLaunch_ArgLoad);
@@ -1290,7 +1305,6 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         stm->Id_(), kernTask->id, kernelType, error);
 
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))), isNeedAllocSqeDevBuf = true);
-    RT_LOG(RT_LOG_INFO, "isNeedAllocSqeDevBuf=%u", static_cast<uint32_t>(isNeedAllocSqeDevBuf));
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, taskcfg, isNeedAllocSqeDevBuf);
 
     aicTask = &kernTask->u.aicTaskInfo;
@@ -1318,12 +1332,14 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     }
 
     RT_LOG(RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, "
-        "arg_size=%u, taskRation=%u, funcType=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, "
-        "stubFunc=%p, flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        "arg_size=%u, taskRation=%u, funcType=%u, coreDim=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, "
+        "stubFunc=%p, flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, "
+        "isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u.",
         device_->Id_(), stm->Id_(), kernTask->id, kernelType, registeredKernel->Name_().c_str(), argsInfo->argsSize,
-        registeredKernel->GetTaskRation(), registeredKernel->GetFuncType(), mixType, addr1, addr2,
+        registeredKernel->GetTaskRation(), registeredKernel->GetFuncType(), coreDim, mixType, addr1, addr2,
         stubFunc, flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+        argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
 
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, smArgsSize, prog);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "kernel launch submit failed.");
@@ -1390,11 +1406,6 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
             stm->Id_(), kernTask->id, error);
     }
 
-    RT_LOG(RT_LOG_INFO, "kernel info : stream_id=%d, task_id=%hu, kernelType=%u, "
-           "arg_size=%u, mixType=%u, taskRation=%u, funcType=%u, isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u,",
-           stm->Id_(), kernTask->id, kernelType, argsInfo->argsSize, mixType, taskRation, funcType,
-           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
-
     if ((mixType != NO_MIX) && (device_->ArgLoader_()->CheckPcieBar()) &&
        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1458,13 +1469,15 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     }
 
     RT_LOG(RT_LOG_INFO, "kernel info : device_id=%lu, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, "
-           "arg_size=%u, mixType=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-           "flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
+           "arg_size=%u, coreDim=%u, mixType=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
+           "flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
+           "isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u.",
            device_->Id_(), stm->Id_(), kernTask->id, kernelType,
            (tilingKey == DEFAULT_TILING_KEY) ? "" : registeredKernel->Name_().c_str(),
-           argsInfo->argsSize, mixType, taskRation, funcType, addr1, addr2,
+           argsInfo->argsSize, coreDim, mixType, taskRation, funcType, addr1, addr2,
            flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-           aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+           aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+           argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
 
     TIMESTAMP_BEGIN(rtKernelLaunchWithHandle_SubMit);
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, smArgsSize, prog);
@@ -1588,8 +1601,6 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
             stm->Id_(), kernTask->id, error);
     }
 
-    RT_LOG(RT_LOG_DEBUG, "get prefetchCnt1=%u, prefetchCnt1=%u, mixType is %hhu, isNoNeedH2DCopy=%u.",
-        prefetchCnt1, prefetchCnt2, mixType, argsInfo->isNoNeedH2DCopy);
     if ((mixType != NO_MIX) && (device_->ArgLoader_()->CheckPcieBar()) &&
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
         !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
@@ -1602,7 +1613,6 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
-        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
         TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
         error = device_->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
         TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
@@ -1642,11 +1652,13 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
 
     RT_LOG(RT_LOG_INFO, "kernel info : device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
         "coreDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, "
+        "prefetchCnt1=%u, prefetchCnt2=%u, isNoNeedH2DCopy=%u.",
         device_->Id_(), stm->Id_(), kernTask->id, kernelType, kernel->Name_().c_str(),
         argsInfo->argsSize, coreDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2,
         mixType, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
-        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+        prefetchCnt1, prefetchCnt2, argsInfo->isNoNeedH2DCopy);
 
     TIMESTAMP_BEGIN(rtLaunchKernel_SubMit);
     error = LaunchKernelSubmit(kernTask, stm, argsInfo, result, 0, nullptr);
@@ -1681,265 +1693,6 @@ void Context::LaunchKernelRecycle(ArgLoaderResult &result, TaskInfo *&recycleTas
     }
 
     rt->PutProgram(prog);
-}
-
-rtError_t Context::LaunchKernelEx(const void * const args, const uint32_t argsSize, const uint32_t flags,
-    Stream * const stm)
-{
-    rtError_t error;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
-    NULL_PTR_RETURN_MSG(kernTask, errorReason);
-
-    AicpuTaskInit(kernTask, 1U, flags);
-    RT_LOG(RT_LOG_INFO, "kernelFlag=0x%x, blkdim=%u.",
-        kernTask->u.aicpuTaskInfo.comm.kernelFlag, kernTask->u.aicpuTaskInfo.comm.dim);
-
-    SetAicpuArgs(kernTask, args, argsSize, nullptr);
-    kernTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(TS_AICPU_KERNEL_FMK);
-    kernTask->u.aicpuTaskInfo.aicpuFlags = flags;
-
-    error = device_->SubmitTask(kernTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit DavinciKernelTask, retCode=%#x.", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(kernTask, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(kernTask);
-    return error;
-}
-
-rtError_t Context::LaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
-{
-    rtError_t error = RT_ERROR_NONE;
-    ArgLoader * const devArgLdr = device_->ArgLoader_();
-    ArgLoaderResult result{};
-    const char_t * const launchSoName = launchNames->soName;
-    const char_t * const kernelName = launchNames->kernelName;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
-    NULL_PTR_RETURN_MSG(kernTask, errorReason);
-    tsAicpuKernelType aicpuKernelType;
-    AicpuTaskInfo *aicpuTaskInfo = nullptr;
-
-    // Init task
-    AicpuTaskInit(kernTask, static_cast<uint16_t>(coreDim), flag);
-
-    // Set args for task
-    error = devArgLdr->LoadCpuKernelArgs(argsInfo, stm, &result);
-    ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args , retCode=%#x", error);
-    SetAicpuArgs(kernTask, result.kerArgs, argsInfo->argsSize, result.handle);
-    // handle is owned by task.
-    result.handle = nullptr;
-
-    // Set soName and kernelName for task, host aicpu task use GE svm addr directly
-    if (((flag & 0x30U) >> 0x4U) == KERNEL_HOST_AICPU_FLAG) { // host aicpu
-        SetNameArgs(kernTask, static_cast<const void *>(launchSoName), static_cast<const void *>(kernelName));
-    } else {
-        void *soNameAddr = nullptr;
-        void *kernelNameAddr = nullptr;
-        if (launchSoName != nullptr) {
-            error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(launchSoName), KernelInfoType::SO_NAME, &soNameAddr);
-            ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to get so address by name, retCode=%#x", error);
-        }
-        if (kernelName != nullptr) {
-            error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(kernelName), KernelInfoType::KERNEL_NAME, &kernelNameAddr);
-            ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to get kernel address by name, retCode=%#x", error);
-        }
-        SetNameArgs(kernTask, soNameAddr, kernelNameAddr);
-    }
-
-    aicpuTaskInfo = &(kernTask->u.aicpuTaskInfo);
-    RT_LOG(RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, flag=%u, kernelFlag=0x%x, blkdim=%u, soName=%s, kernel_name=%s.",
-        device_->Id_(), stm->Id_(), kernTask->id, flag, aicpuTaskInfo->comm.kernelFlag, aicpuTaskInfo->comm.dim,
-        launchSoName != nullptr ? launchSoName : "null", kernelName != nullptr ? kernelName : "null");
-
-    // Set kernel type and flags
-    aicpuKernelType = ((flag & RT_KERNEL_CUSTOM_AICPU) != 0U) ? TS_AICPU_KERNEL_CUSTOM_AICPU : TS_AICPU_KERNEL_AICPU;
-    aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(aicpuKernelType);
-
-    // Submit task
-    error = device_->SubmitTask(kernTask, taskGenCallback_);
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(kernTask, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-
-ERROR_FREE:
-    (void)device_->GetTaskFactory()->Recycle(kernTask);
-    return error;
-}
-
-rtError_t Context::LaunchCpuKernelExWithArgs(const Kernel * const kernel, const uint32_t coreDim,
-    const rtCpuKernelArgs_t * const cpuKernelArgs, const TaskCfg &taskCfg,
-    Stream * const stm, const uint32_t flag) const
-{
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
-    NULL_PTR_RETURN_MSG(kernelTask, errorReason);
-
-    ArgLoader * const devArgLdr = device_->ArgLoader_();
-    const rtAicpuArgsEx_t *argsInfo = &cpuKernelArgs->baseArgs;
-    const size_t cpuParamHeadOffset = cpuKernelArgs->cpuParamHeadOffset;
-    const uint32_t kernelType = kernel->KernelType_();
-
-    // Init task
-    AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
-    kernelTask->u.aicpuTaskInfo.headParamOffset = static_cast<uint32_t>(cpuParamHeadOffset);
-    Kernel *newKernel =
-        new (std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(), kernel->GetCpuOpType());
-    NULL_PTR_GOTO_MSG_INNER(newKernel, ERROR_FREE, error, RT_ERROR_KERNEL_NEW);
-
-    /* 默认使用kernel注册时的devAddr */
-    SetNameArgs(kernelTask, kernel->GetSoNameDevAddr(device_->Id_()), kernel->GetFuncNameDevAddr(device_->Id_()));
-
-    if ((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
-        (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
-        ArgLoaderResult result = {};
-        TIMESTAMP_BEGIN(rtKernelLaunch_CpuArgLoad);
-        error = devArgLdr->LoadCpuKernelArgsEx(argsInfo, stm, &result);
-        TIMESTAMP_END(rtKernelLaunch_CpuArgLoad);
-        // Set args for task
-        ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args, retCode=%#x", error);
-        SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
-
-        /* 如果aicpuArgsInfo->args中存在soName和kernnelName，则使用args中的devAddr；
-         * 否则，使用kernel注册时的devAddr（见StoreKernelLiteralNameToDevice调用的地方）
-         * 注：部分场景的cpuLaunch没有kernel注册过程 */
-        if ((argsInfo->soNameAddrOffset != 0) || (argsInfo->kernelNameAddrOffset != 0)) {
-             SetNameArgs(kernelTask, (RtPtrToPtr<char_t *, void *>(result.kerArgs) + argsInfo->soNameAddrOffset),
-                         (RtPtrToPtr<char_t *, void *>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
-        }
-
-        RT_LOG(RT_LOG_INFO, "Force cpy args device_id=%u, stream_id=%d, task_id=%u.",
-            device_->Id_(), stm->Id_(), kernelTask->id);
-    } else {
-        kernelTask->u.aicpuTaskInfo.aicpuArgsInfo = const_cast<rtAicpuArgsEx_t*>(argsInfo);
-    }
-
-    kernelTask->u.aicpuTaskInfo.kernel = newKernel;
-    kernelTask->u.aicpuTaskInfo.aicpuFlags = flag;
-    kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(kernelType);
-    kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, &taskCfg, flag);
-    RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u, "
-        "isNoNeedH2DCopy=%u, cpuParamHeadOffset=%zu, kernel_type=%u, flag=0x%x, timeout=%" PRIu64 "us, blkdim=%u.",
-        device_->Id_(), stm->Id_(), kernelTask->id, stm->GetModelNum(), stm->NonSupportModelCompile(),
-        argsInfo->isNoNeedH2DCopy, cpuParamHeadOffset, kernelType, flag, kernelTask->u.aicpuTaskInfo.timeout,
-        kernelTask->u.aicpuTaskInfo.comm.dim);
-    error = device_->SubmitTask(kernelTask, taskGenCallback_);
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
-    GET_THREAD_TASKID_AND_STREAMID(kernelTask, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-ERROR_FREE:
-    (void)device_->GetTaskFactory()->Recycle(kernelTask);
-    return error;
-}
-
-rtError_t Context::LaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t * const argsInfo,
-    Stream * const stm, const uint32_t flag, const uint32_t kernelType)
-{
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
-    NULL_PTR_RETURN_MSG(kernelTask, errorReason);
-
-    const int32_t streamId = stm->Id_();
-    ArgLoader * const devArgLdr = device_->ArgLoader_();
-
-    // Init task
-    AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
-    if ((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
-        (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
-        ArgLoaderResult result{};
-        TIMESTAMP_BEGIN(rtKernelLaunch_CpuArgLoad);
-        error = devArgLdr->LoadCpuKernelArgsEx(argsInfo, stm, &result);
-        TIMESTAMP_END(rtKernelLaunch_CpuArgLoad);
-        // Set args for task
-        ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args , retCode=%#x", error);
-        SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
-        // Set soName and kernelName for task
-        const void *kernelSoName = argsInfo->soNameAddrOffset == MAX_UINT32_NUM ? nullptr :
-            RtPtrToPtr<const void *>(RtPtrToPtr<char_t *>(result.kerArgs) + argsInfo->soNameAddrOffset);
-        SetNameArgs(kernelTask, kernelSoName, (RtPtrToPtr<char_t *>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
-    } else {
-        kernelTask->u.aicpuTaskInfo.aicpuArgsInfo = const_cast<rtAicpuArgsEx_t*>(argsInfo);
-    }
-
-    kernelTask->u.aicpuTaskInfo.aicpuFlags = flag;
-    kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(kernelType);
-    kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, nullptr, flag);
-    RT_LOG(RT_LOG_INFO, "Force flag device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u "
-        "isNoNeedH2DCopy=%u, kernl_type=%u, flag=0x%x, timeout=%" PRIu64 "us, kernelFlag=0x%x, blkdim=%u",
-        device_->Id_(), streamId, kernelTask->id, stm->GetModelNum(), stm->NonSupportModelCompile(),
-        argsInfo->isNoNeedH2DCopy, kernelType, flag, kernelTask->u.aicpuTaskInfo.timeout,
-        kernelTask->u.aicpuTaskInfo.comm.kernelFlag, kernelTask->u.aicpuTaskInfo.comm.dim);
-
-    error = device_->SubmitTask(kernelTask, taskGenCallback_);
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
-    GET_THREAD_TASKID_AND_STREAMID(kernelTask, stm->AllocTaskStreamId());
-
-    return RT_ERROR_NONE;
-ERROR_FREE:
-    (void)device_->GetTaskFactory()->Recycle(kernelTask);
-    return error;
-}
-
-rtError_t Context::LaunchMultipleTaskInfo(const rtMultipleTaskInfo_t * const multipleTaskInfo, Stream * const stm,
-    const uint32_t flag)
-{
-    uint32_t taskId = 0;
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *multipleTask = nullptr;
-    const int32_t streamId = stm->Id_();
-
-    multipleTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MULTIPLE_TASK,
-                                  errorReason, multipleTaskInfo->taskNum);
-    NULL_PTR_RETURN_MSG(multipleTask, errorReason);
-
-    error = DavinciMultipleTaskInit(multipleTask, multipleTaskInfo, flag);
-    ERROR_PROC_RETURN_MSG_INNER(error, (void)device_->GetTaskFactory()->Recycle(multipleTask);,
-        "DavinciMultipleTaskInit fail, stream_id=%d, retCode=%x", streamId, error);
-
-    error = device_->SubmitTask(multipleTask, taskGenCallback_, &taskId);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to submit kernel task, stream_id=%d, retCode=%x", streamId, error);
-
-        // When an error occurs, the dvpp releases the cmdlist memory.
-        ResetCmdList(multipleTask);
-        (void)device_->GetTaskFactory()->Recycle(multipleTask);
-        return error;
-    }
-    SET_THREAD_TASKID_AND_STREAMID(streamId, taskId);
-
-    // dvpp rr, send 3 write value task
-    for (size_t idx = 0U; idx < multipleTaskInfo->taskNum; idx++) {
-        if ((multipleTaskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_DVPP) &&
-            (multipleTaskInfo->taskDesc[idx].u.dvppTaskDesc.sqe.sqeHeader.reserved == 1U)) {
-            error = StarsLaunchDvppRRProcess(stm);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "submit dvpp task failed, stream_id=%d, sqeType=%hu", streamId,
-                    multipleTaskInfo->taskDesc[idx].u.dvppTaskDesc.sqe.sqeHeader.type);
-                (void)device_->GetTaskFactory()->Recycle(multipleTask);
-            }
-            break;
-        }
-    }
-    return RT_ERROR_NONE;
 }
 
 rtError_t Context::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
@@ -2186,43 +1939,7 @@ ERROR_RECYCLE:
     return RT_ERROR_DEBUG_UNREGISTER_FAILED;
 }
 
-rtError_t Context::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cpySize,
-    const rtMemcpyKind_t kind, Stream * const stm, uint64_t * const realSize,
-    const std::shared_ptr<void> &guardMem, const rtTaskCfgInfo_t * const cfgInfo,
-    const rtD2DAddrCfgInfo_t * const addrCfg)
-{
-    UNUSED(destMax);
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
 
-    if (stm == nullptr) {
-        return RT_ERROR_STREAM_NULL;
-    }
-
-    TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
-    NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
-
-    rtError_t error = MemcpyAsyncTaskInitV3(rtMemcpyAsyncTask, kind, src, dst, cpySize, cfgInfo, addrCfg);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-    *realSize = rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.size;
-    if (guardMem != nullptr) {
-        rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.guardMemVec->emplace_back(guardMem);
-    }
-
-    error = device_->SubmitTask(rtMemcpyAsyncTask, taskGenCallback_);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-
-    GET_THREAD_TASKID_AND_STREAMID(rtMemcpyAsyncTask, stm->AllocTaskStreamId());
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtMemcpyAsyncTask);
-    return error;
-}
 
 rtError_t Context::GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const argsInfo, void ** const devArgsAddr,
     void ** const argsHandle) const
@@ -2622,9 +2339,11 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         uint64_t doneSize = 0UL;
         // memcpyaync this Host memory to ptr
         while (remainSize > 0ULL) {
-            error = MemcpyAsync((RtPtrToPtr<char_t *, void *>(ptr)) + doneSize, destMax - doneSize,
-                RtPtrToPtr<char_t *, void *>(hostPtr) + doneSize,
-                remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize, hostPtrGuard);
+            error = MemcopyAsync(
+                (RtPtrToPtr<char_t*, void*>(ptr)) + doneSize, destMax - doneSize,
+                RtPtrToPtr<char_t*, void*>(hostPtr) + doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
+                hostPtrGuard);
+
             ERROR_RETURN_MSG_INNER(error, "Memcpy async step1 failed, retCode=%#x,"
                 " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                 error, destMax - doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE);
@@ -2636,9 +2355,9 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memBlockNum = fillCount / MEM_BLOCK_SIZE;
             uint64_t idx = 1UL;
             for (; idx < memBlockNum; idx++) {
-                error = MemcpyAsync(RtPtrToPtr<char_t *, void *>(ptr) + (idx * MEM_BLOCK_SIZE),
-                    destMax - (idx * MEM_BLOCK_SIZE), RtPtrToPtr<char_t *, void *>(ptr), MEM_BLOCK_SIZE,
-                    RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+                error = MemcopyAsync(
+                    RtPtrToPtr<char_t*, void*>(ptr) + (idx * MEM_BLOCK_SIZE), destMax - (idx * MEM_BLOCK_SIZE),
+                    RtPtrToPtr<char_t*, void*>(ptr), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step2 failed,"
                     " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                     destMax - (idx * MEM_BLOCK_SIZE), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE);
@@ -2647,8 +2366,9 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
             const uint64_t memRemain = fillCount % MEM_BLOCK_SIZE;
             if (memRemain > 0ULL) {
                 char_t * const dstAddr = (RtPtrToPtr<char_t *, void *>(ptr)) + (memBlockNum * MEM_BLOCK_SIZE);
-                error = MemcpyAsync(dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t *>(ptr),
-                    memRemain, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+                error = MemcopyAsync(
+                    dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t*>(ptr), memRemain,
+                    RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
                 ERROR_RETURN_MSG_INNER(error, "Memcpy async step3 failed,"
                     " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
                     destMax - (memBlockNum * MEM_BLOCK_SIZE), memRemain, RT_MEMCPY_DEVICE_TO_DEVICE);
@@ -3170,148 +2890,9 @@ rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, con
     return error;
 }
 
-rtError_t Context::StreamSwitchEx(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
-    const Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType)
-{
-    rtError_t error;
-    const int32_t streamId = stm->Id_();
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtStreamSwitchTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_STREAM_SWITCH, errorReason);
-    NULL_PTR_RETURN_MSG(rtStreamSwitchTask, errorReason);
-
-    error = StreamSwitchTaskInitV2(rtStreamSwitchTask, ptr, condition, trueStream, valuePtr, dataType);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream switch task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtStreamSwitchTask->id, error);
-
-    error = device_->SubmitTask(rtStreamSwitchTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream switch task submit failed, retCode=%#x", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(rtStreamSwitchTask, streamId);
-
-    return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtStreamSwitchTask);
-    return error;
-}
 
 
-rtError_t Context::StreamSwitchN(const void * const ptr, const uint32_t size, const void * const valuePtr,
-    Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm, const rtSwitchDataType_t dataType)
-{
-    NULL_PTR_RETURN_MSG_OUTER(trueStreamPtr, RT_ERROR_STREAM_NULL);
 
-    rtError_t error;
-    StreamSwitchNLoadResult result;
-    ArgLoader * const devArgLdr = device_->ArgLoader_();
-    const int32_t streamId = stm->Id_();
-
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtStreamSwitchNTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_STREAM_SWITCH_N, errorReason);
-    NULL_PTR_RETURN_MSG(rtStreamSwitchNTask, errorReason);
-
-    error = devArgLdr->LoadStreamSwitchNArgs(stm, valuePtr, size * elementSize, trueStreamPtr,
-        elementSize, dataType, &result);
-
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream switchN args load failed, retCode=%#x", error);
-
-    error = StreamSwitchNTaskInit(rtStreamSwitchNTask, ptr, size, result.valuePtr, result.trueStreamPtr,
-        elementSize, dataType);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream switchN task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtStreamSwitchNTask->id, error);
-
-    error = device_->SubmitTask(rtStreamSwitchNTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream switchN task submit failed, retCode=%#x", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(rtStreamSwitchNTask, streamId);
-
-    return error;
-
-    ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtStreamSwitchNTask);
-    return error;
-}
-
-rtError_t Context::StreamActive(const Stream * const activeStream, Stream * const stm)
-{
-    rtError_t error;
-    TaskInfo *tsk = nullptr;
-    TaskInfo taskSubmit = {};
-    rtError_t errorReason;
-    const uint32_t activeStreamId = static_cast<uint32_t>(activeStream->Id_());
-    const uint32_t activeStrFlag = activeStream->Flags();
-    const uint32_t strFlag = stm->Flags();
-    const int32_t streamId = stm->Id_();
-
-    RT_LOG(RT_LOG_INFO, "active_stream flags=%u, active_stream_id=%u, stream flags=%u, stream_id=%d.",
-        activeStrFlag, activeStreamId, strFlag, streamId);
-    if ((((strFlag & RT_STREAM_AICPU) == 0U) && ((activeStrFlag & RT_STREAM_AICPU) != 0U)) ||
-        ((strFlag & RT_STREAM_AICPU) != 0U)) {
-        Model *mdl = stm->Model_();
-        NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODEL_NULL);
-        const void * const funcName = mdl->GetDevString(RT_DEV_STRING_ACTIVE_STREAM);
-        void *args = nullptr;
-
-        tsk = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_ACTIVE_AICPU_STREAM, errorReason);
-        NULL_PTR_RETURN_MSG(tsk, errorReason);
-
-        error = mdl->MallocDevValue(&activeStreamId, static_cast<uint32_t>(sizeof(int32_t)), &args);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Active task malloc device value failed, retCode=%#x.", error);
-
-        (void)ActiveAicpuStreamTaskInit(tsk, RtPtrToValue<void *>(args),
-            static_cast<uint32_t>(sizeof(int32_t)), RtPtrToValue<const void *>(funcName), TS_AICPU_KERNEL_CCE);
-
-        mdl->PushbackArgActiveStream(args);
-    } else {
-        tsk = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_STREAM_ACTIVE, errorReason);
-        NULL_PTR_RETURN_MSG(tsk, errorReason);
-
-        error = StreamActiveTaskInit(tsk, activeStream);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Active task init failed, stream_id=%d, task_id=%hu, retCode=%#x",
-            streamId, tsk->id, error);
-    }
-
-    error = device_->SubmitTask(tsk, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Active task submit ActiveAicpuStreamTask or StreamActiveTask failed, retCode=%#x.", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(tsk, streamId);
-    return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(tsk);
-    return error;
-}
-
-rtError_t Context::LabelCreate(Label ** const result, Model * const mdl)
-{
-    rtError_t error = RT_ERROR_NONE;
-    Label *newLabel = new (std::nothrow) Label(mdl);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(newLabel == nullptr, ERROR_RETURN, error, RT_ERROR_LABEL_NEW,
-        "Label create failed, failed to alloc label.");
-
-    error = newLabel->Setup(this);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Setup label failed, retCode=%#x.", error);
-
-    *result = newLabel;
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    DELETE_O(newLabel);
-ERROR_RETURN:
-    *result = nullptr;
-    return error;
-}
-
-rtError_t Context::LabelDestroy(const Label *delLabel) const
-{
-    DELETE_O(delLabel);
-    return RT_ERROR_NONE;
-}
 
 rtError_t Context::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
 {
@@ -3518,93 +3099,7 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::LabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
-                                      Stream * const stm)
-{
-    const int32_t streamId = stm->Id_();
-    TaskInfo taskSubmit = {};
-    rtError_t errorReason;
-    TaskInfo *rtStreamLabelSwitchIndexTask =
-        stm->AllocTask(&taskSubmit, TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX, errorReason);
-    NULL_PTR_RETURN_MSG(rtStreamLabelSwitchIndexTask, errorReason);
 
-    rtError_t error = StreamLabelSwitchByIndexTaskInit(rtStreamLabelSwitchIndexTask, ptr, maxIndex, labelInfoPtr);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream label switch by index task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtStreamLabelSwitchIndexTask->id, error);
-
-    error = device_->SubmitTask(rtStreamLabelSwitchIndexTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stream label switch by index task submit failed, retCode=%#x", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(rtStreamLabelSwitchIndexTask, streamId);
-    return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtStreamLabelSwitchIndexTask);
-    return error;
-}
-
-rtError_t Context::LabelListCpy(Label ** const labelList, const uint32_t labelNumber, void * const dst,
-    const uint32_t dstMax)
-{
-    UNUSED(dstMax);
-    rtError_t error = RT_ERROR_NONE;
-    rtLabelDevInfo tempLabelInfo;
-    uint32_t labelStep;
-    void *devAddr = dst;
-    const Stream *labelStream = nullptr;
-    Model *labelModel = nullptr;
-
-    if (device_->IsStarsPlatform()) {
-        labelStep = RT_CHIP_CLOUD_V2_LABEL_INFO_SIZE;
-    } else if (Device_()->GetTschVersion() >= TS_VERSION_MORE_LABEL) {
-        labelStep = sizeof(rtLabelDevInfo);
-    } else {
-        labelStep = sizeof(rtLabelDevInfoOld);
-    }
-
-    for (uint32_t idx = 0U; idx < labelNumber; idx++) {
-        labelStream = labelList[idx]->Stream_();
-        labelModel = labelStream->Model_();
-        NULL_PTR_RETURN_MSG(labelModel, RT_ERROR_MODEL_NULL);
-        tempLabelInfo.modelId = static_cast<uint16_t>(labelModel->Id_());
-        tempLabelInfo.labelId = labelList[idx]->Id_();
-        tempLabelInfo.streamId = static_cast<uint16_t>(labelStream->Id_());
-
-        RT_LOG(RT_LOG_DEBUG, "copy label to device, label_id=%hu, model_id=%hu, stream_id=%hu, label_step=%u.",
-               tempLabelInfo.labelId, tempLabelInfo.modelId, tempLabelInfo.streamId,
-               labelStep);
-        if ((Device_()->GetTschVersion() >= TS_VERSION_MORE_LABEL) || (device_->IsDavidPlatform())) {
-            error = labelList[idx]->SetLabelDevAddr(devAddr);
-            ERROR_RETURN_MSG_INNER(error,
-                "Label list copy failed, have same labels in label list, label_id=%hu,"
-                " model_id=%hu, label_step=%u, retCode=%#x",
-                tempLabelInfo.labelId, tempLabelInfo.modelId, labelStep, error);
-        } else {
-            if (device_->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE) {
-                error = device_->Driver_()->MemCopySync(devAddr, static_cast<uint64_t>(labelStep),
-                    static_cast<void *>(&tempLabelInfo), static_cast<uint64_t>(labelStep), RT_MEMCPY_HOST_TO_DEVICE);
-                ERROR_RETURN_MSG_INNER(error,
-                    "Label list copy failed, mem copy stream label info failed, label_id=%hu,"
-                    " model_id=%hu, label_step=%u, retCode=%#x",
-                    tempLabelInfo.labelId, tempLabelInfo.modelId, labelStep, error);
-                (void)device_->Driver_()->DevMemFlushCache(RtPtrToValue<void *>(devAddr),
-                    static_cast<size_t>(labelStep));
-            } else {
-                error = device_->Driver_()->MemCopySync(devAddr, static_cast<uint64_t>(labelStep),
-                    static_cast<void *>(&tempLabelInfo), static_cast<uint64_t>(labelStep), RT_MEMCPY_DEVICE_TO_DEVICE);
-                ERROR_RETURN_MSG_INNER(error,
-                    "Label list copy failed, mem copy stream label info failed, label_id=%u,"
-                    " model_id=%u, label_step=%u, retCode=%#x",
-                    tempLabelInfo.labelId, tempLabelInfo.modelId, labelStep, error);
-            }
-        }
-        devAddr = RtPtrToPtr<void *,uintptr_t>(RtPtrToPtr<uintptr_t, void *>(devAddr) + labelStep);
-    }
-
-    return error;
-}
 
 rtError_t Context::LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const
 {
@@ -3637,96 +3132,6 @@ rtError_t Context::LabelSwitchListCreate(Label ** const labels, const size_t num
     }
 
     *labelList = devMem;
-    return RT_ERROR_NONE;
-}
-
-// for dvpp task, submit write value task
-// don't update last taskId
-rtError_t Context::StarsLaunchDvppRRProcess(Stream * const stm)
-{
-    rtError_t error = RT_ERROR_NONE;
-    const int32_t streamId = stm->Id_();
-    static uint8_t value[WRITE_VALUE_SIZE_MAX_LEN] = {};
-    TaskInfo *writeValueTask;
-
-    const uint64_t addr = RtPtrToValue<void *>(stm->GetDvppRRTaskAddr());
-    COND_RETURN_ERROR((addr == 0ULL), RT_ERROR_MEMORY_ALLOCATION,
-        "Dvpp task alloc mem failed, stream_id=%d.", streamId);
-    for (uint32_t i = 0U; i < DVPP_RR_TASK_NUM; i++) {
-        TaskInfo submitTask = {};
-        rtError_t errorReason;
-
-        writeValueTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_WRITE_VALUE, errorReason);
-        NULL_PTR_RETURN_MSG(writeValueTask, errorReason);
-
-        (void)WriteValueTaskInit(writeValueTask, addr, WRITE_VALUE_SIZE_32_BYTE, &(value[0U]), TASK_WR_CQE_NEVER);
-
-        error = device_->SubmitTask(writeValueTask, taskGenCallback_);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "dvpp task submit failed, stream_id=%d, i=%u", streamId, i);
-    }
-
-    return RT_ERROR_NONE;
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(writeValueTask);
-    return error;
-}
-
-rtError_t Context::StarsLaunch(const void * const sqe, const uint32_t sqeLen, Stream * const stm, const uint32_t flag)
-{
-    const int32_t streamId = stm->Id_();
-    uint32_t taskId;
-
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(sqeLen != sizeof(rtStarsCommonSqe_t), RT_ERROR_INVALID_VALUE, 
-        sqeLen, sizeof(rtStarsCommonSqe_t));
-
-    TaskInfo taskSubmit = {};
-    rtError_t errorReason;
-    TaskInfo *rtStarsCommonTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_STARS_COMMON, errorReason);
-    NULL_PTR_RETURN_MSG(rtStarsCommonTask, errorReason);
-
-    auto commonSqe = reinterpret_cast<rtStarsCommonSqe_t *>(const_cast<void *>(sqe));
-    const uint16_t sqeType = commonSqe->sqeHeader.type;
-
-    rtError_t error = StarsCommonTaskInit(rtStarsCommonTask, *commonSqe, flag);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Stars common task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtStarsCommonTask->id, error);
-
-    error = device_->SubmitTask(rtStarsCommonTask, taskGenCallback_, &taskId);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "task submit failed, streamId=%d, taskId=%hu, sqeType=%hu, retCode=%#x",
-        streamId, rtStarsCommonTask->id, sqeType, error);
-
-    SET_THREAD_TASKID_AND_STREAMID(streamId, taskId);
-
-    // reserved: this field is used only in the DVPP scenario.
-    //           1: need to send three write-value tasks, 0: no need to send three write-value tasks.
-    //           will be restored to 0 when construct sqe.
-    if ((commonSqe->sqeHeader.reserved == 1U) && IsDvppTask(sqeType)) {
-        error = StarsLaunchDvppRRProcess(stm);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "submit dvpp task failed, stream_id=%d, sqeType=%hu", streamId, sqeType);
-        }
-    }
-
-    return RT_ERROR_NONE;
-ERROR_RECYCLE:
-    // When an error occurs, the dvpp releases the cmdlist memory.
-    rtStarsCommonTask->u.starsCommTask.cmdList = {nullptr};
-    (void)device_->GetTaskFactory()->Recycle(rtStarsCommonTask);
-    return error;
-}
-
-rtError_t Context::LaunchDvppTask(const void * const sqe, const uint32_t sqeLen, Stream * const stm, rtDvppCfg_t *cfg)
-{
-    bool isCmdListNotFree = false;
-    rtError_t error = GetIsCmdListNotFreeValByDvppCfg(cfg, isCmdListNotFree);
-    ERROR_RETURN_MSG_INNER(error, "Failed to get dvpp cmdlist not free flag, streamId=%u, retCode=%#x",
-        stm->Id_(), error);
-    const uint32_t flag = isCmdListNotFree ? RT_KERNEL_CMDLIST_NOT_FREE : RT_KERNEL_DEFAULT;
-    error = StarsLaunch(sqe, sqeLen, stm, flag);
-    ERROR_RETURN_MSG_INNER(error, "Failed to launch dvpp task, streamId=%u, retCode=%#x", stm->Id_(), error);
-
     return RT_ERROR_NONE;
 }
 
@@ -3927,9 +3332,9 @@ rtError_t Context::StreamClear(const Stream * const stm, rtClearStep_t step) con
     /* check target stream */
     const int32_t streamId = stm->Id_();
 
-    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_STREAM_INVALID,
         "Not support clear model stream");
-    COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_STREAM_INVALID,
         "Not support clear non-mc2 stream");
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return device_->GetCtrlSQ().SendStreamClearMsg(stm, step, taskGenCallback_);
@@ -3969,7 +3374,7 @@ rtError_t Context::StreamAbort(Stream * const stm)
     RT_LOG(RT_LOG_INFO, "Enter StreamAbort, stream_id=%d, sq_id=%u, cq_id=%u",
         stm->Id_(), stm->GetSqId(), stm->GetCqId());
     rtError_t ret = RT_ERROR_NONE;
-    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_STREAM_INVALID,
         "model stream abort is not supported");
     //runtime-ts compatibility check;
     const bool isSupported = IsStreamAbortSupported();
@@ -4639,8 +4044,9 @@ rtError_t Context::GetSatStatusForStars(const uint64_t outputSize, Stream * cons
         curStm->SetMemContainOverflowAddr(memAddr);
     }
 
-    error = MemcpyAsync(curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t),
-        RT_MEMCPY_HOST_TO_DEVICE_EX, curStm, &realSize, hostPtrGuard);
+    error = MemcopyAsync(
+        curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE_EX,
+        curStm, &realSize, hostPtrGuard);
     ERROR_RETURN(error, "MemcpyAsync failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = NpuGetFloatStatus(curStm->GetMemContainOverflowAddr(), outputSize, 0U, curStm);
@@ -4906,10 +4312,10 @@ rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
             RT_ERROR_STREAM_UNJOINED,
             "The event flag is external, stream_id=%d, task_id=%u, event_id=%d.",
             streamId, taskId, event->EventId_());
-        COND_RETURN_ERROR((IsCaptureWaitExist(event, cntInfo) == false),
+        COND_RETURN_ERROR((event->IsCaptureStreamWaited() == false),
             RT_ERROR_STREAM_UNJOINED,
             "A free-state event record task was discovered, stream_id=%d, task_id=%u, event_id=%d.",
-            streamId, taskId, (event->GetEventFlag() == RT_EVENT_DEFAULT) ? cntInfo.eventId : event->EventId_());
+            streamId, taskId, event->EventId_());
         if (event->IsRecordOrigCaptureStream(*it)) {
             hasRecordOrigStream = true;
         }

@@ -41,7 +41,10 @@
 #undef protected
 #undef private
 #include "ffts_task.h"
-
+#include "memcpy_c.hpp"
+#include "cond_c.hpp"
+#include "label_c.hpp"
+#include "dvpp_c.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -94,8 +97,7 @@ TEST_F(CloudV2ContextTest, memcpy_invalid_stream)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
-
-    error = ctx->MemcpyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, 0);
+    error = MemcopyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -675,29 +677,6 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtDeviceReset(0);
-}
-
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_TEST)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-
-    Api *api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    char soName[] = "libDvpp.so";
-    char kernelName[] = "DvppResize";
-    rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
@@ -1878,150 +1857,6 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
 }
 
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_CPY_FLAG_TEST)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-
-    Api *api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    char soName[] = "libDvpp.so";
-    char kernelName[] = "DvppResize";
-    rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argPcieBarAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-    uint32_t supportPcieBar = 1;
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::CheckSupportPcieBarCopy)
-        .stubs()
-        .with(mockcpp::any(), outBound(supportPcieBar))
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-        .stubs()
-        .will(returnValue(RT_RUN_MODE_ONLINE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 7000bytes;
- *     2.use UmaArgLoder::maxArgAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = 7000;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
 TEST_F(CloudV2ContextTest, aicpu_kernel_launch_with_pctrace)
 {
     uint32_t binary[32] = {0};
@@ -2362,10 +2197,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = ctx->LabelCreate((Label **)&label, NULL);
+    error = CondLabelCreate((Label**)&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = ctx->LabelDestroy((Label *)label);
+    error = CondLabelDestroy((Label*)label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2767,7 +2602,7 @@ TEST_F(CloudV2ContextTest, GetSatStatusForStars_test)
     rtStream_t stm;
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
-    MOCKER_CPP(&Context::MemcpyAsync).stubs().will(returnValue(1));
+    MOCKER(MemcopyAsync).stubs().will(returnValue(1));
     error = ctx->GetSatStatusForStars(0, (Stream *)stm);
     EXPECT_EQ(error, 1);
 
@@ -3394,12 +3229,9 @@ TEST_F(CloudV2ContextTest, LaunchMultipleTaskInfo_test)
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER_CPP(&Context::StarsLaunchDvppRRProcess).stubs().will(returnValue(1));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3507,11 +3339,11 @@ TEST_F(CloudV2ContextTest, StreamSwitchN_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_->ArgLoader_(), &ArgLoader::LoadStreamSwitchNArgs).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

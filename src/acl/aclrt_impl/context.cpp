@@ -82,7 +82,6 @@ aclError aclrtSetCurrentContextImpl(aclrtContext context)
 aclError aclrtGetCurrentContextImpl(aclrtContext *context)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetCurrentContext);
-    ACL_LOG_INFO("start to execute aclrtGetCurrentContext");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(context);
 
     rtContext_t rtCtx = nullptr;
@@ -93,21 +92,21 @@ aclError aclrtGetCurrentContextImpl(aclrtContext *context)
     }
 
     *context = rtCtx;
-    ACL_LOG_INFO("successfully execute aclrtGetCurrentContext");
     return ACL_SUCCESS;
 }
 
 static aclError GetSysParamOpt(aclSysParamOpt opt, int64_t *value, bool isCtx)
 {
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
-    if (opt != ACL_OPT_DETERMINISTIC && opt != ACL_OPT_ENABLE_DEBUG_KERNEL && opt != ACL_OPT_STRONG_CONSISTENCY) {
-        ACL_LOG_INNER_ERROR("[Check][SysParamOpt]opt = %d is invalid, it should be %d or %d or %d",
+    if (opt != ACL_OPT_DETERMINISTIC && opt != ACL_OPT_ENABLE_DEBUG_KERNEL && opt != ACL_OPT_STRONG_CONSISTENCY && opt != ACL_OPT_EARLY_START) {
+        ACL_LOG_INNER_ERROR("[Check][SysParamOpt]opt = %d is invalid, it should be %d or %d or %d or %d",
                             static_cast<int32_t>(opt), static_cast<int32_t>(ACL_OPT_DETERMINISTIC),
-                            static_cast<int32_t>(ACL_OPT_ENABLE_DEBUG_KERNEL), 
-                            static_cast<int32_t>(ACL_OPT_STRONG_CONSISTENCY));
+                            static_cast<int32_t>(ACL_OPT_ENABLE_DEBUG_KERNEL),
+                            static_cast<int32_t>(ACL_OPT_STRONG_CONSISTENCY),
+                            static_cast<int32_t>(ACL_OPT_EARLY_START));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
             std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"aclSysParamOpt", std::to_string(opt).c_str(), "must be 0 or 1 or 2"}));
+            std::vector<const char *>({"aclSysParamOpt", std::to_string(opt).c_str(), "must be 0 or 1 or 2 or 3"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtError_t rtErr = RT_ERROR_NONE;
@@ -134,14 +133,15 @@ static aclError GetSysParamOpt(aclSysParamOpt opt, int64_t *value, bool isCtx)
 
 static aclError SetSysParamOpt(aclSysParamOpt opt, int64_t value, bool isCtx)
 {
-    if (opt != ACL_OPT_DETERMINISTIC && opt != ACL_OPT_ENABLE_DEBUG_KERNEL && opt != ACL_OPT_STRONG_CONSISTENCY) {
-        ACL_LOG_INNER_ERROR("[Check][SysParamOpt]opt = %d is invalid, it should be %d or %d or %d",
+    if (opt != ACL_OPT_DETERMINISTIC && opt != ACL_OPT_ENABLE_DEBUG_KERNEL && opt != ACL_OPT_STRONG_CONSISTENCY && opt != ACL_OPT_EARLY_START) {
+        ACL_LOG_INNER_ERROR("[Check][SysParamOpt]opt = %d is invalid, it should be %d or %d or %d or %d",
                             static_cast<int32_t>(opt), static_cast<int32_t>(ACL_OPT_DETERMINISTIC),
-                            static_cast<int32_t>(ACL_OPT_ENABLE_DEBUG_KERNEL), 
-                            static_cast<int32_t>(ACL_OPT_STRONG_CONSISTENCY));
+                            static_cast<int32_t>(ACL_OPT_ENABLE_DEBUG_KERNEL),
+                            static_cast<int32_t>(ACL_OPT_STRONG_CONSISTENCY),
+                            static_cast<int32_t>(ACL_OPT_EARLY_START));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
             std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"aclSysParamOpt", std::to_string(opt).c_str(), "should be 0 or 1 or 2"}));
+            std::vector<const char *>({"aclSysParamOpt", std::to_string(opt).c_str(), "should be 0 or 1 or 2 or 3"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtError_t rtErr = RT_ERROR_NONE;
@@ -163,7 +163,6 @@ static aclError SetSysParamOpt(aclSysParamOpt opt, int64_t value, bool isCtx)
 aclError aclrtCtxGetSysParamOptImpl(aclSysParamOpt opt, int64_t *value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCtxGetSysParamOpt);
-    ACL_LOG_INFO("start to execute aclrtCtxGetSysParamOpt, opt = %d.", static_cast<int32_t>(opt));
     return GetSysParamOpt(opt, value, true);
 }
 
@@ -177,7 +176,6 @@ aclError aclrtCtxSetSysParamOptImpl(aclSysParamOpt opt, int64_t value)
 
 aclError aclrtGetSysParamOptImpl(aclSysParamOpt opt, int64_t *value)
 {
-    ACL_LOG_INFO("start to execute aclrtGetSysParamOpt, opt = %d.", static_cast<int32_t>(opt));
     return GetSysParamOpt(opt, value, false);
 }
 
@@ -230,7 +228,6 @@ aclError aclrtCtxGetCurrentDefaultStreamImpl(aclrtStream *stream)
 aclError aclrtCtxGetFloatOverflowAddrImpl(void **overflowAddr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCtxGetFloatOverflowAddr);
-    ACL_LOG_INFO("start to execute aclrtCtxGetFloatOverflowAddr");
 
     const rtError_t rtErr = rtsCtxGetFloatOverflowAddr(overflowAddr);
     if (rtErr != RT_ERROR_NONE) {
@@ -239,7 +236,6 @@ aclError aclrtCtxGetFloatOverflowAddrImpl(void **overflowAddr)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtCtxGetFloatOverflowAddr");
     return ACL_SUCCESS;
 }
 

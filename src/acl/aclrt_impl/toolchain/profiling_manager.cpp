@@ -273,6 +273,7 @@ namespace acl {
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
         {AclProfType::aclrtMemP2PMap,                           "aclrtMemP2PMap"},
+        {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
 };
 
 aclError RegisterType(const uint32_t index) {

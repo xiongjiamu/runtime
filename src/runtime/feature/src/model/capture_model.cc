@@ -50,19 +50,6 @@ CaptureModel::~CaptureModel() noexcept
     ClearStreamActiveTask();
     DELETE_A(switchInfo_);
     isSqeSendFinish_ = false;
-
-    if (!GlobalContainer::IsEventHardMode()) {
-        std::set<int32_t> & captureAddrInder = GetCaptureEventIndex();
-        for (auto it = captureAddrInder.begin(); it != captureAddrInder.end() && !captureAddrInder.empty(); ++it) {
-            void *eventAddr = nullptr; 
-            (void)Context_()->Device_()->FindExpandingEventAddrById(&eventAddr, *it);
-            if (eventAddr != nullptr) {
-                (void)Context_()->Device_()->FreeExpandingPoolEvent(eventAddr, *it);
-            }
-            RT_LOG(RT_LOG_INFO, "erase, event_id=%d.", *it);
-        }
-        captureAddrInder.clear();
-    }
     
     const std::list<Stream *> streamsCpy(StreamList_());
     // all stream need unbind first
@@ -242,6 +229,9 @@ void CaptureModel::ExitCaptureNotify()
         }
     }
 
+    for (Stream * const streamObj : StreamList_()) {
+        (void)streamObj->ResetTaskGroup();
+    }
     for (Event * const evt : singleOperEvents_) {
         evt->SetCaptureEvent(nullptr);
     }
@@ -619,8 +609,9 @@ rtError_t CaptureModel::BindSqCq(void)
         switchInfo_[index].stream_id = static_cast<uint32_t>(stm->Id_());
         switchInfo_[index].sq_id = stm->GetSqId();
         switchInfo_[index].sq_depth = stm->GetSqDepth();
+        uint64_t sqIdTmp = stm->GetSqId();
         error = dev->Driver_()->MemCopySync(RtValueToPtr<void *>(stm->GetSqIdMemAddr()),
-            sizeof(uint64_t), RtPtrToPtr<void *>(&(switchInfo_[index].sq_id)),
+            sizeof(uint64_t), RtPtrToPtr<void *>(&(sqIdTmp)),
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "stream set sq id failed, device_id=%u, model_id=%u, stream_id=%u, sqId=%u, retCode=%#x.",

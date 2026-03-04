@@ -78,6 +78,7 @@ set(common_src_files
     src/common/errcode_manage.cc
     src/common/error_message_manage.cc
     src/common/task_fail_callback_data_manager.cc
+    src/common/xpu_task_fail_callback_data_manager.cc
     src/common/performance_record.cc
     src/common/prof_ctrl_callback_manager.cc
     src/common/rt_log.cc
@@ -134,6 +135,7 @@ set(libruntime_src_files_optional
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
+    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -143,7 +145,6 @@ set(libruntime_src_files_optional
     src/event/ipc_event.cc
     src/kernel/binary_loader.cc
     src/kernel/json_parse.cc
-    src/kernel/v100/binary_loader_c.cc
     src/profiler/api_profile_decorator_standard_soc.cc
     src/profiler/api_profile_log_decoratoc_standard_soc.cc
     src/task/task_to_sqe.cc
@@ -207,11 +208,16 @@ set(libruntime_v100_src_files
     src/kernel/elf.cc
     src/kernel/kernel.cc
     src/kernel/v100/program_plat.cc
-    src/kernel/v100/binary_loader_plat.cc
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/launch/memcpy_stars.cc
     src/launch/label.cc
+    src/launch/cond_stars.cc
+    src/launch/label_common.cc
+    src/launch/label_stars.cc
+    src/launch/aicpu_stars.cc
+    src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -246,6 +252,7 @@ set(libruntime_v100_src_files
     src/task/stars_cond_isa_helper.cc
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
+    src/memory/mem_type.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
@@ -264,6 +271,7 @@ set(libruntime_v100_src_files
 
 set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
@@ -303,6 +311,7 @@ set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
     ## not open
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
@@ -362,6 +371,7 @@ macro(add_runtime_common_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>
             $<BUILD_INTERFACE:atrace_headers>
@@ -455,6 +465,7 @@ macro(add_runtime_api_library target_name)
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:dl>
             $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:rt>
@@ -555,6 +566,7 @@ macro(add_runtime_v100_library target_name)
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
             $<BUILD_INTERFACE:npu_runtime_headers>
+            $<BUILD_INTERFACE:npu_runtime_inner_headers>
             $<BUILD_INTERFACE:atrace_headers>
             $<BUILD_INTERFACE:awatchdog_headers>
             $<BUILD_INTERFACE:platform_headers>

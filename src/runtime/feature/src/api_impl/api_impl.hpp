@@ -20,7 +20,7 @@ enum SplitMode {
     RT_NO_SPLIT_MODE = 0,
     RT_SPLIT_MODE = 1,
 };
- 
+
 // drv split mode
 enum VmngSplitMode {
     RT_VMNG_NORMAL_NONE_SPLIT_MODE = 0,    // 物理机模式
@@ -113,7 +113,7 @@ public:
     rtError_t GetKernelBin(const char_t *const binFileName, char_t **const buffer, uint32_t *length) override;
     rtError_t GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                            uint32_t *binSize) override;
-    rtError_t GetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
+    rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
@@ -326,7 +326,7 @@ public:
         int32_t * const val) override;
 
     rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
-    rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) override;
+    rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
         uint32_t len, uint32_t *eventCount) override;
@@ -446,6 +446,7 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
 
     // IPC API
     rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
@@ -530,7 +531,7 @@ public:
     rtError_t LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm) override;
     rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
-
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // group info
     rtError_t SetGroup(const int32_t groupId) override;
     rtError_t GetGroupCount(uint32_t * const cnt) override;
@@ -714,6 +715,7 @@ public:
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
 
+    rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 protected:
     virtual rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val);
     virtual rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback);

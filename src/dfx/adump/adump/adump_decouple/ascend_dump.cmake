@@ -48,6 +48,7 @@ set(ascendDumpSrcList
     ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_manager.cpp
     ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_manager_platform.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_dumper.cpp
+    ${ADUMP_ADUMP_DIR}/operator/kernel_dfx_dumper.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_platform.cpp
     ${ADUMP_ADUMP_DIR}/printf/dump_printf/dump_printf.cpp
@@ -129,6 +130,7 @@ target_link_libraries(ascend_dump PRIVATE
     $<BUILD_INTERFACE:mmpa_headers>
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
+    $<BUILD_INTERFACE:npu_runtime_inner_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:adump_headers>
     $<BUILD_INTERFACE:adcore_headers>
@@ -191,6 +193,7 @@ target_link_libraries(ascend_dump_static PRIVATE
     $<BUILD_INTERFACE:mmpa_headers>
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:npu_runtime_headers>
+    $<BUILD_INTERFACE:npu_runtime_inner_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:adump_headers>
     $<BUILD_INTERFACE:adcore_headers>
