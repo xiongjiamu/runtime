@@ -859,11 +859,9 @@ TEST_F(DavidStreamTest, TestSyncDelayTime)
 
 TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
-    rtStream_t stream;
     rtError_t error;
+    DavidStream *stream = (DavidStream *)stream_;
 
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = static_cast<Stream *>(stream);
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
