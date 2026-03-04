@@ -313,5 +313,22 @@ rtError_t ApiErrorDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPool
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiErrorDecorator::MemPoolMallocAsync(void ** const ptr, const uint64_t size, const rtMemPool_t memPoolId,
+                                                Stream * const stm)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(memPoolId);
+    UNUSED(stm);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::MemPoolFreeAsync(void * const ptr, Stream * const stm)
+{
+    UNUSED(ptr);
+    UNUSED(stm);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
