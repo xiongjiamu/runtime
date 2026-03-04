@@ -282,6 +282,8 @@ namespace acl {
         AclrtMemPoolDestroy,
         AclrtMemPoolSetAttr,
         AclrtMemPoolGetAttr,
+        AclrtMemPoolMallocAsync,
+ 	    AclrtMemPoolFreeAsync,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,
         AclmdlRITaskGetType,
