@@ -173,6 +173,9 @@ constexpr int32_t RT_ERROR_MODEL_CAPTURED           = 0x07040010;
 constexpr int32_t RT_ERROR_MODEL_CAPTURE_STATUS     = 0x07040011;
 constexpr int32_t RT_ERROR_MODEL_RUNNING            = 0x07040012;
 constexpr int32_t RT_ERROR_MODEL_OP_CACHE_CLOSED    = 0x07040013;
+constexpr int32_t RT_ERROR_MODEL_UPDATING           = 0x07040014;
+constexpr int32_t RT_ERROR_MODEL_NOT_READY_FOR_UPDATE = 0x07040015;
+constexpr int32_t RT_ERROR_MODEL_NOT_FINISH         = 0x07040016;
 
 constexpr int32_t RT_ERROR_EVENT_BASE               = 0x07050000;
 constexpr int32_t RT_ERROR_EVENT_NULL               = 0x07050001;
@@ -293,6 +296,7 @@ constexpr int32_t RT_ERROR_SOCKET_CLOSE             = 0x07110011;
 constexpr int32_t RT_ERROR_DEVICE_OOM               = 0x07110012;
 constexpr int32_t RT_ERROR_SEND_MSG                 = 0x07110013;
 constexpr int32_t RT_ERROR_NOT_SET_SYSPARAMOPT      = 0x07110014;
+constexpr int32_t RT_ERROR_INSUFFICIENT_INPUT_ARRAY = 0x07110015;
 
 constexpr int32_t RT_ERROR_DEBUG_BASE               = 0x07120000;
 constexpr int32_t RT_ERROR_DEBUG_NULL               = 0x07120001;

@@ -513,12 +513,20 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
+rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
+                                              size_t *numOfMeta)
+{
+    NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
+}
+
 rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                               void *data, const uint32_t length)
+                                               const size_t numOfMeta, void **data, const size_t *dataSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
-    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
+    NULL_PTR_RETURN_MSG_OUTER(dataSize, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
@@ -583,6 +591,19 @@ rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void *
         ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
     const rtError_t error = impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
     ERROR_RETURN(error, "Get func addr by function handle failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
+    const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
+    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
+    ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
 }
 
@@ -5799,6 +5820,47 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiErrorDecorator::ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void* ptr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
+}
+
+rtError_t ApiErrorDecorator::ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelDestroyUnregisterCallback(mdl, fn);
+}
+
+rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    return impl_->ModelUpdate(mdl);
+}
+
 rtError_t ApiErrorDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     NULL_PTR_RETURN_MSG_OUTER(mode, RT_ERROR_INVALID_VALUE);
@@ -6244,7 +6306,12 @@ rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFun
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((static_cast<uint32_t>(attrType) < RT_FUNCTION_ATTR_KERNEL_TYPE) ||
         (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)), RT_ERROR_INVALID_VALUE, 
         attrType, "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
-
+    if(attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
+        const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+        const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
+        COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+            ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
@@ -6281,6 +6348,47 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiErrorDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetEventParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetEventParams(taskInfo, params);
+}
+rtError_t ApiErrorDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetMemValueParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetMemValueParams(taskInfo, params);
 }
 
 rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)

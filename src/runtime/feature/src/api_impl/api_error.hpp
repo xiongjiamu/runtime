@@ -35,8 +35,9 @@ public:
                                       Kernel ** const funcHandle) override;
     rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                        Kernel ** const funcHandle) override;
-    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                void *data, const uint32_t length) override;
+    rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta) override;
+    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                void **data, const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
@@ -47,6 +48,7 @@ public:
     rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                  const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) override;
     rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) override;
+    rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) override;
     rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) override;
     rtError_t LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                            Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
@@ -433,7 +435,13 @@ public:
     rtError_t ModelGetNodes(const Model * const mdl, uint32_t * const num) override;
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
-    rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;            
+    rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;   
+    rtError_t ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void* ptr) override;
+    rtError_t ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn) override;         
+    rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
+    rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
+    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
+    rtError_t ModelUpdate(Model* mdl) override;            
 
     // Notify api
     rtError_t NotifyCreate(const int32_t deviceId, Notify ** const retNotify,
@@ -717,6 +725,15 @@ private:
     // aclgraph caching shape for profiling
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+
+    // task
+    rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
+    rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
+
+    rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
+    rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
+    rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
+    rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
 };
 }
 }

@@ -82,6 +82,7 @@ public:
         }
         trackProfEnable_ = trackProfEnable;
         if (trackProfEnable) {
+            // 在开启profiling时上报cache的数据
             (void)ReportCacheTrack(cacheFlag);
             (void)ReportCacheShapeInfo();
         }

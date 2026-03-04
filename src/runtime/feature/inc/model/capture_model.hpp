@@ -22,10 +22,10 @@ class Event;
 
 enum RtModelCaptureStatus {
     RT_MODEL_CAPTURE_STATUS_NONE        = 0, /* init status */
-    RT_MODEL_CAPTURE_STATUS_ACTIVE      = 1, /* enter capture */
-    RT_MODEL_CAPTURE_STATUS_INVALIDATED = 2, /* invalid capture */
-    RT_MODEL_CAPTURE_STATUS_FINISH      = 3, /* exit capture */
-    RT_MODEL_CAPTURE_STATUS_MAX         = 4
+    RT_MODEL_CAPTURE_STATUS_ACTIVE,  // 进入capture
+    RT_MODEL_CAPTURE_STATUS_INVALIDATED, // capture 期间发生错误
+    RT_MODEL_CAPTURE_STATUS_FINISH,    // 完成capture
+    RT_MODEL_CAPTURE_STATUS_UPDATING   // 正在更新模型参数
 };
 
 struct MsprofShapeHeader {
@@ -60,6 +60,11 @@ public:
         captureStatus_ = captureStatus;
     }
 
+    RtModelCaptureStatus GetModelCaptureStatus() const
+    {
+        return captureStatus_;
+    }
+
     void TerminateCapture()
     {
         if (captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) {
@@ -81,6 +86,16 @@ public:
     bool IsCaptureInvalid() const
     {
         return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED);
+    }
+
+    bool IsUpdating() const
+    {
+        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
+    }
+
+    bool CanUpdate() const
+    {
+        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH || captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)
@@ -172,7 +187,7 @@ public:
     void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
-    rtError_t FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize, 
+    rtError_t FillShapeInfo(const Stream* const stm, const uint32_t taskId, const VOID * const infoPtr, const size_t infoSize, 
         MsprofShapeInfo * const shapeInfo) const;
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm);
     void ReportShapeInfoForProfiling() const;
@@ -230,6 +245,9 @@ public:
         return isSqeSendFinish_;
     }
 
+    const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId) const;
+    void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
+    rtError_t Update(void);
     rtError_t ReleaseNotifyId(void);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
@@ -250,6 +268,7 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    void ReportCacheTrackData();
 
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
@@ -276,6 +295,8 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+    std::set<void *> argLoaderBackup_;
+    bool trackDataReportFlag_{false};
 };
 }
 }
