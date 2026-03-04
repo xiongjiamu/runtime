@@ -30,9 +30,9 @@ typedef enum {
 
 /**
  * @ingroup rt_task
- * @brief get task type
- * @param [in] task
- * @param [out] type
+ * @brief get the type of the task
+ * @param [in] task: task handle
+ * @param [in, out] type: variable to store the task type
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */

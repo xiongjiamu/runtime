@@ -213,10 +213,13 @@ set(libruntime_v100_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/launch/memcpy_stars.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_stars.cc
     src/launch/label.cc
     src/launch/cond_stars.cc
     src/launch/label_common.cc
     src/launch/label_stars.cc
+    src/launch/aicpu_stars.cc
     src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
