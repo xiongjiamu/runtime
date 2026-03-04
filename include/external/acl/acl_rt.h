@@ -4914,7 +4914,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemGetAddressRange(void *ptr, void **pbase, si
 
 /**
  * @ingroup AscendCL
- * @brief Used for inter-card memory mapping within the same process
+ * @brief Used for memory mapping between devices within the same process
  * @param devPtr [IN]   Device memory address
  * @param size [IN]  Size of the memory
  * @param dstDevId [IN]  Device id to which the page table mapping is to be created
