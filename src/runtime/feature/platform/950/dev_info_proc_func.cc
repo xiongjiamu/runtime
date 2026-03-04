@@ -37,7 +37,7 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
     value.expandStreamRsvTaskNum = 8U;
     value.expandStreamSqDepthAdapt = 7U;
-    value.expandStreamAdditionalSqeNum = 0U;
+    value.expandStreamAdditionalSqeNum = 8U;
     value.rsvAicpuStreamNum = 0U;
 }
 
