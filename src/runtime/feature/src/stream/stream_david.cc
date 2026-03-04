@@ -96,6 +96,17 @@ DavidStream::~DavidStream()
             RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
             (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
         }
+
+        if (IsSoftwareSqEnable() && (GetSqBaseAddr() != 0U)) {
+            SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+            if (sqAddrMemoryManage != nullptr) {
+                (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+            }
+        }
+
+        if (GetSqIdMemAddr() != 0UL) {
+            device_->FreeSqIdMemAddr(GetSqIdMemAddr());
+        }
         ReleaseStreamArgRes();
         devTilingTblAddr.clear();
         streamResId = RTS_INVALID_RES_ID;
