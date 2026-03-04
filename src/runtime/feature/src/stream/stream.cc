@@ -4834,6 +4834,7 @@ void Stream::ExpandStreamRecycleModelBindStreamAllTask()
 
 rtError_t Stream::restoreForSoftwareSq(const Device *dev)
 {
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx Begin restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     const int32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
@@ -4849,7 +4850,7 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
     if (GetTsSqAllocType() != SQ_ALLOC_TYPE_TS_FFTS_DSA) {
         error = dev->Driver_()->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "LogicCqAllocateV2 fail, stream_id=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+            "LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
 
         error = dev->Driver_()->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
@@ -4874,6 +4875,7 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
             SetSqBaseAddr(0ULL);
         }
     }
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
     return RT_ERROR_NONE;
 }
 
