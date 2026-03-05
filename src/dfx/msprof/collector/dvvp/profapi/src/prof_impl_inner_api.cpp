@@ -94,7 +94,7 @@ MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length)
     return MsprofGetHashId(hashInfo, length);
 }
 
-MSVP_PROF_API char *MsprofId2Str(const unit64_t Id)
+MSVP_PROF_API char *MsprofId2Str(const uint64_t Id)
 {
     if (Id == nullptr) {
         MSPROF_LOGW("The hashId is invalid.");

@@ -608,7 +608,7 @@ MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length);
  * @param[in] Id  hash id
  * @return hash info
  */
-MSVP_PROF_API char *MsprofId2Str(const unit64_t Id);
+MSVP_PROF_API char *MsprofId2Str(const uint64_t Id);
 
 /**
  * @ingroup libprofapi
