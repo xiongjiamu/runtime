@@ -465,15 +465,12 @@ static rtError_t ResourceRestore()
     return ret;
 }
 
-rtError_t ContextManage::EndGraphNotifyRestore(const Model *mdl)
+void ContextManage::EndGraphNotifyRestore(Model *mdl)
 {
     Notify *notify = mdl->GetEndGraphNotify();
     if (notify != nullptr) {
-        CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
-        captureMdl->UpdateNeedUpdateEndGraph();
         mdl->UpdateModelLoadComplete();
     }
-    return RT_ERROR_NONE;
 }
 
 rtError_t ContextManage::aclGraphRestore(Device *dev)
@@ -504,10 +501,7 @@ rtError_t ContextManage::aclGraphRestore(Device *dev)
             ERROR_RETURN(err, "CaptureModel restoreForSoftwareSq failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
             
-            // endgraphnotify恢复
-            err = EndGraphNotifyRestore(mdl);
-            ERROR_RETURN(err, "Restore endGraphNotify failed, deviceId=%u, tsId=%u, retCode=%#x!",
-                deviceId, tsId, static_cast<uint32_t>(err));
+            EndGraphNotifyRestore(mdl);
         }
     }
     
