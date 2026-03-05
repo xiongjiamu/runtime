@@ -462,7 +462,7 @@ public:
 
     rtError_t WriteNotifyRecord(const uint32_t deviceId, const uint32_t tsId, const uint32_t notifyId) override;
     rtError_t GetPairDevicesInfo(const uint32_t devId, const uint32_t otherDevId,
-                                 const int32_t infoType, int64_t * const val, const bool deviceFlag = false) override;                            
+                                 const int32_t infoType, int64_t * const val, const bool deviceFlag = false) override;             
     bool CheckIfSupportNumaTs() override;
     bool CheckIfSupportDsaUpdate() override;
     rtError_t SupportNumaTsMemCtrl(int64_t &val) override;
