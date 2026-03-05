@@ -1784,6 +1784,24 @@ TEST_F(CloudV2NpuDriverTest, MemAllocPolicyOffline_fail) {
     delete rawDrv;
 }
 
+TEST_F(CloudV2NpuDriverTest, GetPairDevicesInfoByPhyId)
+{
+    NpuDriver * rawDrv = new NpuDriver();
+    int64_t val = 0;
+    uint32_t phyId = 0;
+    uint32_t remotePhyId = 1;
+    int32_t infoType = 0;
+
+    rtError_t error = rawDrv->GetPairDevicesInfoByPhyId(phyId, remotePhyId, infoType, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(halGetPairPhyDevicesInfo).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
+    error = rawDrv->GetPairDevicesInfoByPhyId(phyId, remotePhyId, infoType, &val);
+    EXPECT_EQ(error, RT_GET_DRV_ERRCODE(DRV_ERROR_NOT_SUPPORT));
+
+    delete rawDrv;
+}
+
 TEST_F(CloudV2NpuDriverTest, MemAdvise_fail) {
     MOCKER(halMemAdvise)
         .stubs()
