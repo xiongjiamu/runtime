@@ -4801,6 +4801,21 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
             SetSqBaseAddr(0ULL);
         }
     }
+
+    if (taskResMang_ != nullptr) {
+        error = taskResMang_->RePcieHostRegister(this);
+        ERROR_RETURN_MSG_INNER(error, "RePcieHostRegister failed, streamId=%d, deviceId=%u, ret=%d.",
+            streamId_, device_->Id_(), error);
+    }
+
+    if (executedTimesSvm_ != nullptr) {
+        error = device_->Driver_()->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
+            error,
+            "MemSetSync stream executed times SVM failed, retCode=%#x.",
+            static_cast<uint32_t>(error));
+    }
+
     return RT_ERROR_NONE;
 }
 
