@@ -29,6 +29,7 @@ struct RtMacroValue {
     uint32_t maxModelNum;
     uint32_t rtsqDepth;
     uint32_t baseAicpuStreamId;
+    uint32_t npuArch;
 };
 
 using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);
