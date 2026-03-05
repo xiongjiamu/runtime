@@ -9,6 +9,7 @@
  */
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
+#include "cond_c.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
 #include "group_device.hpp"
@@ -810,7 +811,6 @@ rtError_t Stream::SetupWithoutBindSq()
         "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
 
     SetSqIdMemAddr(sqIdMemAddr);
-
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
@@ -1679,8 +1679,9 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
         if (!IsSeparateSendAndRecycle() || GetBindFlag()) {
             error = StarsWaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
         } else {
-            RT_LOG(RT_LOG_DEBUG, "lastTaskId_=%u, latestConcernedTaskId=%u", static_cast<uint16_t>(lastTaskId_), latestConcernedTaskId.Value());
-            error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            if (!IsSyncFinished()) {
+                error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            }
         }
         if (context_ != nullptr) {
             context_->PopContextErrMsg();
@@ -2570,6 +2571,9 @@ uint32_t Stream::GetMaxTryCount() const
 
 bool Stream::IsSyncFinished()
 {
+    if (unlikely(GetBindFlag() || !Runtime::Instance()->GetDisableThread())) {
+        return false;
+    }
     if (IsSeparateSendAndRecycle()) {
         return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
             (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
@@ -3698,7 +3702,8 @@ void Stream::EnterFailureAbort()
 }
 bool Stream::IsSeparateSendAndRecycle()
 {
-    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() && !IsBindDvppGrp() && !IsSoftwareSqEnable();
+    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
+         !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
 }
 
 void Stream::EraseEventTask(TaskInfo* const tsk)
@@ -4113,7 +4118,7 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = ctx->StreamActive(newCaptureStream, curCaptureStream);
+        error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
@@ -4473,7 +4478,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
     std::vector<uint16_t>::iterator it;
     std::vector<TraceEvent> recordArray;
     pid_t pid = getpid();
-    uint32_t taskDur = 0;
+    uint32_t taskDur = 0U;
     for (it = delayRecycleTaskid_.begin(); it != delayRecycleTaskid_.end(); ++it) {
         TraceEvent record;
         const uint16_t taskId = *it;
@@ -4527,17 +4532,17 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
         if (taskType == "NOP") {
-            record.dur = 0.5f;
-            taskDur += 1;
+            record.dur = NOP_TASK_DURATION;
+            taskDur += NOP_TASK_E2E_DURATION;
         } else if (taskType.find("RECORD") != std::string::npos) {
-            record.dur = 4.5f;
-            taskDur += 5;
+            record.dur = RECORD_TASK_DURATION;
+            taskDur += RECORD_TASK_E2E_DURATION;
         } else if (taskType.find("WAIT") != std::string::npos) {
-            record.dur = 14.5f;
-            taskDur += 15;
+            record.dur = WAIT_TASK_DURATION;
+            taskDur += WAIT_TASK_E2E_DURATION;
         } else {
-            record.dur = 9.5f;
-            taskDur += 10;
+            record.dur = DEFAULT_TASK_DURATION;
+            taskDur += DEFAULT_TASK_E2E_DURATION;
         }
         record.ph =  "X";	
         record.args.modelId = modelId;
@@ -4753,41 +4758,43 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     return RT_ERROR_NONE;
 }
 
-rtError_t Stream::restoreForSoftwareSq(const Device *dev)
+rtError_t Stream::RestoreForSoftwareSq()
 {
-    RT_LOG(RT_LOG_INFO, "Begin restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
-    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    RT_LOG(RT_LOG_INFO, "Begin restore capture stream, StreamId=%u.", Id_());
+    const Device *dev = Device_();
+    Driver *drv = dev->Driver_();
     const int32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
-    
+
     //streamID 重申请
-    rtError_t error = dev->Driver_()->ReAllocResourceId(deviceId, tsId, priority_,
+    rtError_t error = drv->ReAllocResourceId(deviceId, tsId, priority_,
         static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.",
         streamId_, deviceId, error);
 
     //logicCqID 重申请
-    if (GetTsSqAllocType() != SQ_ALLOC_TYPE_TS_FFTS_DSA) {
-        error = dev->Driver_()->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+    error = drv->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Call LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+    error = drv->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Call StreamBindLogicCq failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
+        streamId_, deviceId, logicalCqId_, error);
 
-        error = dev->Driver_()->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "StreamBindLogicCq failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
-            streamId_, deviceId, logicalCqId_, error);
-    }
     //SqId_恢复默认值、cqId_恢复默认值、sqRegVirtualAddr恢复默认值
     ResetSqCq();
+
     //sqIdMemAddr内存重置
-    error = dev->Driver_()->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
+    error = drv->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "Stream set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+
     //sqDepth_恢复默认值
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
+
     //sqAddr还回池子，并恢复为默认值
-    if (IsSoftwareSqEnable() && (sqAddr_ != 0U)) {
+    if (sqAddr_ != 0U) {
         SqAddrMemoryOrder *sqAddrMemoryManage = dev->GetSqAddrMemoryManage();
         if (sqAddrMemoryManage != nullptr) {
             error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(sqAddr_), sqMemOrderType_);
@@ -4797,14 +4804,8 @@ rtError_t Stream::restoreForSoftwareSq(const Device *dev)
         }
     }
 
-    if (taskResMang_ != nullptr) {
-        error = taskResMang_->RePcieHostRegister(this);
-        ERROR_RETURN_MSG_INNER(error, "RePcieHostRegister failed, streamId=%d, deviceId=%u, ret=%d.",
-            streamId_, device_->Id_(), error);
-    }
-
     if (executedTimesSvm_ != nullptr) {
-        error = device_->Driver_()->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
+        error = drv->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
             error,
             "MemSetSync stream executed times SVM failed, retCode=%#x.",

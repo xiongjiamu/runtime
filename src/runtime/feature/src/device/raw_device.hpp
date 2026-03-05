@@ -21,6 +21,7 @@
 #include "ctrl_sq.hpp"
 #include "program.hpp"
 #include "mmpa/mmpa_api.h"
+#include "soma.hpp"
 namespace cce {
 namespace runtime {
 
@@ -860,7 +861,7 @@ public:
         return aicoreQosCfgs_;
     }
 
-    rtError_t restoreForSoftwareSq();
+    rtError_t RestoreSqCqPool();
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,

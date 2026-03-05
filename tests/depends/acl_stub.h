@@ -21,6 +21,7 @@
 #include "runtime/event.h"
 #include "runtime/rts/rts_event.h"
 #include "runtime/mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "runtime/rts/rts_mem.h"
 #include "runtime/kernel.h"
 #include "runtime/base.h"
@@ -34,7 +35,6 @@
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rt_ras.h"
 #include "runtime/rts/rts_snapshot.h"
-
 #include "adx_datadump_server.h"
 #include "adump_pub.h"
 #include "mmpa/mmpa_api.h"
@@ -66,6 +66,7 @@ public:
     virtual bool GetPlatformResWithLock(const string &label, const string &key, string &val);
 
     // runtime function
+    virtual rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId);
     virtual rtError_t rtSubscribeReport(uint64_t threadId, rtStream_t stream);
     virtual rtError_t rtRegTaskFailCallbackByModule(const char *moduleName, rtTaskFailCallback callback);
     virtual rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock);
@@ -253,6 +254,10 @@ public:
     virtual rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
     virtual rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags);
     virtual rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+    virtual rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
+    virtual rtError_t rtMemPoolDestroy(const rtMemPool_t memPool);
+    virtual rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+    virtual rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
     virtual rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags);
     virtual rtError_t rtFreePhysical(rtDrvMemHandle handle);
@@ -540,6 +545,7 @@ public:
     MOCK_METHOD3(TdtHostPushData, int32_t(const std::string &channelName, const std::vector<tdt::DataItem> &item, uint32_t deviceId));
     MOCK_METHOD2(TdtHostPopData, int32_t(const std::string &channelName, std::vector<tdt::DataItem> &item));
     // runtime function stub
+    MOCK_METHOD4(rtMemAllocManaged, rtError_t(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId));
     MOCK_METHOD2(rtSubscribeReport, rtError_t(uint64_t threadId, rtStream_t stream));
     MOCK_METHOD2(rtRegTaskFailCallbackByModule, rtError_t(const char *moduleName, rtTaskFailCallback callback));
     MOCK_METHOD4(rtCallbackLaunch, rtError_t(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock));

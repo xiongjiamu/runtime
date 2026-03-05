@@ -44,6 +44,7 @@
 #include "soc_info.h"
 #include "ipc_event.hpp"
 #include "inner_thread_local.hpp"
+#include "soma.hpp"
 
 namespace {
 using DevInfo = struct {
@@ -319,7 +320,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
             [[fallthrough]];
         case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
             [[fallthrough]];
-        case RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE:
+        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
             error = GetDeviceSimtInfo(deviceId, attr, val);
             break;
         case RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE:
@@ -463,6 +464,30 @@ rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** con
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*event);,
         "IpcOpenEventHandle failed, retCode=%#x", error);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool create.");
+    return SomaApi::StreamMemPoolCreate(memPool, poolProps);
+}
+
+rtError_t ApiImpl::StreamMemPoolDestroy(const rtMemPool_t memPool)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool destroy, poolId=%#" PRIx64 ".", RtPtrToValue(memPool));
+    return SomaApi::StreamMemPoolDestroy(memPool);
+}
+
+rtError_t ApiImpl::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool set attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
+    return SomaApi::StreamMemPoolSetAttr(memPool, attr, value);
+}
+
+rtError_t ApiImpl::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool get attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
+    return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
 }
 }
 }

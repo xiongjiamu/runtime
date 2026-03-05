@@ -6151,7 +6151,7 @@ TEST_F(ApiDavidTest, test_process_report_task_fail1)
     ApiImplDavid apiImpl;
     rtError_t error;
     MOCKER_CPP(&Runtime::GetGroupIdByThreadId).stubs().will(returnValue(RT_ERROR_SUBSCRIBE_THREAD));
-    error = apiImpl.ProcessReport(0);
+    error = apiImpl.ProcessReport(0, true);
     EXPECT_EQ(error, RT_ERROR_SUBSCRIBE_THREAD);
 }
 
@@ -6166,8 +6166,34 @@ TEST_F(ApiDavidTest, test_process_report_task_fail2)
         .stubs()
         .will(invoke(CurrentContextStub));
 
+    error = apiImpl.ProcessReport(0, true);
+    EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
+}
+
+TEST_F(ApiDavidTest, test_process_report_task_fail3)
+{
+    ApiImplDavid apiImpl;
+    rtError_t error;
+    Runtime *rt = (Runtime *)Runtime::Instance();
+    MOCKER_CPP(&Runtime::GetGroupIdByThreadId).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(rt, &Runtime::GetPriCtxByDeviceId).stubs().will(returnValue((Context *)NULL));
+    MOCKER_CPP(&ApiImpl::CurrentContext)
+        .stubs()
+        .will(invoke(CurrentContextStub));
+
     error = apiImpl.ProcessReport(0);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
+}
+
+TEST_F(ApiDavidTest, test_process_report_task_success)
+{
+    ApiImplDavid apiImpl;
+    rtError_t error;
+    Runtime *rt = (Runtime *)Runtime::Instance();
+    MOCKER_CPP(&Runtime::GetGroupIdByThreadId).stubs().will(returnValue(RT_ERROR_NONE));
+
+    error = apiImpl.ProcessReport(0, true);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 void GetErrorMessage(const char *msg, uint32_t len) {
@@ -6674,8 +6700,8 @@ TEST_F(ApiDavidTest, rtLaunchKernelExByFuncHandleForADC)
     attrs[0].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
     attrs[0].value.blockDim = 1;
 
-    attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE;
-    attrs[1].value.dynamicShareMemSize = 12U * 1024U;
+    attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE;
+    attrs[1].value.dynUBufSize = 12U * 1024U;
 
     attrs[2].id = RT_LAUNCH_ATTRIBUTE_GROUP;
     attrs[2].value.Group.groupDim = 2U;
@@ -7994,7 +8020,7 @@ TEST_F(ApiDavidTest, TestRtsDeviceGetInfoSimt)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(2048, val);
 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE, &val);
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_UBUF_PER_VECTOR_CORE, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(221184, val);
 
@@ -9642,4 +9668,23 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
     EXPECT_EQ(ctx->ModelDestroy(model), RT_ERROR_NONE);
     EXPECT_EQ(ctx->StreamDestroy((Stream *)stream), RT_ERROR_NONE);
     EXPECT_EQ(rtEventDestroy(event), ACL_RT_SUCCESS);
+}
+
+TEST_F(ApiDavidTest, rtCheckArchCompatibility_socVersion)
+{
+    rtError_t error;
+    char version[50] = {0};
+    int32_t canCompatible = 0;
+   
+    error = rtCheckArchCompatibility("Ascend950PR_9599", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtCheckArchCompatibility("Ascend910A", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
+    EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 }

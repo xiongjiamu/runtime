@@ -25,5 +25,15 @@ rtError_t ApiDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *dev
 {
     return impl_->GetXpuDevCount(devType, devCount);
 }
+
+rtError_t ApiDecorator::XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback)
+{
+    return impl_->XpuSetTaskFailCallback(devType, regName, callback);
+}
+
+rtError_t ApiDecorator::XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
+{
+    return impl_->XpuProfilingCommandHandle(type, data, len);
+}
 }  // namespace runtime
 }  // namespace cce

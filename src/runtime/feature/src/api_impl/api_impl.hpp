@@ -202,6 +202,10 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
+    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
+    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
+    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
+    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -326,7 +330,7 @@ public:
         int32_t * const val) override;
 
     rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
-    rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) override;
+    rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
         uint32_t len, uint32_t *eventCount) override;
@@ -446,6 +450,7 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
 
     // IPC API
     rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
@@ -530,7 +535,7 @@ public:
     rtError_t LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm) override;
     rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
-
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // group info
     rtError_t SetGroup(const int32_t groupId) override;
     rtError_t GetGroupCount(uint32_t * const cnt) override;

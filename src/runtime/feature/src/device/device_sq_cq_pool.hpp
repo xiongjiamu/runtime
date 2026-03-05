@@ -48,16 +48,8 @@ public:
     uint32_t GetSqCqPoolTotalResNum(void);
     uint32_t GetSqCqPoolFreeResNum(void);
     rtError_t TryFreeSqCqToDrv(void);
-    std::list<rtDeviceSqCqInfo_t> getDeviceSqCqFreeList()
-    {
-        return deviceSqCqFreeList_;
-    }
-    std::list<rtDeviceSqCqInfo_t> getDeviceSqCqOccupyList()
-    {
-        return deviceSqCqOccupyList_;
-    }
     rtError_t ReAllocSqCqForFreeList(void);
-    void ReturnSqCqToFreeList(void);
+    void FreeOccupyList(void);
 
 private:
     Device *device_;

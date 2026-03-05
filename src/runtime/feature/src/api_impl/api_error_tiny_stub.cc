@@ -268,5 +268,50 @@ rtError_t ApiErrorDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t
     UNUSED(devCount);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+rtError_t ApiErrorDecorator::XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback)
+{
+    UNUSED(devType);
+    UNUSED(regName);
+    UNUSED(callback);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
+{
+    UNUSED(type);
+    UNUSED(data);
+    UNUSED(len);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+{
+    UNUSED(memPool);
+    UNUSED(poolProps);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolDestroy(const rtMemPool_t memPool)
+{
+    UNUSED(memPool);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    UNUSED(memPool);
+    UNUSED(attr);
+    UNUSED(value);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    UNUSED(memPool);
+    UNUSED(attr);
+    UNUSED(value);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
