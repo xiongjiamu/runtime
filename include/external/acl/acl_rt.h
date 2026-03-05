@@ -447,6 +447,7 @@ typedef enum {
 
 typedef enum aclrtLaunchKernelAttrId {
     ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
+    [[deprecated("Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE instead")]]
     ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
     ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE = 3,
@@ -469,6 +470,7 @@ typedef struct {
 
 typedef union aclrtLaunchKernelAttrValue {
     uint8_t schemMode;
+    [[deprecated("Use dynUBufSize instead")]]
     uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
     uint32_t dynUBufSize;
     aclrtEngineType engineType;
@@ -514,6 +516,7 @@ typedef enum {
     ACL_DEV_ATTR_VECTOR_CORE_NUM = 201,  // number of Vector Cores
     ACL_DEV_ATTR_WARP_SIZE       = 202,  // number of threads in a Warp
     ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE = 203,    // maximum number of concurrent threads per Vector Core
+    [[deprecated("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead")]]
     ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE  = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
 

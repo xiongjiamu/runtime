@@ -35,6 +35,7 @@ typedef enum {
  */
 typedef enum {
     RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
+    [[deprecated("Use RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE instead")]]
     RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE = 2, // DEPRECATED: Use RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
     RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     // vector core使能使用
@@ -63,6 +64,7 @@ typedef struct {
  */
 typedef union {
     uint8_t schemMode;
+    [[deprecated("Use dynUBufSize instead")]]
     uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
     uint32_t dynUBufSize;
     rtEngineType engineType;

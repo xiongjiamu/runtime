@@ -286,6 +286,7 @@ typedef enum tagRtBinBufferType {
 
 typedef union rtLaunchAttributeValue_union {
     uint32_t blockDim;
+    [[deprecated("Use dynUBufSize instead")]]
     uint32_t dynamicShareMemSize; // DEPRECATED: Use dynUBufSize
     uint32_t dynUBufSize;
     struct {
@@ -301,6 +302,7 @@ typedef union rtLaunchAttributeValue_union {
 
 typedef enum rtLaunchAttributeId {
     RT_LAUNCH_ATTRIBUTE_BLOCKDIM = 0,
+    [[deprecated("Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE instead")]]
     RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE = 1, // DEPRECATED: Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE
     RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE = 1,
     RT_LAUNCH_ATTRIBUTE_GROUP = 2,
