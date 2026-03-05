@@ -469,7 +469,7 @@ void ContextManage::EndGraphNotifyRestore(Model *mdl)
 {
     Notify *notify = mdl->GetEndGraphNotify();
     if (notify != nullptr) {
-        mdl->UpdateModelLoadComplete();
+        mdl->ResetModelLoadComplete();
     }
 }
 

@@ -268,18 +268,13 @@ rtError_t DeviceSnapshot::ArgsPoolRestore(void) const
     UmaArgLoader *umaArgLoader = dynamic_cast<UmaArgLoader *>(argLoaderObj);
     COND_RETURN_ERROR((umaArgLoader == nullptr), RT_ERROR_INVALID_VALUE, "Get umaArgLoader nullptr, devId=%d", device_->Id_());
 
-    const std::vector<void *> &addrs = GetArgPcieBarAddrs();
-    const std::vector<size_t> &sizes = GetArgPcieBarSizes();
-
-    COND_RETURN_ERROR((addrs.size() != sizes.size()), RT_ERROR_INVALID_VALUE,
-        "addrs size(%zu) not equal to sizes size(%zu), devId=%d",
-        addrs.size(), sizes.size(), device_->Id_());
+    const std::vector<std::pair<void*, size_t>> &argPcieBarInfos = GetArgPcieBarInfos();
 
     void* outAddr = nullptr;
     rtError_t ret = RT_ERROR_NONE;
-    for (size_t i = 0; i < addrs.size(); ++i) {
+    for (const auto &argPcieBarInfo : argPcieBarInfos) {
         ret = device_->Driver_()->PcieHostRegister(
-            addrs[i], static_cast<uint64_t>(sizes[i]), device_->Id_(), outAddr);
+            argPcieBarInfo.first, static_cast<uint64_t>(argPcieBarInfo.second), device_->Id_(), outAddr);
         ERROR_RETURN(ret, "PcieHostRegister failed, retCode=%#x.", ret);
     }
 
