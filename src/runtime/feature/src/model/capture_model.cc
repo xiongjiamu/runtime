@@ -896,13 +896,12 @@ void CaptureModel::ReportShapeInfoForProfiling() const
     }
 }
 
-rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
+rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
 {
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx Begin restoreForSoftwareSq, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
-    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
-    for (auto &stream : streams_) {
-        rtError_t error = stream->restoreForSoftwareSq(dev);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream restoreForSoftwareSq failed, streamId=%d, deviceId=%u, ret=%d.",
+    RT_LOG(RT_LOG_INFO, "Begin call RestoreForSoftwareSq, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
+    for (auto &stream : StreamList_()) {
+        rtError_t error = stream->RestoreForSoftwareSq(dev);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Call RestoreForSoftwareSq failed, streamId=%d, deviceId=%u, ret=%d.",
             stream->Id_(), dev->Id_(), error);
     }
     DELETE_A(sqCqArray_);
@@ -910,7 +909,6 @@ rtError_t CaptureModel::restoreForSoftwareSq(const Device *dev)
     DELETE_A(switchInfo_);
     isSqeSendFinish_ = false;
     refCount_ = 0;
-    RT_LOG(RT_LOG_ERROR, "xxxxxxx End restoreForSoftwareSq, modelId=%u, deviceId=%u, streamNum=%u.", Id_(), dev->Id_(), StreamList_().size());
     return RT_ERROR_NONE;
 }
 
