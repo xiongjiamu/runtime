@@ -58,7 +58,7 @@ public:
         openHugeBuff_ = true;
     }
 
-    rtError_t MemsetBuffers(uint32_t value);
+    rtError_t MemsetBuffers(Device *device, uint32_t value);
 
 private:
     static void *DefaultAlloc(size_t size, void *para)

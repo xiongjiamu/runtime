@@ -10,6 +10,8 @@
 #include "buffer_allocator.hpp"
 #include "error_message_manage.hpp"
 
+class Device;
+
 namespace {
 constexpr int32_t TRY_ALLOC_ID_TIMES = 1000;
 }
@@ -192,18 +194,20 @@ int32_t BufferAllocator::GetIdByItem(const void * const item) const
     return -1;
 }
 
-rtError_t BufferAllocator::MemsetBuffers(uint32_t value)
+rtError_t BufferAllocator::MemsetBuffers(Device *device, uint32_t value)
 {
-    Api * const apiObj = Runtime::Instance()->ApiImpl_();
-    NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
+    NULL_PTR_RETURN_MSG(device, RT_ERROR_INVALID_VALUE);
     const uint64_t memSize = initCount_ * itemSize_;
 
     for (uint32_t bufIdx = 0U; bufIdx < poolSize_; ++bufIdx) {
         if (pool_[bufIdx] != nullptr) {
-            const rtError_t error = apiObj->MemSetSync(pool_[bufIdx], memSize, value, memSize);
+            const rtError_t error = device->Driver_()->MemSetSync(pool_[bufIdx], memSize, value, memSize);
             ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64,
                 memSize, value, memSize);
         }
+    }
+    return RT_ERROR_NONE;
+}
     }
     return RT_ERROR_NONE;
 }

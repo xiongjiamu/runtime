@@ -109,7 +109,7 @@ rtError_t EventExpandingPool::ResetBufferForEvent()
             continue;
         }
         
-        const rtError_t error = allocator->MemsetBuffers(0U);
+        const rtError_t error = allocator->MemsetBuffers(device_, 0U);
         ERROR_RETURN(error, "ResetBufferForEvent failed, poolIdx=%zu", poolIdx);
     }
     return RT_ERROR_NONE;
