@@ -901,7 +901,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskHccsTest)
 
     single_notify->srvId_ = 0U;
     int64_t topologyType = TOPOLOGY_HCCS;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfo).expects(once())
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfoByPhyId).expects(once())
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topologyType, sizeof(topologyType))).will(returnValue(RT_ERROR_NONE));
     ToConstructSqe(task, &sqe);
     uint64_t addr = (uint64_t)sqe.writeValueSqe.write_addr_high << 32 | sqe.writeValueSqe.write_addr_low;
@@ -925,7 +925,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskPixTest)
 
     single_notify->srvId_ = 0U;
     int64_t topologyType = TOPOLOGY_PIX;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfo).expects(once())
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfoByPhyId).expects(once())
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topologyType, sizeof(topologyType))).will(returnValue(RT_ERROR_NONE));
     ToConstructSqe(task, &sqe);
     uint64_t addr = (uint64_t)sqe.writeValueSqe.write_addr_high << 32 | sqe.writeValueSqe.write_addr_low;
@@ -949,7 +949,7 @@ TEST_F(StarsTaskTest, NotifyIpcTaskErrTest)
 
     single_notify->srvId_ = 0U;
     int64_t topologyType = TOPOLOGY_UB;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfo).expects(once())
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetPairDevicesInfoByPhyId).expects(once())
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topologyType, sizeof(topologyType))).will(returnValue(RT_ERROR_NONE));
     ToConstructSqe(task, &sqe);
     uint64_t addr = (uint64_t)sqe.writeValueSqe.write_addr_high << 32 | sqe.writeValueSqe.write_addr_low;
