@@ -61,6 +61,10 @@ aclError aclInit(const char *configPath) {
     ACL_LOG_ERROR("Add refCount err");
     return ACL_ERROR_INTERNAL_ERROR;
   }
+  // ------测试  RDV------
+  int x_temp = 5;
+  int y_temp = 6;
+  // ------测试  RDV------
   ACL_LOG_INFO("Increased refCount: %lu", (uint64_t)gInitRefCount.refCount);
   return ACL_SUCCESS;
 }
