@@ -3224,10 +3224,10 @@ static rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(rtNopTask, cmdLocal.cmdBuf.u.starsSqe);
     const uint32_t sendSqeNum = GetSendSqeNum(rtNopTask);
-    error = StarsAddTaskToPersistentStreamForUpdate(rtNopTask, sendSqeNum);
+    error = stm->StarsAddTaskToPersistentStreamForUpdate(rtNopTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", stm->Id_(), rtNopTask->id);
     auto ret = memcpy_s(
-        RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
+        RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * rtNopTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
         RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe), sendSqeNum * sizeof(rtStarsSqe_t));
 
     COND_RETURN_ERROR(
