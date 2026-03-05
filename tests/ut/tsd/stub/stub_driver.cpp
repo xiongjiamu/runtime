@@ -86,6 +86,17 @@ drvError_t drvHdcSendFile(int peer_node, int peer_devid, const char *file, const
 
 drvError_t halGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
 {
+    if (value == nullptr) {
+        return DRV_ERROR_INVALID_VALUE;
+    }
+    if (infoType == INFO_TYPE_MASTERID) {
+        if (devId == 15) {
+            *value = 0;
+            // when parameter infoType is set to INFO_TYPE_MASTERID, need to use physical device ID.
+            return DRV_ERROR_NONE;
+        }
+        return DRV_ERROR_INVALID_VALUE;
+    }
     return DRV_ERROR_NONE;
 }
 

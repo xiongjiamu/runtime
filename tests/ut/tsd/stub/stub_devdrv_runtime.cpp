@@ -27,7 +27,7 @@ drvError_t drvDeviceGetIndexByPhyId(uint32_t phyId, uint32_t *devIndex)
 
 drvError_t drvDeviceGetPhyIdByIndex(uint32_t devIndex, uint32_t *phyId)
 {
-    *phyId = devIndex;
+    *phyId = 15;
     return DRV_ERROR_NONE;
 }
 
