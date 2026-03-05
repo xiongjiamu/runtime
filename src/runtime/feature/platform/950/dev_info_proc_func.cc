@@ -9,6 +9,8 @@
  */
 #include "dev_info.h"
 #include "dev_info_manage.h"
+#include "platform/platform_info.h"
+#include "soc_info.h"
 namespace {
 constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
@@ -16,9 +18,46 @@ constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 
 namespace cce {
 namespace runtime {
+static void InitDavidNpuArchInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
+{
+    std::string npuArchStr;
+    uint32_t npuArchValue = 0U;
+    (void)platInfos->GetPlatformRes("version", "NpuArch", npuArchStr);
+    try {
+        npuArchValue = static_cast<uint32_t>(std::stoi(npuArchStr));
+    } catch (...) {
+        RT_LOG(RT_LOG_EVENT, "npuArchStr[%s] is inValid.", npuArchStr.c_str());
+    }
+
+    RT_LOG(RT_LOG_INFO, "npuArchValue:%u.", npuArchValue);
+    value.npuArch = npuArchValue;
+}
+
+static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
+{
+    const std::string socVersion = GetSocVersionStrByType(socType);
+    if (socVersion.empty()) {
+        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
+        return;
+    }
+
+    if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
+        RT_LOG(RT_LOG_WARNING, "init failed.");
+        return;
+    }
+
+    fe::OptionalInfos optInfos;
+    fe::PlatFormInfos platInfos;
+    if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) {
+        RT_LOG(RT_LOG_WARNING, "Get infos failed.");
+        return;
+    }
+
+    InitDavidNpuArchInfo(value, &platInfos);
+}
+
 static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
 {
-    UNUSED(socType);
     uint32_t rtsqDepth = 2049U;
     value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = rtsqDepth - 35U;
@@ -34,6 +73,7 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     value.maxModelNum = 2048U;
     value.rtsqDepth = rtsqDepth;
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
+    ParseIniFile(socType, value);
 }
 
 static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {
