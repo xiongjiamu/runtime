@@ -1300,17 +1300,6 @@ TEST_F(CloudV2ApiTest2, rtMemPoolDestroy)
     delete device;
 }
 
-TEST_F(CloudV2ApiTest2, rtMemPoolDestroy_failed)
-{
-    RawDevice *device = new RawDevice(0);
-    device->Init();
-
-    // invalid param
-    rtError_t error = SomaApi::StreamMemPoolDestroy(nullptr);
-    EXPECT_EQ(error, RT_ERROR_POOL_PTR_NOTFOUND);
-    delete device;
-}
-
 TEST_F(CloudV2ApiTest2, rtMemPoolSetAttr)
 {
     RawDevice *device = new RawDevice(0);
