@@ -1073,7 +1073,7 @@ struct sq_switch_stream_info {
     uint32_t sq_id;
     uint32_t stream_id;
     uint32_t sq_depth;
-    uint32_t rsv[1];
+    uint32_t rsv;
     void *stream_mem;
 };
 

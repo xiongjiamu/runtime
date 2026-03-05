@@ -848,7 +848,7 @@ TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
     stream->ExpandStreamRecycleModelBindStreamAllTask();
 }
 
-TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
+TEST_F(DavidStreamTest, RecordPosToTaskIdMap)
 {
     DavidStream *stream = (DavidStream *)stream_;
     stream->publicQueueHead_ = 0U;
@@ -865,6 +865,6 @@ TEST_F(DavidStreamTest, StarsAclGraphAddTaskToStream)
     AicpuTaskInit(task, 1, 0);
 
     task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
-    stream->StarsAclGraphAddTaskToStream(task, 0);
+    stream->RecordPosToTaskIdMap(task, 0);
     EXPECT_NE(stream, nullptr);
 }

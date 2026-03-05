@@ -51,7 +51,6 @@ public:
     rtError_t SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl);
     rtError_t SetNotifyAfterExecute(Stream * const exeStm, CaptureModel* const captureMdl);
     bool IsAddStream(const Stream *stm) const;
-    Stream *GetOriginStream(const Stream *stm);
 
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
     void ExitCaptureNotify();

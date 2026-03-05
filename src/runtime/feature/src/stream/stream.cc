@@ -78,6 +78,8 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       drvErr_(0U),
       dvppGrp_(dvppGrp),
       sqRegVirtualAddr_(0ULL),
+      taskPersistentHead_(0U),
+      taskPersistentTail_(0U),
       l2BaseVaddr_(nullptr),
       pteVA_(nullptr),
       needSubmitTask_(true),
@@ -91,8 +93,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       countingNum_(0U),
       davinciTaskHead_(0U),
       davinciTaskTail_(0U),
-      taskPersistentHead_(0U),
-      taskPersistentTail_(0U),
       countingPersistentNum_(0U),
       bindFlag_(false),
       subscribeFlag_(StreamSubscribeFlag::SUBSCRIBE_NONE),
@@ -777,7 +777,7 @@ rtError_t Stream::SetupWithoutBindSq()
         posToTaskIdMapSize_ * sizeof(uint16_t));
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
 
-    error = CreateStreamArgRes(); // only for david
+    error = CreateStreamArgRes(); // only for stars v2
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
 
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
@@ -4130,8 +4130,7 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        Api *const apiInstance = Runtime::Instance()->Api_();
-        error = apiInstance->StreamActive(newCaptureStream, curCaptureStream); // david与obp流程不一样
+        error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
