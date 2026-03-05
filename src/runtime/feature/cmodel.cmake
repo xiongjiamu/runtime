@@ -244,6 +244,12 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/stream/stream.cc
+    src/api/api_global_err.cc
+    src/stream/ctrl_stream.cc
+    src/stream/tsch_stream.cc
+    src/stream/stream_sqcq_manage.cc
+    src/stream/engine_stream_observer.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
