@@ -94,6 +94,20 @@ MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length)
     return MsprofGetHashId(hashInfo, length);
 }
 
+MSVP_PROF_API char *MsprofId2Str(const unit64_t Id)
+{
+    if (Id == nullptr) {
+        MSPROF_LOGW("The hashId is invalid.");
+        return "";
+    }
+    return ProfAPI::ProfCannPlugin::instance()->ProfReportGetHashInfo(Id);
+}
+
+MSVP_PROF_API char *MsprofGetPath()
+{
+    return ProfAPI::ProfCannPlugin::instance()->profGetPath();
+}
+
 MSVP_PROF_API int32_t MsprofReportEvent(uint32_t nonPersistantFlag, const MsprofEvent *event)
 {
     if (event == nullptr) {

@@ -23,6 +23,8 @@ using ProfReportAdditionalInfoFunc = int32_t (*) (uint32_t agingFlag, const VOID
 using ProfReportRegTypeInfoFunc = int32_t (*) (uint16_t level, uint32_t typeId, const std::string &typeName);
 using ProfReportRegDataFormatFunc = int32_t (*) (uint16_t level, uint32_t typeId, const std::string &dataFormat);
 using ProfReportGetHashIdFunc = uint64_t (*) (const std::string &info);
+using ProfReportGetHashInfoFunc = std::string (*) (const uint64_t hashId);
+using ProfGetPathFunc = std::string (*) ();
 using ProfHostFreqIsEnableFunc = bool (*) ();
 
 using AtlsReportApiFunc = int32_t (*) (uint32_t agingFlag, const MsprofApi* api);
