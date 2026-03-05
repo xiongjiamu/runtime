@@ -15,61 +15,8 @@ extern "C" {
 #endif // __cplusplus
 
 PlatformManagerV2 &PlatformManagerV2::Instance() {
-    static PlatformManagerV2 instance;
-    return instance;
-}
-
-uint32_t PlatformManagerV2::LoadIniFile(const std::string &ini_file_real_path) {
-    return 0;
-}
-
-uint32_t PlatformManagerV2::AssemblePlatformInfoVector(std::map<std::string, std::map<std::string, std::string>> &content_info_map) {
-    return 0;
-}
-
-void PlatformManagerV2::FillupFixPipeInfo(fe::PlatFormInfos &platform_infos) {
-    // stub
-}
-
-void PlatformManagerV2::ParseAICoreintrinsicDtypeMap(std::map<std::string, std::string> &ai_coreintrinsic_dtype_map,
-                                                    fe::PlatFormInfos &platform_info_temp) {
-    // stub
-}
-
-void PlatformManagerV2::ParseVectorCoreintrinsicDtypeMap(std::map<std::string, std::string> &vector_coreintrinsic_dtype_map,
-                                                        fe::PlatFormInfos &platform_info_temp) {
-    // stub
-}
-
-void PlatformManagerV2::ParsePlatformRes(const std::string &label,
-                                        std::map<std::string, std::string> &platform_res_map,
-                                        fe::PlatFormInfos &platform_info_temp) {
-    // stub
-}
-
-uint32_t PlatformManagerV2::ParsePlatformInfo(std::map<std::string, std::map<std::string, std::string>> &content_info_map,
-                                              fe::PlatFormInfos &platform_info_temp) {
-    return 0;
-}
-
-std::string PlatformManagerV2::RealPath(const std::string &path) {
-    return std::string();
-}
-
-std::string PlatformManagerV2::GetSoFilePath() {
-    return std::string();
-}
-
-std::string PlatformManagerV2::GetConfigFilePath() {
-    return std::string();
-}
-
-uint32_t PlatformManagerV2::InitPlatformInfos(const std::string &soc_version) {
-    return 0;
-}
-
-int32_t PlatformManagerV2::GetPlatformInfos(const std::string &soc_version, fe::PlatFormInfos &platform_info) {
-    return 0;
+    static PlatformManagerV2 platform_info;
+    return platform_info;
 }
 
 int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
