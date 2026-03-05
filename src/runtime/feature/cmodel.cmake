@@ -245,6 +245,7 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
 
+
     # for V100
     src/api_impl/api_impl_creator.cc
     src/api_impl/v100/api_impl_creator_c.cc
@@ -505,14 +506,17 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
+    ${RUNTIME_DIR}/pkg_inc/trace
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/common
     ${RUNTIME_DIR}/src/queue_schedule/dgwclient/inc/
     ${RUNTIME_DIR}/src/dfx/error_manager
     ${LIBC_SEC_HEADER}
     ${RUNTIME_DIR}/src/runtime/dfx/include/trace/awatchdog/
     ${RUNTIME_DIR}/include/driver
-    ${RUNTIME_DIR}/include/trace/utrace
     ${RUNTIME_DIR}/pkg_inc
+    ${RUNTIME_DIR}/pkg_inc/runtime
+    ${RUNTIME_DIR}/pkg_inc/runtime/runtime
+    ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts
     ${RUNTIME_DIR}/include/external/acl
     ${RUNTIME_DIR}/include/trace/awatchdog
     ${RUNTIME_DIR}/include
@@ -695,6 +699,8 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a")
     add_library(runtime_camodel_${product_type}
         SHARED
+        ${libruntime_cmodel_api_src_files_cmodel}
+        ${libruntime_cmodel_v200_stream_src_files}
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -702,11 +708,21 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     else()
     add_library(runtime_camodel_${product_type}
         SHARED
+        ${libruntime_cmodel_api_src_files_cmodel}
+        ${libruntime_cmodel_stream_src_files}
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
         )
     endif()
+
+    target_include_directories(runtime_camodel_${product_type} PRIVATE
+        ${RUNTIME_CMODEL_INC_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+        ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
+        ${RUNTIME_DIR}/src/inc/runtime
+    )
+
     target_compile_options(runtime_camodel_${product_type} PRIVATE
         -fno-common
         -fno-strict-aliasing
