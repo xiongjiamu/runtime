@@ -4387,8 +4387,8 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
         SetSqMemOrderType(memOrderType);
 
-        // david要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
-        // 可以保证这里再减7也能放的下全部的sqe，同时满足david的要求。
+        // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
+        // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
         SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
     }
 
