@@ -542,6 +542,8 @@ public:
 
     virtual rtError_t GetPairDevicesInfo(const uint32_t devId, const uint32_t otherDevId,
                                          const int32_t infoType, int64_t * const val, const bool deviceFlag = false) = 0;
+    virtual rtError_t GetPairDevicesInfoByPhyId(const uint32_t PhyId, const uint32_t remotePhyId,
+                                                const int32_t infoType, int64_t * const val) = 0;
     virtual bool CheckIfSupportNumaTs() = 0;
     virtual bool CheckIfSupportDsaUpdate() = 0;
     virtual int32_t SupportNumaTsMemCtrl(int64_t &val) = 0;
