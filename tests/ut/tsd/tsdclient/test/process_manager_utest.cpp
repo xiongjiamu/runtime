@@ -2845,7 +2845,7 @@ TEST_F(ProcessManagerTest, GetCurHostMutexFile_drvDeviceGetPhyIdByIndex_failed)
     EXPECT_EQ(processModeManager.GetCurHostMutexFile(false), "libqueue_schedule.so");
     MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
     MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-    EXPECT_EQ(processModeManager.GetCurHostMutexFile(true), "libqueue_schedule.so");
+    EXPECT_EQ(processModeManager.GetCurHostMutexFile(true), "libqueue_schedule.so111");
 }
 
 TEST_F(ProcessManagerTest, IsSupportCommonSink_No_With_hostSoPathEmpty)
