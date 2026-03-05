@@ -38,6 +38,7 @@ target_include_directories(adump_headers INTERFACE
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/include/external>
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/pkg_inc/dump>
     ${RUNTIME_DIR}/src/dfx/error_manager
+    ${RUNTIME_DIR}/include/dfx/base
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/adump>
     $<INSTALL_INTERFACE:include/adump/external>
