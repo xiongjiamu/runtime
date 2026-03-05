@@ -39,7 +39,7 @@ typedef struct rtTaskKernelParams {
     rtTaskFlag flag;
     uint32_t sequenceId;        // Task的序号
     rtFuncHandle funcHandle;
-    rtBinHandle binHandle;
+    rtBinHandle binHandle;  // set的时候感觉不需要
     rtKernelLaunchCfg_t* cfg;
     rtArgsHandle argsHandle;
     rtTaskGrp_t grpHandle;

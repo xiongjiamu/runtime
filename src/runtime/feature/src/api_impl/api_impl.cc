@@ -9119,6 +9119,10 @@ rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKer
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const auto error = CheckAclGraphSupportModelUpdate(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    COND_RETURN_AND_MSG_OUTER(
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "invalid param, this task is not a kernel.");
+
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     params->type = RT_TASK_KERNEL;
     params->flag = RT_TASK_VALID;
@@ -9173,13 +9177,14 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     // 这个可以考虑不使用LoadForMix
     if ((mixType != NO_MIX) && (dev->ArgLoader_()->CheckPcieBar()) &&
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN))) {
-        // 这个传stm不合理
         error = dev->ArgLoader_()->LoadForMix(kernelType, argsInfo, nullptr, stm, &result, mixOpt);
         ERROR_RETURN(
             error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
             stm->Id_(), taskInfo->id);
     } else {
-        RT_LOG(RT_LOG_INFO, "args loader load for no mix");
+        RT_LOG(
+            RT_LOG_INFO, "args loader load for no mix, has pcie bar=%d, pcie bar size=%u",
+            dev->ArgLoader_()->CheckPcieBar(), PCIE_BAR_COPY_SIZE);
         error = dev->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
         ERROR_RETURN(
             error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
@@ -9196,7 +9201,7 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     uint64_t kernelPc1 = 0ULL;
     uint64_t kernelPc2 = 0ULL;
     error = kernel->GetFunctionDevAddr(kernelPc1, kernelPc2);
-    ERROR_RETURN_MSG_INNER(error, "get function address failed.");
+    ERROR_RETURN(error, "get function address failed.");
     aicTask->funcAddr = kernelPc1;
     aicTask->funcAddr1 = kernelPc2;
     kernel->SetPrefetchCnt1_(prefetchCnt1);
@@ -9213,9 +9218,9 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
         "device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
         "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
         "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
-        dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize,
-        blockDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType,
-        aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
+        dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize, blockDim,
+        kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType, aicTask->comm.kernelFlag,
+        aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
         aicTask->inputArgsSize.atomicIndex);
 
     return RT_ERROR_NONE;
@@ -9252,19 +9257,21 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
             ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
             error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
             ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+            error = WaitAsyncCopyComplete(taskInfo);
+            ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
         } else {
-            rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
+            std::unique_ptr<rtHostInputInfo_t[]> hostArgsInfos(new (std::nothrow) rtHostInputInfo_t[phNum]);
             COND_RETURN_ERROR(
                 hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
-            error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
-            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
+            error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos.get(), phNum);
+            ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
             error = UpdateTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
-            DELETE_A(hostArgsInfos); // 这个不对，释放时机太早了
             ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+            error = WaitAsyncCopyComplete(taskInfo);
+            ERROR_RETURN(error, "WaitAsyncCopyComplete failed, retCode=%#x.", error);
         }
-    } else if (params->flag == RT_TASK_INVALID) {
-        taskInfo->updateFlag = RT_TASK_DISABLE;
     } else {
+        taskInfo->updateFlag = RT_TASK_DISABLE;
     }
 
     RT_LOG(
@@ -9283,10 +9290,12 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
    
     // 与set接口加锁互斥
     if (captureModel->GetModelCaptureStatus() != RT_MODEL_CAPTURE_STATUS_UPDATING) {
-        RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
+            captureModel->GetModelCaptureStatus());
         return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
     }
-    
+
     rtError_t ret = captureModel->Update();
     captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
     return ret;

@@ -1054,10 +1054,12 @@ rtError_t Stream::ReAllocStreamId()
 rtError_t Stream::FreeStreamIdAndReAllocStreamIdWithoutSqCq()
 {
     rtError_t error = device_->Driver_()->StreamIdReservedFree(streamId_, device_->Id_(), device_->DevGetTsId());
-    COND_RETURN_ERROR(error, error, "free stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
-    error = device_->Driver_()->ReAllocResourceId(device_->Id_(), device_->DevGetTsId(), priority_,
-        static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
-    COND_RETURN_ERROR(error, error, "realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
+    COND_RETURN_ERROR(
+        error, error, "free stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
+    error = device_->Driver_()->ReAllocResourceId(
+        device_->Id_(), device_->DevGetTsId(), priority_, static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
+    COND_RETURN_ERROR(
+        error, error, "realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, device_->Id_(), error);
     return error;
 }
 
@@ -3087,6 +3089,38 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     return RT_ERROR_NONE;
 }
 
+// taskPersistentTail_/taskPosTail_ save the postion of rtsq tail
+rtError_t Stream::StarsAddTaskToPersistentStreamForUpdate(TaskInfo* const tsk, const uint32_t sendSqeNum)
+{
+    const uint32_t posTail = taskPersistentTail_.Value();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
+            Runtime::macroValue_.maxTaskNumPerHugeStream :
+            GetSqDepth();
+    const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
+    // If model stream is already full, return STREAM_FULL.
+    COND_RETURN_ERROR(
+        (posTail + sendSqeNum >= rtsqDepth), RT_ERROR_STREAM_FULL,
+        "model stream full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u", streamId_, tsk->id,
+        posTail, sendSqeNum, rtsqDepth);
+    taskPersistentTail_.Set(newPosTail);
+    delayRecycleTaskid_.push_back(tsk->id);
+
+    posToTaskIdMapLock_.lock();
+    for (uint32_t i = 0U; i < sendSqeNum; ++i) {
+        posToTaskIdMap_[((posTail + i) % rtsqDepth)] = tsk->id;
+    }
+    posToTaskIdMapLock_.unlock();
+
+    SetSqPos(tsk, posTail);
+    SetLastTaskId(static_cast<uint32_t>(tsk->id));
+    if ((tsk->isNeedStreamSync != 0U) || (tsk->isCqeNeedConcern != 0U) ||
+        ((tsk->type == TS_TASK_TYPE_MEMCPY) && (tsk->u.memcpyAsyncTaskInfo.isConcernedRecycle))) {
+        tsk->stream->latestConcernedTaskId.Set(tsk->id);
+    }
+    return RT_ERROR_NONE;
+}
+
 // 这个考虑跟Engine的方法统一
 static void ReportProfData(TaskInfo* const workTask, const Device* device)
 {
@@ -3111,8 +3145,8 @@ rtError_t Stream::HandleTaskUpdate(
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
     // Update the host-side head and tail
-    // 这个考虑重新提个方法，因为里面的pending num再发生错误的时候不需要减1, 且taskPersistentTail_不需要设置
-    rtError_t error = StarsAddTaskToStream(workTask, sendSqeNum);
+    // 这里的pending num再发生错误的时候不需要减1
+    rtError_t error = StarsAddTaskToPersistentStreamForUpdate(workTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
     error = WaitAsyncCopyComplete(workTask);
@@ -3126,7 +3160,7 @@ rtError_t Stream::HandleTaskUpdate(
         ret != EOK, RT_ERROR_INVALID_VALUE,
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
-    // 这个排查一下，是否可以直接将argsHandle放到模型中，不要掉complete方法
+    // 需要排查所有的complete方法
     Complete(workTask, device_->Id_());
     RT_LOG(
         RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
@@ -3154,8 +3188,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
     // 获取老的sqe
     uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
     // Update the host-side head and tail
-    // 这个考虑重新提个方法，因为里面的pending num再发生错误的时候不需要减1, 且taskPersistentTail_不需要设置
-    rtError_t error = StarsAddTaskToStream(workTask, sendSqeNum);
+    rtError_t error = StarsAddTaskToPersistentStreamForUpdate(workTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
     auto ret = memcpy_s(
@@ -3172,6 +3205,41 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
     return RT_ERROR_NONE;
 }
 
+static rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& totalSendSqeNum)
+{
+    rtError_t error = RT_ERROR_NONE;
+    TaskInfo taskSubmit = {};
+    TaskInfo* rtNopTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_NOP, error);
+    NULL_PTR_RETURN(rtNopTask, error);
+    Device* dev = stm->Device_();
+    std::function<void()> const errRecycle = [&dev, &rtNopTask]() { (void)dev->GetTaskFactory()->Recycle(rtNopTask); };
+    ScopeGuard tskErrRecycle(errRecycle);
+    error = NopTaskInit(rtNopTask);
+    ERROR_RETURN(
+        error, "nop task init failed,stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), rtNopTask->id, error);
+
+    // 这里是profiling的适配点
+    ReportProfData(rtNopTask, dev);
+    rtTsCommand_t cmdLocal = {};
+    cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
+    ToConstructSqe(rtNopTask, cmdLocal.cmdBuf.u.starsSqe);
+    const uint32_t sendSqeNum = GetSendSqeNum(rtNopTask);
+    error = StarsAddTaskToPersistentStreamForUpdate(rtNopTask, sendSqeNum);
+    ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", stm->Id_(), rtNopTask->id);
+    auto ret = memcpy_s(
+        RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
+        RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe), sendSqeNum * sizeof(rtStarsSqe_t));
+
+    COND_RETURN_ERROR(
+        ret != EOK, RT_ERROR_INVALID_VALUE, "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, error=%d",
+        dev->Id_(), stm->Id_(), rtNopTask->id, ret);
+    tskErrRecycle.ReleaseGuard();
+    GET_THREAD_TASKID_AND_STREAMID(rtNopTask, stm->Id_());
+    totalSendSqeNum += sendSqeNum;
+    RT_LOG(RT_LOG_INFO, "construct nop task finish, stream_id=%d, task_id=%hu.", stm->Id_(), rtNopTask->id);
+    return error;
+}
+
 rtError_t Stream::UpdateALLTask()
 {
     std::vector<uint16_t> taskIdVec = delayRecycleTaskid_;
@@ -3181,7 +3249,8 @@ rtError_t Stream::UpdateALLTask()
     (void)memset_s(taskPersistentBuff_, sizeof(taskPersistentBuff_), 0U, sizeof(taskPersistentBuff_));
     cacheTrackTaskid_.clear(); // 这个看一下
     Model* mdl = Model_();
-    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    COND_RETURN_ERROR(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     // 存在融合后sqe变多的场景
     std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[sqeBufferSize_]);
@@ -3226,8 +3295,13 @@ rtError_t Stream::UpdateALLTask()
                 break;
         }
         ERROR_RETURN(
-            error, "deal with task faield, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_,
-            workTask->id, workTask->type, workTask->typeName);
+            error, "deal with task faield, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
+            workTask->type, workTask->typeName);
+    }
+
+    if (totalSendSqeNum == 0U && parentCaptureStream_ != nullptr) {
+        error = ConstructNopTask(this, sqeBufferBackup.get(), totalSendSqeNum);
+        ERROR_RETURN(error, "construct nop failed.");
     }
 
     if (totalSendSqeNum > 0U) {
@@ -3235,14 +3309,16 @@ rtError_t Stream::UpdateALLTask()
             RtPtrToPtr<void*>(sqeBuffer_), totalSendSqeNum * sizeof(rtStarsSqe_t), sqeBufferBackup.get(),
             totalSendSqeNum * sizeof(rtStarsSqe_t));
         COND_RETURN_ERROR(
-        ret != EOK, RT_ERROR_STREAM_NEW, "memcpy_s failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
-        device_->Id_(), streamId_, totalSendSqeNum, ret);
+            ret != EOK, RT_ERROR_STREAM_NEW, "memcpy_s failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
+            device_->Id_(), streamId_, totalSendSqeNum, ret);
 
         taskPersistentHead_.Set(taskPersistentTail_.Value());
     } else {
         ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-        COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "memset sqeBuffer failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
-        device_->Id_(), streamId_, totalSendSqeNum, ret);
+        COND_RETURN_ERROR(
+            ret != EOK, RT_ERROR_STREAM_NEW,
+            "memset sqeBuffer failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d", device_->Id_(), streamId_,
+            totalSendSqeNum, ret);
         taskPersistentHead_.Set(0U);
         taskPersistentTail_.Set(0U);
     }
@@ -4257,6 +4333,7 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
     curCaptureStream->CancelLastLevelCaptureStream();
     newCaptureStream->MarkOrigCaptureStream(curCaptureStream->IsOrigCaptureStream());
     newCaptureStream->UpdateCurrentTaskGroup(curCaptureStream->GetCurrentTaskGroup());
+    newCaptureStream->SetParentCaptureStream(curCaptureStream);
     curCaptureStream->ResetTaskGroup();
     CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
     if (captureModel != nullptr) {

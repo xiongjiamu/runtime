@@ -3344,8 +3344,35 @@ ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *
  */
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
+/**
+ * @ingroup AscendCL
+ * @brief Get kernel task parameters
+ * @details Retrieve current parameter information from the specified kernel task
+ * @note  This API only supports AclGraph
+ * @param task [in] Kernel task handle
+ * @param params [out] Output parameter to store the retrieved kernel parameter information
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
 ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
 
+/**
+ * @ingroup AscendCL
+ * @brief Set kernel task parameters
+ * 
+ * @details Update parameter information for the specified kernel task, supporting the following operations:
+ *          1. Update kernel parameters: Set params->flag to RT_TASK_VALID and provide others parameters
+ *          2. Disable task: Set params->flag to RT_TASK_INVALID to mark the task as disabled
+ * 
+ * @note  This API only supports AclGraph 
+ * @param task [in] Kernel task handle
+ * @param params [in] Input parameter containing kernel parameter information to be set
+ * 
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ * 
+ */
 ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
 
 /**

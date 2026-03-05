@@ -570,6 +570,7 @@ public:
 
     virtual rtError_t StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum);
 
+    rtError_t StarsAddTaskToPersistentStreamForUpdate(TaskInfo* const tsk, const uint32_t sendSqeNum);
     rtError_t TryDelRecordedTask(const bool isTaskBind, const uint16_t tailTaskId);
 
     rtError_t StarsTryDelRecordedTask(const TaskInfo * const workTask, const bool isTaskBind, const uint16_t tailTaskId);
@@ -1103,6 +1104,11 @@ public:
         return isLastLevelCaptureStream_;
     }
 
+    void SetParentCaptureStream(Stream* stm) 
+    {
+        parentCaptureStream_ = stm;
+    }
+
     uint32_t GetDavinciTaskHead(void) const
     {
         return davinciTaskHead_;
@@ -1484,6 +1490,7 @@ private:
     std::mutex captureLock_;       // used to mutually exclusive alloc task between begin/end capture
     bool isOrigCaptureStream_{false};
     bool isLastLevelCaptureStream_{true};
+    Stream* parentCaptureStream_{nullptr}; // 级联场景下的上级流
     rtStreamCaptureMode streamCaptureMode_{RT_STREAM_CAPTURE_MODE_MAX};
     StreamTaskGroupStatus taskGroupStatus_{StreamTaskGroupStatus::NONE}; // only for single-operator stream
     std::unique_ptr<TaskGroup> taskGroup_ = nullptr; // only for capture stream

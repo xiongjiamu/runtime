@@ -169,7 +169,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
-    if (IsCaptureFinish()) {
+    if (!IsCaptureFinish()) {
         RT_LOG(RT_LOG_ERROR, "model is not finish, can't execute, model_id=%u!", Id_());
         return RT_ERROR_MODEL_NOT_FINISH;
     }
@@ -288,7 +288,7 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 
 const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId) const
 {
-    // taskGroupList_ 需要加原始流的锁保护
+    // taskGroupList_ 需要加原始流的锁保护, 考虑限制只能再endCapture的时候，才能获取parameters，不然需要加两个锁
     for (const auto& taskGroup : taskGroupList_) {
         // streamIdAndTaskId 需要加capture stm->StreamLock();
         for (const auto& streamIdAndTaskId : taskGroup->taskIds) {
