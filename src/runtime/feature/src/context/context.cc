@@ -2117,7 +2117,7 @@ ERROR_RECYCLE:
     rtError_t validation_error = SomaAicpuLaunchValidation(&launchNames, 1, &rtArgs, stm, 0);
     ERROR_GOTO_MSG_INNER(validation_error, ERROR_RECYCLE, "[SomaAicpuKernelLaunch] Aicpu kernel validation failed");
  
-    error = LaunchCpuKernel(&launchNames, 1, &rtArgs, stm, 0);
+    error = StreamLaunchCpuKernel(&launchNames, 1, &rtArgs, stm, 0);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "[SomaAicpuKernelLaunch] LaunchCpuKernelExWithArgs failed");
  
     return RT_ERROR_NONE;
