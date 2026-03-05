@@ -27,10 +27,6 @@ public:
     ~EventExpandingPool() override;
     rtError_t AllocAndInsertEvent(void ** const eventAddr, int32_t *eventId);
     void FreeEventId(int32_t eventId);
-    BufferAllocator** GetEventAllocatorArray()
-    {
-        return eventAllocator_;
-    }
     rtError_t ResetBufferForEvent();
 
     uint16_t GetPoolIndex()

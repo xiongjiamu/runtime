@@ -400,7 +400,7 @@ public:
         return isModelComplete_;
     }
 
-    void UpdateModelLoadComplete(void)
+    void ResetModelLoadComplete(void)
     {
         isModelComplete_ = false;
     }
