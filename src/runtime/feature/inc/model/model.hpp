@@ -412,6 +412,11 @@ public:
         return isModelComplete_;
     }
 
+    void ResetModelLoadComplete(void)
+    {
+        isModelComplete_ = false;
+    }
+
     rtError_t MemWaitDevAlloc(void **devMem, const Device * const dev);
     void MemWaitDevListFree(const Device * const dev) {
         const std::lock_guard<std::mutex> lock(memWaitMutex_);

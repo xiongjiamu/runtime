@@ -192,5 +192,21 @@ int32_t BufferAllocator::GetIdByItem(const void * const item) const
     return -1;
 }
 
+rtError_t BufferAllocator::MemsetBuffers(uint32_t value)
+{
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
+    const uint64_t memSize = initCount_ * itemSize_;
+
+    for (uint32_t bufIdx = 0U; bufIdx < poolSize_; ++bufIdx) {
+        if (pool_[bufIdx] != nullptr) {
+            const rtError_t error = apiObj->MemSetSync(pool_[bufIdx], memSize, value, memSize);
+            ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64,
+                memSize, value, memSize);
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }  // namespace cce

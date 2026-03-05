@@ -47,23 +47,14 @@ public:
         opBackUpAddrs_ = std::move(hostAddr);
     }
 
-    void SetArgPcieBarSize(size_t size)
+    void AddArgPcieBar(void *addr, size_t size)
     {
-        argPcieBarSize_.push_back(size);
+        argPcieBarInfos_.push_back(std::make_pair(addr, size));
     }
-    std::vector<size_t> GetArgPcieBarSize(void) const
+
+    const std::vector<std::pair<void*, size_t>>& GetArgPcieBarInfos(void) const
     {
-        return argPcieBarSize_;
-    }
- 
-    void SetArgPcieBarAddr(void *addr)
-    {
-        argPcieBarAddr_.push_back(addr);
-    }
- 
-    std::vector<void *> GetArgPcieBarAddr(void) const
-    {
-        return argPcieBarAddr_;
+        return argPcieBarInfos_;
     }
 
     size_t GetOpTotalHostMemSize(void) const
@@ -83,8 +74,7 @@ public:
 private:
     std::vector<std::pair<void*, size_t>> opVirtualAddrs_{};
     std::unique_ptr<uint8_t[]> opBackUpAddrs_ = nullptr;
-    std::vector<void *> argPcieBarAddr_{};
-    std::vector<size_t> argPcieBarSize_{0};
+    std::vector<std::pair<void*, size_t>> argPcieBarInfos_{};
     size_t opTotalHostMemSize_ = 0U;
     Device *device_ = nullptr;
 };

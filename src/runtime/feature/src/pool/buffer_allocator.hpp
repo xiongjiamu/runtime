@@ -58,18 +58,7 @@ public:
         openHugeBuff_ = true;
     }
 
-    uint8_t *volatile *GetPool() const {
-        return pool_;
-    }
-
-    uint32_t GetPoolSize() const {
-        return poolSize_;
-    }
-
-    uint32_t GetEventPoolDevMemSize()
-    {
-        return initCount_ * itemSize_;
-    }
+    rtError_t MemsetBuffers(uint32_t value);
 
 private:
     static void *DefaultAlloc(size_t size, void *para)
