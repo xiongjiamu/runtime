@@ -13,6 +13,8 @@
 #include "log_inner.h"
 #include "runtime/dev.h"
 #include "runtime/mem.h"
+#include "runtime/rts/rts_device.h"
+#include "platform/soc_spec.h"
 #include "model_config_rt.h"
 
 static aclError GetAlignedSize(const size_t size, size_t *alignedSize) {
@@ -20,7 +22,16 @@ static aclError GetAlignedSize(const size_t size, size_t *alignedSize) {
   if ((size + (DATA_MEMORY_ALIGN_SIZE * 2UL)) < size) {
     return ACL_ERROR_INVALID_PARAM;
   }
-  *alignedSize = (size + (DATA_MEMORY_ALIGN_SIZE * 2UL) - 1UL) / DATA_MEMORY_ALIGN_SIZE * DATA_MEMORY_ALIGN_SIZE;
+
+  uint32_t deviceId = RT_DEV_ZERO;
+  int64_t npuArch = 0;
+  const rtError_t error = rtsDeviceGetInfo(deviceId, RT_DEV_ATTR_NPU_ARCH, &npuArch);
+  if (error != RT_ERROR_NONE) {
+      ACL_LOG_CALL_ERROR("call rtsDeviceGetInfo failed, runtime result = %d.", static_cast<int32_t>(error));
+      return ACL_GET_ERRCODE_RTS(error);
+  }
+  const size_t appendSize = (npuArch == DAV_3510) ? DATA_MEMORY_ALIGN_SIZE : DATA_MEMORY_ALIGN_SIZE * 2UL;
+  *alignedSize = (size + appendSize - 1UL) / DATA_MEMORY_ALIGN_SIZE * DATA_MEMORY_ALIGN_SIZE;
   return ACL_SUCCESS;
 }
 
