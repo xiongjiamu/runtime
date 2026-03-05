@@ -9236,7 +9236,9 @@ static rtError_t SetCaptureModelStatusToUpdating(const TaskInfo* const taskInfo)
         mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
     CaptureModel* const captureModel = dynamic_cast<CaptureModel*>(mdl);
     if (!captureModel->CanUpdate()) {
-        RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
+            captureModel->GetModelCaptureStatus());
         return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
     }
     captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_UPDATING);
