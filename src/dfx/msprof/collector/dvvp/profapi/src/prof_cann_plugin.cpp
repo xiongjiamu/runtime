@@ -652,20 +652,20 @@ uint64_t ProfCannPlugin::ProfReportGetHashId(const char* info, size_t len)
 
 char *ProfCannPlugin::ProfReportGetHashInfo(const uint64_t hashId)
 {
-    char *hashInfo = "";
+    static std::string hashInfo = "";
     if (profReportGetHashInfo_ != nullptr) {
-        hashInfo = profReportGetHashInfo_(hashId).c_str();
+        hashInfo = profReportGetHashInfo_(hashId);
     }
-    return hashInfo;
+    return const_cast<char*>(hashInfo.c_str());
 }
 
 char *ProfCannPlugin::profGetPath()
 {
-    char *path = "";
+    static std::string path = "";
     if (profGetPath_ != nullptr) {
-        path = profGetPath_().c_str();
+        path = profGetPath_();
     }
-    return path;
+    return const_cast<char*>(path.c_str());
 }
 
 int32_t ProfCannPlugin::ProfSetDeviceIdByGeModelIdx(const uint32_t geModelIdx, const uint32_t deviceId)
