@@ -622,7 +622,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
     ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
-    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,
+    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag, 
         kernel->KernelType_(), kernel, argsInfo->cpuParamHeadOffset);
 }
 
@@ -7354,8 +7354,9 @@ rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId
     RT_LOG(RT_LOG_INFO, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR(((stackType > RT_STACK_TYPE_SCALAR)), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "only support scalar stack type");
+    COND_RETURN_AND_MSG_OUTER(((stackType > RT_STACK_TYPE_SCALAR)),
+        RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+        "stackType=" + std::to_string(stackType));
     return curCtx->GetStackBuffer(binHandle, coreType, coreId, stack, stackSize);
 }
 
