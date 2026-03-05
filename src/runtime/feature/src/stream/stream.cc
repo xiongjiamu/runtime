@@ -4758,41 +4758,43 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     return RT_ERROR_NONE;
 }
 
-rtError_t Stream::restoreForSoftwareSq(const Device *dev)
+rtError_t Stream::RestoreForSoftwareSq()
 {
-    RT_LOG(RT_LOG_INFO, "Begin restoreForSoftwareSq, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
-    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    RT_LOG(RT_LOG_INFO, "Begin restore capture stream, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
+    const Device *dev = Device_();
+    const Driver *drv = dev->Driver_();
     const int32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
-    
+
     //streamID 重申请
-    rtError_t error = dev->Driver_()->ReAllocResourceId(deviceId, tsId, priority_,
+    rtError_t error = drv->ReAllocResourceId(deviceId, tsId, priority_,
         static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.",
         streamId_, deviceId, error);
 
     //logicCqID 重申请
-    if (GetTsSqAllocType() != SQ_ALLOC_TYPE_TS_FFTS_DSA) {
-        error = dev->Driver_()->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+    error = drv->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Call LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+    error = drv->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Call StreamBindLogicCq failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
+        streamId_, deviceId, logicalCqId_, error);
 
-        error = dev->Driver_()->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "StreamBindLogicCq failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
-            streamId_, deviceId, logicalCqId_, error);
-    }
     //SqId_恢复默认值、cqId_恢复默认值、sqRegVirtualAddr恢复默认值
     ResetSqCq();
+
     //sqIdMemAddr内存重置
-    error = dev->Driver_()->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
+    error = drv->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "Stream set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+
     //sqDepth_恢复默认值
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
+
     //sqAddr还回池子，并恢复为默认值
-    if (IsSoftwareSqEnable() && (sqAddr_ != 0U)) {
+    if (sqAddr_ != 0U) {
         SqAddrMemoryOrder *sqAddrMemoryManage = dev->GetSqAddrMemoryManage();
         if (sqAddrMemoryManage != nullptr) {
             error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(sqAddr_), sqMemOrderType_);
