@@ -83,8 +83,9 @@ set(CONF_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/cfg/RuntimeConfig.ini
 )
 
-install(FILES ${RUNTIME_VERSION_FILE}
+install(FILES ${CMAKE_BINARY_DIR}/version.npu-runtime.info
     DESTINATION share/info/runtime
+    RENAME version.info
     OPTIONAL
 )
 
@@ -212,6 +213,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_stars.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_stream.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts.h
+    ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_snapshot.h
     DESTINATION runtime/pkg_inc/runtime/runtime/rts
     OPTIONAL
 )

@@ -18,6 +18,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_inner_dfx.h"
+#include "runtime/rt_inner_mem.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {
@@ -287,6 +288,10 @@ public:
     virtual rtError_t MemcpyAsync(void * const dst, uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true, const rtMemcpyConfig_t * const memcpyConfig = nullptr) = 0;
+    virtual rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) = 0;
+    virtual rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) = 0;
+    virtual rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
+    virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                           Stream * const stm, bool needCpuTask = false) = 0;
     virtual rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -531,6 +536,9 @@ public:
         TaskFailCallbackType type) = 0;
     virtual rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) = 0;
+    virtual rtError_t XpuSetTaskFailCallback(
+        const rtXpuDevType devType, const char_t *regName, void *callback) = 0;
+
     // IPC API
     virtual rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
         const uint32_t len, const uint64_t flags = 0UL) = 0;
@@ -605,6 +613,7 @@ public:
     virtual rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) = 0;
     virtual rtError_t GetRunMode(rtRunMode * const runMode) = 0;
     virtual rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) = 0;
+    virtual rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) = 0;
 
     // stream label func
     virtual ::rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
@@ -624,7 +633,7 @@ public:
     virtual rtError_t SetOpExecuteTimeOut(const uint32_t timeout, const RtTaskTimeUnitType timeUnitType) = 0;
     virtual rtError_t GetOpExecuteTimeOut(uint32_t * const timeout) = 0;
     virtual rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout) = 0;
-    virtual rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) = 0;
+    virtual rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) = 0;
     virtual rtError_t GetOpTimeOutInterval(uint64_t *interval) = 0;
     virtual rtError_t SetOpExecuteTimeOutV2(uint64_t timeout, uint64_t *actualTimeout) = 0;
 

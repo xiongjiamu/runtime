@@ -115,21 +115,6 @@ public:
     rtError_t LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, const Program * const prog,
         uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType) const;
 
-    rtError_t LaunchKernelEx(const void * const args, const uint32_t argsSize, const uint32_t flags,
-        Stream * const stm);
-
-    rtError_t LaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag);
-
-    rtError_t LaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t * const argsInfo,
-        Stream * const stm, const uint32_t flag, const uint32_t kernelType);
-    rtError_t LaunchCpuKernelExWithArgs(const Kernel * const kernel, const uint32_t coreDim,
-        const rtCpuKernelArgs_t * const cpuKernelArgs, const TaskCfg &taskCfg,
-        Stream * const stm, const uint32_t flag) const;
-
-    rtError_t LaunchMultipleTaskInfo(const rtMultipleTaskInfo_t * const multipleTaskInfo, Stream * const stm,
-        const uint32_t flag);
-
     rtError_t DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag);
 
     rtError_t AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length);
@@ -144,10 +129,6 @@ public:
 
     rtError_t DebugUnRegisterForStream(Stream * const debugStream);
 
-    rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cpySize,
-        const rtMemcpyKind_t kind, Stream * const stm, uint64_t * const realSize,
-        const std::shared_ptr<void> &guardMem = nullptr, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
-        const rtD2DAddrCfgInfo_t * const addrCfg = nullptr);
     rtError_t MemcpyAsyncPtr(rtMemcpyAddrInfo * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
         Stream *stm, const std::shared_ptr<void> &guardMem = nullptr, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const bool isMemcpyDesc = false) const;
@@ -261,19 +242,6 @@ public:
 
     rtError_t RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm);
 
-    rtError_t StreamSwitchEx(const void * const ptr, const rtCondition_t condition, const void * const valuePtr,
-                             const Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType);
-
-    rtError_t StreamSwitchN(const void * const ptr, const uint32_t size, const void * const valuePtr,
-        Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm,
-        const rtSwitchDataType_t dataType);
-
-    rtError_t StreamActive(const Stream * const activeStream, Stream * const stm);
-
-    rtError_t LabelCreate(Label ** const result, Model * const mdl);
-
-    rtError_t LabelDestroy(const Label *delLabel) const;
-
     rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm);
 
     rtError_t ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm);
@@ -366,22 +334,12 @@ public:
                                 const uint32_t profDataNum) const;
 
     rtError_t AdcProfiler(Stream * const stm, const uint64_t addr, const uint32_t length);
-    rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxIndex, void * const labelInfoPtr,
-                                 Stream * const stm);
-    rtError_t LabelListCpy(Label ** const labelList, const uint32_t labelNumber, void * const dst,
-        const uint32_t dstMax);
     rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const;
 
-    rtError_t StarsLaunchDvppRRProcess(Stream * const stm);
-    rtError_t StarsLaunch(const void * const sqe, const uint32_t sqeLen, Stream * const stm, const uint32_t flag);
     rtError_t FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo, Stream * const stm,
                                  const uint32_t flag);
-    rtError_t CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream * const stm,
-        const uint32_t flag);
     rtError_t CmoAddrTaskLaunch(rtCmoAddrInfo * const cmoAddrInfo, const uint64_t destMax, const rtCmoOpCode_t cmoOpCode,
         Stream * const stm, const uint32_t flag);
-    rtError_t BarrierTaskLaunch(const rtBarrierTaskInfo_t * const taskInfo, Stream * const stm,
-        const uint32_t flag);
     rtError_t NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode,
         Stream * const stm, bool isDebug = false);
     rtError_t NpuClearFloatStatus(const uint32_t checkMode, Stream * const stm, bool isDebug = false);
@@ -397,7 +355,6 @@ public:
     rtError_t GetSatStatusForStars(const uint64_t outputSize, Stream * const curStm);
     rtError_t SetUpdateAddrTask(uint64_t devAddr, uint64_t len, Stream *stm);
 
-    rtError_t LaunchDvppTask(const void * const sqe, const uint32_t sqeLen, Stream * const stm, rtDvppCfg_t *cfg = nullptr);
     rtError_t LaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, Stream * const stm, const void *reserve) const;
 
     void ContextInUse()
