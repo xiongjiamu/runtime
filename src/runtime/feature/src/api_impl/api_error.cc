@@ -6361,8 +6361,6 @@ rtError_t ApiErrorDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTa
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params->funcHandle, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params->argsHandle, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         !(params->flag >= RT_TASK_INVALID && params->flag <= RT_TASK_VALID), RT_ERROR_INVALID_VALUE, params->flag,
         "[0, " + std::to_string(RT_TASK_VALID) + ")");

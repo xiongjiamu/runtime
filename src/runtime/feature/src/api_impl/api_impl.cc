@@ -9226,28 +9226,34 @@ static rtError_t UpdateTaskInfoWithArgsAndCfg(
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+static rtError_t SetCaptureModelStatusToUpdating(const TaskInfo* const taskInfo)
 {
-    Stream* stm = taskInfo->stream;
+    const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Model* const mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
     COND_RETURN_ERROR(
-                mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
     CaptureModel* const captureModel = dynamic_cast<CaptureModel*>(mdl);
     if (!captureModel->CanUpdate()) {
         RT_LOG(RT_LOG_ERROR, "model is not ready for update, model_id=%u!", captureModel->Id_());
         return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
     }
     captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_UPDATING);
+    return RT_ERROR_NONE;
+}
 
+rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+{
+    rtError_t error = SetCaptureModelStatusToUpdating(taskInfo);
+    ERROR_RETURN(error, "set capture model status failed, retCode=%#x.", error);
     if (params->flag == RT_TASK_VALID) {
         taskInfo->updateFlag = RT_TASK_UPDATE;
         Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
         const RtArgsHandle* argHandle = RtPtrToPtr<RtArgsHandle*>(params->argsHandle);
         const uint8_t phNum = argHandle->placeHolderNum;
         TaskCfg taskCfg = {};
-        rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, params->cfg);
+        error = ConvertLaunchCfgToTaskCfg(taskCfg, params->cfg);
         ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
 
         rtArgsEx_t argsInfo = {};
@@ -9403,8 +9409,10 @@ static rtError_t UpdateEventTaskInfo(TaskInfo *taskInfo, rtTaskEventParams_t *pa
 
 rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
 {
+    rtError_t error = SetCaptureModelStatusToUpdating(taskInfo);
+    ERROR_RETURN(error, "set capture model status failed, retCode=%#x.", error);
     rtTaskType taskType;
-    rtError_t error = TaskGetType(taskInfo, &taskType);
+    error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     COND_RETURN_ERROR(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
         "cannot translate a default task to event task");
@@ -9503,8 +9511,10 @@ rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValu
 
 rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
 {
+    rtError_t error = SetCaptureModelStatusToUpdating(taskInfo);
+    ERROR_RETURN(error, "set capture model status failed, retCode=%#x.", error);
     rtTaskType taskType;
-    rtError_t error = TaskGetType(taskInfo, &taskType);
+    error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
 
