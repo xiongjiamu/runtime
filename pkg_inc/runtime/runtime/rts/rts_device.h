@@ -48,6 +48,7 @@ typedef enum {
     RT_DEV_ATTR_MAINBOARD_ID = 407U,            // mainboard id
 
     RT_DEV_ATTR_IS_VIRTUAL = 501U,              // is_virtual
+    RT_DEV_ATTR_NPU_ARCH = 601U,                 // NpuArch
 
     RT_DEV_ATTR_MAX
 } rtDevAttr;
