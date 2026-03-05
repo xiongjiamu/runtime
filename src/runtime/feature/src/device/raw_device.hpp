@@ -860,7 +860,7 @@ public:
         return aicoreQosCfgs_;
     }
 
-    rtError_t restoreForSoftwareSq();
+    rtError_t RestoreForSoftwareSq();
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
