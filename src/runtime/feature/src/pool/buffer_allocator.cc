@@ -208,9 +208,5 @@ rtError_t BufferAllocator::MemsetBuffers(Device *device, uint32_t value)
     }
     return RT_ERROR_NONE;
 }
-    }
-    return RT_ERROR_NONE;
-}
-
 }  // namespace runtime
 }  // namespace cce
