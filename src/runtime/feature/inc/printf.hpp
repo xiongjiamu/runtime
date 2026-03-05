@@ -107,6 +107,7 @@ rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv);
 rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev);
+rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch);
 } // runtime
 } // cce
  

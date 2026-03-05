@@ -23,6 +23,7 @@
 #include "hifloat.h"
 #include "external/graph/types.h"
 #include "runtime/rt_inner_dfx.h"
+#include "platform_manager_v2.h"
 
 namespace cce {
 namespace runtime {
@@ -1186,6 +1187,26 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Execute kernel dfx info func failed, ret=%u", ret);
 
+    return RT_ERROR_NONE;
+}
+rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
+{
+    std::string result = "";
+    const std::string label = "version";
+    const std::string key = "NpuArch";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
+        key, result);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    try {
+        *hardwareNpuArch = std::stoi(result);
+    } catch (...) {
+        *hardwareNpuArch = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
     return RT_ERROR_NONE;
 }
 } // runtime
