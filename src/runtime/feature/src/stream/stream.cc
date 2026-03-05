@@ -4760,9 +4760,9 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 
 rtError_t Stream::RestoreForSoftwareSq()
 {
-    RT_LOG(RT_LOG_INFO, "Begin restore capture stream, StreamId=%u, deviceId=%u.", Id_(), dev->Id_());
+    RT_LOG(RT_LOG_INFO, "Begin restore capture stream, StreamId=%u.", Id_());
     const Device *dev = Device_();
-    const Driver *drv = dev->Driver_();
+    Driver *drv = dev->Driver_();
     const int32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;

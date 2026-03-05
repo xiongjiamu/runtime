@@ -484,7 +484,7 @@ rtError_t ContextManage::AclGraphRestore(Device * const dev)
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
         RT_ERROR_NONE, "No model needs to be restore, devId=%d.", deviceId);
 
-    const Driver *drv = dev->Driver_();
+    Driver *drv = dev->Driver_();
     const uint32_t tsId = dev->DevGetTsId();
 
     for (uint32_t i = 0; i < mdlList->mdlNum; i ++) {
