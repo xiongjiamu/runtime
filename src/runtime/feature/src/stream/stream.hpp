@@ -1347,6 +1347,8 @@ public:
     {
         return argsHandle_;
     }
+
+    rtError_t RestoreForSoftwareSq();
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();

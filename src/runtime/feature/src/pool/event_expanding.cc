@@ -99,5 +99,32 @@ void EventExpandingPool::FreeEventId(int32_t eventId)
  	eventAllocator_[poolIndex]->FreeById(id);
     eventIdCount_--;
 }
+
+rtError_t EventExpandingPool::ResetBufferForEvent()
+{
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
+    
+    const size_t poolIndex = GetPoolIndex();
+    for (size_t poolIdx = 0U; poolIdx <= poolIndex; ++poolIdx) {
+        BufferAllocator* allocator = eventAllocator_[poolIdx];
+        if (allocator == nullptr) {
+            continue;
+        }
+        
+        uint8_t *volatile *pool = allocator->GetPool();
+        const uint32_t poolSize = allocator->GetPoolSize();
+        const uint64_t eventPoolDevMemSize = allocator->GetEventPoolDevMemSize();
+        
+        for (uint32_t bufIdx = 0U; bufIdx < poolSize; ++bufIdx) {
+            if (pool[bufIdx] != nullptr) {
+                const rtError_t error = apiObj->MemSetSync(pool[bufIdx], eventPoolDevMemSize, 0U, eventPoolDevMemSize);
+                ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64,
+                    eventPoolDevMemSize, 0U, eventPoolDevMemSize);
+            }
+        }
+    }
+    return RT_ERROR_NONE;
+}
 }
 }
