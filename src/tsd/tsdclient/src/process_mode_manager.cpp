@@ -2373,6 +2373,7 @@ std::string ProcessModeManager::GetCurHostMutexFile(bool useCannPath) const
         std::string mutexFile = MUTEX_FILE_PREFIX + std::to_string(devOsId) + ".cfg";
         TSD_RUN_INFO("get masterId:%lld, logicDeviceId:%u, physicalDeviceId[%u],devOsId:%lld, mutexFile:%s, maxcount:%lld",
             masterId, logicDeviceId_, phyId, devOsId, mutexFile.c_str(), SUPPORT_MAX_DEVICE_PER_HOST);
+        std::cout << "logicDeviceId_=" << logicDeviceId_ << ", phyId=" << phyId << std::endl;
         return mutexFile;
     }
 }
