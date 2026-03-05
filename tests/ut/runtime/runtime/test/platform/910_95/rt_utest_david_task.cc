@@ -1500,7 +1500,7 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
     rtStreamDestroy(stream);
 }
 
-TEST_F(CloudV2CaptureModelTest, capture_mode_api_normal)
+TEST_F(TaskTestDavid, capture_mode_api_normal)
 {
     rtError_t error;
     rtStream_t stream1;
@@ -1597,4 +1597,60 @@ TEST_F(CloudV2CaptureModelTest, capture_mode_api_normal)
     rtFree(dstPtr);
     rtFree(devPtr);
 
+}
+
+TEST_F(TaskTestDavid, setup_persisit_modelexe_suc)
+{
+    rtError_t error;
+    rtStream_t stream1;
+    rtStream_t streamExe;
+    rtModel_t  model1;
+
+    NpuDriver * rawDrv = new NpuDriver();
+    rtPointerAttributes_t rtAttributes;
+    rtAttributes.deviceID = 0;
+    rtAttributes.memoryType = RT_MEMORY_TYPE_DEVICE;
+    rtAttributes.locationType = RT_MEMORY_LOC_DEVICE;
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::PointerGetAttributes) .stubs()
+        .with(outBoundP(&rtAttributes, sizeof(rtAttributes)), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtStreamCreate(&streamExe, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    EXPECT_EQ(curCtx != nullptr, true);
+    Device * const dev = curCtx->Device_();
+    EXPECT_EQ(dev != nullptr, true);
+    MOCKER_CPP_VIRTUAL(dev, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
+
+    error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStreamCaptureStatus status;
+    error = rtStreamGetCaptureInfo(stream1, &status, &model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t pos = 0xFFFFU;
+    Stream *dstStm = static_cast<Stream *>(stream1);
+    TaskInfo *taskInfo = nullptr;
+    error = AllocTaskInfoForCapture(&taskInfo, static_cast<Stream *>(stream1), pos, dstStm, 1U, true);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    (void)dev->GetTaskFactory()->Recycle(taskInfo);
+
+    error = rtStreamEndCapture(stream1, &model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamExe);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete rawDrv;
 }
