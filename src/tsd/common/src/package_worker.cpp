@@ -12,7 +12,6 @@
 
 #include "inc/tsd_path_mgr.h"
 #include "inc/tsd_feature_ctrl.h"
-#include "inc/aicpu_process_package_worker.h"
 
 
 namespace tsd {
@@ -138,24 +137,6 @@ void PackageWorker::DestroyPackageWorker()
 void PackageWorker::Stop() noexcept
 {
     isDestroy_ = true;
-    const auto aicpuProcessWorker = std::dynamic_pointer_cast<AicpuProcessPackageWorker>(
-        GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_AICPU_PROCESS));
-    if (aicpuProcessWorker != nullptr) {
-        aicpuProcessWorker->SetStop();
-        aicpuProcessWorker->RecordFinish();
-    }
-    const auto extendProcessWorker = std::dynamic_pointer_cast<ExtendProcessPackageWorker>(
-        GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_EXTEND_PROCESS));
-    if (extendProcessWorker != nullptr) {
-        extendProcessWorker->SetStop();
-        extendProcessWorker->RecordFinish();
-    }
-    const auto ascendcppProcessWorker = std::dynamic_pointer_cast<AscendcppProcessPackageWorker>(
-        GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_ASCENDCPP_PROCESS));
-    if (ascendcppProcessWorker != nullptr) {
-        ascendcppProcessWorker->SetStop();
-        ascendcppProcessWorker->RecordFinish();
-    }
 }
 
 void PackageWorker::ClearWorkerManager()

@@ -130,13 +130,8 @@ add_library(tsdclient SHARED
     ${BASE_DIR}/common/src/package_worker_factory.cpp
     ${BASE_DIR}/common/src/package_verify.cpp
     ${BASE_DIR}/common/src/base_package_worker.cpp
-    ${BASE_DIR}/common/src/runtime_package_worker.cpp
-    ${BASE_DIR}/common/src/dshape_package_worker.cpp
-    ${BASE_DIR}/common/src/om_package_worker.cpp
-    ${BASE_DIR}/common/src/aicpu_process_package_worker.cpp
     ${BASE_DIR}/common/src/aicpu_thread_package_worker.cpp
     ${BASE_DIR}/common/src/aicpu_package_process.cpp
-    ${BASE_DIR}/common/src/common_sink_package_worker.cpp
     ${BASE_DIR}/common/src/package_process_config.cpp
     ${BASE_DIR}/common/src/process_util_common.cpp
     ${BASE_DIR}/common/src/tsd_path_mgr.cpp

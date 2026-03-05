@@ -70,23 +70,7 @@ namespace tsd {
 
     void TsdHashVerify::VerifyHashMapPostProcess(const HashMapType hashMapType, const uint32_t deviceId, const uint32_t vfId) const
     {
-        const std::shared_ptr<PackageWorker> worker = PackageWorker::GetInstance(deviceId, vfId);
-        if (hashMapType == HashMapType::AICPU_KERNELS_HASHMAP) {
-            const auto aicpuKernelWorker = worker->GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_AICPU_PROCESS);
-            if (aicpuKernelWorker != nullptr) {
-                aicpuKernelWorker->ClearPackageCheckCode();
-            }
-            const auto aicpuExtendWorker = worker->GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_EXTEND_PROCESS);
-            if (aicpuExtendWorker != nullptr) {
-                aicpuExtendWorker->ClearPackageCheckCode();
-            }
-            const auto ascendCppWorker = worker->GetPackageWorker(PackageWorkerType::PACKAGE_WORKER_ASCENDCPP_PROCESS);
-            if (ascendCppWorker != nullptr) {
-                ascendCppWorker->ClearPackageCheckCode();
-            }
-            std::string removeCmd = "rm -rf /usr/lib64/aicpu_kernels/" + std::to_string(deviceId) + "/*";
-            (void)PackSystem(removeCmd.c_str());
-        }
+        return;
     }
 
     std::string TsdHashVerify::GetRealFileName(const std::string fileName, const HashMapType hashMapType,
