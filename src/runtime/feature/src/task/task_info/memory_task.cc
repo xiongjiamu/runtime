@@ -21,7 +21,6 @@
 #include "inner_thread_local.hpp"
 #include "model_update_task.h"
 #include "event.hpp"
-#include "stream_david.hpp"
 
 namespace cce {
 namespace runtime {
