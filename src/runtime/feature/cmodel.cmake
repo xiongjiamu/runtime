@@ -244,6 +244,13 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/stream/stream.cc
+    src/api/api_global_err.cc
+    src/stream/ctrl_stream.cc
+    src/stream/tsch_stream.cc
+    src/stream/stream_sqcq_manage.cc
+    src/stream/engine_stream_observer.cc
+
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -695,6 +702,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a")
     add_library(runtime_camodel_${product_type}
         SHARED
+        ${libruntime_cmodel_v200_stream_src_files}
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -702,6 +710,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     else()
     add_library(runtime_camodel_${product_type}
         SHARED
+        ${libruntime_cmodel_stream_src_files}
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
