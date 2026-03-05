@@ -96,10 +96,6 @@ MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length)
 
 MSVP_PROF_API char *MsprofId2Str(const uint64_t Id)
 {
-    if (Id == nullptr) {
-        MSPROF_LOGW("The hashId is invalid.");
-        return "";
-    }
     return ProfAPI::ProfCannPlugin::instance()->ProfReportGetHashInfo(Id);
 }
 

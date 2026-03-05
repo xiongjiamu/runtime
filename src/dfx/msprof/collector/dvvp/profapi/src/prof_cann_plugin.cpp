@@ -650,7 +650,7 @@ uint64_t ProfCannPlugin::ProfReportGetHashId(const char* info, size_t len)
     return hashId;
 }
 
-CHAR_PTR ProfCannPlugin::ProfReportGetHashInfo(const uint64_t hashId)
+char *ProfCannPlugin::ProfReportGetHashInfo(const uint64_t hashId)
 {
     char *hashInfo = "";
     if (profReportGetHashInfo_ != nullptr) {
@@ -659,7 +659,7 @@ CHAR_PTR ProfCannPlugin::ProfReportGetHashInfo(const uint64_t hashId)
     return hashInfo;
 }
 
-CHAR_PTR ProfCannPlugin::profGetPath()
+char *ProfCannPlugin::profGetPath()
 {
     char *path = "";
     if (profGetPath_ != nullptr) {
