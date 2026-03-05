@@ -40,6 +40,7 @@ constexpr char EXCEPTION_CB_MODULE[] = "AdumpException";
 constexpr char COREDUMP_CB_MODULE[] = "AdumpCoredump";
 static const uint32_t ADUMP_ACL_ERROR_RT_AICORE_OVER_FLOW = 207003; // aicore over flow
 static const uint32_t ADUMP_ACL_ERROR_RT_AIVEC_OVER_FLOW = 207016;  // aivec over flow
+constexpr uint32_t DUMP_SLICE_SIZE = 128 * 1024 * 1024;             // 128MB
 
 std::vector<std::shared_ptr<OperatorPreliminary>> DumpManager::operatorMap_;
 
@@ -383,8 +384,6 @@ int32_t DumpManager::DumpOperatorV2(
     return ADUMP_SUCCESS;
 }
 
-constexpr uint32_t DUMP_SLICE_SIZE = 128 * 1024 * 1024; // 128MB
-
 static int32_t DumpTensorPushToDumpQueue(
     void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk)
 {
@@ -482,10 +481,11 @@ static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
     }
 
     char* dataPtr = dumpDataBuffer.data() + sizeof(uint64_t) + protoSize;
+    size_t remainingSize = inputDataSize + outputDataSize;
 
-    CopyTensorDataToBuffer(dumpInfoPtr->inputTensors, dataPtr);
-    dataPtr += inputDataSize;
-    CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr);
+    CopyTensorDataToBuffer(dumpInfoPtr->inputTensors, dataPtr, remainingSize);
+    remainingSize -= inputDataSize;
+    CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr, remainingSize);
 
     (void)SerializeAndPushToQueue(dumpDataBuffer, totalSize, fileName);
 }
