@@ -154,19 +154,6 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
-Stream* CaptureModel::GetOriginStream(const Stream *stm)
-{
-    for (auto& addStreams : addStreamMap_) {
-        for (auto& addStream : addStreams.second) {
-            if (addStream == stm) {
-                return addStreams.first;
-            }
-        }
-    }
-
-    return nullptr;
-}
-
 rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());
@@ -766,7 +753,7 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     const uint32_t deviceId = Context_()->Device_()->Id_();
 
     for (auto stm : StreamList_()) {
-        rtError_t ret = stm->AllocSoftwareSqAddr(Runtime::macroValue_.expandStreamAdditionalSqeNum); // obp:additional pos is used for tail
+        rtError_t ret = stm->AllocSoftwareSqAddr(Runtime::macroValue_.expandStreamAdditionalSqeNum);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
             "model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
     }

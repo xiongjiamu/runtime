@@ -626,7 +626,7 @@ rtError_t DavidStream::AddTaskToList(const TaskInfo * const tsk)
     return RT_ERROR_NONE;
 }
 
-void DavidStream::StarsAclGraphAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
+void DavidStream::RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
     const uint32_t rtsqDepth = GetSqDepth();
     // 正常不会翻转，申请task的地方，如果task超规格会申请级联流
@@ -639,7 +639,7 @@ void DavidStream::StarsAclGraphAddTaskToStream(TaskInfo * const tsk, const uint3
         posToTaskIdMap_[((posTail + i) % rtsqDepth)] = tsk->id;
     }
     posToTaskIdMapLock_.unlock();
-    tsk->pos = posTail; // SetSqPos
+    tsk->pos = posTail;
     return;
 }
 
@@ -670,7 +670,7 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
     }
 
     if (IsSoftwareSqEnable()) {
-        StarsAclGraphAddTaskToStream(tsk, sendSqeNum);
+        RecordPosToTaskIdMap(tsk, sendSqeNum);
     } else {
         SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // 非aclgraph模型流，task->id就是pos
     }
