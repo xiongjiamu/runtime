@@ -1499,3 +1499,102 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
     taskResMang->ReleaseTaskResource(static_cast<Stream *>(stream));
     rtStreamDestroy(stream);
 }
+
+TEST_F(CloudV2CaptureModelTest, capture_mode_api_normal)
+{
+    rtError_t error;
+    rtStream_t stream1;
+    rtStream_t stream2;
+    rtStream_t streamExe;
+    rtModel_t  model1;
+    void *srcPtr;
+    void *dstPtr;
+    void *devPtr;
+
+    error = rtMalloc(&srcPtr, 64, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMalloc(&dstPtr, 64, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMalloc(&devPtr, 60, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    NpuDriver * rawDrv = new NpuDriver();
+    rtPointerAttributes_t rtAttributes;
+    rtAttributes.deviceID = 0;
+    rtAttributes.memoryType = RT_MEMORY_TYPE_DEVICE;
+    rtAttributes.locationType = RT_MEMORY_LOC_DEVICE;
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::PointerGetAttributes)
+                    .stubs()
+                    .with(outBoundP(&rtAttributes, sizeof(rtAttributes)), mockcpp::any())
+                    .will(returnValue(RT_ERROR_NONE));
+
+    error = rtStreamCreate(&streamExe, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&stream2, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    EXPECT_EQ(curCtx != nullptr, true);
+    Device * const dev = curCtx->Device_();
+    EXPECT_EQ(dev != nullptr, true);
+    MOCKER_CPP_VIRTUAL(dev, &Device::CheckFeatureSupport)
+        .stubs()
+        .will(returnValue(true));
+
+    error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStreamCaptureStatus status;
+    error = rtStreamGetCaptureInfo(stream1, &status, &model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamAddToModel(stream2, model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsValueWrite(devPtr, 0, 0, stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsValueWait(devPtr, 0, 0, stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemcpyAsync(dstPtr, 64, srcPtr, 64, RT_MEMCPY_DEVICE_TO_DEVICE, stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamEndCapture(stream1, &model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::SqSwitchStreamBatch)
+                    .stubs()
+                    .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::StreamTaskFill)
+                    .stubs()
+                    .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Model::BindSqPerStream).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Model::UnBindSqPerStream).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&CaptureModel::ConfigSqTail).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    CaptureModel *captureMdl1 = RtPtrToPtr<CaptureModel *>(model1);
+    captureMdl1->CaptureModelExecuteFinish();
+    uint32_t releaseNum;
+    captureMdl1->ReleaseSqCq(releaseNum);
+    captureMdl1->BuildSqCq(static_cast<Stream *>(streamExe));
+
+    error = rtModelDestroy(model1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(streamExe);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete rawDrv;
+    rtFree(srcPtr);
+    rtFree(dstPtr);
+    rtFree(devPtr);
+
+}

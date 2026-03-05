@@ -4103,12 +4103,14 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
     UpdateCaptureStream(newCaptureStream);
 }
 
-rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock)
+rtError_t Stream::AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
 {
-    if (isNeedLock) {
-        std::unique_lock<std::mutex> lk(captureLock_);
-    }
+    std::unique_lock<std::mutex> lk(captureLock_);
+    return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
+}
 
+rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
+{
     Stream *curCaptureStream = GetCaptureStream();
     if (curCaptureStream == nullptr) {
         /* stm exit capture mode */
@@ -4158,6 +4160,15 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
         device_->Id_(), Id_(), curCaptureStream->Id_());
     return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock)
+{
+    if (isNeedLock) {
+        return AllocCaptureTaskWithLock(taskType, sqeNum, task);
+    } else {
+        return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
+    }
 }
 
 rtError_t Stream::UpdateTask(TaskInfo** updateTask)
