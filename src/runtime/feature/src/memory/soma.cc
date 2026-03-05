@@ -202,8 +202,6 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 
         uint64_t originalSize = size;
         uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
-        COND_RETURN_ERROR(poolFreeSize < 0, RT_ERROR_POOL_PROP_INVALID,
-                          "Get wrong mempool attribute, poolUsedSize=%lu, poolReservedSize=%lu.", poolUsedSize, poolFreeSize);
         RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
         error = halMemPoolTrim(devId, poolId, &size, poolUsedSize, poolReservedSize - poolUsedSize);
         RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
