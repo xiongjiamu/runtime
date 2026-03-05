@@ -7069,7 +7069,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolMallocAsync)
     size_t size = 10 * 1024;
     void *ptr = nullptr;
 
-    error = aclrtMemPoolMallocAsync(&ptr, ,size, memPool, stream);
+    rtError_t error = aclrtMemPoolMallocAsync(&ptr, size, memPool, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
