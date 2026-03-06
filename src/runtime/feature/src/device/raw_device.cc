@@ -1134,7 +1134,7 @@ void RawDevice::FreeSqIdMemAddr(const uint64_t sqIdAddr)
 
 rtError_t RawDevice::AllocProfSwitchAddr(void)
 {
-    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+    if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF)) {
         return RT_ERROR_NONE;
     }
 
