@@ -7094,6 +7094,10 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolMallocAsync)
 
     rtError_t error = aclrtMemPoolMallocAsync(&ptr, size, memPool, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size = 0;
+    rtError_t error = aclrtMemPoolMallocAsync(&ptr, size, memPool, stream);
+    EXPECT_NE(error, RT_ERROR_NONE);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
