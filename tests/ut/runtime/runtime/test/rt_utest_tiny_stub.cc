@@ -740,7 +740,7 @@ TEST_F(TinyStubTest, GetSocVersionStrByType)
 {
     rtError_t error = -1;
     rtSocType_t socType = SOC_END;
-    const std::string ret = GetSocVersionStrByType(socType);
+    std::string ret = GetSocVersionStrByType(socType);
     EXPECT_EQ(ret == std::string(), true);
 }
 
@@ -753,6 +753,46 @@ TEST_F(TinyStubTest, GetSocInfoByName)
     EXPECT_EQ(info.archType, ARCH_C220);
     EXPECT_EQ(info.chipType, CHIP_910_B_93);
     EXPECT_EQ(info.socType, SOC_ASCEND910B4);
+    ret = GetSocInfoByName("Ascend910_9381", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_STREQ(info.socName, "Ascend910_B4");
+
+    ret = GetSocInfoByName("Ascend910_9392", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = GetSocInfoByName("Ascend910_9382", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = GetSocInfoByName("Ascend910_9372", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = GetSocInfoByName("Ascend910_9381", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = GetSocInfoByName("Ascend910_9362", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = GetSocInfoByName("Ascend910", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
+        .stubs()
+        .will(returnValue(0xFFFFFFFF));
+    ret = GetSocInfoByName("Ascend910", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
+        .stubs()
+        .will(returnValue(0xFFFFFFFF));
+    ret = GetSocInfoByName("Ascend910", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(TinyStubTest, GetSocInfoFromRuntimeByChipArchType)
+{
+    rtSocInfo_t info;
+    rtError_t ret = GetSocInfoFromRuntimeByChipArchType(CHIP_CLOUD,ARCH_C220, info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
 TEST_F(TinyStubTest, GetNpuArchByName)
