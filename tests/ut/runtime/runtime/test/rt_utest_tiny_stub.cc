@@ -39,6 +39,7 @@
 #include "stub_task.hpp"
 #include "task_manager_david.h"
 #include "soc_info.h"
+#include "platform/platform_info.h"
 #undef protected
 #undef private
 
