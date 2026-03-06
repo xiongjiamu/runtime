@@ -217,6 +217,7 @@ set(libruntime_v200_v201_common_src_files
     src/model/model.cc
     src/model/model_rebuild.cc
     src/model/v200/capture_adapt.cc
+    src/model/v200/capture_model_adapt.cc
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/kernel/arg_loader/arg_loader_ub.cc
@@ -471,7 +472,6 @@ macro(add_runtime_v200_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
@@ -580,7 +580,6 @@ macro(add_runtime_v201_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
