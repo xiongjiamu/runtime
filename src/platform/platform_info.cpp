@@ -35,6 +35,7 @@ const std::string STR_IS_SUPPORT_AICPU = "Compiler_aicpu_support_os";
 const std::string STR_VERSION = "version";
 const std::string STR_SOC_INFO = "SoCInfo";
 const std::string STR_AI_CORE_SPEC = "AICoreSpec";
+const std::string STR_PADDING_SIZE = "padding_size";
 const std::string STR_AI_CORE_MEMORY_RATES = "AICoreMemoryRates";
 const std::string STR_CPU_CACHE = "CPUCache";
 const std::string STR_SOFTWARE_SPEC = "SoftwareSpec";
