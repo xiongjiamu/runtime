@@ -326,6 +326,7 @@ set(runtimeut_src_tiny_include_list
     ${TOP_DIR}/src/runtime/feature/src/pool/event_pool_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/event/ipc_event_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/pool/event_expanding_tiny_stub.cc
+    ${TOP_DIR}/src/runtime/feature/src/common/soc_info_tiny_stub.cc
 )
 
 set(runtime_raw_device_adpt_common_list
@@ -1052,6 +1053,7 @@ set(runtimeut_src_tiny_list_all
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
     ${runtimeut_src_tiny_exclude_list}
+    ${TOP_DIR}/src/runtime/feature/src/common/soc_info.cc
 )
 
 add_executable(runtime_utest_tiny_stub
