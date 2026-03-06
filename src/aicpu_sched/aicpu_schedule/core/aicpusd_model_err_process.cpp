@@ -296,18 +296,22 @@ void AicpuModelErrProc::RecordAicpuOpErrLog(const RunContext &taskContext, const
     return;
 }
 
-uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo, AicpuSqeAdapter *aicpuSqeAdapterPtr) const
+uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo, AicpuSqeAdapter &aicpuSqeAdapterPtr) const
 {
     aicpusd_info("Begin to report log, tsId[%u], modelId[%u], streamId[%u], taskId[%u], offset[%u].",
                  reportInfo.tsId, reportInfo.modelId, reportInfo.streamId, reportInfo.taskId, reportInfo.offset);
     AicpuSqeAdapter::ErrMsgRspInfo errMsgRspInfo(reportInfo.offset, reportInfo.errCode, reportInfo.streamId, 
                                                  reportInfo.taskId, reportInfo.modelId, reportInfo.tsId);
     AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
-    if (aicpuSqeAdapterPtr == nullptr) {
-        aicpuSqeAdapterPtr = &aicpuSqeAdapter;
-    }
-    const int32_t ret = aicpuSqeAdapterPtr->ErrorMsgResponseToTs(errMsgRspInfo);
+    const int32_t ret = aicpuSqeAdapterPtr.ErrorMsgResponseToTs(errMsgRspInfo);
     aicpusd_info("Finished to send logmsg report information, ret[%d].", ret);
     return ret;
+}
+
+uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo) const
+{
+    aicpusd_info("There is no aicpuSqeAdapter, a new one wil be created.");
+    AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
+    return ReportErrLog(reportInfo, aicpuSqeAdapter);
 }
 } // namespace AicpuSchedule
