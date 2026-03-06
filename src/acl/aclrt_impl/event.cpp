@@ -14,7 +14,7 @@
 #include "runtime/rt_ras.h"
 #include "runtime/rts/rts_event.h"
 #include "runtime/rts/rts_device.h"
-#include "runtime/rts/rts_task.h"
+#include "runtime/rt_inner_task.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
