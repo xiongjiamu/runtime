@@ -32,5 +32,10 @@ void EventExpandingPool::FreeEventId(int32_t eventId)
 {
     UNUSED(eventId);
 }
+
+rtError_t EventExpandingPool::ResetBufferForEvent()
+{
+}
+
 }
 }
