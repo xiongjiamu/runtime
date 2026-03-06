@@ -18,6 +18,7 @@
 #include <functional>
 #include "inc/base_package_worker.h"
 #include "inc/basic_define.h"
+#include "inc/aicpu_thread_package_worker.h"
 
 namespace tsd {
 using PackageWorkerCreateFunc = std::function<std::shared_ptr<BasePackageWorker>(const PackageWorkerParas &)>;
