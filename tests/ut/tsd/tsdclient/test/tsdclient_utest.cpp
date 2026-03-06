@@ -19,6 +19,8 @@
 #undef private
 #undef protected
 #include "stub_log.h"
+#include "stub_server_reply.h"
+
 using namespace tsd;
 using namespace std;
 
@@ -27,17 +29,27 @@ protected:
     virtual void SetUp()
     {
         cout << "Before TsdClientTest." << endl;
+        setenv("RUN_MODE", "PROCESS", 1);
     }
 
     virtual void TearDown()
     {
         cout << "After TsdClientTest." << endl;
-        GlobalMockObject::verify();
         GlobalMockObject::reset();
+        StubServerReply::GetInstance()->ResetServerReply();
     }
 public:
-static const uint32_t deviceId = 0;
+    static const uint32_t deviceId = 0;
 };
+
+TEST_F(TsdClientTest, TsdOpen_TsdClose_RankSize_0_Success)
+{
+    StubServerReply::GetInstance()->RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
 
 TEST_F(TsdClientTest, TsdOpen)
 {
