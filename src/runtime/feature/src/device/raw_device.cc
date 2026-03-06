@@ -1134,6 +1134,10 @@ void RawDevice::FreeSqIdMemAddr(const uint64_t sqIdAddr)
 
 rtError_t RawDevice::AllocProfSwitchAddr(void)
 {
+    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+        return;
+    }
+
     void *addr = nullptr;
     rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, deviceId_);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "alloc mem failed, "
