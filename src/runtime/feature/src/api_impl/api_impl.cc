@@ -622,7 +622,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
     ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
-    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,
+    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,	 
         kernel->KernelType_(), kernel, argsInfo->cpuParamHeadOffset);
 }
 
@@ -2664,6 +2664,15 @@ rtError_t ApiImpl::MemAdvise(void *devPtr, uint64_t count, uint32_t advise)
     return ctx->Device_()->Driver_()->MemAdvise(devPtr, count, advise, ctx->Device_()->Id_());
 }
 
+rtError_t ApiImpl::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    RT_LOG(RT_LOG_DEBUG, "MemManaged advise, size=%" PRIu64 ", advise=%u.", size, advise);
+    Context *ctx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+
+    return ctx->Device_()->Driver_()->MemManagedAdvise(ptr, size, advise, location);
+}
+
 rtError_t ApiImpl::DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
 {
@@ -3094,6 +3103,31 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
     return curCtx->Device_()->Driver_()->MemSetSync(devPtr, destMax, val, cnt);
 }
 
+rtError_t ApiImpl::MemsetAsyncCallback(const void * const ptr, const uint64_t destMax, const uint32_t val, 
+                                        const uint64_t cnt, Stream * const stm)
+{
+    RT_LOG(RT_LOG_INFO, "MemsetAsyncCallback destMax=%" PRIu64 ", value=%u, count=%" PRIu64, destMax, val, cnt);
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = stm->Context_();
+    const rtError_t error = curCtx->Device_()->GetDeviceStatus();
+    COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
+
+    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
+        "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
+        InnerThreadLocalContainer::GetThreadCaptureMode(),
+        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
+
+    return curCtx->Device_()->Driver_()->MemSetSync(ptr, destMax, val, cnt);
+}
+
+void ApiImpl::MemsetAsyncCallbackWrapper(void *fnData)
+{
+    auto *params = static_cast<MemsetCallbackStruct*>(fnData);
+    MemsetAsyncCallback(params->ptr, params->destMax, params->val, params->cnt, params->stm);
+    delete params;
+    return;
+}
+
 rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
     Stream * const stm)
 {
@@ -3108,6 +3142,22 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    
+    uintptr_t ptrEx = reinterpret_cast<uintptr_t>(ptr);
+    bool isUvmPtr = (ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+                    (ptrEx + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE);
+    
+    if (isUvmPtr) {
+        MemsetCallbackStruct *params = new (std::nothrow) MemsetCallbackStruct;
+        params->ptr = ptr;
+        params->destMax = destMax;
+        params->val = val;
+        params->cnt = cnt;
+        params->stm = stm;
+        const rtError_t error = LaunchHostFunc(stm, ApiImpl::MemsetAsyncCallbackWrapper, (void *)params);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "memsetAsyncCallback failed.");
+        return RT_ERROR_NONE;
+    }
 
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
@@ -3178,6 +3228,38 @@ rtError_t ApiImpl::PointerGetAttributes(rtPointerAttributes_t * const attributes
         curDrv = curCtx->Device_()->Driver_();
     }
     return curDrv->PointerGetAttributes(attributes, ptr);
+}
+
+rtError_t ApiImpl::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    RT_LOG(RT_LOG_DEBUG, "get memory attribute.");
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    Driver *curDrv = nullptr;
+
+    if (!ContextManage::CheckContextIsValid(curCtx, true)) {
+        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    } else {
+        const ContextProtect cp(curCtx);
+        curDrv = curCtx->Device_()->Driver_();
+    }
+    return curDrv->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
+}
+
+rtError_t ApiImpl::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes)
+{
+    RT_LOG(RT_LOG_DEBUG, "get memory attributes.");
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    Driver *curDrv = nullptr;
+
+    if (!ContextManage::CheckContextIsValid(curCtx, true)) {
+        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    } else {
+        const ContextProtect cp(curCtx);
+        curDrv = curCtx->Device_()->Driver_();
+    }
+    return curDrv->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
 }
 
 rtError_t ApiImpl::PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes)
