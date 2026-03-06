@@ -21,10 +21,7 @@ protobuf_generate(platform_infos_proto PROTO_SRCS PROTO_HDRS ${PROTO_LIST} TARGE
 if((DEFINED PRODUCT) AND (PRODUCT STREQUAL "ascend031"))
         set(PLATFORMFILE
         "stub/platform_info_stub.cpp"
-        "platform_infos_def.cpp"
-        "platform_infos_impl.cpp"
-        "platform_infos_utils.cpp"
-        "platform_manager_v2.cpp")
+        "stub/platform_infos_def.cpp")
 else()
         set(PLATFORMFILE
         "platform_info.cpp"
