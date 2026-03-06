@@ -584,13 +584,13 @@ public:
         return RT_ERROR_NONE;
     }
 
-    rtError_t Load(uint32_t kernelType, const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, Stream *stream,
+    rtError_t Load(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result) override
     {
         return RT_ERROR_INVALID_VALUE;
     }
 
-    rtError_t LoadForMix(uint32_t kernelType, const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, Stream *stream,
+    rtError_t LoadForMix(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result, bool &mixOpt) override
     {
         return RT_ERROR_INVALID_VALUE;
