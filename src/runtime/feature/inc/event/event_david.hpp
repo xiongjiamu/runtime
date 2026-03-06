@@ -82,6 +82,10 @@ public:
         return latestRecordTask_;
     }
 
+    uint32_t GetLatestRecordStreamId() override {
+        return static_cast<uint32_t>(latestRecordTask_.streamId);
+    }
+
 private:
     bool              isCntNotify_{false};
     uint32_t          cntValue_{0U};
