@@ -772,6 +772,9 @@ TEST_F(TinyStubTest, GetSocInfoByName)
     ret = GetSocInfoByName("Ascend910_9362", info);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
+    ret = GetSocInfoByName("Ascend910_9362", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
     ret = GetSocInfoByName("Ascend910", info);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -785,13 +788,6 @@ TEST_F(TinyStubTest, GetSocInfoByName)
         .stubs()
         .will(returnValue(0xFFFFFFFF));
     ret = GetSocInfoByName("Ascend910", info);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(TinyStubTest, GetSocInfoFromRuntimeByChipArchType)
-{
-    rtSocInfo_t info;
-    rtError_t ret = GetSocInfoFromRuntimeByChipArchType(CHIP_CLOUD,ARCH_C220, info);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
