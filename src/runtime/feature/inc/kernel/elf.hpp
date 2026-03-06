@@ -87,6 +87,19 @@ namespace cce {
 namespace runtime {
 
 enum {
+    SHN_UNDEF     = 0,
+    SHN_LORESERVE = 0xff00,
+    SHN_LOPROC    = 0xff00,
+    SHN_HIPROC    = 0xff1f,
+    SHN_LOOS      = 0xff20,
+    SHN_HIOS      = 0xff3f,
+    SHN_ABS       = 0xfff1,
+    SHN_COMMON    = 0xfff2,
+    SHN_XINDEX    = 0xffff,
+    SHN_HIRESERVE = 0xffff,
+};
+
+enum {
     KERNEL_FUNCTION_TYPE_INVALID          = 0U,
     KERNEL_FUNCTION_TYPE_AICORE           = 1U, // c100/m200/m300
     KERNEL_FUNCTION_TYPE_AIC              = 2U, // v220-cube，组合硬同步类型，函数名<function_name>
