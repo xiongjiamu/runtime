@@ -1774,8 +1774,8 @@ void ConstructMemWaitValueInstr2ExWithoutProf(RtStarsMemWaitValueLastInstrFcExWi
     ConstructLoadImm(r3, fcPara.sqIdMemAddr, RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD, fc.loadSqId);
 
     // load sqHead to r4
-    ConstructLHWI(r4, fcPara.sqHeadPre, fc.lhwi4);
-    ConstructLLWI(r4, fcPara.sqHeadPre, fc.llwi4);
+    ConstructLHWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.lhwi4);
+    ConstructLLWI(r4, static_cast<uint64_t>(fcPara.sqHeadPre), fc.llwi4);
 
     // r4 = r4 < 16
     ConstructOpImmSlli(r4, r4, 16U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli);
