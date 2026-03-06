@@ -483,9 +483,18 @@ static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
     char* dataPtr = dumpDataBuffer.data() + sizeof(uint64_t) + protoSize;
     size_t remainingSize = inputDataSize + outputDataSize;
 
-    CopyTensorDataToBuffer(dumpInfoPtr->inputTensors, dataPtr, remainingSize);
+    int ret = CopyTensorDataToBuffer(dumpInfoPtr->inputTensors, dataPtr, remainingSize);
+    if (ret != ADUMP_SUCCESS) {
+        IDE_LOGE("%s(%s)copy input tensor to buffer failed", dumpInfoPtr->opName, dumpInfoPtr->opType);
+        return;
+    }
+    dataPtr += inputDataSize;
     remainingSize -= inputDataSize;
     CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr, remainingSize);
+    if (ret != ADUMP_SUCCESS) {
+        IDE_LOGE("%s(%s)copy input tensor to buffer failed", dumpInfoPtr->opName, dumpInfoPtr->opType);
+        return;
+    }
 
     (void)SerializeAndPushToQueue(dumpDataBuffer, totalSize, fileName);
 }
