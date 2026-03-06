@@ -48,6 +48,7 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/message_parse_server.cpp
 )
 set(TSD_UT_TEST_SRC_FILE
+    test/tsdclient_utest.cpp
     test/aicpu_package_process_utest.cpp
     test/aicpu_process_package_worker_utest.cpp
     test/aicpu_thread_mode_utest.cpp
@@ -62,7 +63,6 @@ set(TSD_UT_TEST_SRC_FILE
     test/package_verify_utest.cpp
     test/package_worker_factory_utest.cpp
     test/package_worker_utest.cpp
-    test/tsdclient_utest.cpp
     test/version_verify_utest.cpp
     test/runtime_package_worker_utest.cpp
     test/process_util_utest.cpp
@@ -76,7 +76,6 @@ set(TSD_UT_TEST_SRC_FILE
     ../stub/stub_appmon.cpp
     ../stub/stub_hdc.cpp
     ../stub/stub_driver.cpp
-    # ../stub/stub_openssl.cpp
     ../stub/stub_log.cpp
     ../stub/log_writer.cpp
     ../stub/stub_devdrv_runtime.cpp
