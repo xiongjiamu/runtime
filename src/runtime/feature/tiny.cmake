@@ -67,7 +67,7 @@ set(common_src_files
     src/common/thread_local_container.cc
     src/common/utils.cc
     src/common/heterogenous.cc
-    src/common/soc_info.cc
+    src/common/soc_info_tiny_stub.cc
     src/common/context_data_manage.cc
     src/common/profiling_agent.cc
     src/common/errcode_manage.cc
