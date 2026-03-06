@@ -1426,7 +1426,9 @@ TEST_F(CloudV2ApiTest2, MallocFromPoolAsyncSuccess)
  
     ret = rtMemPoolFreeAsync(devPtr, streamId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
- 
+    
+    error = rtMemPoolDestroy(memPoolId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
 }
 
@@ -1484,6 +1486,9 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     ret = rtMemPoolFreeAsync(ptr, stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
+    error = rtMemPoolDestroy(memPoolId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
@@ -1531,6 +1536,9 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_invaild_ptr)
     ret = rtMemPoolFreeAsync(ptr, stream1);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
+    error = rtMemPoolDestroy(memPoolId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
@@ -1572,6 +1580,9 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_nullptr_stm)
     ret = rtMemPoolFreeAsync(ptr, stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
+    error = rtMemPoolDestroy(memPoolId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
     delete device;
 }
 
