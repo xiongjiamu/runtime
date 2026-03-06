@@ -47,13 +47,15 @@ void DumpResourceSafeMap::CleanupThreadLoop()
 
 void DumpResourceSafeMap::StartCleanupThread()
 {
-    {
-        std::lock_guard<std::mutex> lock(cleanupMtx_);
-        if (cleanupThreadActive_.load()) {
-            return;
-        }
-        cleanupThreadActive_.store(true);
+    if (cleanupThreadActive_.load()) {
+        return;
     }
+
+    std::lock_guard<std::mutex> lock(cleanupMtx_);
+    if (cleanupThreadActive_.load()) {
+        return;
+    }
+    cleanupThreadActive_.store(true);
     cleanupThread_ = std::thread(&DumpResourceSafeMap::CleanupThreadLoop, this);
     IDE_LOGI("Cleanup thread started");
 }
@@ -75,7 +77,7 @@ void DumpResourceSafeMap::StopCleanupThread()
     IDE_LOGI("Cleanup thread stopped");
 }
 
-void DumpResourceSafeMap::EnqueueCleanup(const std::string& key)
+void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
     StartCleanupThread();
     {
@@ -140,9 +142,6 @@ void DumpStreamFree(DumpStreamInfo* ptr)
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
-    if (ptr) {
-        delete ptr;
-    }
 }
 
 std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr)
@@ -235,7 +234,7 @@ size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors)
     return totalSize;
 }
 
-void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr)
+void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr, size_t remainingSize)
 {
     for (size_t i = 0; i < tensors.size(); i++) {
         const DumpTensor& item = tensors[i];
@@ -244,8 +243,16 @@ void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataP
             IDE_LOGE("Copy device to host failed, ptr: %p, size: %lu bytes.", item.GetAddress(), item.GetSize());
             continue;
         }
-        memcpy(dataPtr, hostData, item.GetSize());
+        errno_t ret = memcpy_s(dataPtr, remainingSize, hostData, item.GetSize());
+        if (ret != EOK) {
+            IDE_LOGE(
+                "Copy tensor data to dump buffer failed, dst ptr: %p, remain size: %lu bytes, src ptr: %p, size: %lu "
+                "bytes.",
+                dataPtr, remainingSize, hostData, item.GetSize());
+            continue;
+        }
         dataPtr += item.GetSize();
+        remainingSize -= item.GetSize();
         HOST_RT_MEMORY_GUARD(hostData);
     }
 }

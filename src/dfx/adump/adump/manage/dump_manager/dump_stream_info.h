@@ -73,7 +73,7 @@ std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr);
 void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::DumpData& data, bool isInput);
 toolkit::dump::DumpData BuildDumpDataProto(const DumpStreamInfo* dumpInfoPtr);
 size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors);
-void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr);
+void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr, size_t remainingSize);
 
 inline int32_t GetPrimaryFormat(int32_t format)
 {
@@ -134,7 +134,7 @@ public:
         IDE_LOGI("All dump operations completed and resources cleared");
     }
 
-    void EnqueueCleanup(const std::string& key);
+    void EnqueueCleanup(const std::string key);
     bool IsCleanupThreadActive();
 
 private:
