@@ -524,6 +524,7 @@ add_executable(runtime_utest_task_910B
     rt_utest_api_mbuf_queue.cc
     rt_utest_api_impl.cc
     rt_utest_api_impl_spec.cc
+    rt_utest_aclgraph_snapshot.cc
     rt_utest_set_device_failure_mode.cc
     rt_utest_dcache_lock.cc
     rt_utest_capture_mode.cc
