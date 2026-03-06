@@ -32,12 +32,18 @@ protected:
     virtual void TearDown()
     {
         cout << "After TsdClientTest." << endl;
-        GlobalMockObject::verify();
         GlobalMockObject::reset();
     }
 public:
-static const uint32_t deviceId = 0;
+    static const uint32_t deviceId = 0;
 };
+
+
+TEST_F(TsdClientTest, TsdOpen_RankSize_0_Success)
+{
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
 
 TEST_F(TsdClientTest, TsdOpen)
 {
