@@ -835,6 +835,57 @@ STATIC LogStatus PlogInitRootPath(PlogFileMgrInfo *logList)
     return LOG_SUCCESS;
 }
 
+/**
+ * @brief       : reinitialize plog file list for child process after fork
+ *                updates pid and file name prefix so child logs use its own pid,
+ *                preventing parent and child from writing to the same files.
+ */
+void PlogReinitFileList(void)
+{
+    ONE_ACT_WARN_LOG(g_plogFileList == NULL, return, "file list is null, skip reinit.");
+
+    uint32_t newPid = (uint32_t)ToolGetPid();
+
+    // reinit host log list (debug / security / run)
+    for (int32_t i = (int32_t)DEBUG_LOG; i < (int32_t)LOG_TYPE_NUM; i++) {
+        PlogFileList *list = &(g_plogFileList->hostLogList[i]);
+        list->pid = newPid;
+        list->fileNum = 0;
+        list->currIndex = 0;
+        if (list->aucFileName != NULL) {
+            for (int32_t j = 0; j < list->maxFileNum; j++) {
+                if (list->aucFileName[j] != NULL) {
+                    list->aucFileName[j][0] = '\0';
+                }
+            }
+        }
+        (void)PlogInitHostLogFileHead(list->aucFileHead, MAX_NAME_HEAD_LEN + 1U, newPid);
+    }
+
+    // reinit device log list
+    for (uint32_t iType = 0; iType < (uint32_t)LOG_TYPE_NUM; iType++) {
+        if (g_plogFileList->deviceLogList[iType] == NULL) {
+            continue;
+        }
+        for (uint32_t idx = 0; idx < g_plogFileList->deviceNum; idx++) {
+            PlogFileList *list = &(g_plogFileList->deviceLogList[iType][idx]);
+            list->pid = newPid;
+            list->fileNum = 0;
+            list->currIndex = 0;
+            if (list->aucFileName != NULL) {
+                for (int32_t j = 0; j < list->maxFileNum; j++) {
+                    if (list->aucFileName[j] != NULL) {
+                        list->aucFileName[j][0] = '\0';
+                    }
+                }
+            }
+            (void)PlogInitDeviceLogFileHead(list->aucFileHead, MAX_NAME_HEAD_LEN + 1U, newPid);
+        }
+    }
+
+    SELF_LOG_INFO("plog file list reinit done for child pid=%u.", newPid);
+}
+
 LogStatus PlogFileMgrInit(void)
 {
     // init g_plogFileList

@@ -560,11 +560,21 @@ STATIC int32_t HandleLogLevelCmd(int32_t opt, ArgInfo *argInfo)
             argInfo->subCmd = (uint32_t)LOG_LEVEL;
             return EN_OK;
         case CONFIG_ARGS_GLOBAL_LEVEL:
-            return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_GLOBAL);
         case CONFIG_ARGS_MODULE_LEVEL:
-            return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_MODULE);
         case CONFIG_ARGS_EVENT_LEVEL:
-            return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_EVENT);
+#if (OS_TYPE == LINUX)
+            if (geteuid() != 0) {
+                MSNPU_PRINT_ERROR("Only root user can set log level.");
+                return EN_ERROR;
+            }
+#endif
+            if (opt == (int32_t)CONFIG_ARGS_GLOBAL_LEVEL) {
+                return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_GLOBAL);
+            } else if (opt == (int32_t)CONFIG_ARGS_MODULE_LEVEL) {
+                return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_MODULE);
+            } else {
+                return MsnSetLogLevel(argInfo, mmGetOptArg(), LOGLEVEL_EVENT);
+            }
         default:
             return EN_ERROR;
     }

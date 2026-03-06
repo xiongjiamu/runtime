@@ -256,6 +256,9 @@ STATIC void PlogForkCallback(void)
     PlogUnlock();
     PlogCleanUpBuff(BUFFER_TYPE_SEND);
     g_alogFlushTid = 0;
+    // Reinitialize the file list so the child process uses its own pid in log
+    // file names, preventing parent and child from writing the same files.
+    PlogReinitFileList();
 }
 
 static LogStatus PlogGetSyncEnv(int32_t *syncStatus)
