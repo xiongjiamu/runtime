@@ -329,6 +329,35 @@ struct RtStarsMemWaitValueLastInstrFcWithoutProf {
     RtStarsCondOpNop end;
 };
 
+/* used for software sq, and without prof */
+struct RtStarsMemWaitValueLastInstrFcExWithoutProf {
+    RtStarsCondOpImm addi0;           // init loop index, r3 = r0 + 0 = 0
+    RtStarsCondOpLHWI lhwi1;          // load value2 to r5
+    RtStarsCondOpLLWI llwi1;
+    RtStarsCondOpImm addi1;           // init r4, r4 = r0 + 0 = 0
+    RtStarsCondOpLLWI llwi2;          // load max loop num to r4
+    RtStarsCondOpLoadImm loadValue;   // load value(u64) from virtual addr to r2
+    RtStarsCondOpLHWI lhwi3;          // load value1 to r1
+    RtStarsCondOpLLWI llwi3;
+    RtStarsCondOpOp        op;        // r2 = r2 op value1(r1)
+    RtStarsSetCsrJumpPc jumpPc1;
+	RtStarsCondOpBranch branch1;      // r2 == r5, goto end
+	RtStarsCondOpImm addi2;           // loop index++ r3 = r3 + 1
+    RtStarsSetCsrJumpPc jumpPc2;
+	RtStarsCondOpBranch bge;          // r3 >= r4, goto modify sqHead
+	RtStarsCondOpNop  nop1;
+	RtStarsCondOpNop  nop2;
+    RtStarsSetCsrJumpPc jumpPc3;
+	RtStarsCondOpBranch branch2;      // r2 != r5, goto loadValue
+    RtStarsCondOpLoadImm loadSqId;    // load sqid from virtual addr to r3
+	RtStarsCondOpLHWI lhwi4;          // load sqHead to r4
+    RtStarsCondOpLLWI llwi4;
+	RtStarsCondOpImmSLLI slli;        // r4 = r4 < 16
+	RtStarsCondOpOp        op2;       // r3 = r3 | r4, sqId=r3[10:0], head=r3[31:16]
+	RtStarsCondOpStreamGotoR goto_r;  // modify sq head;
+    RtStarsCondOpNop end;
+};
+
 /* used for none-software sq */
 struct RtStarsMemWaitValueLastInstrFc {
     RtStarsCondOpImm addi0;           // init loop index, r3 = r0 + 0 = 0
