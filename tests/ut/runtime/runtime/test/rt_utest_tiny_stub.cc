@@ -38,6 +38,7 @@
 #include "event_pool.hpp"
 #include "stub_task.hpp"
 #include "task_manager_david.h"
+#include "soc_info.h"
 #undef protected
 #undef private
 
@@ -733,4 +734,31 @@ TEST_F(TinyStubTest, event_expanding_stub)
     rtError_t ret = eventExpandingPool.AllocAndInsertEvent(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     eventExpandingPool.FreeEventId(MAX_INT32_NUM);
+}
+
+TEST_F(TinyStubTest, GetSocVersionStrByType)
+{
+    rtError_t error = -1;
+    rtSocType_t socType = SOC_END;
+    const std::string ret = GetSocVersionStrByType(socType);
+    EXPECT_EQ(ret == std::string(), true);
+}
+
+TEST_F(TinyStubTest, GetSocInfoByName)
+{
+    rtSocInfo_t info;
+    rtError_t ret = GetSocInfoByName("Ascend910_9391", info);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_STREQ(info.socName, "Ascend910_B4");
+    EXPECT_EQ(info.archType, ARCH_C220);
+    EXPECT_EQ(info.chipType, CHIP_910_B_93);
+    EXPECT_EQ(info.socType, SOC_ASCEND910B4);
+}
+
+TEST(SocInfoTinyStubTest, GetNpuArchByName)
+{
+    int32_t arch = 0;
+    rtError_t ret = GetNpuArchByName("any", &arch);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(arch, 3004);
 }
