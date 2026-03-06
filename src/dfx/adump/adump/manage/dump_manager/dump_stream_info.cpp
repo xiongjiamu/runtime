@@ -159,11 +159,11 @@ std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr)
 
     std::ostringstream fileNameoss;
     if (!dumpPath.empty() && dumpPath.back() == '/') {
-        fileNameoss << dumpPath << dumpNumber << "/" << opType << "." << opName << "." << taskId << "." << streamId
-                    << "." << timestamp;
+        fileNameoss << dumpPath << deviceId << "/" << opType << "." << opName << "." << dumpNumber << "." 
+                    << taskId << "." << streamId << "." << timestamp;
     } else {
-        fileNameoss << dumpPath << "/" << dumpNumber << "/" << opType << "." << opName << "." << taskId << "."
-                    << streamId << "." << timestamp;
+        fileNameoss << dumpPath << "/" << deviceId << "/" << opType << "." << opName << "." << dumpNumber << "."
+                    << taskId << "." << streamId << "." << timestamp;
     }
     if (contextId != 0 && threadId != 0) {
         fileNameoss << ".FFTSPLUS." << contextId << "." << threadId << "." << deviceId;
@@ -234,14 +234,14 @@ size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors)
     return totalSize;
 }
 
-void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataPtr, size_t remainingSize)
+int32_t CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char* dataPtr, size_t remainingSize)
 {
     for (size_t i = 0; i < tensors.size(); i++) {
         const DumpTensor& item = tensors[i];
         void* hostData = DumpMemory::CopyDeviceToHost(item.GetAddress(), item.GetSize());
         if (hostData == nullptr) {
             IDE_LOGE("Copy device to host failed, ptr: %p, size: %lu bytes.", item.GetAddress(), item.GetSize());
-            continue;
+            return ADUMP_FAILED;
         }
         errno_t ret = memcpy_s(dataPtr, remainingSize, hostData, item.GetSize());
         if (ret != EOK) {
@@ -249,12 +249,13 @@ void CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char*& dataP
                 "Copy tensor data to dump buffer failed, dst ptr: %p, remain size: %lu bytes, src ptr: %p, size: %lu "
                 "bytes.",
                 dataPtr, remainingSize, hostData, item.GetSize());
-            continue;
+            return ADUMP_FAILED;
         }
         dataPtr += item.GetSize();
         remainingSize -= item.GetSize();
         HOST_RT_MEMORY_GUARD(hostData);
     }
+    return ADUMP_SUCCESS;
 }
 
 } // namespace Adx
