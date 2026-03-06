@@ -102,12 +102,11 @@ public:
 
     // Launch a kernel function to run on device cores.
     rtError_t LaunchKernel(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-        rtL2Ctrl_t *l2ctrl, Stream *stm, const uint32_t flag, const TaskCfg * const taskcfg = nullptr,
-        const bool isLaunchVec = false);
+        Stream *stm, const uint32_t flag, const TaskCfg * const taskcfg = nullptr, const bool isLaunchVec = false);
 
     rtError_t LaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, rtL2Ctrl_t *l2ctrl, Stream *stm,
-        const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false);
+        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
+        const bool isLaunchVec = false);
 
     rtError_t LaunchKernel(Kernel * const kernel, const uint32_t coreDim, const rtArgsEx_t *argsInfo, Stream *stm,
         const TaskCfg * const taskcfg = nullptr, const bool isLaunchVec = false);
@@ -434,8 +433,8 @@ public:
         return streams_;
     }
 
-    rtError_t LaunchKernelPrepare(uint32_t &smArgsSize, Kernel *&registeredKernel,
-        Program *&prog, uint32_t &kernelType, Module *&mdl, const void * const stubFunc, rtL2Ctrl_t *&l2ctrl,
+    rtError_t LaunchKernelPrepare(Kernel *&registeredKernel,
+        Program *&prog, uint32_t &kernelType, Module *&mdl, const void * const stubFunc,
         uint64_t &addr1, uint64_t &addr2, void * const progHandle, const uint64_t tilingKey, uint32_t &prefetchCnt1,
         uint32_t &prefetchCnt2);
     rtError_t LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
