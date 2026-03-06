@@ -87,4 +87,12 @@ int32_t CreateOrFindCustPidFailedStub2(const uint32_t deviceId, const uint32_t l
     *firstStart = false;
     return 1;
 }
+
+int32_t CreateOrFindCustPidExStub(void *para)
+{
+    if (para == nullptr) {
+        return -1;
+    }
+    return 0;
+}
 }  // namespace AicpuSchedule

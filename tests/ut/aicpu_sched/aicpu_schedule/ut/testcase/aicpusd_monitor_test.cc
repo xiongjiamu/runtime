@@ -436,3 +436,41 @@ TEST_F(AicpuMonitorTEST, HandleTaskTimeoutSuccess) {
     monitor.taskTimeoutFlag_ = false;
     monitor.HandleTaskTimeout();
 }
+
+TEST_F(AicpuMonitorTEST, SupplyEnqueEventSuccess) {
+    setenv("AICPU_TASK_TIMEOUT", "1", 1);
+    setenv("AICPU_MODEL_TIMEOUT", "1", 1);
+    AicpuMonitor monitor;
+    MOCKER(aicpu::GetSystemTickFreq)
+        .stubs()
+        .will(returnValue(1));
+    int32_t ret = monitor.InitMonitor(0, true);
+    unsetenv("AICPU_TASK_TIMEOUT");
+    unsetenv("AICPU_MODEL_TIMEOUT");
+    EXPECT_EQ(ret, 0);
+
+    MOCKER(sem_init)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER(sem_wait)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER(sem_destroy)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP(&FeatureCtrl::ShouldMonitorWork)
+        .stubs()
+        .will(returnValue(true));
+    MOCKER_CPP(&FeatureCtrl::ShouldSkipSupplyEvent)
+        .stubs()
+        .will(returnValue(false));
+    MOCKER(halEschedSubmitEvent)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    monitor.done_ = false;
+    monitor.running_ = true;
+    ret = monitor.Run();
+    EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
+    monitor.StopMonitor();
+}
