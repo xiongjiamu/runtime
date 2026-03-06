@@ -5040,7 +5040,6 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     return RT_ERROR_NONE;
 }
 
-<<<<<<< HEAD
 // 仅支持查询模型流的tasks
 rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
 {
@@ -5073,11 +5072,11 @@ rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
     COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
         *numTasks, "numTasks", "Insufficient array space for retrieving tasks in the model stream");
     return RT_ERROR_NONE;
-=======
+}
+
 void Stream::ExpandStreamRecycleModelBindStreamAllTask()
 {
     return;
->>>>>>> master
 }
 }  // namespace runtime
 }  // namespace cce
