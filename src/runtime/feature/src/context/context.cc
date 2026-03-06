@@ -714,7 +714,7 @@ rtError_t Context::KernelTaskConfig(TaskInfo * const configTask, const void * co
     const void * const kernelName, ArgLoaderResult * const result,
     const uint32_t smArgsSize, const uint32_t argsSize)
 {
-    SetArgs(configTask, result->kerArgs, argsSize, result->smArgs, smArgsSize, result->handle);
+    SetArgs(configTask, result->kerArgs, argsSize, result->handle);
 
     // AICPU branch, modify for KernelLaunch performance optimization
     if (configTask->type == TS_TASK_TYPE_KERNEL_AICPU) {
@@ -794,13 +794,11 @@ TIMESTAMP_EXTERN(rtKernelLaunchWithHandle_SubMit);
 TIMESTAMP_EXTERN(rtLaunchKernel_SubMit);
 TIMESTAMP_EXTERN(rtKernelLaunch_CpuArgLoad);
 
-rtError_t Context::LaunchKernelPrepare(uint32_t &smArgsSize,
+rtError_t Context::LaunchKernelPrepare(
     Kernel *&registeredKernel, Program *&prog, uint32_t &kernelType, Module *&mdl, const void * const stubFunc,
-    rtL2Ctrl_t *&l2ctrl, uint64_t &addr1, uint64_t &addr2, void * const progHandle, const uint64_t tilingKey,
+    uint64_t &addr1, uint64_t &addr2, void * const progHandle, const uint64_t tilingKey,
     uint32_t &prefetchCnt1, uint32_t &prefetchCnt2)
 {
-    UNUSED(smArgsSize);
-    UNUSED(l2ctrl);
     rtError_t error = RT_ERROR_NONE;
 
     if (progHandle == nullptr) {
@@ -1174,7 +1172,7 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
         updateTask->u.aicTaskInfo.oldArgHandle = oldArgHandle;
 
         /* update argHandle */
-        SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, result.smArgs, smArgsSize, nullptr);
+        SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, nullptr);
         model->ReplaceArgHandle(static_cast<uint32_t>(updateTask->stream->Id_()), updateTask->id, result.handle);
         result.handle = nullptr;
     }
@@ -1213,7 +1211,7 @@ rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const
 
     // Function always return RT_ERROR_NONE, modify for KernelLaunch performance optimization
     if (result.handle != nullptr) {
-        SetAicoreArgs(submitTask, result.kerArgs, realArgsSize, result.smArgs, smArgsSize, result.handle);
+        SetAicoreArgs(submitTask, result.kerArgs, realArgsSize, result.handle);
         result.handle = nullptr;
     }
 
@@ -1231,8 +1229,7 @@ rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const
 }
 
 rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-    rtL2Ctrl_t *l2ctrl, Stream *stm, const uint32_t flag, const TaskCfg * const taskcfg,
-    const bool isLaunchVec)
+    Stream *stm, const uint32_t flag, const TaskCfg * const taskcfg, const bool isLaunchVec)
 {
     rtError_t error;
     uint32_t kernelType = 0U;
@@ -1284,18 +1281,18 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - static_cast<uint32_t>(CONTEXT_ALIGN_LEN))) &&
         !stm->NonSupportModelCompile() && !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadForMix);
-        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, l2ctrl, stm, &result, mixOpt);
+        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, stm, &result, mixOpt);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadForMix);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Mix Failed to load args and l2ctrl, stream_id=%d,"
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Mix Failed to load args , stream_id=%d,"
                              " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoad);
-        error = device_->ArgLoader_()->Load(kernelType, argsInfo, l2ctrl, stm, &result);
+        error = device_->ArgLoader_()->Load(kernelType, argsInfo, stm, &result);
         TIMESTAMP_END(rtKernelLaunch_ArgLoad);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to load args and l2ctrl, stream_id=%d,"
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to load args, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else {
@@ -1356,7 +1353,7 @@ ERROR_RECYCLE:
 }
 
 rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey,
-    const uint32_t coreDim, const rtArgsEx_t *argsInfo, rtL2Ctrl_t *l2ctrl, Stream *stm, const uint32_t flag,
+    const uint32_t coreDim, const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     rtError_t error;
@@ -1368,7 +1365,6 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
 
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
-    uint32_t smArgsSize = 0U;
     TaskInfo submitTask = {};
     TaskInfo *kernTask = nullptr;
     AicTaskInfo *aicTask = nullptr;
@@ -1391,8 +1387,8 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d."
         " retCode=%#x.", stm->Id_(), errorReason);
 
-    error = LaunchKernelPrepare(smArgsSize, registeredKernel, prog, kernelType, launchMdl, nullptr,
-        l2ctrl, addr1, addr2, progHandle, tilingKey, prefetchCnt1, prefetchCnt2);
+    error = LaunchKernelPrepare(registeredKernel, prog, kernelType, launchMdl, nullptr,
+        addr1, addr2, progHandle, tilingKey, prefetchCnt1, prefetchCnt2);
     COND_PROC_RETURN_ERROR_MSG_INNER((error == RT_ERROR_MEMORY_ADDRESS_UNALIGNED) || (error == RT_ERROR_KERNEL_NULL),
         error, LaunchKernelRecycle(result, kernTask, nullptr);, "kernel launch kernel prepare failed.");
     COND_PROC_RETURN_ERROR_MSG_INNER((error == RT_ERROR_PROGRAM_BASE) || (error == RT_ERROR_PROGRAM_NULL), error,
@@ -1415,9 +1411,9 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, l2ctrl, stm, &result, mixOpt);
+        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, stm, &result, mixOpt);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
-        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args and l2ctrl, stream_id=%d,"
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
                              " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
@@ -1425,9 +1421,9 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
                (kernTask->isUpdateSinkSqe == 1U)) {
         // 只要不预留pcie,都走公共load流程
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAll);
-        error = device_->ArgLoader_()->Load(kernelType, argsInfo, l2ctrl, stm, &result);
+        error = device_->ArgLoader_()->Load(kernelType, argsInfo, stm, &result);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAll);
-        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args and l2ctrl, stream_id=%d,"
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else {
@@ -1610,7 +1606,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
         !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, nullptr, stm, &result, mixOpt);
+        error = device_->ArgLoader_()->LoadForMix(kernelType, argsInfo, stm, &result, mixOpt);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args and l2ctrl, stream_id=%d,"
                               " retCode=%#x.", stm->Id_(), error);
