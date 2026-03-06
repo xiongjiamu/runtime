@@ -89,7 +89,7 @@ rtError_t GetSocInfoByName(const char_t* const socName, rtSocInfo_t& info)
 
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
 {
-    UNUSED(stm);
+    UNUSED(socName);
     *hardwareNpuArch = 3004; // default value for tiny
     return RT_ERROR_NONE;
 }
