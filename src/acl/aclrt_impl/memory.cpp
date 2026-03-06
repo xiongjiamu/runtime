@@ -156,7 +156,7 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
 }
 
 namespace acl {
-aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize)
+aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize, size_t paddingSize)
 {
     // check overflow, the max value of size must be less than 0xFFFFFFFFFFFFFFFF-32*2
     if ((size + (DATA_MEMORY_ALIGN_SIZE * 2UL)) < size) {
@@ -164,15 +164,36 @@ aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    // align size to multiple of 32 and padding 32 if needed
-    const size_t appendSize = isPadding ? DATA_MEMORY_ALIGN_SIZE * 2UL : DATA_MEMORY_ALIGN_SIZE;
-    alignedSize = (size + appendSize - 1UL) / DATA_MEMORY_ALIGN_SIZE * DATA_MEMORY_ALIGN_SIZE;
+    alignedSize = (size + DATA_MEMORY_ALIGN_SIZE + paddingSize - 1UL) / DATA_MEMORY_ALIGN_SIZE * DATA_MEMORY_ALIGN_SIZE;
+    return ACL_SUCCESS;
+}
+
+aclError GetPaddingSize(size_t &paddingSize)
+{
+    std::string paddingSizeStr;
+    const rtError_t error = rtGetSocSpec(STR_AI_CORE_SPEC, STR_PADDING_SIZE, paddingSizeStr, sizeof(paddingSizeStr));
+    if (error != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtGetSocSpec failed, ret=%d.", static_cast<int32_t>(error));
+        return ACL_GET_ERRCODE_RTS(error);
+    }
+    try {
+        paddingSize = static_cast<size_t>(std::stoi(paddingSizeStr));
+    } catch (...) {
+        ACL_LOG_ERROR("paddingSizeStr[%s] is inValid.", paddingSizeStr.c_str());
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     return ACL_SUCCESS;
 }
 
 aclError aclMallocMemInner(void **devPtr, const size_t size, bool isPadding,
                            const aclrtMemMallocPolicy policy, const uint16_t moduleId)
 {
+    static std::once_flag hasReadPaddingSize;
+    static size_t paddingSize = 32UL;
+    std::call_once(hasReadPaddingSize, [&]() {
+        (void)GetPaddingSize(paddingSize);
+    });
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_MALLOC_FREE);
     ACL_LOG_DEBUG("start to execute aclMallocMemInner, size = %zu", size);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
@@ -187,7 +208,7 @@ aclError aclMallocMemInner(void **devPtr, const size_t size, bool isPadding,
     size_t alignedSize = size;
     const bool huge1g = (policy == ACL_MEM_MALLOC_HUGE1G_ONLY) || (policy == ACL_MEM_MALLOC_HUGE1G_ONLY_P2P);
     isPadding = !huge1g && isPadding;
-    ACL_REQUIRES_OK(acl::GetAlignedAndPaddingSize(size, isPadding, alignedSize));
+    ACL_REQUIRES_OK(acl::GetAlignedAndPaddingSize(size, isPadding, alignedSize, paddingSize));
     uint32_t flags = RT_MEMORY_DEFAULT;
     if (policy == ACL_MEM_MALLOC_HUGE_FIRST) {
         flags |= RT_MEMORY_POLICY_HUGE_PAGE_FIRST;
@@ -277,7 +298,8 @@ aclError aclrtMallocCachedImpl(void **devPtr, size_t size, aclrtMemMallocPolicy 
     size_t alignedSize = size;
     const bool huge1g = (policy == ACL_MEM_MALLOC_HUGE1G_ONLY) || (policy == ACL_MEM_MALLOC_HUGE1G_ONLY_P2P);
     const bool isPadding = !huge1g;
-    ACL_REQUIRES_OK(acl::GetAlignedAndPaddingSize(size, isPadding, alignedSize));
+    size_t paddingSize = 32U;
+    ACL_REQUIRES_OK(acl::GetAlignedAndPaddingSize(size, isPadding, alignedSize, paddingSize));
     uint32_t cacheFlags = RT_MEMORY_DEFAULT;
     if (policy == ACL_MEM_MALLOC_HUGE_FIRST) {
         cacheFlags |= RT_MEMORY_POLICY_HUGE_PAGE_FIRST;
