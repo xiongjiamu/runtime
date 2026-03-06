@@ -367,10 +367,6 @@ int32_t DumpManager::DumpOperatorV2(
         }
     }
 
-    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
-        return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
-    }
-
     OperatorDumper opDumper(opType, opName);
     ret = opDumper.SetDumpSetting(dumpSetting_)
               .RuntimeStream(stream)
