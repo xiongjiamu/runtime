@@ -19,48 +19,13 @@ ACL_RT_SET = {"acl_rt_impl.h"}
 ACL_MODEL_SET = set()
 ACL_OP_EXECUTOR_SET = set()
 WRAPPER_FILE_NAME = "acl_rt_wrapper.h"
-TARGET_WRAPPER_MAPS = {"ACL_RT_FUNC_MAP", "ACL_MDLRI_FUNC_MAP"}
-TARGET_IMPL_SYMBOL_WHITELIST = {
-    "aclrtSetDeviceImpl",
-    "aclrtResetDeviceImpl",
-    "aclrtMallocImpl",
-    "aclrtFreeImpl",
-    "aclrtMapMemImpl",
-    "aclrtUnmapMemImpl",
-    "aclrtGetDeviceImpl",
-    "aclrtCreateContextImpl",
-    "aclrtQueryDeviceStatusImpl",
-    "aclrtGetDeviceCountImpl",
-    "aclrtGetDeviceInfoImpl",
-    "aclrtGetSocNameImpl",
-    "aclrtBinaryLoadFromFileImpl",
-    "aclrtBinaryGetFunctionImpl",
-    "aclrtLaunchKernelWithConfigImpl",
-    "aclrtLaunchKernelImpl",
-    "aclrtKernelArgsAppendImpl",
-    "aclrtKernelArgsAppendPlaceHolderImpl",
-    "aclrtKernelArgsGetPlaceHolderBufferImpl",
-    "aclrtKernelArgsFinalizeImpl",
-    "aclrtKernelArgsInitImpl",
-    "aclrtKernelArgsInitByUserMemImpl",
-    "aclrtMallocWithCfgImpl",
-    "aclrtKernelArgsParaUpdateImpl",
-    "aclrtBinaryGetFunctionByEntryImpl",
-    "aclrtLaunchKernelWithHostArgsImpl",
-    "aclrtBinaryLoadFromDataImpl",
-    "aclrtCreateBinaryImpl",
-    "aclrtBinaryLoadImpl",
-    "aclrtMemsetImpl",
-    "aclrtMemcpyImpl",
-    "aclrtIpcMemGetExportKeyImpl",
-    "aclrtIpcMemImportByKeyImpl",
-    "aclrtIpcMemCloseImpl",
-    "aclmdlRICaptureBeginImpl",
-    "aclmdlRICaptureEndImpl",
-    "aclmdlRIBindStreamImpl",
-    "aclmdlRIUnbindStreamImpl",
-    "aclrtGetFunctionAttributeImpl"
-}
+TARGET_WRAPPER_MAPS = (
+    "ACL_FUNC_MAP",
+    "ACL_RT_FUNC_MAP",
+    "ACL_MDLRI_FUNC_MAP",
+    "ACL_MDL_FUNC_MAP",
+    "ACL_RT_ALLOCATOR_FUNC_MAP",
+)
 
 
 def get_func_infos(func):
@@ -183,14 +148,6 @@ class PathType(Enum):
     GE_INC = 2
 
 
-def is_aclrt_impl_symbol(symbol_name):
-    return symbol_name.startswith("aclrt") and symbol_name.endswith("Impl")
-
-
-def is_target_impl_symbol(symbol_name):
-    return symbol_name in TARGET_IMPL_SYMBOL_WHITELIST
-
-
 def collect_header_files(path, path_type):
     """input path,return relevant header files"""
     acl_headers = []
@@ -253,8 +210,6 @@ def collect_functions_from_visibility(file_path):
             call_args = "()"
             if len(param_names) > 0:
                 call_args = "(" + ", ".join(param_names) + ")"
-            if not is_target_impl_symbol(func_name):
-                continue
             function_entries.append({
                 "symbol": func_name,
                 "return_type": return_type.strip(),
@@ -324,8 +279,6 @@ def parse_wrapper_entries(wrapper_body):
 
         return_type, func_name, signature, call_args = [field.strip() for field in fields]
         symbol_name = "{}Impl".format(func_name)
-        if not is_target_impl_symbol(symbol_name):
-            continue
         function_entries.append({
             "symbol": symbol_name,
             "return_type": return_type,
