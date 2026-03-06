@@ -755,7 +755,7 @@ TEST_F(TinyStubTest, GetSocInfoByName)
     EXPECT_EQ(info.socType, SOC_ASCEND910B4);
 }
 
-TEST(TinyStubTest, GetNpuArchByName)
+TEST_F(TinyStubTest, GetNpuArchByName)
 {
     int32_t arch = 0;
     rtError_t ret = GetNpuArchByName("Ascend031", &arch);
