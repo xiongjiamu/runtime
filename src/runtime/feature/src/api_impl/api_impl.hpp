@@ -433,10 +433,10 @@ public:
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
     rtError_t ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn) override;
+    rtError_t ModelUpdate(Model* mdl) override;
     rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
-    rtError_t ModelUpdate(Model* mdl) override;
 
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;

@@ -184,7 +184,6 @@ public:
     uint32_t ModelGetNodes(void) const;
     rtError_t ModelDebugDotPrint(void) const;
     rtError_t ModelDebugJsonPrint(const char* path, const uint32_t flags) const;
-    rtError_t ModelGetStreams(Stream **streams, uint32_t *numStreams) const;
     rtError_t GetModelName(const uint32_t maxLen, char_t * const name) const;
     uint32_t GetStreamIdBySqId(const uint16_t sqId) const;
     rtError_t AddStream(Stream * const streamIn, const uint32_t flag);
@@ -194,6 +193,7 @@ public:
     rtError_t ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr);
     rtError_t ModelDestroyUnregisterCallback(const rtCallback_t fn);
     rtError_t ModelDestroyCallback();
+    rtError_t ModelGetStreams(Stream **streams, uint32_t *numStreams) const;
 
     void SetModelExecutorType(uint32_t executorFlag)
     {

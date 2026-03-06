@@ -2249,21 +2249,6 @@ rtError_t ApiDecorator::ModelDestroyUnregisterCallback(Model* const mdl, const r
     return impl_->ModelDestroyUnregisterCallback(mdl, fn);
 }
 
-rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
-{
-    return impl_->ModelGetStreams(mdl, streams, numStreams);
-}
-
-rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
-{
-    return impl_->StreamGetTasks(stm, tasks, numTasks);
-}
-
-rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
-{
-    return impl_->TaskGetType(task, type);
-}
-
 rtError_t ApiDecorator::ModelUpdate(Model* mdl)
 {
     return impl_->ModelUpdate(mdl);
@@ -2610,6 +2595,21 @@ rtError_t ApiDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValue
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
 {
     return impl_->SetKernelDfxInfoCallback(type, func);
+}
+
+rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+{
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+{
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    return impl_->TaskGetType(task, type);
 }
 
 }  // namespace runtime

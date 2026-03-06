@@ -15,7 +15,7 @@
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rts/rts_model.h"
-#include "runtime/rts/rts_task.h"
+#include "runtime/rt_inner_task.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"

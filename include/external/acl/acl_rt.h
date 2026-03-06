@@ -3310,42 +3310,6 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
 
 /**
  * @ingroup AscendCL
- * @brief Model get streams
- * @param [in] modelRI
- * @param [in] streams
- * @param [in] numStreams
- * @param [out] streams
- * @param [out] numStreams
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
-
-/**
- * @ingroup AscendCL
- * @brief Model stream get tasks
- * @param [in] stream
- * @param [in] tasks
- * @param [in] numTasks
- * @param [out] tasks
- * @param [out] numTasks
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
-
-/**
- * @ingroup AscendCL
- * @brief Task get type
- * @param [in] task
- * @param [out] type
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
-
-/**
- * @ingroup AscendCL
  * @brief Get kernel task parameters
  * @details Retrieve current parameter information from the specified kernel task
  * @note  This API only supports AclGraph
@@ -4466,6 +4430,40 @@ ACL_FUNC_VISIBILITY aclError aclmdlSetDump(const char *dumpCfgPath);
  * @retval OtherValues Failure
 */
 ACL_FUNC_VISIBILITY aclError aclmdlFinalizeDump();
+
+/**
+ * @ingroup AscendCL
+ * @brief get streams from the model
+ * @param [in] modelRI: model handle
+ * @param [in, out] streams: array to store the retrieved streams
+ * @param [in] numStreams: size of streams array
+ * @param [out] numStreams: actual number of streams retrieved
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
+
+/**
+ * @ingroup AscendCL
+ * @brief get tasks from the model stream
+ * @param [in] stream: model stream handle
+ * @param [in, out] tasks: array to store the retrieved task
+ * @param [in] numTasks: size of tasks array
+ * @param [out] numTasks: actual number of tasks retrieved
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+
+/**
+ * @ingroup AscendCL
+ * @brief get the type of the task
+ * @param [in] task: task handle
+ * @param [in, out] type: variable to store the task type
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
 /**
  * @ingroup AscendCL

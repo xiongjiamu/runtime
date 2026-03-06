@@ -19,6 +19,9 @@
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_inner_dfx.h"
 #include "runtime/rt_inner_mem.h"
+#include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {

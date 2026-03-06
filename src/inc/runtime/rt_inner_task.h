@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CCE_RUNTIME_TASK_H
-#define CCE_RUNTIME_TASK_H
+#ifndef CCE_RUNTIME_RT_INNER_TASK_H
+#define CCE_RUNTIME_RT_INNER_TASK_H
 
 #include "base.h"
 #include "rts_kernel.h"
@@ -18,8 +18,7 @@
 extern "C" {
 #endif
 
-typedef enum
-{
+typedef enum {
     RT_TASK_DEFAULT,
     RT_TASK_KERNEL,
     RT_TASK_EVENT_RECORD,
@@ -99,16 +98,6 @@ typedef struct rtTaskMemValueParams {
     void *pExtend;              // 兼容扩展字段
 } rtTaskMemValueParams_t;
 
-/**
- * @ingroup rt_task
- * @brief get task type 
- * @param [in] task
- * @param [out] type
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
-
 RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
 
 RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams* params);
@@ -121,8 +110,18 @@ RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t 
 
 RTS_API rtError_t rtTaskSetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params);
 
+/**
+ * @ingroup rt_task
+ * @brief get the type of the task
+ * @param [in] task: task handle
+ * @param [in, out] type: variable to store the task type
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
+
 #if defined(__cplusplus)
 }
 #endif
 
-#endif // CCE_RUNTIME_KERNEL_H
+#endif // CCE_RUNTIME_RT_INNER_TASK_H
