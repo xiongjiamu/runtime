@@ -755,10 +755,10 @@ TEST_F(TinyStubTest, GetSocInfoByName)
     EXPECT_EQ(info.socType, SOC_ASCEND910B4);
 }
 
-TEST(SocInfoTinyStubTest, GetNpuArchByName)
+TEST(TinyStubTest, GetNpuArchByName)
 {
     int32_t arch = 0;
-    rtError_t ret = GetNpuArchByName("any", &arch);
+    rtError_t ret = GetNpuArchByName("Ascend031", &arch);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(arch, 3004);
 }
