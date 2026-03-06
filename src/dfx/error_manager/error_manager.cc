@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 #include <sstream>
 #include <securec.h>
+#include <cstdio>
 #include "mmpa/mmpa_api.h"
 #include "dlog_pub.h"
 #include "base/err_msg.h"
@@ -774,6 +775,8 @@ int32_t ErrorManager::ReadJsonFile(const std::string &file_path, void *const han
 ///
 void ErrorManager::ATCReportErrMessage(const std::string error_code, const std::vector<std::string> &key,
                                        const std::vector<std::string> &value) {
+  GELOGI("ATCReportErrMessage start");
+  printf("ATCReportErrMessage start\n");
   if (!is_init_) {
     const int32_t kRetInit = Init();
     if (kRetInit == -1) {
