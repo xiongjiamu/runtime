@@ -1,0 +1,69 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#include "stub_server_msg_impl.h"
+#include "inc/version_verify.h"
+
+namespace tsd {
+void StubServerMsgImpl::DefaultVersionNegotiateMsgProc(struct drvHdcMsg *msg, HdcBufferInfo *buf,
+    const HDCMessage &sendStoreMsg)
+{
+    HDCMessage rspMsg;
+    VersionVerify tempVersionInfo;
+    tempVersionInfo.ParseVersionInfo(sendStoreMsg.version_info());
+    tempVersionInfo.SetVersionInfo(rspMsg);
+    rspMsg.set_type(HDCMessage::TEST_HDC_RSP);
+    StubServerMsgImpl::CovertProtoMsgToHdcMsg(msg, rspMsg, buf);
+}
+
+void StubServerMsgImpl::DefaultCapabilityGetMsgProc(struct drvHdcMsg *msg, HdcBufferInfo *buf,
+    const HDCMessage &sendStoreMsg)
+{
+    HDCMessage rspMsg;
+    rspMsg.set_type(HDCMessage::TSD_GET_SUPPORT_CAPABILITY_LEVEL_RSP);
+    rspMsg.set_tsd_rsp_code(0U);
+    rspMsg.set_real_device_id(sendStoreMsg.real_device_id());
+    rspMsg.set_capability_level(0U);
+    StubServerMsgImpl::CovertProtoMsgToHdcMsg(msg, rspMsg, buf);
+}
+
+void StubServerMsgImpl::CovertProtoMsgToHdcMsg(struct drvHdcMsg *msg, const HDCMessage &rspMsg, HdcBufferInfo *buf)
+{
+    const uint32_t msgSize = static_cast<uint32_t>(rspMsg.ByteSizeLong());
+    buf->bufferLen = msgSize + 12U;
+    buf->segCnt = 0;
+    buf->type = 0;
+    char *dstPtr = &(buf->buffer[0]);
+    rspMsg.SerializePartialToArray(dstPtr, static_cast<int32_t>(msgSize));
+    msg->bufList[0].pBuf = reinterpret_cast<char *>(buf);
+    msg->bufList[0].len = static_cast<int32_t>(buf->bufferLen);
+}
+
+void StubServerMsgImpl::DefaultStartProcMsgProc(struct drvHdcMsg *msg, HdcBufferInfo *buf,
+    const HDCMessage &sendStoreMsg)
+{
+    HDCMessage rspMsg;
+    rspMsg.set_type(HDCMessage::TSD_START_PROC_RSP);
+    rspMsg.set_tsd_rsp_code(0U);
+    rspMsg.set_real_device_id(sendStoreMsg.real_device_id());
+    rspMsg.set_capability_level(0U);
+    StubServerMsgImpl::CovertProtoMsgToHdcMsg(msg, rspMsg, buf);
+}
+
+void StubServerMsgImpl::DefaultCloseProcMsgProc(struct drvHdcMsg *msg, HdcBufferInfo *buf,
+    const HDCMessage &sendStoreMsg)
+{
+    HDCMessage rspMsg;
+    rspMsg.set_type(HDCMessage::TSD_CLOSE_PROC_RSP);
+    rspMsg.set_tsd_rsp_code(0U);
+    rspMsg.set_real_device_id(sendStoreMsg.real_device_id());
+    rspMsg.set_capability_level(0U);
+    StubServerMsgImpl::CovertProtoMsgToHdcMsg(msg, rspMsg, buf);
+}
+}
