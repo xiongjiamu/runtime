@@ -59,6 +59,7 @@
 #include "inner_kernel.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
+#include "kernel_ratio.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -8853,49 +8854,6 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
 
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
     return captureMdl->CacheLastTaskOpInfo(infoPtr, infoSize, stm);
-}
-
-static void compute_ratio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio) 
-{
-    ratio[0] = 0U;
-    ratio[1] = 0U;
-    switch (mixType) {
-        case NO_MIX:
-            break;
-        case MIX_AIC:
-            ratio[0] = 1U;
-            ratio[1] = 0U;
-            break;
-        case MIX_AIV:
-            ratio[0] = 0U;
-            ratio[1] = 1U;
-            break;
-        case MIX_AIC_AIV_MAIN_AIC:
-            if (taskRatio == 1U) {
-                ratio[0] = 1U;
-                ratio[1] = 1U;
-            } else if (taskRatio == 2U) {
-                ratio[0] = 1U;
-                ratio[1] = 2U;
-            } else {
-                RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
-            }
-            break;
-        case MIX_AIC_AIV_MAIN_AIV:
-            if (taskRatio == 1U) {
-                ratio[0] = 1U;
-                ratio[1] = 1U;
-            } else if (taskRatio == 2U) {
-                ratio[0] = 2U;
-                ratio[1] = 1U;
-            } else {
-                RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
-            }
-            break;
-        default:
-            RT_LOG(RT_LOG_WARNING, "Unsupported mixType=%u, taskRatio=%u", mixType, taskRatio);
-            break;
-    }
 }
 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
