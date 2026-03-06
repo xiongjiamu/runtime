@@ -276,8 +276,6 @@ namespace acl {
         AclrtHostGetDevicePointer,
         AclrtReserveMemAddressNoUCMemory,
         AclrtMemGetAddressRange,
-        AclmdlRIDestroyRegisterCallback,
-        AclmdlRIDestroyUnregisterCallback,
         aclrtMemP2PMap,
         AclrtMemAllocManaged,
         AclrtMemPoolCreate,
