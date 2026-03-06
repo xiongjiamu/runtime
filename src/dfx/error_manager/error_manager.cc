@@ -774,6 +774,8 @@ int32_t ErrorManager::ReadJsonFile(const std::string &file_path, void *const han
 ///
 void ErrorManager::ATCReportErrMessage(const std::string error_code, const std::vector<std::string> &key,
                                        const std::vector<std::string> &value) {
+  GELOGI("ATCReportErrMessage start");
+  print("ATCReportErrMessage start\n");
   if (!is_init_) {
     const int32_t kRetInit = Init();
     if (kRetInit == -1) {
