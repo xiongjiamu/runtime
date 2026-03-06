@@ -140,6 +140,19 @@ enum KernelFunctionEntryType {
     KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY = 2, // neither function-entry nor tiling-key supported
 };
 
+enum StShndx {
+    SHN_UNDEF     = 0,
+    SHN_LORESERVE = 0xff00,
+    SHN_LOPROC    = 0xff00,
+    SHN_HIPROC    = 0xff1f,
+    SHN_LOOS      = 0xff20,
+    SHN_HIOS      = 0xff3f,
+    SHN_ABS       = 0xfff1,
+    SHN_COMMON    = 0xfff2,
+    SHN_XINDEX    = 0xffff,
+    SHN_HIRESERVE = 0xffff,
+};
+
 constexpr uint16_t USER_ARGS_MAX_NUM = 128U;
 typedef struct {
     uint16_t type;
