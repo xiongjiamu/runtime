@@ -113,18 +113,20 @@ set(runtimeut_src_api_list
 
 set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/feature/src/launch/aix_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_starsv2.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/fusion_c.cc
 
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_c.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/coredump_c.cc
     ${TOP_DIR}/src/runtime/feature/src/dfx/fast_recover.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_david.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/src/device/v200_base/device_error_proc_c.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/cond_david.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cond_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
-    ${TOP_DIR}/src/runtime/feature/src/launch/label_david.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/label_starsv2.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify_c.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event_c.cc
     ${TOP_DIR}/src/runtime/feature/src/model/model_c.cc
@@ -375,6 +377,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model.cc
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/model/v100/capture_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/model/v100/capture_model_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
@@ -385,11 +388,17 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cond_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_common.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/memcpy_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/aicpu_stars.cc
+    ${TOP_DIR}/src/runtime/feature/src/launch/dvpp_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
     ${TOP_DIR}/src/runtime/feature/src/event/event.cc
@@ -517,6 +526,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model.cc
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/model/v200/capture_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/model/v200/capture_model_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/kernel.cc
@@ -525,6 +535,8 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc
@@ -1176,6 +1188,7 @@ target_compile_options(runtime_utest_intf_pub INTERFACE
     -fno-access-control
     -fno-devirtualize
     -fno-inline-small-functions
+    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESS}, aarch64>:-falign-functions=32>
 )
 
 target_link_libraries(runtime_utest_intf_pub INTERFACE
@@ -1303,6 +1316,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model.cc
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/model/v200/capture_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/model/v200/capture_model_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/kernel.cc
@@ -1315,6 +1329,8 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v200/runtime_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/program_plat.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
     ${TOP_DIR}/src/runtime/feature/src/device/aicpu_err_msg.cc
     ${TOP_DIR}/src/runtime/feature/src/notify/notify.cc

@@ -52,6 +52,7 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "kernel.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -1324,6 +1325,10 @@ rtError_t Runtime::Init()
     error = InitSetRuntimeVersion();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
+    
+    error = PoolRegistry::Instance().Init();
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
+        error, "Failed to Init PoolRegistry.");
 
     TsdClientInit();
     excptCallBack_ = nullptr;
@@ -6193,8 +6198,8 @@ uint32_t GetRuntimeStreamNum(void)
 {
     Runtime *rt = Runtime::Instance();
     if ((rt != nullptr) && IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION)) {
-        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", SOFT_STREAM_MAX_NUM);
-        return SOFT_STREAM_MAX_NUM;
+        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", Runtime::macroValue_.rsvAicpuStreamNum);
+        return Runtime::macroValue_.maxAllocStreamNum + Runtime::macroValue_.rsvAicpuStreamNum;
     }
     RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", 3U * 1024U);
     return 3072U;

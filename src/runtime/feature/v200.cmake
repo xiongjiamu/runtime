@@ -217,6 +217,7 @@ set(libruntime_v200_v201_common_src_files
     src/model/model.cc
     src/model/model_rebuild.cc
     src/model/v200/capture_adapt.cc
+    src/model/v200/capture_model_adapt.cc
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/kernel/arg_loader/arg_loader_ub.cc
@@ -231,6 +232,8 @@ set(libruntime_v200_v201_common_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
@@ -270,15 +273,17 @@ set(libruntime_v200_v201_common_src_files
     src/task/v200_base/stars_david.cc
     src/notify/count_notify.cc
     src/launch/aix_c.cc
-    src/launch/aicpu_c.cc
+    src/launch/aicpu_starsv2.cc
     src/launch/fusion_c.cc
-    src/launch/dvpp_c.cc
-    src/launch/cond_david.cc
+    src/launch/dvpp_starsv2.cc
+    src/launch/cond_starsv2.cc
     src/launch/label_common.cc
-    src/launch/label_david.cc
+    src/launch/label_starsv2.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_starsv2.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
-    src/launch/memcpy_david.cc
+    src/launch/memcpy_starsv2.cc
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
@@ -467,7 +472,6 @@ macro(add_runtime_v200_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
@@ -576,7 +580,6 @@ macro(add_runtime_v201_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )

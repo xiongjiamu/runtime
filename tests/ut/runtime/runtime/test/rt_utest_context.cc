@@ -22,6 +22,8 @@
 #include "context.hpp"
 #include "cond_c.hpp"
 #include "label_c.hpp"
+#include "dvpp_c.hpp"
+#include "cmo_barrier_c.hpp"
 #include "context_protect.hpp"
 #include "raw_device.hpp"
 #include "kernel.hpp"
@@ -828,13 +830,13 @@ TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
-    error = ctx->StarsLaunchDvppRRProcess(stmPtr);
+    error = StarsLaunchDvppRRProcess(stmPtr);
     TaskResManage mTaskResManage;
     mTaskResManage.taskPoolNum_ = 1;
     stmPtr->taskResMang_ = &mTaskResManage;
     Device *device = new RawDevice(1);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = ctx->StarsLaunchDvppRRProcess(stmPtr);
+    error = StarsLaunchDvppRRProcess(stmPtr);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
     GlobalMockObject::verify();
     stmPtr->taskResMang_ = nullptr;
@@ -1086,29 +1088,6 @@ TEST_F(ContextTest, aicpu_kernel_launch)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtDeviceReset(0);
-}
-
-TEST_F(ContextTest, CPU_KERNEL_LAUNCH_TEST)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-
-    Api *api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    char soName[] = "libDvpp.so";
-    char kernelName[] = "DvppResize";
-    rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
@@ -2310,166 +2289,6 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_CPY_FLAG_TEST)
     argsInfo.argsSize = sizeof(arg);
 }
 
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argPcieBarAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-    uint32_t supportPcieBar = 1;
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::CheckSupportPcieBarCopy)
-        .stubs()
-        .with(mockcpp::any(), outBound(supportPcieBar))
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-        .stubs()
-        .will(returnValue(RT_RUN_MODE_ONLINE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 7000bytes;
- *     2.use UmaArgLoder::maxArgAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = 7000;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with overlarge arg size: 47169bytes;
- *     2.mock H2D args copy and dev mem alloc;
- *     3.return OK since aicpu arg can be mockcpp::any() size;
- */
-TEST_F(ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_03)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = 47169;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
 TEST_F(ContextTest, aicpu_kernel_launch_with_pctrace)
 {
     uint32_t binary[32] = {0};
@@ -3632,10 +3451,10 @@ TEST_F(ContextTest, BarrierTaskLaunch_test)
     stream->taskResMang_ = (TaskResManage*)&tempMemory;
     rtBarrierTaskInfo_t task = {};
     MOCKER(BarrierTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->BarrierTaskLaunch(&task, stream, 0);
+    error = BarrierTaskLaunch(&task, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->BarrierTaskLaunch(&task, stream, 0);
+    error = BarrierTaskLaunch(&task, stream, 0);
     stream->taskResMang_ = preVal;
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4366,14 +4185,13 @@ TEST_F(ContextTest, LaunchMultipleTaskInfo_test)
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);	 
+    EXPECT_EQ(error, RT_ERROR_NONE); 
+    MOCKER_CPP(StarsLaunchDvppRRProcess).stubs().will(returnValue(1)); 
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER_CPP(&Context::StarsLaunchDvppRRProcess).stubs().will(returnValue(1));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     stream->taskResMang_ = preVal;
     delete stream;
@@ -4483,8 +4301,8 @@ TEST_F(ContextTest, StreamSwitchN_test)
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
-    error = CondStreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = CondStreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32, ctx);
+    EXPECT_EQ(error, 1);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     stream->taskResMang_ = preVal;

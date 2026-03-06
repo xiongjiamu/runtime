@@ -200,6 +200,7 @@ set(libruntime_v100_src_files
     src/model/model.cc
     src/model/model_rebuild.cc
     src/model/v100/capture_adapt.cc
+    src/model/v100/capture_model_adapt.cc
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/kernel/args/args_handle_allocator.cc
@@ -211,11 +212,17 @@ set(libruntime_v100_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/memcpy_stars.cc
+    src/launch/cmo_barrier_common.cc
+    src/launch/cmo_barrier_stars.cc
     src/launch/label.cc
     src/launch/cond_stars.cc
     src/launch/label_common.cc
     src/launch/label_stars.cc
+    src/launch/aicpu_stars.cc
+    src/launch/dvpp_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -342,7 +349,6 @@ macro(add_runtime_common_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
@@ -427,7 +433,6 @@ macro(add_runtime_api_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0  # set 1 when not split so
         -DRUNTIME_API=1  # set 1 when split so and in libruntime.so
     )
@@ -536,7 +541,6 @@ macro(add_runtime_v100_library target_name)
 
     target_compile_definitions(${target_name} PRIVATE
         LOG_CPP
-        CANN_RUNTIME
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
