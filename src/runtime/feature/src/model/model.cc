@@ -1971,56 +1971,6 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr)
-{
-    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
-    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
-    const auto &callBackIter = std::find_if(mdlDestroyCallbackList_.begin(),
-        mdlDestroyCallbackList_.end(),
-        [fn](const MdlDestroyCallbackInfo &info) { return info.callback == fn; });
-    if (callBackIter != mdlDestroyCallbackList_.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function already registered , callback=%p.",
-            fn);
-        return RT_ERROR_INVALID_VALUE;
-    }
-    mdlDestroyCallbackList_.push_back({fn, ptr});
-    return RT_ERROR_NONE;
-}
-
-rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
-{
-    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
-    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
-    const auto &callBackIter = std::find_if(mdlDestroyCallbackList_.begin(),
-        mdlDestroyCallbackList_.end(),
-        [fn](const MdlDestroyCallbackInfo &info) { return info.callback == fn; });
-    if (callBackIter == mdlDestroyCallbackList_.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function was not registered , callback=%p.",
-            fn);
-        return RT_ERROR_INVALID_VALUE;
-    }
-    (void)mdlDestroyCallbackList_.erase(callBackIter);
-    return RT_ERROR_NONE;
-}
-
-rtError_t Model::ModelDestroyCallback()
-{
-    std::list<MdlDestroyCallbackInfo> callbackList;
-    {
-        const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
-        callbackList = mdlDestroyCallbackList_;
-    }
-    for (const auto& CallBackInfo : callbackList) {
-        if (CallBackInfo.callback == nullptr) {
-            continue;
-        }
-        RT_LOG(RT_LOG_DEBUG, "func [%p] mdlDestroy callback start.", CallBackInfo.callback);
-        CallBackInfo.callback(CallBackInfo.ptr);
-    }
-    return RT_ERROR_NONE;
-}
 rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
 {
     RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, deviceId=%u, input numStreams=%u.",
