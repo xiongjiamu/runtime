@@ -508,3 +508,113 @@ TEST_F(EventTest910, event_sync_01)
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+TEST_F(EventTest910, EventSynchronizeNotSupportedForEventInModel)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventCreateExWithFlag(&event, RT_EVENT_WITH_FLAG);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventRecord(event, stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    Stream* stm = (Stream*)stream;
+    stm->bindFlag_.Set(true);
+
+    error = rtEventSynchronize(event);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    stm->bindFlag_.Set(false);
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+TEST_F(EventTest910, EventSynchronizeWithTimeoutNotSupportedForEventInModel)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventCreateExWithFlag(&event, RT_EVENT_WITH_FLAG);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventRecord(event, stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    Stream* stm = (Stream*)stream;
+    stm->bindFlag_.Set(true);
+
+    error = rtEventSynchronizeWithTimeout(event, 1000);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    stm->bindFlag_.Set(false);
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+TEST_F(EventTest910, EventSynchronizeGetStreamFailed)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventCreateExWithFlag(&event, RT_EVENT_WITH_FLAG);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventRecord(event, stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventSynchronize(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+TEST_F(EventTest910, EventSynchronizeStreamNotBindToModel)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventCreateExWithFlag(&event, RT_EVENT_WITH_FLAG);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventRecord(event, stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    Stream* stm = (Stream*)stream;
+    stm->bindFlag_.Set(false);
+
+    error = rtEventSynchronize(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
