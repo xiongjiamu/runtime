@@ -62,7 +62,8 @@ namespace acl {
     extern void aclGetMsgCallback(const char_t *msg, uint32_t len);
     extern void GetAllPackageVersion();
     extern aclError HandleDefaultDeviceAndStackSize(const char_t *const configPath);
-    extern aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize);
+    extern aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize, size_t paddingSize);
+    extern aclError GetPaddingSize(size_t &paddingSize);
     extern int32_t UpdateOpSystemRunCfg(void *cfgAddr, uint32_t cfgLen);
     extern bool GetAclInitFlag();
     extern void resetAclJsonHash();
@@ -2429,27 +2430,75 @@ TEST_F(UTEST_ACL_Common, AclrtResetOverflowStatus)
 TEST_F(UTEST_ACL_Common, GetAlignedAndPaddingSize)
 {
     size_t alignedSize = 0UL;
-    aclError ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 63UL, true, alignedSize);
+    aclError ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 63UL, true, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 64UL, true, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 64UL, true, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(alignedSize, UINT64_MAX - 31UL);
-    ret = acl::GetAlignedAndPaddingSize(1UL, true, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(1UL, true, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(alignedSize, 64UL);
-    ret = acl::GetAlignedAndPaddingSize(32UL, true, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(32UL, true, alignedSize, 32UL);
     EXPECT_EQ(alignedSize, 64UL);
 
-    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 63UL, false, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 63UL, false, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 64UL, false, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 64UL, false, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(alignedSize, UINT64_MAX - 63UL);
-    ret = acl::GetAlignedAndPaddingSize(1UL, false, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(1UL, false, alignedSize, 32UL);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(alignedSize, 32UL);
-    ret = acl::GetAlignedAndPaddingSize(32UL, false, alignedSize);
+    ret = acl::GetAlignedAndPaddingSize(32UL, false, alignedSize, 32UL);
     EXPECT_EQ(alignedSize, 32UL);
+}
+
+rtError_t rtGetSocSpec_Success(const char* socType, const char* key, char* value, uint32_t valueLen)
+{
+    (void)socType;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, "32");
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_Fail(const char* socType, const char* key, char* value, uint32_t valueLen)
+{
+    (void)socType;
+    (void)key;
+    (void)value;
+    (void)valueLen;
+    return RT_ERROR_INVALID_VALUE;
+}
+
+rtError_t rtGetSocSpec_Invalid(const char* socType, const char* key, char* value, uint32_t valueLen)
+{
+    (void)socType;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, "invalid");
+    }
+    return RT_ERROR_NONE;
+}
+
+TEST_F(UTEST_ACL_Common, GetPaddingSize)
+{
+    size_t paddingSize = 0UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Success));
+    aclError ret = acl::GetPaddingSize(paddingSize);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_EQ(paddingSize, 32UL);
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Fail));
+    ret = acl::GetPaddingSize(paddingSize);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(paddingSize, 0UL);
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Invalid));
+    ret = acl::GetPaddingSize(paddingSize);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(paddingSize, 0UL);
 }
 
 static rtError_t rtDeviceStatusQueryInvok(const uint32_t devId, rtDeviceStatus *deviceStatus)
