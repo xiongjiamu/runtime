@@ -243,8 +243,7 @@ rtError_t Model::TearDown()
         }
         labelMap_.clear();
     }
-    error = ModelDestroyCallback();
-    return error;
+    return RT_ERROR_NONE;
 }
 
 void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle)
