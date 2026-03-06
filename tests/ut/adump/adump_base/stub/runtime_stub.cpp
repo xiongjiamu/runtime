@@ -23,6 +23,9 @@
 #include "rt_inner_dfx.h"
 #include "inner_kernel.h"
 #include "acl/acl.h"
+#include "rt_inner_model.h"
+#include "rt_inner_stream.h"
+#include "rt_inner_task.h"
 
 #ifndef UNUSED
 #define UNUSED(x)  \
@@ -30,6 +33,7 @@
         (void)(x); \
     } while (0)
 #endif
+
 
 static constexpr rtError_t RT_ERROR_STUB_FAILURE = -1;
 static constexpr rtError_t RT_ERROR_INVALID_VALUE = 1;

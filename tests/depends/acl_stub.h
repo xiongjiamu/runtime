@@ -23,6 +23,9 @@
 #include "runtime/mem.h"
 #include "runtime/rt_inner_mem.h"
 #include "runtime/rts/rts_mem.h"
+#include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_task.h"
 #include "runtime/kernel.h"
 #include "runtime/base.h"
 #include "runtime/config.h"
@@ -254,6 +257,7 @@ public:
     virtual rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
     virtual rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags);
     virtual rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+    virtual rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
     virtual rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
     virtual rtError_t rtMemPoolDestroy(const rtMemPool_t memPool);
     virtual rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
@@ -320,6 +324,10 @@ public:
     virtual rtError_t rtsStreamEndTaskGrp(rtStream_t stm, rtTaskGrp_t *handle);
     virtual rtError_t rtsStreamBeginTaskUpdate(rtStream_t stm, rtTaskGrp_t handle);
     virtual rtError_t rtsStreamEndTaskUpdate(rtStream_t stm);
+    
+    virtual rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams);
+    virtual rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks);
+    virtual rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
 
     virtual rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config, rtStream_t stream);
     virtual rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataOffset, const void **src,
@@ -709,6 +717,7 @@ public:
     MOCK_METHOD2(rtMemGetAllocationPropertiesFromHandle, rtError_t(rtDrvMemHandle handle, rtDrvMemProp_t* prop));
     MOCK_METHOD5(rtReserveMemAddress, rtError_t(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags));
     MOCK_METHOD3(rtMemGetAddressRange, rtError_t(void *ptr, void **pbase, size_t *psize));
+    MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));
     MOCK_METHOD4(rtMallocPhysical, rtError_t(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags));
     MOCK_METHOD1(rtFreePhysical, rtError_t(rtDrvMemHandle handle));
@@ -771,6 +780,9 @@ public:
     MOCK_METHOD2(rtsStreamEndTaskGrp, rtError_t(rtStream_t stm, rtTaskGrp_t *handle));
     MOCK_METHOD2(rtsStreamBeginTaskUpdate, rtError_t(rtStream_t stm, rtTaskGrp_t handle));
     MOCK_METHOD1(rtsStreamEndTaskUpdate, rtError_t(rtStream_t stm));
+    MOCK_METHOD3(rtModelGetStreams, rtError_t(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams));
+    MOCK_METHOD3(rtStreamGetTasks, rtError_t(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks));
+    MOCK_METHOD2(rtTaskGetType, rtError_t(rtTask_t task, rtTaskType *type));
 
     MOCK_METHOD4(rtsMemcpyAsyncWithDesc, rtError_t(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config,
                                                    rtStream_t stream));

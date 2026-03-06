@@ -504,7 +504,7 @@ void SetResult(TaskInfo* taskInfo, const void *const data, const uint32_t dataSi
     }
 }
 
-void ShowTaskResult(TaskInfo* taskInfo, const uint32_t devId)
+void DoTaskComplete(TaskInfo* taskInfo, const uint32_t devId)
 {
     Stream *stm = taskInfo->stream;
 
@@ -791,6 +791,20 @@ void PushBackErrInfo(TaskInfo* taskInfo, const void *errInfo, uint32_t len)
         return;
     }
     PushBackErrInfoForFftsPlusTask(taskInfo, errInfo, len);
+}
+
+void SetEndGraphNotifyWaitSqPos(TaskInfo* taskInfo, const uint32_t pos)
+{
+    taskInfo->pos = pos;
+    if (taskInfo->bindFlag != 0U) {
+        return;
+    }
+
+    if ((taskInfo->type == TS_TASK_TYPE_NOTIFY_WAIT) && (taskInfo->u.notifywaitTask.isEndGraphNotify)) {
+        (void)taskInfo->stream->Device_()->StoreEndGraphNotifyInfo(taskInfo->stream, taskInfo->u.notifywaitTask.captureModel, pos);
+    }
+
+    return;
 }
 
 void SetSqPos(TaskInfo* taskInfo, const uint32_t pos)

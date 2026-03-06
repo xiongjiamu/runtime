@@ -272,11 +272,15 @@ namespace acl {
         {AclProfType::AclrtGetMemUsageInfo,                     "aclrtGetMemUsageInfo"},
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
+        {AclProfType::aclrtMemP2PMap,                           "aclrtMemP2PMap"},
         {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
         {AclProfType::AclrtMemPoolCreate,                       "aclrtMemPoolCreate"},
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
         {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
+        {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
+        {AclProfType::AclrtStreamGetTasks,                      "aclrtStreamGetTasks"},
+        {AclProfType::AclrtTaskGetType,                         "aclrtTaskGetType"},
 };
 
 aclError RegisterType(const uint32_t index) {

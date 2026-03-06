@@ -66,6 +66,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_memory.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_stream.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_task.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_model.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_event.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_mbuf.cc
@@ -224,6 +225,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model.cc
     ${TOP_DIR}/src/runtime/feature/src/model/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/model/v100/capture_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/model/v100/capture_model_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
