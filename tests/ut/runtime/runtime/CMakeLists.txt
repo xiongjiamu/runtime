@@ -1053,6 +1053,7 @@ set(runtimeut_src_tiny_list_all
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
     ${runtimeut_src_tiny_exclude_list}
+    ${TOP_DIR}/src/runtime/feature/src/common/soc_info.cc
 )
 
 add_executable(runtime_utest_tiny_stub
