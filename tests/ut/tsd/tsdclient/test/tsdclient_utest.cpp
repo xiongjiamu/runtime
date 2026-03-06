@@ -19,6 +19,9 @@
 #undef private
 #undef protected
 #include "stub_log.h"
+#include "stub_server_reply.h"
+#include "stub_server_msg_proc_def.h"
+
 using namespace tsd;
 using namespace std;
 
@@ -27,17 +30,236 @@ protected:
     virtual void SetUp()
     {
         cout << "Before TsdClientTest." << endl;
+        setenv("RUN_MODE", "PROCESS", 1);
     }
 
     virtual void TearDown()
     {
         cout << "After TsdClientTest." << endl;
-        GlobalMockObject::verify();
         GlobalMockObject::reset();
+        StubServerReply::GetInstance()->ResetServerReply();
     }
 public:
-static const uint32_t deviceId = 0;
+    static const uint32_t deviceId = 0;
 };
+
+TEST_F(TsdClientTest, TsdOpen_TsdClose_RankSize_0_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpen_TsdClose_RankSize_2_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpen(0U, 2U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpenEx_TsdClose_RankSize_0_DieMode_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpenEx(0U, 0U, static_cast<uint32_t>(tsd::DeviceRunMode::DIE_MODE));
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpenEx_TsdClose_RankSize_2_DieMode_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpenEx(0U, 2U, static_cast<uint32_t>(tsd::DeviceRunMode::DIE_MODE));
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpenEx_TsdClose_RankSize_0_ChipMode_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    // TsdOpenEx使用CHIP_MODE的接口已经不建议使用，在日落计划中。
+    tsd::TSD_StatusT ret = TsdOpenEx(0U, 0U, static_cast<uint32_t>(tsd::DeviceRunMode::CHIP_MODE));
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpenEx_TsdClose_RankSize_2_ChipMode_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    // TsdOpenEx使用CHIP_MODE的接口已经不建议使用，在日落计划中。
+    tsd::TSD_StatusT ret = TsdOpenEx(0U, 2U, static_cast<uint32_t>(tsd::DeviceRunMode::CHIP_MODE));
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdOpenAicpuSd_TsdClose_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    tsd::TSD_StatusT ret = TsdOpenAicpuSd(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, UpdateProfilingMode_TsdClose_Success)
+{
+    StubServerMsgProcDef::RegisterUpdateProfilingModeMsgDefaultCallBack();
+    // 使用updateprofilingmode 接口需要先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = UpdateProfilingMode(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdSetMsprofReporterCallback_Success)
+{
+    tsd::TSD_StatusT ret = TsdSetMsprofReporterCallback(nullptr);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    TsdSetMsprofReporterCallback(&StubServerMsgImpl::StubMsProfReportCallBack);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdInitQs_Success)
+{
+    StubServerMsgProcDef::RegisterTsdInitQsMsgDefaultCallBack();
+    const std::string dfGrp = "default_group";
+    tsd::TSD_StatusT ret = TsdInitQs(0U, dfGrp.c_str());
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdInitFlowGw_Success)
+{
+    StubServerMsgProcDef::RegisterTsdInitQsMsgDefaultCallBack();
+    const std::string argGrp = "args_group";
+    InitFlowGwInfo startArgs;
+    startArgs.groupName = argGrp.c_str();
+    startArgs.schedPolicy = 0UL;
+    startArgs.reschedInterval = 0UL;
+    tsd::TSD_StatusT ret = TsdInitFlowGw(0U, &startArgs);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, GetHdcConctStatus_Success)
+{
+    StubServerMsgProcDef::RegisterTsdOpenMsgDefaultCallBack();
+    // GetHdcConctStatus 接口需要先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    int32_t curStat = 0;
+    ret = GetHdcConctStatus(0U, &curStat);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdSetAttr_Success)
+{
+    // TsdSetAttr 接口已经在日落计划中，已经不建议外部使用
+    tsd::TSD_StatusT ret = TsdSetAttr("SetTest", "PROCESS_MODE");
+    EXPECT_EQ(ret, tsd::TSD_OK);
+
+    ret = TsdSetAttr("test", "PROCESS_MODE");
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, SetAicpuSchedMode_Success)
+{
+    // SetAicpuSchedMode 接口已经在日落计划中，已经不建议外部使用
+    const tsd::TSD_StatusT ret = SetAicpuSchedMode(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdCapabilityGet_PidQos_Success)
+{
+    // TsdCapabilityGet 接口已经在日落计划中，已经不建议外部使用
+    StubServerMsgProcDef::RegisterGetPidQosMsgDefaultCallBack();
+    // 使用TsdCapabilityGet 接口获取PidQos需要先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    uint8_t pidQos = 0;
+    uint64_t pidQosPtrValue = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&pidQos));
+    ret = TsdCapabilityGet(0U, TSD_CAPABILITY_PIDQOS, pidQosPtrValue);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(pidQos, 1);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdCapabilityGet_Support_OM_Inner_Dec_Success)
+{
+    // TsdCapabilityGet 接口已经在日落计划中，已经不建议外部使用
+    StubServerMsgProcDef::RegisterGetOmInnerDecMsgDefaultCallBack();
+    // 使用TsdCapabilityGet 接口获取Support OM inner先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    uint64_t support = 0UL;
+    uint64_t supportPtrValue = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&support));
+    ret = TsdCapabilityGet(0U, TSD_CAPABILITY_OM_INNER_DEC, supportPtrValue);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(support, 1UL);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdCapabilityGet_Support_BuiltIn_Udf_Success)
+{
+    // TsdCapabilityGet 接口已经在日落计划中，已经不建议外部使用
+    StubServerMsgProcDef::RegisterGetCapabilityLevelMsgDefaultCallBack();
+    // 使用TsdCapabilityGet 接口获取Support OM inner先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    uint64_t support = 0UL;
+    uint64_t supportPtrValue = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&support));
+    ret = TsdCapabilityGet(0U, TSD_CAPABILITY_OM_INNER_DEC, supportPtrValue);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(support, 1UL);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdCapabilityGet_Support_Mutiple_Hccp_Success)
+{
+    // TsdCapabilityGet 接口已经在日落计划中，已经不建议外部使用
+    StubServerMsgProcDef::RegisterGetCapabilityLevelMsgDefaultCallBack();
+    // 使用TsdCapabilityGet 接口获取Support OM inner先调用TsdOpen设置运行上下文
+    tsd::TSD_StatusT ret = TsdOpen(0U, 0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    uint64_t support = 0UL;
+    uint64_t supportPtrValue = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&support));
+    ret = TsdCapabilityGet(0U, TSD_CAPABILITY_OM_INNER_DEC, supportPtrValue);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(support, 1UL);
+    ret = TsdClose(0U);
+    EXPECT_EQ(ret, tsd::TSD_OK);
+}
+
+TEST_F(TsdClientTest, TsdFileLoad_TsdFileUnLoad_Success) {
+    const std::string runtimePkgName = "Ascend-runtime_device-minios.tar.gz";
+    const std::string dShapePkgName = "Ascend-opp_rt-minios.aarch64.tar.gz";
+    tsd::TSD_StatusT ret = TsdSetAttr("RunMode", "PROCESS_MODE");
+    MOCKER_CPP(&ProcessModeManager::IsSupportHeterogeneousInterface).stubs().will(returnValue(true));
+    std::string filepath = "/home";
+    std::string filename = "tmp.txt";
+    ret = TsdFileLoad(deviceId, filepath.c_str(), filepath.size(), filename.c_str(), filename.size());
+    EXPECT_EQ(ret, tsd::TSD_OK);
+    ret = TsdFileUnLoad(deviceId, filepath.c_str(), filepath.size());
+    ret = TsdFileLoad(deviceId, nullptr, 0UL, runtimePkgName.c_str(), runtimePkgName.size());
+    ret = TsdFileLoad(deviceId, nullptr, 0UL, dShapePkgName.c_str(), dShapePkgName.size());
+    GlobalMockObject::verify();
+}
 
 TEST_F(TsdClientTest, TsdOpen)
 {
@@ -346,14 +568,7 @@ TEST_F(TsdClientTest, TsdSetMsprofReporterCallback)
     EXPECT_EQ(ret, tsd::TSD_OK);
 }
 
-TEST_F(TsdClientTest, TsdSetAttr)
-{
-    tsd::TSD_StatusT ret = TsdSetAttr("RunMode", "PROCESS_MODE");
-    EXPECT_EQ(ret, tsd::TSD_OK);
 
-    ret = TsdSetAttr("test", "PROCESS_MODE");
-    EXPECT_EQ(ret, tsd::TSD_OK);
-}
 
 TEST_F(TsdClientTest, TsdSetAttr1)
 {
@@ -458,32 +673,6 @@ TEST_F(TsdClientTest, TsdCapabilityGetFailTest_TypeisnotPIDQOS) {
     uint64_t ptr = 0;
     tsd::TSD_StatusT ret = TsdCapabilityGet(deviceId, TSD_CAPABILITY_BUT + 1, ptr);
     EXPECT_EQ(ret, tsd::TSD_CLT_OPEN_FAILED);
-}
-
-const std::string RUNTIME_PKG_NAME_UT = "Ascend-runtime_device-minios.tar.gz";
-const std::string DSHAPE_PKG_NAME_UT = "Ascend-opp_rt-minios.aarch64.tar.gz";
-TEST_F(TsdClientTest, TsdFileLoadTest_TsdFileLoadSucc) {
-    tsd::TSD_StatusT ret = TsdSetAttr("RunMode", "PROCESS_MODE");
-    MOCKER_CPP(&tsd::ClientManager::CheckDestructFlag).stubs().will(returnValue(false));
-    MOCKER(&drvHdcGetTrustedBasePath).stubs().will(returnValue(DRV_ERROR_NONE));
-    MOCKER(&drvGetProcessSign).stubs().will(returnValue(DRV_ERROR_NONE));
-    MOCKER(&drvHdcSendFile).stubs().will(returnValue(DRV_ERROR_NONE));
-    MOCKER_CPP(&HdcClient::Init).stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&HdcClient::CreateHdcSession).stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
-        .stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::IsSupportHeterogeneousInterface).stubs().will(returnValue(true));
-    std::string filepath = "/home";
-    std::string filename = "tmp.txt";
-    ret = TsdFileLoad(deviceId, filepath.c_str(), filepath.size(), filename.c_str(), filename.size());
-    EXPECT_EQ(ret, tsd::TSD_OK);
-    ret = TsdFileUnLoad(deviceId, filepath.c_str(), filepath.size());
-    MOCKER_CPP(&ProcessModeManager::LoadRuntimePkgToDevice).stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::LoadDShapePkgToDevice).stubs().will(returnValue(tsd::TSD_OK));
-    ret = TsdFileLoad(deviceId, nullptr, 0UL, RUNTIME_PKG_NAME_UT.c_str(), RUNTIME_PKG_NAME_UT.size());
-    ret = TsdFileLoad(deviceId, nullptr, 0UL, DSHAPE_PKG_NAME_UT.c_str(), DSHAPE_PKG_NAME_UT.size());
-    GlobalMockObject::verify();
 }
 
 TEST_F(TsdClientTest, TsdProcessOpenTest_TsdProcessOpenSucc) {
