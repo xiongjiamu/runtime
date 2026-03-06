@@ -274,6 +274,7 @@ namespace acl {
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::aclrtMemP2PMap,                           "aclrtMemP2PMap"},
         {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
         {AclProfType::AclrtMemPoolCreate,                       "aclrtMemPoolCreate"},
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
