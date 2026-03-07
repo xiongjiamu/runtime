@@ -199,9 +199,9 @@ int main()
     INFO_LOG("==== DEBUG: Final numDevice Value in execution = %u ====", debugNum);
 
     INFO_LOG("After executing, print data1.");
-    ModelUtils::PrintVectorData(outHostData1);
+    ModelUtils::PrintArray(outHostData1);
     INFO_LOG("After executing, print data2.");
-    ModelUtils::PrintVectorData(outHostData2);
+    ModelUtils::PrintArray(outHostData2);
     INFO_LOG("After executing, print data3.");
     ModelUtils::PrintArray(outHostData3);
 
