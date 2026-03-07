@@ -486,12 +486,12 @@ static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
     }
     dataPtr += inputDataSize;
     remainingSize -= inputDataSize;
-    CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr, remainingSize);
+     ret = CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr, remainingSize);
     if (ret != ADUMP_SUCCESS) {
         IDE_LOGE("%s(%s)copy input tensor to buffer failed", dumpInfoPtr->opName, dumpInfoPtr->opType);
         return;
     }
-
+    
     (void)SerializeAndPushToQueue(dumpDataBuffer, totalSize, fileName);
 }
 
