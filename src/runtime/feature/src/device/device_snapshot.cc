@@ -30,53 +30,6 @@ DeviceSnapshot::~DeviceSnapshot() noexcept
 {
 }
 
-void DeviceSnapshot::RecordOpAddrAndSize(const Stream *const stm)
-{
-    const std::vector<uint16_t>& taskIds = stm->GetDelayRecycleTaskId();
-    const size_t size = taskIds.size();
-    Device *dev = stm->Device_();
-    for (uint16_t i = 0U; i < size; i++) {
-        const uint16_t taskId = taskIds[i];
-        TaskInfo *task = dev->GetTaskFactory()->GetTask(stm->Id_(), taskId);
-        if (task == nullptr) {
-            RT_LOG(RT_LOG_WARNING, "get task is nullptr, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
-            continue;
-        }
-        RT_LOG(RT_LOG_DEBUG, "stream_id==%d, taskId=%u, type=%d.", stm->Id_(), taskId, task->type);
-        RecordArgsAddrAndSize(task);
-        RecordFuncCallAddrAndSize(task);
-    }
-    return;
-}
-
-void DeviceSnapshot::RecordArgsAddrAndSize(TaskInfo *const task)
-{
-    if (task->type == TS_TASK_TYPE_KERNEL_AICORE || task->type == TS_TASK_TYPE_KERNEL_AIVEC) {
-        // mix scene
-        if ((task->u.aicTaskInfo.kernel != nullptr) &&
-            (task->u.aicTaskInfo.kernel->GetMixType() != NO_MIX)) {
-                void *contextAddr = task->u.aicTaskInfo.descAlignBuf;
-                AddOpVirtualAddr(contextAddr, static_cast<size_t>(sizeof(rtFftsPlusMixAicAivCtx_t)));
-        } 
-        // no mix scene
-        void *args = task->u.aicTaskInfo.comm.args;
-        const size_t size = task->u.aicTaskInfo.comm.argsSize;
-        AddOpVirtualAddr(args, static_cast<size_t>(size));
-    } else if (task->type == TS_TASK_TYPE_KERNEL_AICPU) {
-        void *args = task->u.aicpuTaskInfo.comm.args;
-        const size_t size = task->u.aicpuTaskInfo.comm.argsSize;
-        AddOpVirtualAddr(args, static_cast<size_t>(size));
-    } else if (task->type == TS_TASK_TYPE_FFTS_PLUS) {
-        FftsPlusTaskInfo *fftsPlusTask = &task->u.fftsPlusTask;
-        void* contextAddr = fftsPlusTask->descAlignBuf;
-        const size_t size = fftsPlusTask->descBufLen;
-        AddOpVirtualAddr(contextAddr, static_cast<size_t>(size));
-    } else {
-        // do nothing
-    }
-    return;
-}
-
 void DeviceSnapshot::RecordFuncCallAddrAndSize(TaskInfo *const task)
 {
     if (task->type == TS_TASK_TYPE_STREAM_SWITCH) {

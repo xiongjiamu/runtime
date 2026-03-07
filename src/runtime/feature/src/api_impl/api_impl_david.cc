@@ -414,6 +414,7 @@ rtError_t ApiImplDavid::EventCreate(Event ** const evt, const uint64_t flag)
 
     *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+    dev->PushEvent(*evt);
 
     if (flag == RT_EVENT_DEFAULT) { // default flag not alloc id in create.
         return RT_ERROR_NONE;
@@ -434,6 +435,7 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
     *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+    dev->PushEvent(*evt);
     return RT_ERROR_NONE;
 }
 
