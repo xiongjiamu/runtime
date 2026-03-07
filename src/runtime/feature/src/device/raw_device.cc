@@ -323,6 +323,18 @@ rtError_t RawDevice::NotifiesReAllocId(void)
     return RT_ERROR_NONE;
 }
 
+void RawDevice::PushCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.insert(nty);
+}
+
+void RawDevice::RemoveCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.erase(nty);
+}
+
 rtError_t RawDevice::InitStreamSyncEsched() const
 {
     Runtime * const rt = Runtime::Instance();
