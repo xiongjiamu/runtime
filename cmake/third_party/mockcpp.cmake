@@ -56,7 +56,7 @@ if (NOT EXISTS "${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a" OR TRUE)
         set(PATCH_FILE ${OPEN_SOURCE_DIR}/mockcpp-2.7/mockcpp-2.7_py3test.patch)
         message(STATUS "mockcpp patch not use cache.")
         file(DOWNLOAD
-            "https://gitcode.com/cann-src-third-party/mockcpp/releases/download/v2.7-h2/mockcpp-2.7_py3.patch"
+            "https://raw.gitcode.com/cann-src-third-party/mockcpp/blobs/c2397d8443603faca5765ea8b504db823a9b3849/mockcpp-2.7_aarch64.patch"
             ${PATCH_FILE}
             TIMEOUT 60
         )

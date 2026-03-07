@@ -10,6 +10,8 @@
 #include "slog.h"
 #include <map>
 #include <unistd.h>
+#include <string>
+#include <cstdio>
 #include <mutex>
 std::mutex mtx_;
 int g_log_level = DLOG_INFO;

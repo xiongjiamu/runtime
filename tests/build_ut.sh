@@ -280,11 +280,11 @@ run_ut() {
       rm -rf ${BASEPATH}/cov
       mkdir -p ${BASEPATH}/cov
       echo "WARNING: If an error occurs due to the version of the lcov tool, please select the appropriate parameters according to the prompts for adaptation."
-      lcov -c -d ${ut_dir} -o cov/tmp.info
+      lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors mismatch
       lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
-        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info
+        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info --ignore-errors unused
       cd ${BASEPATH}/cov
-      genhtml coverage.info
+      genhtml coverage.info --output-dir html
     fi
   else
     echo "Unit tests is not enabled, sh build.sh with parameter -u or --ut to enable it"

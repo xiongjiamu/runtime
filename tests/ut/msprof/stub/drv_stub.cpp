@@ -11,6 +11,7 @@
 #include <cstring>
 #include "ascend_hal.h"
 #include "mmpa_api.h"
+#include <string>
 
 extern "C" {
 drvError_t halGetAPIVersion(int32_t *ver)
