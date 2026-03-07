@@ -155,9 +155,12 @@ int main()
     aclnnAdd(addWorkspaceAddr3, addWorkspaceSize3, addExecutor3, stream3);
     CHECK_ERROR(aclrtActiveStream(endStream, stream3));
     // 当计算核函数后得到的numdevice为1时，跳转至stream3,stream1暂停。
-    CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice1, dataType, stream3, nullptr, stream1));
+    // CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice1, dataType, stream3, nullptr, stream1));
     // 当计算核函数后得到的numdevice为2时，跳转至stream4,stream1暂停。
-    CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice2, dataType, stream4, nullptr, stream1));
+    // CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice2, dataType, stream4, nullptr, stream1));
+    
+    // 方案 A: 强行激活 stream3，跳过 SwitchStream 逻辑，测试 EndGraph 路径是否通畅
+    CHECK_ERROR(aclrtActiveStream(stream3, stream1));
     // stream4的任务为激活stream2,他们会并行执行，要注意，使用该接口的两个流应该都已绑定了模型实例
     CHECK_ERROR(aclrtActiveStream(stream2, stream4));
     // 结束任务：仅在汇聚流endStream上调用EndTask（一个模型只能有一个EndGraph）
