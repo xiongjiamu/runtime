@@ -4880,10 +4880,8 @@ rtError_t Stream::RestoreForSoftwareSq()
 
     if (executedTimesSvm_ != nullptr) {
         error = drv->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-            error,
-            "MemSetSync stream executed times SVM failed, retCode=%#x.",
-            static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+            "MemSetSync stream executed times SVM failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     return RT_ERROR_NONE;

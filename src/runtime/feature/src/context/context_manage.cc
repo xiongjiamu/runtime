@@ -495,8 +495,6 @@ rtError_t ContextManage::AclGraphRestore(Device * const dev)
             err = capMdl->RestoreForSoftwareSq(dev);
             ERROR_RETURN(err, "Call RestoreForSoftwareSq failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
-            
-            //EndGraphNotifyRestore(mdl);
         }
     }
     
