@@ -791,13 +791,13 @@ TEST_F(TinyStubTest, GetSocInfoByName)
     MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs()
         .will(returnValue(0xFFFFFFFF));
-    ret = GetSocInfoByName("Ascend910", info);
+    ret = GetSocInfoByName("Ascend910_9362", info);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs()
         .will(returnValue(0xFFFFFFFF));
-    ret = GetSocInfoByName("Ascend910", info);
+    ret = GetSocInfoByName("Ascend910_9372", info);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
