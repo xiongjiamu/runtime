@@ -322,7 +322,7 @@ TEST_F(LoadOpFromBuffKernelTest, TsKernelLoadOpFromBuf_failed4)
 TEST_F(LoadOpFromBuffKernelTest, TsKernelLoadOpFromBufNotSupport)
 {
     (void)AicpuCustSoManager::GetInstance().InitAicpuCustSoManager(aicpu::AicpuRunMode::THREAD_MODE,
-                                                                   SCHED_MODE_MSGQ);
+                                                                    SCHED_MODE_MSG_MSGQ);
 
     aicpu::HwtsTsKernel tsKernelInfo;
     aicpu::HwtsCceKernel cceKernel;
@@ -333,4 +333,69 @@ TEST_F(LoadOpFromBuffKernelTest, TsKernelLoadOpFromBufNotSupport)
     tsKernelInfo.kernelBase.cceKernel = cceKernel;
     int ret = kernel_.Compute(tsKernelInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
+}
+
+TEST_F(LoadOpFromBuffKernelTest, TsKernelLoadOpFromBufWithCustPidEx)
+{
+    MOCKER(halGrpQuery)
+    .stubs()
+    .will(invoke(halGrpQueryWithTwoGroup));
+    MOCKER(halGrpAttach)
+    .stubs()
+    .will(returnValue(0));
+    MOCKER(CreateOrFindCustPidEx)
+        .stubs()
+        .will(invoke(CreateOrFindCustPidExStub));
+    MOCKER(AicpuNotifyLoadSoEventToCustCtrlCpu)
+        .stubs()
+        .will(returnValue(0));
+    aicpu::SetHaveCustPid(false);
+    std::vector<uint32_t> deviceVec;
+    deviceVec.push_back(1);
+    AicpuDrvManager::GetInstance().InitDrvMgr(deviceVec, 3200, 0, false);
+    (void)AicpuCustSoManager::GetInstance().InitAicpuCustSoManager(aicpu::AicpuRunMode::THREAD_MODE,
+                                                                    SCHED_MODE_INTERRUPT);
+    uint32_t deviceId = AicpuDrvManager::GetInstance().GetDeviceId();
+    bool hasThread = AicpuDrvManager::GetInstance().HasThread();
+    pid_t hostPid = AicpuDrvManager::GetInstance().GetHostPid();
+    aicpu::HwtsTsKernel tsKernelInfo;
+    aicpu::HwtsCceKernel cceKernel;
+    char kernel_name[] = "loadOpFromBuf";
+    uint64_t kernel_name_addr = reinterpret_cast<uint64_t>(
+                                reinterpret_cast<uintptr_t>(kernel_name));
+    cceKernel.kernelName = kernel_name_addr;
+
+    char soContent[] = "This is test for loadOpFromBuf";
+    uint64_t kernelSoBuf = reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>
+                                                      (soContent));
+    uint32_t kernelSoBufLen = strlen(soContent);
+    char kernelSoNameContent[] = "libcust_aicpu_kernels.so";
+    uint64_t kernelSoName = reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>
+                                                       (kernelSoNameContent));
+    uint32_t kernelSoNameLen = strlen(kernelSoNameContent);
+
+    struct LoadOpFromBufArgs loadOpFromBufArgs;
+    loadOpFromBufArgs.kernelSoBuf = kernelSoBuf;
+    loadOpFromBufArgs.kernelSoBufLen = kernelSoBufLen;
+    loadOpFromBufArgs.kernelSoName = kernelSoName;
+    loadOpFromBufArgs.kernelSoNameLen = kernelSoNameLen;
+
+    uint64_t paramBase = reinterpret_cast<uint64_t>(
+                         reinterpret_cast<uintptr_t>(&loadOpFromBufArgs));
+    cceKernel.paramBase = paramBase;
+    tsKernelInfo.kernelType = 2;
+    tsKernelInfo.kernelBase.cceKernel = cceKernel;
+
+    char* curDirName = getenv("HOME");
+    std::string dirName(curDirName);
+    if (dirName[dirName.size() - 1] != '/') {
+        dirName = dirName + "/";
+    }
+    MOCKER(&AicpuCustSoManager::CheckSoFullPathValid).stubs().will(returnValue(0));
+    int retStatus = kernel_.Compute(tsKernelInfo);
+    AicpuDrvManager::GetInstance().InitDrvMgr(deviceVec, hostPid, 0, hasThread);
+    std::string command = "rm -rf ";
+    command.append(dirName).append("cust_aicpu_0_3200").append("/");
+    int ret = system(command.c_str());
+    EXPECT_EQ(retStatus, AICPU_SCHEDULE_OK);
 }
