@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <unistd.h>
 #include <vector>
 #include <iostream>
 #include "utils.h"
@@ -170,6 +171,18 @@ int main()
     
     // num = 0,第一次执行时，num自增为1，会跳转至stream3
     CHECK_ERROR(aclmdlRIExecuteAsync(modelRI, executeStream));
+
+    // ---- 增加的调试逻辑：在 host 侧休眠 1 秒等待 EasyOP 执行完毕，并将其结果通过独立流拷回 ----
+    sleep(1); 
+    uint32_t debugNum = 100;
+    aclrtStream readStream;
+    aclrtCreateStream(&readStream);
+    aclrtMemcpyAsync(&debugNum, sizeof(uint32_t), numDevice, sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_HOST, readStream);
+    aclrtSynchronizeStream(readStream);
+    INFO_LOG("==== DEBUG: numDevice value after 1s async execute = %u ====", debugNum);
+    aclrtDestroyStream(readStream);
+    // -----------------------------------------------------------------------------------------
+
     CHECK_ERROR(aclrtSynchronizeStream(executeStream));
     CHECK_ERROR(aclrtMemcpy(outHostData1.data(), size, outDevice1, size, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ERROR(aclrtMemcpy(outHostData2.data(), size, outDevice2, size, ACL_MEMCPY_DEVICE_TO_HOST));
