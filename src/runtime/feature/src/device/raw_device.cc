@@ -253,6 +253,14 @@ rtError_t RawDevice::ResourceRestore()
     return RT_ERROR_NONE;
 }
 
+rtError_t RawDevice::EventExpandingPoolRestore(void)
+{
+    rtError_t ret = RT_ERROR_NONE;
+    ret = eventExpandingPool_->ResetBufferForEvent();
+    ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::ReOpen()
 {
     rtError_t ret = driver_->HostDeviceClose(deviceId_);
@@ -2424,6 +2432,18 @@ rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t in
         // 任意一个aicoreQosCfg被设置为0，就认为是需要更新sqe的场景
         aicoreQosCfgs_.isAicoreQosConfiged = TRUE;
     }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::RestoreSqCqPool()
+{
+    RT_LOG(RT_LOG_INFO, "Begin restore deviceSqCqPool_, deviceId=%u.", Id_());
+    deviceSqCqPool_->FreeOccupyList();
+    rtError_t err = deviceSqCqPool_->ReAllocSqCqForFreeList();
+
+    COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "Call ReAllocSqCqForFreeList failed, deviceId=%u, retCode=%#x",
+        deviceId_, static_cast<uint32_t>(err));
 
     return RT_ERROR_NONE;
 }
