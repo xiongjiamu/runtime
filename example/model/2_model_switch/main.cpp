@@ -7,7 +7,6 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
 #include <unistd.h>
 #include <vector>
 #include <iostream>
@@ -17,7 +16,6 @@
 #include "aclnnop/aclnn_add.h"
 #include "aclnnop/aclnn_mul.h"
 using namespace std;
-
 // 核函数，让x自增1
 extern void EasyOP(uint32_t coreDim, void *stream, uint32_t* x);
 // aclnnadd计算：out = self + other * alpha
@@ -70,7 +68,6 @@ int main()
     CHECK_ERROR(aclInit(NULL));
     CHECK_ERROR(aclrtSetDevice(deviceId));
     CHECK_ERROR(aclrtCreateContext(&context, deviceId));
-
     // 创建三个算子任务，后续分发给每个流
     // stream1: out1 = self1 + other1 * alpha
     // stream2: out2 = self2 + other2 * alpha
@@ -90,19 +87,16 @@ int main()
     if (addWorkspaceSize1 > 0) {
         CHECK_ERROR(aclrtMalloc(&addWorkspaceAddr1, addWorkspaceSize1, ACL_MEM_MALLOC_HUGE_FIRST));
     }
-
     aclnnAddGetWorkspaceSize(self2, other2, alpha, out2, &addWorkspaceSize2, &addExecutor2);
     void *addWorkspaceAddr2 = nullptr;
     if (addWorkspaceSize2 > 0) {
         CHECK_ERROR(aclrtMalloc(&addWorkspaceAddr2, addWorkspaceSize2, ACL_MEM_MALLOC_HUGE_FIRST));
     }
-
     aclnnAddGetWorkspaceSize(self3, other3, alpha, out3, &addWorkspaceSize3, &addExecutor3);
     void *addWorkspaceAddr3 = nullptr;
     if (addWorkspaceSize3 > 0) {
         CHECK_ERROR(aclrtMalloc(&addWorkspaceAddr3, addWorkspaceSize3, ACL_MEM_MALLOC_HUGE_FIRST));
     }
-
     // switchstream函数需要的参数为device侧数据的地址，这里创建两个device侧的地址用于比较，一个为1，一个为2
     int32_t rightValue1 = 1;
     int32_t rightValue2 = 2;
@@ -117,13 +111,11 @@ int main()
     CHECK_ERROR(aclrtMalloc((void **)&numDevice, sizeof(uint32_t), ACL_MEM_MALLOC_HUGE_FIRST));
     uint32_t numInit = 0;
     CHECK_ERROR(aclrtMemcpy(numDevice, sizeof(uint32_t), &numInit, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE));
-
-    // 为解决 EasyOP 不执行问题，我们通过 DeviceToDevice 异步拷贝将其置为 1，供 SwitchStream 分支验证。
+    // 通过 DeviceToDevice 异步拷贝将其置为 1，供 SwitchStream 分支验证。
     uint32_t val1 = 1;
     void *targetValDev_1 = nullptr;
     CHECK_ERROR(aclrtMalloc(&targetValDev_1, sizeof(uint32_t), ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ERROR(aclrtMemcpy(targetValDev_1, sizeof(uint32_t), &val1, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE));
-    
     // 创建五个流：四个工作流 + 一个汇聚流endStream
     aclmdlRI modelRI;
     aclrtStream stream1;
@@ -139,7 +131,6 @@ int main()
     CHECK_ERROR(aclrtCreateStreamWithConfig(&stream4, 0x00U, ACL_STREAM_PERSISTENT));
     CHECK_ERROR(aclrtCreateStreamWithConfig(&endStream, 0x00U, ACL_STREAM_PERSISTENT));
     CHECK_ERROR(aclrtCreateStream(&copyStream));
-
     // 绑定五个流，复制算子需要的数据
     CHECK_ERROR(aclmdlRIBuildBegin(&modelRI, 0x00U));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream1, ACL_MODEL_STREAM_FLAG_HEAD));
@@ -147,103 +138,72 @@ int main()
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream3, ACL_MODEL_STREAM_FLAG_DEFAULT));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream4, ACL_MODEL_STREAM_FLAG_DEFAULT));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, endStream, ACL_MODEL_STREAM_FLAG_DEFAULT));
-    
-    // 对于不绑定的流操作，我们也可以使用独立的 copyStream 进行初始化数据的拷入，但为了与你的原代码相近，维持原样
+    // 对于不绑定的流操作，使用独立的 copyStream 进行初始化数据的拷入
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice1, size, selfHostData1.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream1));
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice2, size, selfHostData2.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream2));
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice3, size, selfHostData3.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream3));
     CHECK_ERROR(aclrtMemcpyAsync(otherDevice1, size, otherHostData1.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream1));
     CHECK_ERROR(aclrtMemcpyAsync(otherDevice2, size, otherHostData2.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream2));
     CHECK_ERROR(aclrtMemcpyAsync(otherDevice3, size, otherHostData3.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream3));
-    
-    // stream1的任务为下发一个aclnn算子，并且将其numDevice安全地置1，替代失败的EasyOP
     aclnnAdd(addWorkspaceAddr1, addWorkspaceSize1, addExecutor1, stream1);
     CHECK_ERROR(aclrtMemcpyAsync(numDevice, sizeof(uint32_t), targetValDev_1, sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_DEVICE, stream1));
-    
     // stream2的任务为下发一个aclnn算子，完成后激活endStream
     aclnnAdd(addWorkspaceAddr2, addWorkspaceSize2, addExecutor2, stream2);
     CHECK_ERROR(aclrtActiveStream(endStream, stream2));
-    
     // stream3的任务为下发一个aclnn算子，完成后激活endStream
     aclnnAdd(addWorkspaceAddr3, addWorkspaceSize3, addExecutor3, stream3);
     CHECK_ERROR(aclrtActiveStream(endStream, stream3));
-    
     // 根据安全且强制写入的 numdevice=1 状态，流能够安全跳转至stream3。仅保留一个Switch验证分支打通
     // 将两条 SwitchStream 全部加回（必须确保第一个分支哪怕未命中时，设备侧仍兼容执行第二个分支）
     CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice1, dataType, stream3, nullptr, stream1));
     CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice2, dataType, stream4, nullptr, stream1));
-    
     // stream4的任务为激活stream2,他们会并行执行，要注意，使用该接口的两个流应该都已绑定了模型实例
     CHECK_ERROR(aclrtActiveStream(stream2, stream4));
-    
     // 结束任务：仅在汇聚流endStream上调用EndTask（一个模型只能有一个EndGraph）
     // 路径1（numDevice==1）: stream1 → stream3 → ActiveStream(endStream) → EndTask
     CHECK_ERROR(aclmdlRIEndTask(modelRI, endStream));
     CHECK_ERROR(aclmdlRIBuildEnd(modelRI, NULL));
-
     aclrtStream executeStream;
     aclrtCreateStream(&executeStream);
-    
     // 执行图任务：
     CHECK_ERROR(aclmdlRIExecuteAsync(modelRI, executeStream));
     CHECK_ERROR(aclrtSynchronizeStream(executeStream));
-
-    // 使用刚才新建的独立的、完全未被绑定过的 copyStream 来做结果的拷回，安全规避 507000 流状态占用报错
+    // 使用刚才新建的独立的、完全未被绑定过的 copyStream 来做结果的拷回
     CHECK_ERROR(aclrtMemcpyAsync(outHostData1.data(), size, outDevice1, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtMemcpyAsync(outHostData2.data(), size, outDevice2, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtMemcpyAsync(outHostData3.data(), size, outDevice3, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtSynchronizeStream(copyStream));
-
-    // 独立流读取最新的 numDevice 分支判定值并打印
-    uint32_t debugNum = 100;
-    CHECK_ERROR(aclrtMemcpyAsync(&debugNum, sizeof(uint32_t), numDevice, sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
-    CHECK_ERROR(aclrtSynchronizeStream(copyStream));
-    INFO_LOG("==== DEBUG: Final numDevice Value in execution = %u ====", debugNum);
-
     INFO_LOG("After executing, print data1.");
     ModelUtils::PrintArray(outHostData1);
     INFO_LOG("After executing, print data2.");
     ModelUtils::PrintArray(outHostData2);
     INFO_LOG("After executing, print data3.");
     ModelUtils::PrintArray(outHostData3);
-
     // ================= 测试分支值为 2 的场景 =====================
     // 第二次执行模型前，我们要将 targetValDev_1 中的值修改为 2，
     // 以便让图里面录入的那句 DeviceToDevice 复制时把 2 写进 numDevice。
     uint32_t val2 = 2;
-    // 使用独立的 copyStream 拷贝 2 到 targetValDev_1 中，安全规避 507000 流占用报错
+    // 使用独立的 copyStream 拷贝 2 到 targetValDev_1 中
     CHECK_ERROR(aclrtMemcpyAsync(targetValDev_1, sizeof(uint32_t), &val2, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE, copyStream));
     CHECK_ERROR(aclrtSynchronizeStream(copyStream));
-
     // 将上一次的主机结果清零，以免混淆
     outHostData1.assign(outHostData1.size(), 0);
     outHostData2.assign(outHostData2.size(), 0);
     outHostData3.assign(outHostData3.size(), 0);
-
     // 执行第二次图任务：
     CHECK_ERROR(aclmdlRIExecuteAsync(modelRI, executeStream));
     CHECK_ERROR(aclrtSynchronizeStream(executeStream));
-
     // 使用 copyStream 拷回结果
     CHECK_ERROR(aclrtMemcpyAsync(outHostData1.data(), size, outDevice1, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtMemcpyAsync(outHostData2.data(), size, outDevice2, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtMemcpyAsync(outHostData3.data(), size, outDevice3, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
     CHECK_ERROR(aclrtSynchronizeStream(copyStream));
-
-    // 独立流读取最新的 numDevice 测试打印
-    uint32_t debugNum2 = 100;
-    CHECK_ERROR(aclrtMemcpyAsync(&debugNum2, sizeof(uint32_t), numDevice, sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
-    CHECK_ERROR(aclrtSynchronizeStream(copyStream));
-    INFO_LOG("==== DEBUG: Final numDevice Value in the 2nd execution = %u ====", debugNum2);
-
     INFO_LOG("After second execution, print data1.");
     ModelUtils::PrintArray(outHostData1);
     INFO_LOG("After second execution, print data2.");
     ModelUtils::PrintArray(outHostData2);
     INFO_LOG("After second execution, print data3.");
     ModelUtils::PrintArray(outHostData3);
-    // ==============================================================
-
     // 解除模型实例与流的绑定
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream1));
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream2));
@@ -276,7 +236,6 @@ int main()
     CHECK_ERROR(aclrtFree(selfDevice3));
     CHECK_ERROR(aclrtFree(otherDevice3));
     CHECK_ERROR(aclrtFree(outDevice3));
-
     if (addWorkspaceAddr1 != nullptr) {
         CHECK_ERROR(aclrtFree(addWorkspaceAddr1));
     }
