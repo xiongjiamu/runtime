@@ -169,7 +169,9 @@ int main()
     CHECK_ERROR(aclrtActiveStream(endStream, stream3));
     
     // 根据安全且强制写入的 numdevice=1 状态，流能够安全跳转至stream3。仅保留一个Switch验证分支打通
+    // 将两条 SwitchStream 全部加回（必须确保第一个分支哪怕未命中时，设备侧仍兼容执行第二个分支）
     CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice1, dataType, stream3, nullptr, stream1));
+    CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice2, dataType, stream4, nullptr, stream1));
     
     // stream4的任务为激活stream2,他们会并行执行，要注意，使用该接口的两个流应该都已绑定了模型实例
     CHECK_ERROR(aclrtActiveStream(stream2, stream4));
@@ -204,6 +206,43 @@ int main()
     ModelUtils::PrintArray(outHostData2);
     INFO_LOG("After executing, print data3.");
     ModelUtils::PrintArray(outHostData3);
+
+    // ================= 测试分支值为 2 的场景 =====================
+    // 第二次执行模型前，我们要将 targetValDev_1 中的值修改为 2，
+    // 以便让图里面录入的那句 DeviceToDevice 复制时把 2 写进 numDevice。
+    uint32_t val2 = 2;
+    // 使用独立的 copyStream 拷贝 2 到 targetValDev_1 中，安全规避 507000 流占用报错
+    CHECK_ERROR(aclrtMemcpyAsync(targetValDev_1, sizeof(uint32_t), &val2, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE, copyStream));
+    CHECK_ERROR(aclrtSynchronizeStream(copyStream));
+
+    // 将上一次的主机结果清零，以免混淆
+    outHostData1.assign(outHostData1.size(), 0);
+    outHostData2.assign(outHostData2.size(), 0);
+    outHostData3.assign(outHostData3.size(), 0);
+
+    // 执行第二次图任务：
+    CHECK_ERROR(aclmdlRIExecuteAsync(modelRI, executeStream));
+    CHECK_ERROR(aclrtSynchronizeStream(executeStream));
+
+    // 使用 copyStream 拷回结果
+    CHECK_ERROR(aclrtMemcpyAsync(outHostData1.data(), size, outDevice1, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
+    CHECK_ERROR(aclrtMemcpyAsync(outHostData2.data(), size, outDevice2, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
+    CHECK_ERROR(aclrtMemcpyAsync(outHostData3.data(), size, outDevice3, size, ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
+    CHECK_ERROR(aclrtSynchronizeStream(copyStream));
+
+    // 独立流读取最新的 numDevice 测试打印
+    uint32_t debugNum2 = 100;
+    CHECK_ERROR(aclrtMemcpyAsync(&debugNum2, sizeof(uint32_t), numDevice, sizeof(uint32_t), ACL_MEMCPY_DEVICE_TO_HOST, copyStream));
+    CHECK_ERROR(aclrtSynchronizeStream(copyStream));
+    INFO_LOG("==== DEBUG: Final numDevice Value in the 2nd execution = %u ====", debugNum2);
+
+    INFO_LOG("After second execution, print data1.");
+    ModelUtils::PrintArray(outHostData1);
+    INFO_LOG("After second execution, print data2.");
+    ModelUtils::PrintArray(outHostData2);
+    INFO_LOG("After second execution, print data3.");
+    ModelUtils::PrintArray(outHostData3);
+    // ==============================================================
 
     // 解除模型实例与流的绑定
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream1));
