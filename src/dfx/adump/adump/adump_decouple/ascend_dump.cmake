@@ -13,6 +13,8 @@ set(ascendDumpSrcList
     ${adumpServerSrcList}
     ${adumpBaseProtoSrcs}
     ${adumpHostProtoSrcs}
+    ${ADUMP_ADUMP_DIR}/adx_dump_process.cpp
+    ${ADUMP_ADUMP_DIR}/adx_dump_record.cpp
     ${ADUMP_ADUMP_DIR}/common/adump_dsmi.cpp
     ${ADUMP_ADUMP_DIR}/common/adump_platform_api/adump_platform_api.cpp
     ${ADUMP_ADUMP_DIR}/common/file.cpp
