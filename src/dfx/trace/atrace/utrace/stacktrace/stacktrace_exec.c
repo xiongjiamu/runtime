@@ -138,11 +138,11 @@ TraStatus ScExecStart(void *stack, ThreadArgument *args, int32_t *pid)
         STACKTRACE_LOG_ERR("set ptracer failed, child=%d, errno=%d", child, errno);
     } else {
         LOGI("set ptracer successfully, child=%d", child);
-        TraceStackRecorderInfo recordInfo = {args->crashTime, args->signo, args->pid, args->tid};
-        TraStatus ret = TraceSafeMkdirPath(&recordInfo);
-        if (ret != TRACE_SUCCESS) {
-            LOGE("mkdir path failed, ret=%d.", ret);
-        }
+    }
+    TraceStackRecorderInfo recordInfo = {args->crashTime, args->signo, args->pid, args->tid};
+    TraStatus ret = TraceSafeMkdirPath(&recordInfo);
+    if (ret != TRACE_SUCCESS) {
+        LOGE("mkdir path failed, ret=%d.", ret);
     }
     return TRACE_SUCCESS;
 }
