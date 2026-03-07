@@ -96,7 +96,7 @@ public:
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
-    void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
+    void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) const;
 protected:
     bool isHasArgPool_{false};
 

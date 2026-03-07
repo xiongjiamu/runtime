@@ -216,6 +216,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device.cc
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device_res.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/src/device/v100/device_snapshot_adapter.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device_sq_cq_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/device/sq_addr_memory_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/device/ctrl_sq.cc
