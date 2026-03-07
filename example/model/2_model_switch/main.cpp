@@ -118,23 +118,26 @@ int main()
     uint32_t numInit = 0;
     CHECK_ERROR(aclrtMemcpy(numDevice, sizeof(uint32_t), &numInit, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE));
 
-    // 创建四个流
+    // 创建五个流：四个工作流 + 一个汇聚流endStream
     aclmdlRI modelRI;
     aclrtStream stream1;
     aclrtStream stream2;
     aclrtStream stream3;
     aclrtStream stream4;
+    aclrtStream endStream;
     CHECK_ERROR(aclrtCreateStreamWithConfig(&stream1, 0x00U, ACL_STREAM_PERSISTENT));
     CHECK_ERROR(aclrtCreateStreamWithConfig(&stream2, 0x00U, ACL_STREAM_PERSISTENT));
     CHECK_ERROR(aclrtCreateStreamWithConfig(&stream3, 0x00U, ACL_STREAM_PERSISTENT));
     CHECK_ERROR(aclrtCreateStreamWithConfig(&stream4, 0x00U, ACL_STREAM_PERSISTENT));
+    CHECK_ERROR(aclrtCreateStreamWithConfig(&endStream, 0x00U, ACL_STREAM_PERSISTENT));
 
-    // 绑定四个流，复制算子需要的数据
+    // 绑定五个流，复制算子需要的数据
     CHECK_ERROR(aclmdlRIBuildBegin(&modelRI, 0x00U));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream1, ACL_MODEL_STREAM_FLAG_HEAD));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream2, ACL_MODEL_STREAM_FLAG_DEFAULT));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream3, ACL_MODEL_STREAM_FLAG_DEFAULT));
     CHECK_ERROR(aclmdlRIBindStream(modelRI, stream4, ACL_MODEL_STREAM_FLAG_DEFAULT));
+    CHECK_ERROR(aclmdlRIBindStream(modelRI, endStream, ACL_MODEL_STREAM_FLAG_DEFAULT));
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice1, size, selfHostData1.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream1));
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice2, size, selfHostData2.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream2));
     CHECK_ERROR(aclrtMemcpyAsync(selfDevice3, size, selfHostData3.data(), size, ACL_MEMCPY_HOST_TO_DEVICE, stream3));
@@ -144,20 +147,22 @@ int main()
     // stream1的任务为下发一个aclnn算子以及一个核函数，核函数使numDevice自增
     aclnnAdd(addWorkspaceAddr1, addWorkspaceSize1, addExecutor1, stream1);
     EasyOP(blockDim, stream1, numDevice);
-    // stream2的任务为下发一个aclnn算子
+    // stream2的任务为下发一个aclnn算子，完成后激活endStream
     aclnnAdd(addWorkspaceAddr2, addWorkspaceSize2, addExecutor2, stream2);
-    // stream3的任务为下发一个aclnn算子
+    CHECK_ERROR(aclrtActiveStream(endStream, stream2));
+    // stream3的任务为下发一个aclnn算子，完成后激活endStream
     aclnnAdd(addWorkspaceAddr3, addWorkspaceSize3, addExecutor3, stream3);
+    CHECK_ERROR(aclrtActiveStream(endStream, stream3));
     // 当计算核函数后得到的numdevice为1时，跳转至stream3,stream1暂停。
     CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice1, dataType, stream3, nullptr, stream1));
     // 当计算核函数后得到的numdevice为2时，跳转至stream4,stream1暂停。
     CHECK_ERROR(aclrtSwitchStream(numDevice, condition, rightDevice2, dataType, stream4, nullptr, stream1));
     // stream4的任务为激活stream2,他们会并行执行，要注意，使用该接口的两个流应该都已绑定了模型实例
     CHECK_ERROR(aclrtActiveStream(stream2, stream4));
-    // 结束任务，stream1在跳转后会结束，所以该处只需要结束stream2,3,4
-    CHECK_ERROR(aclmdlRIEndTask(modelRI, stream2));
-    CHECK_ERROR(aclmdlRIEndTask(modelRI, stream4));
-    CHECK_ERROR(aclmdlRIEndTask(modelRI, stream3));
+    // 结束任务：仅在汇聚流endStream上调用EndTask（一个模型只能有一个EndGraph）
+    // 路径1（numDevice==1）: stream1 → stream3 → ActiveStream(endStream) → EndTask
+    // 路径2（numDevice==2）: stream1 → stream4 → ActiveStream(stream2) → stream2 → ActiveStream(endStream) → EndTask
+    CHECK_ERROR(aclmdlRIEndTask(modelRI, endStream));
     CHECK_ERROR(aclmdlRIBuildEnd(modelRI, NULL));
 
     aclrtStream executeStream;
@@ -202,11 +207,13 @@ int main()
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream2));
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream3));
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream4));
+    CHECK_ERROR(aclmdlRIUnbindStream(modelRI, endStream));
     CHECK_ERROR(aclmdlRIDestroy(modelRI));
     CHECK_ERROR(aclrtDestroyStream(stream1));
     CHECK_ERROR(aclrtDestroyStream(stream2));
     CHECK_ERROR(aclrtDestroyStream(stream3));
     CHECK_ERROR(aclrtDestroyStream(stream4));
+    CHECK_ERROR(aclrtDestroyStream(endStream));
     CHECK_ERROR(aclDestroyTensor(self1));
     CHECK_ERROR(aclDestroyTensor(other1));
     CHECK_ERROR(aclDestroyTensor(out1));
