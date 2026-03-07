@@ -114,6 +114,9 @@ int main()
     CHECK_ERROR(aclrtMalloc(&rightDevice2, sizeof(int32_t), ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ERROR(aclrtMemcpy(rightDevice2, sizeof(int32_t), &rightValue2, sizeof(int32_t), ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ERROR(aclrtMalloc((void **)&numDevice, sizeof(uint32_t), ACL_MEM_MALLOC_HUGE_FIRST));
+    // 将numDevice初始化为0，确保第一次执行时EasyOP自增后为1，匹配SwitchStream条件
+    uint32_t numInit = 0;
+    CHECK_ERROR(aclrtMemcpy(numDevice, sizeof(uint32_t), &numInit, sizeof(uint32_t), ACL_MEMCPY_HOST_TO_DEVICE));
 
     // 创建四个流
     aclmdlRI modelRI;
@@ -228,11 +231,11 @@ int main()
     if (addWorkspaceAddr1 != nullptr) {
         CHECK_ERROR(aclrtFree(addWorkspaceAddr1));
     }
-    if (addWorkspaceAddr1 != nullptr) {
-        CHECK_ERROR(aclrtFree(addWorkspaceAddr1));
+    if (addWorkspaceAddr2 != nullptr) {
+        CHECK_ERROR(aclrtFree(addWorkspaceAddr2));
     }
-    if (addWorkspaceAddr1 != nullptr) {
-        CHECK_ERROR(aclrtFree(addWorkspaceAddr1));
+    if (addWorkspaceAddr3 != nullptr) {
+        CHECK_ERROR(aclrtFree(addWorkspaceAddr3));
     }
     // 释放计算设备的资源
     CHECK_ERROR(aclrtDestroyContext(context));
