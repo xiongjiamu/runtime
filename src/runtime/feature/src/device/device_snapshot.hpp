@@ -10,6 +10,7 @@
 #ifndef CCE_RUNTIME_DEVICE_SNAPSHOT_HPP
 #define CCE_RUNTIME_DEVICE_SNAPSHOT_HPP
 #include <vector>
+#include <unordered_map>
 #include "base.hpp"
 #include "h2d_copy_mgr.hpp"
 #include "task_info.hpp"
@@ -62,15 +63,23 @@ public:
         return opTotalHostMemSize_;
     }
 
-    void RecordOpAddrAndSize(const Stream *const stm);
+    void RecordOpAddrAndSize(const Stream *const stm) {}
     void GetOpTotalMemoryInfo(const Model *const mdl);
-    void RecordFuncCallAddrAndSize(TaskInfo *const task);
-    void RecordArgsAddrAndSize(TaskInfo *const task);
+    void RecordFuncCallAddrAndSize(TaskInfo *const task) {}
+    void RecordArgsAddrAndSize(TaskInfo *const task) {}
     rtError_t OpMemoryBackup(void);
     rtError_t OpMemoryRestore(void);
     rtError_t ArgsPoolRestore(void) const;
     rtError_t ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const;
     void OpMemoryInfoInit(void);
+protected:
+    using TaskHandlerFunc = void(*)(TaskInfo* const, DeviceSnapshot*);
+    using TaskHandlerFuncMap = std::unordered_map<int, TaskHandlerFunc>;
+    const TaskHandlerFuncMap& GetHandlerMap() const
+    {
+        static const TaskHandlerFuncMap emptyMap = {};
+        return emptyMap;
+    }
 private:
     std::vector<std::pair<void*, size_t>> opVirtualAddrs_{};
     std::unique_ptr<uint8_t[]> opBackUpAddrs_ = nullptr;

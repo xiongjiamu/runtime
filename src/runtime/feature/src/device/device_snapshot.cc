@@ -58,30 +58,6 @@ void HandleStreamActive(TaskInfo* const task, DeviceSnapshot* snapshot) {
     snapshot->AddOpVirtualAddr(info->funcCallSvmMem, 
                             static_cast<size_t>(info->funCallMemSize));
 }
-
-void HandleModelTaskUpdate(TaskInfo* const task, DeviceSnapshot* snapshot) {
-    MdlUpdateTaskInfo* info = &(task->u.mdlUpdateTask);
-    const size_t size = info->tilingTabLen * sizeof(TilingTabl);
-    snapshot->AddOpVirtualAddr(info->tilingTabAddr, size);
-    snapshot->AddOpVirtualAddr(info->tilingKeyAddr, sizeof(uint64_t));
-    snapshot->AddOpVirtualAddr(info->blockDimAddr, sizeof(uint64_t));
-}
-}
-
-namespace {
-using TaskHandlerFunc = void(*)(TaskInfo* const, DeviceSnapshot*);
-const std::unordered_map<int, TaskHandlerFunc>& GetHandlerMap() {
-    static const std::unordered_map<int, TaskHandlerFunc> handlerMap = {
-        {TS_TASK_TYPE_STREAM_SWITCH, &TaskHandlers::HandleStreamSwitch},
-        {TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX, &TaskHandlers::HandleStreamLabelSwitchByIndex},
-        {TS_TASK_TYPE_MEM_WAIT_VALUE, &TaskHandlers::HandleMemWaitValue},
-        {TS_TASK_TYPE_CAPTURE_WAIT, &TaskHandlers::HandleMemWaitValue},
-        {TS_TASK_TYPE_RDMA_PI_VALUE_MODIFY, &TaskHandlers::HandleRdmaPiValueModify},
-        {TS_TASK_TYPE_STREAM_ACTIVE, &TaskHandlers::HandleStreamActive},
-        {TS_TASK_TYPE_MODEL_TASK_UPDATE, &TaskHandlers::HandleModelTaskUpdate}
-    };
-    return handlerMap;
-}
 }
 
 namespace cce {
@@ -112,19 +88,16 @@ void DeviceSnapshot::RecordOpAddrAndSize(const Stream *const stm)
         RecordArgsAddrAndSize(task);
         RecordFuncCallAddrAndSize(task);
     }
-    return;
 }
 
 void DeviceSnapshot::RecordArgsAddrAndSize(TaskInfo *const task)
 {
     if (task->type == TS_TASK_TYPE_KERNEL_AICORE || task->type == TS_TASK_TYPE_KERNEL_AIVEC) {
-        // mix scene
         if ((task->u.aicTaskInfo.kernel != nullptr) &&
             (task->u.aicTaskInfo.kernel->GetMixType() != NO_MIX)) {
                 void *contextAddr = task->u.aicTaskInfo.descAlignBuf;
                 AddOpVirtualAddr(contextAddr, static_cast<size_t>(sizeof(rtFftsPlusMixAicAivCtx_t)));
-        } 
-        // no mix scene
+        }
         void *args = task->u.aicTaskInfo.comm.args;
         const size_t size = task->u.aicTaskInfo.comm.argsSize;
         AddOpVirtualAddr(args, static_cast<size_t>(size));
@@ -137,10 +110,7 @@ void DeviceSnapshot::RecordArgsAddrAndSize(TaskInfo *const task)
         void* contextAddr = fftsPlusTask->descAlignBuf;
         const size_t size = fftsPlusTask->descBufLen;
         AddOpVirtualAddr(contextAddr, static_cast<size_t>(size));
-    } else {
-        // do nothing
     }
-    return;
 }
 
 void DeviceSnapshot::RecordFuncCallAddrAndSize(TaskInfo *const task)
