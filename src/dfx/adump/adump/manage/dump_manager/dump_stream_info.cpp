@@ -99,30 +99,39 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         IDE_LOGE("Dump stream create failed, ptr is null");
         return ADUMP_FAILED;
     }
-    DumpStreamInfo* dumpPtr = new DumpStreamInfo();
-    if (!dumpPtr) {
+    
+    DumpStreamInfo* dumpPtr = new (std::nothrow) DumpStreamInfo();
+    if (dumpPtr == nullptr) {
         IDE_LOGE("Dump stream malloc failed");
         *ptr = nullptr;
         return ADUMP_FAILED;
     }
-    *ptr = dumpPtr;
+    
     aclError ret = aclrtCreateEventExWithFlag(&(dumpPtr->mainStmEvt), ACL_EVENT_SYNC);
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create main stream event failed");
+        delete dumpPtr;
         return ret;
     }
-    IDE_LOGI("create dump stream event");
+    
     ret = aclrtCreateEventExWithFlag(&(dumpPtr->dumpStmEvt), ACL_EVENT_SYNC);
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream event failed");
+        aclrtDestroyEvent(dumpPtr->mainStmEvt);
+        delete dumpPtr;
         return ret;
     }
-    IDE_LOGI("create main stream");
+    
     ret = aclrtCreateStream(&(dumpPtr->stm));
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream failed");
+        aclrtDestroyEvent(dumpPtr->mainStmEvt);
+        aclrtDestroyEvent(dumpPtr->dumpStmEvt);
+        delete dumpPtr;
         return ret;
     }
+    
+    *ptr = dumpPtr;
     return ADUMP_SUCCESS;
 }
 
