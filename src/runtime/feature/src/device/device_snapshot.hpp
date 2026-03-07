@@ -10,9 +10,21 @@
 #ifndef CCE_RUNTIME_DEVICE_SNAPSHOT_HPP
 #define CCE_RUNTIME_DEVICE_SNAPSHOT_HPP
 #include <vector>
+#include <unordered_map>
 #include "base.hpp"
 #include "h2d_copy_mgr.hpp"
 #include "task_info.hpp"
+
+namespace TaskHandlers {
+void HandleModelTaskUpdate(TaskInfo* const task, cce::runtime::DeviceSnapshot* snapshot)
+{
+    MdlUpdateTaskInfo* info = &(task->u.mdlUpdateTask);
+    const size_t size = info->tilingTabLen * sizeof(TilingTabl);
+    snapshot->AddOpVirtualAddr(info->tilingTabAddr, size);
+    snapshot->AddOpVirtualAddr(info->tilingKeyAddr, sizeof(uint64_t));
+    snapshot->AddOpVirtualAddr(info->blockDimAddr, sizeof(uint64_t));
+}
+} // namespace TaskHandlers
 
 namespace cce {
 namespace runtime {
@@ -62,15 +74,19 @@ public:
         return opTotalHostMemSize_;
     }
 
-    void RecordOpAddrAndSize(const Stream *const stm);
+    virtual void RecordOpAddrAndSize(const Stream* const stm) = 0;
     void GetOpTotalMemoryInfo(const Model *const mdl);
     void RecordFuncCallAddrAndSize(TaskInfo *const task);
-    void RecordArgsAddrAndSize(TaskInfo *const task);
+    virtual void RecordArgsAddrAndSize(TaskInfo* const task) = 0;
     rtError_t OpMemoryBackup(void);
     rtError_t OpMemoryRestore(void);
     rtError_t ArgsPoolRestore(void) const;
     rtError_t ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const;
     void OpMemoryInfoInit(void);
+protected:
+    using TaskHandlerFunc = void (*)(TaskInfo* const, DeviceSnapshot*);
+    using TaskHandlerFuncMap = std::unordered_map<int, TaskHandlerFunc>;
+    virtual const TaskHandlerFuncMap& GetHandlerMap() const = 0;
 private:
     std::vector<std::pair<void*, size_t>> opVirtualAddrs_{};
     std::unique_ptr<uint8_t[]> opBackUpAddrs_ = nullptr;
