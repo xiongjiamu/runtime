@@ -1412,8 +1412,7 @@ rtError_t ApiImpl::KernelTransArgSet(const void * const ptr, const uint64_t size
     const auto dev = curCtx->Device_();
     Driver * const curDrv = dev->Driver_();
     (*setupArg) = const_cast<void *>(ptr);
-    if ((dev->GetType_() == Device::STUB_DEVICE) ||
-        (curDrv->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE))) {
+    if ((curDrv->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE))) {
         // stub device and online does not support
         return RT_ERROR_NONE;
     }
@@ -7973,6 +7972,16 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
         "the default stream cannot be captured.");
 
     return curCtx->StreamAddToModel(stm, captureMdl);
+}
+
+rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+{
+    return mdl->ModelDestroyRegisterCallback(fn, ptr);
+}
+
+rtError_t ApiImpl::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+{
+    return mdl->ModelDestroyUnregisterCallback(fn);
 }
 
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
