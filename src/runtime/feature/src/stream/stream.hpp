@@ -1351,6 +1351,8 @@ public:
     {
         return argsHandle_;
     }
+
+    rtError_t restoreForSoftwareSq(const Device *dev);
     virtual rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
 private:
     // submit create stream task

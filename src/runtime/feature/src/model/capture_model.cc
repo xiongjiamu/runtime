@@ -459,7 +459,7 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
     COND_RETURN_ERROR(streamNum == 0U, RT_ERROR_INVALID_VALUE,
         "stream num is 0, model_id=%u.", Id_());
 
-    if (!IsModelLoadComplete()) {
+    if (!IsModelLoadComplete() && (GetEndGraphNotify() == nullptr)) {
         Stream *origCaptureStream = GetOriginalCaptureStream();
         COND_RETURN_ERROR((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
             "capture stream is null, model_id=%u.", Id_());
@@ -895,5 +895,22 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
 }
+
+rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
+{
+    RT_LOG(RT_LOG_INFO, "Begin restore capture model, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
+    for (auto &stream : StreamList_()) {
+        rtError_t error = stream->RestoreForSoftwareSq();
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Call RestoreForSoftwareSq failed, streamId=%d, deviceId=%u, ret=%d.",
+            stream->Id_(), dev->Id_(), error);
+    }
+    DELETE_A(sqCqArray_);
+    sqCqNum_ = 0U;
+    DELETE_A(switchInfo_);
+    isSqeSendFinish_ = false;
+    refCount_ = 0;
+    return RT_ERROR_NONE;
+}
+
 } // namespace runtime
 } // namespace cce

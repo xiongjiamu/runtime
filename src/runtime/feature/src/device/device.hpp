@@ -197,6 +197,7 @@ public:
 
     virtual rtError_t ReOpen() = 0;
     virtual rtError_t ResourceRestore() = 0;
+    virtual rtError_t EventExpandingPoolRestore(void) = 0;
 
     virtual void PushEvent(Event *const evt) = 0;
     virtual void RemoveEvent(Event *const evt) = 0;
@@ -501,6 +502,7 @@ public:
     virtual void UnRegisterProgram(Program *prog) = 0;
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
+    virtual rtError_t RestoreSqCqPool() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {
