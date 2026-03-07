@@ -61,6 +61,21 @@ rm -f ascendc_kernels_bbit
 cp ./out/bin/ascendc_kernels_bbit ./
 rm -rf input output
 mkdir -p input output
+
+# check and install numpy
+echo "Checking for numpy dependency..."
+python3 -c "import numpy" &> /dev/null
+if [ $? -ne 0 ]; then
+    echo "numpy not found. Installing numpy..."
+    python3 -m pip install numpy --user
+    if [ $? -ne 0 ]; then
+        echo "Error: Numpy installation failed. Please check your pip environment."
+        exit 1
+    fi
+    echo "Numpy installation completed."
+else
+    echo "Numpy is already installed. Proceeding..."
+fi
 python3 scripts/gen_data.py
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
