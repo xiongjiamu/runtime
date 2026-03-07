@@ -179,6 +179,7 @@ set(libruntime_common_src_files
     src/device/raw_device.cc
     src/device/raw_device_res.cc
     src/device/device_snapshot.cc
+    src/device/v100/device_snapshot_adapter.cc
     src/device/raw_device_adpt_comm.cc
     src/drv/driver.cc
     src/drv/v100/npu_driver.cc
@@ -274,6 +275,7 @@ set(libruntime_v100_src_files
     src/device/raw_device.cc
     src/device/raw_device_res.cc
     src/device/device_snapshot.cc
+    src/device/v100/device_snapshot_adapter.cc
     src/device/raw_device_adpt_comm.cc
     src/device/ctrl_msg.cc
     src/device/ctrl_sq.cc
