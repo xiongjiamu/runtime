@@ -169,8 +169,8 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
-    if (!IsCaptureFinish()) {
-        RT_LOG(RT_LOG_ERROR, "model is not finish, can't execute, model_id=%u!", Id_());
+    if (captureModelStatus_ != RT_CAPTURE_MODEL_STATUS_READY) {
+        RT_LOG(RT_LOG_ERROR, "model is not ready, can't execute, model_id=%u, status=%d", Id_(), captureModelStatus_);
         return RT_ERROR_MODEL_NOT_FINISH;
     }
 
@@ -225,13 +225,13 @@ rtError_t CaptureModel::TearDown()
 
 void CaptureModel::EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId)
 {
-    SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_ACTIVE);
+    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     InsertSingleOperStmIdAndCaptureStmId(singleOperStmId, captureStmId);
 }
 
 void CaptureModel::ExitCaptureNotify()
 {
-    SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
+    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
 
     Device * const dev = Context_()->Device_();
     for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {

@@ -186,5 +186,25 @@ rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& send
     return error;
 }
 
+rtError_t CheckCaptureModelForUpdate(Stream* stm, CaptureModel*& captureModel) {
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    Device* dev = stm->Device_();
+    static rtError_t isSupportResult = CheckCaptureModelSupportSoftwareSq(dev);
+    COND_RETURN_WITH_NOLOG((isSupportResult != RT_ERROR_NONE), isSupportResult);
+
+    Model* const mdl = stm->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    captureModel = dynamic_cast<CaptureModel*>(mdl);
+    if (!captureModel->CanUpdate()) {
+        RT_LOG(
+            RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
+            captureModel->GetCaptureModelStatus());
+        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+    }
+    return RT_ERROR_NONE;
+}
+
 } // namespace runtime
 } // namespace cce

@@ -20,12 +20,13 @@ namespace cce {
 namespace runtime {
 class Event;
 
-enum RtModelCaptureStatus {
-    RT_MODEL_CAPTURE_STATUS_NONE        = 0, /* init status */
-    RT_MODEL_CAPTURE_STATUS_ACTIVE,  // 进入capture
-    RT_MODEL_CAPTURE_STATUS_INVALIDATED, // capture 期间发生错误
-    RT_MODEL_CAPTURE_STATUS_FINISH,    // 完成capture
-    RT_MODEL_CAPTURE_STATUS_UPDATING   // 正在更新模型参数
+enum RtCaptureModelStatus {
+    RT_CAPTURE_MODEL_STATUS_NONE = 0,            // 初始状态
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE,      // 进入capture
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED, // capture 期间发生错误
+    RT_CAPTURE_MODEL_STATUS_UPDATING, // 正在更新模型结构，不需要适配tiling下沉场景（模型结构并未改变，只是通过异步方式来更新模型中任务的sqe，这种场景下模型处于Ready状态，可以被执行）
+    RT_CAPTURE_MODEL_STATUS_FAULT,    // 故障状态，只能被销毁
+    RT_CAPTURE_MODEL_STATUS_READY, // 完成capture 或者updating，可以被执行
 };
 
 struct MsprofShapeHeader {
@@ -55,47 +56,49 @@ public:
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
     void ExitCaptureNotify();
 
-    void SetModelCaptureStatus(RtModelCaptureStatus captureStatus)
+    void SetCaptureModelStatus(RtCaptureModelStatus status)
     {
-        captureStatus_ = captureStatus;
+        captureModelStatus_ = status;
     }
 
-    RtModelCaptureStatus GetModelCaptureStatus() const
+    RtCaptureModelStatus GetCaptureModelStatus() const
     {
-        return captureStatus_;
+        return captureModelStatus_;
     }
 
     void TerminateCapture()
     {
-        if (captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) {
-            captureStatus_ = RT_MODEL_CAPTURE_STATUS_INVALIDATED;
+        if (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE) {
+            captureModelStatus_ = RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED;
         }
     }
 
     bool IsCaptureFinish() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY);
     }
 
     bool IsCapturing() const
     {
-        return ((captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) ||
-                (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED));
+        return ((captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE) ||
+                (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED));
     }
 
     bool IsCaptureInvalid() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED);
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED);
     }
 
     bool IsUpdating() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING);
     }
 
     bool CanUpdate() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH || captureStatus_ == RT_MODEL_CAPTURE_STATUS_UPDATING);
+        return (
+            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY ||
+            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING);
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)
@@ -273,7 +276,7 @@ private:
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t ConfigSqTail(void);
     rtError_t BindStreamToModel(void);
-    RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
+    RtCaptureModelStatus captureModelStatus_{RT_CAPTURE_MODEL_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::vector<std::unique_ptr<uint8_t []>> shapeInfoList_;
     std::unordered_map<int32_t, std::unordered_set<int32_t>> singleOperStmIdAndCaptureStmIdMap_;
