@@ -183,7 +183,7 @@ public:
     virtual rtError_t SqCqUpdate();
 
     virtual rtError_t ReAllocStreamId();
-    rtError_t FreeStreamIdAndReAllocStreamIdWithoutSqCq();
+    rtError_t ReBuildDriverStreamResource();
 
     virtual rtError_t Restore();
 
@@ -539,7 +539,7 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
-    rtError_t UpdateALLTask();
+    rtError_t UpdateAllPersistentTask();
 
     void CacheBindTrackTaskId(const uint16_t taskId){
         cacheTrackTaskid_.push_back(taskId);
@@ -571,7 +571,7 @@ public:
 
     virtual rtError_t StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum);
 
-    rtError_t StarsAddTaskToPersistentStreamForUpdate(TaskInfo* const tsk, const uint32_t sendSqeNum);
+    rtError_t StarsAddTaskToStreamForModelUpdate(TaskInfo* const tsk, const uint32_t sendSqeNum);
     rtError_t TryDelRecordedTask(const bool isTaskBind, const uint16_t tailTaskId);
 
     rtError_t StarsTryDelRecordedTask(const TaskInfo * const workTask, const bool isTaskBind, const uint16_t tailTaskId);

@@ -832,7 +832,7 @@ rtError_t CaptureModel::SendSqe(void)
 
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
-    void* argHandle = GetArgHandle(streamId, taskId);
+    void* argHandle = GetAndEraseArgHandle(streamId, taskId);
     if (argHandle != nullptr) {
         argLoaderBackup_.insert(argHandle);
     }
@@ -845,9 +845,9 @@ rtError_t CaptureModel::Update(void)
     ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
     for (Stream* stm : StreamList_()) {
         const int32_t streamId = stm->Id_();
-        error = stm->FreeStreamIdAndReAllocStreamIdWithoutSqCq();
+        error = stm->ReBuildDriverStreamResource();
         ERROR_RETURN(error, "free stream id and realloc stream id failed, stream_id=%d, model_id=%d.", streamId, Id_());
-        error = stm->UpdateALLTask();
+        error = stm->UpdateAllPersistentTask();
         ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
         if (stm->GetDelayRecycleTaskSqeNum() == 0U) {
             error = Context_()->ModelDelStream(this, stm);
