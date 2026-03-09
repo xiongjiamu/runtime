@@ -70,15 +70,20 @@ RTS_API rtError_t rtTaskGetEventParams(rtTask_t task, rtTaskEventParams_t *param
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->TaskGetEventParams(RtPtrToPtr<const TaskInfo*>(task), params);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    COND_RETURN_WITH_NOLOG((error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtTaskSetEventParams(rtTask_t task, rtTaskEventParams_t *params)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->TaskSetEventParams(RtPtrToPtr<TaskInfo*>(task), params);
+    COND_RETURN_WITH_NOLOG((error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -89,6 +94,8 @@ RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t 
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->TaskGetMemValueParams(RtPtrToPtr<const TaskInfo*>(task), params);
+    COND_RETURN_WITH_NOLOG((error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -96,10 +103,13 @@ RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t 
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtTaskSetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->TaskSetMemValueParams(RtPtrToPtr<TaskInfo*>(task), params);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    COND_RETURN_WITH_NOLOG((error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     return ACL_RT_SUCCESS;
 }
 

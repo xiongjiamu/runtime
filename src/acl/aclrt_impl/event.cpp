@@ -129,8 +129,6 @@ aclError aclrtResetEventImpl(aclrtEvent event, aclrtStream stream)
 
 aclError aclrtTaskGetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *params)
 {
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(task);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(params);
     const rtError_t rtErr = rtTaskGetEventParams(task, reinterpret_cast<rtTaskEventParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Get event record params failed, runtime result = %d", rtErr);
@@ -142,23 +140,17 @@ aclError aclrtTaskGetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *param
 
 aclError aclrtTaskSetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *params)
 {
-    ACL_LOG_INFO("start to execute aclrtTaskSetEventParams");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(task);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(params);
     const rtError_t rtErr = rtTaskSetEventParams(task, reinterpret_cast<rtTaskEventParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Set event record params failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtTaskSetEventParams");
     return ACL_SUCCESS;
 }
 
 aclError aclrtTaskGetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams *params)
 {
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(task);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(params);
     const rtError_t rtErr = rtTaskGetMemValueParams(task, reinterpret_cast<rtTaskMemValueParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Get event wait params failed, runtime result = %d", rtErr);
@@ -170,16 +162,12 @@ aclError aclrtTaskGetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams 
 
 aclError aclrtTaskSetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams *params)
 {
-    ACL_LOG_INFO("start to execute aclrtTaskSetMemValueParams");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(task);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(params);
     const rtError_t rtErr = rtTaskSetMemValueParams(task, reinterpret_cast<rtTaskMemValueParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Set event wait params failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtTaskSetMemValueParams");
     return ACL_SUCCESS;
 }
 
