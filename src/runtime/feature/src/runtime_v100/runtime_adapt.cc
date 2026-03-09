@@ -55,9 +55,9 @@ namespace runtime {
 Runtime::~Runtime()
 {
     RT_LOG(RT_LOG_EVENT, "runtime destructor.");
-    DestroyReportRasThread();
+    // DestroyReportRasThread();
     isExiting_ = true;
-    (void)WaitMonitorExit();
+    // (void)WaitMonitorExit();
     for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
         for (uint32_t j = 0U; j < tsNum_; j++) {
             Context *context = priCtxs_[i][j].GetVal(false);

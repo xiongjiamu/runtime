@@ -179,7 +179,7 @@ bool AtraceThreadSingleTask(int32_t devId)
         return false;
     }
     if (AtraceThreadGetStatus(devId) == THREAD_STATUS_WAIT_EXIT) {
-        AtraceThreadJoinTask(devId);
+        // AtraceThreadJoinTask(devId);
         return false;
     }
     return true;
