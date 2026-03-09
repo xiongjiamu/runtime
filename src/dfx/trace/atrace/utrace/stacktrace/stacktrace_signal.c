@@ -179,30 +179,30 @@ STATIC TraStatus TraceSignalRegister(void)
  * @brief       recover old signal callback
  * @return      TraStatus
  */
-STATIC void TraceSignalUnregister(void)
-{
-    for (uint32_t i = 0; i < REGISTER_SIGNAL_NUM; i++) {
-        if (!g_sigMgr.sigAct[i].registerFlag) {
-            continue;
-        }
-        if (sigaction(g_sigMgr.sigAct[i].signo, &g_sigMgr.sigAct[i].oldSigAct, NULL) < 0) {
-            ADIAG_ERR("recover signal handler for signal %d failed, info: %s",
-                g_sigMgr.sigAct[i].signo, strerror(AdiagGetErrorCode()));
-        }
-        g_sigMgr.sigAct[i].registerFlag = false;
-    }
-    ADIAG_RUN_INF("unregister all signal handlers, can not capture signal.");
-}
+// STATIC void TraceSignalUnregister(void)
+// {
+//     for (uint32_t i = 0; i < REGISTER_SIGNAL_NUM; i++) {
+//         if (!g_sigMgr.sigAct[i].registerFlag) {
+//             continue;
+//         }
+//         if (sigaction(g_sigMgr.sigAct[i].signo, &g_sigMgr.sigAct[i].oldSigAct, NULL) < 0) {
+//             ADIAG_ERR("recover signal handler for signal %d failed, info: %s",
+//                 g_sigMgr.sigAct[i].signo, strerror(AdiagGetErrorCode()));
+//         }
+//         g_sigMgr.sigAct[i].registerFlag = false;
+//     }
+//     ADIAG_RUN_INF("unregister all signal handlers, can not capture signal.");
+// }
 #else
 STATIC TraStatus TraceSignalRegister(void)
 {
     return TRACE_SUCCESS;
 }
 
-STATIC void TraceSignalUnregister(void)
-{
-    return;
-}
+// STATIC void TraceSignalUnregister(void)
+// {
+//     return;
+// }
 #endif
 
 bool TraceSignalCheckExit(void)
@@ -240,7 +240,7 @@ TraStatus TraceSignalInit(void)
 void TraceSignalExit(void)
 {
     atomic_store(&g_sigMgr.exitFlag, true);
-    TraceSignalUnregister();
+    // TraceSignalUnregister();
     StacktraceMonitorExit();
     // handle func is running, and is in handle process
     while (atomic_load(&g_sigMgr.handleFlag) && (g_sigMgr.handlePid == getpid())) {
