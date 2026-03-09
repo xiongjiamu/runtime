@@ -155,6 +155,7 @@ Runtime API参考的目录如下：
     -   [aclrtMallocHost](api_docs/aclrtMallocHost.md)
     -   [aclrtMallocHostWithCfg](api_docs/aclrtMallocHostWithCfg.md)
     -   [aclrtMemAllocManaged](api_docs/aclrtMemAllocManaged.md)
+    -   [aclrtMemP2PMap](api_docs/aclrtMemP2PMap.md)
     -   [aclrtFreeHost](api_docs/aclrtFreeHost.md)
     -   [aclrtFreeHostWithDevSync](api_docs/aclrtFreeHostWithDevSync.md)
     -   [aclrtMemset](api_docs/aclrtMemset.md)
