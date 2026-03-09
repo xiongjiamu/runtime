@@ -138,6 +138,7 @@ public:
         const std::lock_guard<std::mutex> latestStateLock(recordStateMutex_);
         return latestRecord_;
     }
+
     void SetEventSyncTimeoutFlag(const bool isTimeout)
     {
         isEventSyncTimeout_ = isTimeout;
@@ -249,6 +250,7 @@ public:
     bool IsCapturing() const;
     bool IsRecordOrigCaptureStream(const Stream * const stm) const;
     bool ToBeCaptured(const Stream * const stm) const;
+    bool IsEventCanSynchronized();
 
 protected:
     Device           *device_;

@@ -1248,5 +1248,25 @@ bool Event::ToBeCaptured(const Stream * const stm) const
     return false;
 }
 
+bool Event::IsEventCanSynchronized()
+{
+    const std::lock_guard<std::mutex> lock(taskMapMutex_);
+    // The events in the model stream or the stream being captured cannot be synchronized.
+    for (auto &waitMapItem : waitTaskMap_) {
+        Stream * const stm = waitMapItem.second.first;
+        if (stm->GetBindFlag() || stm->GetCaptureStatus() != RT_STREAM_CAPTURE_STATUS_NONE) {
+            return true;
+        }
+    }
+
+    for (auto &resetMapItem : recordResetMap_) {
+        Stream * const stm = resetMapItem.second.first;
+        if (stm->GetBindFlag() || stm->GetCaptureStatus() != RT_STREAM_CAPTURE_STATUS_NONE) {
+            return true;
+        }
+    }
+    return false;
+}
+
 }
 }

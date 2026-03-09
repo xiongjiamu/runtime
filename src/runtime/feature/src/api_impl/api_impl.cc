@@ -2254,6 +2254,10 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         error = eventCtx->CheckStatus();
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     }
+
+    COND_RETURN_ERROR_MSG_INNER((!evt->IsEventCanSynchronized()), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Event synchronize is not supported for event in the model stream or the stream of being captured.");
+
     RT_LOG(RT_LOG_DEBUG, "Event synchronize entry, timeout=%dms.", timeout);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventSync(timeout);
