@@ -9,6 +9,9 @@
  */
 
 #include "dump_stream_info.h"
+#include "runtime/runtime/event.h"
+#include "runtime/runtime/stream.h"
+
 namespace Adx {
 
 static std::atomic<uint64_t> g_dumpNumber(0);
@@ -107,26 +110,26 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         return ADUMP_FAILED;
     }
 
-    aclError ret = aclrtCreateEventExWithFlag(&(dumpPtr->mainStmEvt), ACL_EVENT_SYNC);
-    if (ret != ACL_SUCCESS) {
+    rtError_t ret = rtEventCreateExWithFlag(&(dumpPtr->mainStmEvt), RT_EVENT_DEFAULT);
+    if (ret != RT_ERROR_NONE) {
         IDE_LOGE("create main stream event failed");
         delete dumpPtr;
         return ret;
     }
 
-    ret = aclrtCreateEventExWithFlag(&(dumpPtr->dumpStmEvt), ACL_EVENT_SYNC);
-    if (ret != ACL_SUCCESS) {
+    ret = rtEventCreateExWithFlag(&(dumpPtr->dumpStmEvt), RT_EVENT_DEFAULT);
+    if (ret != RT_ERROR_NONE) {
         IDE_LOGE("create dump stream event failed");
-        aclrtDestroyEvent(dumpPtr->mainStmEvt);
+        rtEventDestroy(dumpPtr->mainStmEvt);
         delete dumpPtr;
         return ret;
     }
 
-    ret = aclrtCreateStream(&(dumpPtr->stm));
-    if (ret != ACL_SUCCESS) {
+    ret = rtStreamCreate(&(dumpPtr->stm), 0);
+    if (ret != RT_ERROR_NONE) {
         IDE_LOGE("create dump stream failed");
-        aclrtDestroyEvent(dumpPtr->mainStmEvt);
-        aclrtDestroyEvent(dumpPtr->dumpStmEvt);
+        rtEventDestroy(dumpPtr->mainStmEvt);
+        rtEventDestroy(dumpPtr->dumpStmEvt);
         delete dumpPtr;
         return ret;
     }
@@ -141,13 +144,13 @@ void DumpStreamFree(DumpStreamInfo* ptr)
         return;
     }
     if (ptr->mainStmEvt) {
-        aclrtDestroyEvent(ptr->mainStmEvt);
+        rtEventDestroy(ptr->mainStmEvt);
     }
     if (ptr->dumpStmEvt) {
-        aclrtDestroyEvent(ptr->dumpStmEvt);
+        rtEventDestroy(ptr->dumpStmEvt);
     }
     if (ptr->stm) {
-        aclrtDestroyStream(ptr->stm);
+        rtStreamDestroy(ptr->stm);
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();

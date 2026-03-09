@@ -20,6 +20,11 @@
 #include "file_utils.h"
 #include "log/adx_log.h"
 #include "runtime/context.h"
+#include "runtime/runtime/stream.h"
+#include "runtime/runtime/event.h"
+#include "runtime/runtime/dev.h"
+#include "runtime/rts/rts_stream.h"
+#include "runtime/rts/rts_kernel.h"
 #include "adump_dsmi.h"
 #include "common_utils.h"
 #include "exception_info_common.h"
@@ -568,20 +573,20 @@ static int32_t CollectStreamContextInfo(
     aclrtStream mainStream, const std::string& opName, const std::string& opType, uint32_t& streamId, uint32_t& taskId,
     uint32_t& deviceId, std::string& dumpPath)
 {
-    aclError ret = aclrtStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
+    rtError_t ret = rtsStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
         opName.c_str(), opType.c_str(), ret);
 
-    ret = aclrtGetThreadLastTaskId(&taskId);
+    ret = rtsGetThreadLastTaskId(&taskId);
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
     int32_t deviceIdTmp = 0;
-    ret = aclrtGetDevice(&deviceIdTmp);
+    ret = rtGetDevice(&deviceIdTmp);
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
     deviceId = static_cast<uint32_t>(deviceIdTmp);
 
@@ -597,29 +602,30 @@ static int32_t SetupAsyncDump(
     std::shared_ptr<DumpStreamInfo> dumpInfoPtr, const std::string& opName, const std::string& opType,
     aclrtStream mainStream)
 {
-    aclError ret = aclrtRecordEvent(dumpInfoPtr->mainStmEvt, mainStream);
+    rtError_t ret = rtEventRecord(dumpInfoPtr->mainStmEvt, mainStream);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
+    ret = rtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtLaunchHostFunc(dumpInfoPtr->stm, DumpDataRecordInCaptureStream, (void*)dumpInfoPtr.get());
+    ret = rtsLaunchHostFunc(
+        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)dumpInfoPtr.get());
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtRecordEvent(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
+    ret = rtEventRecord(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
+    ret = rtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
     return ADUMP_SUCCESS;
 }

@@ -667,3 +667,83 @@ aclError aclrtDestroyStream(rtStream_t stream)
     }
     return ACL_SUCCESS;
 }
+
+// RT Stream operations stubs
+rtError_t rtsStreamGetId(rtStream_t stm, int32_t* streamId)
+{
+    if (streamId == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *streamId = 1;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtsGetThreadLastTaskId(uint32_t* taskId)
+{
+    if (taskId == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *taskId = 1;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventCreateExWithFlag(rtEvent_t* evt, uint32_t flag)
+{
+    (void)flag;
+    if (evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *evt = reinterpret_cast<rtEvent_t>(0x1);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamCreate(rtStream_t* stm, int32_t priority)
+{
+    (void)priority;
+    if (stm == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *stm = reinterpret_cast<rtStream_t>(0x1);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventRecord(rtEvent_t evt, rtStream_t stm)
+{
+    if (evt == nullptr || stm == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamWaitEvent(rtStream_t stm, rtEvent_t evt)
+{
+    if (stm == nullptr || evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    if (stm == nullptr || callBackFunc == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventDestroy(rtEvent_t evt)
+{
+    if (evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamDestroy(rtStream_t stm)
+{
+    if (stm == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
