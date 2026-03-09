@@ -3135,9 +3135,9 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 /**
  * @ingroup AscendCL
  * @brief Get kernel size
- * @param [in] funcHandle
- * @param [out] aicSize
- * @param [out] aivSize
+ * @param [in] funcHandle function handle
+ * @param [out] aicSize size of AI Cube kernel
+ * @param [out] aivSize size of AI Vector kernel
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
