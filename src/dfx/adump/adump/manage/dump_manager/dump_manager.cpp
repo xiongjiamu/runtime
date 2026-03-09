@@ -378,6 +378,10 @@ int32_t DumpManager::DumpOperatorV2(
         }
     }
 
+    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
+        return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
+    }
+
     OperatorDumper opDumper(opType, opName);
     ret = opDumper.SetDumpSetting(dumpSetting_)
               .RuntimeStream(stream)
@@ -645,14 +649,11 @@ int32_t DumpManager::DumpOpertorWithCapture(
     if (ret != ADUMP_SUCCESS) {
         return ret;
     }
-
-    uint64_t timestamp = SysUtils::GetTimestamp();
-    uint64_t dumpNumber = GetNextDumpNumber();
-
+ 
     std::string mainStreamKey = std::to_string(streamId) + "_" + std::to_string(taskId);
     DumpInfoParams params = {mainStreamKey, inputTensors, outputTensors, opType, opName,
                              streamId,      taskId,       deviceId,      0,      0,
-                             timestamp,     dumpNumber,   dumpPath};
+                             dumpPath};
     ret = GetDumpInfoFromMap(params);
     std::shared_ptr<DumpStreamInfo> dumpInfoPtr = DumpResourceSafeMap::Instance().get(mainStreamKey);
     if (ret != ADUMP_SUCCESS || dumpInfoPtr == nullptr) {
@@ -692,8 +693,8 @@ int32_t DumpManager::GetDumpInfoFromMap(const DumpInfoParams& params)
     dumpPtr->deviceId = params.deviceId;
     dumpPtr->contextId = params.contextId;
     dumpPtr->threadId = params.threadId;
-    dumpPtr->timestamp = params.timestamp;
-    dumpPtr->dumpNumber = params.dumpNumber;
+    dumpPtr->timestamp = SysUtils::GetTimestamp();
+    dumpPtr->dumpNumber = GetNextDumpNumber();
     dumpPtr->dumpPath = params.dumpPath;
     for (const auto& tensorInfo : params.inputTensors) {
         dumpPtr->inputTensors.emplace_back(tensorInfo);
