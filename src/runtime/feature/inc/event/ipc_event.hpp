@@ -47,7 +47,7 @@ class IpcEvent : public Event {
 public :
     IpcEvent(Device *device, uint64_t eventFlag, Context *ctx);
     ~IpcEvent() noexcept override;
-    rtError_t Setup() override;
+    rtError_t Setup();
     rtError_t IpcGetEventHandle(rtIpcEventHandle_t *handle);
     rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *ipcEventHandle);
     rtError_t EnableP2PForIpc(uint64_t deviceMemHandle) const;

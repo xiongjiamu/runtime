@@ -69,7 +69,6 @@ public:
 
     // tools for api_imp interface
     virtual rtError_t QueryEventTask(rtEventStatus_t * const status);
-    virtual rtError_t Setup();
     rtError_t WaitForBusy();
     virtual rtError_t ReclaimTask(const bool evtWaitTask);
     rtError_t GetFailureStatus();
@@ -80,7 +79,6 @@ public:
     // for notifier special interface
     rtError_t NotifierSync(Notifier* notifier, int32_t timeout);
     rtError_t CreateEventNotifier(Notifier* &notifier);
-    rtError_t RecordForNotify(Stream * const stm);
     // tools for task map
     bool IsEventTaskEmpty();
     void InsertWaitToMap(TaskInfo *tsk);
