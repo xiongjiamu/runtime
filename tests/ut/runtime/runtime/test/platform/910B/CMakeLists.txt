@@ -428,14 +428,9 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
-<<<<<<< HEAD
     ${TOP_DIR}/src/runtime/core/src/memory/
     ${TOP_DIR}/src/runtime/core/src/soma/
-=======
-    ${TOP_DIR}/src/runtime/feature/src/memory/
-    ${TOP_DIR}/src/runtime/feature/src/soma/
-    ${TOP_DIR}/src/runtime/feature/src/uvm
->>>>>>> 94453589 ([CHR]feat: UVM memory prefetch)
+    ${TOP_DIR}/src/runtime/core/src/uvm
     ${C_SEC_INCLUDE}
 )
 

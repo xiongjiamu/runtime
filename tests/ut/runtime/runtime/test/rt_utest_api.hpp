@@ -65,6 +65,7 @@
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
 #include "soma.hpp"
+#include "uvm_callback.hpp"
 #undef protected
 #undef private
 
