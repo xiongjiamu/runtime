@@ -211,6 +211,8 @@ int main()
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, stream4));
     CHECK_ERROR(aclmdlRIUnbindStream(modelRI, endStream));
     CHECK_ERROR(aclmdlRIDestroy(modelRI));
+    CHECK_ERROR(aclrtDestroyStream(copyStream));
+    CHECK_ERROR(aclrtDestroyStream(executeStream));
     CHECK_ERROR(aclrtDestroyStream(stream1));
     CHECK_ERROR(aclrtDestroyStream(stream2));
     CHECK_ERROR(aclrtDestroyStream(stream3));
@@ -227,6 +229,7 @@ int main()
     CHECK_ERROR(aclDestroyTensor(out3));
     CHECK_ERROR(aclDestroyScalar(alpha));
     CHECK_ERROR(aclrtFree(numDevice));
+    CHECK_ERROR(aclrtFree(targetValDev_1));
     CHECK_ERROR(aclrtFree(selfDevice1));
     CHECK_ERROR(aclrtFree(otherDevice1));
     CHECK_ERROR(aclrtFree(outDevice1));
