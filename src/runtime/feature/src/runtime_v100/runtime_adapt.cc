@@ -90,6 +90,7 @@ Runtime::~Runtime()
             programInst = nullptr;
             programItem->ResetVal();
         }
+        
     }
 
     if (tsdClientHandle_ != nullptr) {
