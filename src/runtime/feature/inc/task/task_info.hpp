@@ -311,7 +311,7 @@ rtError_t ModelToAicpuTaskInit(TaskInfo* taskInfo, const uint32_t modelIndex, co
 rtError_t ActiveAicpuStreamTaskInit(TaskInfo* taskInfo, const uint64_t argsParam, const uint32_t argsSizeLen,
                                     const uint64_t func, const uint32_t kernelTypeId);
 rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
-                                 const bool isBlockFlag, const int32_t evtId);
+                                 const bool isBlockFlag, const int32_t evtId, const bool isNeedClearFnData = false);
 rtError_t StreamLabelSwitchByIndexTaskInit(TaskInfo* taskInfo, void * const idPtr, const uint32_t maxIndex,
                                            void * const labelPtr);
 rtError_t StreamLabelGotoTaskInit(TaskInfo* taskInfo, const uint16_t lblId);
@@ -391,6 +391,7 @@ void SetSqPos(TaskInfo* taskInfo, const uint32_t pos);
 void SetEndGraphNotifyWaitSqPos(TaskInfo* taskInfo, const uint32_t pos);
 
 void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId);
+void DoCompleteSuccessForCallback(TaskInfo* taskInfo, const uint32_t devId);
 rtError_t WaitExecFinishForModelExecuteTask(const TaskInfo *const taskInfo);
 void PreCheckTaskErr(TaskInfo* taskInfo, const uint32_t devId);
 void PrintErrorInfo(TaskInfo *taskInfo, const uint32_t devId);
