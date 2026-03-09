@@ -249,6 +249,7 @@ public:
     bool IsCapturing() const;
     bool IsRecordOrigCaptureStream(const Stream * const stm) const;
     bool ToBeCaptured(const Stream * const stm) const;
+    bool IsEventCanSynchronized();
 
 protected:
     Device           *device_;
