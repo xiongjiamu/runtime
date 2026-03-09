@@ -636,7 +636,7 @@ TEST_F(DavidStreamTest, DavidrtModelAbortByid)
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::TaskAbortByType).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::QueryAbortStatusByType).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(ProcStreamRecordTask).stubs().will(returnValue(0));
-    rtError_t error = ctx->ModelAbortById(1);
+    error = ctx->ModelAbortById(1);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
