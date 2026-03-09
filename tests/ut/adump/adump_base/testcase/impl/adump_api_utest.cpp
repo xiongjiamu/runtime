@@ -25,6 +25,7 @@
 #include "sys_utils.h"
 #include "common/file.h"
 #include "common/path.h"
+#include "common/thread.h"
 #include "utils.h"
 
 using namespace Adx;
@@ -417,6 +418,7 @@ TEST_F(AdumpApiUtest, Test_AdumpSetDump)
 
 TEST_F(AdumpApiUtest, Test_AdumpUnSetDump)
 {
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
     std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
     int32_t ret = AdumpSetDump(validConfigData.c_str(), validConfigData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
@@ -545,6 +547,7 @@ TEST_F(AdumpApiUtest, Test_Callback_AdumpSetDump_AdumpUnSetDump)
 
 TEST_F(AdumpApiUtest, Test_AdumpSetDump_Callback_AdumpUnSetDump)
 {
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
     std::string configData = ReadFileToString(JSON_BASE "datadump/dump_ge_tensor.json");
     int32_t ret = AdumpSetDump(configData.c_str(), configData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
@@ -556,6 +559,7 @@ TEST_F(AdumpApiUtest, Test_AdumpSetDump_Callback_AdumpUnSetDump)
 
 TEST_F(AdumpApiUtest, Test_Invalid_Callback_AdumpSetDump_AdumpUnSetDump)
 {
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
     EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(100, DumpEnableAction::DISABLE), ADUMP_FAILED);
     EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(100, static_cast<DumpEnableAction>(10)), ADUMP_FAILED);
     EXPECT_EQ(ADUMP_FAILED, AdumpRegisterCallback(13, AdumpCallbackFuncTest, nullptr));
