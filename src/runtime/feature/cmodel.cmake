@@ -231,6 +231,7 @@ set(libruntime_cmodel_api_src_files
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
     src/api/api_david.cc
+    src/api/api_c.cc
 )
 
 set(xpu_tprt_api_file
