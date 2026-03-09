@@ -2851,7 +2851,6 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
 {
     RT_LOG(RT_LOG_DEBUG, "async memcpy, count=%" PRIu64 ", kind=%d", cnt, kind);
-    UNUSED(checkKind);
     UNUSED(memcpyConfig);
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext();
