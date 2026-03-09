@@ -4356,10 +4356,6 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
-        Model *m = curCaptureStream->Model_();
-        if (m != nullptr) {
-            (*task)->modelSeqId = m->GenerateSeqId();
-        }
         Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
         Model *m = curCaptureStream->Model_();
         if (m != nullptr) {
