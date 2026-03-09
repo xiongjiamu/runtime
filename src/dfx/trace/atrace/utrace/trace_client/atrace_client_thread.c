@@ -179,7 +179,7 @@ bool AtraceThreadSingleTask(int32_t devId)
         return false;
     }
     if (AtraceThreadGetStatus(devId) == THREAD_STATUS_WAIT_EXIT) {
-        AtraceThreadJoinTask(devId);
+        // AtraceThreadJoinTask(devId);
         return false;
     }
     return true;
@@ -266,17 +266,20 @@ TraStatus AtraceThreadPoolInit(void)
  */
 void AtraceThreadPoolExit(ThreadStopFunc func)
 {
-    int32_t i;
-    for (i = 0; i < HOST_MAX_DEV_NUM; i++) {
-        AtraceThreadRelease(i, func, false);
+    if (func == NULL) {
+
     }
-    // wait all thread exit after stop them, to improve running efficiency
-    for (i = 0; i < HOST_MAX_DEV_NUM; i++) {
-        if (AtraceThreadCheckExist(i) == true) {
-            AtraceThreadJoinTask(i);
-        }
-    }
-    AdiagFree(g_traceThread);
-    g_traceThread = NULL;
-    AtraceThreadMutexDestroy();
+    // int32_t i;
+    // for (i = 0; i < HOST_MAX_DEV_NUM; i++) {
+    //     AtraceThreadRelease(i, func, false);
+    // }
+    // // wait all thread exit after stop them, to improve running efficiency
+    // for (i = 0; i < HOST_MAX_DEV_NUM; i++) {
+    //     if (AtraceThreadCheckExist(i) == true) {
+    //         AtraceThreadJoinTask(i);
+    //     }
+    // }
+    // AdiagFree(g_traceThread);
+    // g_traceThread = NULL;
+    // AtraceThreadMutexDestroy();
 }
