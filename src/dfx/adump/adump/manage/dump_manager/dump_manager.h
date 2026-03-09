@@ -41,7 +41,6 @@ public:
     int32_t DumpOperator(
         const std::string& opType, const std::string& opName, const std::vector<TensorInfo>& tensors,
         aclrtStream stream);
-    int32_t GetDumpInfoFromMap(const DumpInfoParams& params);
     void AddExceptionOp(const OperatorInfo& opInfo);
     int32_t DelExceptionOp(uint32_t deviceId, uint32_t streamId);
     int32_t DumpExceptionInfo(const rtExceptionInfo& exception);
