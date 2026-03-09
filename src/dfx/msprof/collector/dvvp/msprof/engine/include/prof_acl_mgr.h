@@ -366,7 +366,7 @@ private:
     WorkMode mode_;
     std::string resultPath_;
     std::string baseDir_;
-    std::string outputPath = "mindstudio_profiler_output";
+    std::string outputPath_ = "mindstudio_profiler_output";
     std::string storageLimit_;
     std::string masterPid_;
     int64_t curDevId_;
