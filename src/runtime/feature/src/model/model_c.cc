@@ -143,8 +143,7 @@ rtError_t MdlAbort(Model * const mdl)
     TaskInfo *executeTask = nullptr;
     if (mdl->ModelExecuteType() != EXECUTOR_AICPU) {
         RT_LOG(RT_LOG_DEBUG, "Submit abort task to ts");
-        streamObj = context->DefaultStream_();
-        error = streamObj->ModelAbortById(mdl->Id_());
+        error = context->ModelAbortById(mdl->Id_());
         COND_RETURN_ERROR((error == RT_ERROR_TSFW_TASK_ABORT_STOP), error,
             "Model abort stop before post process, model_id=%u.", mdl->Id_());
 
