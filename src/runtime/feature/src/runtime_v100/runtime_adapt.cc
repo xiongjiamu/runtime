@@ -54,80 +54,80 @@ namespace runtime {
 
 Runtime::~Runtime()
 {
-    RT_LOG(RT_LOG_EVENT, "runtime destructor.");
-    DestroyReportRasThread();
-    isExiting_ = true;
-    (void)WaitMonitorExit();
-    for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
-        for (uint32_t j = 0U; j < tsNum_; j++) {
-            Context *context = priCtxs_[i][j].GetVal(false);
-            priCtxs_[i][j].ResetVal();
-            if (context != nullptr) {
-                if (context->GetCount() == 0ULL) {
-                    try {
-                        (void)context->TearDown();
-                    } catch (...) {
-                    }
-                    delete context;
-                    context = nullptr;
-                }
-            }
-        }
-    }
+    // RT_LOG(RT_LOG_EVENT, "runtime destructor.");
+    // DestroyReportRasThread();
+    // isExiting_ = true;
+    // (void)WaitMonitorExit();
+    // for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
+    //     for (uint32_t j = 0U; j < tsNum_; j++) {
+    //         Context *context = priCtxs_[i][j].GetVal(false);
+    //         priCtxs_[i][j].ResetVal();
+    //         if (context != nullptr) {
+    //             if (context->GetCount() == 0ULL) {
+    //                 try {
+    //                     (void)context->TearDown();
+    //                 } catch (...) {
+    //                 }
+    //                 delete context;
+    //                 context = nullptr;
+    //             }
+    //         }
+    //     }
+    // }
 
-    for (uint32_t i = 0U; i < maxProgramNum_; i++) {
-        if (programAllocator_ == nullptr) {
-            break;
-        }
-        if (!programAllocator_->CheckIdValid(i)) {
-            continue;
-        }
+    // for (uint32_t i = 0U; i < maxProgramNum_; i++) {
+    //     if (programAllocator_ == nullptr) {
+    //         break;
+    //     }
+    //     if (!programAllocator_->CheckIdValid(i)) {
+    //         continue;
+    //     }
 
-        RefObject<Program *> * const programItem = programAllocator_->GetDataToItem(i);
-        Program *programInst = programItem->GetVal(false);
-        if (programInst != nullptr) {
-            delete programInst;
-            programInst = nullptr;
-            programItem->ResetVal();
-        }
-    }
+    //     RefObject<Program *> * const programItem = programAllocator_->GetDataToItem(i);
+    //     Program *programInst = programItem->GetVal(false);
+    //     if (programInst != nullptr) {
+    //         delete programInst;
+    //         programInst = nullptr;
+    //         programItem->ResetVal();
+    //     }
+    // }
 
-    if (tsdClientHandle_ != nullptr) {
-        (void)mmDlclose(tsdClientHandle_);
-    }
+    // if (tsdClientHandle_ != nullptr) {
+    //     (void)mmDlclose(tsdClientHandle_);
+    // }
 
-    tsdClientHandle_ = nullptr;
-    tsdOpen_ = nullptr;
-    tsdOpenEx_ = nullptr;
-    tsdClose_ = nullptr;
-    tsdCloseEx_ = nullptr;
-    tsdInitQs_ = nullptr;
-    tsdInitFlowGw_ = nullptr;
-    tsdHandleAicpuProfiling_ = nullptr;
-    tsdSetProfCallback_ = nullptr;
+    // tsdClientHandle_ = nullptr;
+    // tsdOpen_ = nullptr;
+    // tsdOpenEx_ = nullptr;
+    // tsdClose_ = nullptr;
+    // tsdCloseEx_ = nullptr;
+    // tsdInitQs_ = nullptr;
+    // tsdInitFlowGw_ = nullptr;
+    // tsdHandleAicpuProfiling_ = nullptr;
+    // tsdSetProfCallback_ = nullptr;
 
-    api_ = nullptr;
-    apiMbuf_ = nullptr;
+    // api_ = nullptr;
+    // apiMbuf_ = nullptr;
 
-    DELETE_O(apiImpl_);
-    DELETE_O(apiImplMbuf_);
-    DELETE_O(apiError_);
-    DELETE_O(logger_);
-    DELETE_O(profiler_);
-    DELETE_O(streamObserver_);
-    DELETE_O(aicpuStreamIdBitmap_);
-    DELETE_O(cbSubscribe_);
-    DELETE_O(programAllocator_);
-    DELETE_O(labelAllocator_);
-    DELETE_A(deviceInfo);
-    DELETE_A(userDeviceInfo);
-    DELETE_O(threadGuard_);
+    // DELETE_O(apiImpl_);
+    // DELETE_O(apiImplMbuf_);
+    // DELETE_O(apiError_);
+    // DELETE_O(logger_);
+    // DELETE_O(profiler_);
+    // DELETE_O(streamObserver_);
+    // DELETE_O(aicpuStreamIdBitmap_);
+    // DELETE_O(cbSubscribe_);
+    // DELETE_O(programAllocator_);
+    // DELETE_O(labelAllocator_);
+    // DELETE_A(deviceInfo);
+    // DELETE_A(userDeviceInfo);
+    // DELETE_O(threadGuard_);
 
-    excptCallBack_ = nullptr;
-    virAicoreNum_ = 0U;
-    isVirtualMode_ = false;
-    isHaveDevice_ = false;
-    DeleteModuleBackupPoint();
+    // excptCallBack_ = nullptr;
+    // virAicoreNum_ = 0U;
+    // isVirtualMode_ = false;
+    // isHaveDevice_ = false;
+    // DeleteModuleBackupPoint();
 }
 
 rtError_t Runtime::PrimaryXpuContextRelease(const uint32_t devId)
