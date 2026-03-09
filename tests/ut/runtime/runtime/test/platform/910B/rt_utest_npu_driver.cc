@@ -155,6 +155,24 @@ TEST_F(CloudV2NpuDriverTest, ConvertUvmLocTypeToDrvUvmLocType)
     EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeInvalid), DRV_UVM_LOCATION_TYPE_INVALID);
 }
 
+TEST_F(CloudV2NpuDriverTest, MemcpyAsyncCallback)
+{
+    rtError_t ret;
+    rtStream_t stream;
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+    UvmCallback::MemcpyAsyncCallback(nullptr);
+    rtMemcpyCallbackParam *memcpyCallbackParam = new rtMemcpyCallbackParam;
+    memcpyCallbackParam->dst = (void*)0x42;
+    memcpyCallbackParam->destMax = 64;
+    memcpyCallbackParam->src = (void*)0x41;
+    memcpyCallbackParam->cnt = 64;
+    memcpyCallbackParam->kind = RT_MEMCPY_DEVICE_TO_DEVICE;
+    memcpyCallbackParam->stm = stm;
+    UvmCallback::MemcpyAsyncCallback(static_cast<void *>(memcpyCallbackParam));
+}
+
 drvError_t halGetDeviceInfoStub_Cube(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
 {
     *value = RT_AICORE_NUM_25;
