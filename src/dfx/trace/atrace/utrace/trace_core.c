@@ -58,7 +58,7 @@ STATIC CONSTRUCTOR void TraceInit(void)
 STATIC DESTRUCTOR void TraceExit(void)
 {
     if (AtraceCheckSupported()) {
-        TraceSignalExit();
+        // TraceSignalExit();
         TraceDumperExit();
         AtraceClientExit();
         TracerExit();
