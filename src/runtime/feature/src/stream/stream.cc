@@ -4334,7 +4334,8 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         Context * const ctx = Context_();
         if (ctx == nullptr) {
             SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
+            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.",
+                device_->Id_(), Id_());
             return RT_ERROR_CONTEXT_NULL;
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
@@ -4343,7 +4344,8 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
+            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.",
+                device_->Id_(), Id_());
             return error;
         }
         UpdateCascadeCaptureStreamInfo(newCaptureStream, curCaptureStream);
@@ -4361,18 +4363,14 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
             (*task)->modelSeqId = m->GenerateSeqId();
         }
         Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
-        Model *m = curCaptureStream->Model_();
-        if (m != nullptr) {
-            (*task)->modelSeqId = m->GenerateSeqId();
-        }
     } else {
         SingleStreamTerminateCapture();
         return errCode;
     }
 
     RT_LOG(RT_LOG_INFO,
-        "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
-        "task sequence id=%llu.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
+        "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
+        device_->Id_(), Id_(), curCaptureStream->Id_());
     return RT_ERROR_NONE;
 }
 

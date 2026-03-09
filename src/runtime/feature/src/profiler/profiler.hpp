@@ -75,7 +75,6 @@ public:
     void TsProfilerStop(const uint64_t profConfig, const uint32_t devId, Device * const dev,
         const bool needCloseTimeline);
     void TrackDataInit(void) const;
-    void ReportTrackData(const Stream *const s, const uint16_t taskId) const;
     void SetTrackProfEnable(bool trackProfEnable, uint32_t cacheFlag = 0)
     {
         if (trackProfEnable) {
@@ -85,6 +84,7 @@ public:
         if (trackProfEnable) {
             // 在开启profiling时上报cache的数据
             (void)ReportCacheTrack(cacheFlag);
+            (void)ReportCacheShapeInfo();
         }
     }
 

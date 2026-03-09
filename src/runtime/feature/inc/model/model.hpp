@@ -479,7 +479,7 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
-    uint64_t GenerateSeqId()
+    uint32_t GenerateSeqId()
     {
         return seqId_++;
     }
@@ -567,7 +567,6 @@ private:
     std::atomic<uint32_t> seqId_{0};
     std::set<MdlDestroyCallbackInfo> mdlDestroyCallbackSet_;
     std::mutex mdlDestroyCallbackMutex_;
-    std::atomic<uint64_t> seqId_{0};
 };
 }
 }
