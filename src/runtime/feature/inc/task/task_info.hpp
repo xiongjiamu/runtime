@@ -24,6 +24,7 @@ namespace runtime {
 typedef struct tagTaskInfoStru {
     Stream *stream;
     const char_t *typeName;
+    uint64_t modelSeqId;
     tsTaskType_t type;
     uint64_t taskTrackTimeStamp;
     uint32_t tid;
