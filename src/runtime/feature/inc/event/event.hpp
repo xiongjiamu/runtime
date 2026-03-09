@@ -80,7 +80,6 @@ public:
     // for notifier special interface
     rtError_t NotifierSync(Notifier* notifier, int32_t timeout);
     rtError_t CreateEventNotifier(Notifier* &notifier);
-    rtError_t RecordForNotify(Stream * const stm);
     // tools for task map
     bool IsEventTaskEmpty();
     void InsertWaitToMap(TaskInfo *tsk);
