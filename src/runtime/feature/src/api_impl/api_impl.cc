@@ -2824,22 +2824,22 @@ rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const
     return driver->MemCopySync(dst, destMax, src, cnt, curKind);
 }
 
-void ApiImpl::MemcpyAsyncCallbackWrapper(void *userData)
+void ApiImpl::MemcpyAsyncCallback(void *userData)
 {
     RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
     if (userData == nullptr) {
         RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
         return;
     }
-    rtMemcpyCallbackParam* params = static_cast<rtMemcpyCallbackParam*>(userData);
+    auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
     rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
     rtError_t error = MemCopySyncStatic(params->dst, params->destMax, params->src, params->cnt, kindCov, params->stm);
-
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
     }
-    delete params;
+    uint8_t *userData_ = RtPtrToPtr<uint8_t*>(userData);
+ 	DELETE_A(userData_);
     return;
 }
 
@@ -2864,21 +2864,29 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
     uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
  	bool isUvmPtr = (((srcPtr >= DEVMM_UVM_MEM_START) && (srcPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
- 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+ 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && 
+        (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
  	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
  	     
  	if (isUvmPtr) {
-        rtMemcpyCallbackParam * params = new rtMemcpyCallbackParam;
-        params->dst = dst;
-        params->destMax = destMax;
-        params->src = src;
-        params->cnt = cnt;
-        params->kind = kind;
-        params->checkKind = checkKind;
-        params->stm = curStm;
-        const rtError_t error = LaunchHostFunc(stm, ApiImpl::MemcpyAsyncCallbackWrapper, (void *)params);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "memcpyAsyncCallback failed.");
-        return RT_ERROR_NONE;
+        uint8_t paramSize = sizeof(rtMemcpyCallbackParam);
+        uint8_t *params = new (std::nothrow) uint8_t[paramSize];
+        NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
+        rtMemcpyCallbackParam *memcpyCallbackParam = reinterpret_cast<rtMemcpyCallbackParam*>(params);
+        memcpyCallbackParam->dst = dst;
+        memcpyCallbackParam->destMax = destMax;
+        memcpyCallbackParam->src = src;
+        memcpyCallbackParam->cnt = cnt;
+        memcpyCallbackParam->kind = kind;
+        memcpyCallbackParam->checkKind = checkKind;
+        memcpyCallbackParam->stm = curStm;
+        const bool isNeedClearFnData = true;
+        const rtError_t error = LaunchHostFunc(curStm, ApiImpl::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
+        if (error != RT_ERROR_NONE) {
+ 	        RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
+ 	        DELETE_A(params);
+ 	    }
+        return error;
     }
 
     if (addrCfg != nullptr) {
