@@ -11,6 +11,7 @@
 #include "acl_rt_impl.h"
 #include "runtime/rt_model.h"
 #include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_task.h"
 #include "runtime/stream.h"
 #include "runtime/rts/rts_model.h"
 #include "runtime/rt_inner_model.h"
@@ -398,6 +399,18 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
     }
 
     ACL_LOG_INFO("successfully execute aclmdlRIAbort");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetSeqIdImpl(aclrtTask task, uint64_t *id)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetSeqId);
+
+    const rtError_t rtErr = rtModelTaskGetSeqId(static_cast<rtTask_t>(task), id);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelTaskGetSeqId failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
     return ACL_SUCCESS;
 }
 

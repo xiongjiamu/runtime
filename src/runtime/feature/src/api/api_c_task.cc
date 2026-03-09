@@ -39,6 +39,27 @@ RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint64_t *id);
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    
+    const static bool isSupportAclGraph = IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
+        RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH);
+    if (!isSupportAclGraph) {
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.",
+            static_cast<int32_t>(rtInstance->GetChipType()));
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+    }
+
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(task);
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(id);
+    TaskInfo *info = static_cast<TaskInfo *>(task);
+    *id = info->modelSeqId;
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
