@@ -334,6 +334,15 @@ void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId)
     }
 }
 
+void DoCompleteSuccessForCallback(TaskInfo* taskInfo, const uint32_t devId)
+{
+    if (taskInfo->u.callbackLaunchTask.isNeedClearFnData) {
+        RT_LOG(RT_LOG_ERROR, "Cleat FnData.");
+        DELETE_A(taskInfo->fnData);
+    }
+    DoCompleteSuccess(taskInfo, devId);
+}
+
 const char_t* GetSqeDescByType(const uint8_t sqeType)
 {
     const uint8_t arraySize = sizeof(g_sqeTypeStr) / sizeof(g_sqeTypeStr[0]);
@@ -1074,7 +1083,7 @@ static void RegDoCompleteSuccFunc(void)
     g_doCompleteSuccFunc[TS_TASK_TYPE_MODEL_EXIT_GRAPH] = &DoCompleteSuccess;
     g_doCompleteSuccFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &DoCompleteSuccForModelToAicpuTask;
     g_doCompleteSuccFunc[TS_TASK_TYPE_ACTIVE_AICPU_STREAM] = &DoCompleteSuccess;
-    g_doCompleteSuccFunc[TS_TASK_TYPE_HOSTFUNC_CALLBACK] = &DoCompleteSuccess;
+    g_doCompleteSuccFunc[TS_TASK_TYPE_HOSTFUNC_CALLBACK] = &DoCompleteSuccessForCallback;
     g_doCompleteSuccFunc[TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX] = &DoCompleteSuccess;
     g_doCompleteSuccFunc[TS_TASK_TYPE_STREAM_LABEL_GOTO] = &DoCompleteSuccess;
     g_doCompleteSuccFunc[TS_TASK_TYPE_STARS_COMMON] = &DoCompleteSuccess;
