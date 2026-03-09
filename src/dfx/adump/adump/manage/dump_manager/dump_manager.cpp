@@ -20,6 +20,11 @@
 #include "file_utils.h"
 #include "log/adx_log.h"
 #include "runtime/context.h"
+#include "runtime/runtime/stream.h"
+#include "runtime/runtime/event.h"
+#include "runtime/runtime/dev.h"
+#include "runtime/rts/rts_stream.h"
+#include "runtime/rts/rts_kernel.h"
 #include "adump_dsmi.h"
 #include "common_utils.h"
 #include "exception_info_common.h"
@@ -387,86 +392,6 @@ int32_t DumpManager::DumpOperatorV2(
 }
 
 static int32_t DumpTensorPushToDumpQueue(
-    void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk);
-
-static int32_t FlushCurrentChunk(ChunkContext& ctx, size_t maxSize, uint32_t isLastChunk)
-{
-    if (ctx.offset == 0) {
-        return ADUMP_SUCCESS;
-    }
-    (void)DumpTensorPushToDumpQueue(
-        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
-    ctx.offset = 0;
-    (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
-    return ADUMP_SUCCESS;
-}
-
-static int32_t CopyTensorDataWithFlush(
-    const DumpTensor& tensor, ChunkContext& ctx, size_t maxSize, bool isLastTensorForChunk)
-{
-    if (maxSize == 0) {
-        IDE_LOGE("maxSize is zero");
-        return ADUMP_FAILED;
-    }
-    if (tensor.GetAddress() == nullptr) {
-        IDE_LOGE("tensor address is null");
-        return ADUMP_FAILED;
-    }
-
-    size_t remainSize = tensor.GetSize();
-    size_t srcOffset = 0;
-
-    while (remainSize > 0) {
-        size_t space = maxSize - ctx.offset;
-        if (space == 0) {
-            (void)FlushCurrentChunk(ctx, maxSize, 0);
-            space = maxSize;
-        }
-
-        size_t copySize = std::min(space, remainSize);
-        void* hostData =
-            DumpMemory::CopyDeviceToHost(static_cast<const char*>(tensor.GetAddress()) + srcOffset, copySize);
-        if (hostData == nullptr) {
-            IDE_LOGE("CopyDeviceToHost failed, size: %zu", copySize);
-            return ADUMP_FAILED;
-        }
-
-        errno_t ret = memcpy_s(ctx.buffer.data() + ctx.offset, space, hostData, copySize);
-        HOST_RT_MEMORY_GUARD(hostData);
-        if (ret != EOK) {
-            IDE_LOGE("memcpy_s failed, ret: %d", ret);
-            return ADUMP_FAILED;
-        }
-
-        ctx.offset += copySize;
-        srcOffset += copySize;
-        remainSize -= copySize;
-
-        // Determine if this is the last chunk: no remaining data AND processing last tensor
-        bool isLastChunk = (remainSize == 0) && isLastTensorForChunk;
-        if (ctx.offset >= maxSize) {
-            (void)FlushCurrentChunk(ctx, maxSize, isLastChunk ? 1 : 0);
-        }
-    }
-    return ADUMP_SUCCESS;
-}
-
-static int32_t CopyTensorsWithChunking(
-    const std::vector<DumpTensor>& tensors, ChunkContext& ctx, size_t maxSize, bool isLastTensorList)
-{
-    size_t tensorCount = tensors.size();
-    for (size_t i = 0; i < tensorCount; ++i) {
-        bool isLastTensorForChunk = isLastTensorList && (i == tensorCount - 1);
-        int ret = CopyTensorDataWithFlush(tensors[i], ctx, maxSize, isLastTensorForChunk);
-        if (ret != ADUMP_SUCCESS) {
-            IDE_LOGE("CopyTensorDataWithFlush failed, ret: %d", ret);
-            return ret;
-        }
-    }
-    return ADUMP_SUCCESS;
-}
-
-static int32_t DumpTensorPushToDumpQueue(
     void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk)
 {
     int err;
@@ -494,6 +419,79 @@ static int32_t DumpTensorPushToDumpQueue(
         return ADUMP_FAILED;
     }
     IDE_LOGD("dump data process normal");
+    return ADUMP_SUCCESS;
+}
+
+static int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
+{
+    if (ctx.offset == 0) {
+        return ADUMP_SUCCESS;
+    }
+    (void)DumpTensorPushToDumpQueue(
+        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+    ctx.offset = 0;
+    (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
+    return ADUMP_SUCCESS;
+}
+
+static int32_t CopyTensorDataWithFlush(
+    const DumpTensor& tensor, ChunkContext& ctx, bool isLastTensorForChunk)
+{
+    if (tensor.GetAddress() == nullptr) {
+        IDE_LOGE("tensor address is null");
+        return ADUMP_FAILED;
+    }
+
+    size_t remainSize = tensor.GetSize();
+    size_t srcOffset = 0;
+
+    while (remainSize > 0) {
+        size_t space = DUMP_SLICE_SIZE - ctx.offset;
+        if (space == 0) {
+            (void)FlushCurrentChunk(ctx, 0);
+            space = DUMP_SLICE_SIZE;
+        }
+
+        size_t copySize = std::min(space, remainSize);
+        void* hostData =
+            DumpMemory::CopyDeviceToHost(static_cast<const char*>(tensor.GetAddress()) + srcOffset, copySize);
+        if (hostData == nullptr) {
+            IDE_LOGE("CopyDeviceToHost failed, size: %zu", copySize);
+            return ADUMP_FAILED;
+        }
+
+        errno_t ret = memcpy_s(ctx.buffer.data() + ctx.offset, space, hostData, copySize);
+        HOST_RT_MEMORY_GUARD(hostData);
+        if (ret != EOK) {
+            IDE_LOGE("memcpy_s failed, ret: %d", ret);
+            return ADUMP_FAILED;
+        }
+
+        ctx.offset += copySize;
+        srcOffset += copySize;
+        remainSize -= copySize;
+
+        // Determine if this is the last chunk: no remaining data AND processing last tensor
+        bool isLastChunk = (remainSize == 0) && isLastTensorForChunk;
+        if (ctx.offset >= DUMP_SLICE_SIZE) {
+            (void)FlushCurrentChunk(ctx, isLastChunk ? 1 : 0);
+        }
+    }
+    return ADUMP_SUCCESS;
+}
+
+static int32_t CopyTensorsWithChunking(
+    const std::vector<DumpTensor>& tensors, ChunkContext& ctx, bool isLastTensorList)
+{
+    size_t tensorCount = tensors.size();
+    for (size_t i = 0; i < tensorCount; ++i) {
+        bool isLastTensorForChunk = isLastTensorList && (i == tensorCount - 1);
+        int ret = CopyTensorDataWithFlush(tensors[i], ctx, isLastTensorForChunk);
+        if (ret != ADUMP_SUCCESS) {
+            IDE_LOGE("CopyTensorDataWithFlush failed, ret: %d", ret);
+            return ret;
+        }
+    }
     return ADUMP_SUCCESS;
 }
 
@@ -527,18 +525,23 @@ static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
 
     ChunkContext ctx{chunkBuffer, currentOffset, fileName};
 
-    if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, DUMP_SLICE_SIZE, false) != ADUMP_SUCCESS) {
+    size_t outputTensorSize = 0;
+    for (size_t i = 0; i < dumpInfoPtr->outputTensors.size(); i++) {
+        outputTensorSize += dumpInfoPtr->outputTensors[i].GetSize();
+    }
+
+    if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, (outputTensorSize == 0)) != ADUMP_SUCCESS) {
         IDE_LOGE("%s copy input tensors failed", fileName.c_str());
         return;
     }
 
-    if (CopyTensorsWithChunking(dumpInfoPtr->outputTensors, ctx, DUMP_SLICE_SIZE, true) != ADUMP_SUCCESS) {
+    if (CopyTensorsWithChunking(dumpInfoPtr->outputTensors, ctx, true) != ADUMP_SUCCESS) {
         IDE_LOGE("%s copy output tensors failed", fileName.c_str());
         return;
     }
 
     if (ctx.offset > 0) {
-        (void)FlushCurrentChunk(ctx, DUMP_SLICE_SIZE, 1);
+        (void)FlushCurrentChunk(ctx, 1);
     }
 
     IDE_LOGI("%s dump success, total offset: %zu", fileName.c_str(), currentOffset);
@@ -568,20 +571,20 @@ static int32_t CollectStreamContextInfo(
     aclrtStream mainStream, const std::string& opName, const std::string& opType, uint32_t& streamId, uint32_t& taskId,
     uint32_t& deviceId, std::string& dumpPath)
 {
-    aclError ret = aclrtStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
+    rtError_t ret = rtsStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
         opName.c_str(), opType.c_str(), ret);
 
-    ret = aclrtGetThreadLastTaskId(&taskId);
+    ret = rtsGetThreadLastTaskId(&taskId);
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
     int32_t deviceIdTmp = 0;
-    ret = aclrtGetDevice(&deviceIdTmp);
+    ret = rtGetDevice(&deviceIdTmp);
     IDE_CTRL_VALUE_FAILED(
-        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
+        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
     deviceId = static_cast<uint32_t>(deviceIdTmp);
 
@@ -597,29 +600,30 @@ static int32_t SetupAsyncDump(
     std::shared_ptr<DumpStreamInfo> dumpInfoPtr, const std::string& opName, const std::string& opType,
     aclrtStream mainStream)
 {
-    aclError ret = aclrtRecordEvent(dumpInfoPtr->mainStmEvt, mainStream);
+    rtError_t ret = rtEventRecord(dumpInfoPtr->mainStmEvt, mainStream);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
+    ret = rtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtLaunchHostFunc(dumpInfoPtr->stm, DumpDataRecordInCaptureStream, (void*)dumpInfoPtr.get());
+    ret = rtsLaunchHostFunc(
+        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)dumpInfoPtr.get());
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtRecordEvent(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
+    ret = rtEventRecord(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = aclrtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
+    ret = rtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
+        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
     return ADUMP_SUCCESS;
 }

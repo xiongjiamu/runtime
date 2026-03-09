@@ -28,12 +28,14 @@
 #include "dump_tensor.h"
 #include "proto/dump_task.pb.h"
 #include "impl/dump_memory.h"
+#include "runtime/runtime/event.h"
+#include "runtime/runtime/stream.h"
 
 namespace Adx {
 typedef struct DumpStreamInfo {
-    aclrtStream stm;
-    aclrtEvent mainStmEvt;
-    aclrtEvent dumpStmEvt;
+    rtStream_t stm;
+    rtEvent_t mainStmEvt;
+    rtEvent_t dumpStmEvt;
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
     std::string mainStreamKey;
