@@ -112,12 +112,12 @@ KernelTable::KernelTable():kernelArr_(nullptr), rtKernelArrPos_(0UL), kernelArrA
 
 KernelTable::~KernelTable()
 {
-    for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {
-        const Kernel * const delKernel = kernelArr_[i].kernel;
-        delete delKernel;
-    }
-    delete [] kernelArr_;
-    kernelArr_ = nullptr;
+    // for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {
+    //     const Kernel * const delKernel = kernelArr_[i].kernel;
+    //     delete delKernel;
+    // }
+    // delete [] kernelArr_;
+    // kernelArr_ = nullptr;
 }
 
 void KernelTable::HalfSearch(const uint32_t searchLen, const void * const stub,
