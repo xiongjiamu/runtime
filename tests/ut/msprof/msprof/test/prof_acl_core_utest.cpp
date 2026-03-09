@@ -294,7 +294,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_ge_api) {
     ret = Msprof::Engine::MsprofReporter::reporters_[MSPROF_MODULE_MSPROF].GetDataMaxLen(&dataMaxLen, 1);
     EXPECT_EQ(PROFILING_FAILED, ret);
 
-    // EXPECT_EQ(ge::GE_PROF_FAILED, ge::aclgrphProfStop(nullptr));
+    EXPECT_EQ(ge::GE_PROF_FAILED, ge::aclgrphProfStop(nullptr));
     EXPECT_EQ(ge::GE_PROF_FAILED, ge::aclgrphProfStop(zeroConfig));
     EXPECT_EQ(ge::GE_PROF_SUCCESS, ge::aclgrphProfStop(aclConfig));
 
