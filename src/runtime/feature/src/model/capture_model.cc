@@ -364,19 +364,6 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
     }
 }
 
-void CaptureModel::ReportCacheTrackData()
-{
-    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
-    if (profilerPtr != nullptr) {
-        if (profilerPtr->GetTrackProfEnable() && !trackDataReportFlag_) { // 表面profiling已经打开, 且没有上报过
-            profilerPtr->ReportCacheTrack(1U);
-            profilerPtr->ReportCacheShapeInfo();
-            // captureModelTmp->ReportedStreamInfoForProfiling();
-            trackDataReportFlag_ = true;
-        }
-    }
-}
-
 /* 上报capture stream和原始stream的关系*/
 void CaptureModel::ReportedStreamInfoForProfiling() const
 {
