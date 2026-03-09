@@ -242,6 +242,7 @@ set(xpu_tprt_api_file
 set(libruntime_cmodel_src_files
     src/common/inner_thread_local.cpp
     src/api/api.cc
+    src/api/api_global_err.cc
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
@@ -284,6 +285,7 @@ set(libruntime_cmodel_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/kernel/kernel_ratio_utils.cc
     src/memory/soma.cc
     src/memory/stream_mem_pool.cc
     src/launch/label.cc
@@ -390,6 +392,7 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/kernel/kernel_ratio_utils.cc
     src/memory/soma.cc
     src/memory/stream_mem_pool.cc
     src/launch/label.cc

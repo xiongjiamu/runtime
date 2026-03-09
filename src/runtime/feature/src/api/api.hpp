@@ -154,6 +154,7 @@ public:
     virtual rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                          const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) = 0;
     virtual rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) = 0;
+    virtual rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) = 0;
     virtual rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) = 0;
     virtual rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) = 0;
     virtual rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) = 0;
@@ -169,17 +170,17 @@ public:
         const void * const stubFunc, const uint32_t flag, rtKernelDetailInfo_t * const kernelInfo) = 0;
     virtual rtError_t QueryFunctionRegistered(const char_t * const stubName) = 0;
     virtual rtError_t KernelLaunch(const void * const stubFunc, uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, uint32_t flag,
+        const rtArgsEx_t * const argsInfo, Stream * const stm, uint32_t flag,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) = 0;
     virtual rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) = 0;
     virtual rtError_t KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
         const uint32_t flags, Stream * const stm) = 0;
     virtual rtError_t CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag) = 0;
+        const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag) = 0;
     virtual rtError_t CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-        const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+        const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
         const uint32_t kernelType) = 0;
     virtual rtError_t MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
         const uint32_t flag) = 0;
