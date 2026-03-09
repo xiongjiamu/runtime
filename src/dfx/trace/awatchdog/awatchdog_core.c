@@ -130,12 +130,12 @@ STATIC DESTRUCTOR void AwatchdogExit(void)
     if (!g_awdWatchdogMgr.enable) {
         return;
     }
-    // AwdMonitorExit();
-    // g_awdWatchdogMgr.monitorStarted = false;
-    // for (int32_t i = 0; i < (int32_t)AWD_WATCHDOG_TYPE_MAX; i++) {
-    //     (void)AdiagListDestroy(&g_awdWatchdogMgr.awd[i].runList);
-    //     (void)AdiagListDestroy(&g_awdWatchdogMgr.awd[i].newList);
-    // }
+    AwdMonitorExit();
+    g_awdWatchdogMgr.monitorStarted = false;
+    for (int32_t i = 0; i < (int32_t)AWD_WATCHDOG_TYPE_MAX; i++) {
+        (void)AdiagListDestroy(&g_awdWatchdogMgr.awd[i].runList);
+        (void)AdiagListDestroy(&g_awdWatchdogMgr.awd[i].newList);
+    }
 }
 
 /**
