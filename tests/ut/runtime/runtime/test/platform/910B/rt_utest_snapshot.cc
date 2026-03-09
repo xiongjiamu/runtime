@@ -397,7 +397,7 @@ TEST_F(SnapshotTest, SnapShotProcessRestore1)
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
-    captureModel->context = curCtx;
+    captureModel->context_ = curCtx;
     captureModel->isSoftwareSqEnable_ = false;
 
     error = ContextManage::ModelBackup(0);
@@ -411,16 +411,17 @@ TEST_F(SnapshotTest, SnapShotProcessRestore2)
 {
     rtDeviceSqCqInfo_t sqCqInfo1 = {};
     rtDeviceSqCqInfo_t sqCqInfo2 = {};
-    device_->deviceSqCqPool_->deviceSqCqFreeList_.push_back(sqCqInfo1);
-    device_->deviceSqCqPool_->deviceSqCqOccupyList_.push_back(sqCqInfo2);
+    RawDevice * device = dynamic_cast<RawDevice *>device_;
+    device->deviceSqCqPool_->deviceSqCqFreeList_.push_back(sqCqInfo1);
+    device->deviceSqCqPool_->deviceSqCqOccupyList_.push_back(sqCqInfo2);
 
-    MOCKER(DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(1));
-    MOCKER(DeviceSqCqPool::FreeSqCqToDrv).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ContextManage::AclGraphRestore(device_);
+    MOCKER_CPP_VIRTUAL(device->deviceSqCqPool_, &DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(1));
+    MOCKER_CPP_VIRTUAL(device->deviceSqCqPool_, &DeviceSqCqPool::FreeSqCqToDrv).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t error = ContextManage::AclGraphRestore(device);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(DeviceSqCqPool::AllocSqRegVirtualAddr).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device->deviceSqCqPool_, &DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device->deviceSqCqPool_, &DeviceSqCqPool::AllocSqRegVirtualAddr).stubs().will(returnValue(RT_ERROR_NONE));
     error = ContextManage::AclGraphRestore(device_);
     EXPECT_EQ(error, RT_ERROR_NONE);    
 }
@@ -435,9 +436,9 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
-    captureModel->context = curCtx;
+    captureModel->context_ = curCtx;
     captureModel->isSoftwareSqEnable_ = true;
-    captureModel->IsCaptureFinish = true;
+    captureModel->captureStatus_ = RtModelCaptureStatus::RT_MODEL_CAPTURE_STATUS_FINISH;
     curCtx->models_.push_back(nullptr);
 
     rtStream_t stream;
@@ -445,7 +446,7 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream* stm = static_cast<Stream*>(Stream);
     stm->sqAddr_ = 1;
-    captureModel->AddStream(stm);
+    captureModel->ModelPushFrontStream(stm);
 
     NpuDriver *drv = dynamic_cast<NpuDriver *>(device_->Driver_());
     EXPECT_NE(drv, nullptr);
@@ -457,7 +458,8 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     EXPECT_NE(SqAddrMemoryOrder, nullptr);
     MOCKER_CPP_VIRTUAL(SqAddrMemoryOrder, &SqAddrMemoryOrder::FreeSqAddr).stubs().will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP_VIRTUAL(drv, &RawDevice::RestoreSqCqPool).stubs().will(returnValue(RT_ERROR_NONE));
+    RawDevice * device = dynamic_cast<RawDevice *>device_;
+    MOCKER_CPP_VIRTUAL(device, &RawDevice::RestoreSqCqPool).stubs().will(returnValue(RT_ERROR_NONE));
     error = ContextManage::AclGraphRestore(device_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     DELETE_O(captureModel);
