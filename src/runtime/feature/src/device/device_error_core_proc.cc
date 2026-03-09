@@ -467,8 +467,8 @@ bool IsFaultEventOccur(const uint32_t faultEventId, const rtDmsFaultEvent * cons
     return false;
 }
 
-rtError_t GetDeviceFaultEvents(const uint32_t deviceId, rtDmsFaultEvent *faultEventInfo,
-    uint32_t &eventCount, const uint32_t maxFaultNum)
+rtError_t GetDeviceFaultEvents(const uint32_t deviceId, rtDmsFaultEvent * const faultEventInfo,
+    uint32_t &eventCount, const uint32_t maxFaultNum) const
 {
     rtError_t error = RT_ERROR_NONE;
     error = NpuDriver::GetAllFaultEvent(deviceId, faultEventInfo, maxFaultNum, &eventCount);
