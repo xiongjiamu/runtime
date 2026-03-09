@@ -2863,7 +2863,7 @@ rtError_t Context::ModelAbortById(uint32_t modelId)
     uint32_t result = static_cast<uint32_t>(RT_ERROR_NONE);
     uint64_t count;
     Driver * const curDrv = device_->Driver_();
-    NULL_PTR_RETURN_MSG(RT_ERROR_DRV_NULL, RT_ERROR_CONTEXT_NULL);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_CONTEXT_NULL);
     do {
         error = curDrv->TaskAbortByType(device_->Id_(), device_->DevGetTsId(), OP_ABORT_MODEL, modelId, result);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Failed to abort model, model_id=%d, retCode=%#x.",
