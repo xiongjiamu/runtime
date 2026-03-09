@@ -630,7 +630,7 @@ rtError_t ProcessStarsSdmaErrorInfo(const StarsDeviceErrorInfo * const info,
 }
 
 static void CheckAixErrorClassInFusionKernel(const StarsDeviceErrorInfo *errInfo, const StarsDeviceErrorInfo * const info,
-    Device * const dev, TaskInfo *errTaskPtr)
+    const Device * const dev, TaskInfo *errTaskPtr)
 {
     if ((info == nullptr) || (errInfo == nullptr)) {
         return;
@@ -766,7 +766,7 @@ static void ParseCcuDfxInfo(rtMultiCCUExDetailInfo_t * const multiCcuInfo, const
 }
 
 static void HandleFusionKernelCcuException(rtExceptionExpandInfo_t * const expandInfo, const TaskInfo * const taskInfo,
- 	const StarsDeviceErrorInfo * const info, rtDavidSqe_t *sqe)
+ 	const StarsDeviceErrorInfo * const info, const rtDavidSqe_t *sqe)
 {
  	rtFusionExDetailInfo_t* fusionDetail = &(expandInfo->u.fusionInfo);
  	fusionDetail->u.aicoreCcuInfo.ccuDetailMsg.ccuMissionNum = taskInfo->u.fusionKernelTask.ccuSqeNum;

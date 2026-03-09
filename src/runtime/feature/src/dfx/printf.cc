@@ -889,7 +889,7 @@ rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dump
     return RT_ERROR_NONE;
 }
 
-rtError_t GetReadLenAndAddr(uint8_t *blockAddr, const size_t blockSize, uint64_t &totalReadBufLen,
+rtError_t GetReadLenAndAddr(const uint8_t *blockAddr, const size_t blockSize, uint64_t &totalReadBufLen,
                             const uint8_t *&dumpReadStartAddr, std::vector<uint8_t> &dumpInfoVec) {
     const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
     BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
