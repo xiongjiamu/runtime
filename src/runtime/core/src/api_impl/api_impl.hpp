@@ -210,7 +210,7 @@ public:
         const rtMemcpyKind_t kind, const uint32_t checkKind = INVALID_CHECK_KIND) override;
     static rtError_t MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind = INVALID_CHECK_KIND);
-    static void MemcpyAsyncCallbackWrapper(void *userData);
+    static void MemcpyAsyncCallback(void *userData);
     rtError_t MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
                             const rtMemcpyKind_t kind) override;
     rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
