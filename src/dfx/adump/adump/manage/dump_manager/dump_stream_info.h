@@ -73,7 +73,6 @@ std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr);
 void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::DumpData& data, bool isInput);
 toolkit::dump::DumpData BuildDumpDataProto(const DumpStreamInfo* dumpInfoPtr);
 size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors);
-int32_t CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char* dataPtr, size_t remainingSize);
 
 inline int32_t GetPrimaryFormat(int32_t format)
 {

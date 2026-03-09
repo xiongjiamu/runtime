@@ -99,21 +99,21 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         IDE_LOGE("Dump stream create failed, ptr is null");
         return ADUMP_FAILED;
     }
-    
+
     DumpStreamInfo* dumpPtr = new (std::nothrow) DumpStreamInfo();
     if (dumpPtr == nullptr) {
         IDE_LOGE("Dump stream malloc failed");
         *ptr = nullptr;
         return ADUMP_FAILED;
     }
-    
+
     aclError ret = aclrtCreateEventExWithFlag(&(dumpPtr->mainStmEvt), ACL_EVENT_SYNC);
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create main stream event failed");
         delete dumpPtr;
         return ret;
     }
-    
+
     ret = aclrtCreateEventExWithFlag(&(dumpPtr->dumpStmEvt), ACL_EVENT_SYNC);
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream event failed");
@@ -121,7 +121,7 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         delete dumpPtr;
         return ret;
     }
-    
+
     ret = aclrtCreateStream(&(dumpPtr->stm));
     if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream failed");
@@ -130,7 +130,7 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         delete dumpPtr;
         return ret;
     }
-    
+
     *ptr = dumpPtr;
     return ADUMP_SUCCESS;
 }
@@ -168,8 +168,8 @@ std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr)
 
     std::ostringstream fileNameoss;
     if (!dumpPath.empty() && dumpPath.back() == '/') {
-        fileNameoss << dumpPath << deviceId << "/" << opType << "." << opName << "." << dumpNumber << "." 
-                    << taskId << "." << streamId << "." << timestamp;
+        fileNameoss << dumpPath << deviceId << "/" << opType << "." << opName << "." << dumpNumber << "." << taskId
+                    << "." << streamId << "." << timestamp;
     } else {
         fileNameoss << dumpPath << "/" << deviceId << "/" << opType << "." << opName << "." << dumpNumber << "."
                     << taskId << "." << streamId << "." << timestamp;
@@ -241,30 +241,6 @@ size_t CalculateTensorDataSize(const std::vector<DumpTensor>& tensors)
         totalSize += tensor.GetSize();
     }
     return totalSize;
-}
-
-int32_t CopyTensorDataToBuffer(const std::vector<DumpTensor>& tensors, char* dataPtr, size_t remainingSize)
-{
-    for (size_t i = 0; i < tensors.size(); i++) {
-        const DumpTensor& item = tensors[i];
-        void* hostData = DumpMemory::CopyDeviceToHost(item.GetAddress(), item.GetSize());
-        if (hostData == nullptr) {
-            IDE_LOGE("Copy device to host failed, ptr: %p, size: %lu bytes.", item.GetAddress(), item.GetSize());
-            return ADUMP_FAILED;
-        }
-        errno_t ret = memcpy_s(dataPtr, remainingSize, hostData, item.GetSize());
-        if (ret != EOK) {
-            IDE_LOGE(
-                "Copy tensor data to dump buffer failed, dst ptr: %p, remain size: %lu bytes, src ptr: %p, size: %lu "
-                "bytes.",
-                dataPtr, remainingSize, hostData, item.GetSize());
-            return ADUMP_FAILED;
-        }
-        dataPtr += item.GetSize();
-        remainingSize -= item.GetSize();
-        HOST_RT_MEMORY_GUARD(hostData);
-    }
-    return ADUMP_SUCCESS;
 }
 
 } // namespace Adx
