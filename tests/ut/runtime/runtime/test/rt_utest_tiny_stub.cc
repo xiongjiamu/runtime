@@ -703,7 +703,7 @@ TEST_F(TinyStubTest, binary_stub)
 TEST_F(TinyStubTest, ipc_event_stub)
 {
     IpcEvent ipcEvent(nullptr, 0U, nullptr);
-    rtError_t ret = ipcEvent.Setup();
+    rtError_t ret = ipcEvent.CreateIpcEvent();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = ipcEvent.IpcEventRecord(nullptr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
