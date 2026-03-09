@@ -533,7 +533,7 @@ void ToCmdBodyForAddModelExitTask(TaskInfo* taskInfo, rtCommand_t *const command
 #if F_DESC("CallbackLaunchTask")
 
 rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
-                                 const bool isBlockFlag, const int32_t evtId)
+                                 const bool isBlockFlag, const int32_t evtId, const bool isNeedClearFnData)
 {
     TaskCommonInfoInit(taskInfo);
     taskInfo->typeName = "HOSTFUNC_CALLBACK";
@@ -542,6 +542,7 @@ rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBack
     taskInfo->u.callbackLaunchTask.fnData = functionData;
     taskInfo->u.callbackLaunchTask.isBlock = isBlockFlag;
     taskInfo->u.callbackLaunchTask.eventId = evtId;
+    taskInfo->u.callbackLaunchTask.isNeedClearFnData = isNeedClearFnData;
     return RT_ERROR_NONE;
 }
 
