@@ -19,22 +19,86 @@ extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
+RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams_t* params)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskGetKernelParams(RtPtrToPtr<const TaskInfo*>(task), params);
+    COND_RETURN_WITH_NOLOG(
+        (error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams_t* params)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskSetKernelParams(RtPtrToPtr<TaskInfo*>(task), params);
+    COND_RETURN_WITH_NOLOG(
+        (error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type)
+{
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-    
-    const static bool isSupportAclGraph = IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
-        RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH);
+    const static bool isSupportAclGraph =
+        IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH);
     if (!isSupportAclGraph) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.",
-            static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(
+            RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    
-    Api * const apiInstance = Api::Instance();
+
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->TaskGetType(static_cast<TaskInfo *>(task), type);
+    const rtError_t error = apiInstance->TaskGetType(static_cast<TaskInfo*>(task), type);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetEventParams(rtTask_t task, rtTaskEventParams_t *params)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskGetEventParams(RtPtrToPtr<const TaskInfo*>(task), params);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskSetEventParams(rtTask_t task, rtTaskEventParams_t *params)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskSetEventParams(RtPtrToPtr<TaskInfo*>(task), params);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskGetMemValueParams(RtPtrToPtr<const TaskInfo*>(task), params);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskSetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->TaskSetMemValueParams(RtPtrToPtr<TaskInfo*>(task), params);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

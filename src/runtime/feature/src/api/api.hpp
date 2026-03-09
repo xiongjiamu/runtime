@@ -136,8 +136,10 @@ public:
                                               Kernel ** const funcHandle) = 0;
     virtual rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                                Kernel ** const funcHandle) = 0;
-    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,  
-                                        void *data, const uint32_t length) = 0;
+    virtual rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,  
+                                       size_t *numOfMeta) = 0;
+    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                        void **data, const size_t *dataSize) = 0;
     virtual rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
                                           void *data, const uint32_t length) = 0;
     virtual rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
@@ -522,6 +524,8 @@ public:
     virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
     virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
+    virtual rtError_t ModelUpdate(Model* mdl) = 0;
+
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
 
@@ -814,6 +818,15 @@ public:
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+    
+    // task
+    virtual rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
+    virtual rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
+
+    virtual rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
+    virtual rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
+    virtual rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
+    virtual rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
 
     virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };

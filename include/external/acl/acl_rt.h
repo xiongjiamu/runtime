@@ -515,6 +515,72 @@ typedef enum aclrtTaskType {
     ACL_RT_TASK_VALUE_WAIT,
 } aclrtTaskType;
 
+typedef enum aclrtTaskFlag {
+    ACL_RT_TASK_INVALID,
+    ACL_RT_TASK_VALID
+} aclrtTaskFlag;
+
+// 考虑提取公共的数据结构
+typedef struct aclrtTaskKernelParams {
+    aclrtTaskType type; // get的时候返回，set的时候暂时不变
+    aclrtTaskFlag flag; // set的设置
+    uint32_t sequenceId;        // Task的序号
+    aclrtFuncHandle funcHandle; // get的时候返回，set的设置
+    aclrtBinHandle binHandle; // get的时候返回，set的可以不设置
+    aclrtLaunchKernelCfg* cfg; // get的时候不返回，set时设置
+    aclrtArgsHandle argsHandle;// get的时候不返回，set时设置
+    aclrtTaskGrp taskGrp;// get的时候返回，superkernel判断是否要融合，如果不为空，不能融合
+    void* devArgs;// get的时候返回，set时不设置
+    size_t argsSize;// get的时候返回，set时不设置
+    void* opInfoPtr;// get的时候返回，set时需要设置
+    size_t opInfoSize;// get的时候返回，set时需要设置
+    uint32_t numBlocks;// get的时候返回，set时需要设置
+    uint32_t reserve1[8]; // 需要一个id表征不同流的task 下发时序
+    void* pExtend;
+} aclrtTaskKernelParams;
+
+typedef enum aclrtEventType {
+    ACL_RT_EVENT_NORMAL,        // 普通Event
+    ACL_RT_EVENT_MEMORY         // Event转内存语义
+} aclrtEventType;
+
+typedef struct aclrtNormalEventInfo {
+    uint32_t eventId;
+} aclrtNormalEventInfo;
+
+typedef struct aclrtMemoryEventInfo {
+    void *eventAddr;            // 内存语义的device地址
+    uint64_t value;             // 当前默认是写1
+    uint32_t valueSize;         // 当前默认是1字节
+    uint32_t waitFlag;          // 使用captureWait的默认比较策略
+} aclrtMemoryEventInfo;
+
+typedef struct aclrtTaskEventParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    aclrtEvent event;           // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
+    aclrtEventType eventType;   // 区分是内存语义还是普通event
+    union {
+        aclrtNormalEventInfo normalEventInfo;
+        aclrtMemoryEventInfo memoryEventInfo;
+    } u;
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskEventParams;
+
+typedef struct aclrtTaskMemValueParams {
+    aclrtTaskType type;         // task类型
+    aclrtTaskFlag flag;         // 当前Task融合时是否删除
+    uint32_t sequenceId;        // Task的序号
+    void *valueAddr;            // 内存语义的device地址
+    uint64_t value;             // 用户写入的值
+    uint32_t valueSize;         // 当前默认是8字节
+    uint32_t waitFlag;          // 按已有枚举值直接返回
+    uint32_t reserve[8];        // 预留字段
+    void *pExtend;              // 兼容扩展字段
+} aclrtTaskMemValueParams;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -3242,6 +3308,86 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
                                                          aclrtStream stream, aclrtLaunchKernelCfg *cfg,
                                                          aclrtArgsHandle argsHandle, void *reserve);
 
+/**
+ * @ingroup AscendCL
+ * @brief Get kernel task parameters
+ * @details Retrieve current parameter information from the specified kernel task
+ * @note  This API only supports AclGraph
+ * @param task [in] Kernel task handle
+ * @param params [out] Output parameter to store the retrieved kernel parameter information
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief Set kernel task parameters
+ * 
+ * @details Update parameter information for the specified kernel task, supporting the following operations:
+ *          1. Update kernel parameters: Set params->flag to RT_TASK_VALID and provide others parameters
+ *          2. Disable task: Set params->flag to RT_TASK_INVALID to mark the task as disabled
+ * 
+ * @note  This API only supports AclGraph 
+ * @param task [in] Kernel task handle
+ * @param params [in] Input parameter containing kernel parameter information to be set
+ * 
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ * 
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get event param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set event param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief get memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [OUT]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+
+/**
+ * @ingroup AscendCL
+ * @brief set memory value task param in model.
+ *
+ * @param task [IN]
+ * @param params [IN]     params for the task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+
+ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**
  * @ingroup AscendCL
  * @brief Finalize kernel args
