@@ -240,7 +240,7 @@ TraStatus TraceSignalInit(void)
 void TraceSignalExit(void)
 {
     atomic_store(&g_sigMgr.exitFlag, true);
-    TraceSignalUnregister();
+    // TraceSignalUnregister();
     StacktraceMonitorExit();
     // handle func is running, and is in handle process
     while (atomic_load(&g_sigMgr.handleFlag) && (g_sigMgr.handlePid == getpid())) {
