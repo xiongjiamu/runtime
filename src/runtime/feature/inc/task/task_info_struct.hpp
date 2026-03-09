@@ -233,6 +233,7 @@ struct CallbackLaunchTaskInfo {
     rtCallback_t callBackFunc; // 定义在kernel.h中
     int32_t eventId;
     bool isBlock;
+    bool isNeedClearFnData;
 };
 
 // StreamLabelGotoTask
