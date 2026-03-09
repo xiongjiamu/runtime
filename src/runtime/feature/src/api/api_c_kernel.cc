@@ -30,11 +30,14 @@ extern "C" {
 VISIBILITY_DEFAULT
 rtError_t rtDevBinaryRegister(const rtDevBinary_t *bin, void **hdl)
 {
+    RT_LOG(RT_LOG_INFO, "enter rtDevBinaryRegister.");
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
     const rtError_t ret = apiInstance->DevBinaryRegister(bin, RtPtrToPtr<Program **>(hdl));
+    Program * const prog = static_cast<Program *>(*hdl);
+    RT_LOG(RT_LOG_INFO, "rtDevBinaryRegister prog id=%u, prog addr=%p", prog->Id_(), prog);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
