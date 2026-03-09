@@ -2907,7 +2907,7 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
     shapeInfo->dataLen = 0U;
     Model* mdl = captureStream->Model_();
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
-    captureMdl->AddShapeInfo(rawMemPtr);
+    captureMdl->SetShapeInfo(captureStream, 0U, rawMemPtr, totalSize);
     profiler->ReportCacheShapeInfo();
 
     error = rtStreamEndCapture(stream, &model);
