@@ -66,47 +66,49 @@ Program::Program(const uint32_t progMachine)
 
 Program::~Program()
 {
-    // kernelMapLock_.Lock();
-    // std::vector<const Kernel *> deletedKernels;
-    // for (uint32_t i = 0U; i < kernelPos_; i++) {
-    //     const Kernel * const delKernel = KernelTable_[i].kernel;
-    //     deletedKernels.push_back(delKernel);
-    //     delete delKernel;
-    // }
-    // delete [] KernelTable_;
-    // KernelTable_ = nullptr;
+    RT_LOG(RT_LOG_ERROR, "Program destructor.");
+    kernelMapLock_.Lock();
+    std::vector<const Kernel *> deletedKernels;
+    for (uint32_t i = 0U; i < kernelPos_; i++) {
+        const Kernel * const delKernel = KernelTable_[i].kernel;
+        deletedKernels.push_back(delKernel);
+        delete delKernel;
+    }
+    delete [] KernelTable_;
+    KernelTable_ = nullptr;
 
-    // for (auto iter = kernelNameMap_.begin(); iter != kernelNameMap_.end(); ++iter) {
-    //     const Kernel * const kernel = iter->second;
-    //     const auto it = std::find(deletedKernels.begin(), deletedKernels.end(), kernel);
-    //     if (it == deletedKernels.end()) {
-    //         delete kernel;
-    //     }
-    // }
+    for (auto iter = kernelNameMap_.begin(); iter != kernelNameMap_.end(); ++iter) {
+        const Kernel * const kernel = iter->second;
+        const auto it = std::find(deletedKernels.begin(), deletedKernels.end(), kernel);
+        if (it == deletedKernels.end()) {
+            delete kernel;
+        }
+    }
 
-    // kernelMapLock_.Unlock();
+    kernelMapLock_.Unlock();
 
-    // if ((!isUserData_) && (binary_ != nullptr)) {
-    //     char_t *buff = static_cast<char_t *>(binary_);
-    //     binary_ = nullptr;
-    //     DELETE_A(buff);
-    // }
+    if ((!isUserData_) && (binary_ != nullptr)) {
+        char_t *buff = static_cast<char_t *>(binary_);
+        binary_ = nullptr;
+        DELETE_A(buff);
+    }
 
-    // if (progId_ < Runtime::maxProgramNum_) {
-    //     RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
-    //     if (programItem != nullptr) {
-    //         Program *programInst = programItem->GetVal(false);
-    //         if (programInst != nullptr) {
-    //             programInst = nullptr;
-    //             programItem->ResetVal();
-    //         }
-    //     }
-    // }
+    if (progId_ < Runtime::maxProgramNum_) {
+        RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
+        if (programItem != nullptr) {
+            Program *programInst = programItem->GetVal(false);
+            RT_LOG(RT_LOG_INFO, "~Program prog id=%u, prog addr=%p", programInst->Id_(), programInst);
+            if (programInst != nullptr) {
+                programInst = nullptr;
+                programItem->ResetVal();
+            }
+        }
+    }
 
-    // if (binHandle_ != nullptr) {
-    //     (void)mmDlclose(binHandle_);
-    //     binHandle_ = nullptr;
-    // }
+    if (binHandle_ != nullptr) {
+        (void)mmDlclose(binHandle_);
+        binHandle_ = nullptr;
+    }
 }
 
 void Program::Dereference()
@@ -935,10 +937,12 @@ ElfProgram::ElfProgram(const uint32_t machine) : Program(machine)
         const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
         COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
     }
+    RT_LOG(RT_LOG_INFO, "new ElfProgram.");
 }
 
 ElfProgram::~ElfProgram()
 {
+    RT_LOG(RT_LOG_ERROR, "ElfProgram destructor.");
     if (elfData_ != nullptr) {
         for (uint32_t i = 0; i < elfData_->kernel_num; ++i) {
             if (kernels_ != nullptr) {
