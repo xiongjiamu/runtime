@@ -218,6 +218,7 @@ Runtime API参考的目录如下：
     -   [aclrtAllocatorGetByStream](api_docs/aclrtAllocatorGetByStream.md)
 -   [aclrtAllocatorUnregister](api_docs/aclrtAllocatorUnregister.md)
     -   [aclrtCheckMemType](api_docs/aclrtCheckMemType.md)
+    -   [aclrtMemP2PMap](api_docs/aclrtMemP2PMap.md)
 -   [执行控制](api_docs/执行控制.md)
     -   [aclrtLaunchCallback](api_docs/aclrtLaunchCallback.md)
     -   [aclrtSubscribeReport](api_docs/aclrtSubscribeReport.md)
