@@ -3223,8 +3223,19 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
             ((mode & prop.supportOverflowMode) == 0), 
             RT_ERROR_FEATURE_NOT_SUPPORT, 
-            ErrorCode::EE1005, 
+            ErrorCode::WE1001, 
             errorMsg);
+            
+        if ((mode & prop.supportOverflowMode) == 0) {
+            RT_LOG_OUTER_MSG_IMPL(ERRCODE, errorMsg);
+            const std::string& errorStr = RT_GET_ERRDESC(RT_ERROR_FEATURE_NOT_SUPPORT);
+            
+        }
+            RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__); \
+            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE); \
+            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
+            RT_LOG_FLUSH(); \
+            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE)); \
 
         if ((mode == OVERFLOW_MODE_SATURATION) && 
             (prop.supportOverflowMode == OVERFLOW_MODE_SATURATION)) {
