@@ -42,6 +42,12 @@ static const uint32_t ADUMP_ACL_ERROR_RT_AICORE_OVER_FLOW = 207003; // aicore ov
 static const uint32_t ADUMP_ACL_ERROR_RT_AIVEC_OVER_FLOW = 207016;  // aivec over flow
 constexpr uint32_t DUMP_SLICE_SIZE = 128 * 1024 * 1024;             // 128MB
 
+struct ChunkContext {
+    std::vector<char>& buffer;
+    size_t& offset;
+    const std::string& fileName;
+};
+
 std::vector<std::shared_ptr<OperatorPreliminary>> DumpManager::operatorMap_;
 
 static void ExceptionCallback(rtExceptionInfo* const exception)
@@ -381,6 +387,86 @@ int32_t DumpManager::DumpOperatorV2(
 }
 
 static int32_t DumpTensorPushToDumpQueue(
+    void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk);
+
+static int32_t FlushCurrentChunk(ChunkContext& ctx, size_t maxSize, uint32_t isLastChunk)
+{
+    if (ctx.offset == 0) {
+        return ADUMP_SUCCESS;
+    }
+    (void)DumpTensorPushToDumpQueue(
+        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+    ctx.offset = 0;
+    (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
+    return ADUMP_SUCCESS;
+}
+
+static int32_t CopyTensorDataWithFlush(
+    const DumpTensor& tensor, ChunkContext& ctx, size_t maxSize, bool isLastTensorForChunk)
+{
+    if (maxSize == 0) {
+        IDE_LOGE("maxSize is zero");
+        return ADUMP_FAILED;
+    }
+    if (tensor.GetAddress() == nullptr) {
+        IDE_LOGE("tensor address is null");
+        return ADUMP_FAILED;
+    }
+
+    size_t remainSize = tensor.GetSize();
+    size_t srcOffset = 0;
+
+    while (remainSize > 0) {
+        size_t space = maxSize - ctx.offset;
+        if (space == 0) {
+            (void)FlushCurrentChunk(ctx, maxSize, 0);
+            space = maxSize;
+        }
+
+        size_t copySize = std::min(space, remainSize);
+        void* hostData =
+            DumpMemory::CopyDeviceToHost(static_cast<const char*>(tensor.GetAddress()) + srcOffset, copySize);
+        if (hostData == nullptr) {
+            IDE_LOGE("CopyDeviceToHost failed, size: %zu", copySize);
+            return ADUMP_FAILED;
+        }
+
+        errno_t ret = memcpy_s(ctx.buffer.data() + ctx.offset, space, hostData, copySize);
+        HOST_RT_MEMORY_GUARD(hostData);
+        if (ret != EOK) {
+            IDE_LOGE("memcpy_s failed, ret: %d", ret);
+            return ADUMP_FAILED;
+        }
+
+        ctx.offset += copySize;
+        srcOffset += copySize;
+        remainSize -= copySize;
+
+        // Determine if this is the last chunk: no remaining data AND processing last tensor
+        bool isLastChunk = (remainSize == 0) && isLastTensorForChunk;
+        if (ctx.offset >= maxSize) {
+            (void)FlushCurrentChunk(ctx, maxSize, isLastChunk ? 1 : 0);
+        }
+    }
+    return ADUMP_SUCCESS;
+}
+
+static int32_t CopyTensorsWithChunking(
+    const std::vector<DumpTensor>& tensors, ChunkContext& ctx, size_t maxSize, bool isLastTensorList)
+{
+    size_t tensorCount = tensors.size();
+    for (size_t i = 0; i < tensorCount; ++i) {
+        bool isLastTensorForChunk = isLastTensorList && (i == tensorCount - 1);
+        int ret = CopyTensorDataWithFlush(tensors[i], ctx, maxSize, isLastTensorForChunk);
+        if (ret != ADUMP_SUCCESS) {
+            IDE_LOGE("CopyTensorDataWithFlush failed, ret: %d", ret);
+            return ret;
+        }
+    }
+    return ADUMP_SUCCESS;
+}
+
+static int32_t DumpTensorPushToDumpQueue(
     void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk)
 {
     int err;
@@ -411,40 +497,6 @@ static int32_t DumpTensorPushToDumpQueue(
     return ADUMP_SUCCESS;
 }
 
-static int32_t SerializeAndPushToQueue(
-    const std::vector<char>& dumpDataBuffer, size_t totalSize, const std::string& fileName)
-{
-    if (totalSize > DUMP_SLICE_SIZE) {
-        const char* data = dumpDataBuffer.data();
-        uint64_t offset = 0;
-        while (offset < totalSize) {
-            uint32_t chunkSize = static_cast<uint32_t>(
-                std::min(static_cast<size_t>(DUMP_SLICE_SIZE), static_cast<size_t>(totalSize - offset)));
-            uint32_t isLastChunk = ((offset + chunkSize) >= totalSize) ? 1 : 0;
-
-            int ret =
-                DumpTensorPushToDumpQueue((void*)(data + offset), chunkSize, fileName.c_str(), offset, isLastChunk);
-            if (ret != ADUMP_SUCCESS) {
-                IDE_LOGW("%s push to queue failed at offset %lu, ret: %d", fileName.c_str(), offset, ret);
-                return ret;
-            }
-            offset += chunkSize;
-        }
-        IDE_LOGI("%s dump data success, size: %zu bytes (chunked)", fileName.c_str(), totalSize);
-        return ADUMP_SUCCESS;
-    }
-
-    int ret = DumpTensorPushToDumpQueue(
-        const_cast<void*>(static_cast<const void*>(dumpDataBuffer.data())), static_cast<uint32_t>(totalSize),
-        fileName.c_str(), 0, 1);
-    if (ret != ADUMP_SUCCESS) {
-        IDE_LOGW("%s push to queue failed, ret: %d", fileName.c_str(), ret);
-        return ret;
-    }
-    IDE_LOGI("%s dump data success, size: %zu bytes", fileName.c_str(), totalSize);
-    return ADUMP_SUCCESS;
-}
-
 static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
 {
     if (dumpInfoPtr == nullptr) {
@@ -453,48 +505,43 @@ static void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
     }
 
     std::string fileName = GenerateDumpFileName(dumpInfoPtr);
-
     toolkit::dump::DumpData dumpData = BuildDumpDataProto(dumpInfoPtr);
 
     uint64_t protoSize = dumpData.ByteSizeLong();
-    if (protoSize == 0) {
-        IDE_LOGE("Protobuf serialize failed, proto size is 0");
+    if (protoSize == 0 || protoSize > DUMP_SLICE_SIZE) {
+        IDE_LOGW("%s protobuf size invalid: %lu", fileName.c_str(), protoSize);
         return;
     }
 
-    size_t inputDataSize = CalculateTensorDataSize(dumpInfoPtr->inputTensors);
-    size_t outputDataSize = CalculateTensorDataSize(dumpInfoPtr->outputTensors);
+    std::vector<char> chunkBuffer(DUMP_SLICE_SIZE);
+    size_t currentOffset = 0;
 
-    size_t totalSize = sizeof(uint64_t) + protoSize + inputDataSize + outputDataSize;
-    std::vector<char> dumpDataBuffer(totalSize);
+    *(reinterpret_cast<uint64_t*>(chunkBuffer.data() + currentOffset)) = protoSize;
+    currentOffset += sizeof(uint64_t);
 
-    uint64_t* sizePtr = reinterpret_cast<uint64_t*>(dumpDataBuffer.data());
-    *sizePtr = protoSize;
+    if (!dumpData.SerializeToArray(chunkBuffer.data() + currentOffset, static_cast<int32_t>(protoSize))) {
+        IDE_LOGE("SerializeToArray failed");
+        return;
+    }
+    currentOffset += protoSize;
 
-    if (!dumpData.SerializeToArray(dumpDataBuffer.data() + sizeof(uint64_t), static_cast<int32_t>(protoSize))) {
-        IDE_LOGE("Serialize dump data failed, protoSize: %lu", protoSize);
+    ChunkContext ctx{chunkBuffer, currentOffset, fileName};
+
+    if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, DUMP_SLICE_SIZE, false) != ADUMP_SUCCESS) {
+        IDE_LOGE("%s copy input tensors failed", fileName.c_str());
         return;
     }
 
-    char* dataPtr = dumpDataBuffer.data() + sizeof(uint64_t) + protoSize;
-    size_t remainingSize = inputDataSize + outputDataSize;
-
-    int ret = CopyTensorDataToBuffer(dumpInfoPtr->inputTensors, dataPtr, remainingSize);
-    if (ret != ADUMP_SUCCESS) {
-        IDE_LOGE("%s(%s)copy input tensor to buffer failed", 
-            dumpInfoPtr->opName.c_str(), dumpInfoPtr->opType.c_str());
-        return;
-    }
-    dataPtr += inputDataSize;
-    remainingSize -= inputDataSize;
-    ret = CopyTensorDataToBuffer(dumpInfoPtr->outputTensors, dataPtr, remainingSize);
-    if (ret != ADUMP_SUCCESS) {
-        IDE_LOGE("%s(%s)copy input tensor to buffer failed", 
-            dumpInfoPtr->opName.c_str(), dumpInfoPtr->opType.c_str());
+    if (CopyTensorsWithChunking(dumpInfoPtr->outputTensors, ctx, DUMP_SLICE_SIZE, true) != ADUMP_SUCCESS) {
+        IDE_LOGE("%s copy output tensors failed", fileName.c_str());
         return;
     }
 
-    (void)SerializeAndPushToQueue(dumpDataBuffer, totalSize, fileName);
+    if (ctx.offset > 0) {
+        (void)FlushCurrentChunk(ctx, DUMP_SLICE_SIZE, 1);
+    }
+
+    IDE_LOGI("%s dump success, total offset: %zu", fileName.c_str(), currentOffset);
 }
 
 static void DumpDataRecordInCaptureStream(void* fnArgs)
