@@ -417,9 +417,9 @@ public:
     rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
     bool HasMixKernel() override;
     rtError_t RefreshSymbolAddr() override;
-    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
     rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
                                 const size_t *dataSize) override;
+    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
     rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
 
