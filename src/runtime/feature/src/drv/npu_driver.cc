@@ -1582,20 +1582,16 @@ rtError_t NpuDriver::GetTopologyType(const uint32_t devId, const uint32_t remote
 {
     rtError_t error = RT_ERROR_NONE;
     uint32_t phyDevId;
-    const drvError_t drvRet = drvDeviceGetPhyIdByIndex(devId, &phyDevId);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet,
-            "[drv api] drvDeviceGetPhyIdByIndex failed: devId=%u, drvRetCode=%d!",
-            devId, static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
+    error = GetDevicePhyIdByIndex(devId, &phyDevId);
+    ERROR_RETURN_MSG_INNER(error, "GetDevicePhyIdByIndex failed, retCode=%#x, devId=%u, remoteDevId=%u, remotePhyId=%u",
+        error, devId, remoteDevId, remotePhyId);
     if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
         error = GetPairDevicesInfo(phyDevId, remotePhyId, DEVS_INFO_TYPE_TOPOLOGY, val, true);
     } else {
         error = GetPairDevicesInfo(devId, remoteDevId, DEVS_INFO_TYPE_TOPOLOGY, val, false);
     }
-    ERROR_RETURN_MSG_INNER(error, "Get topology type fail, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
-        error, remoteDevId, remotePhyId);
+    ERROR_RETURN_MSG_INNER(error, "Get topology type fail, retCode=%#x, devId=%u, phyDevId=%u, remoteDevId=%u, remotePhyId=%u",
+        error, devId, phyDevId, remoteDevId, remotePhyId);
     return RT_ERROR_NONE;
 }
 }  // namespace runtime
