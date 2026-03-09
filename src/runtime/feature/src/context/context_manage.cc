@@ -483,6 +483,10 @@ rtError_t ContextManage::AclGraphRestore(Device * const dev)
             continue;
         }
         CaptureModel *capMdl = dynamic_cast<CaptureModel *>(mdl);
+        if (capMdl == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "Dynamic cast to CaptureModel failed, modelId=%u.", mdl->Id_());
+            continue;
+        }
         if (capMdl->IsSoftwareSqEnable() && capMdl->IsCaptureFinish()) {
             // 恢复modelID
             rtError_t err = drv->ReAllocResourceId(deviceId, tsId, 0U, mdl->Id_(), DRV_MODEL_ID);
@@ -554,6 +558,14 @@ rtError_t ContextManage::SinkTaskMemoryBackup(const int32_t devId)
     return error;
 }
 
+bool IsSoftwareSqCaptureModel(Model *mdl) {
+    if (mdl->GetModelType() != ModelType::RT_MODEL_CAPTURE_MODEL) {
+        return false;
+    }
+    CaptureModel *capMdl = dynamic_cast<CaptureModel *>(mdl);
+    return capMdl != nullptr && capMdl->IsSoftwareSqEnable();
+}
+
 rtError_t ContextManage::ModelBackup(const int32_t devId)
 {
     auto mdlList = std::make_unique<rtModelList_t>();
@@ -567,7 +579,7 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Snapshots cannot be created for models with the AICPU execution type.");
         // 扩流场景model的sqe不做备份，sqe数据本身就在host中，非扩流场景为了确保恢复之后model能够删除成功，需要继续走备份流程
-        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()) {
+        if (IsSoftwareSqCaptureModel(mdl)) {
             continue;
         }
         COND_RETURN_ERROR((!mdl->IsModelLoadComplete()),
@@ -596,7 +608,7 @@ rtError_t ContextManage::ModelRestore(const int32_t devId)
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Models with the AICPU executor type cannot be restored.");
         // 只恢复非扩流场景的mode
-        if ((mdl->GetModelType() == ModelType::RT_MODEL_CAPTURE_MODEL) && dynamic_cast<CaptureModel *>(mdl)->IsSoftwareSqEnable()) {
+        if (IsSoftwareSqCaptureModel(mdl)) {
             continue;
         }
         const rtError_t ret = mdl->ReBuild();

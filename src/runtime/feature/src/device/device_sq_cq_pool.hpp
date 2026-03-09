@@ -50,6 +50,7 @@ public:
     rtError_t TryFreeSqCqToDrv(void);
     rtError_t ReAllocSqCqForFreeList(void);
     void FreeOccupyList(void);
+    void FreeReallocatedSqCqToDrv(const std::list<rtDeviceSqCqInfo_t>::iterator begin, const std::list<rtDeviceSqCqInfo_t>::iterator end);
 
 private:
     Device *device_;
