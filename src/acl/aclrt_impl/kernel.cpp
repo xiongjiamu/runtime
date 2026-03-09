@@ -12,6 +12,7 @@
 #include <map>
 #include "runtime/kernel.h"
 #include "runtime/rts/rts_kernel.h"
+#include "runtime/inner_kernel.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rts/rts_model.h"
