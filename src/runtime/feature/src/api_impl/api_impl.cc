@@ -2760,6 +2760,41 @@ rtError_t ApiImpl::MemCopySync(void * const dst, const uint64_t destMax, const v
     return driver->MemCopySync(dst, destMax, src, cnt, curKind);
 }
 
+rtError_t ApiImpl::MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+    const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind)
+{
+    RT_LOG(RT_LOG_DEBUG, "memcpy sync, cnt=%" PRIu64 ", kind=%d.", cnt, kind);
+    NULL_STREAM_PTR_RETURN_MSG(stm);
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = stm->Context_();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device* device = stm->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = device->GetDeviceStatus();
+    COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
+
+    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
+        "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
+        InnerThreadLocalContainer::GetThreadCaptureMode(),
+        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
+
+    Driver* driver = device->Driver_();
+    NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
+    rtMemcpyKind_t curKind = kind;
+    if (device->IsSPM(dst)) {
+        curKind = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
+            RT_MEMCPY_HOST_TO_DEVICE : RT_MEMCPY_DEVICE_TO_DEVICE;
+    }
+
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    if (((checkKind == WITHOUT_CHECK_KIND) || (checkKind == NOT_CHECK_KIND_BUT_CHECK_PINNED)) &&
+        IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY)) {
+            /* on cloudv2, mbuff memcpy */
+            return driver->MemCopySync(dst, destMax, src, cnt, curKind, true, device->Id_());
+    }
+    return driver->MemCopySync(dst, destMax, src, cnt, curKind);
+}
+
 rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind)
 {
@@ -2792,6 +2827,25 @@ rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const
     return driver->MemCopySync(dst, destMax, src, cnt, curKind);
 }
 
+void ApiImpl::MemcpyAsyncCallbackWrapper(void *userData)
+{
+    RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
+    if (userData == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
+        return;
+    }
+    rtMemcpyCallbackParam* params = static_cast<rtMemcpyCallbackParam*>(userData);
+    rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
+    rtError_t error = MemCopySyncStatic(params->dst, params->destMax, params->src, params->cnt, kindCov, params->stm);
+
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
+            params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
+    }
+    delete params;
+    return;
+}
+
 rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
     const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
@@ -2810,6 +2864,26 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    
+    uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
+    uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
+ 	bool isUvmPtr = (((srcPtr >= DEVMM_UVM_MEM_START) && (srcPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+ 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+ 	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
+ 	     
+ 	if (isUvmPtr) {
+        rtMemcpyCallbackParam * params = new rtMemcpyCallbackParam;
+        params->dst = dst;
+        params->destMax = destMax;
+        params->src = src;
+        params->cnt = cnt;
+        params->kind = kind;
+        params->checkKind = checkKind;
+        params->stm = curStm;
+        const rtError_t error = LaunchHostFunc(stm, ApiImpl::MemcpyAsyncCallbackWrapper, (void *)params);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "memcpyAsyncCallback failed.");
+        return RT_ERROR_NONE;
+    }
 
     if (addrCfg != nullptr) {
         Device* device = curStm->Device_();
