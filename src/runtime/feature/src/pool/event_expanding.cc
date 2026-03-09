@@ -85,7 +85,7 @@ rtError_t EventExpandingPool::AllocAndInsertEvent(void ** const eventAddr, int32
  	*eventAddr = eventAllocator_[poolIndex_]->GetItemById(currentEventId, false);
     *eventId = lastEventId_;
     eventIdCount_++;
-    RT_LOG(RT_LOG_INFO, "get event id, event_id=%d, lastEventId=%d, poolIndex=%d,currentEventId=%d.",
+    RT_LOG(RT_LOG_INFO, "get event id, event_id=%d, lastEventId=%d, poolIndex=%d, currentEventId=%d.",
         *eventId, lastEventId_, poolIndex_, currentEventId);
     return RT_ERROR_NONE;
 }
