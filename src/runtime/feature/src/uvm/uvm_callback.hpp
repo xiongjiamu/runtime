@@ -17,6 +17,8 @@
 #include "runtime/mem.h"
 #include "runtime/rt_inner_mem.h"
 #include "npu_driver.hpp"
+#include "api.hpp"
+
 
 namespace cce {
 namespace runtime {
@@ -34,6 +36,15 @@ typedef struct PrefetchParams {
     uint32_t flags;
 } PrefetchParams;
 
+typedef struct rtMemcpyCallbackParam {
+    void * dst;
+    uint64_t destMax;
+    const void * src;
+    uint64_t cnt;
+    rtMemcpyKind_t kind;
+    Stream* stm;
+} rtMemcpyCallbackParam;
+
 class UvmCallback {
 public :
     UvmCallback() = default;
@@ -48,6 +59,10 @@ public :
     static void MemsetAsyncCallback(void *fnData);
 
     static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
+
+    static void MemcpyAsyncCallback(void *userData);
+    static void CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+    const rtMemcpyKind_t kind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam);
 
     // UVM Prefetch
     static void PrefetchCallbackWrapper(void *userData);
