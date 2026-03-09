@@ -30,6 +30,7 @@
 #include <stdlib.h>
 #include <cstring>
 #include "../../rt_utest_api.hpp"
+#include "uvm_callback.hpp"
 #undef protected
 #undef private
 
@@ -652,4 +653,39 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync_HostLaunchFail)
     err = apiImpl_.MemManagedPrefetchBatchAsync((const void**)devPtrsArr, sizesArr, count, prefetchLocsArr,
         prefetchLocIdxsArr, numPrefetchLocs, flags, stm);
     EXPECT_EQ(err, RT_ERROR_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(RtMemoryApiTest, memcpy_async_uvm_to_uvm) 
+{
+    rtError_t error;
+    void *hostPtr;
+    void *devPtr;
+    uint64_t count = 128;
+
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
+    error = rtMemAllocManaged(&hostPtr, count, 1, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemAllocManaged(&devPtr, count, 1, DEFAULT_MODULEID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(UvmCallback::IsUvmMem).stubs().will(returnValue(true));
+
+    ApiImpl apiImpl_;
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+
+    error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamSynchronize(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtFree(devPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }

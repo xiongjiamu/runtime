@@ -1324,6 +1324,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device.cc
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device.cc
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device_res.cc

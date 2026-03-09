@@ -28,6 +28,7 @@ enum VmngSplitMode {
     RT_VMNG_CONTAINER_SPLIT_MODE,          // 容器算力分组
     RT_VMNG_INVALID_SPLIT_MODE,
 };
+
 // Runtime API implement
 class ApiImpl : public Api {
 public:
