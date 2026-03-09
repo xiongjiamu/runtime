@@ -279,15 +279,23 @@ void DeviceSqCqPool::FreeOccupyList(void)
     return;
 }
 
+void DeviceSqCqPool::FreeReallocatedSqCqToDrv(
+    const std::list<rtDeviceSqCqInfo_t>::iterator begin, const std::list<rtDeviceSqCqInfo_t>::iterator end) {
+    for (auto it = begin; it != end; it++) {
+        (void)FreeSqCqToDrv(it->sqId, it->cqId);
+    }
+}
+
 rtError_t DeviceSqCqPool::ReAllocSqCqForFreeList(void)
 {
     uint32_t drvFlag = (TSDRV_FLAG_SPECIFIED_SQ_ID | TSDRV_FLAG_SPECIFIED_CQ_ID | TSDRV_FLAG_NO_SQ_MEM);
 
     for (auto it = deviceSqCqFreeList_.begin(); it != deviceSqCqFreeList_.end(); it++) {
         rtError_t error = AllocSqCqFromDrv(&(*it), drvFlag);
-        ERROR_RETURN(error, "Fail to realloc sqcq from driver, deviceId=%u, sqId=%u.", device_->Id_(), it->sqId);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreeReallocatedSqCqToDrv(deviceSqCqFreeList_.begin(), it),
+            "Fail to realloc sqcq from driver, deviceId=%u, sqId=%u.", device_->Id_(), it->sqId);
         error = AllocSqRegVirtualAddr(it->sqId, it->sqRegVirtualAddr);
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)FreeSqCqToDrv(it->sqId, it->cqId),
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreeRealloctedSqCqToDrv(deviceSqCqFreeList_.begin(), it + 1),
             "Failed to alloc sq reg addr, retCode=0x%#x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
