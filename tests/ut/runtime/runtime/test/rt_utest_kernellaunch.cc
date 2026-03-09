@@ -169,6 +169,58 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_to_command_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(ApiDCDisableThreadTest, TaskFailCallBackNotify_AICORE_WithBinHandle)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = binHandle_;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    Device *device = Runtime::Instance()->GetDevice(0, 0, false);
+    ASSERT_NE(device, nullptr);
+    
+    Driver *driver = device->Driver_();
+    ASSERT_NE(driver, nullptr);
+    
+    MOCKER_CPP_VIRTUAL((NpuDriver*)(driver_), &NpuDriver::MemCopySync)
+    .stubs()
+    .will(returnValue((rtError_t)RT_ERROR_NONE));
+    
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(ApiDCDisableThreadTest, TaskFailCallBackNotify_MemCopyFailed)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = binHandle_;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    Device *device = Runtime::Instance()->GetDevice(0, 0, false);
+    ASSERT_NE(device, nullptr);
+    
+    Driver *driver = device->Driver_();
+    ASSERT_NE(driver, nullptr);
+    
+    MOCKER_CPP_VIRTUAL((NpuDriver*)(driver_), &NpuDriver::MemCopySync)
+    .stubs()
+    .will(returnValue((rtError_t)1));
+    
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
 TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_fail_to_command_test)
 {
     rtCommand_t command;
