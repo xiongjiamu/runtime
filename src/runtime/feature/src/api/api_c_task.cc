@@ -39,6 +39,16 @@ RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint64_t *id);
+{
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(task);
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(id);
+    TaskInfo *info = static_cast<TaskInfo *>(task);
+    *id = info->modelSeqId;
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
