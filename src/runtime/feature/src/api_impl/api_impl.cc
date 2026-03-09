@@ -9178,50 +9178,55 @@ static inline bool IsNormalEventTask(tsTaskType_t type)
 
 rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
 {
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+
     rtTaskType taskType;
-    rtError_t error = TaskGetType(taskInfo, &taskType);
+    error = TaskGetType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(!IsEventTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
+    COND_RETURN_ERROR(!IsEventTask(taskType), RT_ERROR_INVALID_VALUE,
+        "current taskType(%d) is invalid", taskInfo->type);
 
     params->type = taskType;
     params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
     params->sequenceId = taskInfo->modelSeqId;
     params->event = nullptr;
-    if (taskType == RT_TASK_EVENT_WAIT) {
-        // Event转内存语义
-        if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+    switch (taskInfo->type) {
+        case TS_TASK_TYPE_CAPTURE_WAIT:
             params->eventType = RT_EVENT_MEMORY;
-            const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
-            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
-            params->u.memoryEventInfo.value = memWaitValueTaskInfo->value;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(taskInfo->u.memWaitValueTask.devAddr);
+            params->u.memoryEventInfo.value = taskInfo->u.memWaitValueTask.value;
             // awSize来源RtStarsWriteValueSizeType，此处转换为该value实际占几个字节
-            params->u.memoryEventInfo.valueSize = 1U << (memWaitValueTaskInfo->awSize);
+            params->u.memoryEventInfo.valueSize = 1U << (taskInfo->u.memWaitValueTask.awSize);
             // 使用captureWait的默认比较策略
-            params->u.memoryEventInfo.waitFlag = memWaitValueTaskInfo->flag;
-        } else {
+            params->u.memoryEventInfo.waitFlag = taskInfo->u.memWaitValueTask.flag;
+            break;
+        case TS_TASK_TYPE_CAPTURE_RECORD:
+        case TS_TASK_TYPE_MEM_WRITE_VALUE:
+            params->eventType = RT_EVENT_MEMORY;
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(taskInfo->u.memWriteValueTask.devAddr);
+            params->u.memoryEventInfo.value = taskInfo->u.memWriteValueTask.value;
+            params->u.memoryEventInfo.valueSize = 1U << (taskInfo->u.memWriteValueTask.awSize);
+            break;
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
             params->eventType = RT_EVENT_NORMAL;
             params->u.normalEventInfo.eventId = taskInfo->u.eventWaitTaskInfo.eventId;
-        }
-        return RT_ERROR_NONE;
+            break;
+        case TS_TASK_TYPE_EVENT_RECORD:
+            params->eventType = RT_EVENT_NORMAL;
+            params->u.normalEventInfo.eventId = taskInfo->u.eventRecordTaskInfo.eventid;
+            break;
+        case TS_TASK_TYPE_EVENT_RESET:
+            params->eventType = RT_EVENT_NORMAL;
+            params->u.normalEventInfo.eventId = taskInfo->u.eventResetTaskInfo.eventid;
+            break;
+        default:
+            RT_LOG(RT_LOG_ERROR, "current taskType(%d) is invalid", taskInfo->type);
+            break;
     }
-
-    // 内存语义的Record和Reset都是使用MemWriteValueTaskInfo，区别在于写入的值不同
-    if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD || taskInfo->type == TS_TASK_TYPE_MEM_WRITE_VALUE) {
-        params->eventType = RT_EVENT_MEMORY;
-        const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
-        params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
-        params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
-        params->u.memoryEventInfo.valueSize = 1U << (memWriteValueTaskInfo->awSize);
-        return RT_ERROR_NONE;
-    }
-
-    // 剩余场景是普通的Record和Reset
-    params->eventType = RT_EVENT_NORMAL;
-    if (taskType == RT_TASK_EVENT_RECORD) {
-        params->u.normalEventInfo.eventId = taskInfo->u.eventRecordTaskInfo.eventid;
-    } else {
-        params->u.normalEventInfo.eventId = taskInfo->u.eventResetTaskInfo.eventid;
-    }
+    RT_LOG(RT_LOG_INFO, "get event task params succ, the taskType=%d", taskInfo->type);
     return RT_ERROR_NONE;
 }
 
@@ -9335,27 +9340,34 @@ rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *p
 
 rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
 {
-    rtTaskType taskType;
-    rtError_t error = TaskGetType(taskInfo, &taskType);
-    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
+    rtTaskType taskType;
+    error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType != RT_TASK_VALUE_WRITE && taskType != RT_TASK_VALUE_WAIT, RT_ERROR_INVALID_VALUE,
+        "current taskType(%d) is invalid", taskInfo->type);
     params->type = taskType;
+
     params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
     params->sequenceId = taskInfo->modelSeqId;
-    if (taskType == RT_TASK_VALUE_WRITE) {
+    if (taskInfo->type == TS_TASK_TYPE_MEM_WAIT_VALUE) {
+        const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
+        params->valueAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+        params->value = memWaitValueTaskInfo->value;
+        params->valueSize = 1U << (memWaitValueTaskInfo->awSize);
+        params->waitFlag = memWaitValueTaskInfo->flag;
+    } else {
         const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
         params->valueAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
         params->value = memWriteValueTaskInfo->value;
         params->valueSize = 1U << (memWriteValueTaskInfo->awSize);
-        return RT_ERROR_NONE;
     }
 
-    const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
-    params->valueAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
-    params->value = memWaitValueTaskInfo->value;
-    params->valueSize = 1U << (memWaitValueTaskInfo->awSize);
-    params->waitFlag = memWaitValueTaskInfo->flag;
+    RT_LOG(RT_LOG_INFO, "get memory value task params succ, the taskType=%d", taskInfo->type);
     return RT_ERROR_NONE;
 }
 

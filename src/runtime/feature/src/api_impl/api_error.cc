@@ -6373,6 +6373,8 @@ rtError_t ApiErrorDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventP
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(params->flag < RT_TASK_INVALID || params->flag > RT_TASK_VALID,
+        RT_ERROR_INVALID_VALUE, params->flag, "[0, " + std::to_string(RT_TASK_VALID) + "]");
     return impl_->TaskSetEventParams(taskInfo, params);
 }
 rtError_t ApiErrorDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
@@ -6386,6 +6388,8 @@ rtError_t ApiErrorDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMem
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(params->flag < RT_TASK_INVALID || params->flag > RT_TASK_VALID,
+        RT_ERROR_INVALID_VALUE, params->flag, "[0, " + std::to_string(RT_TASK_VALID) + "]");
     return impl_->TaskSetMemValueParams(taskInfo, params);
 }
 
