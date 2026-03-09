@@ -3228,12 +3228,12 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
         const char* errorMsg = (floatOverflowMode == RT_OVERFLOW_MODE_INFNAN) ?
                                 "the Inf/NaN mode; only the saturation mode can be set" :
                                 "the saturation mode; only the Inf/NaN mode can be set";
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
-            ((mode & prop.supportOverflowMode) == 0), 
-            RT_ERROR_FEATURE_NOT_SUPPORT, 
-            ErrorCode::EE1005, 
-            errorMsg);
-
+        if ((mode & prop.supportOverflowMode) == 0) {
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::WE0001, errorMsg);
+            const std::string& errorStr = RT_GET_ERRDESC(RT_ERROR_FEATURE_NOT_SUPPORT);
+            RT_LOG(RT_LOG_WARNING, "%s", errorStr.c_str());
+            return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+        }
         if ((mode == OVERFLOW_MODE_SATURATION) && 
             (prop.supportOverflowMode == OVERFLOW_MODE_SATURATION)) {
             RT_LOG(RT_LOG_INFO, "Chip type(%d) supports only saturation mode.",
