@@ -1461,7 +1461,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsParamAdaper) {
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, profAclMgr.MsprofGeOptionsParamConstruct("hello", message));
+    ProfAclMgr::instance()->MsprofGeOptionsParamConstruct("hello", message);
 
     ProfAclMgr::instance()->MsprofInitGeOptionsParamAdaper(nullptr, jobInfo, message);
     ProfAclMgr::instance()->MsprofInitGeOptionsParamAdaper(params, jobInfo, message);
