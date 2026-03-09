@@ -223,10 +223,15 @@ rtError_t ApiDecorator::BinaryGetFunctionByEntry(const Program * const binHandle
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
-rtError_t ApiDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                          void *data, const uint32_t length)
+rtError_t ApiDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
-    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
+    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
+}
+
+rtError_t ApiDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
+                                          const size_t numOfMeta, void **data, const size_t *dataSize)
+{
+    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ApiDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
@@ -2234,6 +2239,11 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiDecorator::ModelUpdate(Model* mdl)
+{
+    return impl_->ModelUpdate(mdl);
+}
+
 rtError_t ApiDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
 {
     return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
@@ -2550,6 +2560,36 @@ rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *cal
 rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle)
 {
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskGetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    return impl_->TaskSetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    return impl_->TaskGetEventParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    return impl_->TaskSetEventParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    return impl_->TaskGetMemValueParams(taskInfo, params);
+}
+
+rtError_t ApiDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    return impl_->TaskSetMemValueParams(taskInfo, params);
 }
 
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)

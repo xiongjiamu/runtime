@@ -122,6 +122,17 @@ public:
         return nullptr;
     }
 
+    void* GetAndEraseArgHandle(const uint16_t streamId, const uint16_t taskId)
+    {
+        const uint32_t key = (streamId << 16U) | taskId;
+        auto iter = argLoaderRecord_.find(key);
+        if (iter != argLoaderRecord_.end()) {
+            argLoaderRecord_.erase(iter);
+            return iter->second;
+        }
+        return nullptr;
+    }
+
     void ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle);
 
     void PushbackDmaAddr(struct DMA_ADDR &dmaAddr)
@@ -468,6 +479,11 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
+    uint32_t GenerateSeqId()
+    {
+        return seqId_++;
+    }
+
 private:
     /*
      * Disable sq when the stream is bound to the model,
@@ -548,6 +564,7 @@ private:
     bool isHasD2d_ = false;
     bool isHasH2d_ = false;
     bool isHaveProcJettyInfo_ = false;
+    std::atomic<uint32_t> seqId_{0};
     std::set<MdlDestroyCallbackInfo> mdlDestroyCallbackSet_;
     std::mutex mdlDestroyCallbackMutex_;
 };

@@ -513,12 +513,20 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
+rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
+                                              size_t *numOfMeta)
+{
+    NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
+}
+
 rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                               void *data, const uint32_t length)
+                                               const size_t numOfMeta, void **data, const size_t *dataSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
-    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
+    NULL_PTR_RETURN_MSG_OUTER(dataSize, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
@@ -5812,6 +5820,14 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    return impl_->ModelUpdate(mdl);
+}
+
 rtError_t ApiErrorDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
@@ -6321,6 +6337,56 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiErrorDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER(
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "this task is not a kernel.");
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER(
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "this task is not a kernel.");
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        !(params->flag >= RT_TASK_INVALID && params->flag <= RT_TASK_VALID), RT_ERROR_INVALID_VALUE, params->flag,
+        "[0, " + std::to_string(RT_TASK_VALID) + "]");
+    return impl_->TaskSetKernelParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetEventParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetEventParams(taskInfo, params);
+}
+rtError_t ApiErrorDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetMemValueParams(taskInfo, params);
+}
+
+rtError_t ApiErrorDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskSetMemValueParams(taskInfo, params);
 }
 
 rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)

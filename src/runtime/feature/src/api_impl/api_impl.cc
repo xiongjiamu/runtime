@@ -970,11 +970,20 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                     void *data, const uint32_t length)
+rtError_t ApiImpl::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
-    Program * const prog = binHandle;
-    const rtError_t error = prog->BinaryGetMetaInfo(type, data, length);
+    const rtError_t error = binHandle->BinaryGetMetaNum(type, numOfMeta);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "BinaryGetMetaNum failed, type=%u", type);
+        return error;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                     void **data, const size_t *dataSize)
+{
+    const rtError_t error = binHandle->BinaryGetMetaInfo(type, numOfMeta, data, dataSize);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "BinaryGetMetaInfo failed, type=%u", type);
         return error;
@@ -8970,6 +8979,394 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     RT_LOG(RT_LOG_INFO, "Get func handle from exception info success, binHandle=%p, binHandle_id=%u, kernelName=%p",
         binHandle, binHandle->Id_(), kernelName);
     *funcHandle = kernelTmp;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+{
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const auto error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    params->type = RT_TASK_KERNEL;
+    params->flag = RT_TASK_VALID;
+    params->sequenceId = taskInfo->modelSeqId;
+    params->funcHandle = aicTaskInfo->kernel;
+    params->binHandle = aicTaskInfo->progHandle;
+    params->cfg = NULL;
+    params->argsHandle = NULL;
+
+    const Model* mdl = stm->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    const CaptureModel* captureModel = dynamic_cast<const CaptureModel*>(mdl);
+    COND_RETURN_ERROR(captureModel->IsCapturing(), RT_ERROR_INVALID_VALUE, "capture model is capturing");
+    const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
+    params->grpHandle = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
+
+    params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
+    params->argsSize = aicTaskInfo->comm.argsSize;
+    params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);
+    params->opInfoSize = taskInfo->infoSize;
+    params->numBlocks = aicTaskInfo->comm.dim;
+
+    RT_LOG(
+        RT_LOG_INFO,
+        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, opInfoPtr=%p, opInfoSize=%zu"
+        "blockDim=%u",
+        stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
+        params->binHandle, params->devArgs, params->argsSize, params->opInfoPtr, params->opInfoSize, params->numBlocks);
+    return RT_ERROR_NONE;
+}
+
+static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
+    TaskInfo* const taskInfo, Kernel* kernel, const rtArgsEx_t* argsInfo, const TaskCfg* taskCfg, uint32_t blockDim)
+{
+    Stream* stm = taskInfo->stream;
+    Device* dev = stm->Device_();
+    // 将mix算子的subContext的device地址释放
+    TaskUnInitProc(taskInfo);
+    uint8_t mixType = NO_MIX;
+    uint32_t prefetchCnt1 = 0U;
+    uint32_t prefetchCnt2 = 0U;
+    Program* prog = kernel->Program_();
+    rtError_t error = GetPrefetchCntAndMixTypeWithKernel(kernel, prog->Machine(), prefetchCnt1, prefetchCnt2, mixType);
+    ERROR_RETURN(
+        error, "failed to get prefetch cnt, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
+        stm->Id_(), taskInfo->id);
+    uint32_t kernelType = kernel->KernelType_();
+    ArgLoaderResult result = {};
+    error = dev->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
+    ERROR_RETURN(
+        error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
+        stm->Id_(), taskInfo->id);
+
+    bool isNeedAllocSqeDevBuf = false;
+    AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
+    aicTask->kernel = kernel;
+    aicTask->progHandle = prog;
+
+    uint64_t kernelPc1 = 0ULL;
+    uint64_t kernelPc2 = 0ULL;
+    error = kernel->GetFunctionDevAddr(kernelPc1, kernelPc2);
+    ERROR_RETURN(error, "get function address failed.");
+    aicTask->funcAddr = kernelPc1;
+    aicTask->funcAddr1 = kernelPc2;
+    kernel->SetPrefetchCnt1_(prefetchCnt1);
+    kernel->SetPrefetchCnt2_(prefetchCnt2);
+
+    // 查看这个smArgs如何处理
+    if (result.handle != nullptr) {
+        SetAicoreArgs(taskInfo, result.kerArgs, argsInfo->argsSize, result.smArgs, 0, result.handle);
+        result.handle = nullptr;
+    }
+
+    RT_LOG(
+        RT_LOG_INFO,
+        "device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
+        "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize, blockDim,
+        kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType, aicTask->comm.kernelFlag,
+        aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
+        aicTask->inputArgsSize.atomicIndex);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+{
+    CaptureModel* captureModel = nullptr;
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream, captureModel);
+    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    std::function<void()> const setCaptureModelFaultStatus = [captureModel]() {
+        if (captureModel != nullptr) {
+            captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
+        }
+    };
+    ScopeGuard statusGuard(setCaptureModelFaultStatus);
+    ERROR_RETURN(error, "check capture model failed");
+
+    if (params->flag != RT_TASK_VALID) {
+        taskInfo->updateFlag = RT_TASK_DISABLE;
+        RT_LOG(
+            RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u",
+            taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
+        statusGuard.ReleaseGuard();
+        return RT_ERROR_NONE;
+    }
+
+    taskInfo->updateFlag = RT_TASK_UPDATE;
+    Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
+    const RtArgsHandle* argHandle = RtPtrToPtr<RtArgsHandle*>(params->argsHandle);
+    const uint8_t phNum = argHandle->placeHolderNum;
+    TaskCfg taskCfg = {};
+    error = ConvertLaunchCfgToTaskCfg(taskCfg, params->cfg);
+    ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
+
+    rtArgsEx_t argsInfo = {};
+    if (phNum <= SPECIAL_ARGS_MAX_CNT) {
+        rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
+        error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
+        ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
+    } else {
+        std::unique_ptr<rtHostInputInfo_t[]> hostArgsInfos(new (std::nothrow) rtHostInputInfo_t[phNum]);
+        COND_RETURN_ERROR(
+            hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
+        error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos.get(), phNum);
+        ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
+    }
+
+    error = UpdateKernelTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
+    ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+    error = WaitAsyncCopyComplete(taskInfo);
+    ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
+    statusGuard.ReleaseGuard();
+    RT_LOG(
+        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u", taskInfo->stream->Id_(),
+        taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::ModelUpdate(Model* mdl)
+{
+    const Stream* stm = mdl->StreamList_().back();
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const auto error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+   
+    // 与set接口加锁互斥
+    if (captureModel->GetCaptureModelStatus() != RT_CAPTURE_MODEL_STATUS_UPDATING) {
+        RT_LOG(
+            RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
+            captureModel->GetCaptureModelStatus());
+        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+    }
+
+    rtError_t ret = captureModel->Update();
+    if (ret != RT_ERROR_NONE) {
+        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
+    } else {
+        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
+    }
+    return ret;
+}
+
+static inline bool IsEventTask(rtTaskType taskType)
+{
+    return taskType == RT_TASK_EVENT_RECORD || taskType == RT_TASK_EVENT_WAIT || taskType == RT_TASK_EVENT_RESET;
+}
+
+static inline bool IsMemValueTask(rtTaskType taskType)
+{
+    return taskType == RT_TASK_VALUE_WRITE || taskType == RT_TASK_VALUE_WAIT;
+}
+
+static inline bool IsNormalEventTask(tsTaskType_t type)
+{
+    return type == TS_TASK_TYPE_STREAM_WAIT_EVENT ||
+        type == TS_TASK_TYPE_EVENT_RECORD ||
+        type == TS_TASK_TYPE_EVENT_RESET;
+}
+
+rtError_t ApiImpl::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(!IsEventTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
+
+    params->type = taskType;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
+    params->sequenceId = taskInfo->modelSeqId;
+    params->event = nullptr;
+    if (taskType == RT_TASK_EVENT_WAIT) {
+        // Event转内存语义
+        if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+            params->eventType = RT_EVENT_MEMORY;
+            const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
+            params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+            params->u.memoryEventInfo.value = memWaitValueTaskInfo->value;
+            // awSize来源RtStarsWriteValueSizeType，此处转换为该value实际占几个字节
+            params->u.memoryEventInfo.valueSize = 1U << (memWaitValueTaskInfo->awSize);
+            // 使用captureWait的默认比较策略
+            params->u.memoryEventInfo.waitFlag = memWaitValueTaskInfo->flag;
+        } else {
+            params->eventType = RT_EVENT_NORMAL;
+            params->u.normalEventInfo.eventId = taskInfo->u.eventWaitTaskInfo.eventId;
+        }
+        return RT_ERROR_NONE;
+    }
+
+    // 内存语义的Record和Reset都是使用MemWriteValueTaskInfo，区别在于写入的值不同
+    if (taskInfo->type == TS_TASK_TYPE_CAPTURE_RECORD || taskInfo->type == TS_TASK_TYPE_MEM_WRITE_VALUE) {
+        params->eventType = RT_EVENT_MEMORY;
+        const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
+        params->u.memoryEventInfo.eventAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+        params->u.memoryEventInfo.value = memWriteValueTaskInfo->value;
+        params->u.memoryEventInfo.valueSize = 1U << (memWriteValueTaskInfo->awSize);
+        return RT_ERROR_NONE;
+    }
+
+    // 剩余场景是普通的Record和Reset
+    params->eventType = RT_EVENT_NORMAL;
+    if (taskType == RT_TASK_EVENT_RECORD) {
+        params->u.normalEventInfo.eventId = taskInfo->u.eventRecordTaskInfo.eventid;
+    } else {
+        params->u.normalEventInfo.eventId = taskInfo->u.eventResetTaskInfo.eventid;
+    }
+    return RT_ERROR_NONE;
+}
+
+static rtError_t UpdateEventTaskInfo(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    void *eventAddr = nullptr;
+    Event *event = nullptr;
+    if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+        eventAddr = RtValueToPtr<void *>(taskInfo->u.memWaitValueTask.devAddr);
+        event = taskInfo->u.memWaitValueTask.event;
+    } else {
+        eventAddr = RtValueToPtr<void *>(taskInfo->u.memWriteValueTask.devAddr);
+        event = taskInfo->u.memWriteValueTask.event;
+    }
+
+    if (params->type == RT_TASK_EVENT_WAIT) {
+        rtError_t error = MemWaitValueTaskInit(taskInfo, eventAddr, 1, 0x0);
+        ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", static_cast<uint32_t>(error));
+        taskInfo->typeName = "EVENT_WAIT";
+        taskInfo->type = TS_TASK_TYPE_CAPTURE_WAIT;
+        taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+    } else {
+        if (params->type == RT_TASK_EVENT_RECORD) {
+            (void)MemWriteValueTaskInit(taskInfo, eventAddr, 1ULL);
+            taskInfo->typeName = "EVENT_RECORD";
+            taskInfo->type = TS_TASK_TYPE_CAPTURE_RECORD;
+            taskInfo->u.memWriteValueTask.event = event;
+        } else {
+            (void)MemWriteValueTaskInit(taskInfo, eventAddr, 0ULL);
+            taskInfo->typeName = "EVENT_RESET";
+            taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
+        }
+        taskInfo->u.memWriteValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
+{
+    rtTaskType taskType;
+    auto error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
+        "cannot translate a default task to event task");
+
+    rtTaskType paramsType = params->type;
+    COND_RETURN_ERROR(!IsEventTask(paramsType), RT_ERROR_INVALID_VALUE, "type(%d) in params is invalid", paramsType);
+
+    // 设置为invalid的场景统一处理
+    if (params->flag == RT_TASK_INVALID) {
+        COND_RETURN_ERROR(taskType != paramsType, RT_ERROR_INVALID_VALUE,
+            "task cannot be set invalid while changing the type, origType=%d, paramsType=%d", taskType, paramsType);
+        taskInfo->updateFlag = RT_TASK_DISABLE;
+        return RT_ERROR_NONE;
+    }
+
+    // 转换或者更新只能是内存语义的， TOOD：params后续可能不传eventType
+    COND_RETURN_ERROR(params->eventType == RT_EVENT_NORMAL || IsNormalEventTask(taskInfo->type),
+        RT_ERROR_INVALID_VALUE, "cannot set or update the normal event params");
+    taskInfo->updateFlag = RT_TASK_UPDATE;
+    // Event的类型互转且复用当前的Event
+    if (IsEventTask(taskType) && params->event == nullptr) {
+        return UpdateEventTaskInfo(taskInfo, params);   // todo: check uninit流程是否需要
+    }
+
+    // 使用者自己创建EventHandle
+    COND_RETURN_ERROR(params->event == nullptr, RT_ERROR_INVALID_VALUE,
+        "the event handle cannot be null while translating to eventTask");
+    // 根据handle，生成一个内存语义的TaskInfo信息
+    Event *event = static_cast<Event *>(params->event);
+
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
+    void *eventAddr = nullptr;
+    int32_t newEventId = INVALID_EVENT_ID;
+    TaskUnInitProc(taskInfo);
+    // record使用的是AllocExpandingPoolEvent，另外两个直接获取地址，限定要先执行record
+    if (paramsType == RT_TASK_EVENT_RECORD) {
+        rtError_t error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
+        ERROR_RETURN_MSG_INNER(error, "capture addr error, retCode=%#x!", error);
+        event->SetEventId(newEventId);
+        event->SetEventAddr(eventAddr);
+
+        (void)MemWriteValueTaskInit(taskInfo, eventAddr, static_cast<uint64_t>(1U));
+        taskInfo->typeName = "EVENT_RECORD";
+        taskInfo->type = TS_TASK_TYPE_CAPTURE_RECORD;
+        MemWriteValueTaskInfo *memWriteValueTask = &taskInfo->u.memWriteValueTask;
+        memWriteValueTask->event = event;
+        memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+        return RT_ERROR_NONE;
+    }
+    eventAddr = event->GetEventAddr();
+    COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL, "eventAddr is null");
+
+    if (paramsType == RT_TASK_EVENT_WAIT) {
+        error = MemWaitValueTaskInit(taskInfo, eventAddr, 1, 0x0);
+        ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", static_cast<uint32_t>(error));
+        taskInfo->typeName = "EVENT_WAIT";
+        taskInfo->type = TS_TASK_TYPE_CAPTURE_WAIT;
+        taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+    } else {
+        (void)MemWriteValueTaskInit(taskInfo, eventAddr, static_cast<uint64_t>(0));
+        taskInfo->typeName = "EVENT_RESET";
+        taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
+        taskInfo->u.memWriteValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    rtTaskType taskType;
+    rtError_t error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
+
+    params->type = taskType;
+    params->flag = (taskInfo->updateFlag == RT_TASK_DISABLE) ? RT_TASK_INVALID : RT_TASK_VALID;
+    params->sequenceId = taskInfo->modelSeqId;
+    if (taskType == RT_TASK_VALUE_WRITE) {
+        const MemWriteValueTaskInfo *memWriteValueTaskInfo = &(taskInfo->u.memWriteValueTask);
+        params->valueAddr = RtValueToPtr<void*>(memWriteValueTaskInfo->devAddr);
+        params->value = memWriteValueTaskInfo->value;
+        params->valueSize = 1U << (memWriteValueTaskInfo->awSize);
+        return RT_ERROR_NONE;
+    }
+
+    const MemWaitValueTaskInfo *memWaitValueTaskInfo = &(taskInfo->u.memWaitValueTask);
+    params->valueAddr = RtValueToPtr<void*>(memWaitValueTaskInfo->devAddr);
+    params->value = memWaitValueTaskInfo->value;
+    params->valueSize = 1U << (memWaitValueTaskInfo->awSize);
+    params->waitFlag = memWaitValueTaskInfo->flag;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
+{
+    rtTaskType taskType;
+    auto error = TaskGetType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+    COND_RETURN_ERROR(!IsMemValueTask(taskType), RT_ERROR_INVALID_VALUE, "current taskType(%d) is invalid", taskType);
+
+    COND_RETURN_ERROR(params->flag != RT_TASK_INVALID, RT_ERROR_INVALID_VALUE,
+        "the operation is not valid, only set taskFlag to invalid is permitted now");
+
+    taskInfo->updateFlag = RT_TASK_DISABLE;
     return RT_ERROR_NONE;
 }
 

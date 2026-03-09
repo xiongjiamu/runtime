@@ -33,7 +33,7 @@ namespace AicpuSchedule {
             SubProcEventCallBackInfo openCustSoInfo = {};
             openCustSoInfo.callBackFunc = CustomOpExecutor::OpenKernelSoByAicpuEvent;
             openCustSoInfo.eventType = AICPU_SUB_EVENT_OPEN_CUSTOM_SO;
-            const int32_t ret = RegEventMsgCallBackFunc(&openCustSoInfo);
+            int32_t ret = RegEventMsgCallBackFunc(&openCustSoInfo);
             if (ret != 0) {
                 aicpusd_run_warn("Aicpu-sd-cust main thread reg open custom so callback function failed. eventid[%d]",
                                  static_cast<int32_t>(openCustSoInfo.eventType));
@@ -103,6 +103,7 @@ namespace AicpuSchedule {
             return AICPU_SCHEDULE_OK;
         }
 
+        aicpu::InitAicpuErrorLog();
         noThreadFlag_ = false;
         if (AicpuDrvManager::GetInstance().InitDrvMgr(deviceId, hostPid, vfId, true) != AICPU_SCHEDULE_OK) {
             aicpusd_err("Failed to init aicpu drv manager");
