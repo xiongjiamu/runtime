@@ -299,6 +299,7 @@ set(runtimeut_910b_src_list
  	${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_ratio_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v100/runtime_adapt.cc
 )
 ###################################################################################################
@@ -441,7 +442,7 @@ target_compile_options(runtime_ut_910b_intf_pub INTERFACE
     -fno-access-control
     -fno-devirtualize
     -fno-inline-small-functions
-    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESS}, aarch64>:-falign-functions=32>
+    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESSOR}, aarch64>:-falign-functions=32>
 )
 
 target_link_libraries(runtime_ut_910b_intf_pub INTERFACE
