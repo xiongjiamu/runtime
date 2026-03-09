@@ -34,7 +34,6 @@ typedef struct MemsetCallbackStruct {
     uint64_t destMax;
     uint32_t val;
     uint64_t cnt;
-    Stream *stm;
 } MemsetCallbackStruct;
 
 // Runtime API implement
@@ -544,7 +543,8 @@ public:
     rtError_t ProcessReport(const int32_t timeout, const bool noLog = false) override;
     rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t GetRunMode(rtRunMode * const runMode) override;
-    rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
+    rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+        const bool isNeedClearFnData = false) override;
     // stream label func
     rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
         Stream * const stm) override;
@@ -725,8 +725,9 @@ public:
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
     rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-        void * const fnData, const bool needSubscribe, const uint64_t threadId);
-    rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
+        void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData = false);
+    rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+        const uint64_t threadId, const bool isNeedClearFnData = false);
 
     // event mode
     rtError_t EventWorkModeSet(uint8_t mode) override;
@@ -786,7 +787,7 @@ private:
     rtError_t CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t coreDim,
         const rtCpuKernelArgs_t * const argsInfo, const TaskCfg &taskCfg, Stream * const stm, const uint32_t flag);
     rtError_t CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
-        const bool isBlock, Event ** const evt, const uint64_t threadId);
+        const bool isBlock, Event ** const evt, const uint64_t threadId, const bool isNeedClearFnData = false);
     rtError_t CallbackLaunchWithoutEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) const;
     rtError_t LoopMemcpyAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
@@ -795,8 +796,7 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
-    static rtError_t MemsetAsyncCallback(const void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
-                                        Stream * const stm);
+    static rtError_t MemsetAsyncCallback(void *fnData);
     static void MemsetAsyncCallbackWrapper(void *fnData);
 };
 }
