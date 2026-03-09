@@ -9151,7 +9151,7 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     }
 
     rtError_t ret = captureModel->Update();
-    if (ret != RT_ERROR_NONE) {
+    if (ret == RT_ERROR_NONE) {
         captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
     } else {
         captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
