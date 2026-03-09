@@ -1230,7 +1230,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedAdvise_DeviceTest)
     aclrtMemManagedLocation location;
     location.type = ACL_MEM_LOCATIONTYPE_HOST;
 
-    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    aclError ret = aclrtMemAllocManaged(&ptr, size, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
     ret = aclrtMemManagedAdvise(ptr, size, ACL_MEM_ADVISE_SET_READMOSTLY, location);
@@ -1248,7 +1248,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedGetAttr_DeviceTest)
     void *data;
     size_t dataSize = 4;
 
-    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    aclError ret = aclrtMemAllocManaged(&ptr, size, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
     ret = aclrtMemManagedGetAttr(ACL_MEM_RANGE_ATTRIBUTE_READ_MOSTLY, ptr, size, data, dataSize);
@@ -1268,7 +1268,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedGetAttrs_DeviceTest)
     size_t numAttributes = 2;
     rtMemManagedRangeAttribute attributes[2] = {rtMemRangeAttributeReadMostly, rtMemRangeAttributeAccessedBy};
 
-    ret = aclrtMemAllocManaged(&ptr, size, 1);
+    aclError ret = aclrtMemAllocManaged(&ptr, size, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
     ret = aclrtMemManagedGetAttrs(attributes, numAttributes, ptr, size, &data, &dataSizes);
