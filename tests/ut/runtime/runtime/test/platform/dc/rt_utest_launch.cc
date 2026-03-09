@@ -12,6 +12,10 @@
 #include "runtime/rt.h"
 #include "runtime.hpp"
 #include "device.hpp"
+#include "npu_driver.hpp"
+#include "task_fail_callback_manager.hpp"
+#include "program.hpp"
+#include "securec.h"
 
 using namespace cce::runtime;
 class TaskLaunchTest : public testing::Test {
@@ -226,4 +230,20 @@ TEST_F(TaskLaunchTest, notify_create_with_flag)
 
     error = rtNotifyDestroy(notify2);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(TaskLaunchTest, TaskFailCallBackNotify_NullBinHandle)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
 }
