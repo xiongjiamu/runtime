@@ -9,8 +9,7 @@
 -   **[aclrtBinarySetExceptionCallback](aclrtBinarySetExceptionCallback.md)**
 -   **[aclrtGetArgsFromExceptionInfo](aclrtGetArgsFromExceptionInfo.md)**
 -   **[aclrtGetFuncHandleFromExceptionInfo](aclrtGetFuncHandleFromExceptionInfo)**
--   **[aclrtGetFunctionAddr](aclrtGetFunctionAddr.md)**
--   **[aclrtGetFunctionSize](aclrtGetFunctionSize.md)**
+-   **[aclrtGetFunctionAddr](aclrtGetFunctionAddr.md)**  
 -   **[aclrtGetFunctionName](aclrtGetFunctionName.md)**  
 -   **[aclrtGetFunctionAttribute](aclrtGetFunctionAttribute.md)**  
 -   **[aclrtGetHardwareSyncAddr](aclrtGetHardwareSyncAddr.md)**  
