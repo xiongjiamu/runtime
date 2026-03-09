@@ -9038,7 +9038,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         stm->Id_(), taskInfo->id);
     uint32_t kernelType = kernel->KernelType_();
     ArgLoaderResult result = {};
-    error = dev->ArgLoader_()->Load(kernelType, argsInfo, nullptr, stm, &result);
+    error = dev->ArgLoader_()->Load(kernelType, argsInfo, stm, &result);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
@@ -9060,7 +9060,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
 
     // 查看这个smArgs如何处理
     if (result.handle != nullptr) {
-        SetAicoreArgs(taskInfo, result.kerArgs, argsInfo->argsSize, result.smArgs, 0, result.handle);
+        SetAicoreArgs(taskInfo, result.kerArgs, argsInfo->argsSize, result.handle);
         result.handle = nullptr;
     }
 
