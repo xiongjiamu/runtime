@@ -16,15 +16,12 @@
 #include "aclnnop/aclnn_add.h"
 #include "aclnnop/aclnn_mul.h"
 using namespace std;
-// 核函数，让x自增1
-extern void EasyOP(uint32_t coreDim, void *stream, uint32_t* x);
 // aclnnadd计算：out = self + other * alpha
 // aclnnmul计算: out = self * other
 int main()
 {
     int deviceId = 0;
     int blockDim = 1;
-    int num = 0;
     // 初始化数据，包括三个算子任务所需要的输入输出
     uint32_t *numDevice = nullptr;
     void *selfDevice1 = nullptr;
@@ -230,6 +227,8 @@ int main()
     CHECK_ERROR(aclDestroyScalar(alpha));
     CHECK_ERROR(aclrtFree(numDevice));
     CHECK_ERROR(aclrtFree(targetValDev_1));
+    CHECK_ERROR(aclrtFree(rightDevice1));
+    CHECK_ERROR(aclrtFree(rightDevice2));
     CHECK_ERROR(aclrtFree(selfDevice1));
     CHECK_ERROR(aclrtFree(otherDevice1));
     CHECK_ERROR(aclrtFree(outDevice1));
