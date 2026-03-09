@@ -19,6 +19,7 @@
 #include "runtime/mem.h"
 #include "rts/rts_device.h"
 #include "rts/rts_stream.h"
+#include "rts/rts_snapshot.h"
 #include "rts/rts_kernel.h"
 #include "rt_inner_dfx.h"
 #include "inner_kernel.h"
@@ -546,6 +547,11 @@ rtError_t rtGetOpExecuteTimeoutV2(uint32_t *const timeout)
 }
 
 rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
+{
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
 {
     return RT_ERROR_NONE;
 }
