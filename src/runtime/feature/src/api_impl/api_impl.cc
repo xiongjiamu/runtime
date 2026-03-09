@@ -9124,6 +9124,10 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
     ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
     error = WaitAsyncCopyComplete(taskInfo);
     ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
+    if (params->opInfoPtr != nullptr && params->opInfoSize != 0U) {
+        taskInfo->infoPtr = params->opInfoPtr;
+        taskInfo->infoSize = params->opInfoSize;
+    }
     statusGuard.ReleaseGuard();
     RT_LOG(
         RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u", taskInfo->stream->Id_(),
@@ -9138,8 +9142,7 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     const auto error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-   
-    // 与set接口加锁互斥
+
     if (captureModel->GetCaptureModelStatus() != RT_CAPTURE_MODEL_STATUS_UPDATING) {
         RT_LOG(
             RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),

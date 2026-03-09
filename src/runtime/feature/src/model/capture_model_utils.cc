@@ -164,8 +164,6 @@ rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& send
     ERROR_RETURN(
         error, "nop task init failed,stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), rtNopTask->id, error);
 
-    // 这里是profiling的适配点
-    //ReportProfData(rtNopTask, dev);
     rtTsCommand_t cmdLocal = {};
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(rtNopTask, cmdLocal.cmdBuf.u.starsSqe);
@@ -182,6 +180,7 @@ rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& send
     Complete(rtNopTask, dev->Id_());
     GET_THREAD_TASKID_AND_STREAMID(rtNopTask, stm->Id_());
     tskErrRecycle.ReleaseGuard();
+    stm->CacheCaptureTaskId(rtNopTask->id);
     RT_LOG(RT_LOG_INFO, "construct nop task finish, stream_id=%d, task_id=%hu.", stm->Id_(), rtNopTask->id);
     return error;
 }

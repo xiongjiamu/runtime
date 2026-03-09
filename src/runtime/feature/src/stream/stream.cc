@@ -3123,15 +3123,6 @@ rtError_t Stream::StarsAddTaskToStreamForModelUpdate(TaskInfo* const tsk, const 
     return RT_ERROR_NONE;
 }
 
-// 这个考虑跟Engine的方法统一
-static void ReportProfData(TaskInfo* const workTask, const Device* device)
-{
-    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
-    if ((profilerPtr != nullptr) && (!device->IsDeviceRelease())) {
-        profilerPtr->ReportTaskTrack(workTask, device->Id_());
-    }
-}
-
 rtError_t Stream::HandleTaskUpdate(
     TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
@@ -3141,8 +3132,6 @@ rtError_t Stream::HandleTaskUpdate(
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // 这里是profiling的适配点
-    ReportProfData(workTask, device_);
     rtTsCommand_t cmdLocal = {};
     cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
     ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
@@ -3160,6 +3149,8 @@ rtError_t Stream::HandleTaskUpdate(
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     Complete(workTask, device_->Id_());
+    error = model->SetShapeInfo(this, workTask->id, workTask->infoPtr, workTask->infoSize);
+    ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", streamId_, workTask->id);
     RT_LOG(
         RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_, workTask->id,
         workTask->type, workTask->typeName);
@@ -3173,6 +3164,7 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
         workTask->type, workTask->typeName);
     // 保存argsHandle
     model->BackupArgHandle(streamId_, workTask->id);
+    model->ClearShapeInfo(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
     return RT_ERROR_NONE;
@@ -3181,8 +3173,6 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
 rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // 这里是profiling的适配点
-    ReportProfData(workTask, device_);
     // 获取老的sqe
     uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
     // Update the host-side head and tail
@@ -3214,7 +3204,6 @@ rtError_t Stream::UpdateAllPersistentTask()
     ret =
         memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF, posToTaskIdMapSize_ * sizeof(uint16_t));
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
-    cacheTrackTaskid_.clear(); // 这个看一下
     Model* mdl = Model_();
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     // 存在融合后sqe变多的场景
