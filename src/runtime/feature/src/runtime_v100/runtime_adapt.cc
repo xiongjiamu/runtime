@@ -83,13 +83,13 @@ Runtime::~Runtime()
             continue;
         }
 
-        RefObject<Program *> * const programItem = programAllocator_->GetDataToItem(i);
-        Program *programInst = programItem->GetVal(false);
-        if (programInst != nullptr) {
-            delete programInst;
-            programInst = nullptr;
-            programItem->ResetVal();
-        }
+        // RefObject<Program *> * const programItem = programAllocator_->GetDataToItem(i);
+        // Program *programInst = programItem->GetVal(false);
+        // if (programInst != nullptr) {
+        //     delete programInst;
+        //     programInst = nullptr;
+        //     programItem->ResetVal();
+        // }
     }
 
     if (tsdClientHandle_ != nullptr) {
