@@ -1642,9 +1642,8 @@ static std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * con
 rtError_t GetBinaryMetaNum(const rtElfData * const elfData, const uint16_t type, size_t *numOfMeta)
 {
     NULL_PTR_RETURN(elfData, RT_ERROR_INVALID_VALUE);
-    // 考虑合适的错误码
-    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_INVALID_VALUE,
-        "No data segment with the type value of %u was found.", type);
+    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Binary meta type=%u is invalid.", type);
 
     Elf_Internal_Shdr *section = nullptr;
     const rtError_t error = GetMetaSection(elfData, section, ELF_SECTION_ASCEND_META);
@@ -1659,27 +1658,32 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
                             const size_t *dataSize)
 {
     NULL_PTR_RETURN(elfData, RT_ERROR_INVALID_VALUE);
-    // 考虑合适的错误码和描述
-    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_INVALID_VALUE,
-        "No data segment with the type value of %u was found.", type);
+    COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Binary meta type=%u is invalid.", type);
 
     Elf_Internal_Shdr *section = nullptr;
     const rtError_t error = GetMetaSection(elfData, section, ELF_SECTION_ASCEND_META);
     ERROR_RETURN(error, "Get meta section failed, ret=%d", error);
 
     auto metaInfo = GetMetaInfo(elfData, section, type);
-    // 考虑合适的错误码和描述，numOfMeta为0不需要特殊处理
-    COND_RETURN_WARN(metaInfo.size() != numOfMeta, RT_ERROR_INVALID_VALUE,
-        "No data segment with the type value of %u was found.", type);
-
+    // numOfMeta为0不需要特殊处理
+    if (metaInfo.size() != numOfMeta) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(numOfMeta, metaInfo.size());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
     for (size_t i = 0U; i < numOfMeta; i++) {
-        // 修改err msg
-        COND_RETURN_ERROR_MSG_INNER(dataSize[i] != metaInfo[i].second, RT_ERROR_INVALID_VALUE, 
-            "length is not equal tlvLength, length=%u, tlvLength=%u, type=%u.", dataSize[i], metaInfo[i].second, type);
+        if (dataSize[i] != metaInfo[i].second) {
+            RT_LOG_OUTER_MSG_INVALID_PARAM(dataSize[i], metaInfo[i].second);
+            return RT_ERROR_INVALID_VALUE;
+        }
 
-        // 校验返回值
-        memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
-        RT_LOG(RT_LOG_INFO, "Get meta info segment, type = %u", type);
+        const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
+            "Call memcpy_s failed, dst addr=%p, dst size=%zu, src addr=%p, src size=%u, retCode=%d!", 
+            data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
+
+        RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
     }
     return RT_ERROR_NONE;
 }
@@ -1710,11 +1714,12 @@ rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string
     auto metaInfo = GetMetaInfo(elfData, section, type);
     if (metaInfo.empty()) {
         RT_LOG(RT_LOG_WARNING, "No data segment with the type value of %u was found.", type);
-        return RT_ERROR_INVALID_VALUE; // 考虑特殊错误码
+        return RT_ERROR_INVALID_VALUE;
     }
-    // 使用评审过的error msg
-    COND_RETURN_ERROR_MSG_INNER(length != metaInfo[0].second, RT_ERROR_INVALID_VALUE,
-        "length is not equal tlvLength, length=%u, tlvLength = %u, type=%u.", length, metaInfo[0].second, type);
+    if (length != metaInfo[0].second) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(length, metaInfo[0].second);
+        return RT_ERROR_INVALID_VALUE;
+    }
     uint64_t *out = RtPtrToPtr<uint64_t *>(data);
     *out = RtPtrToValue(metaInfo[0].first);
     return RT_ERROR_NONE;

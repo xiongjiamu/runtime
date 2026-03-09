@@ -30,6 +30,7 @@ enum taskUpdateFlag : uint8_t {
 typedef struct tagTaskInfoStru {
     Stream *stream;
     const char_t *typeName;
+    uint64_t modelSeqId;
     tsTaskType_t type;
     uint64_t taskTrackTimeStamp;
     const void* infoPtr;
