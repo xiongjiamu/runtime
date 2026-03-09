@@ -540,6 +540,13 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "WE0001",
+      "ErrMessage": "Failed to %s because %s is not support.",
+      "Arglist": "function, type"
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Profiling_Enable_Errors",
       "ErrCode": "EE4004",
       "ErrMessage": "Failed to enable profiling.  %s",
