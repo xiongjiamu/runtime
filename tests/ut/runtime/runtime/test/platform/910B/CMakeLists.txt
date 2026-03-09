@@ -578,6 +578,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_FftsPlustTaskLaunch.cc
     rt_utest_stream.cc
     rt_utest_elf.cc
+    rt_utest_get_binary_meta_info.cc
     rt_utest_npu_driver.cc
     rt_utest_device.cc
     rt_utest_aicpu_err_msg.cc
