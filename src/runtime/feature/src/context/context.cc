@@ -2375,21 +2375,6 @@ rtError_t Context::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const
            "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
 
-    Device* dev = Device_();
-    COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "Device is NULL.");
-    
-    const bool isMc2SupportHccl = CheckSupportMC2Feature(dev);
-    COND_RETURN_ERROR(!isMc2SupportHccl, RT_ERROR_FEATURE_NOT_SUPPORT, "Current ts version[%u] does not support aicpu kfc kernel launch.", dev->GetTschVersion());
-
-    Runtime* rtInstance = Runtime::Instance();
-    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    COND_RETURN_ERROR_MSG_INNER(
-        (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_AICPU_DOT_SUPPORT_CHECK)) 
-        && (rtInstance->GetAicpuCnt() == 0),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support aicpu task!");
-    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(dev),
-        "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.");
-
     return RT_ERROR_NONE;
 }
 
