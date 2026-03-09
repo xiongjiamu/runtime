@@ -21,7 +21,7 @@ IpcEvent::~IpcEvent() noexcept
 {
 }
 
-rtError_t IpcEvent::Setup()
+rtError_t IpcEvent::CreateIpcEvent()
 {
     return RT_ERROR_NONE;
 }

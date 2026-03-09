@@ -115,7 +115,7 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
     return error;
 }
 
-rtError_t IpcEvent::Setup()
+rtError_t IpcEvent::CreateIpcEvent()
 {
     COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(context_->Device_()->Id_(),
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
