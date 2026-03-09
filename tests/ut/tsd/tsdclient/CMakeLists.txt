@@ -62,7 +62,6 @@ set(TSD_UT_TEST_SRC_FILE
     ../stub/stub_appmon.cpp
     ../stub/stub_hdc.cpp
     ../stub/stub_driver.cpp
-    # ../stub/stub_openssl.cpp
     ../stub/stub_log.cpp
     ../stub/log_writer.cpp
     ../stub/stub_devdrv_runtime.cpp

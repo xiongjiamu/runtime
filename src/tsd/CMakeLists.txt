@@ -19,30 +19,7 @@ endif()
 message("-- INSTALL_LIBRARY_DIR   " ${INSTALL_LIBRARY_DIR}})
 message("-- INSTALL_RUNTIME_DIR   " ${INSTALL_RUNTIME_DIR}})
 
-
 include(CMakePackageConfigHelpers)
-
-SET(CMS_CBB_VERIFY_PKT false)
-
-if (PRODUCT)
-    if ((${PRODUCT} STREQUAL ascend910B) OR (${PRODUCT} STREQUAL ascend910C) OR
-        (${PRODUCT} STREQUAL ascend310B) OR (${PRODUCT} STREQUAL ascend310Brc) OR
-        (${PRODUCT} STREQUAL ascend950) OR (${PRODUCT} STREQUAL ascend950esl) OR
-        (${PRODUCT} STREQUAL ascend910_96) OR (${PRODUCT} STREQUAL ascend910_96esl) OR
-        (${PRODUCT} STREQUAL ascend))
-        SET(CMS_CBB_VERIFY_PKT true)
-    endif()
-endif()
-
-set(CMS_VERIFY_SIGNED_PKG false)
-
-if(ENABLE_SIGNATURE)
-    set(CMS_VERIFY_SIGNED_PKG true)
-endif()
-
-
-
-
 
 add_subdirectory(tsdclient)
 install_package(

@@ -80,7 +80,6 @@ target_compile_definitions(tsdclient PRIVATE
     SECUREC_USING_STD_SECURE_LIB=0
     NOMINMAX
     google=ascend_private
-    $<$<STREQUAL:${SUPPORT_IAM},true>:SUPPORT_IAM>
 )
 
 target_link_options(tsdclient PRIVATE
@@ -173,13 +172,10 @@ target_compile_definitions(tsdclient PRIVATE
     TSD_HOST_LIB
     NOT_COVERAGE_BY_UT
     google=ascend_private
-    $<$<STREQUAL:${SUPPORT_IAM},true>:SUPPORT_IAM>
-    $<$<STREQUAL:${SUPPORT_SELINUX},true>:SUPPORT_SELINUX>
     CMSCBB_SUPPORT_RSAPSS=1
     CFG_FEATURE_PKCS_SIGN
     CFG_FEATURE_RSA_2048
     CFG_FEATURE_RSA_4096
-    $<$<STREQUAL:${CMS_VERIFY_SIGNED_PKG},true>:CMS_VERIFY_SIGNED_PKG>
 )
 
 target_link_options(tsdclient PRIVATE
