@@ -406,7 +406,8 @@ typedef struct tagRtFunsionTaskInfo {
 
 typedef enum {
     RT_FUNCTION_ATTR_KERNEL_TYPE = 1,
-    RT_FUNCTION_ATTR_MAX = 2,
+    RT_FUNCTION_ATTR_KERNEL_RATIO,
+    RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
 typedef enum {
@@ -422,12 +423,6 @@ typedef enum {
  * @brief report callback
  */
 typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kernelInfo);
-
-/**
- * @ingroup rt_kernel
- * @brief stream report callback
- */
-typedef void (*rtCallback_t)(void *fnData);
 
 /**
  * @ingroup rt_kernel

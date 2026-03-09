@@ -3639,6 +3639,29 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionAddr_success)
     funcHandle = nullptr;
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionSize_failed_with_invalid_args)
+{
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFuncGetSize(_,_,_))
+                    .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+
+    auto funcHandle = reinterpret_cast<aclrtFuncHandle>(0x1000U);
+    const auto ret = aclrtGetFunctionSize(funcHandle, &aicSize, &aivSize);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    funcHandle = nullptr;
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionSize_success)
+{
+    auto funcHandle = reinterpret_cast<aclrtFuncHandle>(0x1000U);
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    const auto ret = aclrtGetFunctionSize(funcHandle, &aicSize, &aivSize);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    funcHandle = nullptr;
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtLaunchKernelWithConfig_failed_with_invalid_args)
 {
     auto ret = aclrtLaunchKernelWithConfig(nullptr, 0U, nullptr, nullptr, nullptr, nullptr);
@@ -7114,4 +7137,49 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinarySetExceptionCallback)
                 .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtBinarySetExceptionCallback(handle, funcHandle, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);            
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemP2PMap)
+{
+    void *devPtr = (void *)0x01;
+    size_t size = 1;
+    int32_t dstDevId = 0;
+    uint64_t flags = 0;
+
+    aclError ret = aclrtMemP2PMap(devPtr, size, dstDevId, flags);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemP2PMap(devPtr, size, dstDevId, 1);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemP2PMap(NULL, size, dstDevId, 0);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemP2PMap(devPtr, 0, dstDevId, flags);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetDevicePhyIdByIndex(_, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)))
+        .WillRepeatedly(Return(RT_ERROR_NONE));
+    ret = aclrtMemP2PMap(devPtr, size, dstDevId, flags);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclmdlRIDestroyRegisterCallback)
+{
+    aclmdlRI modelRI = (aclmdlRI)0x01;
+    auto ret = aclmdlRIDestroyRegisterCallback(&modelRI, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclmdlRIDestroyUnregisterCallback(&modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDestroyRegisterCallback(_, _, _))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRIDestroyRegisterCallback(&modelRI, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDestroyUnregisterCallback(_, _))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRIDestroyUnregisterCallback(&modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
