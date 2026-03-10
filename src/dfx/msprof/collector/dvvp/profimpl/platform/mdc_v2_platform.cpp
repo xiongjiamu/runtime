@@ -77,6 +77,7 @@ MdcV2Platform::MdcV2Platform()
         PLATFORM_SYS_MEM_SERVICEFLOW,
         PLATFORM_ACLAPI_SETDEVICE_ENABLE
     };
+    InsertSysFeature();
 }
 
 uint16_t MdcV2Platform::GetMaxMonitorNumber() const
@@ -127,6 +128,40 @@ std::string MdcV2Platform::GetL2CacheMetrics()
 std::string MdcV2Platform::GetL2CacheEvents()
 {
     return MDC_V2_L2CACHEEVENT;
+}
+
+void DavidPlatform::InsertSysFeature()
+{
+    const auto sysFeature =  {
+        // System-device
+        PLATFORM_SYS_DEVICE_SYS_CPU_MEM_USAGE,
+        PLATFORM_SYS_DEVICE_ALL_PID_CPU_MEM_USAGE,
+        PLATFORM_SYS_DEVICE_TS_CPU_HOT_FUNC_PMU,
+        PLATFORM_SYS_DEVICE_AI_CTRL_CPU_HOT_FUNC_PMU,
+        PLATFORM_SYS_DEVICE_NPU_MODULE_MEM,
+        PLATFORM_SYS_DEVICE_LLC,
+        PLATFORM_SYS_DEVICE_HBM,
+        PLATFORM_SYS_DEVICE_NIC,
+        PLATFORM_SYS_DEVICE_ROCE,
+        PLATFORM_SYS_DEVICE_HCCS,
+        PLATFORM_SYS_DEVICE_PCIE,
+        PLATFORM_SYS_DEVICE_DVPP,
+        PLATFORM_SYS_DEVICE_DVPP_EX,
+        PLATFORM_SYS_DEVICE_LOW_POWER,
+        PLATFORM_SYS_DEVICE_QOS,
+        // System-host
+        PLATFORM_SYS_HOST_ONE_PID_CPU,
+        PLATFORM_SYS_HOST_ALL_PID_CPU,
+        PLATFORM_SYS_HOST_ONE_PID_MEM,
+        PLATFORM_SYS_HOST_ALL_PID_MEM,
+        PLATFORM_SYS_HOST_ONE_PID_DISK,
+        PLATFORM_SYS_HOST_ONE_PID_OSRT,
+        PLATFORM_SYS_HOST_NETWORK,
+        PLATFORM_SYS_HOST_SYS_CPU,
+        // Feature collection
+        PLATFORM_COLLECTOR_ACP,
+    };
+    supportedFeature_.insert(sysFeature.begin(), sysFeature.end());
 }
 }
 }
