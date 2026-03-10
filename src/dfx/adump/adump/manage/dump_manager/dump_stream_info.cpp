@@ -87,6 +87,12 @@ void DumpResourceSafeMap::StopCleanupThread()
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
+    {
+        std::lock_guard<std::mutex> lock(mtx_);
+        if (resourceMap_.find(key) == resourceMap_.end()) {
+            return;
+        }
+    }
     StartCleanupThread();
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
@@ -291,7 +297,8 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
     int32_t ret = DumpTensorPushToDumpQueue(
         ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
     if (ret != ADUMP_SUCCESS) {
-        IDE_LOGW("DumpTensorPushToDumpQueue failed, ret: %d", ret);
+        IDE_LOGW("DumpTensorPushToDumpQueue failed, ret: %d, fileName: %s, offset: %zu", 
+             ret, ctx.fileName.c_str(), ctx.offset);
     }
 
     ctx.offset = 0;
@@ -456,7 +463,13 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         return;
     }
 
-    DumpStreamInfo* args = static_cast<DumpStreamInfo*>(fnArgs);
+    std::unique_ptr<std::shared_ptr<DumpStreamInfo>> callbackArg(static_cast<std::shared_ptr<DumpStreamInfo>*>(fnArgs));
+    if (callbackArg == nullptr) {
+        IDE_LOGE("callbackArg is nullptr");
+        return;
+    }
+
+    std::shared_ptr<DumpStreamInfo> args = *callbackArg;
     if (args == nullptr) {
         IDE_LOGE("args is nullptr");
         return;
@@ -464,7 +477,7 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
 
     IDE_LOGI("%s input tensor dump, size : %d", args->opName.c_str(), args->inputTensors.size());
     IDE_LOGI("%s output tensor dump, size : %d", args->opName.c_str(), args->outputTensors.size());
-    DumpTensorToQueue(args);
+    DumpTensorToQueue(args.get());
 
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
 }
@@ -483,11 +496,14 @@ int32_t SetupAsyncDump(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
+    // 创建指向 shared_ptr 的指针，确保DumpStreamInfo的引用计数不为0, 并通过unique_ptr来保证指针释放
+    auto* callbackArg = std::make_unique<std::shared_ptr<DumpStreamInfo>>(dumpInfoPtr);
     ret = rtsLaunchHostFunc(
-        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)dumpInfoPtr.get());
-    IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
-        opType.c_str(), ret);
+        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)callbackArg.get());
+    if (ret != RT_ERROR_NONE) {
+        IDE_LOGE("%s(%s) launch host function failed, ret: %d", opName.c_str(), opType.c_str(), ret);
+        return ADUMP_FAILED;
+    }
 
     ret = rtEventRecord(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
     IDE_CTRL_VALUE_FAILED(
@@ -498,6 +514,9 @@ int32_t SetupAsyncDump(
     IDE_CTRL_VALUE_FAILED(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
+
+    // 注册成功，callbackArg释放所有权，生命周期交给DumpDataRecordInCaptureStream
+    callbackArg.release()
     return ADUMP_SUCCESS;
 }
 
