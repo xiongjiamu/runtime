@@ -107,6 +107,7 @@ add_subdirectory(src/acl/aclrt)
 add_subdirectory(src/acl/acl_tdt_queue)
 add_subdirectory(src/acl/acl_tdt_channel)
 add_subdirectory(stub)
+add_subdirectory(src/tprt)
 
 include(version.cmake)
 if(ENABLE_OPEN_SRC)
