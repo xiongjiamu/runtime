@@ -362,7 +362,7 @@ int32_t DumpManager::DumpOperatorV2(
         }
     }
 
-    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
+    if (status != RT_STREAM_CAPTURE_STATUS_MAX) {
         return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
 
