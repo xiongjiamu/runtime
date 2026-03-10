@@ -11,9 +11,9 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(xpu_tprt_api_file
-    src/api_impl/api_error_xpu.cc
-    src/api_impl/v100/api_impl_v100.cc
-    src/api_impl/api_decorator_xpu.cc
+    ../api/api_impl/api_error_xpu.cc
+    ../api/api_impl/v100/api_impl_v100.cc
+    ../api/api_impl/api_decorator_xpu.cc
 )
 
 set(xpu_tprt_src_file
@@ -33,7 +33,7 @@ set(xpu_tprt_src_file
     src/launch/xpu_aicpu_c.cc
     src/kernel/xpu/program_plat.cc
     src/kernel/json_parse.cc
-    src/api_impl/v200/api_impl_v200.cc
+    ../api/api_impl/v200/api_impl_v200.cc
 )
 
 set(david_series_common_task_src_file
@@ -163,8 +163,11 @@ set(libruntime_v200_callback_files
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
 set(libruntime_v200_src_files_exclude_for_tiny
-    src/api_impl/api_error_standard_soc.cc
-    src/api_impl/api_impl_standard_soc.cc
+    ../api/api_impl/api_error_standard_soc.cc
+    ../api/api_impl/api_impl_standard_soc.cc
+    ../api/api/api_c_standard_soc.cc
+    ../feature/soma/api_c_soma.cc
+    ../api/api/api_preload_task.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -191,11 +194,11 @@ set(libruntime_v200_src_files_exclude_for_tiny
 # v201 v200 common files, so please check carefully
 set(libruntime_v200_v201_common_src_files
     src/common/inner_thread_local.cpp
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_error.cc
-    src/api_impl/api_impl_david.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_impl_mbuf.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_error.cc
+    ../api/api_impl/api_impl_david.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_impl_mbuf.cc
     src/config.cc
     src/context/context.cc
     src/device/device.cc
@@ -233,8 +236,8 @@ set(libruntime_v200_v201_common_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/kernel_utils.cc
-    src/memory/soma.cc
-    src/memory/stream_mem_pool.cc
+    ../feature/soma/soma.cc
+    ../feature/soma/stream_mem_pool.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
@@ -296,8 +299,8 @@ set(libruntime_v200_src_files
     ${libruntime_v200_v201_common_src_files}
 
     # for v200
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v200/api_impl_creator_c.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v200/api_impl_creator_c.cc
     src/drv/v200/npu_driver.cc
     src/runtime_v200/runtime_adapt.cc
     ${libruntime_v200_task_src_files}
@@ -319,10 +322,10 @@ set(libruntime_v201_src_files
 
     # for v201
     src/runtime_v100/runtime_adapt.cc
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v201/api_impl_creator_c.cc
-    src/api_impl/v201/api_impl_v201.cc
-    src/api_impl/v201/api_impl_v200_adapt.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v201/api_impl_creator_c.cc
+    ../api/api_impl/v201/api_impl_v201.cc
+    ../api/api_impl/v201/api_impl_v200_adapt.cc
     src/common/ioctl/v201/ioctl_utils.cc
     src/drv/v201/npu_driver.cc
     src/task/v201/stars_dqs_cond_isa_helper.cc
@@ -340,8 +343,8 @@ set(libruntime_v201_src_files
 )
 #---------------------------------------------------------------------------------------
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(RUNTIME_INC_DIR_COMMON_V200
@@ -372,8 +375,8 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/stars
@@ -400,6 +403,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${LIBC_SEC_HEADER}
     ${RUNTIME_DIR}/src/runtime/dfx/include/trace/awatchdog/
     ${RUNTIME_DIR}/include/driver
+    ${RUNTIME_DIR}/src/runtime/feature
     ${RUNTIME_DIR}/include/trace/utrace
     ${RUNTIME_DIR}/pkg_inc
     ${RUNTIME_DIR}/include/external/acl
@@ -426,22 +430,22 @@ set(RUNTIME_INC_DIR_V201
 )
 
 set(libruntime_v200_dev_info_src_files
-    platform/950/dev_info_proc_func.cc
-    platform/910_96/dev_info_proc_func.cc
-    platform/610_lite/dev_info_proc_func.cc
-    platform/910_B_93/dev_info_proc_func.cc
-    platform/as31xm1/dev_info_proc_func.cc
-    platform/cloud/dev_info_proc_func.cc
-    platform/dc/dev_info_proc_func.cc
-    platform/adc/dev_info_proc_func.cc
-    platform/mini/dev_info_proc_func.cc
-    platform/mini_v3/dev_info_proc_func.cc
-    platform/tiny/dev_info_proc_func.cc
-    platform/mc62cm12a/dev_info_proc_func.cc
+    ../config/950/dev_info_proc_func.cc
+    ../config/910_96/dev_info_proc_func.cc
+    ../config/610_lite/dev_info_proc_func.cc
+    ../config/910_B_93/dev_info_proc_func.cc
+    ../config/as31xm1/dev_info_proc_func.cc
+    ../config/cloud/dev_info_proc_func.cc
+    ../config/dc/dev_info_proc_func.cc
+    ../config/adc/dev_info_proc_func.cc
+    ../config/mini/dev_info_proc_func.cc
+    ../config/mini_v3/dev_info_proc_func.cc
+    ../config/tiny/dev_info_proc_func.cc
+    ../config/mc62cm12a/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
-    platform/mc62cm12a/dev_info_proc_func.cc
+    ../config/mc62cm12a/dev_info_proc_func.cc
 )
 
 #------------------------- runtime -------------------------

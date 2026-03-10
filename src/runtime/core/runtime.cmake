@@ -11,8 +11,8 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(libruntime_v100_task_src_files
@@ -53,19 +53,19 @@ set(libruntime_v100_task_src_files
 )
 
 set(libruntime_api_src_files
-    src/api/api_c.cc
-    src/api/api_c_context.cc
-    src/api/api_c_device.cc
-    src/api/api_c_kernel.cc
-    src/api/api_c_memory.cc
-    src/api/api_c_stream.cc
-    src/api/api_c_task.cc
-    src/api/api_c_model.cc
-    src/api/api_c_event.cc
-    src/api/api_c_mbuf.cc
-    src/api/inner.cc
-    src/api/api_global_err.cc
-    src/api/api_c_soc.cc
+    ../api/api/api_c.cc
+    ../api/api/api_c_context.cc
+    ../api/api/api_c_device.cc
+    ../api/api/api_c_kernel.cc
+    ../api/api/api_c_memory.cc
+    ../api/api/api_c_stream.cc
+    ../api/api/api_c_task.cc
+    ../api/api/api_c_model.cc
+    ../api/api/api_c_event.cc
+    ../api/api/api_c_mbuf.cc
+    ../api/api/inner.cc
+    ../api/api/api_global_err.cc
+    ../api/api/api_c_soc.cc
 )
 
 set(common_src_files
@@ -130,8 +130,8 @@ set(libruntime_callback_files
 )
 
 set(libruntime_src_files_optional
-    src/api_impl/api_error_standard_soc.cc
-    src/api_impl/api_impl_standard_soc.cc
+    ../api/api_impl/api_error_standard_soc.cc
+    ../api/api_impl/api_impl_standard_soc.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -156,30 +156,31 @@ set(libruntime_src_files_optional
 )
 
 set(libruntime_api_src_files_optional
-    src/api/api_c_standard_soc.cc
-    src/api/api_preload_task.cc
-    src/api/api_c_dqs.cc
-    src/api/api_c_snapshot.cc
-    src/api/api_david.cc
-    src/api/api_c_xpu.cc
+    ../api/api/api_c_standard_soc.cc
+    ../feature/soma/api_c_soma.cc
+    ../api/api/api_preload_task.cc
+    ../api/api/api_c_dqs.cc
+    ../api/api/api_c_snapshot.cc
+    ../api/api/api_david.cc
+    ../api/api/api_c_xpu.cc
 )
 
 #------------------------- runtime v100 -------------------------
 set(xpu_tprt_api_file
-    src/api_impl/api_error_xpu.cc
-    src/api_impl/v100/api_impl_v100.cc
-    src/api_impl/api_decorator_xpu.cc
+    ../api/api_impl/api_error_xpu.cc
+    ../api/api_impl/v100/api_impl_v100.cc
+    ../api/api_impl/api_decorator_xpu.cc
 )
 set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_impl_mbuf.cc
-    src/api_impl/api_error.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_impl_mbuf.cc
+    ../api/api_impl/api_error.cc
 
     # for V100
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v100/api_impl_creator_c.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v100/api_impl_creator_c.cc
     src/device/ctrl_sq.cc
     src/device/ctrl_msg.cc
     src/config.cc
@@ -214,8 +215,8 @@ set(libruntime_v100_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/kernel_utils.cc
-    src/memory/soma.cc
-    src/memory/stream_mem_pool.cc
+    ../feature/soma/soma.cc
+    ../feature/soma/stream_mem_pool.cc
     src/launch/memcpy_stars.cc
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
@@ -301,8 +302,8 @@ set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/stars
@@ -340,6 +341,7 @@ set(RUNTIME_INC_DIR_OPEN
     ${RUNTIME_DIR}/include
     ${RUNTIME_DIR}/src/dfx/adump/inc/metadef
     ${RUNTIME_DIR}/src/platform
+    ${RUNTIME_DIR}/src/runtime/feature
     ${XPU_TPRT_INC_DIR}
 )
 
@@ -424,7 +426,7 @@ macro(add_runtime_api_library target_name)
     add_library(${target_name} SHARED
         ${libruntime_api_src_files}
         ${libruntime_api_src_files_optional}
-        src/api/api.cc
+        ../api/api/api.cc
         src/profiler/prof_map_ge_model_device.cc
         src/plugin_manage/runtime_keeper.cc
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -517,15 +519,15 @@ macro(add_runtime_api_library target_name)
 endmacro()
 
 set(libruntime_dev_info_src_files
-    platform/610_lite/dev_info_proc_func.cc
-    platform/910_B_93/dev_info_proc_func.cc
-    platform/as31xm1/dev_info_proc_func.cc
-    platform/cloud/dev_info_proc_func.cc
-    platform/dc/dev_info_proc_func.cc
-    platform/adc/dev_info_proc_func.cc
-    platform/mini/dev_info_proc_func.cc
-    platform/mini_v3/dev_info_proc_func.cc
-    platform/tiny/dev_info_proc_func.cc
+    ../config/610_lite/dev_info_proc_func.cc
+    ../config/910_B_93/dev_info_proc_func.cc
+    ../config/as31xm1/dev_info_proc_func.cc
+    ../config/cloud/dev_info_proc_func.cc
+    ../config/dc/dev_info_proc_func.cc
+    ../config/adc/dev_info_proc_func.cc
+    ../config/mini/dev_info_proc_func.cc
+    ../config/mini_v3/dev_info_proc_func.cc
+    ../config/tiny/dev_info_proc_func.cc
 )
 
 macro(add_runtime_v100_library target_name)

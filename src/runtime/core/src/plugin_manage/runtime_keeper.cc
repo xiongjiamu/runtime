@@ -21,7 +21,6 @@
 #include "thread_local_container.hpp"
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
-#include "stream_mem_pool.hpp"
 #ifdef XPU_UT
 #include "tprt.hpp"
 #endif
@@ -112,7 +111,8 @@ static void DestroyRuntimeImpl(Runtime *rt, const void *soHandle)
 static void DestroyPoolRegistryImpl(void *soHandle)
 {
     UNUSED(soHandle);
-    PoolRegistry::DestroyPoolRegistry();
+    extern void DestroyPoolRegistryImpl_Soma();
+    DestroyPoolRegistryImpl_Soma();
     return;
 }
 
