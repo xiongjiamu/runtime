@@ -52,7 +52,7 @@ protected:
         auto ret = rtSetDevice(0);
         EXPECT_EQ(ret, RT_ERROR_NONE);
         Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        MOCKER(CheckCaptureModelSupportSoftwareSq).stubs().will(returnValue(true));
+        MOCKER(CheckCaptureModelSupportSoftwareSq).stubs().will(returnValue(RT_ERROR_NONE));
 
         for (uint32_t i = 0; i < sizeof(binary_)/sizeof(uint32_t); i++)
         {
@@ -103,7 +103,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskGetKernelParams_Success)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
     void *args[] = {&ret, NULL};
     ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
@@ -141,76 +141,9 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskGetKernelParams_Success)
 
     GlobalMockObject::verify();
 }
-/*
+
 TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_Success)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
-    rtContext_t ctx;
-    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtStream_t stream;
-    ret = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtStreamBeginCapture(stream, RT_STREAM_STREAM_CAPTURE_MODE_THREAD_LOCAL);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
-
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtModel_t model;
-    ret = rtStreamEndCapture(stream, &model);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtTask_t task;
-    ret = rtModelGetTask(model, 0, 0, &task);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
-    rtArgsHandle_t newArgsHandle = (rtArgsHandle_t)0xDEF12345;
-
-    rtTaskKernelParams_t params;
-    params.type = RT_TASK_KERNEL;
-    params.flag = RT_TASK_VALID;
-    params.funcHandle = newKernel;
-    params.argsHandle = newArgsHandle;
-    params.cfg = nullptr;
-    params.numBlocks = 1;
-
-    ret = rtTaskSetKernelParams(task, &params);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtModelDestroy(model);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtStreamDestroy(stream);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtCtxDestroy(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    GlobalContainer::SetSocType(socType);
-    GlobalMockObject::verify();
-}
-
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -222,30 +155,88 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
     ret = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTask_t task;
-    ret = rtModelGetTask(model, 0, 0, &task);
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtTaskKernelParams_t params;
+    memset_s(&params, sizeof(rtTaskKernelParams_t), 0, sizeof(rtTaskKernelParams_t));
+    ret = rtTaskGetKernelParams(inputTasks[0], &params);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(params.type, RT_TASK_KERNEL);
+    EXPECT_EQ(params.flag, RT_TASK_VALID);
+
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtCtxDestroy(ctx);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
+}
+/*
+TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
+{
+    rtContext_t ctx;
+    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtStream_t stream;
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
+
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtModel_t model;
+    ret = rtStreamEndCapture(stream, &model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtTaskKernelParams_t params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_INVALID;
 
-    ret = rtTaskSetKernelParams(task, &params);
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelDestroy(model);
@@ -257,16 +248,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
+TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidTaskType)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -278,23 +264,82 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
     ret = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTask_t task;
-    ret = rtModelGetTask(model, 0, 0, &task);
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtTaskKernelParams_t params;
+    params.type = RT_TASK_KERNEL;
+    params.flag = RT_TASK_VALID;
+    params.funcHandle = (rtKernel_t)0xABCDEF012;
+    params.argsHandle = (rtArgsHandle_t)0xDEF12345;
+    params.cfg = nullptr;
+    params.numBlocks = 1;
+
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtCtxDestroy(ctx);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
+{
+    rtContext_t ctx;
+    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtStream_t stream;
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
+
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtModel_t model;
+    ret = rtStreamEndCapture(stream, &model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
@@ -308,7 +353,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(task, &params);
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
@@ -323,16 +368,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_WithoutSetParams)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -344,29 +384,67 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
     ret = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTask_t task1, task2;
-    ret = rtModelGetTask(model, 0, 0, &task1);
+    ret = rtModelUpdate(model);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    ret = rt(r)ModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    ret = rtModelGetTask(model, 0, 1, &task2);
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtCtxDestroy(ctx);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
+{
+    rtContext_t ctx;
+    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtStream_t stream;
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
+
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtModel_t model;
+    ret = rtStreamEndCapture(stream, &model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 2;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
@@ -387,10 +465,10 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
     params2.cfg = nullptr;
     params2.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(task1, &params1);
+    ret = rtTaskSetKernelParams(inputTasks[0], &params1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    ret = rtTaskSetKernelParams(task2, &params2);
+    ret = rtTaskSetKernelParams(inputTasks[1], &params2);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
@@ -405,16 +483,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_StatusCheck)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_GetParamsAfterUpdate)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -426,27 +499,29 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_StatusCheck)
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
     ret = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTask_t task;
-    ret = rtModelGetTask(model, 0, 0, &task);
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
-    rtArgsHandle_t newArgsHandle = (rtArgsHandle_t)0xDEF12345;
+    rtArgsHandleNew newArgsHandle = (rtArgsHandle_t)0xDEF12345;
 
     rtTaskKernelParams_t params;
     params.type = RT_TASK_KERNEL;
@@ -456,16 +531,17 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_StatusCheck)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(task, &params);
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtTaskKernelParams_t getParams;
-    ret = rtTaskGetKernelParams(task, &getParams);
+    ret = rtTaskGetKernelParams(inputTasks[0], &getParams);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(getParams.funcHandle, newKernel);
+    EXPECT_EQ(getParams.argsHandle, newArgsHandle);
 
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -476,16 +552,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_StatusCheck)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidParams)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_DisableThenEnable)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -497,83 +568,52 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidParams)
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    // MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
+    void *args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
     ret = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTask_t task;
-    ret = rtModelGetTask(model, 0, 0) &task);
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    ret = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t numTask = 1;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtTaskKernelParams_t params;
     params.type = RT_TASK_KERNEL;
-    params.flag = RT_TASK_VALID;
-    params.funcHandle = nullptr;
-    params.argsHandle = nullptr;
-    params.cfg = nullptr;
-    params.numBlocks = 0;
+    params.flag = RT_TASK_INVALID;
 
-    ret = rtTaskSetKernelParams(task, &params);
-    EXPECT_NE(ret, RT_ERROR_NONE);
-
-    ret = rtModelDestroy(model);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtStreamDestroy(stream);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtCtxDestroy(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    GlobalContainer::SetSocType(socType);
-    GlobalMockObject::verify();
-}
-
-TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_WithoutSetParams)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
-
-    rtContext_t ctx;
-    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtStream_t stream;
-    ret = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtKernel_t kernel = (rtKernel_t)0x12345678;
-    rtArgsHandle_t argsHandle = (rtArgsHandle_t)0x87654321;
-
-    rtFftsPlusTaskInfo_t fftsPlusTaskInfo;
-    fftsPlusTaskInfo.fftsPlusSqe = nullptr;
-    rtFftsPlusKernelLaunchCfg_t kernelLaunchCfg = {};
-    fftsPlusTaskInfo.kernelLaunchCfg = &kernelLaunchCfg;
-
-    ret = rtKernelLaunch(stream, kernel, argsHandle, &fftsPlusTaskInfo);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    rtModel_t model;
-    ret = rtStreamEndCapture(stream, &model);
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
-    EXPECT_NE(ret, RT_ERROR_NONE);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
+    rtArgsHandle_t newArgsHandle = (rtArgsHandle_t)0xDEF12345;
+
+    params.type = RT_TASK_KERNEL;
+    params.flag = RT_TASK_VALID;
+    params.funcHandle = newKernel;
+    params.argsHandle = newArgsHandle;
+    params.cfg = nullptr;
+    params.numBlocks = 1;
+
+    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtModelUpdate(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -584,7 +624,6 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_WithoutSetParams)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 */
