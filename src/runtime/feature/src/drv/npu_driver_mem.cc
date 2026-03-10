@@ -697,18 +697,19 @@ rtError_t NpuDriver::MemSetSync(const void * const devPtr, const uint64_t destMa
                                 const uint32_t val, const uint64_t cnt)
 {
     NpuDriverRecord record(static_cast<uint16_t>(RT_PROF_DRV_API_DrvMemsetD8));
+    RT_LOG(RT_LOG_ERROR, "ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64, devPtr, destMax, val, cnt);
     TIMESTAMP_BEGIN(drvMemsetD8);
-    const drvError_t drvRet = drvMemsetD8(RtPtrToPtr<DVdeviceptr>(devPtr),
-        static_cast<size_t>(destMax), static_cast<UINT8>(val), static_cast<size_t>(cnt));
+    // const drvError_t drvRet = drvMemsetD8(RtPtrToPtr<DVdeviceptr>(devPtr),
+    //     static_cast<size_t>(destMax), static_cast<UINT8>(val), static_cast<size_t>(cnt));
     TIMESTAMP_END(drvMemsetD8);
     record.SaveRecord();
 
     TIMESTAMP_NAME(__func__);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] drvMemsetD8 failed: destMax=%" PRIu64 ", value=%u, "
-            "count=%" PRIu64 ", drvRetCode=%d!", destMax, val, cnt, static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
+    // if (drvRet != DRV_ERROR_NONE) {
+    //     DRV_ERROR_PROCESS(drvRet, "[drv api] drvMemsetD8 failed: destMax=%" PRIu64 ", value=%u, "
+    //         "count=%" PRIu64 ", drvRetCode=%d!", destMax, val, cnt, static_cast<int32_t>(drvRet));
+    //     return RT_GET_DRV_ERRCODE(drvRet);
+    // }
     return RT_ERROR_NONE;
 }
 
