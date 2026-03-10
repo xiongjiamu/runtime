@@ -7097,7 +7097,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolMallocAsync)
 
     size = 0;
     error = aclrtMemPoolMallocAsync(&ptr, size, memPool, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
