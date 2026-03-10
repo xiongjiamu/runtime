@@ -1389,6 +1389,7 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         const uint32_t machine = (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_MACHINE_CVMIX)) ?
                                  Program::MACH_AI_CVMIX : Program::MACH_AI_CORE;
         prog = new (std::nothrow) ElfProgram(machine);
+        RT_LOG(RT_LOG_INFO, "MallocProgramAndReg, prog id=%u, prog addr=%p", prog->Id_(), prog);
         RT_LOG(RT_LOG_INFO, "MAGIC_ELF new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
     } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) {
         prog = new (std::nothrow) ElfProgram(Program::MACH_AI_CORE);

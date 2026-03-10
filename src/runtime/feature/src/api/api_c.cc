@@ -130,6 +130,8 @@ VISIBILITY_DEFAULT
 rtError_t rtDevBinaryUnRegister(void *hdl)
 {
     Program * const prog = static_cast<Program *>(hdl);
+    // 打program地址和id
+    RT_LOG(RT_LOG_INFO, "rtDevBinaryUnRegister prog id=%u, prog addr=%p", prog->Id_(), prog);
     if (IsRuntimeKeeperExiting()) {
         RT_LOG(RT_LOG_WARNING, "runtime is exited");
         return ACL_RT_SUCCESS;

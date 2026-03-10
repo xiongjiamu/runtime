@@ -54,7 +54,7 @@ namespace runtime {
 
 Runtime::~Runtime()
 {
-    RT_LOG(RT_LOG_EVENT, "runtime destructor.");
+    RT_LOG(RT_LOG_ERROR, "runtime destructor.");
     DestroyReportRasThread();
     isExiting_ = true;
     (void)WaitMonitorExit();
@@ -128,6 +128,7 @@ Runtime::~Runtime()
     isVirtualMode_ = false;
     isHaveDevice_ = false;
     DeleteModuleBackupPoint();
+    
 }
 
 rtError_t Runtime::PrimaryXpuContextRelease(const uint32_t devId)

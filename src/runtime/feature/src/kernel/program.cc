@@ -66,6 +66,7 @@ Program::Program(const uint32_t progMachine)
 
 Program::~Program()
 {
+    RT_LOG(RT_LOG_ERROR, "Program destructor.");
     kernelMapLock_.Lock();
     std::vector<const Kernel *> deletedKernels;
     for (uint32_t i = 0U; i < kernelPos_; i++) {
@@ -96,6 +97,7 @@ Program::~Program()
         RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
         if (programItem != nullptr) {
             Program *programInst = programItem->GetVal(false);
+            RT_LOG(RT_LOG_INFO, "~Program prog id=%u, prog addr=%p", progId_, programInst);
             if (programInst != nullptr) {
                 programInst = nullptr;
                 programItem->ResetVal();
@@ -935,10 +937,12 @@ ElfProgram::ElfProgram(const uint32_t machine) : Program(machine)
         const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
         COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
     }
+    RT_LOG(RT_LOG_INFO, "new ElfProgram.");
 }
 
 ElfProgram::~ElfProgram()
 {
+    RT_LOG(RT_LOG_ERROR, "ElfProgram destructor.");
     if (elfData_ != nullptr) {
         for (uint32_t i = 0; i < elfData_->kernel_num; ++i) {
             if (kernels_ != nullptr) {
