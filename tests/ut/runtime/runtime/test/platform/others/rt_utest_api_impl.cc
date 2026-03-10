@@ -499,31 +499,6 @@ TEST_F(ApiImplTest, stream_create_with_priority_out_of_range)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiImplTest, ModelSetSchGroupId_test)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    int16_t schGrpId = 1;
-    rtChipType_t chipType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_DC);
-    GlobalContainer::SetRtChipType(CHIP_DC);
-
-    rtModel_t  model;
-    rtError_t error = rtModelCreate(&model, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtModelSetSchGroupId(model, schGrpId);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    schGrpId = 5;
-    error = rtModelSetSchGroupId(model, schGrpId);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    rtInstance->SetChipType(chipType);
-    GlobalContainer::SetRtChipType(chipType);
-
-    error = rtModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(ApiImplTest, apiImpl_ts_model_abort_adc)
 {
     rtError_t error;

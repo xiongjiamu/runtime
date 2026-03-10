@@ -207,21 +207,6 @@ rtFunctionRegister:
         - runtime/rt.h
     namespace:
         - std
-rtKernelConfigDump:
-    paras:
-        - kind:
-            type: uint32_t
-        - dumpSizePerBlock:
-            type: uint32_t
-        - blockDim:
-            type: uint32_t
-        - dumpBaseAddr:
-            type: void **
-            no_sym: True
-    head_files:
-        - runtime/rt.h
-    namespace:
-        - std
 rtKernelLaunch:
     paras:
         - stubFunc:

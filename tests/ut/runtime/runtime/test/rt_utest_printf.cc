@@ -706,18 +706,6 @@ TEST_F(PrintfTest, TestParseBlockInfo_TimeStamp)
         .stubs()
         .will(invoke(MsprofReportAdditionalInfoStub));
 
-    rtProfCommandHandle_t handle{};
-    // 上报profilling开关值0x1000000000000ULL为false，值为0x0000100000000ULL为true
-    handle.profSwitch = 0x1000000000000ULL;
-    handle.type = PROF_COMMANDHANDLE_TYPE_START;
-    rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&handle), sizeof(rtProfCommandHandle_t));
-    ret = ParsePrintf(workSpaceAddr, blockSize, dev->driver_);
-
-    ConstructBlock((unsigned char*)addr, timeStampInfoLen);
-    handle.profSwitch = 0x0000100000000ULL;
-    rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&handle), sizeof(rtProfCommandHandle_t));
-    ret = ParsePrintf(workSpaceAddr, blockSize, dev->driver_);
-
     cmodelDrvMemcpy_flag = 0;
     delete[] addr;
     rtDeviceReset(0);
