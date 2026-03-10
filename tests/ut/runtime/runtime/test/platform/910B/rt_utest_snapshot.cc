@@ -418,15 +418,20 @@ TEST_F(SnapshotTest, SnapShotProcessRestore2)
     device->deviceSqCqPool_->deviceSqCqFreeList_.push_back(sqCqInfo1);
     device->deviceSqCqPool_->deviceSqCqOccupyList_.push_back(sqCqInfo2);
 
-    MOCKER_CPP(&DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(1));
+    MOCKER_CPP(&DeviceSqCqPool::AllocSqCqFromDrv).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(1))
+        .then(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&DeviceSqCqPool::AllocSqRegVirtualAddr).stubs()
+        .will(returnValue(1))
+        .then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&DeviceSqCqPool::FreeSqCqToDrv).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = ContextManage::AclGraphRestore(device);
+    rtError_t error = device->RestoreSqCqPool();
+    EXPECT_NE(error, RT_ERROR_NONE);
+    error = device->RestoreSqCqPool();
+    EXPECT_NE(error, RT_ERROR_NONE);
+    error = device->RestoreSqCqPool();
     EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP(&DeviceSqCqPool::AllocSqCqFromDrv).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&DeviceSqCqPool::AllocSqRegVirtualAddr).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ContextManage::AclGraphRestore(device_);
-    EXPECT_EQ(error, RT_ERROR_NONE);    
 }
 
 
