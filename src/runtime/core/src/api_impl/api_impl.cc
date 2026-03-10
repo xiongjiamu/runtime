@@ -2814,8 +2814,6 @@ void ApiImpl::MemcpyAsyncCallback(void *userData)
         RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
     }
-    uint8_t *userData_ = RtPtrToPtr<uint8_t*>(userData);
- 	DELETE_A(userData_);
     return;
 }
 
