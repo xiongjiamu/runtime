@@ -13,7 +13,7 @@
 #define protected public
 #include "runtime.hpp"
 #include "context.hpp"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #undef private
 #undef protected
 
