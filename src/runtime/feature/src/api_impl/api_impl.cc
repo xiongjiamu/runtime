@@ -63,6 +63,7 @@
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_ratio_utils.hpp"
+#include "npuarch.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
