@@ -159,6 +159,7 @@ void DumpStreamFree(DumpStreamInfo* ptr)
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
+    delete ptr;
 }
 
 std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr)
