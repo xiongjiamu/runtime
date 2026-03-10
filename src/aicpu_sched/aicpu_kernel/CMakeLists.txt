@@ -49,5 +49,5 @@ target_link_options(kernel_load_platform PRIVATE
 )
 
 install(TARGETS kernel_load_platform OPTIONAL
-    LIBRARY DESTINATION lib
+    LIBRARY DESTINATION ${DEVICE_LIBRARY_PATH}
 )

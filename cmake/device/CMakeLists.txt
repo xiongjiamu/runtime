@@ -64,3 +64,6 @@ install(FILES
   ${tsch_compat_sign_file}
   DESTINATION runtime
 )
+
+set(CPACK_GENERATOR TGZ)
+include(CPack)
