@@ -124,7 +124,7 @@ bool ParamValidation::CheckTaskBlockValid(const std::string &switchName, const s
     if (config.compare(MSVP_PROF_ON) == 0 && 
         Platform::instance()->GetPlatformType() != CHIP_CLOUD_V3 &&
         Platform::instance()->GetPlatformType() != CHIP_CLOUD_V4 &&
-        Platform::instance()->GetPlatformType() == CHIP_MDC_V2) {
+        Platform::instance()->GetPlatformType() != CHIP_MDC_V2) {
         MSPROF_LOGE("The on option is not supported on this platform, please use all to collect block data.");
         return false;
     }  
