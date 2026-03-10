@@ -157,6 +157,8 @@ set(libruntime_src_files_optional
 
 set(libruntime_api_src_files_optional
     src/api/api_c_standard_soc.cc
+    src/api/api_c_soma.cc
+    src/api/api_impl_soma.cc
     src/api/api_preload_task.cc
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc

@@ -94,6 +94,8 @@ set(runtimeut_david_src_task_list
 set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_impl_soma.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_david.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_context.cc
