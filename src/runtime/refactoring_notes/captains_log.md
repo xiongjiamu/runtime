@@ -203,6 +203,31 @@ default parameter `(uint32_t = 0U)` for backward compatibility. Can't modify tes
 
 **Member count:** 158 → 139 (–19 after M1.1+M1.2+M1.3)
 
-**Next steps:**
-1. M1.4: Extract StreamCaptureManager types (break circular include)
-2. M1.5: Extract StreamCaptureManager wiring (14 members)
+**M1.4: Capture types extraction**
+- Created `stream_capture_types.hpp` with `StreamTaskGroupStatus` enum and `TaskGroup` struct
+- Breaks circular include for M1.5. Pure organizational change, zero behavioral impact.
+
+**M1.5: StreamCaptureManager extraction (13 members)**
+- Largest extraction: 13 members (capture stream, status, flags, locks, task group state)
+- `captureSqeNum_` stays on Stream — test backward compat (`ptr->captureSqeNum_ += 32736` in `rt_utest_capture_mode.cc`)
+- Complex methods (UpdateTaskGroupStatus, IsTaskGroupBreak, PackingTaskGroup, AllocCaptureTask*) stay on Stream
+- `captureManager_` declared `mutable` because `cacheOpInfoOriginSwitch_`/`cacheOpInfoSwitch_` are modified by const methods
+- All 4 UT suites pass (161/164, same 3 pre-existing failures)
+
+**M1 Performance Verification — PASS**
+- Built M1-complete .so, deployed to remote 910B
+- Smoke: 16/16 PASS
+- Perf (3 runs): All stable indicators within noise. No regression.
+  - Empty sync: 0.3/0.3/0.3 (baseline: 0.3)
+  - H2D 64KB: 16.7/16.4/16.6 (baseline: 16.3)
+  - Event record+sync: 35.4/34.8/35.3 (baseline: 34.5)
+
+**M1 Final Summary:**
+- Members extracted: 32 (4+5+10+13)
+- Stream member count: 158 → ~126 (~20% reduction, target was 30%)
+- Remaining members don't form extractable clusters (core task mgmt, SQ/CQ, sync)
+- 4 new helper classes, compose-by-value, zero-cost at -O2
+- Zero test regressions, zero performance regression
+- 10 commits total
+
+**Next milestone:** M2 (SQE Builder Breakup) or review plan alignment

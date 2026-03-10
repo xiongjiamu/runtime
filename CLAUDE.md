@@ -50,13 +50,19 @@ All commands pre-authorized. Pause for: architectural decisions, >5 files at onc
 
 **Milestone**: DESIGN-DOC → PERF-BASELINE → IMPLEMENT → CORRECTNESS-TEST → PERF-COMPARE → CLOSE
 
+**Milestone Completion (MANDATORY)** — at end of every milestone:
+1. Build + deploy to remote 910B (`/remote-test build-test`)
+2. Run `rt_perf_test` × 3 runs, compare stable indicators vs baseline in STATUS.md
+3. If any stable indicator regresses >5%: STOP, investigate before proceeding
+4. Record perf results in `STATUS.md`
+5. This is NON-NEGOTIABLE — never skip perf testing
+
 **Phase Completion (MANDATORY)** — after each PR/extraction, before starting next:
 1. Update `STATUS.md` (PR status, test results)
 2. Update `captains_log.md` (what changed, results)
 3. Update `gotchas.md` (new pitfalls found)
 4. Update `MEMORY.md` (current status, new patterns)
 5. Update `CLAUDE.md` if new rules learned
-6. Record perf results if hardware tested
 
 ---
 
