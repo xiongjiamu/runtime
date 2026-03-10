@@ -4841,13 +4841,13 @@ rtError_t Stream::RestoreForSoftwareSq()
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
 
-    //streamID 重申请
+    // streamID 重申请
     rtError_t error = drv->ReAllocResourceId(deviceId, tsId, priority_,
         static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.",
         streamId_, deviceId, error);
 
-    //logicCqID 重申请
+    // logicCqID 重申请
     error = drv->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
         "Call LogicCqAllocateV2 fail, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
@@ -4856,18 +4856,18 @@ rtError_t Stream::RestoreForSoftwareSq()
         "Call StreamBindLogicCq failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
         streamId_, deviceId, logicalCqId_, error);
 
-    //SqId_恢复默认值、cqId_恢复默认值、sqRegVirtualAddr恢复默认值
+    // SqId_恢复默认值、cqId_恢复默认值、sqRegVirtualAddr恢复默认值
     ResetSqCq();
 
-    //sqIdMemAddr内存重置
+    // sqIdMemAddr内存重置
     error = drv->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "Stream set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
 
-    //sqDepth_恢复默认值
+    // sqDepth_恢复默认值
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
 
-    //sqAddr还回池子，并恢复为默认值
+    // sqAddr还回池子，并恢复为默认值
     if (sqAddr_ != 0U) {
         SqAddrMemoryOrder *sqAddrMemoryManage = dev->GetSqAddrMemoryManage();
         if (sqAddrMemoryManage != nullptr) {
