@@ -2062,13 +2062,12 @@ aclError aclrtMemPoolMallocAsyncImpl(void ** ptr, size_t size, aclrtMemPool memP
     ACL_REQUIRES_NOT_NULL(memPool);
     ACL_REQUIRES_NOT_NULL(stream);
     if (size == 0) {
-        ACL_LOG_ERROR("Malloc size is zero.");
-        return ACL_ERROR_INVALID_PARAM;
+        return ACL_SUCCESS;
     }
     
     const auto rtErr = rtMemPoolMallocAsync(ptr, size, memPool, stream);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("Call rtMemPoolMallocAsync failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("Call rtMemPoolMallocAsync failed, runtime result = %d, ptr = %p, size = %zu", rtErr, ptr, size);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
  

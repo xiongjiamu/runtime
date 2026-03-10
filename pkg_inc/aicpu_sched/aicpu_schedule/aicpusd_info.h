@@ -280,6 +280,7 @@ struct __attribute__((visibility("default"))) SomaMemMng {
     uint32_t deviceId;
     int32_t memAsyncOpType;  // Malloc(0) Free(1)
     int32_t memAsyncSubCMD;  // Distinguish between Malloc reuse strategies and Free explicit/implicit reuse methods
+    char rsv[4];
 } __attribute__((packed));
 }
 #endif  // AICPUSD_AICPUSD_INFO_H

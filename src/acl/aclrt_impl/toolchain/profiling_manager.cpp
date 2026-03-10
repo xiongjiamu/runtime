@@ -278,7 +278,7 @@ namespace acl {
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
         {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
-        {AclProfType::AclrtMemPoolMallocAsync,                 "aclrtMemPoolMallocAsync"},
+        {AclProfType::AclrtMemPoolMallocAsync,                  "aclrtMemPoolMallocAsync"},
  	    {AclProfType::AclrtMemPoolFreeAsync,                    "aclrtMemPoolFreeAsync"},
         {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
         {AclProfType::AclrtStreamGetTasks,                      "aclrtStreamGetTasks"},
