@@ -21,7 +21,7 @@
 #include "runtime/event.h"
 #include "runtime/rts/rts_event.h"
 #include "runtime/mem.h"
-#include "runtime/rt_inner_mem.h"
+#include "../../src/runtime/feature/soma/rt_inner_mem.h"
 #include "runtime/rts/rts_mem.h"
 #include "runtime/rt_inner_model.h"
 #include "runtime/rt_inner_stream.h"
