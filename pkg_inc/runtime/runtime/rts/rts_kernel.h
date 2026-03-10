@@ -217,7 +217,7 @@ RTS_API rtError_t rtsRegisterCpuFunc(
  * @param [in] placeHolderNum  place holder num
  * @return RT_ERROR_NONE for ok
  */
-rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+rtError_t rtsLaunchKernelWithHostArgs(const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
     void *hostArgs, uint32_t argsSize, rtPlaceHolderInfo_t *placeHolderArray, uint32_t placeHolderNum);
 
 /**
@@ -538,7 +538,7 @@ RTS_API rtError_t rtsResetFloatOverflowStatus(rtStream_t stm);
  * @param [in] reserve  reserve param
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtsLaunchKernelWithDevArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
+RTS_API rtError_t rtsLaunchKernelWithDevArgs(const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
                                              rtKernelLaunchCfg_t *cfg, const void *args, uint32_t argsSize,
                                              void *reserve);
 
