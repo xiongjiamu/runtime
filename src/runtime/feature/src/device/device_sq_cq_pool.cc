@@ -296,7 +296,7 @@ rtError_t DeviceSqCqPool::ReAllocSqCqForFreeList(void)
             "Fail to realloc sqcq from driver, deviceId=%u, sqId=%u.", device_->Id_(), it->sqId);
         error = AllocSqRegVirtualAddr(it->sqId, it->sqRegVirtualAddr);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreeReallocatedSqCqToDrv(deviceSqCqFreeList_.begin(), ++it),
-            "Failed to alloc sq reg addr, retCode=0x%#x.", static_cast<uint32_t>(error));
+            "Failed to alloc sq reg addr from driver, retCode=0x%#x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
 }

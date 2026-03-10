@@ -2441,7 +2441,7 @@ rtError_t RawDevice::RestoreSqCqPool()
     deviceSqCqPool_->FreeOccupyList();
     rtError_t err = deviceSqCqPool_->ReAllocSqCqForFreeList();
 
-    COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "Call ReAllocSqCqForFreeList failed, deviceId=%u, retCode=%#x",
+    COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "Realloc sqcq in deviceSqCqFreeList_ failed, deviceId=%u, retCode=%#x",
         deviceId_, static_cast<uint32_t>(err));
 
     return RT_ERROR_NONE;
