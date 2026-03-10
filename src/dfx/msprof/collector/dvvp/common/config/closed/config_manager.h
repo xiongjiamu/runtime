@@ -51,9 +51,9 @@ const std::map<PlatformType, std::string> FREQUENCY_TYPE = {
     {PlatformType::CHIP_MDC_MINI_V3, "48"},
     {PlatformType::CHIP_TINY_V1, "48"},
     {PlatformType::CHIP_MDC_LITE, "38.4"},
-    {PlatformType::CHIP_CLOUD_V3, "50"},
+    {PlatformType::CHIP_CLOUD_V3, "1000"},
     {PlatformType::CHIP_CLOUD_V4, "1000"},
-    {PlatformType::CHIP_MDC_V2, "50"}
+    {PlatformType::CHIP_MDC_V2, "38.4"}
 };
 
 const std::map<PlatformType, std::string> AIC_TYPE = {
@@ -68,7 +68,7 @@ const std::map<PlatformType, std::string> AIC_TYPE = {
     {PlatformType::CHIP_MDC_LITE, "1250"},
     {PlatformType::CHIP_CLOUD_V3, "800"},
     {PlatformType::CHIP_CLOUD_V4, "1650"},
-    {PlatformType::CHIP_MDC_V2, "800"}
+    {PlatformType::CHIP_MDC_V2, "1400"}
 };
 
 class ConfigManager : public analysis::dvvp::common::singleton::Singleton<ConfigManager> {
