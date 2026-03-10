@@ -1834,6 +1834,22 @@ ACL_FUNC_VISIBILITY aclError aclrtMemFlush(void *devPtr, size_t size);
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemInvalidate(void *devPtr, size_t size);
 
+/** @ingroup AscendCL Memory advise: suggest keeping data in L2 cache (persist in L2 for faster access). Chip support required (e.g. 910B). */
+#define ACL_MEM_ADVISE_L2 (0x1U << 17U)
+
+/**
+ * @ingroup AscendCL
+ * @brief advise memory access pattern (e.g. persist in L2 cache for inference acceleration)
+ *
+ * @param devPtr [IN]  device memory pointer (from aclrtMalloc etc.)
+ * @param count  [IN]  size in bytes to apply advise
+ * @param advise [IN]  e.g. ACL_MEM_ADVISE_L2 to suggest L2 persistence (chip must support RT_FEATURE_MEM_L2_CACHE_PERSISTANT)
+ *
+ * @retval ACL_SUCCESS Success or chip does not support (no-op).
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemAdvise(void *devPtr, size_t count, uint32_t advise);
+
 /**
  * @ingroup AscendCL
  * @brief free device memory

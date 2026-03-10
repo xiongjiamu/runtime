@@ -84,6 +84,7 @@
     _(aclError, aclrtStreamGetId, (aclrtStream stream, int32_t * streamId), (stream, streamId)) \
     _(aclError, aclrtMemFlush, (void * devPtr, size_t size), (devPtr, size)) \
     _(aclError, aclrtMemInvalidate, (void * devPtr, size_t size), (devPtr, size)) \
+    _(aclError, aclrtMemAdvise, (void * devPtr, size_t count, uint32_t advise), (devPtr, count, advise)) \
     _(aclError, aclrtFree, (void * devPtr), (devPtr)) \
     _(aclError, aclrtMallocHost, (void ** hostPtr, size_t size), (hostPtr, size)) \
     _(aclError, aclrtFreeHost, (void * hostPtr), (hostPtr)) \

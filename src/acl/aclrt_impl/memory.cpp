@@ -485,6 +485,24 @@ aclError aclrtMemInvalidateImpl(void *devPtr, size_t size)
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemAdviseImpl(void *devPtr, size_t count, uint32_t advise)
+{
+    ACL_LOG_DEBUG("start to execute aclrtMemAdvise, count = %zu, advise = %u", count, advise);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
+
+    if (count == 0UL) {
+        ACL_LOG_INNER_ERROR("mem advise count must be greater than zero");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtMemAdvise(devPtr, static_cast<uint64_t>(count), advise);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("mem advise failed, runtime result = %d, count = %zu, advise = %u",
+            static_cast<int32_t>(rtErr), count, advise);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtFreeImpl(void *devPtr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtFree);
