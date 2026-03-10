@@ -263,7 +263,8 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         parseStr2IdStart_ = true;
         AddHashData(after);
         if (fileChunkReq->chunk.length() > 0) {
-            MSPROF_LOGD("store aicpu data in file chunk");
+            fileChunkReq->chunkSize = fileChunkReq->chunk.size();
+            MSPROF_LOGD("store aicpu data in file chunk, size:%d", fileChunkReq->chunkSize);
             return PROFILING_FAILED;
         } else {
             return PROFILING_SUCCESS;
