@@ -145,6 +145,8 @@ set(libruntime_src_files_include_for_tiny
 
 set(libruntime_api_src_files_exclude_for_tiny
     src/api/api_c_standard_soc.cc
+    src/api/api_c_soma.cc
+    src/api/api_impl_soma.cc
     src/api/api_preload_task.cc
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
