@@ -1985,7 +1985,7 @@ TEST_F(StreamTest, GetTimeLineValue_err_01)
 
     MOCKER_CPP_VIRTUAL((NpuDriver*)(device->Driver_()),&NpuDriver::MemCopySync).stubs().will(returnValue((int32_t)RT_ERROR_DRV_MEMORY));
     Stream *stream = new Stream(device, 0);
-    stream->timelineOffset_.insert(0);
+    stream->timeline_.timelineOffset_.insert(0);
     ret = stream->GetTimelineValue(0, 0);
 
     EXPECT_EQ(ret, RT_ERROR_NONE);

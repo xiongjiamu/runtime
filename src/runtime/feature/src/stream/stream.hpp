@@ -26,6 +26,8 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
+#include "stream_timeline.hpp"
+#include "stream_arg_recycle_manager.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -220,9 +222,18 @@ public:
     void StreamRecycleLock();
     void StreamRecycleUnlock();
 
-    rtError_t AcquireTimeline(uint64_t &base, uint32_t &offset);
-    rtError_t ReleaseTimeline(const uint64_t base, const uint32_t offset);
-    uint64_t GetTimelineValue(const uint64_t base, const uint32_t offset);
+    rtError_t AcquireTimeline(uint64_t &base, uint32_t &offset)
+    {
+        return timeline_.AcquireTimeline(device_->Driver_(), device_->Id_(), streamId_, base, offset);
+    }
+    rtError_t ReleaseTimeline(const uint64_t base, const uint32_t offset)
+    {
+        return timeline_.ReleaseTimeline(streamId_, base, offset);
+    }
+    uint64_t GetTimelineValue(const uint64_t base, const uint32_t offset)
+    {
+        return timeline_.GetTimelineValue(device_->Driver_(), streamId_, base, offset);
+    }
 
     void StreamSyncFinishReport() const;
     // Block current host thread until all task ahead finish.
@@ -928,11 +939,16 @@ public:
     rtError_t EschedManage(const bool enFlag) const;
 
     virtual bool IsExistCqe(void) const;
-    rtError_t CreateArgRecycleList(uint32_t size);
-    void DestroyArgRecycleList(uint32_t size);
+    rtError_t CreateArgRecycleList(uint32_t size)
+    {
+        return argRecycleManager_.Create(size);
+    }
+    void DestroyArgRecycleList(uint32_t = 0U)
+    {
+        argRecycleManager_.Destroy();
+    }
     virtual bool AddArgToRecycleList(TaskInfo * const tsk);
     virtual void ProcArgRecycleList(void);
-    RecycleArgs* GetNextRecycleArg(void);
     bool IsNeedPostProc(const TaskInfo * const tsk) const;
     bool IsReclaimAsync(const TaskInfo * const tsk) const;
     void AddTaskTag(const uint16_t taskId, const std::string &taskTag);
@@ -1433,12 +1449,9 @@ private:
     uint32_t lastEventId_{MAX_UINT32_NUM};
     std::vector<uint32_t> waitTaskList_;
 
-    std::mutex timelineMutex_;
+    StreamTimeline timeline_;
     std::timed_mutex streamSyncMutex_;
     std::mutex hostTaskMutex_;
-    std::set<uint32_t> timelineOffset_;
-    uint64_t *timelineAddr_{nullptr};
-    uint64_t timelineBase_{0};
     bool isDebugRegister_;
     bool isOverflowSwitchOn_;
     std::mutex errorMsgLock_;
@@ -1505,11 +1518,7 @@ public:
     bool isHasPcieBar_{false};
     Atomic<uint32_t> pendingNum_;
     bool isSubmitTaskFail_{false};
-    RecycleArgs **argRecycleList_;
-    uint16_t argRecycleListSize_{0U};
-    uint16_t argRecycleListHead_;
-    uint16_t argRecycleListTail_;
-    std::mutex argRecycleListMutex_;
+    StreamArgRecycleManager argRecycleManager_;
     std::vector<void *> devTilingTblAddr;
     void *memContainOverflowAddr_{nullptr};
     bool isRecycleThreadProc_{false};

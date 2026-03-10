@@ -204,6 +204,8 @@ set(runtimeut_common_src_stream_list
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_sqcq_manage.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/engine_stream_observer.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream.cc
+    ${TOP_DIR}/src/runtime/feature/src/stream/stream_timeline.cc
+    ${TOP_DIR}/src/runtime/feature/src/stream/stream_arg_recycle_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/ctrl_stream.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/coprocessor_stream.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/tsch_stream.cc

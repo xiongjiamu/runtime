@@ -113,9 +113,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       satMode_(RT_OVERFLOW_MODE_SATURATION),
       sqDepth_(Runtime::macroValue_.rtsqDepth),
       pendingNum_(0U),
-      argRecycleList_(nullptr),
-      argRecycleListHead_(0U),
-      argRecycleListTail_(0U),
       isCtrlStream_(false),
       sqTailPos_(0U),
       sqHeadPos_(0U),
@@ -182,10 +179,7 @@ Stream::~Stream()
             TIMESTAMP_END(rtStreamDestroy_drvMemFreeManaged_arg);
         }
         switchNArg_.clear();
-        if (timelineAddr_ != nullptr) {
-            (void)device_->Driver_()->DevMemFree(timelineAddr_, device_->Id_());
-            timelineAddr_ = nullptr;
-        }
+        timeline_.Destroy(device_->Driver_(), device_->Id_());
         if (memContainOverflowAddr_ != nullptr) {
             (void)device_->Driver_()->DevMemFree(memContainOverflowAddr_, device_->Id_());
             memContainOverflowAddr_ = nullptr;
@@ -228,7 +222,7 @@ Stream::~Stream()
         UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     }
 
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    DestroyArgRecycleList();
     taskIdToTaskTagMap_.clear();
 
     DELETE_O(lastHalfRecord_);
@@ -349,42 +343,6 @@ bool Stream::CheckASyncRecycle()
     return false;
 }
 
-rtError_t Stream::CreateArgRecycleList(uint32_t size)
-{
-    argRecycleList_ = new (std::nothrow) RecycleArgs *[size]{};
-    if (argRecycleList_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "new arg handle list failed");
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-    argRecycleListSize_ = size;
-    for (uint32_t i = 0U; i < size; i++) {
-        argRecycleList_[i] = new (std::nothrow) RecycleArgs();
-        if (argRecycleList_[i] == nullptr) {
-            argRecycleListSize_ = i;
-            RT_LOG(RT_LOG_ERROR, "new recycle args failed");
-            return RT_ERROR_MEMORY_ALLOCATION;
-        }
-        argRecycleList_[i]->argHandle = nullptr;
-        argRecycleList_[i]->mixDescBuf = nullptr;
-    }
-
-    return RT_ERROR_NONE;
-}
-
-void Stream::DestroyArgRecycleList(uint32_t size)
-{
-    if (argRecycleList_ == nullptr) {
-        return;
-    }
-
-    for (uint32_t i = 0U; i < size; i++) {
-        DELETE_O(argRecycleList_[i]);
-    }
-
-    DELETE_A(argRecycleList_);
-    return;
-}
-
 bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
 {
     const bool isAicTask = (tsk->type == TS_TASK_TYPE_KERNEL_AICORE) ||
@@ -393,17 +351,18 @@ bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
         RT_LOG(RT_LOG_DEBUG, "mix Optimized");
         return false;
     }
-    if (argRecycleList_ == nullptr) {
+    if (!argRecycleManager_.IsInitialized()) {
         return false;
     }
 
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (((argRecycleListTail_ + 1U) % argRecycleListSize_) == argRecycleListHead_) {
-        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu", argRecycleListHead_, argRecycleListTail_);
+    const auto lk = argRecycleManager_.AcquireLock();
+    if (argRecycleManager_.IsFull()) {
+        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu",
+            argRecycleManager_.Head(), argRecycleManager_.Tail());
         return false;
     }
 
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListTail_);
+    RecycleArgs *recycleArgs = argRecycleManager_.TailEntry();
 
     if (isAicTask) {
         recycleArgs->argHandle = tsk->u.aicTaskInfo.comm.argHandle;
@@ -416,32 +375,14 @@ bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
     } else {
         // no operation
     }
-    argRecycleListTail_ = (argRecycleListTail_ + 1U) % argRecycleListSize_;
+    argRecycleManager_.AdvanceTail();
 
     return true;
 }
 
-RecycleArgs* Stream::GetNextRecycleArg(void)
-{
-    if (argRecycleList_ == nullptr) {
-        return nullptr;
-    }
-
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (argRecycleListHead_ == argRecycleListTail_) {
-        return nullptr;
-    }
-
-    /* update the queue head */
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListHead_);
-    argRecycleListHead_ = (argRecycleListHead_ + 1U) % argRecycleListSize_;
-
-    return recycleArgs;
-}
-
 void Stream::ProcArgRecycleList(void)
 {
-    RecycleArgs *recycleArgs = GetNextRecycleArg();
+    RecycleArgs *recycleArgs = argRecycleManager_.Dequeue();
     while (recycleArgs != nullptr) {
         if (recycleArgs->argHandle != nullptr) {
             (void)Device_()->ArgLoader_()->Release(recycleArgs->argHandle);
@@ -453,7 +394,7 @@ void Stream::ProcArgRecycleList(void)
             recycleArgs->mixDescBuf = nullptr;
         }
 
-        recycleArgs = GetNextRecycleArg();
+        recycleArgs = argRecycleManager_.Dequeue();
     }
 }
 
@@ -2277,95 +2218,6 @@ void Stream::StreamRecycleLock()
 void Stream::StreamRecycleUnlock()
 {
     recycleMutex_.unlock();
-}
-
-rtError_t Stream::AcquireTimeline(uint64_t &base, uint32_t &offset)
-{
-    constexpr uint32_t maxTimelineNum = 512U;   // 4K.
-
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    if (timelineAddr_ == nullptr) {
-        Driver * const devDrv = device_->Driver_();
-        constexpr uint32_t maxTimelineSize = maxTimelineNum * sizeof(uint64_t);
-        Runtime * const rtInstance = Runtime::Instance();
-        const rtMemType_t memType = rtInstance->GetTsMemType(MEM_REQUEST_FEATURE_DEFAULT, maxTimelineSize);
-        rtError_t error = devDrv->DevMemAlloc(RtPtrToPtr<void **>(&timelineAddr_),
-            maxTimelineSize, memType, device_->Id_());
-        ERROR_RETURN(error, "Malloc timeline buffer failed, type=%u, error=%#x",
-            static_cast<uint32_t>(memType), static_cast<uint32_t>(error));
-
-        error = devDrv->MemSetSync(timelineAddr_, maxTimelineSize, 0xFFU, maxTimelineSize);
-        ERROR_RETURN_MSG_INNER(error, "Memset timeline buffer failed, type=%u, error=%#x",
-            static_cast<uint32_t>(memType), static_cast<uint32_t>(error));
-
-        error = devDrv->MemAddressTranslate(static_cast<int32_t>(device_->Id_()),
-            RtPtrToValue(timelineAddr_), &timelineBase_);
-        ERROR_RETURN_MSG_INNER(error, "Convert address to physical failed! error=%#x", static_cast<uint32_t>(error));
-        RT_LOG(RT_LOG_DEBUG, "stream_id=%d, base=%#" PRIx64 "", streamId_, timelineBase_);
-    }
-
-    for (uint32_t i = 0U; i < maxTimelineNum; ++i) {
-        if (timelineOffset_.count(i) == 0U) {
-            base = timelineBase_;
-            offset = i;
-            (void)timelineOffset_.insert(i);
-            RT_LOG(RT_LOG_DEBUG, "Acquire Timeline, stream_id=%d, base=%#" PRIx64 ", offset=%u",
-                streamId_, base, offset);
-            return RT_ERROR_NONE;
-        }
-    }
-
-    RT_LOG(RT_LOG_INFO, "Too much timeline in use, max count=%u", maxTimelineNum);
-    return RT_ERROR_DEVICE_LIMIT;
-}
-
-rtError_t Stream::ReleaseTimeline(const uint64_t base, const uint32_t offset)
-{
-    RT_LOG(RT_LOG_DEBUG, "Release Timeline, stream_id=%d, base=%#" PRIx64 ", offset=%u.", streamId_, base, offset);
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    if (base != timelineBase_) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Release timeline failed, base=%#" PRIx64 " is invalid, valid value=%#" PRIx64,
-            base, timelineBase_);
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    const auto it = timelineOffset_.find(offset);
-    if (it == timelineOffset_.end()) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Timeline offset=%u is invalid", offset);
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    (void)timelineOffset_.erase(it);
-    return RT_ERROR_NONE;
-}
-
-uint64_t Stream::GetTimelineValue(const uint64_t base, const uint32_t offset)
-{
-    uint64_t val = 0U;
-    if (base != timelineBase_) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get timeline failed, base=%#" PRIx64 " is invalid, valid value=%#" PRIx64,
-            base, timelineBase_);
-        return val;
-    }
-
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    const auto it = timelineOffset_.find(offset);
-    if (it == timelineOffset_.end()) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Timeline offset=%u invalid", offset);
-        return val;
-    }
-
-    Driver * const dev = device_->Driver_();
-    const rtError_t error = dev->MemCopySync(&val, sizeof(uint64_t), timelineAddr_ + offset, sizeof(uint64_t),
-                                             RT_MEMCPY_DEVICE_TO_HOST);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Copy Timeline failed, error=%#x", static_cast<uint32_t>(error));
-        return val;
-    }
-
-    RT_LOG(RT_LOG_DEBUG, "Timeline stream_id=%u, base=%#" PRIx64 ", offset=%u, value=%#" PRIx64,
-        streamId_, base, offset, val);
-    return val;
 }
 
 void Stream::SetStreamMark(const TaskInfo * const tsk)
