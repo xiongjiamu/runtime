@@ -63,6 +63,7 @@
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_ratio_utils.hpp"
+#include "uvm_callback.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -8697,16 +8698,16 @@ rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemMa
     uint8_t *memBuffer = new (std::nothrow) uint8_t[bufferSize];
     PrefetchParams *params = RtPtrToPtr<PrefetchParams*>(memBuffer);
     NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-    rtError_t ret = NpuDriver::ConvertUvmLocationStruct(params->location, location);
+    rtError_t ret = UvmCallback::ConvertUvmLocationStruct(params->location, location);
     COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE),  RT_ERROR_INVALID_VALUE, DELETE_A(memBuffer),
         "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
     params->paramSize = sizeof(PrefetchParams);
     params->ptr = reinterpret_cast<DVdeviceptr>(ptr);
     params->size = size;
     params->flags = flags;
-    ret = LaunchHostFunc(stream, NpuDriver::PrefetchCallbackWrapper, static_cast<void *>(memBuffer));
+    ret = LaunchHostFunc(stream, UvmCallback::PrefetchCallbackWrapper, static_cast<void *>(memBuffer));
     // [CHR]TODO adapt YXM new api
-    // ret = LaunchHostFunc(stream, NpuDriver::PrefetchCallbackWrapper, static_cast<void *>(memBuffer), true)
+    // ret = LaunchHostFunc(stream, UvmCallback::PrefetchCallbackWrapper, static_cast<void *>(memBuffer), true)
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "LaunchHostFunc fails with error code %u", static_cast<uint32_t>(ret));
         DELETE_A(memBuffer);
@@ -8759,7 +8760,7 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
     drv_uvm_location* drvUvmLocArr = reinterpret_cast<drv_uvm_location *>(memBuffer + tmpOffset);
     rtError_t ret = RT_ERROR_NONE;
     for (size_t index = 0; index < numPrefetchLocs; index++) {
-        ret = NpuDriver::ConvertUvmLocationStruct(drvUvmLocArr[index], prefetchLocs[index]);
+        ret = UvmCallback::ConvertUvmLocationStruct(drvUvmLocArr[index], prefetchLocs[index]);
         COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, DELETE_A(memBuffer),
             "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
     }
