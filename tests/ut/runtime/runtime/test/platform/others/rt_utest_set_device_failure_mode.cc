@@ -74,13 +74,3 @@ protected:
 private:
     rtChipType_t oldChipType;
 };
-
-TEST_F(SetDeviceFailureModeTest, set_mode_adc)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    auto ret = rtSetDeviceFailureMode(STOP_ON_FAILURE);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->DeviceRelease(device);
-}

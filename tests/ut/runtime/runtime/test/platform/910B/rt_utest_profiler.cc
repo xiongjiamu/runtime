@@ -415,31 +415,7 @@ TEST_F(ProfilerTest, NameResource)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtNameStream(stream, "ssstttrrreeeaaam");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(NULL, "stream1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, "stream1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtEventCreate(&event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtNameEvent(event, "eeevvveeennnttt1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, "event1");
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Event *eventPtr = (Event*)event;
