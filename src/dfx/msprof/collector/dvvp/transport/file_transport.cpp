@@ -14,6 +14,7 @@
 #include "osal.h"
 #include "msprof_dlog.h"
 #include "securec.h"
+#include "aprof_pub.h"
 
 namespace analysis {
 namespace dvvp {
@@ -246,7 +247,7 @@ bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
  */
 int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq) {
     std::string after;
-    const int headerSize = 24;
+    const int headerSize = sizeof(MsprofAdditionalInfo) - MSPROF_ADDTIONAL_INFO_DATA_LENGTH;
     if (fileChunkReq == nullptr) {
         MSPROF_LOGW("Unable to parse fileChunkReq");
         return (parseStr2IdStart_ ? PROFILING_SUCCESS : PROFILING_FAILED);
