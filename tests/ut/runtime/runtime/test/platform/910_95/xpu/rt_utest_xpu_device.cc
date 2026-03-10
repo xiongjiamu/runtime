@@ -14,7 +14,7 @@
 #include "utils.h"
 #include "api_impl_david.hpp"
 #include "runtime.hpp"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #include "tprt.hpp"
 #include "api_decorator.hpp"
 #undef protected
