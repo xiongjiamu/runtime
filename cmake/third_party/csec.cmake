@@ -96,8 +96,8 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
         add_library(c_sec ALIAS shared_c_sec)
         if(PRODUCT_SIDE STREQUAL "device")
             install(FILES
-                ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION lib
+                ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME}
+                DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
             )
         else()
             install(FILES
