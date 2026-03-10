@@ -565,7 +565,7 @@ add_library(runtime_model OBJECT
 
 target_include_directories(runtime_model PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
 )
 
@@ -617,7 +617,7 @@ add_library(runtime_model_v200 OBJECT
 
 target_include_directories(runtime_model_v200 PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
     ${RUNTIME_DIR}/src/inc/runtime
 )

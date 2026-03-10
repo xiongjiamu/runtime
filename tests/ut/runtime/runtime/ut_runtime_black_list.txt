@@ -1,1 +1,1 @@
-ace/npuruntime/runtime/feature/src/stream.cc
+ace/npuruntime/runtime/core/src/stream.cc

@@ -340,8 +340,8 @@ set(libruntime_v201_src_files
 )
 #---------------------------------------------------------------------------------------
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(RUNTIME_INC_DIR_COMMON_V200

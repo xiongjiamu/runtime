@@ -11,8 +11,8 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(libruntime_v100_task_src_files
