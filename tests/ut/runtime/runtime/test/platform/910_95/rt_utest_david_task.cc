@@ -64,6 +64,7 @@
 #include "aix_c.hpp"
 #include "memory_task.h"
 #include "inner_kernel.h"
+#include "task_fail_callback_manager.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1477,6 +1478,52 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull)
 
     taskResMang->ReleaseTaskResource(static_cast<Stream *>(stream));
     rtStreamDestroy(stream);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullBinHandle)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_InvalidExceptionType)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = static_cast<rtExceptionExpandType_t>(999);
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullDevice)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 999;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
 }
 
 TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
