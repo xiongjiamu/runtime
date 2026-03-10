@@ -130,7 +130,7 @@ std::string MdcV2Platform::GetL2CacheEvents()
     return MDC_V2_L2CACHEEVENT;
 }
 
-void DavidPlatform::InsertSysFeature()
+void MdcV2Platform::InsertSysFeature()
 {
     const auto sysFeature =  {
         // System-device
