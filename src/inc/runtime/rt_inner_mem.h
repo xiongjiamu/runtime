@@ -120,23 +120,23 @@ RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devI
 /**
 * @ingroup dvrt_mem
 * @brief alloc device memory
-* @param [in|out] devPtr   memory pointer
-* @param [in] size   memory size
-* @param [in] memPoolId   memory pool id
-* @param [in] stm   stream pointer
+* @param [OUT] ptr The pointer pointing to the memory to be allocated.
+* @param [IN] size The size of memory to be allocated.
+* @param [IN] memPoolId Id of the target memory pool.
+* @param [IN] stm The stream to perform memory allocation task.
 * @return RT_ERROR_NONE for ok
 * @return RT_ERROR_INVALID_VALUE for error input
 */
-RTS_API rtError_t rtMemPoolMallocAsync(void **devPtr,const uint64_t size, const rtMemPool_t memPoolId,
+RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rtMemPool_t memPoolId,
                                         const rtStream_t stm);
  
 /**
  * @ingroup rts_mem
  * @brief free mem from mempool async
- * @param [in] ptr
- * @param [in] stm
- * @return RT_ERROR_NONE for ok, errno for failed
- * @return RT_ERROR_xxx for error
+ * @param [IN] ptr The pointer to the memory to be released.
+ * @param [IN] stm The stream to perform memory releasing task.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
 
