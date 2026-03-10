@@ -502,10 +502,7 @@ rtError_t ContextManage::AclGraphRestore(Device * const dev)
         }
     }
     
-    RawDevice *rawdev = dynamic_cast<RawDevice *>(dev);
-    COND_RETURN_ERROR((rawdev == nullptr),
-        RT_ERROR_DEVICE_NULL, "Dynamic cast to rawDevice failed, devId=%d.", deviceId);
-    rtError_t err = rawdev->RestoreSqCqPool();
+    rtError_t err = dev->RestoreSqCqPool();
     ERROR_RETURN(err, "Restore SqCqPool failed, deviceId=%u, retCode=%#x!",
                 deviceId, static_cast<uint32_t>(err));
     return RT_ERROR_NONE;
@@ -562,14 +559,6 @@ rtError_t ContextManage::SinkTaskMemoryBackup(const int32_t devId)
     const rtError_t error = deviceSnapShot->OpMemoryBackup();
     ERROR_RETURN(error, "memcpy back up failed, retCode=%#x.", error);
     return error;
-}
-
-bool IsSoftwareSqCaptureModel(Model *mdl) {
-    if (mdl->GetModelType() != ModelType::RT_MODEL_CAPTURE_MODEL) {
-        return false;
-    }
-    CaptureModel *capMdl = dynamic_cast<CaptureModel *>(mdl);
-    return capMdl != nullptr && capMdl->IsSoftwareSqEnable();
 }
 
 rtError_t ContextManage::ModelBackup(const int32_t devId)
