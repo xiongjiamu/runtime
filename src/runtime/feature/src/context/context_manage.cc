@@ -541,7 +541,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         ret = AclGraphRestore(dev);
-        ERROR_RETURN(ret, "aclGraphRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
+        ERROR_RETURN(ret, "AclGraph restore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
     }
