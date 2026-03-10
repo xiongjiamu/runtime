@@ -27,7 +27,7 @@
 #include "runtime/base.h"
 #include "runtime/config.h"
 #include "acl/acl_rt_allocator.h"
-#include "acl/acl_rt_memory.h"
+#include "acl/acl_rt_memory_soma.h"
 #include "acl_stub.h"
 #define private public
 #include "aclrt_impl/init_callback_manager.h"
