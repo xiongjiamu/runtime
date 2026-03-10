@@ -85,9 +85,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       needSubmitTask_(true),
       fusioning_(false),
       lastTaskId_(MAX_UINT16_NUM),
-      onProfDeviceAddr_(nullptr),
-      onProfHostRtAddr_(nullptr),
-      onProfHostTsAddr_(nullptr),
       taskHead_(0U),
       taskTail_(0U),
       countingNum_(0U),
@@ -97,8 +94,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       bindFlag_(false),
       subscribeFlag_(StreamSubscribeFlag::SUBSCRIBE_NONE),
       countingActiveNum_(0U),
-      isDebugRegister_(false),
-      isOverflowSwitchOn_(false),
       earlyRecycleTaskHead_(0U),
       executedTimesSvm_(nullptr),
       taskIdFlipNum_(0U),
@@ -106,7 +101,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       recycleFlag_(false),
       tid_(PidTidFetcher::GetCurrentTid()),
       limitFlag_(false),
-      streamGeOpTag_(UINT32_MAX),
       taskPosHead_(0U),
       taskPosTail_(0U),
       context_(nullptr),
@@ -211,9 +205,7 @@ Stream::~Stream()
         device_ = nullptr;
         l2BaseVaddr_ = nullptr;
         models_.clear();
-        onProfDeviceAddr_ = nullptr;
-        onProfHostRtAddr_ = nullptr;
-        onProfHostTsAddr_ = nullptr;
+        dfxHelper_.ResetProfAddrs();
         dvppGrp_ = nullptr;
         taskGroup_ = nullptr;
         isSoftwareSqEnable_ = false;
@@ -223,7 +215,7 @@ Stream::~Stream()
     }
 
     DestroyArgRecycleList();
-    taskIdToTaskTagMap_.clear();
+    dfxHelper_.ClearTaskTags();
 
     DELETE_O(lastHalfRecord_);
     try {
@@ -3640,18 +3632,6 @@ bool Stream::IsExistCqe(void) const
     return status;
 }
 
-void Stream::AddTaskTag(const uint16_t taskId, const std::string &taskTag)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    taskIdToTaskTagMap_[taskId] = taskTag;
-}
-
-void Stream::DelTaskTag(const uint16_t taskId)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    (void)taskIdToTaskTagMap_.erase(taskId);
-}
-
 rtError_t Stream::GetStarsVersion()
 {
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
@@ -3677,17 +3657,6 @@ rtError_t Stream::GetStarsVersion()
 ERROR_TASK:
     (void)factory->Recycle(tsk);
     return error;
-}
-
-const std::string Stream::GetTaskTag(const uint16_t taskId)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    auto iter = taskIdToTaskTagMap_.find(taskId);
-    if (iter != taskIdToTaskTagMap_.end()) {
-        return iter->second;
-    }
-
-    return "";
 }
 
 bool Stream::GetForceRecycleFlag(bool flag) const
@@ -3747,27 +3716,6 @@ bool Stream::IsModelsDebugRegister() const
     return false;
 }
 
-void Stream::FreeOnlineProf() const
-{
-    rtError_t error;
-    (void)Device_()->DevSetOnlineProfStart(false);
-    if (onProfDeviceAddr_ != nullptr) {
-        error = device_->Driver_()->DevMemFree(onProfDeviceAddr_, device_->Id_());
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory deviceMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-    if (onProfHostRtAddr_ != nullptr) {
-        error = device_->Driver_()->HostMemFree(onProfHostRtAddr_);
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostRtMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-    if (onProfHostTsAddr_ != nullptr) {
-        error = device_->Driver_()->HostMemFree(onProfHostTsAddr_);
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostTsMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-}
-
 void Stream::ResetStreamConstruct()
 {
     lastTaskId_ = MAX_UINT16_NUM;
@@ -3803,7 +3751,7 @@ void Stream::ResetStreamConstruct()
     failureMode_ = GetMode();
     SetStreamAsyncRecycleFlag(false);
     errorMsg_.clear();
-    taskIdToTaskTagMap_.clear();
+    dfxHelper_.ClearTaskTags();
     latestConcernedTaskId.Set(MAX_UINT16_NUM);
     if (taskResMang_ != nullptr) {
         taskResMang_->ResetTaskRes();

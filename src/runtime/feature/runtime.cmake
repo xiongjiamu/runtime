@@ -100,6 +100,7 @@ set(libruntime_stream_common_src_files
     src/stream/stream.cc
     src/stream/stream_timeline.cc
     src/stream/stream_arg_recycle_manager.cc
+    src/stream/stream_dfx_helper.cc
     src/stream/ctrl_stream.cc
     src/stream/coprocessor_stream.cc
     src/stream/tsch_stream.cc

@@ -28,6 +28,7 @@
 #include "task_info.hpp"
 #include "stream_timeline.hpp"
 #include "stream_arg_recycle_manager.hpp"
+#include "stream_dfx_helper.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -467,32 +468,32 @@ public:
 
     void *GetOnProfDeviceAddr(void) const
     {
-        return onProfDeviceAddr_;
+        return dfxHelper_.GetOnProfDeviceAddr();
     }
 
     void SetOnProfDeviceAddr(void *streamOnProfAddr)
     {
-        onProfDeviceAddr_ = streamOnProfAddr;
+        dfxHelper_.SetOnProfDeviceAddr(streamOnProfAddr);
     }
 
     void *GetOnProfHostRtAddr(void) const
     {
-        return onProfHostRtAddr_;
+        return dfxHelper_.GetOnProfHostRtAddr();
     }
 
     void SetOnProfHostRtAddr(void *streamOnProfAddr)
     {
-        onProfHostRtAddr_ = streamOnProfAddr;
+        dfxHelper_.SetOnProfHostRtAddr(streamOnProfAddr);
     }
 
     void *GetOnProfHostTsAddr(void) const
     {
-        return onProfHostTsAddr_;
+        return dfxHelper_.GetOnProfHostTsAddr();
     }
 
     void SetOnProfHostTsAddr(void *streamOnProfAddr)
     {
-        onProfHostTsAddr_ = streamOnProfAddr;
+        dfxHelper_.SetOnProfHostTsAddr(streamOnProfAddr);
     }
 
     void SetBindFlag(bool flag)
@@ -620,37 +621,37 @@ public:
 
     bool IsDebugRegister(void) const
     {
-        return isDebugRegister_;
+        return dfxHelper_.IsDebugRegister();
     }
 
     void SetDebugRegister(bool isDebugRegister)
     {
-        isDebugRegister_ = isDebugRegister;
+        dfxHelper_.SetDebugRegister(isDebugRegister);
     }
 
     bool GetOverflowSwtich(void) const
     {
-        return isOverflowSwitchOn_;
+        return dfxHelper_.GetOverflowSwitch();
     }
 
     void SetOverflowSwitch(bool flag)
     {
-        isOverflowSwitchOn_ = flag;
+        dfxHelper_.SetOverflowSwitch(flag);
     }
 
     uint32_t GetStreamTag(void) const
     {
-        return streamGeOpTag_;
+        return dfxHelper_.GetStreamTag();
     }
 
     void SetStreamTag(const uint32_t geOpTag)
     {
-        streamGeOpTag_ = geOpTag;
+        dfxHelper_.SetStreamTag(geOpTag);
     }
 
     bool IsOverflowEnable(void) const
     {
-        return (isDebugRegister_ || isOverflowSwitchOn_);
+        return dfxHelper_.IsOverflowEnable();
     }
 
     rtError_t AllocExecutedTimesSvm();
@@ -951,9 +952,18 @@ public:
     virtual void ProcArgRecycleList(void);
     bool IsNeedPostProc(const TaskInfo * const tsk) const;
     bool IsReclaimAsync(const TaskInfo * const tsk) const;
-    void AddTaskTag(const uint16_t taskId, const std::string &taskTag);
-    void DelTaskTag(const uint16_t taskId);
-    const std::string GetTaskTag(const uint16_t taskId);
+    void AddTaskTag(const uint16_t taskId, const std::string &taskTag)
+    {
+        dfxHelper_.AddTaskTag(taskId, taskTag);
+    }
+    void DelTaskTag(const uint16_t taskId)
+    {
+        dfxHelper_.DelTaskTag(taskId);
+    }
+    const std::string GetTaskTag(const uint16_t taskId)
+    {
+        return dfxHelper_.GetTaskTag(taskId);
+    }
 
     virtual rtError_t CreateStreamTaskRes(void);
     void ReleaseStreamTaskRes(void);
@@ -1009,17 +1019,17 @@ public:
     }
     std::string SyncMdlName() const
     {
-        return syncMdlName_;
+        return dfxHelper_.SyncMdlName();
     }
 
     int32_t SyncMdlId() const
     {
-        return syncMdlId_;
+        return dfxHelper_.SyncMdlId();
     }
 
     void SetSyncMdlId(const int32_t syncModelId)
     {
-        syncMdlId_ = syncModelId;
+        dfxHelper_.SetSyncMdlId(syncModelId);
     }
 
     bool IsCapturing(void) const
@@ -1162,7 +1172,10 @@ public:
     uint8_t GetGroupId() const;
     bool IsModelsDebugRegister() const;
     void ResetStreamConstruct();
-    void FreeOnlineProf() const;
+    void FreeOnlineProf() const
+    {
+        dfxHelper_.FreeOnlineProf(device_);
+    }
     virtual rtError_t ResClear(uint64_t timeout = 0);
     virtual void StarsShowStmDfxInfo(void);
     void DcShowStmDfxInfo(void);
@@ -1428,9 +1441,6 @@ private:
     std::vector<uint16_t> persistentTaskid_;
     class EngineStreamObserver;
     std::vector<void *> switchNArg_;
-    void *onProfDeviceAddr_;
-    void *onProfHostRtAddr_;
-    void *onProfHostTsAddr_;
     uint32_t taskHead_;
     uint32_t taskTail_;
     Atomic<uint32_t> countingNum_;
@@ -1450,10 +1460,9 @@ private:
     std::vector<uint32_t> waitTaskList_;
 
     StreamTimeline timeline_;
+    StreamDfxHelper dfxHelper_;
     std::timed_mutex streamSyncMutex_;
     std::mutex hostTaskMutex_;
-    bool isDebugRegister_;
-    bool isOverflowSwitchOn_;
     std::mutex errorMsgLock_;
     uint32_t earlyRecycleTaskHead_;
     uint16_t *executedTimesSvm_; // Initialized to 0xFFFF, increased before every ActiveStream and ModelExecute
@@ -1470,20 +1479,15 @@ private:
     std::mutex dvppRRTaskAddrLock_;
     bool streamStopSyncFlag_{true};
     bool streamFastSync_{false};
-    uint32_t streamGeOpTag_;
     bool isSupportASyncRecycle_{false};
     static __THREAD_LOCAL__ bool isNeedStreamAsyncRecycle_;
     bool isFlowCtrl;  // Indicating has flow ctrl in this stream
     Atomic<uint32_t> taskPosHead_;  // only for stars
     Atomic<uint32_t> taskPosTail_;  // only for stars
     Atomic<uint64_t> modeConfig_{0ULL}; //遇错即停开关
-    std::mutex taskIdToTaskTagMapMutex_;
-    std::unordered_map<uint16_t, std::string> taskIdToTaskTagMap_;
     bool needSync_{false};
     uint16_t lastRecyclePos_{0xFFFFU};
     uint16_t maxTaskId_{MAX_UINT16_NUM};
-    std::string syncMdlName_;
-    int32_t syncMdlId_{-1};
     bool isBeingAborted_{false};
     Stream *captureStream_{nullptr};
     uint32_t captureSqeNum_{0U};
