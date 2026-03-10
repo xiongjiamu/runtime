@@ -226,7 +226,7 @@ rtError_t AicpuMdlDestroy(Model * const mdl)
     return error;
 }
 
-static rtError_t AsyncJettyToHead(const Model * const mdl, Stream * const stm)
+static rtError_t AsyncJettyToHead(const Model * const mdl, const Stream * const stm)
 {
     if (mdl->GetFirstExecute()) {
         return RT_ERROR_NONE;
