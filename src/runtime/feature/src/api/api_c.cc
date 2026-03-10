@@ -3428,7 +3428,7 @@ rtError_t rtBinaryUnLoad(rtBinHandle binHandle)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle,
+rtError_t rtLaunchKernelByFuncHandle(const rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle,
                                      rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -3962,7 +3962,7 @@ rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsyn
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t numBlocks,
+rtError_t rtVectorCoreKernelLaunchWithHandle(const void *hdl, const uint64_t tilingKey, uint32_t numBlocks,
     rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -3991,7 +3991,7 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo,
+rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, const rtArgsEx_t *argsInfo,
     rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();

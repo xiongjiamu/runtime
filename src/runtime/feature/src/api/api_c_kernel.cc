@@ -40,7 +40,7 @@ rtError_t rtDevBinaryRegister(const rtDevBinary_t *bin, void **hdl)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+rtError_t rtsLaunchKernelWithHostArgs(const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
     void *hostArgs, uint32_t argsSize, rtPlaceHolderInfo_t *placeHolderArray, uint32_t placeHolderNum)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -133,7 +133,7 @@ rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks,
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchKernelWithDevArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+rtError_t rtsLaunchKernelWithDevArgs(const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
                                      const void *args, uint32_t argsSize, void *reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
