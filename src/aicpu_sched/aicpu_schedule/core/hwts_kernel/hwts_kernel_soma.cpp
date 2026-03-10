@@ -29,15 +29,19 @@ int32_t SomaMemMngTsKernel::Compute(const aicpu::HwtsTsKernel &tsKernelInfo)
     const aicpu::HwtsCceKernel &kernel = tsKernelInfo.kernelBase.cceKernel;
     const auto Mng = PtrToPtr<void, SomaMemMng>(ValueToPtr(kernel.paramBase));
     auto op = static_cast<SomaOpType>(Mng->memAsyncOpType);
+    soma_mem_pool_t pool = {
+        .poolId = Mng->mempoolId,
+        .devId = Mng->deviceId
+    };
     drvError_t ret = DRV_ERROR_NONE;
     switch (op) {
         case SomaOpType::SOMA_OP_MALLOC:
             aicpusd_debug("SOMA: malloc deviceId=%u,mempoolId=%llx,va=%llx,size=%llu,memAsyncSubCMD=%u.");
-            ret = halMemPoolMalloc(Mng->deviceId, Mng->mempoolId, Mng->va, Mng->size, Mng->memAsyncSubCMD);
+            ret = halMemPoolMalloc(pool, Mng->va, Mng->size, Mng->memAsyncSubCMD);
             break;
         case SomaOpType::SOMA_OP_FREE:
             aicpusd_debug("SOMA: free deviceId=%u,mempoolId=%llx,va=%llx,memAsyncSubCMD=%u.");
-            ret = halMemPoolFree(Mng->deviceId, Mng->mempoolId, Mng->va, Mng->memAsyncSubCMD);
+            ret = halMemPoolFree(pool, Mng->va, Mng->memAsyncSubCMD);
             break;
         default:
             aicpusd_err("Ts Kernel SomaMemMng Optype is invalid.");

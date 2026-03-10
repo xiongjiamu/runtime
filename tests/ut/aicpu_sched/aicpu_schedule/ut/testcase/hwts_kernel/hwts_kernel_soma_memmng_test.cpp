@@ -26,12 +26,12 @@
 using namespace AicpuSchedule;
 using namespace aicpu;
 
-extern "C" drvError_t halMemPoolMalloc(uint32_t devId, uint64_t poolId, uint64_t va, uint64_t size, int32_t policy)
+extern "C" drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
 {
     return DRV_ERROR_NONE;
 }
 
-extern "C" drvError_t halMemPoolFree(uint32_t devId, uint64_t poolId, uint64_t va, int32_t policy)
+extern "C" drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
 {
     return DRV_ERROR_NONE;
 }
@@ -50,7 +50,7 @@ TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success01)
 
     MOCKER(halMemPoolMalloc)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(DRV_ERROR_NONE));
 
     mng->deviceId = 0;
@@ -76,7 +76,7 @@ TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success02)
 
     MOCKER(halMemPoolFree)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with( mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(DRV_ERROR_NONE));
 
     mng->deviceId = 0;
@@ -102,7 +102,7 @@ TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_failed)
     
     MOCKER(halMemPoolFree)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(DRV_ERROR_NONE));
     
     mng->deviceId = 0;
