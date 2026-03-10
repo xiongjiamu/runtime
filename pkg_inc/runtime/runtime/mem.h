@@ -277,6 +277,20 @@ typedef struct {
     void *devPtr;
 } rtFreeHostSharedMemoryIn;
 
+typedef enum {
+    rtMemLocationTypeInvalid = 0,
+    rtMemLocationTypeDevice = 1,
+    rtMemLocationTypeHost = 2,
+    rtMemLocationTypeHostNuma = 3,
+    rtMemLocationTypeHostNumaCurrent = 4,
+    rtMemLocationTypeMax
+} rtMemManagedLocationType;
+
+typedef struct {
+    rtMemManagedLocationType type;
+    int32_t id;
+} rtMemManagedLocation;
+
 typedef struct {
     uint64_t total;
     uint64_t free;
