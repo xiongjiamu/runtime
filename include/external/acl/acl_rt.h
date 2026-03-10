@@ -131,6 +131,19 @@ typedef enum aclrtMemcpyKind {
     ACL_MEMCPY_INTER_DEVICE_TO_DEVICE,
 } aclrtMemcpyKind;
 
+typedef enum aclrtMemManagedLocationType {
+    ACL_MEM_LOCATIONTYPE_INVALID = 0,              // invalid location
+    ACL_MEM_LOCATIONTYPE_DEVICE = 1,               // locate on device
+    ACL_MEM_LOCATIONTYPE_HOST = 2,                 // locate on host(cpu)
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA = 3,            // locate on host of specific numa node
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT = 4,    // locate on numa node related to current thread
+} aclrtMemManagedLocationType;
+
+typedef struct aclrtMemManagedLocation {
+    aclrtMemManagedLocationType type;
+    int32_t id;
+} aclrtMemManagedLocation;
+
 typedef enum aclrtMemMallocPolicy {
     ACL_MEM_MALLOC_HUGE_FIRST,
     ACL_MEM_MALLOC_HUGE_ONLY,
@@ -283,19 +296,6 @@ typedef struct aclrtPtrAttributes {
     uint32_t pageSize;
     uint32_t rsv[4];
 } aclrtPtrAttributes;
-
-typedef enum aclrtMemManagedLocationType {
-    ACL_MEM_LOCATIONTYPE_INVALID = 0,              // invalid location
-    ACL_MEM_LOCATIONTYPE_DEVICE = 1,               // locate on device
-    ACL_MEM_LOCATIONTYPE_HOST = 2,                 // locate on host(cpu)
-    ACL_MEM_LOCATIONTYPE_HOST_NUMA = 3,            // locate on host of specific numa node
-    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT = 4,    // locate on numa node related to current thread
-} aclrtMemManagedLocationType;
-
-typedef struct aclrtMemManagedLocation {
-    aclrtMemManagedLocationType type;
-    int32_t id;
-} aclrtMemManagedLocation;
 
 typedef struct aclrtMemUsageInfo {
     char name[32];
