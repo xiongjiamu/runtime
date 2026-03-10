@@ -62,6 +62,7 @@
 #include "rt_inner_task.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
+#include "kernel_utils.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -489,7 +490,7 @@ rtError_t ApiImpl::QueryFunctionRegistered(const char_t * const stubName)
 }
 
 rtError_t ApiImpl::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     Context * const curCtx = CurrentContext();
@@ -516,11 +517,11 @@ rtError_t ApiImpl::KernelLaunch(const void * const stubFunc, const uint32_t core
         taskCfg.base = *cfgInfo;
     }
 
-    return curCtx->LaunchKernel(stubFunc, coreDim, argsInfo, l2ctrl, curStm, flag, &taskCfg, isLaunchVec);
+    return curCtx->LaunchKernel(stubFunc, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+    const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     Context * const curCtx = CurrentContext();
@@ -540,8 +541,7 @@ rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilin
         flag = static_cast<uint32_t>(cfgInfo->dumpflag);
         RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
     }
-    return curCtx->LaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, l2ctrl,
-        curStm, flag, cfgInfo, isLaunchVec);
+    return curCtx->LaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -572,13 +572,12 @@ rtError_t ApiImpl::KernelLaunchEx(const char_t * const opName, const void * cons
 }
 
 rtError_t ApiImpl::CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag)
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
 {
     RT_LOG(RT_LOG_DEBUG,
            "launch cpu kernel, soName=%s, kernel_name=%s, opName=%s, coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", launchNames->soName, launchNames->kernelName, launchNames->opName, coreDim,
            argsInfo->argsSize, argsInfo->hostInputInfoNum, flag);
-    UNUSED(l2ctrl);
     const rtError_t error = AiCpuTaskSupportCheck();
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     Context * const curCtx = CurrentContext();
@@ -630,7 +629,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
 }
 
 rtError_t ApiImpl::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-    const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const uint32_t kernelType)
 {
     RT_LOG(RT_LOG_DEBUG,
@@ -638,7 +637,6 @@ rtError_t ApiImpl::CpuKernelLaunchExWithArgs(const char_t * const opName, const 
            " flag=%u, kernelType=%u.", opName, coreDim,
            argsInfo->argsSize, argsInfo->hostInputInfoNum, flag, kernelType);
     UNUSED(opName);
-    UNUSED(l2ctrl);
     const rtError_t error = AiCpuTaskSupportCheck();
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     Context * const curCtx = CurrentContext();
@@ -1104,6 +1102,22 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
     } else {
         *aicAddr = reinterpret_cast<void *>(static_cast<uintptr_t>(funcAddr1));
         *aivAddr = reinterpret_cast<void *>(static_cast<uintptr_t>(funcAddr2));
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
+{
+    uint32_t funcSize1 = 0U;
+    uint32_t funcSize2 = 0U;
+    funcHandle->GetKernelLength(funcSize1, funcSize2);
+    if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
+        // there is only one size, and the kernel is for vector core
+        *aivSize = (size_t)funcSize1;
+        *aicSize = (size_t)funcSize2;
+    } else {
+        *aicSize = (size_t)funcSize1;
+        *aivSize = (size_t)funcSize2;
     }
     return RT_ERROR_NONE;
 }
@@ -3314,7 +3328,7 @@ rtError_t ApiImpl::SetDevice(const int32_t devId)
     TIMESTAMP_NAME(__func__);
 
     Runtime * const rt = Runtime::Instance();
-    rtError_t ret = GetDrvSentinelMode();
+    const rtError_t ret = GetDrvSentinelMode();
     COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "GetDrvSentinelMode failed");
     RefObject<Context *> *context = nullptr;
     context = rt->PrimaryContextRetain(static_cast<uint32_t>(devId));
@@ -3824,6 +3838,13 @@ rtError_t ApiImpl::SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotC
 rtError_t ApiImpl::DeviceSetTsId(const uint32_t tsId)
 {
     RT_LOG(RT_LOG_INFO, "Set TS Id, tsId=%u.", tsId);
+    const rtError_t ret = GetDrvSentinelMode();
+    COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "GetDrvSentinelMode failed");
+    const bool sentinelMode = Runtime::Instance()->GetSentinelMode();
+    if (sentinelMode) {
+        COND_RETURN_ERROR(tsId == RT_TSC_ID, RT_ERROR_INVALID_VALUE, "sentinelMode or single f not support set tsid=0");
+    }
+
     if ((InnerThreadLocalContainer::GetCurCtx() == nullptr) && (InnerThreadLocalContainer::GetCurRef() != nullptr)) {
         Runtime * const rt = Runtime::Instance();
         InnerThreadLocalContainer::SetCurRef(rt->GetRefPriCtx(0U, tsId));
@@ -7083,6 +7104,8 @@ rtError_t ApiImpl::UnmapMem(void* devPtr)
 rtError_t ApiImpl::MemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count)
 {
     const rtError_t error = NpuDriver::MemSetAccess(virPtr, size, desc, count);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "failed, ptr=0x%llx, size=%" PRIu64 ", count=%" PRIu64, RtPtrToValue(virPtr), size, count);
     ERROR_RETURN(error, "failed, ptr=0x%llx, size=%" PRIu64 ", count=%" PRIu64, RtPtrToValue(virPtr), size, count);
     return error;
 }
@@ -7356,9 +7379,11 @@ rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId
     RT_LOG(RT_LOG_INFO, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(((stackType > RT_STACK_TYPE_SCALAR)),
+    COND_RETURN_AND_MSG_OUTER(((stackType == RT_STACK_TYPE_SIMT)),
         RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
         "stackType=" + std::to_string(stackType));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((stackType > RT_STACK_TYPE_SIMT)), RT_ERROR_INVALID_VALUE,
+        stackType, "[0, " + std::to_string(RT_STACK_TYPE_SIMT) + "]");
     return curCtx->GetStackBuffer(binHandle, coreType, coreId, stack, stackSize);
 }
 
@@ -8855,17 +8880,28 @@ rtError_t ApiImpl::CacheLastTaskOpInfo(const void * const infoPtr, const size_t 
 rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
-
     switch (attrType) {
-        case RT_FUNCTION_ATTR_KERNEL_TYPE:
+        case RT_FUNCTION_ATTR_KERNEL_TYPE: {
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
             COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
             break;
-        default:
+        }
+        case RT_FUNCTION_ATTR_KERNEL_RATIO: {
+            uint32_t taskRatio = kernel->GetTaskRation();
+            uint32_t mixType = kernel->GetMixType();
+            uint16_t ratio[2];
+            ComputeRatio(ratio, mixType, taskRatio);
+            uint16_t* ratioArr = reinterpret_cast<uint16_t*>(attrValue);
+            ratioArr[1] = ratio[0]; //aicratio
+            ratioArr[0] = ratio[1]; //aivratio
+            RT_LOG(RT_LOG_DEBUG, "mixType=%u, ratio[0]=%u, ratio[1]=%u.", mixType, ratio[0], ratio[1]);
+            break;
+        }
+        default: {
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
+        }
     }
-
     return RT_ERROR_NONE;
 }
 
@@ -8978,40 +9014,7 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
-    if (!task->stream) {
-        RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%u.", task->id);
-        return RT_ERROR_INVALID_VALUE;
-    }
-    rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
-    switch(task->type) {
-        case TS_TASK_TYPE_KERNEL_AICORE: 
-        case TS_TASK_TYPE_KERNEL_AIVEC:
-            taskType = RT_TASK_KERNEL;
-            break;
-        case TS_TASK_TYPE_CAPTURE_WAIT:
-        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-            taskType = RT_TASK_EVENT_WAIT;
-            break;
-        case TS_TASK_TYPE_MEM_WAIT_VALUE: 
-            taskType = RT_TASK_VALUE_WAIT;
-            break;
-        case TS_TASK_TYPE_EVENT_RECORD:
-        case TS_TASK_TYPE_CAPTURE_RECORD:
-            taskType = RT_TASK_EVENT_RECORD;
-            break;
-        case TS_TASK_TYPE_EVENT_RESET:
-            taskType = RT_TASK_EVENT_RESET;
-            break;
-        case TS_TASK_TYPE_MEM_WRITE_VALUE:
-            taskType = strcmp(task->typeName, "EVENT_RESET") != 0 ? RT_TASK_VALUE_WRITE : RT_TASK_EVENT_RESET;
-            break;
-        default:
-            break;
-    }
-    *type = taskType;
-    RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%u, taskType=%d, taskName=%s, rtTaskType=%d.",
-        task->stream->Id_(), task->id, task->type, task->typeName, taskType);
-    return RT_ERROR_NONE;
+    return GetTaskType(task, type);
 }
 
 }  // namespace runtime

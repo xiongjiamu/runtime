@@ -318,6 +318,7 @@ set(runtimeut_src_tiny_include_list
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/api_profile_log_decoratoc_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/profiler/api_profile_decorator_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/src/task/tiny/rdma_task_tiny_stub.cc
@@ -388,6 +389,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
@@ -589,6 +591,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/xpu/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
@@ -1188,7 +1191,7 @@ target_compile_options(runtime_utest_intf_pub INTERFACE
     -fno-access-control
     -fno-devirtualize
     -fno-inline-small-functions
-    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESS}, aarch64>:-falign-functions=32>
+    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESSOR}, aarch64>:-falign-functions=32>
 )
 
 target_link_libraries(runtime_utest_intf_pub INTERFACE
@@ -1322,6 +1325,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/v200_base/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/binary_loader.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
+    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
@@ -1390,6 +1394,7 @@ add_executable(runtime_utest_task_v201
     ${TOP_DIR}/src/runtime/feature/src/drv/npu_driver_standard_soc.cc
     stub/hal_stub.cc
     test/main.cc
+    test/platform/others/rt_utest_v201_task_singlef.cc
     test/platform/others/rt_utest_v201_task.cc
 )
 

@@ -3487,9 +3487,13 @@ TEST_F(UTEST_ACL_Runtime, mem_set_access_failed)
     void *virPtr = nullptr;
 
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemSetAccess(_,_,_,_))
-                    .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+                    .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+                    .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
     auto ret = aclrtMemSetAccess(virPtr, 0, nullptr, 0);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = aclrtMemSetAccess(virPtr, 0, nullptr, 0);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(UTEST_ACL_Runtime, mem_get_access_failed)
@@ -3635,6 +3639,29 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionAddr_success)
     void *aicAddr = nullptr;
     void *aivAddr = nullptr;
     const auto ret = aclrtGetFunctionAddr(funcHandle, &aicAddr, &aivAddr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    funcHandle = nullptr;
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionSize_failed_with_invalid_args)
+{
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFuncGetSize(_,_,_))
+                    .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+
+    auto funcHandle = reinterpret_cast<aclrtFuncHandle>(0x1000U);
+    const auto ret = aclrtGetFunctionSize(funcHandle, &aicSize, &aivSize);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    funcHandle = nullptr;
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetFunctionSize_success)
+{
+    auto funcHandle = reinterpret_cast<aclrtFuncHandle>(0x1000U);
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    const auto ret = aclrtGetFunctionSize(funcHandle, &aicSize, &aivSize);
     EXPECT_EQ(ret, ACL_SUCCESS);
     funcHandle = nullptr;
 }
