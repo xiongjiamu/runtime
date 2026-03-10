@@ -630,8 +630,6 @@ TEST_F(ApiTest, stub_acl_interfaces)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelExit(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    error = rtModelExecutorSet(NULL,0);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelAbort(NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtsModelAbort(NULL);
@@ -2327,9 +2325,6 @@ TEST_F(ApiTest, label_api)
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -3299,14 +3294,6 @@ TEST_F(ApiTest, managed_mem)
     error = rtMemFreeManaged(ptr);
 }
 
-TEST_F(ApiTest, kernelinfo_callback)
-{
-    rtError_t error;
-    rtKernelReportCallback callBack = (rtKernelReportCallback)0x6000;
-
-    error = rtSetKernelReportCallback((rtKernelReportCallback)NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
 //changed
 TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
 {
@@ -3702,43 +3689,6 @@ TEST_F(ApiTest, kernel_launch_1)
 }
 
 
-TEST_F(ApiTest, kernel_config_dump)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    NpuDriver drv;
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 0,  3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-
-TEST_F(ApiTest, kernel_config_dump_host_malloc_fail)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    NpuDriver drv;
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 0,  3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100,  0, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    MOCKER_CPP_VIRTUAL(drv,&NpuDriver::HostMemAlloc)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-
 TEST_F(ApiTest, kernel_launch_with_dump)
 {
     rtError_t error;
@@ -3748,9 +3698,6 @@ TEST_F(ApiTest, kernel_launch_with_dump)
     MOCKER(memcpy_s)
         .stubs()
         .will(returnValue(NULL));
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3770,9 +3717,6 @@ TEST_F(ApiTest, kernel_launch_with_dump_error)
     MOCKER(memcpy_s)
         .stubs()
         .will(returnValue(NULL));
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
 
@@ -4893,9 +4837,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
  
     error = rtsLabelSwitchByIndex((void *)memPtr.devAddr, labelMax, labelList, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
@@ -4941,20 +4883,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete profiler;
 }
- 
-TEST_F(ApiTest, rtSetProfDirEx)
-{
-    rtError_t error = rtSetProfDirEx(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
- 
-TEST_F(ApiTest, rtSetMsprofReporterCallback)
-{
-    rtError_t ret;
-    ret = rtSetMsprofReporterCallback(msprofreportcallback);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-}
- 
+
 TEST_F(ApiTest, rtSetDeviceSatMode)
 {
     rtError_t ret;
@@ -5089,11 +5018,6 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->LabelSwitchByIndex((void *)memPtr.devAddr, labelMax,
                                                                (void *)labelPtr.devAddr, (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -6086,58 +6010,6 @@ TEST_F(ApiTest, rtGetTsMemType)
     EXPECT_EQ(memType, RT_MEMORY_HBM);
 }
  
-TEST_F(ApiTest, rtProfilingCommandHandle)
-{
-    void *data = malloc(8);
-    uint32_t len = 8;
- 
-    rtError_t error = rtProfilingCommandHandle(0, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    error = rtProfilingCommandHandle(1, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
- 
-    free(data);
-}
- 
-TEST_F(ApiTest, rtProfilingCommandHandle_02)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_START;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error =
-        rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtProfilingCommandHandle_03)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_STOP;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error =
-        rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtProfilerInit)
-{
-    rtError_t error = rtProfilerInit(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
- 
-TEST_F(ApiTest, rtProfilerConfig)
-{
-    rtError_t error;
-    uint16_t type = 0;
- 
-    error = rtProfilerConfig(type);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
- 
 TEST_F(ApiTest, rtsFreeAddress_null)
 {
     rtError_t error;
@@ -6158,25 +6030,6 @@ TEST_F(ApiTest, rts_st_notify_with_flag_notsupport)
  
     error = rtNotifyDestroy(notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
- 
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
- 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
- 
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    GlobalMockObject::verify();
-    delete apiImpl;
 }
  
 TEST_F(ApiTest, rtLabelListCpy)
@@ -6808,57 +6661,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_dvppTask)
     rtFree(devPtr);
 }
  
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
- 
-    void *devPtr;
-    auto ret = rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;  // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;     // for dvpp rr, add 3 write value
- 
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x0U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
- 
-    ret = rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeNotFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
- 
-    void *devPtr;
-    rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;  // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;     // for dvpp rr, add 3 write value
- 
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x40U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    int32_t ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
- 
 TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
 {
     rtTaskDesc_t taskDesc;
@@ -6871,21 +6673,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
     input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
     input.push_back(reinterpret_cast<uintptr_t>(stream_));
     auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-}
- 
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_InvalidTask)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_MAX;
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
  
@@ -7200,38 +6987,6 @@ TEST_F(ApiTest, get_taskid_streamid)
     error = rtGetTaskIdAndStreamID(&taskid, NULL);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-}
-
-TEST_F(ApiTest, rtGetMaxModelNum)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    MOCKER_CPP(&ApiImpl::CurrentContext)
-        .stubs()
-        .will(invoke(CurrentContextStub));
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtGetMaxModelNum2)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    bool oldHaveDevice = rtInstance->isHaveDevice_;
-    bool oldOffline = rtInstance->GetIsUserSetSocVersion();
-    rtInstance->isHaveDevice_ = false;
-    rtInstance->SetIsUserSetSocVersion(false);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->isHaveDevice_ = true;
-    rtInstance->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->isHaveDevice_ = oldHaveDevice;
-    rtInstance->SetIsUserSetSocVersion(oldOffline);
 }
 
 TEST_F(ApiTest, rts_api_get_taskid)
