@@ -1,120 +1,206 @@
-# Remote Hardware Test — 910B NPU (Refactoring Project)
+# Remote Hardware Test — 910B NPU
 
-Run hardware validation tests on the remote 910B machine using the **modified production runtime**.
-
-Unlike the rewrite project (which deploys a replacement .so), this project modifies production
-code in-place. The build produces the standard production .so, and we validate that our
-refactoring hasn't broken anything.
-
-## Quick Router
-
-1. **Build production .so with our changes + run existing tests?** → `build-test`
-2. **Compare our modified .so vs unmodified baseline?** → `compare`
-3. **Run a specific test binary on 910B?** → `run`
+Run hardware validation on the remote 910B machine using our modified production runtime.
 
 ## Arguments
 
-build-test — Mode: "build-test" (build and run standard tests), "compare" (diff modified vs baseline), "run" (run specific binary). Default: "build-test".
+build-test — Mode: "build-test" (default), "compare", "run", or "perf".
 
-## Remote Environment
+## Quick Router
 
-- **Work dir**: `/home/j00771170/stream_refactoring_test/` — all uploads/builds/tests here
-- **Docker**: `j00771170-ascendc` — all compile/exec via `docker-exec`. NPU only accessible inside.
-- **Connection**: SSH `121.37.109.201:60122`
-- **IMPORTANT**: This is a shared testbed with the rewrite project. Use a SEPARATE work dir.
+1. **Full cycle (build + deploy + test)?** → `build-test`
+2. **Just re-run tests (already deployed)?** → `run`
+3. **Performance benchmark (before/after)?** → `perf`
+3. **Compare our .so vs installed baseline?** → `compare`
 
-## Shared Variables
+---
+
+## Environment Init (EVERY session, EVERY time)
+
+Run these FIRST to establish all paths and verify connectivity:
 
 ```bash
+# === Shared variables (use throughout) ===
 REMOTE_DIR=/home/j00771170/stream_refactoring_test
 LOCAL_REPO=/home/administrator/runtime_03102026_stream_refactoring
-CANN_LIB=/usr/local/Ascend/cann/lib64
-CANN_AARCH=/usr/local/Ascend/cann/aarch64-linux/lib64
-DRV_LIB=/usr/local/Ascend/driver/lib64
-STD_LDPATH="$CANN_LIB:$CANN_AARCH:$DRV_LIB:$DRV_LIB/driver:$DRV_LIB/common"
-```
+CANN=/usr/local/Ascend/cann
+DRV=/usr/local/Ascend/driver/lib64
+OVERRIDE=$REMOTE_DIR/lib_override
 
-## Step 1 — Environment Init (EVERY time)
+# LD_LIBRARY_PATH: our override FIRST, then CANN, then driver (including common for libc_sec.so)
+STD_LDPATH="$OVERRIDE:$CANN/lib64:$CANN/aarch64-linux/lib64:$DRV:$DRV/driver:$DRV/common"
 
-```bash
-# Test connectivity
+# === Connectivity check ===
 python3 scripts/remote_ssh.py exec "echo OK"
 
-# Kill stale processes
-python3 scripts/remote_ssh.py docker-exec "ps aux | grep -E 'ut_test|smoke_test' | grep -v grep | awk '{print \$2}' | xargs -r kill -9 2>/dev/null; sleep 1"
+# === Kill stale test processes ===
+python3 scripts/remote_ssh.py docker-exec "ps aux | grep -E 'smoke_test|rt_smoke' | grep -v grep | awk '{print \$2}' | xargs -r kill -9 2>/dev/null; true"
 
-# Clean old artifacts
-python3 scripts/remote_ssh.py docker-exec "rm -rf $REMOTE_DIR/build 2>/dev/null; mkdir -p $REMOTE_DIR"
-python3 scripts/remote_ssh.py docker-exec "chmod -R 777 $REMOTE_DIR 2>/dev/null; true"
+# === Fix permissions (mkdir via host, not docker) ===
+python3 scripts/remote_ssh.py exec "chmod -R 777 $REMOTE_DIR 2>/dev/null; true"
 ```
 
-## Step 2 — Build and Deploy
+---
 
-The refactoring project builds the standard production runtime. The build system is the
-same as production — we're just testing that our refactored code produces a working .so.
+## Mode: build-test
 
-**Option A: Build on remote (aarch64 native)**
-```bash
-# Upload modified source files
-# TBD — depends on build system setup. Options:
-# 1. Upload entire src/runtime/feature/ to remote and build there
-# 2. Cross-compile locally and upload .so
-# 3. Use the existing production build system
-
-# Build on aarch64
-python3 scripts/remote_ssh.py docker-exec "cd $REMOTE_DIR && <build commands> 2>&1"
-```
-
-**Option B: Cross-compile locally and upload**
-```bash
-# Build locally (x86 — for unit tests only)
-cd $LOCAL_REPO && bash build.sh 2>&1 | tail -20
-
-# For HW tests, need aarch64 build — TBD based on build infrastructure
-```
-
-**NOTE**: The exact build procedure needs to be established in the first session.
-The P1 project used `build_and_test_guide.md` — check if those commands still work.
-Update this skill and `dev_notes/build_guide.md` once confirmed.
-
-## Step 3 — Run Tests
+### Step 1 — Package and upload source
 
 ```bash
-# Run existing test suite on 910B
-python3 scripts/remote_ssh.py --timeout 120 docker-exec "cd $REMOTE_DIR && \
-  export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
-  stdbuf -oL timeout 90 ./<test_binary> 2>&1"
+# Package (exclude build artifacts, ~19MB)
+cd $LOCAL_REPO
+tar czf /tmp/runtime_src.tar.gz \
+    --exclude='.git' --exclude='build' --exclude='build_ut' \
+    --exclude='output' --exclude='cov' --exclude='*.run' .
+
+# Upload
+python3 scripts/remote_ssh.py upload /tmp/runtime_src.tar.gz \
+    $REMOTE_DIR/runtime_src.tar.gz
 ```
 
-## Step 4 — Save and Report
+### Step 2 — Extract and build on remote (aarch64 native)
 
-1. Save output to `dev_notes/hw_test_results/`
-2. Update captain's log with test results
-3. Compare against baseline: same test count, same PASS/FAIL
+```bash
+# Extract fresh
+python3 scripts/remote_ssh.py docker-exec \
+    "cd $REMOTE_DIR && rm -rf src && mkdir src && cd src && tar xzf ../runtime_src.tar.gz"
+
+# Build (first build ~15min for deps, subsequent ~3min)
+python3 scripts/remote_ssh.py --timeout 1800 docker-exec \
+    "cd $REMOTE_DIR/src && source $CANN/set_env.sh && \
+     export CMAKE_TLS_VERIFY=0 && bash build.sh 2>&1 | tail -40"
+```
+
+### Step 3 — Stage our .so files (LD_LIBRARY_PATH override, no root needed)
+
+```bash
+python3 scripts/remote_ssh.py docker-exec \
+    "mkdir -p $OVERRIDE && \
+     cp $REMOTE_DIR/src/build/src/runtime/feature/libruntime*.so $OVERRIDE/ && \
+     ls -la $OVERRIDE/"
+```
+
+### Step 4 — Run smoke test
+
+```bash
+python3 scripts/remote_ssh.py --timeout 120 docker-exec \
+    "cd $REMOTE_DIR && \
+     export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
+     echo '=== Verifying override ===' && \
+     ldd ./rt_smoke_test 2>/dev/null | grep libruntime | head -3 && \
+     echo '' && \
+     stdbuf -oL timeout 60 ./rt_smoke_test 2>&1"
+```
+
+Expected: **16 PASS, 0 FAIL** (baseline established 2026-03-09)
+
+### Step 5 — Save results
+
+1. Update `refactoring_notes/STATUS.md` with pass/fail counts
+2. Update `refactoring_notes/captains_log.md` with narrative
+3. Compare against baseline in STATUS.md
+
+---
+
+## Mode: run
+
+Skip build, just run the smoke test (assumes .so already staged in `lib_override/`):
+
+```bash
+python3 scripts/remote_ssh.py --timeout 120 docker-exec \
+    "cd $REMOTE_DIR && \
+     export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
+     stdbuf -oL timeout 60 ./rt_smoke_test 2>&1"
+```
+
+---
+
+## Mode: compare
+
+Run smoke test twice — once with our .so, once with installed baseline:
+
+```bash
+# With our override
+python3 scripts/remote_ssh.py --timeout 60 docker-exec \
+    "cd $REMOTE_DIR && \
+     export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
+     echo '=== OUR BUILD ===' && stdbuf -oL timeout 60 ./rt_smoke_test 2>&1"
+
+# Without override (use installed CANN)
+python3 scripts/remote_ssh.py --timeout 60 docker-exec \
+    "cd $REMOTE_DIR && \
+     export LD_LIBRARY_PATH=$CANN/lib64:$CANN/aarch64-linux/lib64:$DRV:$DRV/driver:$DRV/common:\$LD_LIBRARY_PATH && \
+     echo '=== INSTALLED BASELINE ===' && stdbuf -oL timeout 60 ./rt_smoke_test 2>&1"
+```
+
+---
+
+## Mode: perf
+
+Run performance benchmark on 910B hardware. Use for before/after comparison.
+
+### First time — upload and compile perf test
+
+```bash
+# Upload perf test source
+python3 scripts/remote_ssh.py upload /tmp/rt_perf_test.c \
+    $REMOTE_DIR/rt_perf_test.c
+
+# Compile on remote
+python3 scripts/remote_ssh.py docker-exec \
+    "cd $REMOTE_DIR && \
+     gcc -O2 -o rt_perf_test rt_perf_test.c \
+         -I$CANN/include -L$CANN/lib64 -L$DRV -L$DRV/driver -L$DRV/common \
+         -lascendcl -Wl,--allow-shlib-undefined -lm && \
+     echo 'BUILD OK'"
+```
+
+### Run perf benchmark (3 runs for stability)
+
+```bash
+for run in 1 2 3; do
+    echo "=== Run $run ==="
+    python3 scripts/remote_ssh.py --timeout 300 docker-exec \
+        "cd $REMOTE_DIR && \
+         export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
+         stdbuf -oL ./rt_perf_test 2>&1"
+    echo ""
+done
+```
+
+### Compare against baseline
+
+After running, compare mean values against baseline in `STATUS.md`.
+Any regression >5% of mean → investigate before merging.
+
+---
+
+## Remote Environment Reference
+
+| Item | Value |
+|------|-------|
+| Host | `121.37.109.201:60122` |
+| Docker | `j00771170-ascendc` |
+| Arch | aarch64 |
+| GCC | 9.4.0 |
+| CMake | 3.20.5 |
+| CANN | `/usr/local/Ascend/cann/` |
+| Work dir | `/home/j00771170/stream_refactoring_test/` |
+| Override dir | `lib_override/` (our built .so files) |
+| Smoke test | `rt_smoke_test` (16 tests, compiled on remote) |
+| Perf test | `rt_perf_test` (6 benchmarks, compiled on remote) |
+| SSH helper | `scripts/remote_ssh.py` |
+| Config | `remote_test_config.yaml` (repo root) |
 
 ## Known Pitfalls
 
 | Pitfall | Symptom | Fix |
 |---------|---------|-----|
+| CANN libs are root-owned | `cp` permission denied | Use `LD_LIBRARY_PATH` override, NOT file replacement |
+| Docker mkdir fails | Permission denied | `mkdir` via host ssh (`exec`), not `docker-exec` |
 | `pkill -f` kills docker-exec | Process killed immediately | Use `ps aux \| grep \| xargs kill` |
-| Docker root-owned files | SFTP permission denied | `chmod 777` via docker-exec first |
-| Missing `libc_sec.so` | HAL load failure | Add `driver/lib64/common` to LD_LIBRARY_PATH |
-| stdout buffering | Exit with empty output | Always `stdbuf -oL` |
-| Shared testbed conflict | Files from rewrite project | Use `/home/j00771170/stream_refactoring_test/`, NOT `runtime_v3_hw_test/` |
-
-## SSH Helper
-
-The rewrite project has a remote SSH helper at:
-`/home/administrator/runtime_02102026_experiment_full_code_gen/experimental/runtime_v3/test/integration_test/scripts/remote_ssh.py`
-
-Copy it to this repo or reference it directly. The helper handles SSH + Docker exec + SFTP.
-
-## First-Time Setup
-
-On first use:
-1. Verify SSH connectivity to 121.37.109.201:60122
-2. Create work directory on remote: `mkdir -p /home/j00771170/stream_refactoring_test`
-3. Establish build procedure (local vs remote, cross-compile vs native)
-4. Run baseline test suite with UNMODIFIED code
-5. Record baseline counts in `dev_notes/session_state.md`
-6. Update this skill with the confirmed build/test commands
+| Missing `libc_sec.so` | HAL load failure | Include `$DRV/common` in LD_LIBRARY_PATH |
+| stdout buffering | Empty output on timeout | Always `stdbuf -oL` |
+| Shared testbed | Wrong files | Use `stream_refactoring_test/`, NOT `runtime_v3_hw_test/` |
+| Linker errors on compile | undefined reference to hal/drv | Add `--allow-shlib-undefined` to gcc |
+| aclnn tests fail | aclnnGetWorkspaceSize error | Expected — needs operator packages, not runtime issue |

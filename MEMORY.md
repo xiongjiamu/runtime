@@ -2,43 +2,68 @@
 
 ## Project Identity
 Stream subsystem refactoring of CANN runtime production code for 910B NPU.
-Continuation of P1 project (M1-M2 complete, M3 deferred). New approach with full dev harness.
+P1 project analyzed same code but changes were never merged. We apply P1's proven
+patterns fresh to the current (evolved) codebase.
 
 ## Current Status
-- **Phase**: Project setup. Previous work reviewed but not yet resumed.
-- **P1 Summary**: M1 (stream trim-down) DONE, M2 (composition over inheritance) DONE,
-  M3 (engine-david unification) DEFERRED, M4 (arch doc) partial.
-- **Blocking question from P1**: SQE format ownership (Q1 in PENDING_QUESTIONS.md)
+- **Phase**: M1 in progress — M1.1 (StreamTimeline) + M1.2 (ArgRecycleManager) DONE.
+- **Next**: M1.3 (StreamDfxHelper extraction, 10 members)
+- **Member count**: 158 → 149 (–9 so far)
+- **Plan**: 6 milestones — decompose, breakup, cast, override, cast, docs (see PLAN.md)
+- **Baselines**: Local UT 161/164 pass (3 TprtApiTest pre-existing). Remote HW 16/16 pass.
+- **Perf**: Verified no regression after M1.1+M1.2 on 910B hardware.
+- **Design doc**: `design/M1_stream_decomposition.md`
+
+## Project Documents
+
+All docs in `src/runtime/refactoring_notes/`:
+
+| File | Purpose |
+|------|---------|
+| `PLAN.md` | Master plan — 6 milestones, decisions, gotchas |
+| `STATUS.md` | Test baselines, build status |
+| `captains_log.md` | Session narrative |
+| `PENDING_QUESTIONS.md` | Open questions (Q1: SQE format) |
+| `architecture.md` | Stream subsystem architecture |
+| `gotchas.md` | Non-obvious behaviors and pitfalls |
+| `build_guide.md` | Build and test commands |
+| `archived/` | Complete P1 project documentation (79 files) |
 
 ## Skills & Tools
 
 | Skill | When |
 |-------|------|
 | `/resume` | Session start, compaction recovery |
-| `/verify` | After code changes — run existing test suite |
-| `gitnexus_query("query")` | Understand production execution flows |
-| `gitnexus_context("symbol")` | Trace call chains for specific symbols |
+| `/verify` | After code changes — run test suite |
+| `/remote-test` | Hardware validation on 910B NPU |
 
-## When You're About To...
+## Proven Patterns
 
-| Task | Load First |
-|------|-----------|
-| Start a new session | `/resume` |
-| Understand stream architecture | `refactoring_notes/xpu_path_analysis.md`, `refactoring_notes/MASTER_PLAN.md` |
-| Work on M3 (unification) | `refactoring_notes/milestone3_engine_david_unification/README.md`, `refactoring_notes/PENDING_QUESTIONS.md` |
-| Review what P1 accomplished | `refactoring_notes/FINAL_PROJECT_SUMMARY.md`, `refactoring_notes/PROJECT_CLOSURE_DEV_NOTE.md` |
-| Debug a test failure | `refactoring_notes/bugs_found.md`, `refactoring_notes/known_broken_tests.md` |
-| Understand David vs Stars | `refactoring_notes/david_path_comprehensive_review.md` |
-| Modify build/test | `dev_notes/build_guide.md` |
+### Member Extraction (compose-by-value)
+1. New `.hpp`/`.cc` in `src/stream/` → move members + methods into helper class
+2. `friend class Stream` for UT backward compat (`-fno-access-control`)
+3. Inline forwarding wrappers in Stream → zero cost at -O2 (verified on 910B)
+4. Update 4 CMake files (runtime.cmake, tiny.cmake, 2x test CMakeLists)
+5. Default params for changed method signatures that tests call
+6. See CLAUDE.md "Proven Extraction Recipe" for full checklist
 
-## Memory System
+### Performance Comparison
+- Stable regression indicators: empty sync, H2D 64KB, event record+sync
+- Variable benchmarks (H2D 1MB, roundtrip, 16MB): use p50, expect run-to-run variance
+- Threshold: >5% on stable indicators = investigate
 
-**Tier 0** (this file) — always loaded, retrieval cues only.
-**Tier 1** (dev_notes/*.md) — operational docs, loaded on demand.
-**Tier 2** (refactoring_notes/) — P1 project archive, deep reference.
+## Critical P1 Gotchas (Always Remember)
+
+1. `-fno-access-control` in UT: private access compiles in tests, fails in production
+2. Dual tracking: Stars `taskPosHead_` vs David `taskResAHead_` — NOT interchangeable
+3. 910B has separate CMakeLists (`runtimeut_common_src_stream_list`)
+4. stmArgPos is a high-water mark for ring buffer recycling
+5. Lock ordering: streamSyncMutex_ → streamMutex_ → recycleMutex_ → publicTaskMutex_
+6. Circular includes need shared type headers (stream_capture_types.hpp pattern)
+7. `_c.cc` = David-family C-style API, NOT "common"
 
 ## User Preferences
 - Zero regression policy — tests are sacred
 - Incremental commits — one logical change per commit
-- Understand before modifying — read code, use GitNexus
+- Least invasive — minimize files touched, simplify don't add
 - Save as you go — context compaction can hit at any time
