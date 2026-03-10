@@ -4022,8 +4022,8 @@ rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, co
     NULL_PTR_RETURN_MSG_OUTER(omSocVersion, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(canCompatible, RT_ERROR_INVALID_VALUE);
     if (omSocVersion != nullptr && omSocVersion[0U] == '\0') {
-        RT_LOG(RT_LOG_ERROR, "Input omSocVersion is null, please check.");
-        return RT_ERROR_INVALID_VALUE;
+        RT_LOG(RT_LOG_WARNING, "Old version no need to compare, default is consistent.");
+        return RT_ERROR_NONE;
     }
     const rtError_t error = impl_->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN(error, "Check ArchType Compatibility failed, omSocVersion=%s.", omSocVersion);
