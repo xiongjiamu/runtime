@@ -4862,7 +4862,7 @@ rtError_t Stream::RestoreForSoftwareSq()
     // sqIdMemAddr内存重置
     error = drv->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "Stream set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+            "Set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
 
     // sqDepth_恢复默认值
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
@@ -4873,7 +4873,7 @@ rtError_t Stream::RestoreForSoftwareSq()
         if (sqAddrMemoryManage != nullptr) {
             error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(sqAddr_), sqMemOrderType_);
             COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "Stream free sq addr failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+                "Free sq addr failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
             SetSqBaseAddr(0ULL);
         }
     }
