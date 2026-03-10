@@ -236,8 +236,8 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
-    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
-    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/src/soma/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/soma/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
@@ -424,6 +424,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
+    ${TOP_DIR}/src/runtime/feature/src/soma/
     ${C_SEC_INCLUDE}
 )
 
