@@ -337,7 +337,7 @@ void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId)
 void DoCompleteSuccessForCallback(TaskInfo* taskInfo, const uint32_t devId)
 {
     if (taskInfo->u.callbackLaunchTask.isNeedClearFnData) {
-        RT_LOG(RT_LOG_ERROR, "Cleat FnData.");
+        RT_LOG(RT_LOG_ERROR, "Clean FnData.");
         DELETE_A(taskInfo->u.callbackLaunchTask.fnData);
     }
     DoCompleteSuccess(taskInfo, devId);

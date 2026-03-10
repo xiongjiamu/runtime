@@ -167,6 +167,7 @@ set(libruntime_common_src_files
     src/launch/label_stars.cc
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -266,6 +267,7 @@ set(libruntime_v100_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/v100/api_impl_creator_c.cc
