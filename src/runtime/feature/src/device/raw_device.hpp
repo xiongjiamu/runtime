@@ -20,7 +20,6 @@
 #include "event_expanding.hpp"
 #include "ctrl_sq.hpp"
 #include "program.hpp"
-#include "mmpa/mmpa_api.h"
 #include "soma.hpp"
 namespace cce {
 namespace runtime {
@@ -36,6 +35,7 @@ public:
     rtError_t Stop() override;
     rtError_t ReOpen() override;
     rtError_t ResourceRestore() override;
+    rtError_t EventExpandingPoolRestore(void) override;
 
     void PushEvent(Event *const evt) override;
     void RemoveEvent(Event *const evt) override;
