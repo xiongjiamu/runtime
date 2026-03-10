@@ -159,7 +159,6 @@ void DumpStreamFree(DumpStreamInfo* ptr)
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
-
     delete ptr;
 }
 

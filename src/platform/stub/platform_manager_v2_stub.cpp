@@ -7,14 +7,24 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef __CCE_RUNTIME_KERNEL_RATIO_UTILS_HPP__
-#define __CCE_RUNTIME_KERNEL_RATIO_UTILS_HPP__
-#include <string>
-#include "runtime.hpp"
 
-namespace cce {
-namespace runtime {
-    void ComputeRatio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio);
-}  // namespace runtime
-}  // namespace cce
-#endif  // __CCE_RUNTIME_KERNEL_RATIO_UTILS_HPP__
+#include "platform_manager_v2.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
+
+PlatformManagerV2 &PlatformManagerV2::Instance() {
+  static PlatformManagerV2 platform_info;
+  return platform_info;
+}
+
+int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
+                                       const std::string &label, const std::string &key, std::string &value) {
+  value = "3004";
+  return 0;
+}
+
+#ifdef __cplusplus
+}
+#endif // __cplusplus
