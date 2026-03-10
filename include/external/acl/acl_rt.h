@@ -728,6 +728,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
+    ACL_FUNC_ATTR_KERNEL_RATIO = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3067,6 +3068,17 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel size
+ * @param [in] funcHandle function handle
+ * @param [out] aicSize size of AI Cube kernel
+ * @param [out] aivSize size of AI Vector kernel
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
+
+/**
+ * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -3636,8 +3648,8 @@ ACL_FUNC_VISIBILITY aclError aclrtActiveStream(aclrtStream activeStream, aclrtSt
  * @param cond [in]        judge condition
  * @param rightValue [in]  pointer of target value
  * @param dataType [in]    data type of target value
- * @param trueStream [in]  stream to be activated when leftValue equal to rightValue
- * @param falseStream [in] reserved parameter
+ * @param trueStream [in]  stream to be activated when condition is met
+ * @param falseStream [in] stream to be activated when condition is not met
  * @param stream [in]      stream to send task
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
