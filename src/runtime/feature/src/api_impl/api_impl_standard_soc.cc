@@ -299,7 +299,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     RT_LOG(RT_LOG_INFO, "get device info by attr misc, deviceId=%u attr=%d", deviceId, attr);
 
     uint32_t userDeviceId = 0U;
-    rtError_t error = GetUserDevIdByDeviceId(static_cast<uint32_t>(deviceId), &userDeviceId);
+    rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(static_cast<uint32_t>(deviceId), &userDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "Get userDeviceId failed, error=%#x, drv devId=%u",
         static_cast<uint32_t>(error), deviceId);
