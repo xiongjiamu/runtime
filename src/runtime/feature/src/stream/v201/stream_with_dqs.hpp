@@ -28,7 +28,6 @@ public:
     rtError_t Setup(void) override;
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
     rtError_t SetDqsSchedCfg(const rtDqsSchedCfg_t * const cfg);
-    rtError_t DoInterChipOption();
 
     stars_dqs_ctrl_space_t *GetDqsCtrlSpace() const
     {
@@ -73,7 +72,6 @@ private:
     rtError_t SetCtrlSpaceInputQueInfo(const rtDqsSchedCfg_t * const dqsSchedCfg);
     rtError_t SetCtrlSpaceOutputQueInfo(const rtDqsSchedCfg_t * const dqsSchedCfg);
     rtError_t InitDqsInterChipSpace(void);
-    rtError_t UpdateInterChipSqInfo(void);
 
     void SetDqsCtrlSpace(stars_dqs_ctrl_space_t *ctrlSpace)
     {
