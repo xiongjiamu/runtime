@@ -9014,7 +9014,7 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
-    if (!task->stream) {
+    if (task->stream == nullptr) {
         RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%u.", task->id);
         return RT_ERROR_INVALID_VALUE;
     }
