@@ -63,6 +63,7 @@
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_ratio_utils.hpp"
+#include "uvm_callback.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -3120,19 +3121,6 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
     return curCtx->Device_()->Driver_()->MemSetSync(devPtr, destMax, val, cnt);
 }
 
-void ApiImpl::MemsetAsyncCallback(void *fnData)
-{
-    auto *params = static_cast<MemsetCallbackStruct*>(fnData);
-    RT_LOG(RT_LOG_INFO, "destMax=%" PRIu64 ", value=%u, count=%" PRIu64, params->destMax, params->val, params->cnt);
-    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->
-        MemSetSync(params->ptr, params->destMax, params->val, params->cnt);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "MemSetAsync failed when calling MemSetSync, ret is %u.", static_cast<uint32_t>(ret));
-    }
-    uint8_t *fnData_ = RtPtrToPtr<uint8_t*>(fnData);
-    DELETE_A(fnData_);
-}
-
 rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
     Stream * const stm)
 {
@@ -3162,7 +3150,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         memsetCallbackParams->val = val;
         memsetCallbackParams->cnt = cnt;
         const bool isNeedClearFnData = true;
-        const rtError_t error = LaunchHostFunc(stm, ApiImpl::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams), isNeedClearFnData);
+        const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams), isNeedClearFnData);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemsetAsync with error code %u.", static_cast<uint32_t>(error));
             DELETE_A(params);
