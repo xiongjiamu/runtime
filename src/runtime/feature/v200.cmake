@@ -289,6 +289,7 @@ set(libruntime_v200_v201_common_src_files
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
     src/memory/mem_type.cc
+    src/uvm/uvm_callback.cc
 )
 
 #------------------------- runtime v200 -------------------------
@@ -390,6 +391,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/src/inc/runtime
     ${RUNTIME_DIR}/pkg_inc/tsd/
