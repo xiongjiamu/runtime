@@ -1119,3 +1119,37 @@ TEST_F(EventTestDavid, EvtResetSoftwareMode1)
     rtStreamDestroy(stream);
 }
 
+TEST_F(EventTestDavid, TestEventSynchronizeWithEventInModel)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    rtEventCreate(&event);
+    DavidEvent* evt = (DavidEvent*)event;
+    rtStreamCreate(&stream, 0);
+    Stream* stm = (Stream*)stream;
+
+    DavidRecordTaskInfo latestRecord = {stm->Id_(), 0U};
+    evt->UpdateLatestRecord(latestRecord, DavidEventState_t::EVT_RECORDED, UINT64_MAX);
+
+    std::shared_ptr<Stream> stmSharedPtr(stm, [](Stream*){});
+    MOCKER_CPP(&StreamSqCqManage::GetStreamSharedPtrById)
+        .stubs()
+        .with(mockcpp::any(), outBound(stmSharedPtr))
+        .will(returnValue(RT_ERROR_NONE));
+
+    stm->bindFlag_.Set(true);
+    error = rtEventSynchronize(event);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    stm->bindFlag_.Set(false);
+    error = rtEventSynchronize(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
