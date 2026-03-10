@@ -7,7 +7,8 @@
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品
 
 ## 编译运行
-环境安装详情以及运行详情请见example目录下的[README](../../README.md)。
+- 环境安装详情请见example目录下的[README](../../README.md)。
+- 本样例展示的是跨服务器使用场景，因此需要在两台已完成环境配置，且网络互通的服务器上分别执行run_client.sh 和run_server.sh，并根据脚本提示输入服务器地址和端口号。
 
 ## CANN RUNTIME API
 在该Sample中，涉及的关键功能点及其关键接口，如下所示：
