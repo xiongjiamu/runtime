@@ -13,15 +13,15 @@
 #define private public
 #include "utils.h"
 #include "runtime.hpp"
-#include "xpu_context.hpp"
-#include "stream_xpu.hpp"
+#include "xpu/xpu_context.hpp"
+#include "xpu/stream_xpu.hpp"
 #include "tprt.hpp"
-#include "stream_sqcq_manage_xpu.hpp"
+#include "xpu/stream_sqcq_manage_xpu.hpp"
 #include "task_res_da.hpp"
 #include "runtime_keeper.h"
 #undef protected
 #undef private
-#include "xpu_device.hpp"
+#include "xpu/xpu_device.hpp"
 
 using namespace cce::runtime;
 class XpuContextTest : public testing::Test {
