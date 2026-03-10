@@ -29,13 +29,6 @@ enum VmngSplitMode {
     RT_VMNG_INVALID_SPLIT_MODE,
 };
 
-typedef struct MemsetCallbackStruct {
-    void *ptr;
-    uint64_t destMax;
-    uint32_t val;
-    uint64_t cnt;
-} MemsetCallbackStruct;
-
 // Runtime API implement
 class ApiImpl : public Api {
 public:
@@ -803,7 +796,6 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
-    static void MemsetAsyncCallback(void *fnData);
 };
 }
 }
