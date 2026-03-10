@@ -6,9 +6,9 @@ P1 project analyzed same code but changes were never merged. We apply P1's prove
 patterns fresh to the current (evolved) codebase.
 
 ## Current Status
-- **Phase**: M1 in progress — M1.1 (StreamTimeline) + M1.2 (ArgRecycleManager) DONE.
-- **Next**: M1.3 (StreamDfxHelper extraction, 10 members)
-- **Member count**: 158 → 149 (–9 so far)
+- **Phase**: M1 in progress — M1.1 + M1.2 + M1.3 DONE.
+- **Next**: M1.4 (StreamCaptureManager types), M1.5 (StreamCaptureManager wiring)
+- **Member count**: 158 → 139 (–19 so far)
 - **Plan**: 6 milestones — decompose, breakup, cast, override, cast, docs (see PLAN.md)
 - **Baselines**: Local UT 161/164 pass (3 TprtApiTest pre-existing). Remote HW 16/16 pass.
 - **Perf**: Verified no regression after M1.1+M1.2 on 910B hardware.

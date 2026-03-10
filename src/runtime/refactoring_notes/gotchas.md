@@ -54,3 +54,8 @@ record+sync — these should be within 5% or identical.
 David is NOT a separate platform — it's a Stars variant. Stars is the HW task scheduling
 framework. David and HWTS are scheduling module types within Stars. The codebase uses
 "David" extensively but it runs on the same 910B hardware.
+
+### Helper headers need namespace wrapper
+All extracted helper `.hpp` files MUST wrap classes in `namespace cce { namespace runtime { } }`.
+Forward declarations at global scope create type mismatches when the caller is inside the namespace.
+Check `stream_timeline.hpp` as the reference pattern.

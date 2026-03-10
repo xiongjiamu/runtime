@@ -49,6 +49,7 @@ Add `stream_<helper>.cc` after `stream_timeline.cc` (or last added helper).
 |--------|---------|--------------|-----|
 | `StreamTimeline` | 4 (mutex, offset set, addr, base) | `stream_timeline.hpp/cc` | M1.1 |
 | `StreamArgRecycleManager` | 5 (list, size, head, tail, mutex) | `stream_arg_recycle_manager.hpp/cc` | M1.2 |
+| `StreamDfxHelper` | 10 (prof addrs, debug flags, tag map, sync mdl) | `stream_dfx_helper.hpp/cc` | M1.3 |
 
 ## Remaining Extractions
 

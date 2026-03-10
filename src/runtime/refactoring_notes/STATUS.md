@@ -1,7 +1,7 @@
 # Stream Refactoring — Status
 
 ## Current Phase
-M1 IN PROGRESS — M1.1 + M1.2 done, M1.3 next.
+M1 IN PROGRESS — M1.1 + M1.2 + M1.3 done, M1.4 next.
 See `PLAN.md` for full master plan (6 milestones).
 
 ## Build Status
@@ -72,7 +72,7 @@ Covers: aclInit, SetDevice, CreateStream x2, SyncStream, Malloc, Memcpy H2D, Mem
 | M1.0 | Design doc | DONE |
 | M1.1 | Extract StreamTimeline | DONE |
 | M1.2 | Extract StreamArgRecycleManager | DONE |
-| M1.3 | Extract StreamDfxHelper | — |
+| M1.3 | Extract StreamDfxHelper | DONE |
 | M1.4 | Extract StreamCaptureManager (types+class) | — |
 | M1.5 | Extract StreamCaptureManager (wiring) | — |
 
@@ -134,4 +134,4 @@ Covers: aclInit, SetDevice, CreateStream x2, SyncStream, Malloc, Memcpy H2D, Mem
 **Verdict: No performance regression.**
 
 ## Last Session
-S4 — M1.1 + M1.2 implementation + perf verification (2026-03-10)
+S5 — M1.3 implementation + baseline .so built + integration tests committed (2026-03-10)

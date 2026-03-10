@@ -180,3 +180,29 @@ default parameter `(uint32_t = 0U)` for backward compatibility. Can't modify tes
 **Next steps:**
 1. M1.3: Extract StreamDfxHelper (10 members)
 2. M1.4-M1.5: Extract StreamCaptureManager (14 members)
+
+---
+
+## S5 — M1.3 + Baseline Infrastructure (2026-03-10)
+
+**M1.3: StreamDfxHelper extraction (10 members → 0)**
+- Extracted: `onProfDeviceAddr_`, `onProfHostRtAddr_`, `onProfHostTsAddr_`, `isDebugRegister_`,
+  `isOverflowSwitchOn_`, `streamGeOpTag_`, `taskIdToTaskTagMapMutex_`, `taskIdToTaskTagMap_`,
+  `syncMdlName_`, `syncMdlId_`
+- Methods moved: `AddTaskTag`, `DelTaskTag`, `GetTaskTag`, `FreeOnlineProf`, `ClearTaskTags`, `ResetProfAddrs`
+- Cleanest extraction yet: zero DavidStream impact, zero test backward compat issues, no tests access these members directly
+- Build fix: forgot `namespace cce { namespace runtime { }` wrapper — forward declaration of `Device` was at global scope
+
+**Gotcha:** Helper headers MUST be inside `namespace cce { namespace runtime { } }` — the codebase uses these namespaces for all classes. Forward declarations at global scope create type mismatches.
+
+**Baseline .so infrastructure:**
+- Built baseline .so from pre-refactoring commit (`2df52e4c`) on remote aarch64
+- Staged at `lib_baseline/` — both baseline and override pass 16/16 smoke
+- Integration tests (`rt_smoke_test.c`, `rt_perf_test.c`) committed to `tests/integration/`
+- Tests compiled on remote, ready for A/B comparison
+
+**Member count:** 158 → 139 (–19 after M1.1+M1.2+M1.3)
+
+**Next steps:**
+1. M1.4: Extract StreamCaptureManager types (break circular include)
+2. M1.5: Extract StreamCaptureManager wiring (14 members)
