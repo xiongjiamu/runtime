@@ -25,7 +25,7 @@
  	 | --- | --- | --- |
  	 | ptr | 输入 | 要设置属性的内存地址，范围必须在UVM内存范围之内 |
  	 | size | 输入 | 要设置属性的内存大小，单位Byte。<br>size不能为0，范围为(0,4T]。 |
- 	 | advise | 输入 | 要设置的内存属性。<br>支持ACL_MEM_ADVISE_SET_READMOSTLY, ACL_MEM_ADVISE_UNSET_READMOSTLY, ACL_MEM_ADVISE_SET_PREFERRED_LOCATION, ACL_MEM_ADVISE_UNSET_PREFERRED_LOCATION, ACL_MEM_ADVISE_SET_ACCESSEDBY, ACL_MEM_ADVISE_UNSET_ACCESSEDBY|
+ 	 | advise | 输入 | 要设置的内存属性。<br>支持ACL_MEM_ADVISE_SET_READ_MOSTLY, ACL_MEM_ADVISE_UNSET_READ_MOSTLY, ACL_MEM_ADVISE_SET_PREFERRED_LOCATION, ACL_MEM_ADVISE_UNSET_PREFERRED_LOCATION, ACL_MEM_ADVISE_SET_ACCESSEDBY, ACL_MEM_ADVISE_UNSET_ACCESSEDBY|
      | location | 物理内存的位置信息 | location参数包含type和id两个成员 |
  	 
  	 ## 返回值说明
