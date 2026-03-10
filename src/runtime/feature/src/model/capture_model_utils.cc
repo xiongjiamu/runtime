@@ -125,7 +125,8 @@ rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm)
     return RT_ERROR_NONE;
 }
 
-bool IsSoftwareSqCaptureModel(const Model * const mdl) {
+bool IsSoftwareSqCaptureModel(Model * const mdl)
+{
     if (mdl->GetModelType() != ModelType::RT_MODEL_CAPTURE_MODEL) {
         return false;
     }

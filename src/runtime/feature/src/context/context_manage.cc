@@ -13,6 +13,7 @@
 #include "inner_thread_local.hpp"
 #include "device_snapshot.hpp"
 #include "raw_device.hpp"
+#include "capture_model_utils.hpp"
 
 namespace cce {
 namespace runtime {
