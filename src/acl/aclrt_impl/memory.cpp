@@ -2059,15 +2059,15 @@ static rtMemManagedLocationType ConvertMemManagedLocation(aclrtMemManagedLocatio
 {
     switch (locationType) {
         case ACL_MEM_LOCATIONTYPE_DEVICE:
-            return RT_MEM_MANAGED_DEVICE;
+            return rtMemLocationTypeDevice;
         case ACL_MEM_LOCATIONTYPE_HOST:
-            return RT_MEM_MANAGED_HOST;
+            return rtMemLocationTypeHost;
         case ACL_MEM_LOCATIONTYPE_HOST_NUMA:
-            return RT_MEM_MANAGED_HOST_NUMA;
+            return rtMemLocationTypeHostNuma;
         case ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT:
-            return RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+            return rtMemLocationTypeHostNumaCurrent;
         default:
-            return RT_MEM_MANAGED_INVAILD;
+            return rtMemLocationTypeInvalid;
     }
 }
 
@@ -2079,7 +2079,7 @@ aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMem
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM, "Input para flags is currently reserved para, must be 0 !");
     rtMemManagedLocation uvmLocation = { ConvertMemManagedLocation(location.type), location.id };
-    const rtError_t rtErr = rtMemManagedPrefetchAsync(ptr, size,  uvmLocation, flags, static_cast<rtStream_t>(stream));
+    const rtError_t rtErr = rtMemManagedPrefetchAsync(ptr, size, uvmLocation, flags, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call aclrtMemManagedPrefetchAsync failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
