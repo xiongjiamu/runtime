@@ -1513,7 +1513,7 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
         deviceId, tsId, normalSqCqAllocInputInfo.flag, *cqId, *sqId);
 
     drvError_t drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
-    if (g_isAddrFlatDevice) {
+    if (g_isAddrFlatDevice && g_isPreAllocSqCqPath) {
         int32_t tryCount = 0;
         while ((drvRet != DRV_ERROR_NONE) && (tryCount < 10)) { // try count 10
             (void)mmSleep(300U); // retry every 300ms
