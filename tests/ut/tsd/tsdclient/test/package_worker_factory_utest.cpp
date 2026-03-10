@@ -16,6 +16,7 @@
 #include "inc/package_worker_factory.h"
 #include "inc/log.h"
 #include "inc/package_worker_utils.h"
+#include "inc/aicpu_thread_package_worker.h"
 #undef private 
 #undef protected
  using namespace tsd; 
