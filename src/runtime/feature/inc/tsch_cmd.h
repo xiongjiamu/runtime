@@ -38,7 +38,6 @@ typedef enum {
     STARS_IOCTL_CMD_INTERCHIP_SUBSCRIBE_QUEUE = 0x201, /* dqs inter chip subscribe */
     STARS_IOCTL_CMD_DQS_CONTROL_SPACE = 0x300, /* create or delete dqs ctrl space shm for nn/dss/vpc+q */
     STARS_IOCTL_CMD_DQS_INTER_CHIP_SPACE = 0x400, /* dqs inter chip sched shm manage */
-    STARS_IOCTL_CMD_DQS_INTER_CHIP_SQ_INFO = 0x500,
 } stars_ioctl_cmd_t;
 
 /* 单次队列绑定、解绑ioctl请求所支持的操作数量；特别的，单个源队列（生产者队列）最大支持绑定128个目的队列（消费者队列） */
@@ -57,10 +56,6 @@ typedef enum {
     STARS_ERROR_QUEUE_NOT_SUB,                     // 目的队列未订阅时无法进行转发关系绑定
     STARS_ERROR_QUEUE_FRAME_ALIGN_INFO_EXIST,      // 队列的帧对齐信息已经存在
 } stars_queue_op_error_t;
-
-typedef struct {
-    uint32_t stream_id;
-} stars_update_inter_chip_sq_param_t;
 
 typedef struct {
     uint8_t count;                                      // 目的队列数量
