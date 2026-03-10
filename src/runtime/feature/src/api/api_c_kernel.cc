@@ -488,7 +488,7 @@ rtError_t rtsGetHardwareSyncAddr(void **addr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData)
+rtError_t rtBinarySetExceptionCallback(const rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);

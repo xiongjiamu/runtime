@@ -1426,7 +1426,7 @@ RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribut
  * @param [in] userData exception userData of binary bin handle
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
+RTS_API rtError_t rtBinarySetExceptionCallback(const rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
 
 /**
  * @ingroup rt_kernel
