@@ -21,7 +21,7 @@ PlatformManagerV2 &PlatformManagerV2::Instance() {
 
 int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
                                        const std::string &label, const std::string &key, std::string &value) {
-  *value = 3004;
+  value = "3004";
   return 0;
 }
 
