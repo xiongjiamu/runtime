@@ -215,7 +215,7 @@ void FILETransport::AddHashData(const std::string& input) const{
             item.erase(pos + 1);
         }
         uint64_t uid = hashDataGenIdFuncPtr_(item);
-        MSPROF_LOGD("add str2id:%s uid:%u from adprof into hash data ", item.c_str(), uid);
+        MSPROF_LOGD("add str2id:%s uid:%llu from adprof into hash data ", item.c_str(), uid);
     }
 }
 
