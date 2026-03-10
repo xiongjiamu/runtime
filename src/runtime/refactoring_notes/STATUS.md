@@ -1,7 +1,7 @@
 # Stream Refactoring — Status
 
 ## Current Phase
-M1 IN PROGRESS — M1.1 + M1.2 + M1.3 done, M1.4 next.
+M1 COMPLETE — all 5 PRs done (M1.1-M1.5). Pending: perf verification + push.
 See `PLAN.md` for full master plan (6 milestones).
 
 ## Build Status
@@ -73,8 +73,8 @@ Covers: aclInit, SetDevice, CreateStream x2, SyncStream, Malloc, Memcpy H2D, Mem
 | M1.1 | Extract StreamTimeline | DONE |
 | M1.2 | Extract StreamArgRecycleManager | DONE |
 | M1.3 | Extract StreamDfxHelper | DONE |
-| M1.4 | Extract StreamCaptureManager (types+class) | — |
-| M1.5 | Extract StreamCaptureManager (wiring) | — |
+| M1.4 | Extract capture types (break circular include) | DONE |
+| M1.5 | Extract StreamCaptureManager (13 members) | DONE |
 
 ### M2: SQE Builder Breakup (target: stars_david.cc ≤300 LOC)
 
@@ -134,4 +134,4 @@ Covers: aclInit, SetDevice, CreateStream x2, SyncStream, Malloc, Memcpy H2D, Mem
 **Verdict: No performance regression.**
 
 ## Last Session
-S5 — M1.3 implementation + baseline .so built + integration tests committed (2026-03-10)
+S5 — M1 complete: all 5 extractions done, 158→126 members (2026-03-10)
