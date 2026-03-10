@@ -1,6 +1,6 @@
-# Remote Hardware Test — 910B NPU
+# Remote Hardware Test — NPU
 
-Run hardware validation on the remote 910B machine using our modified production runtime.
+Run hardware validation on the remote NPU testbed (currently 910B) using our modified production runtime.
 
 ## Arguments
 
@@ -133,6 +133,46 @@ python3 scripts/remote_ssh.py --timeout 60 docker-exec \
      echo '=== INSTALLED BASELINE ===' && stdbuf -oL timeout 60 ./rt_smoke_test 2>&1"
 ```
 
+## Pre-built Baseline .so (for A/B perf comparison)
+
+A pre-refactoring baseline .so was built from commit `2df52e4c` and staged on the remote at:
+
+```
+$REMOTE_DIR/lib_baseline/    ← pre-refactoring .so (built 2026-03-09)
+$REMOTE_DIR/lib_override/    ← our current refactored .so
+```
+
+### A/B perf comparison (baseline vs refactored)
+
+```bash
+# Run 3x with BASELINE .so
+BASELINE=$REMOTE_DIR/lib_baseline
+for run in 1 2 3; do
+    echo "=== BASELINE Run $run ==="
+    python3 scripts/remote_ssh.py --timeout 300 docker-exec \
+        "cd $REMOTE_DIR && \
+         export LD_LIBRARY_PATH=$BASELINE:$CANN/lib64:$CANN/aarch64-linux/lib64:$DRV:$DRV/driver:$DRV/common:\$LD_LIBRARY_PATH && \
+         stdbuf -oL ./rt_perf_test 2>&1"
+    echo ""
+done
+
+# Run 3x with OUR REFACTORED .so
+for run in 1 2 3; do
+    echo "=== REFACTORED Run $run ==="
+    python3 scripts/remote_ssh.py --timeout 300 docker-exec \
+        "cd $REMOTE_DIR && \
+         export LD_LIBRARY_PATH=$STD_LDPATH:\$LD_LIBRARY_PATH && \
+         stdbuf -oL ./rt_perf_test 2>&1"
+    echo ""
+done
+```
+
+Compare stable indicators (empty sync, H2D 64KB, event record+sync) between runs.
+Any regression >5% = investigate before merging. See `STATUS.md` for baseline numbers.
+
+**Important:** The baseline .so MUST NOT be overwritten. If you need to rebuild a new baseline
+for a new milestone, save it with a versioned name (e.g., `lib_baseline_m1/`).
+
 ---
 
 ## Mode: perf
@@ -186,7 +226,8 @@ Any regression >5% of mean → investigate before merging.
 | CMake | 3.20.5 |
 | CANN | `/usr/local/Ascend/cann/` |
 | Work dir | `/home/j00771170/stream_refactoring_test/` |
-| Override dir | `lib_override/` (our built .so files) |
+| Override dir | `lib_override/` (our refactored .so files) |
+| Baseline dir | `lib_baseline/` (pre-refactoring .so from `2df52e4c`, do NOT overwrite) |
 | Smoke test | `rt_smoke_test` (16 tests, compiled on remote) |
 | Perf test | `rt_perf_test` (6 benchmarks, compiled on remote) |
 | SSH helper | `scripts/remote_ssh.py` |

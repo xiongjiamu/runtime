@@ -580,6 +580,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_event_cloud_v2.cc
     rt_utest_FftsPlustTaskLaunch.cc
     rt_utest_stream.cc
+    rt_utest_stream_dfx_helper.cc
     rt_utest_elf.cc
     rt_utest_npu_driver.cc
     rt_utest_device.cc

@@ -1,8 +1,9 @@
 # CANN Runtime Stream Refactoring — Dev Harness
 
 ## Project
-- C++14 (`_GLIBCXX_USE_CXX11_ABI=0`) refactoring of `src/runtime/feature/` for 910B
+- C++14 (`_GLIBCXX_USE_CXX11_ABI=0`) refactoring of `src/runtime/feature/`
 - Stars platform path is primary. David is a Stars variant (not a separate platform).
+- Changes apply to all platforms; test hardware is 910B.
 - Refactor only — no rewrites, no new features, no mixing refactoring with bug fixes
 - Success: all tests pass, no perf regression, code quality improved
 - P1 archive: `src/runtime/refactoring_notes/archived/`
@@ -14,9 +15,9 @@ All commands pre-authorized. Pause for: architectural decisions, >5 files at onc
 
 ## Rules
 
-1. **Read before modifying.** Production code has hidden invariants. Verify in code, don't assume. Always check which path is active for 910B (Stars, not standalone David).
+1. **Read before modifying.** Production code has hidden invariants. Verify in code, don't assume. Always check which path is active (Stars, not standalone David).
 2. **One commit per change.** Test after each. Fix failures immediately. Don't accumulate changes on a broken base.
-3. **Zero regressions (correctness AND performance).** Tests are sacred — never modify tests to pass. Perf: capture baseline BEFORE changes, compare AFTER using `rt_perf_test` on 910B. Stable indicators: empty sync, H2D 64KB, event record+sync. Regress >5% = investigate. → `STATUS.md` has baselines.
+3. **Zero regressions (correctness AND performance).** Tests are sacred — never modify tests to pass. New code must have UT coverage. Perf: capture baseline BEFORE changes, compare AFTER using `rt_perf_test` on remote HW. Stable indicators: empty sync, H2D 64KB, event record+sync. Regress >5% = investigate. → `STATUS.md` has baselines.
 4. **Save as you go.** Write docs on every save trigger (see below). Every 3-4 tool calls without saving → stop and save now.
 5. **Check P1 first.** Before each milestone, check `archived/` — especially `MASTER_PLAN.md`, `FINAL_PROJECT_SUMMARY.md`, `PENDING_QUESTIONS.md`, `xpu_path_analysis.md`. Re-verify against current code, don't copy.
 6. **Least invasive, match style.** Minimize files touched. Prefer local over shared header changes. Follow existing conventions. Each commit does ONE thing.
@@ -51,7 +52,7 @@ All commands pre-authorized. Pause for: architectural decisions, >5 files at onc
 **Milestone**: DESIGN-DOC → PERF-BASELINE → IMPLEMENT → CORRECTNESS-TEST → PERF-COMPARE → CLOSE
 
 **Milestone Completion (MANDATORY)** — at end of every milestone:
-1. Build + deploy to remote 910B (`/remote-test build-test`)
+1. Build + deploy to remote HW (`/remote-test build-test`)
 2. Run `rt_perf_test` × 3 runs, compare stable indicators vs baseline in STATUS.md
 3. If any stable indicator regresses >5%: STOP, investigate before proceeding
 4. Record perf results in `STATUS.md`
@@ -83,4 +84,4 @@ Full build/test/remote guide: `refactoring_notes/build_guide.md`
 |-------|------|
 | `/resume` | Session start, compaction recovery |
 | `/verify` | After code changes — run test suite |
-| `/remote-test` | Hardware validation on 910B NPU (smoke, perf, compare) |
+| `/remote-test` | Hardware validation on remote NPU (smoke, perf, A/B compare) |
