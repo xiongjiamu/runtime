@@ -29,6 +29,7 @@
 #include "stream_timeline.hpp"
 #include "stream_arg_recycle_manager.hpp"
 #include "stream_dfx_helper.hpp"
+#include "stream_capture_types.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -121,14 +122,6 @@ struct TraceEvent {
     float dur;
     std::string ph;
     TraceArgs args;
-};
-
-enum class StreamTaskGroupStatus : uint8_t { NONE, SAMPLE, UPDATE, BUTT };
-
-struct TaskGroup {
-    std::vector<std::pair<uint16_t, uint16_t>> taskIds; // streamId + taskId
-    bool isUpdate{false};
-    uint32_t updateTaskIndex{0};
 };
 
 enum class StreamInfoExHeaderType : uint8_t {
