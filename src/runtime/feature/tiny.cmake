@@ -80,6 +80,7 @@ set(common_src_files
     src/common/dev_info_manage.cc
     src/common/global_state_manager.cc
     src/common/register_memory.cc
+    src/common/npuarch_tiny_stub.cc
 )
 
 set(libruntime_context_src_files
