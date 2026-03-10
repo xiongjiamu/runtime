@@ -305,7 +305,7 @@ typedef enum rtMemManagedLocationType_enum {
     rtMemLocationTypeHostNumaCurrent
 } rtMemManagedLocationType;
 
-typedef struct {
+typedef struct rtMemManagedLocation{
     rtMemManagedLocationType type;
     int id;
 } rtMemManagedLocation;

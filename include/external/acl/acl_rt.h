@@ -148,9 +148,9 @@ typedef enum aclrtMemManagedLocationType {
     ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT,
 } aclrtMemManagedLocationType;
 
-typedef struct {
+typedef struct aclrtMemManagedLocation{
     aclrtMemManagedLocationType type;
-    int id;
+    int32_t id;
 } aclrtMemManagedLocation;
 
 typedef enum aclrtMemMallocPolicy {
@@ -321,7 +321,7 @@ typedef enum aclrtMemManagedRangeAttribute {
     ACL_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_ID,
     ACL_MEM_RANGE_ATTRIBUTE_PREFETCH_LOCATION,
     ACL_MEM_RANGE_ATTRIBUTE_PREFETCH_LOCATION_TYPE,
-    ACL_MEM_RANGE_ATTRIBUTE_PREFETCH_LOCATION_ID
+    ACL_MEM_RANGE_ATTRIBUTE_PREFETCH_LOCATION_ID,
 } aclrtMemManagedRangeAttribute;
 
 typedef enum aclrtMemAllocationType {
