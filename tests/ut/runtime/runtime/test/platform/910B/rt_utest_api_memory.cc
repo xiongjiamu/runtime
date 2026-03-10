@@ -417,7 +417,7 @@ TEST_F(RtMemoryApiTest, rtMemManagedPrefetchAsync_abnormal_para)
 
     constexpr uint32_t COPY_MEM_SIZE = 32;
     uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
-    rtMemManagedLocation location = { RT_MEM_MANAGED_INVAILD, 0 };
+    rtMemManagedLocation location = { rtMemLocationTypeInvalid, 0 };
     uint8_t flags = 0;
     rtStream_t stream = nullptr;
     rtError_t err = rtStreamCreate(&stream, 0);
@@ -443,7 +443,7 @@ TEST_F(RtMemoryApiTest, rtMemManagedPrefetchAsync_abnormal_para)
     ApiImpl apiImpl_;
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
     flags = 0;
-    location.type = RT_MEM_MANAGED_HOST;
+    location.type = rtMemLocationTypeHost;
     err = rtMemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stream);
     EXPECT_EQ(err, ACL_RT_SUCCESS);
     delete[] devPtr;
@@ -457,7 +457,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync)
     ApiImpl apiImpl_;
     constexpr uint32_t COPY_MEM_SIZE = 32;
     uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
-    rtMemManagedLocation location = { RT_MEM_MANAGED_INVAILD, 0 };
+    rtMemManagedLocation location = { rtMemLocationTypeInvalid, 0 };
     uint8_t flags = 1;
     rtStream_t stream = nullptr;
     rtError_t err = rtStreamCreate(&stream, 0);
@@ -472,11 +472,11 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync)
     err = apiImpl_.MemManagedPrefetchAsync(nullptr, COPY_MEM_SIZE, location, flags, stm);
     EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
 
-    location.type = RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+    location.type = rtMemLocationTypeHostNumaCurrent;
     err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
     EXPECT_EQ(err, RT_ERROR_NONE);
 
-    location.type = RT_MEM_MANAGED_HOST;
+    location.type = rtMemLocationTypeHost;
     err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
     EXPECT_EQ(err, RT_ERROR_NONE);
 
@@ -484,7 +484,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync)
     err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
     EXPECT_EQ(err, RT_ERROR_NONE);
 
-    location.type = RT_MEM_MANAGED_HOST_NUMA_CURRENT;
+    location.type = rtMemLocationTypeHostNumaCurrent;
     MOCKER(halGetCurrentThreadNumaNode).stubs().will(invoke(halGetCurrentThreadNumaNodeFailed));
     err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
     EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
@@ -497,7 +497,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync_HostLaunchFail)
     ApiImpl apiImpl_;
     constexpr uint32_t COPY_MEM_SIZE = 32;
     uint8_t* devPtr = new uint8_t[COPY_MEM_SIZE];
-    rtMemManagedLocation location = { RT_MEM_MANAGED_HOST, 0 };
+    rtMemManagedLocation location = { rtMemLocationTypeHost, 0 };
     uint8_t flags = 0;
     rtStream_t stream = nullptr;
     rtError_t err = rtStreamCreate(&stream, 0);
@@ -526,7 +526,7 @@ TEST_F(RtMemoryApiTest, rtMemManagedPrefetchBatchAsync_abnormal_para)
     size_t numPrefetchLocs = 2;
     for (uint32_t index = 0; index < numPrefetchLocs; index++) {
         prefetchLocsArr[index].id = 0;
-        prefetchLocsArr[index].type = RT_MEM_MANAGED_INVAILD;
+        prefetchLocsArr[index].type = rtMemLocationTypeInvalid;
     }
     uint64_t flags = 0;
     rtStream_t stream = nullptr;
@@ -559,7 +559,7 @@ TEST_F(RtMemoryApiTest, rtMemManagedPrefetchBatchAsync_abnormal_para)
     flags = 0;
     for (uint32_t index = 0; index < numPrefetchLocs; index++) {
         prefetchLocsArr[index].id = 0;
-        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+        prefetchLocsArr[index].type = rtMemLocationTypeHost;
     }
     prefetchLocIdxsArr[0] = 0;
     prefetchLocIdxsArr[1] = 2;
@@ -584,7 +584,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync)
     size_t numPrefetchLocs = 2;
     for (uint32_t index = 0; index < numPrefetchLocs; index++) {
         prefetchLocsArr[index].id = 0;
-        prefetchLocsArr[index].type = RT_MEM_MANAGED_INVAILD;
+        prefetchLocsArr[index].type = rtMemLocationTypeInvalid;
     }
     uint64_t flags = 1;
     rtStream_t stream = nullptr;
@@ -600,7 +600,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync)
     flags = 0;
     for (uint32_t index = 0; index < numPrefetchLocs; index++) {
         prefetchLocsArr[index].id = 0;
-        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+        prefetchLocsArr[index].type = rtMemLocationTypeHost;
     }
     prefetchLocIdxsArr[0] = 0;
     prefetchLocIdxsArr[1] = 2;
@@ -627,7 +627,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchBatchAsync_HostLaunchFail)
     size_t numPrefetchLocs = 2;
     for (uint32_t index = 0; index < numPrefetchLocs; index++) {
         prefetchLocsArr[index].id = 0;
-        prefetchLocsArr[index].type = RT_MEM_MANAGED_HOST;
+        prefetchLocsArr[index].type = rtMemLocationTypeHost;
     }
     uint64_t flags = 0;
     rtStream_t stream = nullptr;
