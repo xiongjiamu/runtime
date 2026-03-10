@@ -328,6 +328,7 @@ set(libruntime_cmodel_src_files
     src/launch/label_stars.cc
     src/launch/cmo_barrier_stars.cc
     src/memory/mem_type.cc
+    src/uvm/uvm_callback.cc
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -448,6 +449,7 @@ set(libruntime_cmodel_v200_src_files
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
     src/memory/mem_type.cc
+    src/uvm/uvm_callback.cc
     ${libruntime_cmodel_v200_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -509,6 +511,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
