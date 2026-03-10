@@ -58,6 +58,7 @@ checkopts() {
   THREAD_NUM=8
   ENABLE_UT="off"
   ENABLE_COV="off"
+  ENABLE_GCOV="off"
   MAKE_PKG="off"
   ASCEND_3RD_LIB_PATH="$BASEPATH/output/third_party"
   CMAKE_BUILD_TYPE="Debug"
@@ -106,6 +107,7 @@ checkopts() {
       -c | --cov)
         ENABLE_UT="on"
         ENABLE_COV="on"
+        ENABLE_GCOV="on"
         shift
         ;;
       -t | --target)
@@ -204,6 +206,7 @@ build_rts() {
               -DCMAKE_INSTALL_PREFIX=${OUTPUT_PATH} \
               -DOPEN_SOURCE_DIR=${ASCEND_3RD_LIB_PATH} \
               -DENABLE_COV=${ENABLE_COV} \
+              -DENABLE_GCOV=${ENABLE_GCOV} \
               -DENABLE_UT=${ENABLE_UT}"
 
   echo "CMAKE_ARGS=${CMAKE_ARGS}"
@@ -279,11 +282,11 @@ run_ut() {
       rm -rf ${BASEPATH}/cov
       mkdir -p ${BASEPATH}/cov
       echo "WARNING: If an error occurs due to the version of the lcov tool, please select the appropriate parameters according to the prompts for adaptation."
-      lcov -c -d ${ut_dir} -o cov/tmp.info
+      lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors mismatch,gcov --rc geninfo_unexecuted_blocks=1
       lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
-        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info
+        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info --ignore-errors mismatch,gcov,unused --rc geninfo_unexecuted_blocks=1
       cd ${BASEPATH}/cov
-      genhtml coverage.info
+      genhtml coverage.info --ignore-errors mismatch --output-directory .
     fi
   else
     echo "Unit tests is not enabled, sh build.sh with parameter -u or --ut to enable it"

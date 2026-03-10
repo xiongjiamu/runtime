@@ -30,6 +30,9 @@ set(adumpBaseSrcList
     ${SRC_CODE_ROOT_PATH}/adcore/common/string_utils.cpp
     ${SRC_CODE_ROOT_PATH}/adcore/common/thread.cpp
     ${SRC_CODE_ROOT_PATH}/adcore/common/thread_comm.cpp
+    ${SRC_CODE_ROOT_PATH}/adcore/protocol/adx_msg_proto.cpp
+    ${SRC_CODE_ROOT_PATH}/adcore/device/adx_device.cpp
+    ${SRC_CODE_ROOT_PATH}/adcore/device/adx_sock_device.cpp
 
     ${SRC_CODE_ROOT_PATH}/adump/common/str_utils.cpp
     ${SRC_CODE_ROOT_PATH}/adump/common/sys_utils.cpp
@@ -76,13 +79,14 @@ set(adumpBaseSrcList
     ${SRC_CODE_ROOT_PATH}/adump/adx_dump_record.cpp
     ${SRC_CODE_ROOT_PATH}/adump/adx_dump_process.cpp
 
-    ${adumpBaseProtoSrc}
-)
+            ${adumpBaseProtoSrc}
+        )
 
 set(adumpBaseUtestSrcList
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_path_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_file_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_sys_utils_utest.cpp
+    ${ADUMP_BASE_UT_ROOT_PATH}/testcase/common/common_adump_dsmi_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/dump_manager/dump_manager_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/impl/adump_api_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/impl/dump_datatype_utest.cpp
@@ -99,6 +103,9 @@ set(adumpBaseUtestSrcList
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/exception/register_config_platform_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/printf/dump_printf_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/printf/dump_printf_platform_utest.cpp
+    ${ADUMP_BASE_UT_ROOT_PATH}/testcase/protocol/adx_msg_proto_utest.cpp
+    ${ADUMP_BASE_UT_ROOT_PATH}/testcase/device/adx_sock_device_utest.cpp
+    ${ADUMP_BASE_UT_ROOT_PATH}/testcase/host/adx_datadump_server_utest.cpp
     ${ADUMP_BASE_UT_ROOT_PATH}/testcase/main.cpp
 )
 
