@@ -138,6 +138,18 @@ public:
         const std::lock_guard<std::mutex> latestStateLock(recordStateMutex_);
         return latestRecord_;
     }
+
+    virtual bool IsEventInModel()
+    {
+        const std::lock_guard<std::mutex> latestStateLock(recordStateMutex_);
+        std::shared_ptr<Stream> stm = nullptr;
+        rtError_t error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(latestRecord_.streamId, stm);
+        if ((error == RT_ERROR_NONE) && (stm != nullptr) && (stm.GetBindFlag())) {
+            return true;
+        }
+        return false;
+    }
+    
     void SetEventSyncTimeoutFlag(const bool isTimeout)
     {
         isEventSyncTimeout_ = isTimeout;

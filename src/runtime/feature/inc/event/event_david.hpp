@@ -82,6 +82,16 @@ public:
         return latestRecordTask_;
     }
 
+    bool IsEventInModel() override
+    {
+        std::shared_ptr<Stream> stm = nullptr;
+        rtError_t error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(latestRecordTask_.streamId, stm);
+        if ((error == RT_ERROR_NONE) && (stm != nullptr) && (stm.GetBindFlag())) {
+            return true;
+        }
+        return false;
+    }
+
 private:
     bool              isCntNotify_{false};
     uint32_t          cntValue_{0U};
