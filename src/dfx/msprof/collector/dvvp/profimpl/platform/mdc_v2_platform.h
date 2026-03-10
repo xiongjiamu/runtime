@@ -30,6 +30,9 @@ protected:
     std::string GetL2CacheMetrics() override;
     std::string GetL2CacheEvents() override;
     uint16_t GetQosMonitorNumber() const override;
+
+private:
+    void InsertSysFeature();
 };
 }
 }
