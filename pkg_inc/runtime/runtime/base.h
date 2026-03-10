@@ -725,16 +725,6 @@ RTS_API rtError_t rtLabelDestroy(rtLabel_t lbl);
 
 /**
  * @ingroup dvrt_base
- * @brief goto label instance
- * @param [in] lbl   goto label
- * @param [in] stm  to submit label_goto task
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm);
-
-/**
- * @ingroup dvrt_base
  * @brief label switch by index
  * @param [in] ptr  index value ptr
  * @param [in] maxValue  index max value
@@ -744,16 +734,6 @@ RTS_API rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtLabelSwitchByIndex(void *ptr, uint32_t maxValue, void *labelInfoPtr, rtStream_t stm);
-
-/**
- * @ingroup dvrt_base
- * @brief stream goto label
- * @param [in] lbl  goto label
- * @param [in] stm  stream  to submit label_goto task
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtLabelGotoEx(rtLabel_t lbl, rtStream_t stm);
 
 /**
  * @ingroup dvrt_base

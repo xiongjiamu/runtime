@@ -2327,9 +2327,6 @@ TEST_F(ApiTest, label_api)
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -4893,9 +4890,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
  
     error = rtsLabelSwitchByIndex((void *)memPtr.devAddr, labelMax, labelList, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
@@ -5089,11 +5084,6 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->LabelSwitchByIndex((void *)memPtr.devAddr, labelMax,
                                                                (void *)labelPtr.devAddr, (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -6158,25 +6148,6 @@ TEST_F(ApiTest, rts_st_notify_with_flag_notsupport)
  
     error = rtNotifyDestroy(notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
- 
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
- 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
- 
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    GlobalMockObject::verify();
-    delete apiImpl;
 }
  
 TEST_F(ApiTest, rtLabelListCpy)

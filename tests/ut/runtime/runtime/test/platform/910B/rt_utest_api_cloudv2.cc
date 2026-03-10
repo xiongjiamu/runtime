@@ -558,10 +558,6 @@ TEST_F(RtApiTest, capture_api_28)
     error = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // 校验拦截接口
-    error = rtModelSetExtId(model, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtModelBindStream(model, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 

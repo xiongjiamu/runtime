@@ -2143,9 +2143,6 @@ TEST_F(CloudV2ApiTest910b, label_api)
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
