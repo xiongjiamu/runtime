@@ -1,299 +1,118 @@
-# -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
-# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# CANN Open Software License Agreement Version 2.0 (the "License").
-# Please refer to the License for details. You may not use this file except in compliance with the License.
-# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-# See LICENSE in the root of the software repository for the full text of the License.
-# -----------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the Apache License Version 2.0.You may not use this file except in compliance with the License.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# Apache License for more details at
+# http://www.apache.org/licenses/LICENSE-2.0
+# ----------------------------------------------------------------------------
+# Unified protobuf cmake for all CANN components
+# Version: 25.1
 
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-  if(POLICY CMP0135)
-      cmake_policy(SET CMP0135 NEW)
-  endif()
+include_guard(GLOBAL)
 
-  include(ExternalProject)
-  include(GNUInstallDirs)
+unset(protobuf_FOUND CACHE)
+unset(PROTOBUF_INCLUDE_DIR CACHE)
+unset(PROTOBUF_LIBRARY CACHE)
+unset(PROTOBUF_PROTOC_EXECUTABLE CACHE)
 
-  set(PROTOBUF_SRC_DIR ${CMAKE_BINARY_DIR}/protobuf-src)
-  set(PROTOBUF_DL_DIR ${CMAKE_BINARY_DIR}/downloads)
-  set(PROTOBUF_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_static)
-  set(PROTOBUF_SHARED_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_shared)
-  set(PROTOBUF_HOST_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_host_static)
+set(PROTOBUF_NAME "protobuf")
+set(PROTOBUF_VERSION "25.1")
+set(PROTOBUF_FILE "protobuf-${PROTOBUF_VERSION}.tar.gz")
+set(PROTOBUF_URL "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v${PROTOBUF_VERSION}/${PROTOBUF_FILE}")
+set(PROTOBUF_PKG_PATH ${CANN_3RD_LIB_PATH}/${PROTOBUF_FILE})
+set(PROTOBUF_INSTALL_PATH ${CANN_3RD_LIB_PATH}/protobuf)
 
-  set(SECURITY_COMPILE_OPT "-Wl,-z,relro,-z,now,-z,noexecstack -s -Wl,-Bsymbolic")
-  set(DEV_PROTOBUF_SHARED_CXXFLAGS "${SECURITY_COMPILE_OPT} -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=1 -O2 -Dgoogle=ascend_private")
-  set(HOST_PROTOBUF_SHARED_CXXFLAGS "${SECURITY_COMPILE_OPT} -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=0 -O2 -Dgoogle=ascend_private")
-  set(DEV_PROTOBUF_STATIC_CXXFLAGS "-fvisibility=hidden -fvisibility-inlines-hidden -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=1 -O2 -Dgoogle=ascend_private")
-  set(HOST_PROTOBUF_STATIC_CXXFLAGS "-fvisibility=hidden -fvisibility-inlines-hidden -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=0 -O2 -Dgoogle=ascend_private")
+# 查找目录下是否已经安装，避免重复编译安装
+message(STATUS "[ThirdParty][protobuf] PROTOBUF_INSTALL_PATH=${PROTOBUF_INSTALL_PATH}")
+find_path(PROTOBUF_INCLUDE_DIR
+    NAMES google/protobuf/message.h
+    PATH_SUFFIXES include
+    NO_CMAKE_SYSTEM_PATH
+    NO_CMAKE_FIND_ROOT_PATH
+    PATHS ${PROTOBUF_INSTALL_PATH}
+)
+find_library(PROTOBUF_LIBRARY
+    NAMES protobuf libprotobuf
+    PATH_SUFFIXES lib lib64
+    NO_CMAKE_SYSTEM_PATH
+    NO_CMAKE_FIND_ROOT_PATH
+    PATHS ${PROTOBUF_INSTALL_PATH}
+)
+find_program(PROTOBUF_PROTOC_EXECUTABLE
+    NAMES protoc
+    PATH_SUFFIXES bin
+    NO_CMAKE_SYSTEM_PATH
+    NO_CMAKE_FIND_ROOT_PATH
+    PATHS ${PROTOBUF_INSTALL_PATH}
+)
 
-  if (PRODUCT_SIDE STREQUAL "device")
-    message(STATUS "Building for device side")
-    set(HOST_PROTOBUF_SHARED_CXXFLAGS ${DEV_PROTOBUF_SHARED_CXXFLAGS})
-    set(HOST_PROTOBUF_STATIC_CXXFLAGS ${DEV_PROTOBUF_STATIC_CXXFLAGS})
-  endif()
+# 是否全部找到 protobuf 的头文件、链接库
+include(FindPackageHandleStandardArgs)
+find_package_handle_standard_args(protobuf
+    FOUND_VAR
+    protobuf_FOUND
+    REQUIRED_VARS
+    PROTOBUF_INCLUDE_DIR
+    PROTOBUF_LIBRARY
+    PROTOBUF_PROTOC_EXECUTABLE
+)
+message(STATUS "[ThirdParty][protobuf] Found: ${protobuf_FOUND}")
 
-  include(${CMAKE_CURRENT_LIST_DIR}/protobuf_sym_rename.cmake)
-  set(HOST_PROTOBUF_SHARED_CXXFLAGS "${HOST_PROTOBUF_SHARED_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
-  set(HOST_PROTOBUF_STATIC_CXXFLAGS "${HOST_PROTOBUF_STATIC_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
-  message(STATUS "HOST_PROTOBUF_SHARED_CXXFLAGS is ${HOST_PROTOBUF_SHARED_CXXFLAGS}")
-  message(STATUS "HOST_PROTOBUF_STATIC_CXXFLAGS is ${HOST_PROTOBUF_STATIC_CXXFLAGS}")
+if(protobuf_FOUND AND NOT FORCE_REBUILD_CANN_3RD)
+    message(STATUS "[ThirdParty][protobuf] Found in ${PROTOBUF_INSTALL_PATH}, skip rebuild")
+else()
+    # 1. 先确保 abseil-cpp 包已下载
+    if(NOT TARGET third_party_abseil_cpp)
+        include(${CMAKE_CURRENT_LIST_DIR}/abseil-cpp.cmake)
+    endif()
 
-  # 使用设备端工具链生成 ascend_protobuf_static
-  set(CMAKE_CXX_COMPILER_ ${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++)
-  set(CMAKE_C_COMPILER_ ${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc)
-  set(SOURCE_DIR ${PROTOBUF_SRC_DIR})
+    # 2. 编译安装 protobuf
+    if(EXISTS ${PROTOBUF_PKG_PATH})
+        message(STATUS "[ThirdParty][protobuf] Found local package: ${PROTOBUF_PKG_PATH}")
+        set(PROTOBUF_PROJECT_URL ${PROTOBUF_PKG_PATH})
+    else()
+        message(STATUS "[ThirdParty][protobuf] Downloading from ${PROTOBUF_URL}")
+        set(PROTOBUF_PROJECT_URL ${PROTOBUF_URL})
+    endif()
 
-  if (EXISTS ${OPEN_SOURCE_DIR}/protobuf-all-25.1.tar.gz)
-    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf-all-25.1.tar.gz)
-  elseif (EXISTS ${OPEN_SOURCE_DIR}/protobuf-25.1.tar.gz)
-    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf-25.1.tar.gz)
-  elseif (EXISTS ${OPEN_SOURCE_DIR}/protobuf/protobuf-all-25.1.tar.gz)
-    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf/protobuf-all-25.1.tar.gz)
-  else ()
-    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf/protobuf-25.1.tar.gz)
-  endif ()
-
-  if (EXISTS ${OPEN_SOURCE_DIR}/abseil-cpp-20230802.1.tar.gz)
-    set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp-20230802.1.tar.gz)
-  else()
-    set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz)
-  endif()
-
-  if (NOT EXISTS "${ABSEIL_PATH}" OR NOT EXISTS "${PROTOBUF_PATH}")
-    message(STATUS "protobuf-all-25.1.tar.gz not exists or abseil-cpp-20230802.1.tar.gz not exists")
-    set(REQ_URL "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
-    set(ABS_REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
-    message("protobuf not use cache.")
-    ExternalProject_Add(protobuf_src_dl
-      URL               ${REQ_URL}
-      DOWNLOAD_DIR      ${PROTOBUF_DL_DIR}/
-      TLS_VERIFY OFF
-      DOWNLOAD_NO_EXTRACT 1
-      CONFIGURE_COMMAND ""
-      BUILD_COMMAND ""
-      INSTALL_COMMAND ""
-    )
-
-    ExternalProject_Add(abseil_src_dl
-      URL               ${ABS_REQ_URL}
-      DOWNLOAD_DIR      ${PROTOBUF_DL_DIR}/abseil-cpp/
-      TLS_VERIFY OFF
-      DOWNLOAD_NO_EXTRACT 1
-      CONFIGURE_COMMAND ""
-      BUILD_COMMAND ""
-      INSTALL_COMMAND ""
-    )
-
-  message(STATUS "TOP_DIR = ${RUNTIME_DIR}")
-    # 下载/解压 protobuf 源码
-    ExternalProject_Add(protobuf_src
-      DOWNLOAD_COMMAND ""
-      COMMAND tar -zxf ${PROTOBUF_DL_DIR}/protobuf-25.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}
-      COMMAND tar -zxf ${PROTOBUF_DL_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}/third_party/abseil-cpp
-      PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch && cd ${SOURCE_DIR}/third_party/abseil-cpp && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf-hide_absl_symbols.patch
-      CONFIGURE_COMMAND ""
-      BUILD_COMMAND ""
-      INSTALL_COMMAND ""
-    )
-    
-
-    add_dependencies(protobuf_src protobuf_src_dl abseil_src_dl)
-  else()
-    message("protobuf use cache, cache path: ${PROTOBUF_PATH}.")
-    ExternalProject_Add(protobuf_src
-        DOWNLOAD_COMMAND ""
-        COMMAND tar -zxf ${PROTOBUF_PATH} --strip-components 1 -C ${SOURCE_DIR}
-        COMMAND tar -zxf ${ABSEIL_PATH} --strip-components 1 -C ${SOURCE_DIR}/third_party/abseil-cpp
-        PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch && cd ${SOURCE_DIR}/third_party/abseil-cpp && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf-hide_absl_symbols.patch
-        CONFIGURE_COMMAND ""
-        BUILD_COMMAND ""
-        INSTALL_COMMAND ""
-    )
-  endif()
-
-  ExternalProject_Add(protobuf_static_build
-    DEPENDS protobuf_src
-    SOURCE_DIR ${PROTOBUF_SRC_DIR}
-    DOWNLOAD_COMMAND ""
-    UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${CMAKE_COMMAND}
-        -G ${CMAKE_GENERATOR}
-        -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-        -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-        -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
-        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
-        -DCMAKE_INSTALL_LIBDIR=lib
-        -DBUILD_SHARED_LIBS=OFF
-        -DCMAKE_CXX_STANDARD=14
-        -Dprotobuf_WITH_ZLIB=OFF
-        -DLIB_PREFIX=ascend_
-        -DCMAKE_SKIP_RPATH=TRUE
-        -Dprotobuf_BUILD_TESTS=OFF
-        -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS}
-        -DCMAKE_INSTALL_PREFIX=${PROTOBUF_STATIC_PKG_DIR}
-        -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
-        -DABSL_COMPILE_OBJ=TRUE
-        <SOURCE_DIR>
-    BUILD_COMMAND $(MAKE)
-    INSTALL_COMMAND $(MAKE) install
-    EXCLUDE_FROM_ALL TRUE
-  )
-
-  ExternalProject_Add(protobuf_shared_build
-    DEPENDS protobuf_src
-    SOURCE_DIR ${PROTOBUF_SRC_DIR}
-    DOWNLOAD_COMMAND ""
-    UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${CMAKE_COMMAND}
-        -G ${CMAKE_GENERATOR}
-        -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
-        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
-        -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-        -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-        -DCMAKE_INSTALL_LIBDIR=lib
+    set(PROTOBUF_OPTS
+        -DCMAKE_CXX_FLAGS="-D_GLIBCXX_USE_CXX11_ABI=0"
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_INSTALL_PREFIX=${PROTOBUF_INSTALL_PATH}
+        -DCMAKE_INSTALL_LIBDIR=lib64
         -DBUILD_SHARED_LIBS=ON
-        -DCMAKE_CXX_STANDARD=14
         -Dprotobuf_WITH_ZLIB=OFF
-        -DLIB_PREFIX=ascend_
-        -DCMAKE_SKIP_RPATH=TRUE
         -Dprotobuf_BUILD_TESTS=OFF
-        -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS}
-        -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR}
-        -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
-        <SOURCE_DIR>
-    BUILD_COMMAND $(MAKE)
-    INSTALL_COMMAND $(MAKE) install
-    EXCLUDE_FROM_ALL TRUE
-  )
+    )
 
-  ExternalProject_Add(protobuf_host_static_build
-    DEPENDS protobuf_src
-    SOURCE_DIR ${PROTOBUF_SRC_DIR}
-    DOWNLOAD_COMMAND ""
-    UPDATE_COMMAND ""
-    CONFIGURE_COMMAND ${CMAKE_COMMAND}
-        -G ${CMAKE_GENERATOR}
-        -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-        -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-        -DCMAKE_INSTALL_LIBDIR=lib
-        -DBUILD_SHARED_LIBS=OFF
-        -DCMAKE_CXX_STANDARD=14
-        -Dprotobuf_WITH_ZLIB=OFF
-        -DLIB_PREFIX=host_ascend_
-        -DCMAKE_SKIP_RPATH=TRUE
-        -Dprotobuf_BUILD_TESTS=OFF
-        -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS}
-        -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_STATIC_PKG_DIR}
-        -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
-        -DABSL_COMPILE_OBJ=TRUE
-        <SOURCE_DIR>
-    BUILD_COMMAND $(MAKE)
-    INSTALL_COMMAND $(MAKE) install
-    EXCLUDE_FROM_ALL TRUE
-  )
-
-  set(PROTOBUF_HOST_DIR ${CMAKE_BINARY_DIR}/protobuf_host)
-  ExternalProject_Add(protobuf_host_build
-      DEPENDS protobuf_src
-      SOURCE_DIR ${PROTOBUF_SRC_DIR}
-      DOWNLOAD_COMMAND ""
-      UPDATE_COMMAND ""
-      CONFIGURE_COMMAND ${CMAKE_COMMAND}
-          -DCMAKE_CXX_STANDARD=14
-          -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-          -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-          -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_DIR}
-          -Dprotobuf_BUILD_TESTS=OFF
-          -Dprotobuf_WITH_ZLIB=OFF
-          <SOURCE_DIR>
-      BUILD_COMMAND $(MAKE)
-      INSTALL_COMMAND $(MAKE) install
-      EXCLUDE_FROM_ALL TRUE
-  )
-
-  add_executable(host_protoc IMPORTED)
-  set_target_properties(host_protoc PROPERTIES
-      IMPORTED_LOCATION ${PROTOBUF_HOST_DIR}/bin/protoc
-  )
-  add_dependencies(host_protoc protobuf_host_build)
-
-  # if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG_COMMUNITY)
-  #   ExternalProject_Add(protobuf_static_build
-  #     DEPENDS protobuf_src
-  #     SOURCE_DIR ${PROTOBUF_SRC_DIR}
-  #     DOWNLOAD_COMMAND ""
-  #     UPDATE_COMMAND ""
-  #     CONFIGURE_COMMAND ${CMAKE_COMMAND}
-  #         -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER_}
-  #         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}
-  #         -DCMAKE_INSTALL_PREFIX=${PROTOBUF_STATIC_PKG_DIR}
-  #         -DCMAKE_INSTALL_LIBDIR=lib
-  #         -DCMAKE_INSTALL_CMAKEDIR=cmake/protobuf
-  #         -Dprotobuf_BUILD_TESTS=OFF
-  #         -Dprotobuf_WITH_ZLIB=OFF
-  #         -DLIB_PREFIX=ascend_
-  #         -DCMAKE_CXX_FLAGS=${PROTOBUF_CXXFLAGS}
-  #         -DCMAKE_EXE_LINKER_FLAGS=${PROTOBUF_LDFLAGS}
-  #         -DCMAKE_SHARED_LINKER_FLAGS=${PROTOBUF_LDFLAGS}
-  #         <SOURCE_DIR>/cmake
-  #     BUILD_COMMAND $(MAKE)
-  #     INSTALL_COMMAND $(MAKE) install
-  #     EXCLUDE_FROM_ALL TRUE
-  #   )
-
-  #   ExternalProject_Add(protobuf_host_static_build
-  #     DEPENDS protobuf_src
-  #     SOURCE_DIR ${PROTOBUF_SRC_DIR}
-  #     DOWNLOAD_COMMAND ""
-  #     UPDATE_COMMAND ""
-  #     CONFIGURE_COMMAND ${CMAKE_COMMAND}
-  #         -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
-  #         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-  #         -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_STATIC_PKG_DIR}
-  #         -DCMAKE_INSTALL_LIBDIR=lib
-  #         -DCMAKE_INSTALL_CMAKEDIR=cmake/protobuf
-  #         -Dprotobuf_BUILD_TESTS=OFF
-  #         -Dprotobuf_WITH_ZLIB=OFF
-  #         -DLIB_PREFIX=host_ascend_
-  #         -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_CXXFLAGS}
-  #         -DCMAKE_EXE_LINKER_FLAGS=${PROTOBUF_LDFLAGS}
-  #         -DCMAKE_SHARED_LINKER_FLAGS=${PROTOBUF_LDFLAGS}
-  #         <SOURCE_DIR>/cmake
-  #     BUILD_COMMAND $(MAKE)
-  #     INSTALL_COMMAND $(MAKE) install
-  #     EXCLUDE_FROM_ALL TRUE
-  #   )
-  # endif()
-
-  add_library(ascend_protobuf_static_lib STATIC IMPORTED)
-  set_target_properties(ascend_protobuf_static_lib PROPERTIES
-      IMPORTED_LOCATION ${PROTOBUF_STATIC_PKG_DIR}/lib/libascend_protobuf.a
-  )
-
-  add_library(ascend_protobuf_static INTERFACE)
-  target_include_directories(ascend_protobuf_static INTERFACE ${PROTOBUF_STATIC_PKG_DIR}/include)
-  target_link_libraries(ascend_protobuf_static INTERFACE ascend_protobuf_static_lib)
-  add_dependencies(ascend_protobuf_static protobuf_static_build)
-
-  add_library(ascend_protobuf_shared_lib SHARED IMPORTED)
-  set_target_properties(ascend_protobuf_shared_lib PROPERTIES
-      IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so
-  )
-
-  add_library(ascend_protobuf INTERFACE)
-  target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_SHARED_PKG_DIR}/include)
-  target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
-  add_dependencies(ascend_protobuf protobuf_shared_build)
-
-  add_library(host_protobuf_static_lib STATIC IMPORTED)
-  set_target_properties(host_protobuf_static_lib PROPERTIES
-      IMPORTED_LOCATION ${PROTOBUF_HOST_STATIC_PKG_DIR}/lib/libhost_ascend_protobuf.a
-  )
-
-  add_library(protobuf_static INTERFACE)
-  target_include_directories(protobuf_static INTERFACE ${PROTOBUF_HOST_STATIC_PKG_DIR}/include)
-  target_link_libraries(protobuf_static INTERFACE host_protobuf_static_lib)
-  add_dependencies(protobuf_static protobuf_host_static_build)
+    include(ExternalProject)
+    ExternalProject_Add(third_party_protobuf
+        URL ${PROTOBUF_PROJECT_URL}
+        URL_HASH SHA256=9bd87b8280ef720d3240514f884e56a712f2218f0d693b48050c836028940a42
+        DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}
+        DOWNLOAD_NO_PROGRESS TRUE
+        PATCH_COMMAND tar -zxf ${ABSEIL_PKG_PATH} --strip-components 1 -C <SOURCE_DIR>/third_party/abseil-cpp
+        CONFIGURE_COMMAND ${CMAKE_COMMAND} -G ${CMAKE_GENERATOR} ${PROTOBUF_OPTS} <SOURCE_DIR>
+        BUILD_COMMAND $(MAKE)
+        INSTALL_COMMAND $(MAKE) install
+        DEPENDS third_party_abseil_cpp
+    )
 endif()
+
+# 创建导入的库目标
+add_library(protobuf SHARED IMPORTED)
+add_dependencies(protobuf third_party_protobuf)
+
+if(NOT EXISTS ${PROTOBUF_INSTALL_PATH}/include)
+    file(MAKE_DIRECTORY "${PROTOBUF_INSTALL_PATH}/include")
+endif()
+
+set_target_properties(protobuf PROPERTIES
+    IMPORTED_LOCATION ${PROTOBUF_INSTALL_PATH}/lib64/libprotobuf.so
+    INTERFACE_INCLUDE_DIRECTORIES ${PROTOBUF_INSTALL_PATH}/include
+)
