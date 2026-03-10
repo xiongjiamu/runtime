@@ -9,18 +9,18 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #define private public
 #define protected public
-#include "stream_xpu.hpp"
-#include "arg_manage_xpu.hpp"
-#include "stream_sqcq_manage_xpu.hpp"
+#include "xpu/stream_xpu.hpp"
+#include "xpu/arg_manage_xpu.hpp"
+#include "xpu/stream_sqcq_manage_xpu.hpp"
 #include "tprt_api.h"
 #include "task_res.hpp"
 #include "task_res_da.hpp"
 #include "task_info.hpp"
-#include "stream_xpu_c.hpp"
-#include "task_xpu.hpp"
+#include "xpu/stream_xpu_c.hpp"
+#include "xpu/task_xpu.hpp"
 #undef private
 #undef protected
 #include "xpu_stub.h"
