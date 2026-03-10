@@ -1845,14 +1845,18 @@ static bool IsHugepageMem(const rtMemInfoType_t memInfoType)
     const bool flag =  ((memInfoType == RT_MEMORYINFO_DDR_HUGE) ||
                        (memInfoType == RT_MEMORYINFO_HBM_HUGE) ||
                        (memInfoType == RT_MEMORYINFO_DDR_P2P_HUGE) ||
-                       (memInfoType == RT_MEMORYINFO_HBM_P2P_HUGE));
+                       (memInfoType == RT_MEMORYINFO_HBM_P2P_HUGE) ||
+                       (memInfoType == RT_MEMORYINFO_HUGE) ||
+                       (memInfoType == RT_MEMORYINFO_P2P_HUGE));
     return flag;
 }
 
 static bool Is1GHugePageMem(const rtMemInfoType_t memInfoType)
 {
-    const bool flag =  (memInfoType == RT_MEMORYINFO_HBM_HUGE1G) ||
-                       (memInfoType == RT_MEMORYINFO_HBM_P2P_HUGE1G);
+    const bool flag =  ((memInfoType == RT_MEMORYINFO_HBM_HUGE1G) ||
+                       (memInfoType == RT_MEMORYINFO_HBM_P2P_HUGE1G) ||
+                       (memInfoType == RT_MEMORYINFO_HUGE1G) ||
+                       (memInfoType == RT_MEMORYINFO_P2P_HUGE1G));
     return flag;
 }
 

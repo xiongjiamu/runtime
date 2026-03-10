@@ -162,6 +162,12 @@ typedef enum tagRtMemInfoType {
     RT_MEMORYINFO_HBM_P2P_NORMAL,         // Normal memory of HBM
     RT_MEMORYINFO_HBM_HUGE1G,             // 1G HugePage memory of HBM
     RT_MEMORYINFO_HBM_P2P_HUGE1G,         // 1G HugePage memory of HBM
+    RT_MEMORYINFO_NORMAL,
+    RT_MEMORYINFO_HUGE,
+    RT_MEMORYINFO_HUGE1G,
+    RT_MEMORYINFO_P2P_NORMAL,
+    RT_MEMORYINFO_P2P_HUGE,
+    RT_MEMORYINFO_P2P_HUGE1G,
 } rtMemInfoType_t;
 
 typedef rtMemInfoType_t rtMemInfoType;
