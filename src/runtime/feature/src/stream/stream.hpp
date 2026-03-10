@@ -30,6 +30,7 @@
 #include "stream_arg_recycle_manager.hpp"
 #include "stream_dfx_helper.hpp"
 #include "stream_capture_types.hpp"
+#include "stream_capture_manager.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -260,8 +261,8 @@ public:
     // profiling needs to record the actual stream that executes the task.
     int32_t AllocTaskStreamId() const
     {
-        if (captureStream_ != nullptr) {
-            return captureStream_->Id_();
+        if (captureManager_.GetCaptureStream() != nullptr) {
+            return captureManager_.GetCaptureStream()->Id_();
         } else {
             return streamId_;
         }
@@ -1027,48 +1028,47 @@ public:
 
     bool IsCapturing(void) const
     {
-        return ((captureStatus_ == RT_STREAM_CAPTURE_STATUS_ACTIVE) ||
-                (captureStatus_ == RT_STREAM_CAPTURE_STATUS_INVALIDATED));
+        return captureManager_.IsCapturing();
     }
 
     rtStreamCaptureStatus GetCaptureStatus(void) const
     {
-        return captureStatus_;
+        return captureManager_.GetCaptureStatus();
     }
 
     void SetCaptureStatus(rtStreamCaptureStatus status)
     {
-        captureStatus_ = status;
+        captureManager_.SetCaptureStatus(status);
     }
 
     uint32_t GetStreamCacheOpInfoSwitch() const
     {
-        return cacheOpInfoSwitch_;
+        return captureManager_.GetCacheOpInfoSwitch();
     }
- 
+
     void SetStreamCacheOpInfoSwitch(const uint32_t status) const
     {
-        cacheOpInfoSwitch_ = status;
+        captureManager_.SetCacheOpInfoSwitch(status);
     }
- 
+
     uint32_t GetStreamCacheOpInfoOriginSwitch() const
     {
-        return cacheOpInfoOriginSwitch_;
+        return captureManager_.GetCacheOpInfoOriginSwitch();
     }
- 
+
     void SetStreamCacheOpInfoOriginSwitch(const uint32_t status) const
     {
-        cacheOpInfoOriginSwitch_ = status;
+        captureManager_.SetCacheOpInfoOriginSwitch(status);
     }
 
     void UpdateCaptureStream(const Stream * const captureStream)
     {
-        captureStream_ = RtPtrToUnConstPtr<Stream *>(captureStream);
+        captureManager_.SetCaptureStream(RtPtrToUnConstPtr<Stream *>(captureStream));
     }
 
     Stream* GetCaptureStream(void) const
     {
-        return captureStream_;
+        return captureManager_.GetCaptureStream();
     }
 
     virtual uint32_t GetDelayRecycleTaskSqeNum(void) const
@@ -1102,22 +1102,22 @@ public:
 
     void MarkOrigCaptureStream(const bool flag)
     {
-        isOrigCaptureStream_ = flag;
+        captureManager_.MarkOrigCaptureStream(flag);
     }
 
     bool IsOrigCaptureStream(void) const
     {
-        return isOrigCaptureStream_;
+        return captureManager_.IsOrigCaptureStream();
     }
 
     void CancelLastLevelCaptureStream(void)
     {
-        isLastLevelCaptureStream_ = false;
+        captureManager_.CancelLastLevelCaptureStream();
     }
 
     bool IsLastLevelCaptureStream(void) const
     {
-        return isLastLevelCaptureStream_;
+        return captureManager_.IsLastLevelCaptureStream();
     }
 
     uint32_t GetDavinciTaskHead(void) const
@@ -1152,12 +1152,12 @@ public:
 
     rtStreamCaptureMode GetStreamCaptureMode(void) const
     {
-        return streamCaptureMode_;
+        return captureManager_.GetStreamCaptureMode();
     }
 
     void SetStreamCaptureMode(rtStreamCaptureMode mode)
     {
-        streamCaptureMode_ = mode;
+        captureManager_.SetStreamCaptureMode(mode);
     }
 
     bool IsTaskGroupBreak() const;
@@ -1251,7 +1251,7 @@ public:
 
     void ResetTaskGroup(void)
     {
-        taskGroup_ = nullptr;
+        captureManager_.ResetTaskGroup();
     }
 
     void SetSoftWareSqEnable()
@@ -1284,58 +1284,54 @@ public:
 
     void UpdateCurrentTaskGroup(std::unique_ptr<TaskGroup> &taskGroup)
     {
-        taskGroup_ = std::move(taskGroup);
+        captureManager_.UpdateCurrentTaskGroup(taskGroup);
     }
 
     std::unique_ptr<TaskGroup> &GetCurrentTaskGroup(void)
     {
-        return taskGroup_;
+        return captureManager_.GetCurrentTaskGroup();
     }
 
     rtError_t UpdateTaskGroupStatus(const StreamTaskGroupStatus status);
 
     StreamTaskGroupStatus GetTaskGroupStatus(void) const
     {
-        return taskGroupStatus_;
+        return captureManager_.GetTaskGroupStatus();
     }
 
     bool IsTaskGroupUpdate() const {
-        return (taskGroupStatus_ == StreamTaskGroupStatus::UPDATE);
+        return captureManager_.IsTaskGroupUpdate();
     }
-    
+
     TaskGroup * GetUpdateTaskGroup()
     {
-        return updateTaskGroup_;
+        return captureManager_.GetUpdateTaskGroup();
     }
 
     void SetUpdateTaskGroup(TaskGroup * taskGroupHandle)
     {
-        updateTaskGroup_ = taskGroupHandle;
-        updateTaskGroup_->isUpdate = true;
-        updateTaskGroup_->updateTaskIndex = 0;
+        captureManager_.SetUpdateTaskGroup(taskGroupHandle);
     }
 
     void UpdateTaskIndex(uint32_t index) const
     {
-        updateTaskGroup_->updateTaskIndex = index;
+        captureManager_.UpdateTaskIndex(index);
     }
 
     void ResetUpdateTaskGroup()
     {
-        updateTaskGroup_->isUpdate = false;
-        updateTaskGroup_->updateTaskIndex = 0;
-        updateTaskGroup_ = nullptr;
+        captureManager_.ResetUpdateTaskGroup();
     }
 
     bool IsTaskGrouping(void) const;
 
     std::mutex & GetTaskGrpMutex(void)
     {
-        return taskGroupMutex_;
+        return captureManager_.GetTaskGrpMutex();
     }
     std::mutex &GetCaptureLock()
     {
-        return captureLock_;
+        return captureManager_.GetCaptureLock();
     }
 
     void SetTaskGroupErrCode(const rtError_t errorCode) const;
@@ -1356,12 +1352,12 @@ public:
 
     void SetBeginCaptureThreadId(uint32_t beginCaptureThreadId)
     {
-        beginCaptureThreadId_ = beginCaptureThreadId;
+        captureManager_.SetBeginCaptureThreadId(beginCaptureThreadId);
     }
 
     uint32_t GetBeginCaptureThreadId(void) const
     {
-        return beginCaptureThreadId_;
+        return captureManager_.GetBeginCaptureThreadId();
     }
 
     void SetArgHandle(void *argHandle)
@@ -1482,19 +1478,8 @@ private:
     uint16_t lastRecyclePos_{0xFFFFU};
     uint16_t maxTaskId_{MAX_UINT16_NUM};
     bool isBeingAborted_{false};
-    Stream *captureStream_{nullptr};
+    mutable StreamCaptureManager captureManager_;
     uint32_t captureSqeNum_{0U};
-    rtStreamCaptureStatus captureStatus_{RT_STREAM_CAPTURE_STATUS_NONE}; // only for single-operator stream, not capture stream
-    mutable uint32_t cacheOpInfoOriginSwitch_{0U};  // only record this stream switch status for rec: 0: false, 1:true
-    mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true,
-    std::mutex captureLock_;       // used to mutually exclusive alloc task between begin/end capture
-    bool isOrigCaptureStream_{false};
-    bool isLastLevelCaptureStream_{true};
-    rtStreamCaptureMode streamCaptureMode_{RT_STREAM_CAPTURE_MODE_MAX};
-    StreamTaskGroupStatus taskGroupStatus_{StreamTaskGroupStatus::NONE}; // only for single-operator stream
-    std::unique_ptr<TaskGroup> taskGroup_ = nullptr; // only for capture stream
-    std::mutex taskGroupMutex_;
-    TaskGroup *updateTaskGroup_{nullptr};
     Atomic<uint16_t> recycleEndTaskId_{MAX_UINT16_NUM};
     Atomic<uint16_t> executeEndTaskid_{MAX_UINT16_NUM};
     Context *context_{nullptr};
@@ -1507,7 +1492,6 @@ private:
     uint32_t sqDepth_;
     uint8_t *sqeBuffer_{nullptr};
     uint32_t sqeBufferSize_{0U};
-    uint32_t beginCaptureThreadId_{UINT32_MAX};
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
 public:

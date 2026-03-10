@@ -199,7 +199,7 @@ Stream::~Stream()
         }
         recordDevMemAddr_.clear();
         devTilingTblAddr.clear();
-        captureStream_ = nullptr;
+        captureManager_.SetCaptureStream(nullptr);
         streamResId = RTS_INVALID_RES_ID;
         context_ = nullptr;
         device_ = nullptr;
@@ -207,7 +207,7 @@ Stream::~Stream()
         models_.clear();
         dfxHelper_.ResetProfAddrs();
         dvppGrp_ = nullptr;
-        taskGroup_ = nullptr;
+        captureManager_.ResetTaskGroup();
         isSoftwareSqEnable_ = false;
         sqAddr_ = 0ULL;
         sqMemOrderType_ = SQ_ADDR_MEM_ORDER_TYPE_MAX;
@@ -3905,7 +3905,7 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
 
 rtError_t Stream::AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
 {
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
 }
 
@@ -4068,7 +4068,7 @@ void Stream::EnterCapture(const Stream * const captureStream)
         captureMdl->EnterCaptureNotify(Id_(), captureStream->Id_());
     }
 
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     UpdateCaptureStream(captureStream);
     SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -4084,7 +4084,7 @@ void Stream::EnterCapture(const Stream * const captureStream)
 void Stream::ResetCaptureInfo()
 {
     /* exit capture status */
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     UpdateCaptureStream(nullptr);
     SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
 
@@ -4395,34 +4395,35 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
 
 rtError_t Stream::UpdateTaskGroupStatus(const StreamTaskGroupStatus status)
 {
-    if (status == taskGroupStatus_) {
+    if (status == captureManager_.GetTaskGroupStatus()) {
         return RT_ERROR_NONE;
     }
     if (status >= StreamTaskGroupStatus::BUTT) {
         return RT_ERROR_STREAM_TASKGRP_STATUS;
     }
     if ((status != StreamTaskGroupStatus::NONE) &&
-        (taskGroupStatus_ != StreamTaskGroupStatus::NONE)) {
+        (captureManager_.GetTaskGroupStatus() != StreamTaskGroupStatus::NONE)) {
         return RT_ERROR_STREAM_TASKGRP_STATUS;
     }
-    taskGroupStatus_ = status;
+    captureManager_.SetTaskGroupStatus(status);
     return RT_ERROR_NONE;
 }
 
 bool Stream::IsTaskGrouping(void) const
 {
-    return (taskGroupStatus_ == StreamTaskGroupStatus::SAMPLE);
-} 
+    return (captureManager_.GetTaskGroupStatus() == StreamTaskGroupStatus::SAMPLE);
+}
 
 bool Stream::IsTaskGroupBreak() const
 {
-    if (captureStream_ == nullptr) {
+    if (captureManager_.GetCaptureStream() == nullptr) {
         return false;
     }
-    if (captureStream_->GetCurrentTaskGroup() != nullptr) {
+    Stream *capStm = captureManager_.GetCaptureStream();
+    if (capStm->GetCurrentTaskGroup() != nullptr) {
         return false;
     }
-    CaptureModel * const mdl = dynamic_cast<CaptureModel *>(captureStream_->Model_());
+    CaptureModel * const mdl = dynamic_cast<CaptureModel *>(capStm->Model_());
     if (mdl == nullptr) {
         RT_LOG(RT_LOG_ERROR, "capture model is NULL, stream_id=%d.", Id_());
         return true;
@@ -4434,10 +4435,11 @@ bool Stream::IsTaskGroupBreak() const
 void Stream::SetTaskGroupErrCode(const rtError_t errorCode) const
 {
     CaptureModel *mdl = nullptr;
-    if (captureStream_ == nullptr) {
+    Stream *capStm = captureManager_.GetCaptureStream();
+    if (capStm == nullptr) {
         mdl = dynamic_cast<CaptureModel *>(Model_());
     } else {
-        mdl = dynamic_cast<CaptureModel *>(captureStream_->Model_());
+        mdl = dynamic_cast<CaptureModel *>(capStm->Model_());
     }
     if (mdl == nullptr) {
         RT_LOG(RT_LOG_ERROR, "capture model is NULL, stream_id=%d.", Id_());
@@ -4449,7 +4451,7 @@ void Stream::SetTaskGroupErrCode(const rtError_t errorCode) const
 
 rtError_t Stream::PackingTaskGroup(const TaskInfo * const task, const uint16_t streamId)
 {
-    NULL_PTR_RETURN_NOLOG(taskGroup_, RT_ERROR_NONE);
+    NULL_PTR_RETURN_NOLOG(captureManager_.GetCurrentTaskGroup(), RT_ERROR_NONE);
     if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) {
         /* 过滤掉capture model级联场景下隐式添加的StreamActive任务 */
         return RT_ERROR_NONE;
@@ -4458,7 +4460,7 @@ rtError_t Stream::PackingTaskGroup(const TaskInfo * const task, const uint16_t s
         RT_LOG(RT_LOG_ERROR, "Unsupported task type %d(%s) in task group.", task->type, task->typeName);
         return RT_ERROR_TASK_NOT_SUPPORT;
     }
-    taskGroup_->taskIds.emplace_back(streamId, task->id);
+    captureManager_.GetCurrentTaskGroup()->taskIds.emplace_back(streamId, task->id);
     return RT_ERROR_NONE;
 }
 
