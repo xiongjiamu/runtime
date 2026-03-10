@@ -246,6 +246,7 @@ bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
  */
 int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq) {
     std::string after;
+    const int headerSize = 24;
     if (fileChunkReq == nullptr) {
         MSPROF_LOGW("Unable to parse fileChunkReq");
         return (parseStr2IdStart_ ? PROFILING_SUCCESS : PROFILING_FAILED);
@@ -263,7 +264,7 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         parseStr2IdStart_ = true;
         AddHashData(after);
         if (fileChunkReq->chunk.length() > 0) {
-            fileChunkReq->chunkSize = fileChunkReq->chunk.size();
+            fileChunkReq->chunkSize = fileChunkReq->chunk.size() - headerSize;
             MSPROF_LOGD("store aicpu data in file chunk, size:%d", fileChunkReq->chunkSize);
             return PROFILING_FAILED;
         } else {
