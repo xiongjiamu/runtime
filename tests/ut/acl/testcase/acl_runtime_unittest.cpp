@@ -1233,7 +1233,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedAdvise_DeviceTest)
     aclError ret = aclrtMemAllocManaged(&ptr, size, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
-    ret = aclrtMemManagedAdvise(ptr, size, ACL_MEM_ADVISE_SET_READMOSTLY, location);
+    ret = aclrtMemManagedAdvise(ptr, size, ACL_MEM_ADVISE_SET_READ_MOSTLY, location);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
     ret = aclrtFree(ptr);
