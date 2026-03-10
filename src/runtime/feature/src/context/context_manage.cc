@@ -497,13 +497,16 @@ rtError_t ContextManage::AclGraphRestore(Device * const dev)
                 deviceId, tsId, static_cast<uint32_t>(err));
             
             err = capMdl->RestoreForSoftwareSq(dev);
-            ERROR_RETURN(err, "Call RestoreForSoftwareSq failed, deviceId=%u, tsId=%u, retCode=%#x!",
+            ERROR_RETURN(err, "Restore capture model failed, deviceId=%u, tsId=%u, retCode=%#x!",
                 deviceId, tsId, static_cast<uint32_t>(err));
         }
     }
     
-    rtError_t err = dynamic_cast<RawDevice *>(dev)->RestoreSqCqPool();
-    ERROR_RETURN(err, "Call RestoreSqCqPool failed, deviceId=%u, retCode=%#x!",
+    RawDevice *rawdev = dynamic_cast<RawDevice *>(dev);
+    COND_RETURN_ERROR((rawdev == nullptr),
+        RT_ERROR_DEVICE_NULL, "Dynamic cast to rawDevice failed, devId=%d.", deviceId);
+    rtError_t err = rawdev->RestoreSqCqPool();
+    ERROR_RETURN(err, "Restore SqCqPool failed, deviceId=%u, retCode=%#x!",
                 deviceId, static_cast<uint32_t>(err));
     return RT_ERROR_NONE;
 }
