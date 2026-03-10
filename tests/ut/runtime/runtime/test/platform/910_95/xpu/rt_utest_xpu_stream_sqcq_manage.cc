@@ -11,12 +11,12 @@
 #include "mockcpp/mockcpp.hpp"
 #define private public
 #define protected public 
-#include "stream_sqcq_manage_xpu.hpp"
-#include "stream_xpu.hpp"
-#include "xpu_driver.hpp"
+#include "xpu/stream_sqcq_manage_xpu.hpp"
+#include "xpu/stream_xpu.hpp"
+#include "xpu/xpu_driver.hpp"
 #undef private
 #undef protected
-#include "xpu_device.hpp"
+#include "xpu/xpu_device.hpp"
 
 using namespace cce::runtime;
 class XpuStreamSqCqManageTest : public testing::Test {

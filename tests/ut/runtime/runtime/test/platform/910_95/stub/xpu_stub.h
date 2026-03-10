@@ -9,7 +9,7 @@
  */
 #ifndef CCE_RUNTIME_XPU_STUB
 #define CCE_RUNTIME_XPU_STUB
-#include "xpu_device.hpp"
+#include "xpu/xpu_device.hpp"
 
 drvError_t drvGetPlatformInfo_online(uint32_t *info);
 rtError_t ParseXpuConfigInfo_mock(cce::runtime::XpuDevice *This);

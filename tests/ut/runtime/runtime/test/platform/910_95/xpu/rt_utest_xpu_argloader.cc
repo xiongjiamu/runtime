@@ -11,12 +11,12 @@
 #include "mockcpp/mockcpp.hpp"
 #include "runtime/rt.h"
 #include "utils.h"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"
 #include "program.hpp"
-#include "arg_loader_xpu.hpp"
+#include "xpu/arg_loader_xpu.hpp"
 #undef private
 #undef protected
 #include "raw_device.hpp"
