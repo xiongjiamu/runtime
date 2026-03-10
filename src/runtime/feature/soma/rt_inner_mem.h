@@ -12,6 +12,7 @@
 #define CCE_RUNTIME_RT_INNER_MEM_H
 
 #include "base.h"
+#include "runtime/mem.h"
 
 #if defined(__cplusplus)
 extern "C" {

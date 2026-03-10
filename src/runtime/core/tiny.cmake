@@ -48,18 +48,18 @@ set(libruntime_v100_task_src_files
 )
 
 set(libruntime_api_src_files
-    src/api/api_c.cc
-    src/api/api_c_context.cc
-    src/api/api_c_device.cc
-    src/api/api_c_kernel.cc
-    src/api/api_c_memory.cc
-    src/api/api_c_stream.cc
-    src/api/api_c_model.cc
-    src/api/api_c_event.cc
-    src/api/api_c_mbuf.cc
-    src/api/inner.cc
-    src/api/api_global_err.cc
-    src/api/api_c_soc.cc
+    ../api/api/api_c.cc
+    ../api/api/api_c_context.cc
+    ../api/api/api_c_device.cc
+    ../api/api/api_c_kernel.cc
+    ../api/api/api_c_memory.cc
+    ../api/api/api_c_stream.cc
+    ../api/api/api_c_model.cc
+    ../api/api/api_c_event.cc
+    ../api/api/api_c_mbuf.cc
+    ../api/api/inner.cc
+    ../api/api/api_global_err.cc
+    ../api/api/api_c_soc.cc
 )
 
 set(common_src_files
@@ -124,9 +124,9 @@ set(libruntime_callback_files
 )
 
 set(libruntime_src_files_include_for_tiny
-    src/api_impl/api_error_tiny_stub.cc
-    src/api_impl/api_impl_tiny_stub.cc
-    src/api_impl/v100/api_impl_v100.cc
+    ../api/api_impl/api_error_tiny_stub.cc
+    ../api/api_impl/api_impl_tiny_stub.cc
+    ../api/api_impl/v100/api_impl_v100.cc
     src/context/context_tiny_stub.cc
     src/dfx/printf_tiny_stub.cc
     src/event/ipc_event_tiny_stub.cc
@@ -144,24 +144,25 @@ set(libruntime_src_files_include_for_tiny
 )
 
 set(libruntime_api_src_files_exclude_for_tiny
-    src/api/api_c_standard_soc.cc
-    src/api/api_preload_task.cc
-    src/api/api_c_dqs.cc
-    src/api/api_c_snapshot.cc
-    src/api/api_david.cc
+    ../api/api/api_c_standard_soc.cc
+    ../feature/soma/api_c_soma.cc
+    ../api/api/api_preload_task.cc
+    ../api/api/api_c_dqs.cc
+    ../api/api/api_c_snapshot.cc
+    ../api/api/api_david.cc
 )
 
 set(libruntime_api_src_files_include_for_tiny
-    src/api/api_c_tiny_stub.cc
+    ../api/api/api_c_tiny_stub.cc
 )
 
 set(libruntime_common_src_files
     src/common/inner_thread_local.cpp
-    src/api/api.cc
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_error.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_impl_mbuf.cc
+    ../api/api/api.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_error.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_impl_mbuf.cc
     src/launch/cond_stars.cc
     src/launch/label_common.cc
     src/launch/label_stars.cc
@@ -169,8 +170,8 @@ set(libruntime_common_src_files
     src/launch/cmo_barrier_stars.cc
 
     # for V100
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v100/api_impl_creator_c.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v100/api_impl_creator_c.cc
     src/device/ctrl_msg.cc
     src/device/ctrl_sq.cc
 
@@ -255,21 +256,21 @@ set(libruntime_common_src_files
 )
 
 set(libruntime_dev_info_src_files
-    platform/tiny/dev_info_proc_func.cc
+    ../config/tiny/dev_info_proc_func.cc
 )
 
 #------------------------- runtime v100 -------------------------
 set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_error.cc
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/api_impl_mbuf.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_error.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/api_impl_mbuf.cc
     src/dfx/kernel_dfx_info.cc
 
     # for V100
-    src/api_impl/v100/api_impl_creator_c.cc
+    ../api/api_impl/v100/api_impl_creator_c.cc
 
     src/config.cc
     src/device/device.cc
@@ -350,7 +351,7 @@ set(libruntime_v100_src_files
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
-    src/memory/stream_mem_pool.cc
+    ../feature/soma/stream_mem_pool.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
@@ -391,8 +392,8 @@ set(RUNTIME_INC_DIR_TINY
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/stars
@@ -516,7 +517,7 @@ macro(add_runtime_api_library target_name)
             ${libruntime_api_src_files}
             $<$<NOT:$<STREQUAL:${PRODUCT},ascend031>>:${libruntime_api_src_files_exclude_for_tiny}>
             $<$<STREQUAL:${PRODUCT},ascend031>:${libruntime_api_src_files_include_for_tiny}>
-            src/api/api.cc
+            ../api/api/api.cc
             src/profiler/prof_map_ge_model_device.cc
             src/plugin_manage/runtime_keeper.cc
             $<TARGET_OBJECTS:profapi_stub>
@@ -527,7 +528,7 @@ macro(add_runtime_api_library target_name)
             ${libruntime_api_src_files}
             $<$<NOT:$<STREQUAL:${PRODUCT},ascend031>>:${libruntime_api_src_files_exclude_for_tiny}>
             $<$<STREQUAL:${PRODUCT},ascend031>:${libruntime_api_src_files_include_for_tiny}>
-            src/api/api.cc
+            ../api/api/api.cc
             src/profiler/prof_map_ge_model_device.cc
             src/plugin_manage/runtime_keeper.cc
             $<$<STREQUAL:${PRODUCT},ascend031>:$<TARGET_OBJECTS:runtime_platform_tiny>>

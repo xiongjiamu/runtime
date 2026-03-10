@@ -13,7 +13,7 @@
 #define protected public
 extern "C" 
 {
-#include "runtime/c/kernel.h"
+#include "runtime_compat/kernel.h"
 }
 
 #undef protected

@@ -18,7 +18,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_inner_dfx.h"
-#include "runtime/rt_inner_mem.h"
+#include "soma/rt_inner_mem.h"
 #include "runtime/rt_inner_model.h"
 #include "runtime/rt_inner_stream.h"
 #include "runtime/rt_inner_task.h"

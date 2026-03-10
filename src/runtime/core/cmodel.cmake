@@ -110,19 +110,19 @@ set(libruntime_cmodel_v200_task_src_files
 )
 
 set(libruntime_cmodel_api_src_files_cmodel
-    src/api/api_c.cc
-    src/api/api_c_context.cc
-    src/api/api_c_device.cc
-    src/api/api_c_kernel.cc
-    src/api/api_c_memory.cc
-    src/api/api_c_stream.cc
-    src/api/api_c_task.cc
-    src/api/api_c_model.cc
-    src/api/api_c_event.cc
-    src/api/api_c_mbuf.cc
-    src/api/inner.cc
-    src/api/api_global_err.cc
-    src/api/api_c_soc.cc
+    ../api/api/api_c.cc
+    ../api/api/api_c_context.cc
+    ../api/api/api_c_device.cc
+    ../api/api/api_c_kernel.cc
+    ../api/api/api_c_memory.cc
+    ../api/api/api_c_stream.cc
+    ../api/api/api_c_task.cc
+    ../api/api/api_c_model.cc
+    ../api/api/api_c_event.cc
+    ../api/api/api_c_mbuf.cc
+    ../api/api/inner.cc
+    ../api/api/api_global_err.cc
+    ../api/api/api_c_soc.cc
 )
 
 set(common_src_files_cmodel
@@ -199,8 +199,8 @@ set(libruntime_cmodel_callback_files
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
 set(libruntime_cmodel_src_files_optional
-    src/api_impl/api_error_standard_soc.cc
-    src/api_impl/api_impl_standard_soc.cc
+    ../api/api_impl/api_error_standard_soc.cc
+    ../api/api_impl/api_impl_standard_soc.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -225,32 +225,33 @@ set(libruntime_cmodel_src_files_optional
 )
 
 set(libruntime_cmodel_api_src_files
-    src/api/api_c_standard_soc.cc
-    src/api/api_c_xpu.cc
-    src/api/api_preload_task.cc
-    src/api/api_c_dqs.cc
-    src/api/api_c_snapshot.cc
-    src/api/api_david.cc
+    ../api/api/api_c_standard_soc.cc
+    ../feature/soma/api_c_soma.cc
+    ../api/api/api_c_xpu.cc
+    ../api/api/api_preload_task.cc
+    ../api/api/api_c_dqs.cc
+    ../api/api/api_c_snapshot.cc
+    ../api/api/api_david.cc
 )
 
 set(xpu_tprt_api_file
-    src/api_impl/api_error_xpu.cc
-    src/api_impl/v100/api_impl_v100.cc
-    src/api_impl/api_decorator_xpu.cc
+    ../api/api_impl/api_error_xpu.cc
+    ../api/api_impl/v100/api_impl_v100.cc
+    ../api/api_impl/api_decorator_xpu.cc
 )
 
 set(libruntime_cmodel_src_files
     src/common/inner_thread_local.cpp
-    src/api/api.cc
-    src/api/api_global_err.cc
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_error.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_impl_mbuf.cc
+    ../api/api/api.cc
+    ../api/api/api_global_err.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_error.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_impl_mbuf.cc
 
     # for V100
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v100/api_impl_creator_c.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v100/api_impl_creator_c.cc
     src/device/ctrl_msg.cc
     src/device/ctrl_sq.cc
     src/drv/v100/
@@ -286,8 +287,8 @@ set(libruntime_cmodel_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/kernel_utils.cc
-    src/memory/soma.cc
-    src/memory/stream_mem_pool.cc
+    ../feature/soma/soma.cc
+    ../feature/soma/stream_mem_pool.cc
     src/launch/label.cc
     src/launch/aicpu_stars.cc
     src/event/event.cc
@@ -343,16 +344,16 @@ set(libruntime_cmodel_src_files
 
 set(libruntime_cmodel_v200_src_files
     src/common/inner_thread_local.cpp
-    src/api/api.cc
-    src/api_impl/api_decorator.cc
-    src/api_impl/api_error.cc
-    src/api_impl/api_impl.cc
-    src/api_impl/api_impl_mbuf.cc
-    src/api_impl/api_impl_david.cc
+    ../api/api/api.cc
+    ../api/api_impl/api_decorator.cc
+    ../api/api_impl/api_error.cc
+    ../api/api_impl/api_impl.cc
+    ../api/api_impl/api_impl_mbuf.cc
+    ../api/api_impl/api_impl_david.cc
 
     # for V200
-    src/api_impl/api_impl_creator.cc
-    src/api_impl/v200/api_impl_creator_c.cc
+    ../api/api_impl/api_impl_creator.cc
+    ../api/api_impl/v200/api_impl_creator_c.cc
 
     src/config.cc
     src/context/context.cc
@@ -393,8 +394,9 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/program.cc
     src/kernel/program_common.cc
     src/kernel/kernel_utils.cc
-    src/memory/soma.cc
-    src/memory/stream_mem_pool.cc
+    ../feature/soma/soma.cc
+    ../feature/soma/stream_mem_pool.cc
+    ../feature/soma/api_c_soma.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
@@ -458,7 +460,7 @@ set(libruntime_cmodel_v200_src_files
     src/plugin_manage/v200/plugin_old_arch.cc
     src/plugin_manage/runtime_keeper.cc
     ${common_src_files_cmodel}
-    src/api_impl/v201/api_impl_v200_adapt.cc
+    ../api/api_impl/v201/api_impl_v200_adapt.cc
     ${xpu_tprt_api_file}
     ${libruntime_cmodel_src_files_optional}
  	${libruntime_cmodel_api_src_files_cmodel}
@@ -491,8 +493,8 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/stars
@@ -520,6 +522,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_DIR}/include/driver
     ${RUNTIME_DIR}/include/trace/utrace
     ${RUNTIME_DIR}/pkg_inc
+    ${RUNTIME_DIR}/src/runtime/feature
     ${RUNTIME_DIR}/include/external/acl
     ${RUNTIME_DIR}/include/trace/awatchdog
     ${RUNTIME_DIR}/include
@@ -534,15 +537,15 @@ set(RUNTIME_CMODEL_INC_DIR
 )
 
 set(libruntime_model_dev_info_src_files
-    platform/610_lite/dev_info_proc_func.cc
-    platform/910_B_93/dev_info_proc_func.cc
-    platform/as31xm1/dev_info_proc_func.cc
-    platform/cloud/dev_info_proc_func.cc
-    platform/dc/dev_info_proc_func.cc
-    platform/adc/dev_info_proc_func.cc
-    platform/mini/dev_info_proc_func.cc
-    platform/mini_v3/dev_info_proc_func.cc
-    platform/tiny/dev_info_proc_func.cc
+    ../config/610_lite/dev_info_proc_func.cc
+    ../config/910_B_93/dev_info_proc_func.cc
+    ../config/as31xm1/dev_info_proc_func.cc
+    ../config/cloud/dev_info_proc_func.cc
+    ../config/dc/dev_info_proc_func.cc
+    ../config/adc/dev_info_proc_func.cc
+    ../config/mini/dev_info_proc_func.cc
+    ../config/mini_v3/dev_info_proc_func.cc
+    ../config/tiny/dev_info_proc_func.cc
 )
 
 if(NOT ${TARGET_SYSTEM_NAME} STREQUAL "Windows")
@@ -565,7 +568,7 @@ add_library(runtime_model OBJECT
 
 target_include_directories(runtime_model PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
 )
 
@@ -597,9 +600,9 @@ target_link_libraries(runtime_model PRIVATE
 )
 
 set(libruntime_cmodel_v200_dev_info_src_files
-    platform/950/dev_info_proc_func.cc
-    platform/mc62cm12a/dev_info_proc_func.cc
-    platform/910_96/dev_info_proc_func.cc
+    ../config/950/dev_info_proc_func.cc
+    ../config/mc62cm12a/dev_info_proc_func.cc
+    ../config/910_96/dev_info_proc_func.cc
 )
 
 add_library(runtime_model_v200 OBJECT
@@ -617,7 +620,7 @@ add_library(runtime_model_v200 OBJECT
 
 target_include_directories(runtime_model_v200 PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
     ${RUNTIME_DIR}/src/inc/runtime
 )

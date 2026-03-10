@@ -35,8 +35,8 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../api/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/stars
@@ -80,7 +80,7 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
 #------------------------- runtime platform -------------------------
 macro(runtime_platform_910B_obj target_name)
     add_library(runtime_platform_910B OBJECT
-        platform/910_B_93/dev_info_reg.cc
+        ../config/910_B_93/dev_info_reg.cc
     )
 
     target_include_directories(runtime_platform_910B PRIVATE
@@ -111,8 +111,8 @@ endmacro()
 
 macro(runtime_platform_kirin_obj target_name)
     add_library(runtime_platform_kirin OBJECT
-        platform/kirinx90/dev_info_reg.cc
-        platform/kirin9030/dev_info_reg.cc
+        ../config/kirinx90/dev_info_reg.cc
+        ../config/kirin9030/dev_info_reg.cc
     )
 
     target_include_directories(runtime_platform_kirin PRIVATE
@@ -143,20 +143,20 @@ endmacro()
 
 macro(runtime_platform_others_obj target_name)
     add_library(runtime_platform_others OBJECT
-        platform/610_lite/dev_info_reg.cc
-        platform/950/dev_info_reg.cc
-        platform/as31xm1/dev_info_reg.cc
-        platform/bs9sx1a/dev_info_reg.cc
-        platform/cloud/dev_info_reg.cc
-        platform/dc/dev_info_reg.cc
-        platform/mc62cm12a/dev_info_reg.cc
-        platform/adc/dev_info_reg.cc
-        platform/mini/dev_info_reg.cc
-        platform/mini_v3/dev_info_reg.cc
-        platform/nano/dev_info_reg.cc
-        platform/tiny/dev_info_reg.cc
-        platform/910_96/dev_info_reg.cc
-        platform/xpu/dev_info_reg.cc
+        ../config/610_lite/dev_info_reg.cc
+        ../config/950/dev_info_reg.cc
+        ../config/as31xm1/dev_info_reg.cc
+        ../config/bs9sx1a/dev_info_reg.cc
+        ../config/cloud/dev_info_reg.cc
+        ../config/dc/dev_info_reg.cc
+        ../config/mc62cm12a/dev_info_reg.cc
+        ../config/adc/dev_info_reg.cc
+        ../config/mini/dev_info_reg.cc
+        ../config/mini_v3/dev_info_reg.cc
+        ../config/nano/dev_info_reg.cc
+        ../config/tiny/dev_info_reg.cc
+        ../config/910_96/dev_info_reg.cc
+        ../config/xpu/dev_info_reg.cc
     )
 
     target_include_directories(runtime_platform_others PRIVATE
@@ -187,7 +187,7 @@ endmacro()
 
 macro(runtime_platform_tiny_obj target_name)
 add_library(runtime_platform_tiny OBJECT
-    platform/tiny/dev_info_reg.cc
+    ../config/tiny/dev_info_reg.cc
 )
 
 target_include_directories(runtime_platform_tiny PRIVATE

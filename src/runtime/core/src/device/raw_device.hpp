@@ -20,7 +20,6 @@
 #include "event_expanding.hpp"
 #include "ctrl_sq.hpp"
 #include "program.hpp"
-#include "soma.hpp"
 namespace cce {
 namespace runtime {
 
