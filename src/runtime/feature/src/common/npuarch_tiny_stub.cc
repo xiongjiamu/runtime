@@ -8,8 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "npuarch.h"
 #include "dev_info_manage.h"
- namespace cce {
+namespace cce {
 namespace runtime {
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
 {

@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "npuarch.h"
+#include "dev_info_manage.h"
 #include "platform_manager_v2.h"
 namespace cce {
 namespace runtime {
