@@ -288,11 +288,18 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
     if (ctx.offset == 0) {
         return ADUMP_SUCCESS;
     }
-    (void)DumpTensorPushToDumpQueue(
+    int32_t ret = DumpTensorPushToDumpQueue(
         ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+    if (ret != ADUMP_SUCCESS) {
+        IDE_LOGW("DumpTensorPushToDumpQueue failed, ret: %d", ret);
+    }
+
     ctx.offset = 0;
-    (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
-    return ADUMP_SUCCESS;
+    errno_t memRet = memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
+    if (memRet != EOK) {
+        IDE_LOGW("memset_s failed, ret: %d", memRet);
+    }
+    return ret;
 }
 
 int32_t CopyTensorDataWithFlush(const DumpTensor& tensor, ChunkContext& ctx, bool isLastTensorForChunk)
@@ -304,11 +311,15 @@ int32_t CopyTensorDataWithFlush(const DumpTensor& tensor, ChunkContext& ctx, boo
 
     size_t remainSize = tensor.GetSize();
     size_t srcOffset = 0;
-
+    int32_t flushRet = ADUMP_SUCCESS;
     while (remainSize > 0) {
         size_t space = DUMP_SLICE_SIZE - ctx.offset;
         if (space == 0) {
-            (void)FlushCurrentChunk(ctx, 0);
+            flushRet = FlushCurrentChunk(ctx, 0);
+            if (flushRet != ADUMP_SUCCESS) {
+                IDE_LOGE("FlushCurrentChunk failed, ret: %d", flushRet);
+                return flushRet;
+            }
             space = DUMP_SLICE_SIZE;
         }
 
@@ -333,7 +344,11 @@ int32_t CopyTensorDataWithFlush(const DumpTensor& tensor, ChunkContext& ctx, boo
 
         bool isLastChunk = (remainSize == 0) && isLastTensorForChunk;
         if (ctx.offset >= DUMP_SLICE_SIZE) {
-            (void)FlushCurrentChunk(ctx, isLastChunk ? 1 : 0);
+            flushRet = FlushCurrentChunk(ctx, isLastChunk ? 1 : 0);
+            if (flushRet != ADUMP_SUCCESS) {
+                IDE_LOGE("FlushCurrentChunk failed, ret: %d", flushRet);
+                return flushRet;
+            }
         }
     }
     return ADUMP_SUCCESS;
