@@ -29,13 +29,6 @@ enum VmngSplitMode {
     RT_VMNG_INVALID_SPLIT_MODE,
 };
 
-typedef struct MemsetCallbackStruct {
-    void *ptr;
-    uint64_t destMax;
-    uint32_t val;
-    uint64_t cnt;
-} MemsetCallbackStruct;
-
 // Runtime API implement
 class ApiImpl : public Api {
 public:
@@ -727,16 +720,10 @@ public:
 
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
-<<<<<<< HEAD
     virtual rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-        void * const fnData, const bool needSubscribe, const uint64_t threadId);
-    rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
-=======
-    rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
         void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData = false);
     rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
         const uint64_t threadId, const bool isNeedClearFnData = false);
->>>>>>> fdadaedd... callback modify
 
     // event mode
     rtError_t EventWorkModeSet(uint8_t mode) override;
@@ -809,7 +796,6 @@ private:
     // task
     rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
     rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
-    static void MemsetAsyncCallback(void *fnData);
 };
 }
 }
