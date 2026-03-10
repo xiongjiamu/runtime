@@ -422,7 +422,7 @@ int32_t DumpManager::DumpOperatorV2(
     }
 
     if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
-        return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
+        return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
 
     OperatorDumper opDumper(opType, opName);
@@ -438,7 +438,7 @@ int32_t DumpManager::DumpOperatorV2(
     return ADUMP_SUCCESS;
 }
 
-int32_t DumpManager::DumpOpertorWithCapture(
+int32_t DumpManager::DumpOperatorWithCapture(
     const std::string& opType, const std::string& opName, const std::vector<DumpTensor>& inputTensors,
     const std::vector<DumpTensor>& outputTensors, aclrtStream mainStream)
 {
