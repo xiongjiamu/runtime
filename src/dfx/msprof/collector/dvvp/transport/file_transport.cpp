@@ -231,8 +231,11 @@ bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
     if (str.find(mark) == std::string::npos) {
         return false;
     }
+    int totalSize = str.length();
     after = str.substr(pos + mark.size());
     str = str.substr(0, pos);
+    MSPROF_LOGD("filechunk total size:%d aicpu data:%d hash data:%d",
+        totalSize, str.length(), after.length());
     return true;
 }
 
@@ -259,7 +262,12 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
         MSPROF_LOGI("start parse drv str2id info");
         parseStr2IdStart_ = true;
         AddHashData(after);
-        return PROFILING_SUCCESS;
+        if (fileChunkReq->chunk.length() > 0) {
+            MSPROF_LOGD("store aicpu data in file chunk");
+            return PROFILING_FAILED;
+        } else {
+            return PROFILING_SUCCESS;
+        }
     }
     return PROFILING_FAILED;
 }
