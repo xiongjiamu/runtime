@@ -117,7 +117,7 @@ DavidStream::~DavidStream()
         cntNotifyId_ = MAX_UINT32_NUM;
     }
     ReleaseStreamTaskRes();
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    DestroyArgRecycleList();
     DELETE_O(lastHalfRecord_);
     DELETE_A(taskPublicBuff_);
     latestModelId_ = MAX_INT32_NUM;
@@ -513,7 +513,7 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
             break;
         }
     }
-    if ((!isRecycleThreadProc_) && (argRecycleListHead_ != argRecycleListTail_)) {
+    if ((!isRecycleThreadProc_) && (argRecycleManager_.HasPending())) {
         ProcArgRecycleList();
     }
     return RT_ERROR_NONE;
@@ -1212,17 +1212,18 @@ rtError_t DavidStream::GetAbortStatus() const {
 
 bool DavidStream::AddArgToRecycleList(TaskInfo * const tsk)
 {
-    if (argRecycleList_ == nullptr) {
+    if (!argRecycleManager_.IsInitialized()) {
         return false;
     }
 
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (((argRecycleListTail_ + 1U) % argRecycleListSize_) == argRecycleListHead_) {
-        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu", argRecycleListHead_, argRecycleListTail_);
+    const auto lk = argRecycleManager_.AcquireLock();
+    if (argRecycleManager_.IsFull()) {
+        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu",
+            argRecycleManager_.Head(), argRecycleManager_.Tail());
         return false;
     }
 
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListTail_);
+    RecycleArgs *recycleArgs = argRecycleManager_.TailEntry();
     if ((tsk->type == TS_TASK_TYPE_KERNEL_AICORE) || (tsk->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
         recycleArgs->argHandle = tsk->u.aicTaskInfo.comm.argHandle;
         tsk->u.aicTaskInfo.comm.argHandle = nullptr;
@@ -1235,13 +1236,13 @@ bool DavidStream::AddArgToRecycleList(TaskInfo * const tsk)
     } else {
         // no operation
     }
-    argRecycleListTail_ = (argRecycleListTail_ + 1U) % argRecycleListSize_;
+    argRecycleManager_.AdvanceTail();
     return true;
 }
 
 void DavidStream::ProcArgRecycleList(void)
 {
-    RecycleArgs *recycleArgs = GetNextRecycleArg();
+    RecycleArgs *recycleArgs = argRecycleManager_.Dequeue();
     while (recycleArgs != nullptr) {
         if (recycleArgs->argHandle != nullptr) {
             if (argManage_ != nullptr) {
@@ -1249,7 +1250,7 @@ void DavidStream::ProcArgRecycleList(void)
             }
             recycleArgs->argHandle = nullptr;
         }
-        recycleArgs = GetNextRecycleArg();
+        recycleArgs = argRecycleManager_.Dequeue();
     }
 }
 
