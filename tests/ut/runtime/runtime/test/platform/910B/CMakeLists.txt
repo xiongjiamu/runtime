@@ -395,8 +395,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
-    ${TOP_DIR}/src/runtime/cmodel_driver
-    ${TOP_DIR}/src/runtime/c/feature/inc
+    ${TOP_DIR}/src/cmodel_driver
+    ${TOP_DIR}/src/runtime_compat/feature/inc
     ${TOP_DIR}/metadef/inc
     ${TOP_DIR}/src/dfx/adump/inc/metadef
     ${TOP_DIR}/metadef/inc/external

@@ -463,14 +463,14 @@ set(runtime_xpu_src
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_sqcq_manage_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_submit/xpu/task_xpu.cc
-    ${TOP_DIR}/src/runtime/tprt/c/tprt_api.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_cqhandle.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_device.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_log.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_sqhandle.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_worker.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_timer.cc
+    ${TOP_DIR}/src/tprt/c/tprt_api.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_cqhandle.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_device.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_log.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_sqhandle.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_worker.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_timer.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_res_manage/v200/task_res_da.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_recycle/xpu/task_xpu_recycle.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader/arg_manage_david.cc
@@ -479,7 +479,7 @@ set(runtime_xpu_src
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader/arg_loader_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_xpu_c.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_info/xpu_kernel_task.cc
-    ${TOP_DIR}/src/runtime/tprt/feature/src/tprt_profiling.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_profiling.cc
 )
 
 set(runtimeut_david_src_list
@@ -602,8 +602,8 @@ target_include_directories(
     runtime_ut_david_static_lib PUBLIC 
     ${RUNTIME_DIR}/src/inc/runtime
     ${TOP_DIR}/src/inc
-    ${TOP_DIR}/src/runtime/tprt/inc/external
-    ${TOP_DIR}/src/runtime/tprt/feature/inc
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
     ${TOP_DIR}/abl/mmpa/inc
     ${TOP_DIR}/abl/libc_sec/include
@@ -620,8 +620,8 @@ add_library(runtimeut_src_static_lib STATIC ${runtimeut_src_list})
 
 target_include_directories(
     runtimeut_src_static_lib PUBLIC 
-    ${TOP_DIR}/src/runtime/tprt/inc/external
-    ${TOP_DIR}/src/runtime/tprt/feature/inc
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
     ${TOP_DIR}/abl/mmpa/inc
     ${TOP_DIR}/abl/libc_sec/include
@@ -1146,8 +1146,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
-    ${TOP_DIR}/src/runtime/cmodel_driver
-    ${TOP_DIR}/src/runtime/c/feature/inc
+    ${TOP_DIR}/src/cmodel_driver
+    ${TOP_DIR}/src/runtime_compat/feature/inc
     ${TOP_DIR}/metadef/inc
     ${TOP_DIR}/src/dfx/adump/inc/metadef
     ${TOP_DIR}/metadef/inc/external
@@ -1401,8 +1401,8 @@ add_executable(runtime_utest_task_v201
 target_include_directories(
     runtime_utest_task_v201 PUBLIC
     ${RUNTIME_DIR}/src/inc/runtime 
-    ${TOP_DIR}/src/runtime/tprt/inc/external
-    ${TOP_DIR}/src/runtime/tprt/feature/inc
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
     ${TOP_DIR}/abl/mmpa/inc
     ${TOP_DIR}/abl/libc_sec/include
