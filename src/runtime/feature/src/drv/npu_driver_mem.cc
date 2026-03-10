@@ -174,15 +174,15 @@ rtError_t NpuDriver::HostRegister(void *ptr, uint64_t size, rtHostRegisterType t
     }
 
     rtError_t error = RT_ERROR_NONE;
-    uint32_t flag = HOST_MEM_MAP_DEV_PCIE_TH;
-    if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER_PCIE_THROUGH)) {
-        flag = static_cast<uint32_t>(HOST_MEM_MAP_DEV);
-    }
-    uint32_t typeMask = static_cast<uint32_t>(type);
-    if ((typeMask & RT_HOST_REGISTER_IOMEMORY) != 0U) {
+    uint32_t flag = static_cast<uint32_t>(HOST_MEM_MAP_DEV);
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER_PCIE_THROUGH) &&
+        !isIoMemory && !isReadOnly) {
+        flag = HOST_MEM_MAP_DEV_PCIE_TH;
+        }
+    if (isIoMemory) {
         flag = HOST_IO_MAP_DEV;
     }
-    if ((typeMask & RT_HOST_REGISTER_READONLY) != 0U) {
+    if (isReadOnly) {
         flag |= MEM_REGISTER_READ_ONLY;
     }
     RT_LOG(RT_LOG_INFO, "memory type %u.", flag);
@@ -198,7 +198,6 @@ rtError_t NpuDriver::HostRegister(void *ptr, uint64_t size, rtHostRegisterType t
     } else {
         InsertMappedMemory(ptr, size, *devPtr);
     }
-
     return error;
 }
 
