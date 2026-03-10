@@ -61,6 +61,7 @@ include(cmake/third_party/protobuf.cmake)
 include(cmake/third_party/json.cmake)
 include(cmake/third_party/acl_compat.cmake)
 include(cmake/third_party/csec.cmake)
+include(cmake/third_party/z.cmake)
 
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
