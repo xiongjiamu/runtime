@@ -47,6 +47,15 @@ RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
  */
 RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
 
+/**
+ * @ingroup rt_task
+ * @brief set the updateflag of the task
+ * @param [in, out] task: task handle
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtModelTaskDisable(rtTask_t task);
+
 #if defined(__cplusplus)
 }
 #endif

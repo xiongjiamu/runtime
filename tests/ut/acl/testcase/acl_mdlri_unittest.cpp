@@ -301,3 +301,20 @@ TEST_F(UTEST_ACL_Modelri, TestaclrtTaskGetSeqId)
     ret = aclmdlRITaskGetSeqId(task, &id);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
+
+TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskDisable)
+{
+    aclmdlRITask task = (aclmdlRITask)0x01;
+    auto ret = aclmdlRITaskDisable(task);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelTaskDisable(_))
+            .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRITaskDisable(task);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelTaskDisable(_))
+            .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    ret = aclmdlRITaskDisable(task);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}

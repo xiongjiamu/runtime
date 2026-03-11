@@ -1238,6 +1238,13 @@ rtError_t aclStub::rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribu
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    (void)funcHandle;
+    (void)binHandle;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtModelDebugDotPrint(rtModel_t mdl)
 {
     (void)mdl;
@@ -2337,10 +2344,16 @@ rtError_t aclStub::rtTaskGetType(rtTask_t task, rtTaskType *type)
     return RT_ERROR_NONE;
 }
 
+<<<<<<< HEAD
 rtError_t aclStub::rtTaskGetSeqId(rtTask_t task, uint32_t *id)
 {
     (void)task;
     (void)id;
+=======
+rtError_t aclStub::rtModelTaskDisable(rtTask_t task)
+{
+    (void)task;
+>>>>>>> 0a3fc97d... new_api_for_sk
     return RT_ERROR_NONE;
 }
 
@@ -3515,6 +3528,11 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
     return MockFunctionTest::aclStubInstance().rtFunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
+rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetBinary(funcHandle, binHandle);
+}
+
 rtError_t rtModelDebugDotPrint(rtModel_t mdl)
 {
     return MockFunctionTest::aclStubInstance().rtModelDebugDotPrint(mdl);
@@ -4237,4 +4255,9 @@ rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
 {
     return MockFunctionTest::aclStubInstance().rtTaskGetSeqId(task, id);
+}
+
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskDisable(task);
 }
