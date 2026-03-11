@@ -9,4 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(basic)
 add_subdirectory(dvvp)
-add_subdirectory(avp)
+if ("${PRODUCT}" STREQUAL "ascend035")
+    add_subdirectory(avp)
+endif()
