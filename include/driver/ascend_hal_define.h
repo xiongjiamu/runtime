@@ -1418,5 +1418,5 @@ struct hal_fault_event_resume {
     unsigned short node_type;
     unsigned char node_id;
     unsigned char resc[9];
-}
+};
 #endif
