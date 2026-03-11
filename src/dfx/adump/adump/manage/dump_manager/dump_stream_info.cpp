@@ -110,14 +110,7 @@ void DumpResourceSafeMap::StopCleanupThread()
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
-    IDE_LOGI("Enqueued key for start : %s", key.c_str());
-    {
-        std::lock_guard<std::mutex> lock(mtx_);
-        if (resourceMap_.find(key) == resourceMap_.end()) {
-            IDE_LOGI("Enqueued key for return 2: %s", key.c_str());
-            return;
-        }
-    }
+    IDE_LOGI("Enqueued key for : %s", key.c_str());
     IDE_LOGI("Enqueued key for start thread : %s", key.c_str());
     StartCleanupThread();
     IDE_LOGI("Enqueued key for finish start : %s", key.c_str());
