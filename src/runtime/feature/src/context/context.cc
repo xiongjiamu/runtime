@@ -1528,14 +1528,15 @@ rtError_t Context::LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, co
         }
     }
     // Icache_prefetch_cnt:aic aiv prefetch instruction length, the unit is 2KB, K=1024
-    const uint32_t restSizeCnt1 = restSize1 / prefetchUnits;
+    uint32_t restSizeCnt1 = restSize1 / prefetchUnits;
     const uint32_t prefetchMaxSizeCnt1 = prefetchMaxSize1 / prefetchUnits;
-    icachePrefetchCnt1 = (restSizeCnt1 > prefetchMaxSizeCnt1) ? prefetchMaxSizeCnt1 : restSizeCnt1;
     if (mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC)) {
-        const uint32_t restSizeCnt2 = restSize2 / prefetchUnits;
+        restSizeCnt1 = (restSize1 + prefetchUnits - 1U) / prefetchUnits;
+        const uint32_t restSizeCnt2 = (restSize2 + prefetchUnits - 1U)  / prefetchUnits;
         const uint32_t prefetchMaxSizeCnt2 = prefetchMaxSize2 / prefetchUnits;
         icachePrefetchCnt2 = (restSizeCnt2 > prefetchMaxSizeCnt2) ? prefetchMaxSizeCnt2 : restSizeCnt2;
     }
+    icachePrefetchCnt1 = (restSizeCnt1 > prefetchMaxSizeCnt1) ? prefetchMaxSizeCnt1 : restSizeCnt1;
 
     RT_LOG(RT_LOG_DEBUG, "get prefetch cnt success, prefetchCnt1=%u, prefetchCnt2=%u, mixType=%hu.",
            icachePrefetchCnt1, icachePrefetchCnt2, mixType);
