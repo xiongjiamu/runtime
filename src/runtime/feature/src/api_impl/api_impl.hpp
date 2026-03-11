@@ -789,11 +789,6 @@ private:
     // task
     rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
     rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
-
-    rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
-    rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
-    rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
-    rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) override;
 };
 }
 }

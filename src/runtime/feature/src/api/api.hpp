@@ -824,11 +824,6 @@ public:
     virtual rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) = 0;
     virtual rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) = 0;
 
-    virtual rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
-    virtual rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
-    virtual rtError_t TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
-    virtual rtError_t TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params) = 0;
-
     virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };
 }

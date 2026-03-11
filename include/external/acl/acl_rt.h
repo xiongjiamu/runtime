@@ -520,48 +520,6 @@ typedef enum aclrtTaskFlag {
     ACL_RT_TASK_VALID
 } aclrtTaskFlag;
 
-typedef enum aclrtEventType {
-    ACL_RT_EVENT_NORMAL,        // 普通Event
-    ACL_RT_EVENT_MEMORY         // Event转内存语义
-} aclrtEventType;
-
-typedef struct aclrtNormalEventInfo {
-    uint32_t eventId;
-} aclrtNormalEventInfo;
-
-typedef struct aclrtMemoryEventInfo {
-    void *eventAddr;            // 内存语义的device地址
-    uint64_t value;             // 当前默认是写1
-    uint32_t valueSize;         // 当前默认是1字节
-    uint32_t waitFlag;          // 使用captureWait的默认比较策略
-} aclrtMemoryEventInfo;
-
-typedef struct aclrtTaskEventParams {
-    aclmdlRITaskType type;         // task类型
-    aclrtTaskFlag flag;         // 当前Task融合时是否删除
-    uint32_t sequenceId;        // Task的序号
-    aclrtEvent event;           // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
-    aclrtEventType eventType;   // 区分是内存语义还是普通event
-    union {
-        aclrtNormalEventInfo normalEventInfo;
-        aclrtMemoryEventInfo memoryEventInfo;
-    } u;
-    uint32_t reserve[8];        // 预留字段
-    void *pExtend;              // 兼容扩展字段
-} aclrtTaskEventParams;
-
-typedef struct aclrtTaskMemValueParams {
-    aclmdlRITaskType type;         // task类型
-    aclrtTaskFlag flag;         // 当前Task融合时是否删除
-    uint32_t sequenceId;        // Task的序号
-    void *valueAddr;            // 内存语义的device地址
-    uint64_t value;             // 用户写入的值
-    uint32_t valueSize;         // 当前默认是8字节
-    uint32_t waitFlag;          // 按已有枚举值直接返回
-    uint32_t reserve[8];        // 预留字段
-    void *pExtend;              // 兼容扩展字段
-} aclrtTaskMemValueParams;
-
 typedef struct aclmdlRIKernelTaskParams {
     aclrtFuncHandle funcHandle;
     aclrtLaunchKernelCfg* cfg;
@@ -571,6 +529,29 @@ typedef struct aclmdlRIKernelTaskParams {
     uint32_t numBlocks;
     uint32_t rsv[10];
 } aclmdlRIKernelTaskParams;
+
+typedef struct aclmdlRIEventRecordTaskParams {
+    aclrtEvent event;
+} aclmdlRIEventRecordTaskParams;
+
+typedef struct aclmdlRIEventWaitTaskParams {
+    aclrtEvent event;
+} aclmdlRIEventWaitTaskParams;
+
+typedef struct aclmdlRIEventResetTaskParams {
+    aclrtEvent event;
+} aclmdlRIEventResetTaskParams;
+
+typedef struct aclmdlRIValueWriteTaskParams {
+    void* devAddr;
+    uint64_t value;
+} aclmdlRIValueWriteTaskParams;
+
+typedef struct aclmdlRIValueWaitTaskParams {
+    void* devAddr;
+    uint64_t value;
+    uint32_t flag;
+} aclmdlRIValueWaitTaskParams;
 
 typedef struct aclmdlRITaskParams {
     aclmdlRITaskType type;
@@ -583,6 +564,11 @@ typedef struct aclmdlRITaskParams {
     union {
         char reserved2[128];
         struct aclmdlRIKernelTaskParams kernelTaskParams;
+        struct aclmdlRIEventRecordTaskParams eventRecordTaskParams;
+        struct aclmdlRIEventWaitTaskParams eventWaitTaskParams;
+        struct aclmdlRIEventResetTaskParams eventResetTaskParams;
+        struct aclmdlRIValueWriteTaskParams valueWriteTaskParams;
+        struct aclmdlRIValueWaitTaskParams valueWaitTaskParams;
     };
 
 } aclmdlRITaskParams;
@@ -3344,54 +3330,6 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclmdlRITask task, aclmdlRITa
  * 
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITaskParams* params);
-
-/**
- * @ingroup AscendCL
- * @brief get event param in model.
- *
- * @param task [IN]
- * @param params [OUT]     params for the task
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclmdlRITask task, aclrtTaskEventParams *params);
-
-/**
- * @ingroup AscendCL
- * @brief set event param in model.
- *
- * @param task [IN]
- * @param params [IN]     params for the task
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclmdlRITask task, aclrtTaskEventParams *params);
-
-/**
- * @ingroup AscendCL
- * @brief get memory value task param in model.
- *
- * @param task [IN]
- * @param params [OUT]     params for the task
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclmdlRITask task, aclrtTaskMemValueParams *params);
-
-/**
- * @ingroup AscendCL
- * @brief set memory value task param in model.
- *
- * @param task [IN]
- * @param params [IN]     params for the task
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclmdlRITask task, aclrtTaskMemValueParams *params);
 
 ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**
