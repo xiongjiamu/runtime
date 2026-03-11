@@ -8884,6 +8884,13 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    Program * const prog = funcHandle->Program_();
+    *binHandle = prog;
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
@@ -9008,5 +9015,6 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
     return RT_ERROR_NONE;
 }
+
 }  // namespace runtime
 }  // namespace cce
