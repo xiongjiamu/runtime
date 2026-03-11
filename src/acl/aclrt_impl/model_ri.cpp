@@ -10,11 +10,10 @@
 
 #include "acl_rt_impl.h"
 #include "runtime/rt_model.h"
-#include "runtime/rt_inner_model.h"
 #include "runtime/stream.h"
 #include "runtime/rts/rts_model.h"
-#include "runtime/rt_inner_model.h"
 #include "runtime/rts/rts_stream.h"
+#include "runtime/rt_inner_model.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -434,5 +433,15 @@ aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback f
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskDisableImpl(aclmdlRITask task)
+{
+    const rtError_t rtErr = rtModelTaskDisable(static_cast<rtTask_t>(task));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtModelTaskDisable failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
     return ACL_SUCCESS;
 }

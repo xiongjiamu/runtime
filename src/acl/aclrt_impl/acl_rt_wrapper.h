@@ -142,6 +142,8 @@
     _(aclError, aclrtBinaryLoad, (const aclrtBinary binary, aclrtBinHandle * binHandle), (binary, binHandle)) \
     _(aclError, aclrtBinaryUnLoad, (aclrtBinHandle binHandle), (binHandle)) \
     _(aclError, aclrtBinaryGetFunction, (const aclrtBinHandle binHandle, const char * kernelName, aclrtFuncHandle * funcHandle), (binHandle, kernelName, funcHandle)) \
+    _(aclError, aclrtFunctionGetBinary, (const aclrtFuncHandle funcHandle, aclrtBinHandle * binHandle), (funcHandle, binHandle)) \
+    _(aclError, aclmdlRITaskDisable, (aclmdlRITask task), (task)) \
     _(aclError, aclrtLaunchKernel, (aclrtFuncHandle funcHandle, uint32_t numBlocks, const void * argsData, size_t argsSize, aclrtStream stream), (funcHandle, numBlocks, argsData, argsSize, stream)) \
     _(aclError, aclrtMemGetAccess, (void * virPtr, aclrtMemLocation * location, uint64_t * flag), (virPtr, location, flag)) \
     _(aclError, aclrtMemExportToShareableHandle, (aclrtDrvMemHandle handle, aclrtMemHandleType handleType, uint64_t flags, uint64_t * shareableHandle), (handle, handleType, flags, shareableHandle)) \
