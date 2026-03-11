@@ -521,6 +521,7 @@ public:
     virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
     virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
+    virtual rtError_t ModelTaskDisable(TaskInfo * const task) = 0;
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
 
@@ -809,6 +810,7 @@ public:
     virtual rtError_t EventWorkModeGet(uint8_t *mode) = 0;
 
     virtual rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) = 0;
+    virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
     
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
