@@ -520,25 +520,6 @@ typedef enum aclrtTaskFlag {
     ACL_RT_TASK_VALID
 } aclrtTaskFlag;
 
-// 考虑提取公共的数据结构
-typedef struct aclrtTaskKernelParams {
-    aclmdlRITaskType type; // get的时候返回，set的时候暂时不变
-    aclrtTaskFlag flag; // set的设置
-    uint32_t sequenceId;        // Task的序号
-    aclrtFuncHandle funcHandle; // get的时候返回，set的设置
-    aclrtBinHandle binHandle; // get的时候返回，set的可以不设置
-    aclrtLaunchKernelCfg* cfg; // get的时候不返回，set时设置
-    aclrtArgsHandle argsHandle;// get的时候不返回，set时设置
-    aclrtTaskGrp taskGrp;// get的时候返回，superkernel判断是否要融合，如果不为空，不能融合
-    void* devArgs;// get的时候返回，set时不设置
-    size_t argsSize;// get的时候返回，set时不设置
-    void* opInfoPtr;// get的时候返回，set时需要设置
-    size_t opInfoSize;// get的时候返回，set时需要设置
-    uint32_t numBlocks;// get的时候返回，set时需要设置
-    uint32_t reserve1[8]; // 需要一个id表征不同流的task 下发时序
-    void* pExtend;
-} aclrtTaskKernelParams;
-
 typedef enum aclrtEventType {
     ACL_RT_EVENT_NORMAL,        // 普通Event
     ACL_RT_EVENT_MEMORY         // Event转内存语义
