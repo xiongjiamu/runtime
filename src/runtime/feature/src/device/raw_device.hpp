@@ -855,6 +855,26 @@ public:
         return aicoreQosCfgs_;
     }
 
+    void SetFaultEventId(const uint32_t id) override
+    {
+        faultEventId_ = id;
+    }
+
+    uint32_t GetFaultEventId() const override
+    {
+        return faultEventId_;
+    }
+
+    void SetFaultNodeType(const uint16_t type) override
+    {
+        faultNodeType_ = type;
+    }
+
+    uint16_t GetFaultNodeType() const override
+    {
+        return faultNodeType_;
+    }
+
     rtError_t RestoreSqCqPool() override;
 
 private:
@@ -1023,6 +1043,8 @@ private:
     std::mutex programMtx_;
     std::unordered_set<Program *> programSet_;
     qos_master_config_t aicoreQosCfgs_;
+    uint32_t faultEventId_;
+    uint16_t faultNodeType_;
 };
 }
 }
