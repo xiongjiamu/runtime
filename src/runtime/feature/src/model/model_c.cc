@@ -25,6 +25,14 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
     uint32_t * const streamId, uint32_t * const taskId, Stream * const dftStm)
 {
     rtError_t error = RT_ERROR_NONE;
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
+        error = device_->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, taskGenCallback_, taskId);
+        *streamId = device_->GetCtrlSQ().GetStream()->Id_();
+        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
+        mdl->SetDebugRegister(true);
+        return error;
+    }
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     *streamId = static_cast<uint32_t>(dftStm->Id_());
 
@@ -61,6 +69,13 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
 rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
 {
     rtError_t error = RT_ERROR_NONE;
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        RtDebugUnRegisterParam param = {mdl->Id_()};
+        error = device_->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, taskGenCallback_);
+        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
+        mdl->SetDebugRegister(false);
+        return error;
+    }
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
 
     COND_RETURN_WARN(!mdl->IsDebugRegister(),

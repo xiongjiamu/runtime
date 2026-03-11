@@ -15,6 +15,7 @@
 #include "task.hpp"
 #include "model.hpp"
 #include "stream.hpp"
+#include "task_david.hpp"
 
 namespace cce {
 namespace runtime {
@@ -32,7 +33,7 @@ CtrlSQ::~CtrlSQ() noexcept
 rtError_t CtrlSQ::Setup()
 {
     RegCtrlMsgInitFunc();
-    // alloc resource: sq cq streamid
+    // alloc resource: sq cq stream id
     stream_ = StreamFactory::CreateStream(device_, 0U, RT_STREAM_PRIMARY_DEFAULT);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stream_ == nullptr, RT_ERROR_STREAM_NEW,
         "CtrlSQ Setup failed.");
@@ -48,6 +49,9 @@ rtError_t CtrlSQ::Setup()
 rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &param, uint32_t * const msgId)
 {
     NULL_PTR_RETURN_MSG(stream_, RT_ERROR_STREAM_NULL);
+    if (device_->IsDavidPlatform()) {
+        return CreateDavidCtrlMsg(msgType, param, msgId);
+    }
     TaskInfo submitTask = {};
     rtError_t error;
     TaskInfo *taskInfo = stream_->AllocTask(&submitTask, param.taskType, error);
@@ -59,6 +63,7 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
         error = ctrlMsgHandlerArr[idx](taskInfo, param);
     } else {
         RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", static_cast<uint32_t>(msgType));
+        return RT_ERROR_INVALID_VALUE;
     }
     RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", static_cast<uint32_t>(msgType));
 
@@ -66,6 +71,42 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
     if (error != RT_ERROR_NONE) {
          (void)device_->GetTaskFactory()->Recycle(taskInfo);
     }
+    RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
+    return error;
+}
+
+rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &param, uint32_t * const msgId)
+{
+    TaskInfo *taskInfo = nullptr;
+    rtError_t error = CheckTaskCanSend(stream_);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stream_->Id_(),
+        static_cast<uint32_t>(error));
+    uint32_t pos = 0xFFFFU;
+    stream_->StreamLock();
+    error = AllocTaskInfo(&taskInfo, stream_, pos);
+    ERROR_PROC_RETURN_MSG_INNER(error, stream_->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+        stream_->Id_(), static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
+
+    SaveTaskCommonInfo(taskInfo, stream_, pos);
+    // 根据type找到对应的setupFunc
+    const uint32_t idx = static_cast<uint32_t>(msgType);
+    if (ctrlMsgHandlerArr[idx] != nullptr) {
+        error = ctrlMsgHandlerArr[idx](taskInfo, param);
+    } else {
+        RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", static_cast<uint32_t>(msgType));
+        return RT_ERROR_INVALID_VALUE;
+    }
+    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", static_cast<uint32_t>(msgType));
+    error = DavidSendTask(taskInfo, stream_);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+                                TaskUnInitProc(toAicpuTask);
+                                TaskRollBack(stream_, pos);
+                                stream_->StreamUnLock();,
+                                "Failed to submit task, model_id=%u, error=%#x.",
+                                mdl->Id_(), static_cast<uint32_t>(error));
+    stream_->StreamUnLock();
+    *msgId = taskInfo->taskSn;
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
     return error;
 }

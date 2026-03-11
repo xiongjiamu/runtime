@@ -1740,13 +1740,12 @@ ERROR_RECYCLE:
 
 rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
 {
-    Stream * const dftStm = DefaultStream_();
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtAicpuInfoLoadParam param = {aicpuInfo, length};
         return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, taskGenCallback_);
     }
+    Stream * const dftStm = DefaultStream_();
+    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
 
     TaskInfo submitTask = {};
     rtError_t errorReason;
