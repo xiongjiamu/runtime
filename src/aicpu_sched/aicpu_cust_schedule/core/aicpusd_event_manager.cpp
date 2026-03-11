@@ -322,6 +322,13 @@ namespace AicpuSchedule {
         if (ret != AICPU_SCHEDULE_OK) {
             return ret;
         }
+        int32_t i = 0;
+        uint64_t tickBeforeRun = aicpu::GetSystemTick();
+        while (i++ < 1000000) {
+            AicpuMonitor::GetInstance().RecordEventStart(threadIndex, streamId, taskId);
+        }
+        aicpusd_run_info("cost %lu ticks", aicpu::GetSystemTick() - tickBeforeRun);
+        //AicpuMonitor::GetInstance().RecordEventStart(threadIndex, streamId, taskId);
         hwts_response_t hwtsResponse;
         hwtsResponse.mailbox_id = mailboxId;
         hwtsResponse.serial_no = serialNo;
@@ -376,6 +383,7 @@ namespace AicpuSchedule {
                      "originResult[%d], status[%d].",
                      subeventId, mailboxId, serialNo, hwtsResponse.result, ret, hwtsResponse.status);
 
+        AicpuMonitor::GetInstance().RecordEventFinish(threadIndex);
         return AICPU_SCHEDULE_OK;
     }
     int32_t AicpuEventManager::ExecuteHWTSEventTask(const EventInfoForExecute &executeEventInfo,
