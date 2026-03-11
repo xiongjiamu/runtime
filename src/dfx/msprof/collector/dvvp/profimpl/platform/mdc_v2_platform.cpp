@@ -65,7 +65,6 @@ MdcV2Platform::MdcV2Platform()
         PLATFORM_TASK_SOC_PMU,
         PLATFORM_TASK_SOC_PMU_NOC,
         // Device
-        PLATFORM_SYS_DEVICE_QOS,
         PLATFORM_SYS_DEVICE_UB,
         PLATFORM_SYS_DEVICE_US,
         // Feature
