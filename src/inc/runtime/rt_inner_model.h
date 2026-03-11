@@ -39,7 +39,7 @@ RTS_API rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr);
+RTS_API rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, const void *ptr);
 
 /**
  * @ingroup rt_model
