@@ -1448,9 +1448,10 @@ rtError_t NpuDriver::SqCqFree(const uint32_t sqId, const uint32_t cqId, const ui
 }
 
 rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
-                                        uint32_t * const sqId, uint32_t * const cqId,
-                                        uint32_t * const info, const uint32_t len,
-                                        uint32_t * const msg, const uint32_t msgLen)
+                                         uint32_t * const sqId, uint32_t * const cqId,
+                                         uint32_t* const info, const uint32_t len,
+                                         uint32_t* const msg, const uint32_t msgLen,
+                                         bool skipRetry)
 {
     struct halSqCqInputInfo normalSqCqAllocInputInfo = {};
     struct halSqCqOutputInfo normalSqCqAllocOutputInfo;
@@ -1471,6 +1472,78 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
         normalSqCqAllocInputInfo.ext_info_len = msgLen;
         normalSqCqAllocInputInfo.ext_info = msg;
     }
+    normalSqCqAllocOutputInfo.sqId = 0U;
+    normalSqCqAllocOutputInfo.cqId = 0U;
+
+    uint32_t sqeDepth = GetDevProperties().sqeDepth;
+    // 1910b cqeSize is 16U, sqeSepth is 2048U  cqeDepth is 1024
+    if ((GetDevProperties().cqeSize == RT_VIRTUAL_CQE_SIZE) && (sqeDepth != UINT32_MAX)) {
+        normalSqCqAllocInputInfo.cqeSize = RT_VIRTUAL_CQE_SIZE;
+        // CHIP_AS31XM1 support max sq depth 4096, cq depth keep by status quo
+        normalSqCqAllocInputInfo.sqeDepth = sqeDepth;
+    }
+
+    // 1980C sqeDepth/cqeDepth is 2048U when support sq alloc device mem
+    // 1980C sqeDepth/cqeDepth is 4096U when not support sq alloc device mem
+    if ((GetDevProperties().cqeSize == RT_VIRTUAL_CQE_SIZE) && (sqeDepth == UINT32_MAX)) {
+        normalSqCqAllocInputInfo.cqeSize = RT_VIRTUAL_CQE_SIZE;
+        normalSqCqAllocInputInfo.sqeDepth = Runtime::macroValue_.rtsqDepth;
+        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtsqDepth;
+    }
+
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DRIVER_RESOURCE_SQCQ_ALLOC_EX)) {
+        normalSqCqAllocInputInfo.cqeSize = RT_DAVID_VIRTUAL_CQE_SIZE;
+        normalSqCqAllocInputInfo.sqeDepth = Runtime::macroValue_.rtsqDepth;
+        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtsqDepth;
+    }
+
+    normalSqCqAllocInputInfo.cqeDepth =
+        ((sysMode_ == RUN_MACHINE_VIRTUAL && addrMode_ != 0) ?
+            CQ_DEPTH_FOR_FLAT_ADDR_VIRTURE_MACH : normalSqCqAllocInputInfo.cqeDepth);
+    RT_LOG(RT_LOG_INFO, "Set cq dep to %u, sysMode=%d addrMode=%d",
+        normalSqCqAllocInputInfo.cqeDepth, sysMode_, addrMode_);
+
+    // streamid send to ts, it will be need when resource recycle
+    const errno_t ret = memcpy_s(normalSqCqAllocInputInfo.info, sizeof(normalSqCqAllocInputInfo.info), info,
+        static_cast<size_t>(len));
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
+                               "Call memcpy_s failed, dst length=%zu, src length=%u, retCode=%d!",
+                               sizeof(normalSqCqAllocInputInfo.info), len, ret);
+    TIMESTAMP_NAME(__func__);
+    RT_LOG(RT_LOG_DEBUG, "normal sqcq alloc, device_id=%u, tsId=%u, flag=%u, cqId=%u, sqId=%u.",
+        deviceId, tsId, normalSqCqAllocInputInfo.flag, *cqId, *sqId);
+
+    drvError_t drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
+    if (g_isAddrFlatDevice && !skipRetry) {
+        int32_t tryCount = 0;
+        while ((drvRet != DRV_ERROR_NONE) && (tryCount < 10)) { // try count 10
+            (void)mmSleep(300U); // retry every 300ms
+            tryCount++;
+            drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
+        }
+    }
+
+    if (drvRet == DRV_ERROR_SQID_FULL) {
+        RT_LOG(RT_LOG_INFO, "halSqCqAllocate: device_id=%u, drvRetCode=%d.", deviceId, static_cast<int32_t>(drvRet));
+        return RT_ERROR_SQID_FULL;
+    }
+
+    COND_RETURN_EVENT(drvRet == DRV_ERROR_NO_RESOURCES, RT_ERROR_DRV_NO_RESOURCES,
+        "halSqCqAllocate no resource: device_id=%u, drvRetCode=%d.", deviceId, static_cast<int32_t>(drvRet));
+
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halSqCqAllocate failed: device_id=%u, drvRetCode=%d!", deviceId,
+                          static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    *sqId = normalSqCqAllocOutputInfo.sqId;
+    *cqId = normalSqCqAllocOutputInfo.cqId;
+    RT_LOG(RT_LOG_DEBUG, "Normal sqcq alloc success, device_id=%u, tsId=%u, flag=%u, sqId=%u, cqId=%u.",
+        deviceId, tsId, normalSqCqAllocInputInfo.flag, *sqId, *cqId);
+
+    return RT_ERROR_NONE;
+}
     normalSqCqAllocOutputInfo.sqId = 0U;
     normalSqCqAllocOutputInfo.cqId = 0U;
 
