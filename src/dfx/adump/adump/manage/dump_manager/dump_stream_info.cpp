@@ -16,6 +16,7 @@
 #include "adx_msg_proto.h"
 #include "memory_utils.h"
 #include "sys_utils.h"
+#include "dump_datatype.h"
 
 namespace Adx {
 
@@ -87,12 +88,6 @@ void DumpResourceSafeMap::StopCleanupThread()
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
-    {
-        std::lock_guard<std::mutex> lock(mtx_);
-        if (resourceMap_.find(key) == resourceMap_.end()) {
-            return;
-        }
-    }
     StartCleanupThread();
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
@@ -203,9 +198,14 @@ void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::
 
         if (isInput) {
             auto* opInput = data.add_input();
-            opInput->set_data_type(static_cast<toolkit::dump::OutputDataType>(item.GetDataType()));
+            // Convert data type using DumpDataType helper
+            opInput->set_data_type(
+                static_cast<toolkit::dump::OutputDataType>(
+                    DumpDataType::GetIrDataType(static_cast<GeDataType>(item.GetDataType()))));
             opInput->set_format(static_cast<toolkit::dump::OutputFormat>(GetPrimaryFormat(format)));
             opInput->set_sub_format(GetSubFormat(format));
+            // Address for input
+            opInput->set_address(reinterpret_cast<uint64_t>(item.GetAddress()));
             opInput->set_offset(item.GetArgsOffSet());
             opInput->set_size(item.GetSize());
 
@@ -219,9 +219,15 @@ void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::
             }
         } else {
             auto* opOutput = data.add_output();
-            opOutput->set_data_type(static_cast<toolkit::dump::OutputDataType>(item.GetDataType()));
+            // Convert data type using DumpDataType helper
+            opOutput->set_data_type(
+                static_cast<toolkit::dump::OutputDataType>(
+                    DumpDataType::GetIrDataType(static_cast<GeDataType>(item.GetDataType()))));
             opOutput->set_format(static_cast<toolkit::dump::OutputFormat>(GetPrimaryFormat(format)));
             opOutput->set_sub_format(GetSubFormat(format));
+            // Offset and address for output
+            opOutput->set_offset(item.GetArgsOffSet());
+            opOutput->set_address(reinterpret_cast<uint64_t>(item.GetAddress()));
             opOutput->set_size(item.GetSize());
 
             auto* shape = opOutput->mutable_shape();
@@ -295,10 +301,11 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
         return ADUMP_SUCCESS;
     }
     int32_t ret = DumpTensorPushToDumpQueue(
-        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), -1, isLastChunk);
     if (ret != ADUMP_SUCCESS) {
-        IDE_LOGW("DumpTensorPushToDumpQueue failed, ret: %d, fileName: %s, offset: %zu", 
-             ret, ctx.fileName.c_str(), ctx.offset);
+        IDE_LOGW(
+            "DumpTensorPushToDumpQueue failed, ret: %d, fileName: %s, offset: %zu", ret, ctx.fileName.c_str(),
+            ctx.offset);
     }
 
     ctx.offset = 0;
@@ -405,6 +412,11 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
 
     ChunkContext ctx{chunkBuffer, currentOffset, fileName};
 
+    size_t inputTensorSize = 0;
+    for (size_t i = 0; i < dumpInfoPtr->inputTensors.size(); i++) {
+        inputTensorSize += dumpInfoPtr->inputTensors[i].GetSize();
+    }
+
     size_t outputTensorSize = 0;
     for (size_t i = 0; i < dumpInfoPtr->outputTensors.size(); i++) {
         outputTensorSize += dumpInfoPtr->outputTensors[i].GetSize();
@@ -424,7 +436,8 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
         (void)FlushCurrentChunk(ctx, 1);
     }
 
-    IDE_LOGI("%s dump success, total offset: %zu", fileName.c_str(), currentOffset);
+    IDE_LOGI("%s dump success, total size: %zu", fileName.c_str(), 
+        (sizeof(uint64_t) + protoSize + inputTensorSize + outputTensorSize));
 }
 
 int32_t CollectStreamContextInfo(
@@ -475,8 +488,8 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         return;
     }
 
-    IDE_LOGI("%s input tensor dump, size : %d", args->opName.c_str(), args->inputTensors.size());
-    IDE_LOGI("%s output tensor dump, size : %d", args->opName.c_str(), args->outputTensors.size());
+    IDE_LOGI("%s input tensor size : %d, output tensor size : %d", 
+        args->opName.c_str(), args->inputTensors.size(), args->outputTensors.size());
     DumpTensorToQueue(args.get());
 
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
@@ -517,7 +530,7 @@ int32_t SetupAsyncDump(
     IDE_CTRL_VALUE_FAILED(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
-    
+
     return ADUMP_SUCCESS;
 }
 
