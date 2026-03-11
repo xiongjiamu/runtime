@@ -406,6 +406,14 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
         return;
     }
 
+    eventCount = 3;
+    for (uint32_t i = 0; i < eventCount; ++i) {
+        faultEventInfo[i].eventId = UB_POISON_ERROR_EVENT_ID;
+        faultEventInfo[i].nodeId = static_cast<unsigned char>(i);
+        faultEventInfo[i].nodeType = static_cast<uint16_t>(i);
+        // 其他字段可按需赋值
+    }
+
     if (!IsHitBlacklist(faultEventInfo, eventCount, g_ubMemTimeoutEventIdBlkList)) {
         for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
             if (faultEventInfo[faultIndex].eventId == UB_POISON_ERROR_EVENT_ID &&

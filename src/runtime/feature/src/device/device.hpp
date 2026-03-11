@@ -163,7 +163,7 @@ enum class TaskAbortCallbackType : uint8_t {
 typedef struct {
     uint32_t eventId;
     uint16_t nodeType;
-    uint8_t nodeId;
+    unsigned char nodeId;
 } rtDeviceFaultEventInfo_t;
 
 class TaskFactory;
