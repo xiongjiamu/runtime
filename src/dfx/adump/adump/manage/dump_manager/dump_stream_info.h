@@ -170,7 +170,7 @@ private:
     void StopCleanupThread();
     void CleanupThreadLoop();
 
-    DumpResourceSafeMap() : cleanupThreadActive_(false)
+    DumpResourceSafeMap() : cleanupThreadActive_(false), cleanupThreadStopped_(false)
     {}
     ~DumpResourceSafeMap()
     {
@@ -189,6 +189,7 @@ private:
     std::mutex cleanupMtx_;
     std::condition_variable cleanupCv_;
     std::atomic<bool> cleanupThreadActive_;
+    std::atomic<bool> cleanupThreadStopped_; // 新增：不可逆停止标志，true 表示已请求停止，不可再启动
 };
 } // namespace Adx
 #endif
