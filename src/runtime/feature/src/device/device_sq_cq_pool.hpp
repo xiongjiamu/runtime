@@ -40,8 +40,8 @@ public:
     // Release sqcq in batches, release them from the pool, and simultaneously call the driver interface to release them.
     rtError_t FreeSqCqImmediately(const rtDeviceSqCqInfo_t * const sqCqList, const uint32_t freeNum);
 
-    rtError_t AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo) const;
-    rtError_t BatchAllocSqCq(const uint32_t allcocNum);
+    rtError_t AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, bool skipRetry = false) const;
+    rtError_t BatchAllocSqCq(const uint32_t allcocNum, bool skipRetry = false);
     rtError_t FreeSqCqToDrv(const uint32_t sqId, const uint32_t cqId) const;
     rtError_t SetSqRegVirtualAddrToDevice(const uint32_t sqId, const uint64_t sqRegVirtualAddr) const;
     rtError_t AllocSqRegVirtualAddr(const uint32_t sqId, uint64_t &sqRegVirtualAddr) const;
