@@ -311,6 +311,7 @@ namespace AicpuSchedule {
      */
     int32_t AicpuEventManager::ProcessHWTSKernelEvent(const event_info &eventInfo, const uint32_t threadIndex) const
     {
+        AicpuMonitor::GetInstance().RecordEventStart(threadIndex);
         aicpu::HwtsTsKernel aicpufwKernelInfo = { };
         uint32_t mailboxId = 0U;
         uint32_t streamId = 0U;
@@ -376,6 +377,7 @@ namespace AicpuSchedule {
                      "originResult[%d], status[%d].",
                      subeventId, mailboxId, serialNo, hwtsResponse.result, ret, hwtsResponse.status);
 
+        AicpuMonitor::GetInstance().RecordEventFinish(threadIndex);
         return AICPU_SCHEDULE_OK;
     }
     int32_t AicpuEventManager::ExecuteHWTSEventTask(const EventInfoForExecute &executeEventInfo,
