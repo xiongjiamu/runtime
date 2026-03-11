@@ -230,6 +230,11 @@ rtError_t CmoAddrTaskLaunchForDavid(rtDavidCmoAddrInfo * const cmoAddrInfo, cons
 
 rtError_t StreamDatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, Stream * const dftStm)
 {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        RtDataDumpLoadInfoParam param = {dumpInfo, length, static_cast<uint16_t>(kernelType)};
+        return device_->GetCtrlSQ().SendDataDumpLoadInfoMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, taskGenCallback_);
+    }
+
     rtError_t error = RT_ERROR_NONE;
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     const int32_t streamId = dftStm->Id_();
@@ -624,6 +629,10 @@ rtError_t StreamNopTask(Stream * const stm)
 rtError_t StreamAicpuInfoLoad(Stream * const dftStm, const void * const aicpuInfo,
     const uint32_t length)
 {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        RtAicpuInfoLoadParam param = {aicpuInfo, length};
+        return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, taskGenCallback_);
+    }
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
 
     TaskInfo *rtAicpuLoadInfoTask = nullptr;

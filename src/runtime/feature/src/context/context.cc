@@ -1720,13 +1720,12 @@ ERROR_RECYCLE:
 
 rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
 {
-    Stream * const dftStm = DefaultStream_();
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtAicpuInfoLoadParam param = {aicpuInfo, length};
         return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, taskGenCallback_);
     }
+    Stream * const dftStm = DefaultStream_();
+    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
 
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -2862,11 +2861,7 @@ rtError_t Context::ModelAbortById(uint32_t modelId)
     // RT_ABORT_STREAM_TIMEOUT
     uint32_t status;
     while (true) {
-<<<<<<< HEAD
         error = curDrv->QueryAbortStatusByType(device_->Id_(), device_->DevGetTsId(), APP_ABORT_STS_QUERY_BY_MODELID, modelId, status);
-=======
-        error = QueryAbortStatusByType(status, APP_ABORT_STS_QUERY_BY_MODELID, modelId);
->>>>>>> 43f3ddf3... default stm for A5
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "abort query fail, retCode=%#x.",
             static_cast<uint32_t>(error));
         if ((status == DAVID_ABORT_TERMINATE_SUCC) || (status == DAVID_ABORT_STOP_FINISH)) {

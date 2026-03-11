@@ -73,6 +73,7 @@ public:
         return stream_;
     }
 private:
+    rtError_t CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &param, uint32_t * const msgId = nullptr);
     void RegCtrlMsgInitFunc(void) const;
     Device* device_;
     Stream* stream_; // 内部下任务对应的stream

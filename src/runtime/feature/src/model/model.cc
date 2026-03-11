@@ -184,15 +184,14 @@ rtError_t Model::AicpuModelDestroy()
 {
     Stream * const defaultStream = context_->DefaultStream_();
     Device * const dev = defaultStream->Device_();
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
-        return AicpuMdlDestroy(this);
-    }
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtAicpuModelParam param = 
             { Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY), executorFlag_, RtPtrToValue(aicpuModelInfo_) };
         return dev->GetCtrlSQ().SendAicpuModelMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY, param);
     }
-
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        return AicpuMdlDestroy(this);
+    }
     TaskFactory * const devTaskFactory = dev->GetTaskFactory();
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
