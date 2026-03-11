@@ -178,10 +178,6 @@
     _(aclError, aclmdlRITaskGetParams, (aclmdlRITask task, aclmdlRITaskParams* params), (task, params)) \
     _(aclError, aclmdlRITaskSetParams, (aclmdlRITask task, aclmdlRITaskParams* params), (task, params)) \
     _(aclError, aclmdlRIUpdate, (aclmdlRI modelRI), (modelRI)) \
-    _(aclError, aclrtTaskGetEventParams, (aclmdlRITask task, aclrtTaskEventParams *params), (task, params)) \
-    _(aclError, aclrtTaskSetEventParams, (aclmdlRITask task, aclrtTaskEventParams *params), (task, params)) \
-    _(aclError, aclrtTaskGetMemValueParams, (aclmdlRITask task, aclrtTaskMemValueParams *params), (task, params)) \
-    _(aclError, aclrtTaskSetMemValueParams, (aclmdlRITask task, aclrtTaskMemValueParams *params), (task, params)) \
     _(aclError, aclrtKernelArgsFinalize, (aclrtArgsHandle argsHandle), (argsHandle)) \
     _(aclError, aclrtValueWrite, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \
     _(aclError, aclrtValueWait, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \

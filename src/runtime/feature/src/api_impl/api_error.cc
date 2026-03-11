@@ -6360,37 +6360,6 @@ rtError_t ApiErrorDecorator::TaskSetParams(TaskInfo * const taskInfo, rtTaskPara
     return impl_->TaskSetParams(taskInfo, params);
 }
 
-rtError_t ApiErrorDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
-{
-    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    return impl_->TaskGetEventParams(taskInfo, params);
-}
-
-rtError_t ApiErrorDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
-{
-    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(params->flag < RT_TASK_INVALID || params->flag > RT_TASK_VALID,
-        RT_ERROR_INVALID_VALUE, params->flag, "[0, " + std::to_string(RT_TASK_VALID) + "]");
-    return impl_->TaskSetEventParams(taskInfo, params);
-}
-rtError_t ApiErrorDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
-{
-    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    return impl_->TaskGetMemValueParams(taskInfo, params);
-}
-
-rtError_t ApiErrorDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
-{
-    NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(params->flag < RT_TASK_INVALID || params->flag > RT_TASK_VALID,
-        RT_ERROR_INVALID_VALUE, params->flag, "[0, " + std::to_string(RT_TASK_VALID) + "]");
-    return impl_->TaskSetMemValueParams(taskInfo, params);
-}
-
 rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type < RT_KERNEL_DFX_INFO_DEFAULT || type > RT_KERNEL_DFX_INFO_BLOCK_INFO),

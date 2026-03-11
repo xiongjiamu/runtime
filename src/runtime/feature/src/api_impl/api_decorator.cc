@@ -2577,26 +2577,6 @@ rtError_t ApiDecorator::TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* c
     return impl_->TaskSetParams(taskInfo, params);
 }
 
-rtError_t ApiDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
-{
-    return impl_->TaskGetEventParams(taskInfo, params);
-}
-
-rtError_t ApiDecorator::TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params)
-{
-    return impl_->TaskSetEventParams(taskInfo, params);
-}
-
-rtError_t ApiDecorator::TaskGetMemValueParams(const TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
-{
-    return impl_->TaskGetMemValueParams(taskInfo, params);
-}
-
-rtError_t ApiDecorator::TaskSetMemValueParams(TaskInfo *taskInfo, rtTaskMemValueParams_t *params)
-{
-    return impl_->TaskSetMemValueParams(taskInfo, params);
-}
-
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
 {
     return impl_->SetKernelDfxInfoCallback(type, func);

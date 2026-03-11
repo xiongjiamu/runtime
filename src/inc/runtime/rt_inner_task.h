@@ -43,6 +43,29 @@ typedef struct rtKernelTaskParams {
     uint32_t rsv[10];
 } rtKernelTaskParams;
 
+typedef struct rtEventRecordTaskParams {
+    rtEvent_t event;
+} rtEventRecordTaskParams;
+
+typedef struct rtEventWaitTaskParams {
+    rtEvent_t event;
+} rtEventWaitTaskParams;
+
+typedef struct rtEventResetTaskParams {
+    rtEvent_t event;
+} rtEventResetTaskParams;
+
+typedef struct rtValueWriteTaskParams {
+    void* devAddr;
+    uint64_t value;
+} rtValueWriteTaskParams;
+
+typedef struct rtValueWaitTaskParams {
+    void* devAddr;
+    uint64_t value;
+    uint32_t flag;
+} rtValueWaitTaskParams;
+
 typedef struct rtTaskParams {
     rtTaskType type;
     uint32_t reserved0[3];
@@ -54,68 +77,18 @@ typedef struct rtTaskParams {
     union {
         char reserved2[128];
         struct rtKernelTaskParams kernelTaskParams;
+        struct rtEventRecordTaskParams eventRecordTaskParams;
+        struct rtEventWaitTaskParams eventWaitTaskParams;
+        struct rtEventResetTaskParams eventResetTaskParams;
+        struct rtValueWriteTaskParams valueWriteTaskParams;
+        struct rtValueWaitTaskParams valueWaitTaskParams;
     };
 
 } rtTaskParams;
 
-typedef enum {
-    RT_EVENT_NORMAL,        // 普通Event
-    RT_EVENT_MEMORY         // Event转内存语义
-} rtEventType;
-
-typedef struct rtNormalEventInfo {
-    uint32_t eventId;
-} rtNormalEventInfo;
-
-typedef struct rtMemoryEventInfo {
-    void *eventAddr;            // 内存语义的device地址
-    uint64_t value;             // 当前默认是写1
-    uint32_t valueSize;         // 当前默认是1字节
-    uint32_t waitFlag;          // 使用captureWait的默认比较策略
-} rtMemoryEventInfo;
-
-typedef struct rtTaskEventParams {
-    rtTaskType type;            // task类型
-    rtTaskFlag flag;            // 当前Task融合时是否删除
-    uint32_t sequenceId;        // Task的序号
-    rtEvent_t event;            // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
-    rtEventType eventType;      // 区分是内存语义还是普通event
-    union {
-        rtNormalEventInfo normalEventInfo;
-        rtMemoryEventInfo memoryEventInfo;
-    } u;
-    uint32_t eventId;           // 普通event的id
-    void *eventAddr;            // 内存语义的device地址
-    uint64_t value;             // 当前默认是写1
-    uint32_t valueSize;         // 当前默认是1字节
-    uint32_t waitFlag;          // 当前默认比较 相等 ACL_VALUE_WAIT_EQ
-    uint32_t reserve[8];        // 预留字段
-    void *pExtend;              // 兼容扩展字段
-} rtTaskEventParams_t;
-
-typedef struct rtTaskMemValueParams {
-    rtTaskType type;            // task类型
-    rtTaskFlag flag;            // 当前Task融合时是否删除
-    uint32_t sequenceId;        // Task的序号
-    void *valueAddr;            // 内存语义的device地址
-    uint64_t value;             // 用户写入的值
-    uint32_t valueSize;         // 当前默认是8字节
-    uint32_t waitFlag;          // 按已有枚举值直接返回
-    uint32_t reserve[8];        // 预留字段
-    void *pExtend;              // 兼容扩展字段
-} rtTaskMemValueParams_t;
-
 RTS_API rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params);
 
 RTS_API rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
-
-RTS_API rtError_t rtTaskGetEventParams(rtTask_t task, rtTaskEventParams_t *params);
-
-RTS_API rtError_t rtTaskSetEventParams(rtTask_t task, rtTaskEventParams_t *params);
-
-RTS_API rtError_t rtTaskGetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params);
-
-RTS_API rtError_t rtTaskSetMemValueParams(rtTask_t task, rtTaskMemValueParams_t *params);
 
 /**
  * @ingroup rt_task
