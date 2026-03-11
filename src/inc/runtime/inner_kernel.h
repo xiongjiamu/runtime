@@ -49,6 +49,15 @@ RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, uint32_t deviceI
  */
 RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
 
+/**
+ * @ingroup rt_kernel
+ * @brief Find binHandle based on funcHandle.
+ * @param funcHandle the kernel
+ * @param binHandle bin handle
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
+
 #if defined(__cplusplus)
 }
 #endif
