@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "../../data/elf.h"
+#include "memcpy_c.hpp"
 
 TEST_F(ApiTest, util_test)
 {
@@ -4286,10 +4287,10 @@ TEST_F(ApiTest, memcpy2d_async_success_d2d)
 
     uint64_t size = 10;
     uint64_t* realSize = &size;
-    MOCKER_CPP(&Context::MemCopy2DAsync)
+    MOCKER(Memcpy2DAsync)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(),
-         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), 
+         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
          outBoundP(realSize), mockcpp::any(), mockcpp::any())
          .will(returnValue(RT_ERROR_NONE));
     error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 10, 2, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);

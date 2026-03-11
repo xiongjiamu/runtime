@@ -145,10 +145,6 @@ public:
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal, const uint64_t fillCount,
                           Stream * const stm);
 
-    rtError_t MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
-        const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
-        Stream * const stm, const uint64_t fixedSize);
-
     virtual rtError_t StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp = nullptr,
         const bool isSoftWareSqEnable = false);
 

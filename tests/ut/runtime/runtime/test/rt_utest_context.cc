@@ -24,6 +24,7 @@
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
 #include "cmo_barrier_c.hpp"
+#include "memcpy_c.hpp"
 #include "context_protect.hpp"
 #include "raw_device.hpp"
 #include "kernel.hpp"
@@ -3133,10 +3134,10 @@ TEST_F(ContextTest, memcpy2d_invalid_stream)
     ctx = refObject->GetVal();
 
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, NULL, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, NULL, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_DEVICE, &realSize, NULL, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_DEVICE, &realSize, NULL, 100);
     EXPECT_NE(error, RT_ERROR_INVALID_VALUE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3279,7 +3280,8 @@ TEST_F(ContextTest, MemCopy2DAsync_invalid_stream)
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
 
     uint64_t realSize;
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    stream->context_ = ctx;
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_EQ(error, RT_ERROR_STREAM_INVALID);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4380,11 +4382,12 @@ TEST_F(ContextTest, MemCopy2DAsync_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskInitV2).stubs().will(returnValue(RT_ERROR_NONE)).then(returnValue(1));
-    MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    stream->context_ = ctx;
+    MOCKER_CPP_VIRTUAL(static_cast<Device *>(device), &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

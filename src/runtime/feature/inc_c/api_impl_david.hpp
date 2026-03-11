@@ -53,9 +53,6 @@ public:
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isMemcpyDesc = false) override;
     rtError_t SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const srcAddr, const void * const dstAddr,
     const size_t count, const rtMemcpyKind kind, rtMemcpyConfig_t * const config) override;
-    rtError_t MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
-        const uint64_t width, const uint64_t height, Stream * const stm,
-        const rtMemcpyKind_t kind = RT_MEMCPY_RESERVED, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX) override;
     rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
