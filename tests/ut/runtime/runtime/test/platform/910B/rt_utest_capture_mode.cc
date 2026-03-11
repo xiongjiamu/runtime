@@ -1743,3 +1743,21 @@ TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
     stm->DelModel(&model);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }
+
+TEST_F(CloudV2CaptureModelTest, set_task_updateflag_disable)
+{
+    rtError_t error;
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->type = TS_TASK_TYPE_KERNEL_AICORE;
+    taskInfo->typeName = "KERNEL_AICORE";
+
+    rtTask_t task = (rtTask_t)taskInfo;
+
+    error = rtModelTaskDisable(nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelTaskDisable(task);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(taskInfo);
+}
