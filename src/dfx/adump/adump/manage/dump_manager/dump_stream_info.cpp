@@ -83,11 +83,11 @@ void DumpResourceSafeMap::StartCleanupThread()
     }
 
     cleanupThread_ = std::thread(&DumpResourceSafeMap::CleanupThreadLoop, this);
-    IDE_LOGI("Cleanup thread started");
 }
 
 void DumpResourceSafeMap::StopCleanupThread()
 {
+    IDE_LOGI("Cleanup thread try to stop");
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
         if (cleanupThreadStopped_.load()) {
@@ -110,17 +110,22 @@ void DumpResourceSafeMap::StopCleanupThread()
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
+    IDE_LOGI("Enqueued key for start : %s", key.c_str());
     {
         std::lock_guard<std::mutex> lock(mtx_);
         if (resourceMap_.find(key) == resourceMap_.end()) {
+            IDE_LOGI("Enqueued key for return 2: %s", key.c_str());
             return;
         }
     }
+    IDE_LOGI("Enqueued key for start thread : %s", key.c_str());
     StartCleanupThread();
+    IDE_LOGI("Enqueued key for finish start : %s", key.c_str());
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
         cleanupQueue_.push(key);
     }
+    IDE_LOGI("Push key for cleanup success: %s", key.c_str());
     cleanupCv_.notify_one();
     IDE_LOGI("Enqueued key for cleanup: %s", key.c_str());
 }
@@ -492,7 +497,7 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         "%s input tensor size : %d, output tensor size: %d", args->opName.c_str(), args->inputTensors.size(),
         args->outputTensors.size());
     DumpTensorToQueue(args.get());
-
+    IDE_LOGI("DumpTensorToQueue finished: %s", args->opName.c_str());
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
 }
 
