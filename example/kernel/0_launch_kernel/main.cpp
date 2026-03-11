@@ -30,6 +30,10 @@ int32_t main(int32_t argc, char *argv[])
     size_t inputByteSize = 8 * 2048 * sizeof(uint16_t);
     size_t outputByteSize = 8 * 2048 * sizeof(uint16_t);
 
+    if (mode != "simple" && mode != "placeholder" && mode != "") {
+        ERROR_LOG("Invalid mode params, mode must be simple or placeholder.");
+    }
+
     CHECK_ERROR(aclInit(nullptr));
     int32_t deviceId = 0;
     CHECK_ERROR(aclrtSetDevice(deviceId));
@@ -65,7 +69,7 @@ int32_t main(int32_t argc, char *argv[])
     aclrtParamHandle paramHandle1 = nullptr;
     aclrtParamHandle paramHandle2 = nullptr;
     aclrtParamHandle paramHandle3 = nullptr;
-    if (mode == "simple") {
+    if (mode == "simple" || mode == "") {
         const char *filePath = "./out/fatbin/ascendc_kernels_simple/ascendc_kernels_simple.o";
         // Load the kernel binary file
         CHECK_ERROR(aclrtBinaryLoadFromFile(filePath, nullptr, &binHandle));
