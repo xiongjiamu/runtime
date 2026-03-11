@@ -46,7 +46,10 @@ rtError_t ApiImplSoma::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr a
 rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId,
                                       Stream * const stm)
 {
+    COND_RETURN_ERROR(devPtr == nullptr, RT_ERROR_INVALID_VALUE, "Invalid pointer for malloc pool async.");
+    COND_RETURN_ERROR(memPoolId == nullptr, RT_ERROR_INVALID_VALUE, "Invalid mempoolid for malloc pool async.");
     COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
+    
     const int32_t streamId = stm->Id_();
     RT_LOG(RT_LOG_DEBUG, "Memory allocation stream_id=%d.", streamId);
  
@@ -68,7 +71,8 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
  
 rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
 {
-    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
+    COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_INVALID_VALUE, "Invalid pointer for mempool free async.");
+    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for mempool free async.");
  
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
  
@@ -104,11 +108,12 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
         "CPU kernel launch ex with args failed, the stm can not be coprocessor stream flag=%u",
         stm->Flags()
     );
- 
+    
     RT_LOG(RT_LOG_DEBUG,
            "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
- 
+    ERROR_PROC_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(Runtime::Instance()->CurrentContext()->Device_()),
+           "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.")
     return RT_ERROR_NONE;
 }
  
