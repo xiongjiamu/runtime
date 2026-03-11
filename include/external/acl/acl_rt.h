@@ -2845,6 +2845,18 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunction(const aclrtBinHandle binHand
 
 /**
  * @ingroup AscendCL
+ * @brief Find binHandle based on funcHandle
+ *
+ * @param [in] funcHandle   funcHandle
+ * @param [out] binHandle   binHandle
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle);
+
+/**
+ * @ingroup AscendCL
  * @brief Kernel Launch to device
  * @param [in] funcHandle  function handle
  * @param [in] numBlocks  block dimentions
@@ -4319,6 +4331,17 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdl
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
+
+/**
+ * @ingroup AscendCL
+ * @brief Set task updateflag is disable
+ *
+ * @param [in] task  task handle
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskDisable(aclmdlRITask task);
 
 /**
  * @ingroup AscendCL

@@ -8875,6 +8875,32 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    Program * const prog = funcHandle->Program_();
+    *binHandle = prog;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
+{
+    CaptureModel* captureModel = nullptr;
+ 	rtError_t error = CheckCaptureModelForUpdate(task->stream, captureModel);
+ 	captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+ 	std::function<void()> const setCaptureModelFaultStatus = [captureModel]() {
+ 	    if (captureModel != nullptr) {
+ 	        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
+ 	    }
+ 	};
+ 	ScopeGuard statusGuard(setCaptureModelFaultStatus);
+ 	ERROR_RETURN(error, "check capture model failed");
+    task->updateFlag = RT_TASK_DISABLE;
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
+ 	        task->stream->Id_(), task->id, task->typeName, task->type);
+    statusGuard.ReleaseGuard();
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
