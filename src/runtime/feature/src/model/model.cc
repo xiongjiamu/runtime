@@ -2006,7 +2006,7 @@ rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void *ptr)
+rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr)
 {
     const std::unique_lock<std::mutex> mdlDestroy(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, ptr};
@@ -2017,8 +2017,6 @@ rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void 
             fn);
         return RT_ERROR_INVALID_VALUE;
     }
-    (void)mdlDestroyCallbackSet_.insert(info);
-    return RT_ERROR_NONE;
 }
     (void)mdlDestroyCallbackSet_.insert(info);
     return RT_ERROR_NONE;
