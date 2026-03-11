@@ -223,6 +223,7 @@ bash tests/build_ut.sh --ut=acl --target=ascendcl_utest -c --cann_3rd_lib_path={
 - `-c`可以获取覆盖率（如无需获取覆盖率，可省略此参数）。
     > 需先安装 `lcov`(Ubuntu / Debian：`sudo apt install lcov`；openEuler：`sudo dnf install lcov`)；若因版本差异报错，请按提示调整脚本参数。
 - `--cann_3rd_lib_path`指定第三方依赖的路径，若在联网环境中，可省略此参数。
+- `--asan`编译启用AddressSanitizer（ASAN）的版本（检测内存错误）。
 
 UT测试用例编译输出目录为`build`，如果想清除历史编译记录，可以执行如下操作：
 
