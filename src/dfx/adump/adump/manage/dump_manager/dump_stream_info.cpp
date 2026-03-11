@@ -33,7 +33,14 @@ void DumpResourceSafeMap::CleanupThreadLoop()
         std::string key;
         {
             std::unique_lock<std::mutex> lock(cleanupMtx_);
-            cleanupCv_.wait(lock, [this]() { return !cleanupQueue_.empty() || !cleanupThreadActive_.load(); });
+            cleanupCv_.wait(lock, [this]() {
+                return !cleanupQueue_.empty() || !cleanupThreadActive_.load() || cleanupThreadStopped_.load();
+            });
+
+            if (cleanupThreadStopped_.load()) {
+                IDE_LOGI("Cleanup thread stopped, exiting");
+                return;
+            }
 
             if (cleanupQueue_.empty() && !cleanupThreadActive_.load()) {
                 IDE_LOGI("Cleanup thread exiting");
@@ -55,15 +62,26 @@ void DumpResourceSafeMap::CleanupThreadLoop()
 
 void DumpResourceSafeMap::StartCleanupThread()
 {
+    if (cleanupThreadStopped_.load()) {
+        IDE_LOGI("Cleanup thread has been stopped, not starting new thread");
+        return;
+    }
+
     if (cleanupThreadActive_.load()) {
         return;
     }
 
-    std::lock_guard<std::mutex> lock(cleanupMtx_);
-    if (cleanupThreadActive_.load()) {
+    bool expected = false;
+    if (!cleanupThreadActive_.compare_exchange_strong(expected, true)) {
         return;
     }
-    cleanupThreadActive_.store(true);
+
+    if (cleanupThreadStopped_.load()) {
+        cleanupThreadActive_.store(false);
+        IDE_LOGI("Cleanup thread stopped during start, aborting");
+        return;
+    }
+
     cleanupThread_ = std::thread(&DumpResourceSafeMap::CleanupThreadLoop, this);
     IDE_LOGI("Cleanup thread started");
 }
@@ -72,6 +90,11 @@ void DumpResourceSafeMap::StopCleanupThread()
 {
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
+        if (cleanupThreadStopped_.load()) {
+            return;
+        }
+        cleanupThreadStopped_.store(true);
+
         if (!cleanupThreadActive_.load()) {
             return;
         }
@@ -82,7 +105,7 @@ void DumpResourceSafeMap::StopCleanupThread()
     if (cleanupThread_.joinable()) {
         cleanupThread_.join();
     }
-    IDE_LOGI("Cleanup thread stopped");
+    IDE_LOGI("Cleanup thread stopped permanently");
 }
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
@@ -402,8 +425,7 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
     IDE_LOGI(
         "op_name: %s, dump_time:%u, input size: %zu, input buffer size: %zu, output size: %zu, output buffer size: %zu",
         dumpInfoPtr->opName.c_str(), dumpInfoPtr->timestamp, dumpInfoPtr->inputTensors.size(), inputTensorSize,
-        dumpInfoPtr->outputTensors.size(), outputTensorSize
-    );
+        dumpInfoPtr->outputTensors.size(), outputTensorSize);
 
     if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, (outputTensorSize == 0)) != ADUMP_SUCCESS) {
         IDE_LOGE("%s copy input tensors failed", fileName.c_str());
@@ -466,8 +488,8 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
     }
 
     IDE_LOGI(
-        "%s input tensor size : %d, output tensor size: %d", 
-        args->opName.c_str(), args->inputTensors.size(), args->outputTensors.size());
+        "%s input tensor size : %d, output tensor size: %d", args->opName.c_str(), args->inputTensors.size(),
+        args->outputTensors.size());
     DumpTensorToQueue(args.get());
 
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
