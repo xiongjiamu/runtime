@@ -18,6 +18,8 @@ namespace cce {
 namespace runtime {
 class Device;
 
+constexpr int32_t PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT = 10;
+
 typedef struct {
     uint32_t sqId;
     uint32_t cqId;
@@ -40,8 +42,8 @@ public:
     // Release sqcq in batches, release them from the pool, and simultaneously call the driver interface to release them.
     rtError_t FreeSqCqImmediately(const rtDeviceSqCqInfo_t * const sqCqList, const uint32_t freeNum);
 
-    rtError_t AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, const uint32_t drvFlag) const;
-    rtError_t BatchAllocSqCq(const uint32_t allcocNum);
+    rtError_t AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, const uint32_t drvFlag, const int32_t tryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT) const;
+    rtError_t BatchAllocSqCq(const uint32_t allcocNum, const int32_t tryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
     rtError_t FreeSqCqToDrv(const uint32_t sqId, const uint32_t cqId) const;
     rtError_t SetSqRegVirtualAddrToDevice(const uint32_t sqId, const uint64_t sqRegVirtualAddr) const;
     rtError_t AllocSqRegVirtualAddr(const uint32_t sqId, uint64_t &sqRegVirtualAddr) const;
