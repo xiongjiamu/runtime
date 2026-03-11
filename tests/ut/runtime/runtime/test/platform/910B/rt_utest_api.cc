@@ -1206,7 +1206,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolCreate)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1238,7 +1238,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolCreateAndDestroy)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (100UL << 30),
         .reserve = 0
     };
@@ -1278,7 +1278,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolDestroy)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1303,7 +1303,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolSetAttr)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve= 0
     };
@@ -1332,7 +1332,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolGetAttr)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1373,7 +1373,7 @@ TEST_F(CloudV2ApiTest2, MallocFromPoolAsyncSuccess)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1418,7 +1418,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1478,7 +1478,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_invaild_ptr)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };
@@ -1526,7 +1526,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_nullptr_stm)
     rtMemPoolProps poolProps = {
         .side = 1,
         .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (10UL << 30),
         .reserve = 0
     };

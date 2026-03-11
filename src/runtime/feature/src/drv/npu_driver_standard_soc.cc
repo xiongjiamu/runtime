@@ -541,7 +541,7 @@ rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t
     };
  
     soma_mem_pool_prop prop = {
-        .handle_type = static_cast<drv_mem_handle_type>(RT_MEM_HANDLE_TYP_POSIX),
+        .handle_type = static_cast<drv_mem_handle_type>(RT_MEM_HANDLE_TYPE_POSIX),
         .mem_prop = mem_prop,
         .va = va,
         .maxSize = size
