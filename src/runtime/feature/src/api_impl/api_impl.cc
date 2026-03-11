@@ -8991,43 +8991,60 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::TaskGetKernelParams(const TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
-    const Stream* stm = taskInfo->stream;
-    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
-    const auto error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-
+    (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
     const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    params->type = RT_TASK_KERNEL;
-    params->flag = RT_TASK_VALID;
-    params->sequenceId = taskInfo->modelSeqId;
-    params->funcHandle = aicTaskInfo->kernel;
-    params->binHandle = aicTaskInfo->progHandle;
-    params->cfg = NULL;
-    params->argsHandle = NULL;
+    rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
+    kernelTaskParams->funcHandle = aicTaskInfo->kernel;
+    kernelTaskParams->cfg = nullptr;
+    kernelTaskParams->args = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
+    kernelTaskParams->isHostArgs = 0U;
+    kernelTaskParams->argsSize = aicTaskInfo->comm.argsSize;
+    kernelTaskParams->numBlocks = aicTaskInfo->comm.dim;
 
+    Stream* stm = taskInfo->stream;
     const Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    COND_RETURN_ERROR(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
     const CaptureModel* captureModel = dynamic_cast<const CaptureModel*>(mdl);
-    COND_RETURN_ERROR(captureModel->IsCapturing(), RT_ERROR_INVALID_VALUE, "capture model is capturing");
     const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
-    params->grpHandle = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
-
-    params->devArgs = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
-    params->argsSize = aicTaskInfo->comm.argsSize;
+    params->taskGrp = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
     params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);
     params->opInfoSize = taskInfo->infoSize;
-    params->numBlocks = aicTaskInfo->comm.dim;
 
     RT_LOG(
         RT_LOG_INFO,
-        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, binHandle=%p, devArgs=%p, argsSize=%zu, opInfoPtr=%p, opInfoSize=%zu"
-        "blockDim=%u",
-        stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->funcHandle,
-        params->binHandle, params->devArgs, params->argsSize, params->opInfoPtr, params->opInfoSize, params->numBlocks);
+        "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, funcHandle=%p, args=%p, argsSize=%zu, blockDim=%u, "
+        "opInfoPtr=%p, opInfoSize=%zu",
+        stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, kernelTaskParams->funcHandle,
+        kernelTaskParams->args, kernelTaskParams->argsSize, kernelTaskParams->numBlocks, params->opInfoPtr,
+        params->opInfoSize);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+
+    switch (taskInfo->type) {
+        case TS_TASK_TYPE_KERNEL_AICORE:
+        case TS_TASK_TYPE_KERNEL_AIVEC:
+            error = GetKernelTaskParams(taskInfo, params);
+            break;
+        default:
+            RT_LOG(
+                RT_LOG_ERROR,
+                "now this task doesn't support get params, stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
+                stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+            error = RT_ERROR_INVALID_VALUE;
+    }
+
+    return error;
 }
 
 static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
@@ -9086,11 +9103,42 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelParams_t* const params)
+rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    COND_RETURN_AND_MSG_OUTER(
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "now only support update kernel to kernel.");
+
+    const rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
+    Kernel* const kernel = RtPtrToPtr<Kernel*>(kernelTaskParams->funcHandle);
+    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
+    TaskCfg taskCfg = {};
+    rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, kernelTaskParams->cfg);
+    ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
+
+    rtArgsEx_t argsInfo = {};
+    argsInfo.args = kernelTaskParams->args;
+    argsInfo.argsSize = kernelTaskParams->argsSize;
+    argsInfo.isNoNeedH2DCopy = (kernelTaskParams->isHostArgs == 0U) ? 1U : 0U;
+    error = UpdateKernelTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, kernelTaskParams->numBlocks);
+    ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
+    error = WaitAsyncCopyComplete(taskInfo);
+    ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
+    // 不开profiling传递的就是nullptr
+    if (params->opInfoPtr != nullptr && params->opInfoSize != 0U) {
+        taskInfo->infoPtr = params->opInfoPtr;
+        taskInfo->infoSize = params->opInfoSize;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     CaptureModel* captureModel = nullptr;
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream, captureModel);
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    if (captureModel != nullptr) {
+        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    }
     std::function<void()> const setCaptureModelFaultStatus = [captureModel]() {
         if (captureModel != nullptr) {
             captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
@@ -9099,48 +9147,21 @@ rtError_t ApiImpl::TaskSetKernelParams(TaskInfo* const taskInfo, rtTaskKernelPar
     ScopeGuard statusGuard(setCaptureModelFaultStatus);
     ERROR_RETURN(error, "check capture model failed");
 
-    if (params->flag != RT_TASK_VALID) {
-        taskInfo->updateFlag = RT_TASK_DISABLE;
-        RT_LOG(
-            RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u",
-            taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
-        statusGuard.ReleaseGuard();
-        return RT_ERROR_NONE;
+    switch (params->type) {
+        case RT_TASK_KERNEL:
+            error = UpdateKernelParams(taskInfo, params);
+            break;
+        default:
+            RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[0, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");
+            error = RT_ERROR_INVALID_VALUE;
+            break;
     }
-
+    ERROR_RETURN(error, "task set params failed");
     taskInfo->updateFlag = RT_TASK_UPDATE;
-    Kernel* const kernel = RtPtrToPtr<Kernel*>(params->funcHandle);
-    const RtArgsHandle* argHandle = RtPtrToPtr<RtArgsHandle*>(params->argsHandle);
-    const uint8_t phNum = argHandle->placeHolderNum;
-    TaskCfg taskCfg = {};
-    error = ConvertLaunchCfgToTaskCfg(taskCfg, params->cfg);
-    ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
-
-    rtArgsEx_t argsInfo = {};
-    if (phNum <= SPECIAL_ARGS_MAX_CNT) {
-        rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
-        error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
-        ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
-    } else {
-        std::unique_ptr<rtHostInputInfo_t[]> hostArgsInfos(new (std::nothrow) rtHostInputInfo_t[phNum]);
-        COND_RETURN_ERROR(
-            hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
-        error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos.get(), phNum);
-        ERROR_RETURN(error, "convert args failed, retCode=%#x.", error);
-    }
-
-    error = UpdateKernelTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, params->numBlocks);
-    ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
-    error = WaitAsyncCopyComplete(taskInfo);
-    ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
-    if (params->opInfoPtr != nullptr && params->opInfoSize != 0U) {
-        taskInfo->infoPtr = params->opInfoPtr;
-        taskInfo->infoSize = params->opInfoSize;
-    }
     statusGuard.ReleaseGuard();
     RT_LOG(
-        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, params flag=%u", taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->typeName, taskInfo->type, params->flag);
+        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, target type=%d", taskInfo->stream->Id_(),
+        taskInfo->id, taskInfo->typeName, taskInfo->type, params->type);
     return RT_ERROR_NONE;
 }
 
