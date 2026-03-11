@@ -399,6 +399,7 @@ namespace AicpuSchedule {
         // so the info is not used to judge whether is nullptr;
         const TsAicpuSqe * const ctrlMsg = PtrToPtr<const char_t, const TsAicpuSqe>(drvEventInfo.priv.msg);
         const uint16_t version = FeatureCtrl::GetTsMsgVersion();
+        
         AicpuSqeAdapter aicpuSqeAdapter(*ctrlMsg, version);
         uint8_t cmdType = aicpuSqeAdapter.GetCmdType();
         aicpusd_info("Begin to process version[%hu] ctrl msg, cmd type[%u].", version, cmdType);
