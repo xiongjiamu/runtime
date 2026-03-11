@@ -112,7 +112,7 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
     RT_LOG(RT_LOG_DEBUG,
            "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
-    ERROR_PROC_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(Runtime::Instance()->CurrentContext()->Device_()),
+    ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(Runtime::Instance()->CurrentContext()->Device_()),
            "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.")
     return RT_ERROR_NONE;
 }
