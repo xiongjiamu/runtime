@@ -854,6 +854,17 @@ public:
     {
         return aicoreQosCfgs_;
     }
+    void SetFaultEvent(const rtDeviceFaultEventInfo_t& info) override {
+        faultEventSimpleInfoList_.push_back(info);
+    }
+
+    void ClearFaultEvents() override {
+        faultEventSimpleInfoList_.clear();
+    }
+
+    std::vector<rtDeviceFaultEventInfo_t>& GetFaultEvents() override {
+        return faultEventSimpleInfoList_;
+    }
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
@@ -1021,6 +1032,7 @@ private:
     std::mutex programMtx_;
     std::unordered_set<Program *> programSet_;
     qos_master_config_t aicoreQosCfgs_;
+    std::vector<rtDeviceFaultEventInfo_t> faultEventSimpleInfoList_;
 };
 }
 }

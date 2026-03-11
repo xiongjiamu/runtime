@@ -160,6 +160,12 @@ enum class TaskAbortCallbackType : uint8_t {
     TASK_ABORT_TYPE_MAX
 };
 
+typedef struct {
+    uint32_t eventId;
+    uint16_t nodeType;
+    uint8_t nodeId;
+} rtDeviceFaultEventInfo_t;
+
 class TaskFactory;
 class Task;
 class ArgLoader;
@@ -502,6 +508,9 @@ public:
     virtual void UnRegisterProgram(Program *prog) = 0;
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
+    virtual void SetFaultEvent(const rtDeviceFaultEventInfo_t& info) = 0;
+    virtual void ClearFaultEvents() = 0;
+    virtual std::vector<rtDeviceFaultEventInfo_t>& GetFaultEvents() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {
