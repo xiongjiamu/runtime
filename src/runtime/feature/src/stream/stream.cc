@@ -4351,8 +4351,8 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         (*task)->stream = curCaptureStream;
         Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
         Model *m = curCaptureStream->Model_();
-        if (m != nullptr) {
-            (*task)->modelSeqId = m->GenerateSeqId();
+        if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
+            (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
         }
     } else {
         SingleStreamTerminateCapture();
@@ -4361,7 +4361,7 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
 
     RT_LOG(RT_LOG_INFO,
         "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
-        "task sequence id=%llu.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
+        "task sequence id=%u.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
     return RT_ERROR_NONE;
 }
 

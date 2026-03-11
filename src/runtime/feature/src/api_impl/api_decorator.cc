@@ -2607,5 +2607,9 @@ rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *typ
     return impl_->TaskGetType(task, type);
 }
 
+rtError_t ApiDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+{
+    return impl_->TaskGetSeqId(task, id);
+}
 }  // namespace runtime
 }  // namespace cce

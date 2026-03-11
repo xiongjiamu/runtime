@@ -516,6 +516,7 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
 rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
                                               size_t *numOfMeta)
 {
+    NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
     return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
 }
@@ -6400,6 +6401,13 @@ rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiErrorDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(id, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetSeqId(task, id);
 }
 
 }  // namespace runtime

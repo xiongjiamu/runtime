@@ -151,17 +151,6 @@ void Profiler::ReportStreamSynctaskFinish(const uint16_t profileType) const
     RT_LOG(RT_LOG_DEBUG, "profileType=%hu", profileType);
 }
 
-void Profiler::ModifyTrackData(RuntimeProfTrackData *trackData) const
-{
-    RuntimeProfApiData &profApiData = GetProfApiData();
-    if (apiProfEnable_ && profApiData.entryTime != 0) {
-        trackData->compactInfo.timeStamp =
-            profApiData.entryTime + 1;  // trackData的时间戳只要在api的begin和end的范围之内就是合理的
-    } else {
-        trackData->compactInfo.timeStamp = MsprofSysCycleTime();
-    }
-}
-
 static void ChangeTrackDataTaskType(struct MsprofRuntimeTrack &runtimeTrack, const TaskInfo *const taskInfo)
 {
     if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE || taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC) {
@@ -176,6 +165,44 @@ static void ChangeTrackDataTaskType(struct MsprofRuntimeTrack &runtimeTrack, con
         }
         RT_LOG(RT_LOG_DEBUG, "ReportTaskTrack, runtimeTrack.taskType=%llu, mixType=%u", runtimeTrack.taskType, mixType);
     }
+}
+
+void Profiler::ModifyTrackData(TaskInfo *const taskInfo, const uint32_t devId, RuntimeProfTrackData *trackData) const
+{
+    const Stream *const stm = taskInfo->stream;
+    trackData->isModel = (stm == nullptr) ? false : stm->GetBindFlag();  // is it a model task 
+    trackData->compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL; 
+    trackData->compactInfo.type = RT_PROFILE_TYPE_TASK_TRACK;  // RT_PROFILE_TYPE_TASK_TRACK regitered in init 
+
+    RuntimeProfApiData &profApiData = GetProfApiData();
+    if (apiProfEnable_ && profApiData.entryTime != 0) {
+        trackData->compactInfo.timeStamp =
+            profApiData.entryTime + 1;  // trackData的时间戳只要在api的begin和end的范围之内就是合理的
+    } else {
+        trackData->compactInfo.timeStamp = MsprofSysCycleTime();
+    }
+
+    trackData->compactInfo.threadId = GetCurrentTid(); 
+    trackData->compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofRuntimeTrack));
+    trackData->compactInfo.data.runtimeTrack.deviceId = static_cast<uint16_t>(devId); 
+    trackData->compactInfo.data.runtimeTrack.streamId = 
+        (stm == nullptr) ? RT_MAX_STREAM_ID : static_cast<uint16_t>(stm->Id_());
+
+    if (taskInfo->type == TS_TASK_TYPE_FLIP) { 
+        trackData->compactInfo.data.runtimeTrack.taskId = 
+            GetFlipTaskId(taskInfo->id, taskInfo->u.flipTask.flipNumReport); 
+    } else { 
+        trackData->compactInfo.data.runtimeTrack.taskId = GetProfTaskId(taskInfo); 
+    } 
+    trackData->compactInfo.data.runtimeTrack.taskType = taskInfo->type; 
+    ChangeTrackDataTaskType(trackData->compactInfo.data.runtimeTrack, taskInfo); 
+    trackData->compactInfo.data.runtimeTrack.kernelName = GetKernelNameId(*taskInfo); 
+
+    // for mutil enable profiling 
+    taskInfo->taskTrackTimeStamp = trackData->compactInfo.timeStamp; 
+
+    RT_LOG(RT_LOG_INFO, "ReportTaskTrack, runtimeTrack->taskId=%u, taskInfo->id=%u, taskInfo->flipNum=%u", 
+        trackData->compactInfo.data.runtimeTrack.taskId, taskInfo->id, taskInfo->flipNum);
 }
 
 static int32_t ReportCompactInfo(RuntimeProfTrackData *const trackData)
@@ -237,37 +264,7 @@ void Profiler::ReportTaskTrack(TaskInfo *const taskInfo, const uint32_t devId) c
     }
 
     RuntimeProfTrackData *trackData = &(trackMngInfo.trackBuff[taskNum]);
-    const Stream *const stm = taskInfo->stream; 
- 
-    trackData->isModel = (stm == nullptr) ? false : stm->GetBindFlag();  // is it a model task 
-
-    trackData->compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL; 
-    trackData->compactInfo.type = RT_PROFILE_TYPE_TASK_TRACK;  // RT_PROFILE_TYPE_TASK_TRACK regitered in init 
-    ModifyTrackData(trackData); 
-    trackData->compactInfo.threadId = GetCurrentTid(); 
-    trackData->compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofRuntimeTrack)); 
-    trackData->compactInfo.data.runtimeTrack.deviceId = static_cast<uint16_t>(devId); 
-    trackData->compactInfo.data.runtimeTrack.streamId = 
-        (stm == nullptr) ? RT_MAX_STREAM_ID : static_cast<uint16_t>(stm->Id_()); 
-    if (taskInfo->type == TS_TASK_TYPE_FLIP) { 
-        trackData->compactInfo.data.runtimeTrack.taskId = 
-            GetFlipTaskId(taskInfo->id, taskInfo->u.flipTask.flipNumReport); 
-    } else { 
-        trackData->compactInfo.data.runtimeTrack.taskId = GetProfTaskId(taskInfo); 
-    } 
-    trackData->compactInfo.data.runtimeTrack.taskType = taskInfo->type; 
-    ChangeTrackDataTaskType(trackData->compactInfo.data.runtimeTrack, taskInfo); 
-    trackData->compactInfo.data.runtimeTrack.kernelName = GetKernelNameId(*taskInfo); 
-
-    // for mutil enable profiling 
-    taskInfo->taskTrackTimeStamp = trackData->compactInfo.timeStamp; 
-
-    RT_LOG(RT_LOG_INFO, 
-        "ReportTaskTrack, runtimeTrack->taskId=%u, taskInfo->id=%u, taskInfo->flipNum=%u", 
-        trackData->compactInfo.data.runtimeTrack.taskId, 
-        taskInfo->id, 
-        taskInfo->flipNum); 
-
+    ModifyTrackData(taskInfo, devId, trackData);
     trackMngInfo.taskNum++;
 
     if (!GetApiProfEnable()) {  // if not open api profiling, will send taskTrack separately

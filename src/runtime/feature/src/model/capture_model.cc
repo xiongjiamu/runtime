@@ -171,7 +171,6 @@ void CaptureModel::ReportCacheTrackData()
     }
     for (const auto &s : StreamList_()) {
         if (s == nullptr) {
-            RT_LOG(RT_LOG_WARNING, "this task stream is invalid");
             continue;
         }
         for (const auto &taskId : s->GetCacheCaptureTaskId()) {
@@ -899,7 +898,7 @@ void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
     }
 }
 
-rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const VOID * const infoPtr,
+rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
                                      const size_t infoSize)
 {
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
@@ -958,8 +957,8 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
     }
 
     const uint32_t lastTaskId = InnerThreadLocalContainer::GetLastTaskId();
-    const rtError_t ret = SetShapeInfo(stm, lastTaskId, infoPtr, infoSize);
     // 这里将shape info与taskInfo关联起来
+    const rtError_t ret = SetShapeInfo(stm, lastTaskId, infoPtr, infoSize);
     ERROR_RETURN(ret, "SetShapeInfo failed, streamId=%d, taskId=%u.", stm->Id_(), lastTaskId);
     return RT_ERROR_NONE;
 }

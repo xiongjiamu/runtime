@@ -1070,6 +1070,14 @@ rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    UNUSED(task);
+    UNUSED(id);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

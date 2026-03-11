@@ -9425,5 +9425,16 @@ rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+{
+    const Stream* stm = task->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    const Model* mdl = stm->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+        "Now only support aclGraph to get sequence id");
+    *id = task->modelSeqId;
+    RT_LOG(RT_LOG_INFO, "Get task suqence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
+}
 }  // namespace runtime
 }  // namespace cce

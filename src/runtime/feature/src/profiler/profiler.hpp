@@ -58,7 +58,7 @@ public:
     TaskTrackInfo& GetProfTaskTrackData(void) const;
     void ReportProfApi(const uint32_t devId, RuntimeProfApiData &profApiData) const;
     void ReportTaskTrack(TaskInfo * const taskInfo, const uint32_t devId) const;
-    void ModifyTrackData(RuntimeProfTrackData *trackData) const;
+    void ModifyTrackData(TaskInfo * const taskInfo, const uint32_t devId, RuntimeProfTrackData *trackData) const;
     void ReportDestroyFlipTask(const Stream * const stm, const uint32_t devId) const;
     void ReportStreamSynctaskFinish(const uint16_t profileType) const;
 
@@ -139,7 +139,6 @@ public:
     void InsertStream(Stream * const stm);
     void EraseStream(Stream * const stm);
     rtError_t ReportCacheTrack(uint32_t cacheFlag);
-    rtError_t ReportCacheShapeInfo() const;
 
 private:
     Api *api_;

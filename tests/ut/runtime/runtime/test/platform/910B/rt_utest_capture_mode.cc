@@ -1711,3 +1711,22 @@ TEST_F(CloudV2CaptureModelTest, task_get_type_normal_02)
     free(type);
     free(taskInfo);
 }
+
+TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
+{
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->modelSeqId = 2;
+    rtTask_t task = (rtTask_t)taskInfo;
+
+    uint32_t id = 0;
+    auto error = rtTaskGetSeqId(nullptr, &id);
+    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
+
+    error = rtTaskGetSeqId(task, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
+
+    error = rtTaskGetSeqId(task, &id);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(id, 2);
+    free(taskInfo);
+}

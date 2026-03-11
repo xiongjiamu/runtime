@@ -1422,15 +1422,7 @@ static RtKernel *ProcessSymbolTable(rtElfData * const elfData, const uint32_t pr
     return kernels;
 }
 
-static int32_t GetFileHeader(rtElfData * const elfData)
-{
-    errno_t ret = memcpy_s(elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr,
-        static_cast<size_t>(EI_NIDENT));
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-        "Get file header failed, memcpy_s failed, size=%zu, retCode=%d!", static_cast<size_t>(EI_NIDENT), ret);
-    elfData->obj_ptr += EI_NIDENT;
-
-    /* Determine how to read the rest of the header.  */
+static void SetGetByteFunc(const rtElfData * const elfData) {
     switch (static_cast<int32_t>(elfData->elf_header.e_ident[EI_DATA])) {
         case ELFDATANONE:
         case ELFDATA2LSB:
@@ -1443,6 +1435,18 @@ static int32_t GetFileHeader(rtElfData * const elfData)
             GetByte = &ByteGetLittleEndian;
             break;
     }
+}
+
+static int32_t GetFileHeader(rtElfData * const elfData)
+{
+    errno_t ret = memcpy_s(elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr,
+        static_cast<size_t>(EI_NIDENT));
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
+        "Get file header failed, memcpy_s failed, size=%zu, retCode=%d!", static_cast<size_t>(EI_NIDENT), ret);
+    elfData->obj_ptr += EI_NIDENT;
+
+    /* Determine how to read the rest of the header.  */
+    SetGetByteFunc(elfData);
 
     /* For now we only support 64 bit ELF objects.  */
     const bool is32bitElf = (static_cast<int32_t>(elfData->elf_header.e_ident[EI_CLASS]) != ELFCLASS64);
@@ -1611,9 +1615,10 @@ static rtError_t GetMetaSection(const rtElfData * const elfData, Elf_Internal_Sh
     return RT_ERROR_NONE;
 }
 
-static std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * const elfData,
+std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * const elfData,
     const Elf_Internal_Shdr * const metaSection, const uint16_t type)
 {
+    SetGetByteFunc(elfData);
     std::vector<std::pair<void*, uint32_t>> out;
     uint64_t remainLen = metaSection->sh_size;
     uint8_t *curBuf = RtPtrToPtr<uint8_t *>(elfData->obj_ptr_origin) + metaSection->sh_offset;
@@ -1641,6 +1646,7 @@ static std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * con
 rtError_t GetBinaryMetaNum(const rtElfData * const elfData, const uint16_t type, size_t *numOfMeta)
 {
     NULL_PTR_RETURN(elfData, RT_ERROR_INVALID_VALUE);
+    // 若查询的meta type超过rts定义的范围，返回错误码并打印warning日志，调用端判断版本配套关系
     COND_RETURN_WARN((type >= RT_BINARY_TYPE_MAX), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Binary meta type=%u is invalid.", type);
 
@@ -1711,10 +1717,8 @@ rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string
     }
 
     auto metaInfo = GetMetaInfo(elfData, section, type);
-    if (metaInfo.empty()) {
-        RT_LOG(RT_LOG_WARNING, "No data segment with the type value of %u was found.", type);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_WARN((metaInfo.empty()), RT_ERROR_INVALID_VALUE, "No meta info with type %u was found.", type);
+
     if (length != metaInfo[0].second) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(length, metaInfo[0].second);
         return RT_ERROR_INVALID_VALUE;

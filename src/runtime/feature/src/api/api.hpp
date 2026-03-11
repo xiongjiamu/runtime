@@ -528,6 +528,7 @@ public:
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
     virtual rtError_t ModelUpdate(Model* mdl) = 0;
 
+    virtual rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) = 0;
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
     virtual rtError_t ModelTaskDisable(TaskInfo* const task) = 0;
