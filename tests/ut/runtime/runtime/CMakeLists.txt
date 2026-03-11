@@ -706,6 +706,8 @@ add_executable(runtime_utest
     test/rt_utest_ctrl_res_pool.cc
     test/rt_utest_stream.cc
     test/rt_utest_stream_dfx_helper.cc
+    test/rt_utest_stream_timeline.cc
+    test/rt_utest_stream_arg_recycle_manager.cc
     test/rt_utest_osal.cc
     test/rt_utest_module.cc
     test/rt_utest_elf.cc

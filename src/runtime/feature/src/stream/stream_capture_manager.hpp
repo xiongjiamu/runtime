@@ -29,11 +29,6 @@ public:
     Stream *GetCaptureStream() const { return captureStream_; }
     void SetCaptureStream(Stream *stm) { captureStream_ = stm; }
 
-    // Capture SQE count
-    uint32_t GetCaptureSqeNum() const { return captureSqeNum_; }
-    void AddCaptureSqeNum(uint32_t num) { captureSqeNum_ += num; }
-    void ResetCaptureSqeNum() { captureSqeNum_ = 0U; }
-
     // Capture status
     rtStreamCaptureStatus GetCaptureStatus() const { return captureStatus_; }
     void SetCaptureStatus(rtStreamCaptureStatus status) { captureStatus_ = status; }
@@ -95,7 +90,6 @@ public:
 
 private:
     Stream *captureStream_{nullptr};
-    uint32_t captureSqeNum_{0U};
     rtStreamCaptureStatus captureStatus_{RT_STREAM_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoOriginSwitch_{0U};
     mutable uint32_t cacheOpInfoSwitch_{0U};

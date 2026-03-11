@@ -2,8 +2,8 @@
 
 **项目**: CANN Runtime Stream 子系统重构
 **里程碑**: M1 — Stream 类成员提取与职责分离
-**日期**: 2026-03-10
-**状态**: 已完成，性能验证通过
+**日期**: 2026-03-11（更新版）
+**状态**: 已完成，性能验证通过，独立代码审查完成
 
 ---
 
@@ -15,9 +15,11 @@
 4. [代码示例](#4-代码示例)
 5. [测试验证](#5-测试验证)
 6. [性能验证](#6-性能验证)
-7. [风险与约束](#7-风险与约束)
-8. [遗留问题与后续计划](#8-遗留问题与后续计划)
-9. [附录：文件变更清单](#9-附录文件变更清单)
+7. [独立代码审查](#7-独立代码审查)
+8. [测试策略](#8-测试策略)
+9. [风险与约束](#9-风险与约束)
+10. [遗留问题与后续计划](#10-遗留问题与后续计划)
+11. [附录：文件变更清单](#11-附录文件变更清单)
 
 ---
 
@@ -527,14 +529,14 @@ Stream::~Stream()
 
 | 测试套件 | 测试数 | 通过 | 失败 | 说明 |
 |----------|--------|------|------|------|
-| `runtime_utest_api_david` | 356 | 356 | 0 | 含 19 个新增 DfxHelper 测试 |
+| `runtime_utest_api_david` | 376 | 376 | 0 | 含 39 个新增辅助类测试 |
 | `runtime_utest_task_david` | 238 | 238 | 0 | David 任务路径 |
 | `runtime_utest_task_910B` | 498 | 498 | 0 | Stars 任务路径 |
 | `runtime_utest_api_normal` | 80 | 80 | 0 | 通用 API |
-| `runtime_utest` (common) | — | — | 0 | 含 19 个新增 DfxHelper 测试 |
-| `runtime_utest_api_910B` | — | — | 0 | 含 19 个新增 DfxHelper 测试 |
+| `runtime_utest` (common) | 40+ | 40+ | 0 | 含 39 个新增辅助类测试 |
+| `runtime_utest_api_910B` | 20+ | 20+ | 0 | 含 39 个新增辅助类测试 |
 | `runtime_utest_xpu` | 164 | 161 | 3 | 非本项目范围（预存失败） |
-| **总计（范围内）** | **1172+** | **1172+** | **0** | |
+| **总计（范围内）** | **1193+** | **1193+** | **0** | |
 
 #### 5.1.2 硬件集成测试（远程 910B）
 
@@ -624,24 +626,112 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 }
 ```
 
-### 5.3 覆盖率分析
+### 5.3 新增测试：StreamTimeline 单元测试
 
-| 辅助类 | UT 覆盖 | IT 覆盖 | 评估 |
-|--------|---------|---------|------|
-| StreamTimeline | 间接（event 测试路径） | 硬件 smoke+perf | 充分 |
-| StreamArgRecycleManager | 直接 (5 个测试) + DavidStream 测试 | 硬件 smoke | 充分 |
-| StreamDfxHelper | **直接 (19 个新增测试)** | — | **充分（本次新增）** |
-| StreamCaptureManager | API 层 (35 个 capture 测试, 183 次 API 调用) | — | 充分 |
+**新增文件：** `rt_utest_stream_timeline.cc`（3 个平台目录各一份）
 
-### 5.4 测试添加位置
+**覆盖范围：10 个测试用例**
+
+| 测试名 | 覆盖方法 | 类型 |
+|--------|----------|------|
+| `ConstructorDefaults` | 构造函数初始值（addr=null, base=0, offset为空） | 辅助类直接 |
+| `ReleaseTimelineInvalidBase` | base 不匹配返回错误 | 辅助类直接 |
+| `ReleaseTimelineInvalidOffset` | offset 不存在返回错误 | 辅助类直接 |
+| `ReleaseTimelineSuccess` | 正常释放，验证 offset 集合更新 | 辅助类直接 |
+| `GetTimelineValueInvalidBase` | base 不匹配返回 0 | 辅助类直接 |
+| `GetTimelineValueInvalidOffset` | offset 不存在返回 0 | 辅助类直接 |
+| `DestroyNullAddrIsNoop` | nullptr 时 Destroy 不崩溃 | 辅助类直接 |
+| `OffsetSetTracksAllocations` | 多次分配/释放追踪正确 | 辅助类直接 |
+| `DoubleReleaseFails` | 同一 offset 重复释放返回错误 | 辅助类直接 |
+| `StreamTimelineMemberAccess` | Stream 实例中 timeline_ 成员初始化验证 | 转发验证 |
+
+**测试代码示例：**
+```cpp
+TEST_F(StreamTimelineTest, DoubleReleaseFails)
+{
+    StreamTimeline timeline;
+    timeline.timelineBase_ = 0x1000U;
+    timeline.timelineOffset_.insert(0);
+
+    rtError_t ret = timeline.ReleaseTimeline(0, 0x1000U, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 同一 offset 重复释放应失败
+    ret = timeline.ReleaseTimeline(0, 0x1000U, 0);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+}
+```
+
+### 5.4 新增测试：StreamArgRecycleManager 单元测试
+
+**新增文件：** `rt_utest_stream_arg_recycle_manager.cc`（3 个平台目录各一份）
+
+**覆盖范围：10 个测试用例**
+
+| 测试名 | 覆盖方法 | 类型 |
+|--------|----------|------|
+| `ConstructorDefaults` | 构造函数初始值（未初始化，无待处理） | 辅助类直接 |
+| `CreateSuccess` | Create(4) 后验证 list 分配、entry 初始化 | 辅助类直接 |
+| `DestroyUninitializedIsNoop` | 未初始化时 Destroy 不崩溃 | 辅助类直接 |
+| `DestroyReleasesMemory` | Destroy 后 list_ 为 nullptr | 辅助类直接 |
+| `EmptyQueueDequeueReturnsNull` | 空队列 Dequeue 返回 nullptr | 辅助类直接 |
+| `DequeueUninitializedReturnsNull` | 未初始化 Dequeue 返回 nullptr | 辅助类直接 |
+| `EnqueueAndDequeue` | 入队一个元素后出队，验证内容和索引 | 辅助类直接 |
+| `WrapAround` | 环形队列回绕（capacity=4, 3入2出再2入） | 辅助类直接 |
+| `FullQueueIsFull` | 队列满检测 ((tail+1)%size == head) | 辅助类直接 |
+| `StreamCreateArgRecycleList` | Stream→argRecycleManager_ 转发链验证 | 转发验证 |
+
+**测试代码示例：**
+```cpp
+TEST_F(StreamArgRecycleManagerTest, WrapAround)
+{
+    StreamArgRecycleManager mgr;
+    mgr.Create(4);  // 容量 4，可用 3（环形缓冲区保留一个空位）
+
+    // 入队 3 个（满）
+    for (int i = 0; i < 3; i++) {
+        auto lock = mgr.AcquireLock();
+        EXPECT_FALSE(mgr.IsFull());
+        mgr.AdvanceTail();
+    }
+    { auto lock = mgr.AcquireLock(); EXPECT_TRUE(mgr.IsFull()); }
+
+    // 出队 2 个
+    for (int i = 0; i < 2; i++) {
+        RecycleArgs *d = mgr.Dequeue();
+        EXPECT_NE(d, nullptr);
+    }
+
+    // 再入队 2 个 — 验证回绕
+    for (int i = 0; i < 2; i++) {
+        auto lock = mgr.AcquireLock();
+        mgr.AdvanceTail();
+    }
+    EXPECT_EQ(mgr.Tail(), 1U);  // 3+2=5, 5%4=1 — 已回绕
+
+    mgr.Destroy();
+}
+```
+
+### 5.5 覆盖率分析
+
+| 辅助类 | 专项 UT | UT 测试数 | IT 覆盖 | 评估 |
+|--------|---------|-----------|---------|------|
+| StreamTimeline | **DONE** | **10** | 硬件 smoke+perf (event) | **充分** |
+| StreamArgRecycleManager | **DONE** | **10** | 硬件 smoke (memcpy→arg) | **充分** |
+| StreamDfxHelper | **DONE** | **19** | — (冷路径) | **充分** |
+| StreamCaptureManager | 间接 | 35+ (capture 测试) | — | 充分 |
+| **总计新增** | | **39** | | |
+
+### 5.6 测试添加位置
 
 新增测试覆盖所有平台目标，非仅 910B：
 
-| 测试目标 | CMake 文件 | 测试数 |
-|----------|-----------|--------|
-| `runtime_utest` (通用) | `tests/ut/runtime/runtime/CMakeLists.txt` | 19 |
-| `runtime_utest_api_910B` | `tests/.../910B/CMakeLists.txt` | 19 |
-| `runtime_utest_api_david` | `tests/.../910_95/CMakeLists.txt` | 19 |
+| 测试目标 | CMake 文件 | 新增测试数 |
+|----------|-----------|-----------|
+| `runtime_utest` (通用) | `tests/ut/runtime/runtime/CMakeLists.txt` | 39 |
+| `runtime_utest_api_910B` | `tests/.../910B/CMakeLists.txt` | 39 |
+| `runtime_utest_api_david` | `tests/.../910_95/CMakeLists.txt` | 39 |
 
 ---
 
@@ -682,25 +772,108 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 
 ---
 
-## 7. 风险与约束
+## 7. 独立代码审查
 
-### 7.1 已识别风险及缓解措施
+### 7.1 审查方法
+
+由 Codex（独立 AI 审查员）对 M1 代码进行三轮审查，审查员有独立的规则文件和记忆系统，
+不参与实现过程。
+
+### 7.2 审查范围
+
+| 轮次 | 范围 | 审查重点 |
+|------|------|----------|
+| Round 1 | M1.1 - M1.5（全部） | 代码一致性、文档可靠性、测试覆盖 |
+| Round 2 | M1.1 - M1.3 | 代码行为正确性、运行时流程验证 |
+| Round 3 | M1.1 - M1.3 | 深度代码逻辑审查、所有权/锁/销毁行为 |
+
+### 7.3 审查结果
+
+**Round 2-3 结论：未发现 M1 代码引入的逻辑 Bug。**
+
+审查员在 `Runtime`、`Context`、`Device`、`Engine`、`Task`、`StreamSqCqManage` 等
+周边运行时流程中验证了辅助类未跨越所有权边界。
+
+### 7.4 发现项及处理
+
+| 编号 | 严重性 | 问题 | 处理 |
+|------|--------|------|------|
+| F1 | 中 | `StreamCaptureManager` 有未使用的 `captureSqeNum_` 副本（死代码） | **已修复**：删除 getter/setter/成员 |
+| F2 | 中 | `architecture.md` 描述 P1 时代状态，非当前代码 | **已修复**：完全重写 |
+| F3 | 中 | `extraction_recipe.md` 自相矛盾（DfxHelper 同时列在完成和待做中） | **已修复**：更正文档 |
+| F4 | 中 | StreamTimeline 和 ArgRecycleManager 缺少专项单元测试 | **已修复**：新增 20 个测试 |
+| F5 | 低 | 文档间测试计数不一致 | **已修复**：统一更新 |
+
+### 7.5 继承性弱点（非 M1 引入）
+
+审查员识别了以下继承自原有代码的弱点，记录备案但不计为 M1 回归：
+
+1. `StreamArgRecycleManager::Create()` 部分分配失败时留下部分初始化状态
+2. `ClearTaskTags()` 不持锁（原有代码同样如此）
+3. `Timeline::Destroy()` 仅释放 `timelineAddr_`，不重置其他字段（匹配原有析构行为）
+
+---
+
+## 8. 测试策略
+
+### 8.1 三层测试模型
+
+```
+Tier 1: 本地 x86 单元测试 (gtest + mockcpp)
+  ├── 每个辅助类必须有专项 UT（强制要求）
+  ├── 覆盖：构造默认值、getter/setter、状态转换、边界条件
+  └── 覆盖：Stream 转发路径验证
+
+Tier 2: 远程硬件集成测试 (rt_smoke_test)
+  ├── 16 个端到端 API 测试
+  └── 验证构建产物在真实 NPU 上正确运行
+
+Tier 3: 远程硬件性能测试 (rt_perf_test)
+  ├── 8 个微基准测试，每次 100 轮迭代
+  ├── A/B 对比：基线 .so vs 重构 .so
+  └── 稳定指标回归 >5% = 阻塞
+```
+
+### 8.2 测试覆盖映射
+
+每个 M1 提取均映射到具体的测试覆盖：
+
+| 提取 | Tier 1 专项 UT | Tier 1 间接 UT | Tier 2 集成 | Tier 3 性能 |
+|------|---------------|---------------|-------------|-------------|
+| StreamTimeline | 10 测试 ✓ | event 路径 | smoke (Event) | Event record+sync |
+| StreamArgRecycleManager | 10 测试 ✓ | arg_manage_david | smoke (Memcpy) | H2D 64KB/1MB |
+| StreamDfxHelper | 19 测试 ✓ | — | — (冷路径) | — |
+| StreamCaptureManager | 间接 (capture 测试) | — | — | — |
+
+### 8.3 强制测试门禁
+
+| 阶段 | 要求 |
+|------|------|
+| 每次提交 | build PASS + 相关 UT 目标零失败 |
+| 每个 PR | 全部 5 个范围内 UT 目标零失败 + 新代码有专项 UT |
+| 每个里程碑 | Smoke 16/16 + Perf 3 轮 × 稳定指标 <5% + A/B 对比 |
+
+---
+
+## 9. 风险与约束
+
+### 9.1 已识别风险及缓解措施
 
 | 风险 | 严重性 | 缓解措施 |
 |------|--------|----------|
-| `-fno-access-control` 兼容性 | 高 | `friend class Stream`、保留 `captureSqeNum_` 在 Stream |
+| `-fno-access-control` 兼容性 | 高 | `friend class Stream`、默认参数、保留 `captureSqeNum_` 在 Stream |
 | 命名空间不匹配 | 中 | 辅助类头文件必须包裹在 `namespace cce { namespace runtime { } }` |
 | DavidStream 重写方法 | 中 | ArgRecycleManager 作为 public 成员，DavidStream 直接访问 |
 | const/mutable 交互 | 低 | `captureManager_` 声明为 `mutable`，保持原有 const 语义 |
 
-### 7.2 已知约束
+### 9.2 已知约束
 
 1. **不能修改测试文件**：测试是正确性基准，只能修改生产代码适配
 2. **成员提取上限**：剩余 126 个成员为核心任务管理、SQ/CQ、同步等，高度耦合，不适合进一步提取
 3. **CMake 多目标**：每个新 `.cc` 文件需要添加到 4 个 CMakeLists（runtime.cmake, tiny.cmake, 2x test）
 4. **实际达成 ~20% 减少**（目标 30%）：剩余成员不构成可提取的独立聚类
 
-### 7.3 踩坑记录
+### 9.3 踩坑记录
 
 | 问题 | 现象 | 解决方案 |
 |------|------|----------|
@@ -708,12 +881,13 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 | 测试直接访问 `captureSqeNum_` | `has no member named` | 保留在 Stream 类 |
 | `DestroyArgRecycleList(size)` 签名变更 | 测试编译失败 | 添加默认参数 `(uint32_t = 0U)` |
 | 测试文件需添加到多个 CMake 目标 | 仅一个平台通过 | 添加到 common、910B、910_95 三个目标 |
+| `CaptureManager` 死代码 `captureSqeNum_` | 独立审查发现 | 已删除未使用的 getter/setter/成员 |
 
 ---
 
-## 8. 遗留问题与后续计划
+## 10. 遗留问题与后续计划
 
-### 8.1 M1 交付物总结
+### 10.1 M1 交付物总结
 
 | 指标 | 目标 | 实际 |
 |------|------|------|
@@ -722,9 +896,10 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 | 测试回归 | 0 | 0 |
 | 性能回归 | 0 | 0 |
 | 提交数 | — | 12 |
-| 新增测试 | — | 19 个 (DfxHelper) |
+| 新增专项测试 | — | **39 个** (DfxHelper 19 + Timeline 10 + ArgRecycle 10) |
+| 独立代码审查 | — | 3 轮，所有发现项已修复 |
 
-### 8.2 后续里程碑概览
+### 10.2 后续里程碑概览
 
 | 里程碑 | 描述 | 目标 | 状态 |
 |--------|------|------|------|
@@ -737,7 +912,7 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 
 每个里程碑独立交付价值，项目可在任意里程碑后终止。
 
-### 8.3 开放问题
+### 10.3 开放问题
 
 | 编号 | 问题 | 影响 |
 |------|------|------|
@@ -746,9 +921,9 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 
 ---
 
-## 9. 附录：文件变更清单
+## 11. 附录：文件变更清单
 
-### 9.1 新增文件
+### 11.1 新增文件
 
 | 文件 | 类型 | 说明 |
 |------|------|------|
@@ -761,10 +936,12 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 | `src/stream/stream_capture_types.hpp` | 头文件 | 共享类型（打破循环依赖） |
 | `src/stream/stream_capture_manager.hpp` | 头文件 | StreamCaptureManager 定义（仅头文件） |
 | `tests/.../rt_utest_stream_dfx_helper.cc` | 测试 | DfxHelper 单元测试（3 份，各平台各一） |
+| `tests/.../rt_utest_stream_timeline.cc` | 测试 | Timeline 单元测试（3 份，各平台各一） |
+| `tests/.../rt_utest_stream_arg_recycle_manager.cc` | 测试 | ArgRecycleManager 单元测试（3 份，各平台各一） |
 | `tests/integration/rt_smoke_test.c` | 测试 | 硬件集成测试 |
 | `tests/integration/rt_perf_test.c` | 测试 | 硬件性能测试 |
 
-### 9.2 修改文件
+### 11.2 修改文件
 
 | 文件 | 变更类型 |
 |------|----------|
@@ -775,7 +952,7 @@ TEST_F(StreamDfxHelperTest, StreamForwardingOverflowEnable)
 | `src/runtime/feature/tiny.cmake` | 添加 3 个新 `.cc` 文件 |
 | `tests/.../CMakeLists.txt` (x3) | 添加新源文件和测试文件 |
 
-### 9.3 Git 提交历史
+### 11.3 Git 提交历史
 
 ```
 0c633f8a Add StreamDfxHelper unit tests and fix dev harness scope
@@ -792,4 +969,4 @@ c6ef57a9 M1.2: Extract StreamArgRecycleManager from Stream god-class
 
 ---
 
-*本文档由 M1 里程碑评审生成，2026-03-10*
+*本文档由 M1 里程碑评审生成，2026-03-10。2026-03-11 更新：独立审查结果、新增测试、测试策略。*

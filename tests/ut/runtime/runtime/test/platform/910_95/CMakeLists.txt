@@ -21,6 +21,8 @@ add_executable(runtime_utest_api_david
     rt_utest_ub_api.cc
     rt_utest_api_david.cc
     rt_utest_stream_dfx_helper.cc
+    rt_utest_stream_timeline.cc
+    rt_utest_stream_arg_recycle_manager.cc
     rt_utest_context_david.cc
     rt_utest_macro_value.cc
     )

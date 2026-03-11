@@ -13,12 +13,12 @@ See `PLAN.md` for full master plan (6 milestones).
 
 | Suite | Tests | Passed | Failed | Scope |
 |-------|-------|--------|--------|-------|
-| `runtime_utest_api_david` | 337 | 337 | 0 | Stream/David API |
+| `runtime_utest_api_david` | 376 | 376 | 0 | Stream/David API + helper tests |
 | `runtime_utest_task_david` | 238 | 238 | 0 | David task submission |
 | `runtime_utest_task_910B` | 498 | 498 | 0 | 910B task tests |
 | `runtime_utest_api_normal` | 80 | 80 | 0 | General API |
 | `runtime_utest_xpu` | 164 | 161 | 3 | XPU/TPRT (NOT our scope) |
-| **TOTAL (in-scope)** | **1153** | **1153** | **0** | |
+| **TOTAL (in-scope)** | **1192** | **1192** | **0** | |
 
 ## Test Baseline (Remote 910B Hardware)
 

@@ -231,3 +231,55 @@ default parameter `(uint32_t = 0U)` for backward compatibility. Can't modify tes
 - 10 commits total
 
 **Next milestone:** M2 (SQE Builder Breakup) or review plan alignment
+
+## S6 — M1 Review Hardening (2026-03-11)
+
+**Codex review (3 rounds, independent reviewer):**
+- Round 1: 4 findings (broad M1.1-M1.5 scope)
+- Rounds 2-3: scoped to M1.1-M1.3, no code bugs found
+- Key finding: duplicate `captureSqeNum_` in `StreamCaptureManager` (dead code)
+- Key finding: stale docs (architecture.md, extraction_recipe.md)
+- Key finding: Timeline + ArgRecycleManager lack dedicated UT
+- Inherited weaknesses noted (not M1 regressions): partial alloc failure, unlocked ClearTaskTags
+
+**Fixes applied:**
+1. Removed dead `captureSqeNum_` + getter/setter from `StreamCaptureManager` (lines 33-35, 98)
+2. Rewrote `architecture.md` to reflect current state (was describing P1-era abstractions)
+3. Fixed `extraction_recipe.md` — DfxHelper was listed in both completed AND remaining, CaptureManager missing from completed, test counts wrong
+4. Updated STATUS.md test count: `api_david` 337 → 356 (DfxHelper tests added in S5)
+5. Updated build_guide.md test count to match
+
+**Test strategy created:**
+- New document: `refactoring_notes/test_strategy.md`
+- 3-tier test model: Tier 1 (local UT), Tier 2 (remote smoke), Tier 3 (remote perf A/B)
+- Coverage map: each extraction → which tests exercise it
+- Test gates: per-commit, per-PR, per-milestone (enforced in CLAUDE.md workflow)
+- Per-milestone test plan for M1-M5
+
+**Dev harness updates:**
+- CLAUDE.md: added test gates to workflow, added test_strategy.md to doc routing
+- `/verify` skill: rewritten with quick/full/helper modes
+- Rule 3 updated: "Every extracted helper MUST have dedicated UT coverage"
+
+**Dedicated helper tests written and verified:**
+- `rt_utest_stream_timeline.cc` — 10 tests: constructor defaults, release validation (invalid base, invalid offset, success), GetTimelineValue validation, Destroy noop, offset set tracking, double release detection, Stream member access
+- `rt_utest_stream_arg_recycle_manager.cc` — 10 tests: constructor defaults, Create/Destroy lifecycle, empty/uninitialized dequeue, enqueue+dequeue, ring buffer wrap-around, full detection, Stream forwarding
+- All test files added to 3 CMakeLists (common, 910B, 910_95)
+- Results: `runtime_utest_api_david` 376/376, `runtime_utest_api_910B` 20/20 (new), `runtime_utest` 40/40 (helpers)
+
+**All Codex review findings addressed:**
+1. Dead `captureSqeNum_` removed from `StreamCaptureManager` ✓
+2. `architecture.md` rewritten to current state ✓
+3. `extraction_recipe.md` fixed (stale entries, missing CaptureManager) ✓
+4. Timeline + ArgRecycleManager dedicated UT written ✓
+5. Test counts corrected in STATUS.md and build_guide.md ✓
+
+**Coverage status after S6:**
+| Helper | Dedicated UT | Tests |
+|--------|-------------|-------|
+| StreamTimeline | DONE | 10 |
+| StreamArgRecycleManager | DONE | 10 |
+| StreamDfxHelper | DONE | 19 |
+| StreamCaptureManager | Indirect (rt_utest_capture_mode) | — |
+
+**M1 review record now clean.** All Codex findings resolved. Ready for M2.

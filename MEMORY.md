@@ -6,13 +6,15 @@ P1 project analyzed same code but changes were never merged. We apply P1's prove
 patterns fresh to the current (evolved) codebase.
 
 ## Current Status
-- **Phase**: M1 COMPLETE — all 5 extractions done. Next: M1 perf verify → M2.
+- **Phase**: M1 COMPLETE + REVIEW HARDENED. Ready for M2 (SQE Builder Breakup).
 - **Member count**: 158 → ~126 (–32, target was ≥30% = ≤115, achieved ~20%)
 - **Extracted helpers**: StreamTimeline (4), StreamArgRecycleManager (5), StreamDfxHelper (10), StreamCaptureManager (13)
 - **Plan**: 6 milestones — decompose, breakup, cast, override, cast, docs (see PLAN.md)
-- **Baselines**: Local UT 161/164 pass (3 TprtApiTest pre-existing). Remote HW 16/16 pass.
+- **Baselines**: Local UT 1193 pass (3 TprtApiTest pre-existing out-of-scope). Remote HW 16/16 pass.
 - **Perf**: Verified no regression after M1 on remote HW (910B testbed).
 - **Design doc**: `design/M1_stream_decomposition.md`
+- **Codex review**: 3 rounds, all findings addressed. Review record clean.
+- **Test strategy**: `refactoring_notes/test_strategy.md` — 3-tier model with mandatory test gates
 
 ## Project Documents
 
@@ -43,9 +45,10 @@ All docs in `src/runtime/refactoring_notes/`:
 1. New `.hpp`/`.cc` in `src/stream/` → move members + methods into helper class
 2. `friend class Stream` for UT backward compat (`-fno-access-control`)
 3. Inline forwarding wrappers in Stream → zero cost at -O2 (verified on remote HW)
-4. Update 4 CMake files (runtime.cmake, tiny.cmake, 2x test CMakeLists)
+4. Update 5 CMake files (runtime.cmake, tiny.cmake, 3x test CMakeLists: common, 910B, 910_95)
 5. Default params for changed method signatures that tests call
-6. See CLAUDE.md "Proven Extraction Recipe" for full checklist
+6. Write dedicated UT for EVERY extracted helper (mandatory per test strategy)
+7. See `refactoring_notes/extraction_recipe.md` for full checklist
 
 ### Performance Comparison
 - Stable regression indicators: empty sync, H2D 64KB, event record+sync

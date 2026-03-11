@@ -19,7 +19,7 @@ Output: `build/cann-npu-runtime_9.0.0_linux-x86_64.run`
 bash tests/build_ut.sh -u runtime -t <target_name>
 
 # Key targets for stream refactoring:
-bash tests/build_ut.sh -u runtime -t runtime_utest_api_david      # 337 tests
+bash tests/build_ut.sh -u runtime -t runtime_utest_api_david      # 376 tests
 bash tests/build_ut.sh -u runtime -t runtime_utest_task_david      # 238 tests
 
 # NOTE: -t only accepts ONE target at a time
@@ -30,7 +30,7 @@ bash tests/build_ut.sh -u runtime -t runtime_utest_task_david      # 238 tests
 
 | Target | Tests | Relevance |
 |--------|-------|-----------|
-| `runtime_utest_api_david` | 337 | HIGH — David API, stream tests |
+| `runtime_utest_api_david` | 356 | HIGH — David API, stream tests, DfxHelper |
 | `runtime_utest_task_david` | 238 | HIGH — David task submission |
 | `runtime_utest_api_normal` | ? | MEDIUM — general API |
 | `runtime_utest_api_910B` | ? | HIGH — 910B platform |
