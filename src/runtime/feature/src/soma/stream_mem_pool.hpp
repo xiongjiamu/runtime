@@ -29,7 +29,7 @@
 namespace cce {
 
 namespace runtime {
-constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (128ULL << 30);  // 128 GB
+constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (64ULL << 30);  // 64 GB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr int INVALID_STREAM_ID = -1;
