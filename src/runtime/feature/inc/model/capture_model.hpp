@@ -284,8 +284,14 @@ private:
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t ConfigSqTail(void) const;
     rtError_t BindStreamToModel(void);
+<<<<<<< HEAD
     RtCaptureModelStatus captureModelStatus_{RT_CAPTURE_MODEL_STATUS_NONE};
 
+=======
+    void ReportCacheTrackData();
+
+    RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
+>>>>>>> 7d9f4cad (merge master)
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
     std::unordered_map<int32_t, std::unordered_set<int32_t>> singleOperStmIdAndCaptureStmIdMap_;
@@ -310,7 +316,10 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+<<<<<<< HEAD
     std::set<void *> argLoaderBackup_;
+=======
+>>>>>>> 7d9f4cad (merge master)
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
 };

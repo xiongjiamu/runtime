@@ -9364,6 +9364,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     return GetTaskType(task, type);
 }
 
+<<<<<<< HEAD
 rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
 {
     Program * const prog = funcHandle->Program_();
@@ -9390,6 +9391,8 @@ rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
     return RT_ERROR_NONE;
 }
 
+=======
+>>>>>>> 7d9f4cad (merge master)
 rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
 {
     const Stream* stm = task->stream;
@@ -9400,6 +9403,7 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
         "Now only support aclGraph to get sequence id");
     *id = task->modelSeqId;
     RT_LOG(RT_LOG_INFO, "Get task suqence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
+    return RT_ERROR_NONE;
 }
 }  // namespace runtime
 }  // namespace cce

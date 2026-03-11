@@ -957,7 +957,10 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
     }
 
     const uint32_t lastTaskId = InnerThreadLocalContainer::GetLastTaskId();
+<<<<<<< HEAD
     // 这里将shape info与taskInfo关联起来
+=======
+>>>>>>> 7d9f4cad (merge master)
     const rtError_t ret = SetShapeInfo(stm, lastTaskId, infoPtr, infoSize);
     ERROR_RETURN(ret, "SetShapeInfo failed, streamId=%d, taskId=%u.", stm->Id_(), lastTaskId);
     return RT_ERROR_NONE;
