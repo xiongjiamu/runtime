@@ -424,9 +424,9 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
                     static_cast<uint32_t>(RT_ERROR_DEVICE_LINK_ERROR));
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
                 rtDeviceFaultEventInfo_t eventInfo;
-                eventInfo.eventId = faultEventInfo[i].eventId;
-                eventInfo.nodeType = faultEventInfo[i].nodeType;
-                eventInfo.nodeId = faultEventInfo[i].nodeId;
+                eventInfo.eventId = faultEventInfo[faultIndex].eventId;
+                eventInfo.nodeType = faultEventInfo[faultIndex].nodeType;
+                eventInfo.nodeId = faultEventInfo[faultIndex].nodeId;
                 (RtPtrToUnConstPtr<Device *>(dev))->SetFaultEvent(eventInfo);
             }
         }
