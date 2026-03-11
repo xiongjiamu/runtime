@@ -218,6 +218,15 @@ bash build.sh --cann_3rd_lib_path=third_party
 ```bash
 bash tests/build_ut.sh --ut=acl --target=ascendcl_utest -c --cann_3rd_lib_path={your_3rd_party_path}
 ```
+<<<<<<< HEAD
+=======
+- `--ut`可以指定需要执行的`tests/ut`目录下的用例文件，例如`acl、runtime`等;
+- `--target`可以指定需要执行的用例文件编译出来的目标二进制文件（可能有多个），例如acl用例可以使用`tests/ut/acl/CMakeLists.txt`文件中定义的`ascendcl_utest`；runtime用例可以使用`tests/ut/runtime/runtime/CMakeLists.txt`文件中定义的`runtime_utest_task_910B`，执行runtime全量用例则需要指定target为`runtime_ut`;
+- `-c`可以获取覆盖率（如无需获取覆盖率，可省略此参数）。
+    > 需先安装 `lcov`(Ubuntu / Debian：`sudo apt install lcov`；openEuler：`sudo dnf install lcov`)；若因版本差异报错，请按提示调整脚本参数。
+- `--cann_3rd_lib_path`指定第三方依赖的路径，若在联网环境中，可省略此参数。
+- `--asan`编译启用AddressSanitizer（ASAN）的版本（检测内存错误）。
+>>>>>>> 3562539d... add asan option for build_ut command
 
 **指定测试模块**
 
