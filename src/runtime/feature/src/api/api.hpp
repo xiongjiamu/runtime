@@ -140,6 +140,7 @@ public:
                                         void *data, const uint32_t length) = 0;
     virtual rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
                                           void *data, const uint32_t length) = 0;
+    virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
     virtual rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
         const char_t * const kernelName, rtFuncHandle *funcHandle) = 0;
     virtual rtError_t LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -523,6 +524,7 @@ public:
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
+    virtual rtError_t ModelTaskDisable(TaskInfo * const task) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;
