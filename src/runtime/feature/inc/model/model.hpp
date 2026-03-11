@@ -14,7 +14,6 @@
 #include <vector>
 #include <map>
 #include <set>
-#include "runtime/rt.h"
 #include "base.hpp"
 #include "driver.hpp"
 #include "device.hpp"
@@ -52,8 +51,8 @@ struct MdlDestroyCallbackInfo {
     rtCallback_t callback;
     void *ptr;
     bool operator<(const MdlDestroyCallbackInfo& other) const {
-        return reinterpret_cast<uintptr_t>(callback) < 
-               reinterpret_cast<uintptr_t>(other.callback);
+        return RtPtrToValue(callback) < 
+               RtPtrToValue(other.callback);
     }
 };
 

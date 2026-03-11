@@ -592,7 +592,7 @@ typedef struct aclmdlRIKernelTaskParams {
 } aclmdlRIKernelTaskParams;
 
 typedef struct aclmdlRITaskParams {
-    enum aclrtTaskType type;
+    aclmdlRITaskType type;
     uint32_t reserved0[3];
     aclrtTaskGrp taskGrp;
     void* opInfoPtr;

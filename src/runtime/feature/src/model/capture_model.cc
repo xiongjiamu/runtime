@@ -632,7 +632,7 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::ConfigSqTail(void)
+rtError_t CaptureModel::ConfigSqTail(void) const
 {
     rtError_t error = RT_ERROR_NONE;
     Device * const dev = Context_()->Device_();
@@ -1002,5 +1002,22 @@ void CaptureModel::ReportShapeInfoForProfiling() const
         }
     }
 }
+
+rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
+{
+    RT_LOG(RT_LOG_INFO, "Begin restore capture model, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
+    for (auto &stream : StreamList_()) {
+        rtError_t error = stream->RestoreForSoftwareSq();
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Restore capture stream failed, streamId=%d, deviceId=%u, ret=%d.",
+            stream->Id_(), dev->Id_(), error);
+    }
+    DELETE_A(sqCqArray_);
+    sqCqNum_ = 0U;
+    DELETE_A(switchInfo_);
+    isSqeSendFinish_ = false;
+    refCount_ = 0;
+    return RT_ERROR_NONE;
+}
+
 } // namespace runtime
 } // namespace cce
