@@ -16,6 +16,7 @@
 #include "adx_msg_proto.h"
 #include "memory_utils.h"
 #include "sys_utils.h"
+#include "dump_datatype.h"
 
 namespace Adx {
 
@@ -203,9 +204,14 @@ void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::
 
         if (isInput) {
             auto* opInput = data.add_input();
-            opInput->set_data_type(static_cast<toolkit::dump::OutputDataType>(item.GetDataType()));
+            // Convert data type using DumpDataType helper
+            opInput->set_data_type(
+                static_cast<toolkit::dump::OutputDataType>(
+                    DumpDataType::GetIrDataType(static_cast<GeDataType>(item.GetDataType()))));
             opInput->set_format(static_cast<toolkit::dump::OutputFormat>(GetPrimaryFormat(format)));
             opInput->set_sub_format(GetSubFormat(format));
+            // Address for input
+            opInput->set_address(reinterpret_cast<uint64_t>(item.GetAddress()));
             opInput->set_offset(item.GetArgsOffSet());
             opInput->set_size(item.GetSize());
 
@@ -219,9 +225,15 @@ void FillTensorProtoInfo(const std::vector<DumpTensor>& tensors, toolkit::dump::
             }
         } else {
             auto* opOutput = data.add_output();
-            opOutput->set_data_type(static_cast<toolkit::dump::OutputDataType>(item.GetDataType()));
+            // Convert data type using DumpDataType helper
+            opOutput->set_data_type(
+                static_cast<toolkit::dump::OutputDataType>(
+                    DumpDataType::GetIrDataType(static_cast<GeDataType>(item.GetDataType()))));
             opOutput->set_format(static_cast<toolkit::dump::OutputFormat>(GetPrimaryFormat(format)));
             opOutput->set_sub_format(GetSubFormat(format));
+            // Offset and address for output
+            opOutput->set_offset(item.GetArgsOffSet());
+            opOutput->set_address(reinterpret_cast<uint64_t>(item.GetAddress()));
             opOutput->set_size(item.GetSize());
 
             auto* shape = opOutput->mutable_shape();
@@ -297,8 +309,9 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
     int32_t ret = DumpTensorPushToDumpQueue(
         ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
     if (ret != ADUMP_SUCCESS) {
-        IDE_LOGW("DumpTensorPushToDumpQueue failed, ret: %d, fileName: %s, offset: %zu", 
-             ret, ctx.fileName.c_str(), ctx.offset);
+        IDE_LOGW(
+            "DumpTensorPushToDumpQueue failed, ret: %d, fileName: %s, offset: %zu", ret, ctx.fileName.c_str(),
+            ctx.offset);
     }
 
     ctx.offset = 0;
@@ -517,7 +530,7 @@ int32_t SetupAsyncDump(
     IDE_CTRL_VALUE_FAILED(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
-    
+
     return ADUMP_SUCCESS;
 }
 
