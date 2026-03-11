@@ -860,6 +860,29 @@ static void DumpBlockInfo(KernelDfxInfo * kernelDfxInfoInstance, const uint8_t *
     }
 }
 
+static uint64_t GetSafeDumpReadableLen(const uint8_t *dumpReadStartAddr, const uint64_t totalReadBufLen)
+{
+    uint64_t safeReadableLen = 0U;
+    while (safeReadableLen < totalReadBufLen) {
+        const uint64_t remainLen = totalReadBufLen - safeReadableLen;
+        if (remainLen < sizeof(DumpInfoHead)) {
+            RT_LOG(RT_LOG_WARNING, "Incomplete dump head for kernel dfx, remainLen=%llu, safeReadableLen=%llu.",
+                remainLen, safeReadableLen);
+            break;
+        }
+
+        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + safeReadableLen);
+        const uint64_t dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
+        if (dumpInfoLen > remainLen) {
+            RT_LOG(RT_LOG_WARNING, "Incomplete dump payload for kernel dfx, type=%u, infoLen=%u, remainLen=%llu.",
+                static_cast<uint32_t>(dumpHead->type), dumpHead->infoLen, remainLen);
+            break;
+        }
+        safeReadableLen += dumpInfoLen;
+    }
+    return safeReadableLen;
+}
+
 rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dumpReadStartAddr, uint64_t totalReadBufLen,
                                    uint32_t coreType, uint32_t coreId)
 {
@@ -868,23 +891,24 @@ rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dump
     NULL_PTR_RETURN(kernelDfxInfoInstance, RT_ERROR_INSTANCE_NULL);
 
     DumpBlockInfo(kernelDfxInfoInstance, blockAddr, coreType, coreId);
+    const uint64_t safeReadableLen = GetSafeDumpReadableLen(dumpReadStartAddr, totalReadBufLen);
     if (kernelDfxInfoInstance->isSupportAllKernelDfxInfo()) {
         type = RT_KERNEL_DFX_INFO_DEFAULT;
         RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
-            type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
-        kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+            type, coreType, coreId, dumpReadStartAddr, safeReadableLen);
+        kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, safeReadableLen);
         return RT_ERROR_NONE;
     }
     uint64_t dataLen = 0U;
     uint64_t dumpInfoLen = 0U;
-    while (dataLen < totalReadBufLen) {
+    while (dataLen < safeReadableLen) {
         const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + dataLen);
         dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
         dataLen += dumpInfoLen;
         type = GetrtKernelDfxInfoType(dumpHead->type);
         if (type != RT_KERNEL_DFX_INFO_INVALID) {
             RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
-                type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+                type, coreType, coreId, dumpReadStartAddr, safeReadableLen);
             kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, RtPtrToPtr<const uint8_t *>(dumpHead), dumpInfoLen);
         }
     }
@@ -920,6 +944,53 @@ rtError_t GetReadLenAndAddr(const uint8_t *blockAddr, const size_t blockSize, ui
             totalReadBufLen = writeIdx - readIdx;
             dumpReadStartAddr = dumpStartAddr + readIdx;
         }
+    }
+    return RT_ERROR_NONE;
+}
+
+static bool IsValidSimdDumpType(const DumpType type)
+{
+    switch (type) {
+        case DumpType::DUMP_SCALAR:
+        case DumpType::DUMP_TENSOR:
+        case DumpType::DUMP_SHAPE:
+        case DumpType::DUMP_ASSERT:
+        case DumpType::DUMP_TIMESTAMP:
+        case DumpType::DUMP_SKIP:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static rtError_t CollectSimdDumpInfoFromBuffer(const uint8_t *dumpReadStartAddr,
+                                               const uint64_t totalReadBufLen,
+                                               std::vector<const DumpInfoHead *> &dumpInfoHolds,
+                                               uint64_t &processedLen)
+{
+    processedLen = 0U;
+    while (processedLen < totalReadBufLen) {
+        const uint64_t remainLen = totalReadBufLen - processedLen;
+        if (remainLen < sizeof(DumpInfoHead)) {
+            RT_LOG(RT_LOG_WARNING, "Incomplete simd dump head, remainLen=%llu, processedLen=%llu.",
+                remainLen, processedLen);
+            break;
+        }
+
+        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + processedLen);
+        if (static_cast<uint64_t>(dumpHead->infoLen) > (remainLen - sizeof(DumpInfoHead))) {
+            RT_LOG(RT_LOG_WARNING, "Incomplete simd dump payload, type=%u, infoLen=%u, remainLen=%llu.",
+                static_cast<uint32_t>(dumpHead->type), dumpHead->infoLen, remainLen);
+            break;
+        }
+        if (!IsValidSimdDumpType(dumpHead->type)) {
+            RT_LOG(RT_LOG_WARNING, "Invalid simd dump type %u at processedLen=%llu.",
+                static_cast<uint32_t>(dumpHead->type), processedLen);
+            break;
+        }
+
+        dumpInfoHolds.emplace_back(dumpHead);
+        processedLen += sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
     }
     return RT_ERROR_NONE;
 }
@@ -974,7 +1045,8 @@ void PrintSimtDumpInfo(const DumpInfoHead *dumpHead)
 // | blockInfo | readInfo | ... | tlv1 | tlv2  tlv3 | ... | writeInfo |
 //                              |                   |                         
 //                           readIdx             writeIdx   
-void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, uint64_t readIdx, const uint64_t writeIdx,
+[[maybe_unused]] void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId,
+    uint64_t readIdx, const uint64_t writeIdx,
     std::vector<MsprofAicTimeStampInfo> &timeStampInfo)
 {
     std::vector<size_t> shape;
@@ -1085,6 +1157,8 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
 
         // 校验readIdx和writeIdx在合法的范围内
         const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
+        COND_RETURN_ERROR((blockInfo->magic != MAGIC_NUM), RT_ERROR_INVALID_VALUE,
+            "Block magic 0x%x is invalid, expect 0x%x.", blockInfo->magic, MAGIC_NUM);
         COND_RETURN_ERROR((readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
             "Read idx %llu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
         COND_RETURN_ERROR((writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
@@ -1100,18 +1174,24 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
         std::vector<uint8_t> dumpInfoVec;
         ret = GetReadLenAndAddr(blockAddr, blockSize, totalReadBufLen, dumpReadStartAddr, dumpInfoVec);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Get read buffer len and addr failed, ret=%u", ret);
+        uint64_t processedLen = 0U;
+        std::vector<const DumpInfoHead *> dumpInfoHolds;
+        ret = CollectSimdDumpInfoFromBuffer(dumpReadStartAddr, totalReadBufLen, dumpInfoHolds, processedLen);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Collect simd dump info failed, ret=%u", ret);
 
         // 更新读指针
-        const uint64_t readIdx = readInfo->readIdx;
-        readInfo->readIdx = writeInfo->writeIdx;
+        readInfo->readIdx += processedLen;
         void *deviceAddr = RtValueToPtr<void *>(RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo));
         ret = curDrv->MemCopySync(
             deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
 
-        PrintBlockInfo(blockAddr, static_cast<uint32_t>(i), readIdx, writeInfo->writeIdx, timeStampInfo);
+        std::vector<size_t> shape;
+        for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
+            PrintDumpInfo(dumpHead, static_cast<uint32_t>(i), shape, timeStampInfo);
+        }
         const uint32_t coreType = blockInfo->flag;
-        ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, coreType, blockInfo->coreId);
+        ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, processedLen, coreType, blockInfo->coreId);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Execute kernel dfx info func failed, ret=%u", ret);
     }
     ReportTimeStampInfo(timeStampInfo);
@@ -1187,7 +1267,7 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
-    ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
+    ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, processedLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Execute kernel dfx info func failed, ret=%u", ret);
 
     return RT_ERROR_NONE;
