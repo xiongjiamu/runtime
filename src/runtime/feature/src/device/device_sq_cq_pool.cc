@@ -133,12 +133,12 @@ rtError_t DeviceSqCqPool::BatchAllocSqCq(const uint32_t allcocNum)
 void DeviceSqCqPool::PreAllocSqCq(void)
 {
     RT_LOG(RT_LOG_DEBUG, "PreAllocSqCq once");
-
     const std::lock_guard<std::mutex> deviceSqCqLock(deviceSqCqLock_);
+    g_isPreAllocSqCqPath = true;
     const rtError_t error = BatchAllocSqCq(1U); // alloc sq cq only once
+    g_isPreAllocSqCqPath = false;
     COND_RETURN_VOID_WARN(error != RT_ERROR_NONE, "alloc sq cq from hal, retCode=0x%#x.",
         static_cast<uint32_t>(error));
-
     return;
 }
 

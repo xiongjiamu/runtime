@@ -36,6 +36,7 @@ namespace cce {
 namespace runtime {
 constexpr int32_t MIN_GROUP_ID = 0;
 bool g_isAddrFlatDevice = false;
+bool g_isPreAllocSqCqPath = false;
 
 rtError_t GroupDevice::FillCache(struct capability_group_info capGroupInfos[], const uint32_t groupCount)
 {

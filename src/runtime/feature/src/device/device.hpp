@@ -39,6 +39,7 @@ constexpr uint32_t RT_DEFAULT_STACK_SIZE_32K = 32U * 1024U;
 constexpr uint32_t RT_DEFAULT_STACK_SIZE_16K = 16U * 1024U;
 
 extern bool g_isAddrFlatDevice;
+extern bool g_isPreAllocSqCqPath;
 
 enum rtTschVersion {
     TS_VERSION_INIT = 0,
