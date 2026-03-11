@@ -8884,6 +8884,13 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    Program * const prog = funcHandle->Program_();
+    *binHandle = prog;
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
@@ -9008,5 +9015,21 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
     return RT_ERROR_NONE;
 }
+
+rtError_t ApiImpl::ModelTaskDisable(TaskInfo * const task)
+{
+    // rtError_t error = CheckCaptureModelForUpdate(task->stream);
+ 	// ERROR_RETURN(error, "check capture model failed");
+ 	 
+    // CaptureModel* captureModel = dynamic_cast<CaptureModel*>(task->stream->Model_());
+ 	// NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+ 	 
+ 	// captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    task->updateFlag = RT_TASK_DISABLE;
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
+ 	        task->stream->Id_(), task->id, task->typeName, task->type);
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }  // namespace cce
