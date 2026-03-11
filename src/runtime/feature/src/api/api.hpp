@@ -820,8 +820,8 @@ public:
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
     
     // task
-    virtual rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) = 0;
-    virtual rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) = 0;
+    virtual rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
+    virtual rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) = 0;
 
     virtual rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;
     virtual rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) = 0;

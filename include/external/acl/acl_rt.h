@@ -581,31 +581,6 @@ typedef struct aclrtTaskMemValueParams {
     void *pExtend;              // 兼容扩展字段
 } aclrtTaskMemValueParams;
 
-typedef struct aclmdlRIKernelTaskParams {
-    aclrtFuncHandle funcHandle;
-    aclrtLaunchKernelCfg* cfg;
-    void* args;
-    uint32_t isHostArgs;
-    size_t argsSize;
-    uint32_t numBlocks;
-    uint32_t rsv[10];
-} aclmdlRIKernelTaskParams;
-
-typedef struct aclmdlRITaskParams {
-    enum aclrtTaskType type;
-    uint32_t reserved0[3];
-    aclrtTaskGrp taskGrp;
-    void* opInfoPtr;
-    size_t opInfoSize;
-    char reserved1[32];
-
-    union {
-        char reserved2[128];
-        struct aclmdlRIKernelTaskParams kernelTaskParams;
-    };
-
-} aclmdlRITaskParams;
-
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 

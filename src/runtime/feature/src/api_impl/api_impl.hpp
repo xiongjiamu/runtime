@@ -786,8 +786,8 @@ private:
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
 
     // task
-    rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
-    rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
+    rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
+    rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
 
     rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
     rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) override;

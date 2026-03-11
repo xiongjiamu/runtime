@@ -19,11 +19,11 @@ extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-RTS_API rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams_t* params)
 {
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->TaskGetParams(RtPtrToPtr<const TaskInfo*>(task), params);
+    const rtError_t error = apiInstance->TaskGetKernelParams(RtPtrToPtr<const TaskInfo*>(task), params);
     COND_RETURN_WITH_NOLOG(
         (error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -31,12 +31,12 @@ RTS_API rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
 }
 
 VISIBILITY_DEFAULT
-RTS_API rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams_t* params)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->TaskSetParams(RtPtrToPtr<TaskInfo*>(task), params);
+    const rtError_t error = apiInstance->TaskSetKernelParams(RtPtrToPtr<TaskInfo*>(task), params);
     COND_RETURN_WITH_NOLOG(
         (error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);

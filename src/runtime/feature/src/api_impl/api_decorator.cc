@@ -2562,14 +2562,14 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
-rtError_t ApiDecorator::TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params)
+rtError_t ApiDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
 {
-    return impl_->TaskGetParams(taskInfo, params);
+    return impl_->TaskGetKernelParams(taskInfo, params);
 }
 
-rtError_t ApiDecorator::TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params)
+rtError_t ApiDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
 {
-    return impl_->TaskSetParams(taskInfo, params);
+    return impl_->TaskSetKernelParams(taskInfo, params);
 }
 
 rtError_t ApiDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
