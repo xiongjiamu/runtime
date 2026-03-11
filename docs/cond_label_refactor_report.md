@@ -19,24 +19,24 @@
 - Label 公共实现收敛到 `src/runtime/feature/src/launch/label_common.cc`（`CondLabelCreate/CondLabelDestroy/CondLabelListCpy`）。
 - `CondLabelSwitchByIndex` 分平台实现：
 - Stars：`src/runtime/feature/src/launch/label_stars.cc`
-- David：`src/runtime/feature/src/launch/label_david.cc`
+- David：`src/runtime/feature/src/launch/label_starsv2.cc`
 - `Context` 中目标成员函数已移除（`context.hpp`/`context.cc` 无 `StreamSwitchEx/StreamSwitchN/StreamActive/LabelCreate/LabelDestroy/LabelListCpy/LabelSwitchByIndex` 声明与实现）。
 
 ## 2.1 接口对比总表（11x11）
 
 | 序号 | 接口名称 | 重构前 OBP 实现 | 重构前 David 实现 | 重构后 OBP 实现 | 重构后 David 实现 | 重构前是否使用了 Context | 实现是否一致 | 备注 | OBP 编入 `libruntime_v100.so` | David 编入 `libruntime_v200.so`/`libruntime_v201.so` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 6.20 | `rtStreamSwitchEx` | `ApiImpl::StreamSwitchEx -> curCtx->StreamSwitchEx -> Context::StreamSwitchEx` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx` | `ApiImpl::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | 是（OBP） | 否 | 已统一同名入口，平台文件分离 | 是（`cond_stars.cc.o` 已进 `runtime_v100`） | 是（`cond_david.cc.o` 已进 `runtime_v200/runtime_v201`） |
-| 6.21 | `rtStreamSwitchN` | `ApiImpl::StreamSwitchN -> curCtx->StreamSwitchN -> Context::StreamSwitchN` | `ApiImplDavid::StreamSwitchN` 参数校验后直接 `RT_ERROR_NONE` | `ApiImpl::StreamSwitchN -> CondStreamSwitchN(..., curCtx)` | `ApiImpl::StreamSwitchN(由 David 继承) -> CondStreamSwitchN(..., curCtx)` | 是（OBP） | 否 | David 调用点已归一到基类实现；David 平台语义仍由 `cond_david.cc` 的 `CondStreamSwitchN` 保持 | 是（`CondStreamSwitchN` 已在 `libruntime_v100.so` 定义） | 是（`cond_david.cc.o` 已进 `runtime_v200/runtime_v201`） |
+| 6.20 | `rtStreamSwitchEx` | `ApiImpl::StreamSwitchEx -> curCtx->StreamSwitchEx -> Context::StreamSwitchEx` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx` | `ApiImpl::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | `ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | 是（OBP） | 否 | 已统一同名入口，平台文件分离 | 是（`cond_stars.cc.o` 已进 `runtime_v100`） | 是（`cond_starsv2.cc.o` 已进 `runtime_v200/runtime_v201`） |
+| 6.21 | `rtStreamSwitchN` | `ApiImpl::StreamSwitchN -> curCtx->StreamSwitchN -> Context::StreamSwitchN` | `ApiImplDavid::StreamSwitchN` 参数校验后直接 `RT_ERROR_NONE` | `ApiImpl::StreamSwitchN -> CondStreamSwitchN(..., curCtx)` | `ApiImpl::StreamSwitchN(由 David 继承) -> CondStreamSwitchN(..., curCtx)` | 是（OBP） | 否 | David 调用点已归一到基类实现；David 平台语义仍由 `cond_starsv2.cc` 的 `CondStreamSwitchN` 保持 | 是（`CondStreamSwitchN` 已在 `libruntime_v100.so` 定义） | 是（`cond_starsv2.cc.o` 已进 `runtime_v200/runtime_v201`） |
 | 14.7 | `rtStreamSwitch` | `rtsSwitchStream -> rtStreamSwitchEx -> Context::StreamSwitchEx` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | `rtsSwitchStream -> rtStreamSwitchEx -> CondStreamSwitchEx(..., curCtx)` | 是（经 6.20） | 否 | 实际复用 6.20 链路 | 是（复用 6.20） | 是（复用 6.20） |
-| 14.8 | `rtStreamActive` | `ApiImpl::StreamActive -> curCtx->StreamActive -> Context::StreamActive` | `ApiImplDavid::StreamActive -> CondStreamActive` | `ApiImpl::StreamActive -> CondStreamActive(..., curCtx)` | `ApiImpl::StreamActive(由 David 继承) -> CondStreamActive(..., curCtx)` | 是（OBP） | 否 | David 侧 `CondStreamActive` 中 `ctx` 为并集参数，当前未使用 | 是（`CondStreamActive` 已在 `libruntime_v100.so` 定义） | 是（`cond_david.cc.o` 已进 `runtime_v200/runtime_v201`） |
+| 14.8 | `rtStreamActive` | `ApiImpl::StreamActive -> curCtx->StreamActive -> Context::StreamActive` | `ApiImplDavid::StreamActive -> CondStreamActive` | `ApiImpl::StreamActive -> CondStreamActive(..., curCtx)` | `ApiImpl::StreamActive(由 David 继承) -> CondStreamActive(..., curCtx)` | 是（OBP） | 否 | David 侧 `CondStreamActive` 中 `ctx` 为并集参数，当前未使用 | 是（`CondStreamActive` 已在 `libruntime_v100.so` 定义） | 是（`cond_starsv2.cc.o` 已进 `runtime_v200/runtime_v201`） |
 | 14.9 | `rtLabelCreate` | C API 直接 `RT_ERROR_FEATURE_NOT_SUPPORT`（内部可执行创建逻辑在 V2） | 同 OBP（C API 不支持） | C API 仍不支持；内部统一复用 `CondLabelCreate(..., curCtx)` | C API 仍不支持；内部沿用 `ApiImpl::LabelCreate -> CondLabelCreate(..., curCtx)` | 否（C API 不走） | 是（对外行为） | 最近 5 次提交该行为无变化；需结合 14.10/14.12 观察可执行路径 | 不适用（14.9 C API 不走；内部 `CondLabelCreate` 已在 `libruntime_v100.so` 定义） | 不适用（14.9 C API 不走；内部 `CondLabelCreate` 已在 `libruntime_v200/runtime_v201` 定义） |
 | 14.10 | `rtLabelCreateV2` | `ApiImpl::LabelCreate -> Context::LabelCreate` | 继承基类实现，最终 `Context::LabelCreate` | `ApiImpl::LabelCreate -> CondLabelCreate(..., curCtx)` | 沿用基类：`ApiImpl::LabelCreate -> CondLabelCreate(..., curCtx)` | 是 | 是 | `CondLabelCreate` 统一到 `label_common.cc` | 是（`label_common.cc.o` 已进 `runtime_v100`） | 是（`label_common.cc.o` 已进 `runtime_v200/runtime_v201`） |
 | 14.11 | `rtLabelCreateEx` | C API 直接 `RT_ERROR_FEATURE_NOT_SUPPORT`；内部 `ApiImpl::LabelCreateEx` 走 `curCtx->LabelCreate` | C API 不支持；内部沿用基类 `LabelCreateEx` | C API 仍不支持；内部改为 `CondLabelCreate(..., curCtx) + SetStream` | C API 仍不支持；内部仍沿用基类 `ApiImpl::LabelCreateEx` | 否（C API 不走） | 是（对外行为） | 结构已统一，外部能力不变 | 不适用（14.11 C API 不走；内部 `CondLabelCreate` 已在 `libruntime_v100.so` 定义） | 不适用（14.11 C API 不走；内部 `CondLabelCreate` 已在 `libruntime_v200/runtime_v201` 定义） |
 | 14.12 | `rtLabelCreateExV2` | `ApiImpl::LabelCreateEx -> curCtx->LabelCreate + SetStream` | 沿用基类 `ApiImpl::LabelCreateEx` | `ApiImpl::LabelCreateEx -> CondLabelCreate(..., curCtx) + SetStream` | 沿用基类：`ApiImpl::LabelCreateEx -> CondLabelCreate(..., curCtx) + SetStream` | 是 | 是 | 可执行扩展创建入口 | 是（依赖 `CondLabelCreate`） | 是（依赖 `CondLabelCreate`） |
 | 14.13 | `rtLabelListCpy` | `ApiImpl::LabelListCpy -> curCtx->LabelListCpy -> Context::LabelListCpy` | 沿用基类，最终 `Context::LabelListCpy` | `ApiImpl::LabelListCpy -> CondLabelListCpy(..., device)` | 沿用基类：`ApiImpl::LabelListCpy -> CondLabelListCpy(..., device)` | 是 | 是 | 公共实现在 `label_common.cc` | 是（`CondLabelListCpy` 已在 `libruntime_v100.so` 定义） | 是（`label_common.cc.o` 已进 `runtime_v200/runtime_v201`） |
 | 14.14 | `rtLabelDestroy` | `ApiImpl::LabelDestroy -> curCtx->LabelDestroy -> Context::LabelDestroy` | 沿用基类，最终 `Context::LabelDestroy` | `ApiImpl::LabelDestroy -> CondLabelDestroy` | 沿用基类：`ApiImpl::LabelDestroy -> CondLabelDestroy` | 是 | 是 | 公共实现在 `label_common.cc` | 是（`CondLabelDestroy` 已在 `libruntime_v100.so` 定义） | 是（`label_common.cc.o` 已进 `runtime_v200/runtime_v201`） |
-| 14.16 | `rtLabelSwitchByIndex` | `ApiImpl::LabelSwitchByIndex -> curCtx->LabelSwitchByIndex -> Context::LabelSwitchByIndex` | `ApiImplDavid::LabelSwitchByIndex -> CondLabelSwitchByIndex` | `ApiImpl::LabelSwitchByIndex -> CondLabelSwitchByIndex(label_stars.cc)` | `ApiImpl::LabelSwitchByIndex(由 David 继承) -> CondLabelSwitchByIndex(label_david.cc)` | 是（OBP） | 否 | 已无 `LabelSwitchByIndex -> CondLabelSwitchByIndex` 包装链；David 实现已从 `cond_david.cc` 迁到 `label_david.cc` | 是（`label_stars.cc.o` 已进 `runtime_v100`） | 是（`label_david.cc.o` 已进 `runtime_v200/runtime_v201`） |
+| 14.16 | `rtLabelSwitchByIndex` | `ApiImpl::LabelSwitchByIndex -> curCtx->LabelSwitchByIndex -> Context::LabelSwitchByIndex` | `ApiImplDavid::LabelSwitchByIndex -> CondLabelSwitchByIndex` | `ApiImpl::LabelSwitchByIndex -> CondLabelSwitchByIndex(label_stars.cc)` | `ApiImpl::LabelSwitchByIndex(由 David 继承) -> CondLabelSwitchByIndex(label_starsv2.cc)` | 是（OBP） | 否 | 已无 `LabelSwitchByIndex -> CondLabelSwitchByIndex` 包装链；David 实现已从 `cond_starsv2.cc` 迁到 `label_starsv2.cc` | 是（`label_stars.cc.o` 已进 `runtime_v100`） | 是（`label_starsv2.cc.o` 已进 `runtime_v200/runtime_v201`） |
 
 ## 2.2 接口声明对比表（含全部参数）
 
@@ -70,7 +70,7 @@
 
 重构后 David 实现：
 - `rtStreamSwitchEx -> ApiImplDavid::StreamSwitchEx -> CondStreamSwitchEx(..., curCtx)`。
-- David 实现在 `src/runtime/feature/src/launch/cond_david.cc`，`ctx` 当前 `UNUSED(ctx)`。
+- David 实现在 `src/runtime/feature/src/launch/cond_starsv2.cc`，`ctx` 当前 `UNUSED(ctx)`。
 
 ### 6.21 `rtStreamSwitchN`
 
@@ -86,7 +86,7 @@
 重构后 David 实现：
 - 删除 `ApiImplDavid::StreamSwitchN` override，改为继承 `ApiImpl::StreamSwitchN`。
 - `rtStreamSwitchN -> ApiImpl::StreamSwitchN(由 David 继承) -> CondStreamSwitchN(..., curCtx)`。
-- David 平台上的历史 no-op 语义仍由 `cond_david.cc` 中的 `CondStreamSwitchN` 保持。
+- David 平台上的历史 no-op 语义仍由 `cond_starsv2.cc` 中的 `CondStreamSwitchN` 保持。
 
 ### 14.7 `rtStreamSwitch`
 
@@ -106,7 +106,7 @@
 
 重构后 David 实现：
 - 删除 `ApiImplDavid::StreamActive` override，改为继承 `ApiImpl::StreamActive`。
-- 最终仍调用 `cond_david.cc` 中的 `CondStreamActive`。
+- 最终仍调用 `cond_starsv2.cc` 中的 `CondStreamActive`。
 
 ### 14.9 `rtLabelCreate`
 
@@ -170,8 +170,8 @@
 重构后 David：
 - 删除 `ApiImplDavid::LabelSwitchByIndex` override，改为继承 `ApiImpl::LabelSwitchByIndex`。
 - `ApiImpl::LabelSwitchByIndex` 直接调用 `CondLabelSwitchByIndex`。
-- David 的 `CondLabelSwitchByIndex` 实现在 `src/runtime/feature/src/launch/label_david.cc`。
-- `src/runtime/feature/src/launch/cond_david.cc` 不再保留 `CondLabelSwitchByIndex` 实现。
+- David 的 `CondLabelSwitchByIndex` 实现在 `src/runtime/feature/src/launch/label_starsv2.cc`。
+- `src/runtime/feature/src/launch/cond_starsv2.cc` 不再保留 `CondLabelSwitchByIndex` 实现。
 
 ## 4. 补充变更（非 11 接口）
 
@@ -181,8 +181,8 @@
 - 从 `src/runtime/feature/inc_c/cond_c.hpp` 移除 `CondLabelSet`。
 - 在 `src/runtime/feature/inc_c/label_c.hpp` 声明 `CondLabelSet`。
 - 实现迁移：
-- 从 `src/runtime/feature/src/launch/cond_david.cc` 移除实现。
-- 在 `src/runtime/feature/src/launch/label_david.cc` 增加 `CondLabelSet` 实现。
+- 从 `src/runtime/feature/src/launch/cond_starsv2.cc` 移除实现。
+- 在 `src/runtime/feature/src/launch/label_starsv2.cc` 增加 `CondLabelSet` 实现。
 - 调用保持不变：`ApiImplDavid::LabelSet` 仍调用 `CondLabelSet`。
 
 ### 4.2 `api_impl.cc` 命名空间调用清理
@@ -211,9 +211,9 @@
 - `src/runtime/feature/inc_c/label_c.hpp`
 - `src/runtime/feature/src/api_impl/api_impl.cc`
 - `src/runtime/feature/src/api_impl/api_impl_david.cc`
-- `src/runtime/feature/src/launch/cond_david.cc`
+- `src/runtime/feature/src/launch/cond_starsv2.cc`
 - `src/runtime/feature/src/launch/label_common.cc`
-- `src/runtime/feature/src/launch/label_david.cc`
+- `src/runtime/feature/src/launch/label_starsv2.cc`
 - `src/runtime/feature/src/launch/label_stars.cc`
 - `tests/ut/runtime/runtime/stub/cond_launch_stub.cc`
 - `tests/ut/runtime/runtime/test/platform/910B/rt_utest_context.cc`
@@ -223,7 +223,7 @@
 
 - 11 个接口的统一函数入口已与最新约束对齐，Label 统一函数命名已收敛为 `CondLabel*` 前缀。
 - 6.21 已完成调用点归一：删除 `ApiImplDavid::StreamSwitchN` override，David 侧通过继承复用 `ApiImpl::StreamSwitchN`。
-- 14.16 已完成“同名归一 + 去包装层”：`ApiImpl::LabelSwitchByIndex` 直接调用 `CondLabelSwitchByIndex`，David 实现在 `label_david.cc`。
+- 14.16 已完成“同名归一 + 去包装层”：`ApiImpl::LabelSwitchByIndex` 直接调用 `CondLabelSwitchByIndex`，David 实现在 `label_starsv2.cc`。
 - `CondLabelSet` 已完成从 `cond_*` 到 `label_*` 的头文件与实现归属迁移。
 - `rtLabelCreate`（14.9）对外行为保持不变，仍固定返回 `RT_ERROR_FEATURE_NOT_SUPPORT`。
 - UT 桩和上下文相关 UT 用例已完成与新命名的一致性适配。

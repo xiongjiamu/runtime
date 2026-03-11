@@ -14,7 +14,7 @@
 2. Stars 与 David 分别走 `ApiImpl::Xxx` / `ApiImplDavid::Xxx`。
    - 例外（硬约束）：若某接口在重构前由 `ApiImplDavid` 继承 `ApiImpl` 实现，则重构后仍保持继承，不在 `ApiImplDavid` 新增 override。
 3. 两者最终都调用**同名的统一全局函数**（类似 `MemcopyAsync`）。
-4. 统一函数在不同平台文件中各自实现（`*_stars.cc` / `*_david.cc`）。
+4. 统一函数在不同平台文件中各自实现（`*_stars.cc` / `*_starsv2.cc`）。
 5. `rtLabelCreate`（14.9）保持历史 C API 行为不变：仍直接返回 `RT_ERROR_FEATURE_NOT_SUPPORT`，不改造成可执行创建路径。
 6. Label 统一全局函数命名必须统一为 `Cond` 前缀：`CondLabelCreate`、`CondLabelListCpy`、`CondLabelDestroy`、`CondLabelSwitchByIndex`。
 
@@ -30,7 +30,7 @@ rtXxx(...)
   -> ApiImpl::Xxx(...)            // Stars
      or ApiImplDavid::Xxx(...)    // David
   -> UnifiedGlobalXxx(...)        // 同名全局函数（无平台后缀）
-  -> 平台文件中的实现（由 CMake 选择 *_stars.cc / *_david.cc）
+  -> 平台文件中的实现（由 CMake 选择 *_stars.cc / *_starsv2.cc）
 ```
 
 > 关键要求：**统一全局函数必须同名**，不能出现 `ForStars` / `ForDavid` 这种分裂命名。
@@ -68,7 +68,7 @@ rtXxx(...)
 - 删除 `ApiImplDavid::LabelSwitchByIndex` 的声明与实现。
 - David 侧通过继承复用 `ApiImpl::LabelSwitchByIndex`，不得保留同逻辑 override。
 - `ApiImpl::LabelSwitchByIndex` 必须直接调用 `::CondLabelSwitchByIndex(...)`，禁止出现 `LabelSwitchByIndex(...) -> CondLabelSwitchByIndex(...)` 包装转调。
-- 原有 `CondLabelSwitchByIndex` 的实现必须迁移到 `src/runtime/feature/src/launch/label_david.cc`，并从 `src/runtime/feature/src/launch/cond_david.cc` 移除该实现。
+- 原有 `CondLabelSwitchByIndex` 的实现必须迁移到 `src/runtime/feature/src/launch/label_starsv2.cc`，并从 `src/runtime/feature/src/launch/cond_starsv2.cc` 移除该实现。
 
 ### StreamActive 归一约束（新增硬约束）
 
@@ -99,9 +99,9 @@ rtXxx(...)
 
 1. 新增或保留 `ForStars` / `ForDavid` 后缀函数名（例如 `CondStreamSwitchExForStars`）。
 2. `ApiImpl` / `ApiImplDavid` 继续直接调用 `Context::Xxx` 成员函数完成 Cond/Label 主逻辑。
-3. 同一目标库同时编译 `*_stars.cc` 和 `*_david.cc` 中的同名实现（会破坏单实现选择策略）。
+3. 同一目标库同时编译 `*_stars.cc` 和 `*_starsv2.cc` 中的同名实现（会破坏单实现选择策略）。
 4. 为了规避同名冲突而人为改函数名（例如加 `_StarsImpl` / `_DavidImpl`）。
-5. David 与 Stars 逻辑完全一致时，仍在 `*_stars.cc` 与 `*_david.cc` 重复实现同一函数，而不抽取到 `*_common.cc`。
+5. David 与 Stars 逻辑完全一致时，仍在 `*_stars.cc` 与 `*_starsv2.cc` 重复实现同一函数，而不抽取到 `*_common.cc`。
 6. 统一接口函数签名未覆盖 Stars 与 David 原有入参并集，或通过删参改变语义。
 7. 在 `ApiImplDavid` 新增或保留以下 4 个接口的 override：`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelCreateEx`。
 8. 在 `ApiImplDavid` 保留与 `ApiImpl` 同逻辑的 `LabelSwitchByIndex` override。
@@ -109,8 +109,8 @@ rtXxx(...)
 10. 在 `ApiImplDavid` 保留与 `ApiImpl` 同逻辑的 `StreamSwitchN` override。
 11. 统一函数未按平台要求编入目标 so（例如 OBP 统一函数未落入 `libruntime_v100.so`，或 David 统一函数未落入 `libruntime_v200.so`/`libruntime_v201.so`）。
 12. Label 统一全局函数仍使用无前缀命名（`LabelCreate`、`LabelDestroy`、`LabelListCpy`、`LabelSwitchByIndex`）。
-13. 在 `label_david.cc` 中保留 `LabelSwitchByIndex` 包装函数并转调 `CondLabelSwitchByIndex`，而不是直接使用 `CondLabelSwitchByIndex`。
-14. `CondLabelSwitchByIndex` 仍定义在 `cond_david.cc` 而非 `label_david.cc`。
+13. 在 `label_starsv2.cc` 中保留 `LabelSwitchByIndex` 包装函数并转调 `CondLabelSwitchByIndex`，而不是直接使用 `CondLabelSwitchByIndex`。
+14. `CondLabelSwitchByIndex` 仍定义在 `cond_starsv2.cc` 而非 `label_starsv2.cc`。
 
 ---
 
@@ -128,7 +128,7 @@ rtXxx(...)
 | 14.12 | `rtLabelCreateExV2` | 同上 |
 | 14.13 | `rtLabelListCpy` | `CondLabelListCpy` |
 | 14.14 | `rtLabelDestroy` | `CondLabelDestroy` |
-| 14.16 | `rtLabelSwitchByIndex` | `CondLabelSwitchByIndex`（与现有同名函数归一，David 实现在 `label_david.cc`） |
+| 14.16 | `rtLabelSwitchByIndex` | `CondLabelSwitchByIndex`（与现有同名函数归一，David 实现在 `label_starsv2.cc`） |
 
 ---
 
@@ -185,20 +185,20 @@ rtError_t CondStreamSwitchEx(...) {
 
 Cond：
 - `src/launch/cond_stars.cc`：实现 Cond 统一函数（Stars 版本）。
-- `src/launch/cond_david.cc`：实现 Cond 统一函数（David 版本）。
+- `src/launch/cond_starsv2.cc`：实现 Cond 统一函数（David 版本）。
 
 Label：
 - `src/launch/label_stars.cc`：实现 Label 统一函数（Stars 版本）。
-- `src/launch/label_david.cc`：实现 Label 统一函数（David 版本）。
+- `src/launch/label_starsv2.cc`：实现 Label 统一函数（David 版本）。
 
 公共实现（新增约束）：
 - 若 David 与 Stars 的某个统一函数实现完全一致，必须抽到公共文件（如 `src/launch/cond_common.cc`、`src/launch/label_common.cc`）。
-- `*_stars.cc` / `*_david.cc` 仅保留差异化实现；公共函数只定义一次，禁止在两个平台文件中各定义一份相同实现。
+- `*_stars.cc` / `*_starsv2.cc` 仅保留差异化实现；公共函数只定义一次，禁止在两个平台文件中各定义一份相同实现。
 
 说明：
 - 若 `src/launch/label.cc` 承担的是 `Label` 类本体/通用对象逻辑，可继续保留；
-- 但本次除 14.9（`rtLabelCreate`）外其余可执行接口对应的“统一全局函数实现”必须落在 `*_stars.cc` / `*_david.cc` 中，由平台构建选择。
-- 若某函数被抽到 `*_common.cc`，则视为“统一实现文件”，由双平台共同编译，且不再在 `*_stars.cc` / `*_david.cc` 重复定义。
+- 但本次除 14.9（`rtLabelCreate`）外其余可执行接口对应的”统一全局函数实现”必须落在 `*_stars.cc` / `*_starsv2.cc` 中，由平台构建选择。
+- 若某函数被抽到 `*_common.cc`，则视为”统一实现文件”，由双平台共同编译，且不再在 `*_stars.cc` / `*_starsv2.cc` 重复定义。
 
 ### 4) 调用点改造（ApiImpl 层）
 
@@ -239,22 +239,22 @@ rtError_t ApiImpl::LabelSwitchByIndex(...) {
 
 ## CMake 选择策略（必须与 memcpy 一致）
 
-目标：同一产品形态只编译一种平台实现文件，像 `memcpy_stars.cc` / `memcpy_david.cc` 那样切换。
+目标：同一产品形态只编译一种平台实现文件，像 `memcpy_stars.cc` / `memcpy_starsv2.cc` 那样切换。
 
 1. David 构建（如 `v200.cmake`、cmodel v200 列表）
-   - 包含：`cond_david.cc`、`label_david.cc`
+   - 包含：`cond_starsv2.cc`、`label_starsv2.cc`
    - 不包含：`cond_stars.cc`、`label_stars.cc`
 
 2. Stars 构建（如 `tiny.cmake`、cmodel v100 列表）
    - 包含：`cond_stars.cc`、`label_stars.cc`
-   - 不包含：`cond_david.cc`、`label_david.cc`
+   - 不包含：`cond_starsv2.cc`、`label_starsv2.cc`
 
 3. 补齐 include 路径
    - 相关 target 需包含 `${CMAKE_CURRENT_SOURCE_DIR}/inc_c`
 
 4. 公共文件策略（新增）
    - `*_common.cc` 应加入双平台对应 target。
-   - 已在 `*_common.cc` 实现的函数，不得再在 `*_stars.cc` / `*_david.cc` 中重复定义。
+   - 已在 `*_common.cc` 实现的函数，不得再在 `*_stars.cc` / `*_starsv2.cc` 中重复定义。
 
 5. so 归属约束（新增硬约束，避免误链）
    - OBP（Stars）统一函数必须在 `libruntime_v100.so` 中有定义（`T/t/W`），不得仅为未定义引用（`U`）：
@@ -275,7 +275,7 @@ rtError_t ApiImpl::LabelSwitchByIndex(...) {
      - `CondLabelSwitchByIndex`
    - `rtLabelCreate`（14.9）虽为不支持 C API，但其内部复用的 `CondLabelCreate` 仍必须满足上述 so 归属约束（由 14.10/14.12 可执行路径使用）。
    - 验证口径必须同时覆盖：
-     - 链接输入（`link.txt`）是否包含正确的 `*_stars.cc.o` / `*_david.cc.o` / `*_common.cc.o`。
+     - 链接输入（`link.txt`）是否包含正确的 `*_stars.cc.o` / `*_starsv2.cc.o` / `*_common.cc.o`。
      - 符号归属（`nm --defined-only --demangle`）是否在目标 so 内可见定义。
 
 ---
@@ -298,7 +298,7 @@ rtError_t ApiImpl::LabelSwitchByIndex(...) {
 11. 若 `StreamActive` 与基类逻辑一致，则 `ApiImplDavid` 中不存在 `StreamActive` 声明/定义。
 12. 若 `StreamSwitchN` 与基类逻辑一致，则 `ApiImplDavid` 中不存在 `StreamSwitchN` 声明/定义，且 `ApiImpl::StreamSwitchN` 直接调用 `CondStreamSwitchN`。
 13. Label 统一全局函数命名统一为：`CondLabelCreate`、`CondLabelDestroy`、`CondLabelListCpy`、`CondLabelSwitchByIndex`，不保留无前缀版本。
-14. `src/runtime/feature/src/launch/label_david.cc` 内直接提供 `CondLabelSwitchByIndex` 实现；不允许出现 `LabelSwitchByIndex` 包装调用 `CondLabelSwitchByIndex`，且 `cond_david.cc` 不再保留该实现。
+14. `src/runtime/feature/src/launch/label_starsv2.cc` 内直接提供 `CondLabelSwitchByIndex` 实现；不允许出现 `LabelSwitchByIndex` 包装调用 `CondLabelSwitchByIndex`，且 `cond_starsv2.cc` 不再保留该实现。
 
 ### B. 构建验收
 
@@ -315,8 +315,8 @@ bash build.sh
 ```bash
 # 1) link.txt 级别校验（确保正确源文件进入目标 so）
 rg -n "cond_stars\\.cc\\.o|label_common\\.cc\\.o|label_stars\\.cc\\.o" build/src/runtime/feature/CMakeFiles/runtime_v100.dir/link.txt
-rg -n "cond_david\\.cc\\.o|label_common\\.cc\\.o|label_david\\.cc\\.o" build/src/runtime/feature/CMakeFiles/runtime_v200.dir/link.txt
-rg -n "cond_david\\.cc\\.o|label_common\\.cc\\.o|label_david\\.cc\\.o" build/src/runtime/feature/CMakeFiles/runtime_v201.dir/link.txt
+rg -n "cond_starsv2\\.cc\\.o|label_common\\.cc\\.o|label_starsv2\\.cc\\.o" build/src/runtime/feature/CMakeFiles/runtime_v200.dir/link.txt
+rg -n "cond_starsv2\\.cc\\.o|label_common\\.cc\\.o|label_starsv2\\.cc\\.o" build/src/runtime/feature/CMakeFiles/runtime_v201.dir/link.txt
 
 # 2) nm 级别校验（必须是 defined symbol，而非 U）
 nm --defined-only --demangle build/src/runtime/feature/libruntime_v100.so | \
@@ -353,7 +353,7 @@ rg "LabelSwitchByIndex" src/runtime/feature/inc_c/api_impl_david.hpp src/runtime
 rg "StreamSwitchN" src/runtime/feature/inc_c/api_impl_david.hpp src/runtime/feature/src/api_impl/api_impl_david.cc
 rg -n "rtError_t (LabelCreate|LabelDestroy|LabelListCpy|LabelSwitchByIndex)\\(" src/runtime/feature/inc_c/label_c.hpp src/runtime/feature/src/launch/label_*.cc
 rg -n "rtError_t CondLabel(Create|Destroy|ListCpy|SwitchByIndex)\\(" src/runtime/feature/inc_c/label_c.hpp src/runtime/feature/src/launch/label_*.cc
-rg -n "CondLabelSwitchByIndex" src/runtime/feature/src/launch/cond_david.cc
+rg -n "CondLabelSwitchByIndex" src/runtime/feature/src/launch/cond_starsv2.cc
 rg -n "rtError_t rtLabelCreate\\(rtLabel_t \\*lbl\\)" src/runtime/feature/src/api/api_c.cc
 ```
 
@@ -362,7 +362,7 @@ rg -n "rtError_t rtLabelCreate\\(rtLabel_t \\*lbl\\)" src/runtime/feature/src/ap
 - 第三条无命中，不允许在 `ApiImplDavid` 声明/定义上述 4 个接口。
 - 若 `LabelSwitchByIndex` 与基类逻辑一致，第四条无命中。
 - 若 `StreamSwitchN` 与基类逻辑一致，第五条无命中。
-- 第六条无命中；第七条有命中；第八条无命中（表示 `CondLabelSwitchByIndex` 已迁出 `cond_david.cc`）。
+- 第六条无命中；第七条有命中；第八条无命中（表示 `CondLabelSwitchByIndex` 已迁出 `cond_starsv2.cc`）。
 - 第九条有命中（用于确认 `rtLabelCreate` 的 C API 仍保留原签名入口并可继续核对其不支持语义）。
 
 ---
@@ -373,7 +373,7 @@ rg -n "rtError_t rtLabelCreate\\(rtLabel_t \\*lbl\\)" src/runtime/feature/src/ap
   - C API 入口：`rtMemcpyAsync`
   - 分流：`ApiImpl::MemcpyAsync` / `ApiImplDavid::MemcpyAsync`
   - 归一调用：`MemcopyAsync`
-  - 平台实现：`src/launch/memcpy_stars.cc` / `src/launch/memcpy_david.cc`
+  - 平台实现：`src/launch/memcpy_stars.cc` / `src/launch/memcpy_starsv2.cc`
 
 本次 Cond & Label 重构必须达到同等级别的一致性，不接受“Stars 单独后缀函数 + David 原函数”的半归一方案。
 
