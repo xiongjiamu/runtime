@@ -83,6 +83,7 @@ Engine::Engine(Device * const dev)
 
 Engine::~Engine()
 {
+    DestroyPrintfThread();
     device_        = nullptr;
     RT_LOG(RT_LOG_EVENT, "Destructor.");
 }
