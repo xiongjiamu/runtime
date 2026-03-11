@@ -2234,7 +2234,7 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
-rtError_t ApiDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+rtError_t ApiDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, const void* ptr)
 {
     return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
 }

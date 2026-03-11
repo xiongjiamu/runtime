@@ -14,7 +14,6 @@
 #include <vector>
 #include <map>
 #include <set>
-#include "runtime/rt.h"
 #include "base.hpp"
 #include "driver.hpp"
 #include "device.hpp"
@@ -52,8 +51,7 @@ struct MdlDestroyCallbackInfo {
     rtCallback_t callback;
     void *ptr;
     bool operator<(const MdlDestroyCallbackInfo& other) const {
-        return reinterpret_cast<uintptr_t>(callback) < 
-               reinterpret_cast<uintptr_t>(other.callback);
+        return callback < other.callback;
     }
 };
 
@@ -195,7 +193,7 @@ public:
     rtError_t BindSqPerStream(Stream * const streamIn, const uint32_t flag);
     rtError_t UnBindSqPerStream(Stream * const streamIn);
     rtError_t ModelGetStreams(Stream **streams, uint32_t *numStreams) const;
-    rtError_t ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr);
+    rtError_t ModelDestroyRegisterCallback(const rtCallback_t fn, const void *ptr);
     rtError_t ModelDestroyUnregisterCallback(const rtCallback_t fn);
 
     void SetModelExecutorType(uint32_t executorFlag)

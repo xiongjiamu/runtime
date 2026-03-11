@@ -7964,7 +7964,7 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
     return curCtx->StreamAddToModel(stm, captureMdl);
 }
 
-rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, const void* ptr)
 {
     return mdl->ModelDestroyRegisterCallback(fn, ptr);
 }
