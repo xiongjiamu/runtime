@@ -1988,6 +1988,7 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
 static rtError_t UBmemErrorResume(Device * const dev, const uint32_t deviceId)
 {
     std::vector<rtDeviceFaultEventInfo_t> faultEventList = dev->GetFaultEvents();
+    rtError_t error;
     for (const auto &faultInfo : faultEventList) {
         hal_fault_event_resume buf_context = {};
         buf_context.event_id = faultInfo.eventId;
@@ -1995,7 +1996,7 @@ static rtError_t UBmemErrorResume(Device * const dev, const uint32_t deviceId)
         buf_context.node_id = faultInfo.nodeId;
         RT_LOG(RT_LOG_ERROR, "!~!!!!!!start UBmemErrorResume, event_id=%u, node_type=%u, node_id=%u",
             buf_context.event_id, buf_context.node_type, buf_context.node_id);
-        const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_FAULT_MANAGER, INFO_TYPE_EVENT_RESUME,
+        error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_FAULT_MANAGER, INFO_TYPE_EVENT_RESUME,
             static_cast<void *>(&buf_context), sizeof(buf_context));
         COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
             "Not support UBmem resume.");
