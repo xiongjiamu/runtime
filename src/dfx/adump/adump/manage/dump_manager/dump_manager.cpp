@@ -307,6 +307,7 @@ int32_t DumpManager::SetDumpConfig(const char* dumpConfigData, size_t dumpConfig
 int32_t DumpManager::UnSetDumpConfig()
 {
     std::lock_guard<std::mutex> lk(resourceMtx2_);
+    IDE_LOGI("Dump UnSetDumpConfig.");
     DumpConfig config;
     config.dumpStatus = ADUMP_DUMP_STATUS_SWITCH_OFF;
     config.dumpSwitch = 0;

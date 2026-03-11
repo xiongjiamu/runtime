@@ -175,13 +175,19 @@ void DumpStreamFree(DumpStreamInfo* ptr)
         return;
     }
     if (ptr->mainStmEvt) {
+        IDE_LOGI("destroy main stream event start: %p", ptr->mainStmEvt);
         rtEventDestroy(ptr->mainStmEvt);
+        IDE_LOGI("destroy main stream event end");
     }
     if (ptr->dumpStmEvt) {
+        IDE_LOGI("destroy dump stream event start: %p", ptr->dumpStmEvt);
         rtEventDestroy(ptr->dumpStmEvt);
+        IDE_LOGI("destroy dump stream event end");
     }
     if (ptr->stm) {
+        IDE_LOGI("destroy dump stream start: %p", ptr->stm);
         rtStreamDestroy(ptr->stm);
+        IDE_LOGI("destroy dump stream end");
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
@@ -304,7 +310,7 @@ int32_t DumpTensorPushToDumpQueue(
     IDE_CTRL_VALUE_FAILED(err == EOK, return IDE_DAEMON_UNKNOW_ERROR, "memcpy_s data buffer failed");
     HostDumpDataInfo dataInfo = {sendDataMsgPtr, dataLen};
     if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
-        IDE_LOGW("dump data queue full");
+        IDE_LOGW("dump data queue full"); 
         return ADUMP_FAILED;
     }
     IDE_LOGD("dump data process normal");
@@ -317,7 +323,7 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
         return ADUMP_SUCCESS;
     }
     (void)DumpTensorPushToDumpQueue(
-        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), -1, isLastChunk);
     ctx.offset = 0;
     (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
     return ADUMP_SUCCESS;
