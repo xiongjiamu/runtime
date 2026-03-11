@@ -33,23 +33,30 @@ typedef enum {
     RT_TASK_VALID
 } rtTaskFlag;
 
-typedef struct rtTaskKernelParams {
-    rtTaskType type;
-    rtTaskFlag flag;
-    uint32_t sequenceId;        // Task的序号
+typedef struct rtKernelTaskParams {
     rtFuncHandle funcHandle;
-    rtBinHandle binHandle;  // set的时候感觉不需要
     rtKernelLaunchCfg_t* cfg;
-    rtArgsHandle argsHandle;
-    rtTaskGrp_t grpHandle;
-    void* devArgs;
+    void* args;
+    uint32_t isHostArgs;
     size_t argsSize;
+    uint32_t numBlocks;
+    uint32_t rsv[10];
+} rtKernelTaskParams;
+
+typedef struct rtTaskParams {
+    rtTaskType type;
+    uint32_t reserved0[3];
+    rtTaskGrp_t taskGrp;
     void* opInfoPtr;
     size_t opInfoSize;
-    uint32_t numBlocks;
-    uint32_t reserve1[8];
-    void* pExtend;
-} rtTaskKernelParams_t;
+    char reserved1[32];
+
+    union {
+        char reserved2[128];
+        struct rtKernelTaskParams kernelTaskParams;
+    };
+
+} rtTaskParams;
 
 typedef enum {
     RT_EVENT_NORMAL,        // 普通Event
@@ -98,9 +105,9 @@ typedef struct rtTaskMemValueParams {
     void *pExtend;              // 兼容扩展字段
 } rtTaskMemValueParams_t;
 
-RTS_API rtError_t rtTaskGetKernelParams(rtTask_t task, rtTaskKernelParams* params);
+RTS_API rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params);
 
-RTS_API rtError_t rtTaskSetKernelParams(rtTask_t task, rtTaskKernelParams* params);
+RTS_API rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
 
 RTS_API rtError_t rtTaskGetEventParams(rtTask_t task, rtTaskEventParams_t *params);
 
