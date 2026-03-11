@@ -157,7 +157,9 @@ public:
 
     void waitAndClear()
     {
+        IDE_LOGI("into waitAndClear");
         StopCleanupThread();
+        IDE_LOGI("StopCleanupThread");
         clear();
         IDE_LOGI("All dump operations completed and resources cleared");
     }
