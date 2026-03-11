@@ -175,13 +175,13 @@
     _(aclError, aclrtKernelArgsGetPlaceHolderBuffer, (aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void ** bufferAddr), (argsHandle, paramHandle, dataSize, bufferAddr)) \
     _(aclError, aclrtKernelArgsParaUpdate, (aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, void * param, size_t paramSize), (argsHandle, paramHandle, param, paramSize)) \
     _(aclError, aclrtLaunchKernelWithConfig, (aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg * cfg, aclrtArgsHandle argsHandle, void * reserve), (funcHandle, numBlocks, stream, cfg, argsHandle, reserve)) \
-    _(aclError, aclmdlRITaskGetParams, (aclrtTask task, aclmdlRITaskParams* params), (task, params)) \
-    _(aclError, aclmdlRITaskSetParams, (aclrtTask task, aclmdlRITaskParams* params), (task, params)) \
+    _(aclError, aclmdlRITaskGetParams, (aclmdlRITask task, aclmdlRITaskParams* params), (task, params)) \
+    _(aclError, aclmdlRITaskSetParams, (aclmdlRITask task, aclmdlRITaskParams* params), (task, params)) \
     _(aclError, aclmdlRIUpdate, (aclmdlRI modelRI), (modelRI)) \
-    _(aclError, aclrtTaskGetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
-    _(aclError, aclrtTaskSetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
-    _(aclError, aclrtTaskGetMemValueParams, (aclrtTask task, aclrtTaskMemValueParams *params), (task, params)) \
-    _(aclError, aclrtTaskSetMemValueParams, (aclrtTask task, aclrtTaskMemValueParams *params), (task, params)) \
+    _(aclError, aclrtTaskGetEventParams, (aclmdlRITask task, aclrtTaskEventParams *params), (task, params)) \
+    _(aclError, aclrtTaskSetEventParams, (aclmdlRITask task, aclrtTaskEventParams *params), (task, params)) \
+    _(aclError, aclrtTaskGetMemValueParams, (aclmdlRITask task, aclrtTaskMemValueParams *params), (task, params)) \
+    _(aclError, aclrtTaskSetMemValueParams, (aclmdlRITask task, aclrtTaskMemValueParams *params), (task, params)) \
     _(aclError, aclrtKernelArgsFinalize, (aclrtArgsHandle argsHandle), (argsHandle)) \
     _(aclError, aclrtValueWrite, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \
     _(aclError, aclrtValueWait, (void* devAddr, uint64_t value, uint32_t flag, aclrtStream stream), (devAddr, value, flag, stream)) \
@@ -309,8 +309,6 @@
     _(aclError, aclrtMemPoolDestroy, (const aclrtMemPool memPool), (memPool)) \
     _(aclError, aclrtMemPoolSetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
     _(aclError, aclrtMemPoolGetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
-    _(aclError, aclrtStreamGetTasks, (aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks), (stream, tasks, numTasks)) \
-    _(aclError, aclrtTaskGetType, (aclrtTask task, aclrtTaskType *type), (task, type)) \
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \
@@ -349,6 +347,8 @@
     _(aclError, aclmdlRIGetName, (aclmdlRI modelRI, uint32_t maxLen, char * name), (modelRI, maxLen, name)) \
     _(aclError, aclmdlRIAbort, (aclmdlRI modelRI), (modelRI)) \
     _(aclError, aclmdlRIGetStreams, (aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams), (modelRI, streams, numStreams)) \
+    _(aclError, aclmdlRIGetTasksByStream, (aclrtStream stream, aclmdlRITask *tasks, uint32_t *numTasks), (stream, tasks, numTasks)) \
+    _(aclError, aclmdlRITaskGetType, (aclmdlRITask task, aclmdlRITaskType *type), (task, type)) \
     _(aclError, aclmdlRIDestroyRegisterCallback, (aclmdlRI modelRI, aclrtCallback func, void *userData), (modelRI, func, userData)) \
     _(aclError, aclmdlRIDestroyUnregisterCallback, (aclmdlRI modelRI, aclrtCallback func), (modelRI, func)) \
     

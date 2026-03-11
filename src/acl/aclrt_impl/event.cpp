@@ -127,7 +127,7 @@ aclError aclrtResetEventImpl(aclrtEvent event, aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskGetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *params)
+aclError aclrtTaskGetEventParamsImpl(aclmdlRITask task, aclrtTaskEventParams *params)
 {
     const rtError_t rtErr = rtTaskGetEventParams(task, reinterpret_cast<rtTaskEventParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -138,7 +138,7 @@ aclError aclrtTaskGetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *param
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskSetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *params)
+aclError aclrtTaskSetEventParamsImpl(aclmdlRITask task, aclrtTaskEventParams *params)
 {
     const rtError_t rtErr = rtTaskSetEventParams(task, reinterpret_cast<rtTaskEventParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -149,7 +149,7 @@ aclError aclrtTaskSetEventParamsImpl(aclrtTask task, aclrtTaskEventParams *param
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskGetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams *params)
+aclError aclrtTaskGetMemValueParamsImpl(aclmdlRITask task, aclrtTaskMemValueParams *params)
 {
     const rtError_t rtErr = rtTaskGetMemValueParams(task, reinterpret_cast<rtTaskMemValueParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -160,7 +160,7 @@ aclError aclrtTaskGetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams 
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskSetMemValueParamsImpl(aclrtTask task, aclrtTaskMemValueParams *params)
+aclError aclrtTaskSetMemValueParamsImpl(aclmdlRITask task, aclrtTaskMemValueParams *params)
 {
     const rtError_t rtErr = rtTaskSetMemValueParams(task, reinterpret_cast<rtTaskMemValueParams_t*>(params));
     if (rtErr != RT_ERROR_NONE) {

@@ -505,15 +505,15 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
-typedef enum aclrtTaskType {
-    ACL_RT_TASK_DEFAULT,
-    ACL_RT_TASK_KERNEL,
-    ACL_RT_TASK_EVENT_RECORD,
-    ACL_RT_TASK_EVENT_WAIT,
-    ACL_RT_TASK_EVENT_RESET,
-    ACL_RT_TASK_VALUE_WRITE,
-    ACL_RT_TASK_VALUE_WAIT,
-} aclrtTaskType;
+typedef enum aclmdlRITaskType {
+    ACL_MODEL_RI_TASK_DEFAULT,
+    ACL_MODEL_RI_TASK_KERNEL,
+    ACL_MODEL_RI_TASK_EVENT_RECORD,
+    ACL_MODEL_RI_TASK_EVENT_WAIT,
+    ACL_MODEL_RI_TASK_EVENT_RESET,
+    ACL_MODEL_RI_TASK_VALUE_WRITE,
+    ACL_MODEL_RI_TASK_VALUE_WAIT,
+} aclmdlRITaskType;
 
 typedef enum aclrtTaskFlag {
     ACL_RT_TASK_INVALID,
@@ -522,7 +522,7 @@ typedef enum aclrtTaskFlag {
 
 // 考虑提取公共的数据结构
 typedef struct aclrtTaskKernelParams {
-    aclrtTaskType type; // get的时候返回，set的时候暂时不变
+    aclmdlRITaskType type; // get的时候返回，set的时候暂时不变
     aclrtTaskFlag flag; // set的设置
     uint32_t sequenceId;        // Task的序号
     aclrtFuncHandle funcHandle; // get的时候返回，set的设置
@@ -556,7 +556,7 @@ typedef struct aclrtMemoryEventInfo {
 } aclrtMemoryEventInfo;
 
 typedef struct aclrtTaskEventParams {
-    aclrtTaskType type;         // task类型
+    aclmdlRITaskType type;         // task类型
     aclrtTaskFlag flag;         // 当前Task融合时是否删除
     uint32_t sequenceId;        // Task的序号
     aclrtEvent event;           // 其他类型Task转Event时，需要先申请event句柄并传递下来，get的时候返回nullptr
@@ -570,7 +570,7 @@ typedef struct aclrtTaskEventParams {
 } aclrtTaskEventParams;
 
 typedef struct aclrtTaskMemValueParams {
-    aclrtTaskType type;         // task类型
+    aclmdlRITaskType type;         // task类型
     aclrtTaskFlag flag;         // 当前Task融合时是否删除
     uint32_t sequenceId;        // Task的序号
     void *valueAddr;            // 内存语义的device地址
@@ -3344,7 +3344,7 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclrtTask task, aclmdlRITaskParams* params);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclmdlRITask task, aclmdlRITaskParams* params);
 
 /**
  * @ingroup AscendCL
@@ -3362,7 +3362,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclrtTask task, aclmdlRITaskP
  * @retval OtherValues Failure
  * 
  */
-ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclrtTask task, aclmdlRITaskParams* params);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITaskParams* params);
 
 /**
  * @ingroup AscendCL
@@ -3374,7 +3374,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclrtTask task, aclmdlRITaskP
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclmdlRITask task, aclrtTaskEventParams *params);
 
 /**
  * @ingroup AscendCL
@@ -3386,7 +3386,7 @@ ACL_FUNC_VISIBILITY aclError aclrtTaskGetEventParams(aclrtTask task, aclrtTaskEv
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclrtTask task, aclrtTaskEventParams *params);
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclmdlRITask task, aclrtTaskEventParams *params);
 
 /**
  * @ingroup AscendCL
@@ -3398,7 +3398,7 @@ ACL_FUNC_VISIBILITY aclError aclrtTaskSetEventParams(aclrtTask task, aclrtTaskEv
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclmdlRITask task, aclrtTaskMemValueParams *params);
 
 /**
  * @ingroup AscendCL
@@ -3410,7 +3410,7 @@ ACL_FUNC_VISIBILITY aclError aclrtTaskGetMemValueParams(aclrtTask task, aclrtTas
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclrtTask task, aclrtTaskMemValueParams *params);
+ACL_FUNC_VISIBILITY aclError aclrtTaskSetMemValueParams(aclmdlRITask task, aclrtTaskMemValueParams *params);
 
 ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 /**
@@ -4478,7 +4478,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *s
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdlRITask *tasks, uint32_t *numTasks);
 
 /**
  * @ingroup AscendCL
@@ -4488,7 +4488,7 @@ ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
 
 /**
  * @ingroup AscendCL

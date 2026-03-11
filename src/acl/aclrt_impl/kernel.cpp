@@ -242,7 +242,7 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRITaskGetParamsImpl(aclrtTask task, aclmdlRITaskParams* params)
+aclError aclmdlRITaskGetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
 {
     const auto rtErr = rtModelTaskGetParams(task, reinterpret_cast<rtTaskParams*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -252,7 +252,7 @@ aclError aclmdlRITaskGetParamsImpl(aclrtTask task, aclmdlRITaskParams* params)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRITaskSetParamsImpl(aclrtTask task, aclmdlRITaskParams* params)
+aclError aclmdlRITaskSetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
 {
     const auto rtErr = rtModelTaskSetParams(task, reinterpret_cast<rtTaskParams*>(params));
     if (rtErr != RT_ERROR_NONE) {
@@ -694,9 +694,9 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
     return ACL_SUCCESS;
 }
 
-aclError aclrtTaskGetTypeImpl(aclrtTask task, aclrtTaskType *type)
+aclError aclmdlRITaskGetTypeImpl(aclmdlRITask task, aclmdlRITaskType *type)
 {
-    ACL_PROFILING_REG(acl::AclProfType::AclrtTaskGetType);
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetType);
     
     const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
     if (rtErr != RT_ERROR_NONE) {
