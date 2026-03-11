@@ -1239,10 +1239,10 @@ TEST_F(CloudV2ApiTest2, rtMemPoolCreateAndDestroy)
         .side = 1,
         .devId = 0,
         .handleType = RT_MEM_HANDLE_TYPE_POSIX,
-        .maxSize = (100UL << 30),
+        .maxSize = (50UL << 30),
         .reserve = 0
     };
-    size_t totalSize = (128UL * 1024 * 1024 * 1024);
+    size_t totalSize = (64UL * 1024 * 1024 * 1024);
     MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
