@@ -1170,18 +1170,6 @@ rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
 
 /**
  * @ingroup rt_kernel
- * @brief get binary meta info
- * @param [in] binHandle  binary handle
- * @param [in] type       binary meta info type
- * @param [out] data      binary meta info addr
- * @param [in] length     binary meta info length
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, void *data, const uint32_t length);
-
-/**
- * @ingroup rt_kernel
  * @brief get binary function meta info
  * @param [in] funcHandle  function handle
  * @param [in] type        function meta info type
