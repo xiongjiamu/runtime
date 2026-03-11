@@ -203,9 +203,10 @@ public:
                             const uint32_t cqId, const drvSqCqType_t type) override;
 
     rtError_t NormalSqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
-                                 uint32_t * const sqId, uint32_t * const cqId,
-                                 uint32_t * const info, const uint32_t len,
-                                 uint32_t * const msg, const uint32_t msgLen) override;
+                                  uint32_t * const sqId, uint32_t * const cqId,
+                                  uint32_t * const info, const uint32_t len,
+                                  uint32_t * const msg, const uint32_t msgLen,
+                                  const int32_t tryCount = 0) override;
     rtError_t NormalSqCqFree(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                              const uint32_t sqId, const uint32_t cqId) override;
 
