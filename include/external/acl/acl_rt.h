@@ -581,6 +581,31 @@ typedef struct aclrtTaskMemValueParams {
     void *pExtend;              // 兼容扩展字段
 } aclrtTaskMemValueParams;
 
+typedef struct aclmdlRIKernelTaskParams {
+    aclrtFuncHandle funcHandle;
+    aclrtLaunchKernelCfg* cfg;
+    void* args;
+    uint32_t isHostArgs;
+    size_t argsSize;
+    uint32_t numBlocks;
+    uint32_t rsv[10];
+} aclmdlRIKernelTaskParams;
+
+typedef struct aclmdlRITaskParams {
+    enum aclrtTaskType type;
+    uint32_t reserved0[3];
+    aclrtTaskGrp taskGrp;
+    void* opInfoPtr;
+    size_t opInfoSize;
+    char reserved1[32];
+
+    union {
+        char reserved2[128];
+        struct aclmdlRIKernelTaskParams kernelTaskParams;
+    };
+
+} aclmdlRITaskParams;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -3319,7 +3344,7 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclrtTask task, aclmdlRITaskParams* params);
 
 /**
  * @ingroup AscendCL
@@ -3337,7 +3362,7 @@ ACL_FUNC_VISIBILITY aclError aclrtTaskGetKernelParams(aclrtTask task, aclrtTaskK
  * @retval OtherValues Failure
  * 
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskSetKernelParams(aclrtTask task, aclrtTaskKernelParams* params);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclrtTask task, aclmdlRITaskParams* params);
 
 /**
  * @ingroup AscendCL

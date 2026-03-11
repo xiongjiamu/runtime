@@ -705,8 +705,8 @@ public:
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
 
     // task
-    rtError_t TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
-    rtError_t TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params) override;
+    rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
+    rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
 
     rtError_t TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params) override;
     rtError_t TaskSetEventParams(TaskInfo *taskInfo, rtTaskEventParams_t *params) override;

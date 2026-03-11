@@ -175,8 +175,8 @@
     _(aclError, aclrtKernelArgsGetPlaceHolderBuffer, (aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void ** bufferAddr), (argsHandle, paramHandle, dataSize, bufferAddr)) \
     _(aclError, aclrtKernelArgsParaUpdate, (aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, void * param, size_t paramSize), (argsHandle, paramHandle, param, paramSize)) \
     _(aclError, aclrtLaunchKernelWithConfig, (aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg * cfg, aclrtArgsHandle argsHandle, void * reserve), (funcHandle, numBlocks, stream, cfg, argsHandle, reserve)) \
-    _(aclError, aclrtTaskGetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
-    _(aclError, aclrtTaskSetKernelParams, (aclrtTask task, aclrtTaskKernelParams* params), (task, params)) \
+    _(aclError, aclmdlRITaskGetParams, (aclrtTask task, aclmdlRITaskParams* params), (task, params)) \
+    _(aclError, aclmdlRITaskSetParams, (aclrtTask task, aclmdlRITaskParams* params), (task, params)) \
     _(aclError, aclmdlRIUpdate, (aclmdlRI modelRI), (modelRI)) \
     _(aclError, aclrtTaskGetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \
     _(aclError, aclrtTaskSetEventParams, (aclrtTask task, aclrtTaskEventParams *params), (task, params)) \

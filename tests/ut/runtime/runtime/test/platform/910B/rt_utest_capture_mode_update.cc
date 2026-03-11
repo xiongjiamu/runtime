@@ -89,7 +89,7 @@ public:
     Driver*    driver_;
 };
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskGetKernelParams_Success)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskGetParams_Success)
 {
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -124,8 +124,8 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskGetKernelParams_Success)
     ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t params;
-    ret = rtTaskGetKernelParams(inputTasks[0], &params);
+    rtTaskParams params;
+    ret = rtModelTaskGetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(params.type, RT_TASK_KERNEL);
     EXPECT_EQ(params.flag, RT_TASK_VALID);
@@ -142,7 +142,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskGetKernelParams_Success)
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_Success)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetParams_Success)
 {
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -176,14 +176,14 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_Success)
     ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t params;
-    memset_s(&params, sizeof(rtTaskKernelParams_t), 0, sizeof(rtTaskKernelParams_t));
-    ret = rtTaskGetKernelParams(inputTasks[0], &params);
+    rtTaskParams params;
+    memset_s(&params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
+    ret = rtModelTaskGetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(params.type, RT_TASK_KERNEL);
     EXPECT_EQ(params.flag, RT_TASK_VALID);
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelDestroy(model);
@@ -198,7 +198,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_Success)
     GlobalMockObject::verify();
 }
 /*
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetParams_DisableTask)
 {
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -232,11 +232,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
     ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t params;
+    rtTaskParams params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_INVALID;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelDestroy(model);
@@ -251,7 +251,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_DisableTask)
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidTaskType)
+TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetParams_InvalidTaskType)
 {
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -285,7 +285,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidTaskType)
     ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t params;
+    rtTaskParams params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_VALID;
     params.funcHandle = (rtKernel_t)0xABCDEF012;
@@ -293,7 +293,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtTaskSetKernelParams_InvalidTaskType)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     ret = rtModelDestroy(model);
@@ -345,7 +345,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
     rtArgsHandle_t newArgsHandle = (rtArgsHandle_t)0xDEF12345;
 
-    rtTaskKernelParams_t params;
+    rtTaskParams params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_VALID;
     params.funcHandle = newKernel;
@@ -353,7 +353,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
@@ -450,7 +450,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
     rtArgsHandle_t newArgsHandle = (rtArgsHandle_t)0xDEF12345;
 
-    rtTaskKernelParams_t params1, params2;
+    rtTaskParams params1, params2;
     params1.type = RT_TASK_KERNEL;
     params1.flag = RT_TASK_VALID;
     params1.funcHandle = newKernel;
@@ -465,10 +465,10 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_MultipleTasks)
     params2.cfg = nullptr;
     params2.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params1);
+    ret = rtModelTaskSetParams(inputTasks[0], &params1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    ret = rtTaskSetKernelParams(inputTasks[1], &params2);
+    ret = rtModelTaskSetParams(inputTasks[1], &params2);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
@@ -523,7 +523,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_GetParamsAfterUpdate)
     rtKernel_t newKernel = (rtKernel_t)0xABCDEF012;
     rtArgsHandleNew newArgsHandle = (rtArgsHandle_t)0xDEF12345;
 
-    rtTaskKernelParams_t params;
+    rtTaskParams params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_VALID;
     params.funcHandle = newKernel;
@@ -531,14 +531,14 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_GetParamsAfterUpdate)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t getParams;
-    ret = rtTaskGetKernelParams(inputTasks[0], &getParams);
+    rtTaskParams getParams;
+    ret = rtModelTaskGetParams(inputTasks[0], &getParams);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(getParams.funcHandle, newKernel);
     EXPECT_EQ(getParams.argsHandle, newArgsHandle);
@@ -589,11 +589,11 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_DisableThenEnable)
     ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtTaskKernelParams_t params;
+    rtTaskParams params;
     params.type = RT_TASK_KERNEL;
     params.flag = RT_TASK_INVALID;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
@@ -609,7 +609,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_DisableThenEnable)
     params.cfg = nullptr;
     params.numBlocks = 1;
 
-    ret = rtTaskSetKernelParams(inputTasks[0], &params);
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);

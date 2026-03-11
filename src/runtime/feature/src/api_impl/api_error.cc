@@ -6339,27 +6339,18 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
-rtError_t ApiErrorDecorator::TaskGetKernelParams(const TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+rtError_t ApiErrorDecorator::TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(
-        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "this task is not a kernel.");
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    return impl_->TaskGetKernelParams(taskInfo, params);
+    return impl_->TaskGetParams(taskInfo, params);
 }
 
-rtError_t ApiErrorDecorator::TaskSetKernelParams(TaskInfo * const taskInfo, rtTaskKernelParams_t* const params)
+rtError_t ApiErrorDecorator::TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(
-        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "this task is not a kernel.");
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        !(params->flag >= RT_TASK_INVALID && params->flag <= RT_TASK_VALID), RT_ERROR_INVALID_VALUE, params->flag,
-        "[0, " + std::to_string(RT_TASK_VALID) + "]");
-    return impl_->TaskSetKernelParams(taskInfo, params);
+    return impl_->TaskSetParams(taskInfo, params);
 }
 
 rtError_t ApiErrorDecorator::TaskGetEventParams(const TaskInfo *taskInfo, rtTaskEventParams_t *params)
