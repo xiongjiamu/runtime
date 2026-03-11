@@ -25,10 +25,12 @@
 namespace AicpuSchedule {
     class TaskTimer {
     public:
-        TaskTimer() : startTick_(0ULL), runFlag_(false)
-        {}
-        TaskTimer(const uint64_t tick, const bool flag) : startTick_(tick), runFlag_(flag)
-        {}
+        TaskTimer() : startTick_(0ULL), runFlag_(false),
+                      eventStartCnt_(0UL), eventFinishCnt_(0UL), lastUnfinishedStamp_(0UL),
+                      lastStreamId_(0U), lastTaskId_(0UL) {}
+        TaskTimer(const uint64_t tick, const bool flag) :
+            startTick_(tick), runFlag_(flag), eventStartCnt_(0UL), eventFinishCnt_(0UL), lastUnfinishedStamp_(0UL),
+            lastStreamId_(0U), lastTaskId_(0UL) {}
         ~TaskTimer() = default;
 
         inline uint64_t GetStartTick() const
@@ -51,9 +53,46 @@ namespace AicpuSchedule {
             runFlag_ = flag;
         }
 
+        inline uint64_t GetEventStartCnt() const
+        {
+            return eventStartCnt_;
+        }
+
+        inline uint64_t GetEventFinishCnt() const
+        {
+            return eventFinishCnt_;
+        }
+
+        inline void UpdateEventFinishCnt()
+        {
+            eventFinishCnt_++;
+            lastUnfinishedStamp_ = 0UL;
+        }
+
+        inline uint64_t GetLastUnfinishedStamp() const
+        {
+            return lastUnfinishedStamp_;
+        }
+
+        inline uint64_t GetLastStreamId() const
+        {
+            return lastStreamId_;
+        }
+
+        inline uint64_t GetLastTaskId() const
+        {
+            return lastTaskId_;
+        }
+
+        void UpdateEventStartCnt(const uint32_t streamId, const uint64_t taskId);
     private:
         std::atomic<uint64_t> startTick_;
         std::atomic<bool> runFlag_;
+        uint64_t eventStartCnt_;
+        uint64_t eventFinishCnt_;
+        uint64_t lastUnfinishedStamp_;
+        uint32_t lastStreamId_;
+        uint64_t lastTaskId_;
     };
 
     struct TaskInfoForMonitor {
@@ -80,6 +119,8 @@ namespace AicpuSchedule {
         void SetTaskInfo(const uint64_t taskIndex, const TaskInfoForMonitor &taskInfo);
         void SetTaskStartTime(const uint64_t taskIndex);
         void SetTaskEndTime(const uint64_t taskIndex);
+        void RecordEventStart(const uint64_t taskIndex, const uint32_t streamId, const uint64_t taskId);
+        void RecordEventFinish(const uint64_t taskIndex);
 
         int32_t Run();
 
@@ -100,6 +141,8 @@ namespace AicpuSchedule {
         void HandleTaskTimeout();
 
         void SendKillMsgToTsd() const;
+
+        void EventStatistic() const;
 
         uint32_t deviceId_;
         bool taskTimeoutFlag_;
