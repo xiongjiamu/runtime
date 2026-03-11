@@ -550,6 +550,13 @@
       }
     },
     {
+      "errClass": "RTS Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "WE1002",
+      "ErrMessage": "%s execution failed because %s is not supported.",
+      "Arglist": "func, type"
+    },
+    {
       "errClass": "MdatDeploy Errors",
       "errTitle": "Invalid_Numa_Configuration",
       "ErrCode": "EF2001",

@@ -42,6 +42,7 @@
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
+#include "inner_kernel.h"
 
 namespace cce {
 namespace runtime {
@@ -2014,6 +2015,9 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
 rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize)
 {
+    COND_RETURN_AND_MSG_OUTER(((coreType == RT_CORE_TYPE_AIC && stackType == RT_STACK_TYPE_SIMT)),
+        RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::WE1002, __func__,
+        "stackType=" + std::to_string(stackType) + " and " + "coreType=" + std::to_string(coreType));
     RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, stackType %u, coreType %u, coreId %u", binHandle, stackType, coreType, coreId);
     return GetStackBufferInfo(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
