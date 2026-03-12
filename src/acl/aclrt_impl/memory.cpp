@@ -1973,7 +1973,7 @@ aclError aclrtMemP2PMapImpl(void *devPtr, size_t size, int32_t dstDevId, uint64_
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps)
+aclError aclrtMemPoolCreateImpl(aclrtMemPool * const memPool, const aclrtMemPoolProps *poolProps)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolCreate);
     ACL_LOG_INFO("start to execute aclrtMemPoolCreate.");

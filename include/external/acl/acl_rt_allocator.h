@@ -121,7 +121,7 @@ ACL_FUNC_VISIBILITY aclError aclrtAllocatorSetGetAddrFromBlockFuncToDesc(aclrtAl
  *
  * @see aclrtAllocatorUnregister
  */
-ACL_FUNC_VISIBILITY aclError aclrtAllocatorRegister(aclrtStream stream, aclrtAllocatorDesc allocatorDesc);
+ACL_FUNC_VISIBILITY aclError aclrtAllocatorRegister(const aclrtStream stream, aclrtAllocatorDesc allocatorDesc);
 
 /**
  * @ingroup AscendCL

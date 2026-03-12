@@ -369,7 +369,7 @@ aclError aclmdlRISetNameImpl(aclmdlRI modelRI, const char *name)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char *name)
+aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char * const name)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetName);
     ACL_LOG_INFO("start to execute aclmdlRIGetName, maxLen is [%u]", maxLen);

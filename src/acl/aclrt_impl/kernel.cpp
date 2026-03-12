@@ -657,7 +657,7 @@ aclError aclrtCacheLastTaskOpInfoImpl(const void * const infoPtr, const size_t i
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t *attrValue)
+aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t * const attrValue)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetFunctionAttribute);
     ACL_LOG_INFO("start to execute aclrtGetFunctionAttribute");
