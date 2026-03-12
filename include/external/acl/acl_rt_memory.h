@@ -50,7 +50,7 @@ typedef struct {
 * @retval ACL_SUCCESS The function is successfully executed.
 * @retval OtherValues Failure
 */
-ACL_FUNC_VISIBILITY aclError aclrtMemPoolCreate(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps);
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolCreate(aclrtMemPool * const memPool, const aclrtMemPoolProps *poolProps);
 
 /**
 * @ingroup AscendCL
