@@ -1987,23 +1987,19 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
 
 static rtError_t UBmemErrorResume(Device * const dev, const uint32_t deviceId)
 {
-    std::vector<rtDeviceFaultEventInfo_t> faultEventList = dev->GetFaultEvents();
-    rtError_t error;
-    for (const auto &faultInfo : faultEventList) {
-        hal_fault_event_resume buf_context = {};
-        buf_context.event_id = faultInfo.eventId;
-        buf_context.node_type = faultInfo.nodeType;
-        buf_context.node_id = faultInfo.nodeId;
-        RT_LOG(RT_LOG_ERROR, "!~!!!!!!start UBmemErrorResume, event_id=%u, node_type=%u, node_id=%u",
-            buf_context.event_id, buf_context.node_type, buf_context.node_id);
-        error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_FAULT_MANAGER, INFO_TYPE_EVENT_RESUME,
-            static_cast<void *>(&buf_context), sizeof(buf_context));
-        COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
-            "Not support UBmem resume.");
-        COND_PROC((error != RT_ERROR_NONE),
-            RT_LOG(RT_LOG_ERROR, "UBmem err repair failed, deviceId=%u, retCode=%#x.",
-                deviceId, static_cast<uint32_t>(error)));
-    }
+    hal_fault_event_resume buf_context = {};
+    buf_context.event_id = dev->GetFaultEventId();
+    buf_context.node_type = dev->GetFaultNodeType();
+    buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
+    RT_LOG(RT_LOG_ERROR, "!~!!!!!!start UBmemErrorResume, event_id=%u, node_type=%u, node_id=%u",
+        buf_context.event_id, buf_context.node_type, buf_context.node_id);
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_FAULT_MANAGER, INFO_TYPE_EVENT_RESUME,
+        static_cast<void *>(&buf_context), sizeof(buf_context));
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        "Not support UBmem resume.");
+    COND_PROC((error != RT_ERROR_NONE),
+        RT_LOG(RT_LOG_ERROR, "UBmem err repair failed, deviceId=%u, retCode=%#x.",
+            deviceId, static_cast<uint32_t>(error)));
     dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     return error;
 }

@@ -418,14 +418,11 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
                 RT_LOG(RT_LOG_ERROR, "~~~~~ link error event, eventId=%u, nodeType=%hu, nodeId=%#x.",
                     faultEventInfo[faultIndex].eventId, faultEventInfo[faultIndex].nodeType, faultEventInfo[faultIndex].nodeId);
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
-                rtDeviceFaultEventInfo_t eventInfo;
-                eventInfo.eventId = faultEventInfo[faultIndex].eventId;
-                eventInfo.nodeType = faultEventInfo[faultIndex].nodeType;
-                eventInfo.nodeId = faultEventInfo[faultIndex].nodeId;
-                (RtPtrToUnConstPtr<Device *>(dev))->SetFaultEvent(eventInfo);
+                (RtPtrToUnConstPtr<Device *>(dev))->SetFaultEventId(faultEventInfo[faultIndex].eventId);
+                (RtPtrToUnConstPtr<Device *>(dev))->SetFaultNodeType(faultEventInfo[faultIndex].nodeType);
+                return;
             }
         }
-        return;
     }
     AiCoreUnknownErrProc(dev, info);
 }
