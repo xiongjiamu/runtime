@@ -303,7 +303,7 @@ bool AdxDumpRecord::RecordDumpDataToDisk(const DumpChunk &dumpChunk) const
         IDE_LOGE("real path: %s", filePath.c_str());
         return false;
     }
-
+    IDE_LOGI("real path: %s", filePath.c_str());
     IdeErrorT err = FileUtils::WriteFile(realPath.c_str(),
         dumpChunk.dataBuf, dumpChunk.bufLen, dumpChunk.offset);
     if (err != IDE_DAEMON_NONE_ERROR) {
@@ -648,8 +648,9 @@ void AdxDumpRecord::RecordDumpInfo()
         if (!hostDumpDataInfoQueue_.Pop(data)) {
             continue;
         }
-
+        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
         if (data.msg == nullptr) {
+            IDE_LOGI("data.msg is null ptr ...............");
             continue;
         }
         IDE_LOGD("record new file");

@@ -303,15 +303,15 @@ int32_t DumpTensorPushToDumpQueue(
     data->isLastChunk = isLastChunk;
     data->offset = static_cast<int64_t>(offset);
     IDE_LOGI(
-        "dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld, fileName: %s", dataLen, data->bufLen,
-        data->flag, data->isLastChunk, data->offset, data->fileName);
+        "fileName: %s, dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld,",  data->fileName, 
+        dataLen, data->bufLen, data->flag, data->isLastChunk, data->offset);
     err = memcpy_s(data->dataBuf, data->bufLen, dataBuf, bufLen);
     IDE_CTRL_VALUE_FAILED(err == EOK, return IDE_DAEMON_UNKNOW_ERROR, "memcpy_s data buffer failed");
     HostDumpDataInfo dataInfo = {sendDataMsgPtr, dataLen};
-    // if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
-    //     IDE_LOGW("dump data queue full"); 
-    //     return ADUMP_FAILED;
-    // }
+    if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
+        IDE_LOGW("dump data queue full"); 
+        return ADUMP_FAILED;
+    }
     IDE_LOGD("dump data process normal");
     return ADUMP_SUCCESS;
 }

@@ -64,6 +64,8 @@ IdeErrorT FileUtils::WriteFile(const std::string &fileName, IdeSendBuffT data, u
     uint32_t reserve = len;
     do {
         mmSsize_t writeLen = mmWrite(fd, wrData + (len - reserve), reserve);
+        IDE_LOGI("Write info: %s, write ratio: %u/%u",
+                     mmGetErrorFormatMessage(mmGetErrorCode(), errBuf, MAX_ERRSTR_LEN), len - reserve, len);
         if (writeLen < 0) {
             char errBuf[MAX_ERRSTR_LEN + 1] = {0};
             IDE_LOGE("Write failed, info: %s, write ratio: %u/%u",
