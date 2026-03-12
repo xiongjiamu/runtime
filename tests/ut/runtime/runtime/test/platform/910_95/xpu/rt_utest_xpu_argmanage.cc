@@ -11,14 +11,14 @@
 #include "mockcpp/mockcpp.hpp"
 #include "runtime/rt.h"
 #include "utils.h"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #include "arg_manage_david.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"
 #include "program.hpp"
-#include "arg_loader_xpu.hpp"
-#include "stream_xpu.hpp"
+#include "xpu/arg_loader_xpu.hpp"
+#include "xpu/stream_xpu.hpp"
 #undef protected
 #undef private
 #include "xpu_stub.h"
