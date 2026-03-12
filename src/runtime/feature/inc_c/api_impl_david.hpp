@@ -151,7 +151,7 @@ public:
         const void **stack, uint32_t *stackSize) override;
     rtError_t DebugReadAICore(rtDebugMemoryParam_t *const param) override;
     rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-        void * const fnData, const bool needSubscribe, const uint64_t threadId) override;
+        void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData = false) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const bool isNeedClearFnData = false) override;
     rtError_t CpuKernelLaunchExAll(const Kernel * const kernel, const uint32_t coreDim,
         rtCpuKernelArgs_t *argsInfo, Stream * const stm, const TaskCfg * const taskCfg);
