@@ -226,14 +226,6 @@ TEST_F(ChipModelTest, datadumploadinfo_3)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *laodstream = (Stream *)(((Context*)ctx)->DefaultStream_());
-    laodstream->SetErrCode(1);
-    error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     rtArgsEx_t argsInfo = {};
     argsInfo.args = args;
     argsInfo.argsSize = sizeof(args);

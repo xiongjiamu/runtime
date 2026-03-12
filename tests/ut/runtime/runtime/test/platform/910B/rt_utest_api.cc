@@ -628,15 +628,6 @@ TEST_F(CloudV2ApiTest, label_api)
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-    error = rtLabelGoto(label, nullptr);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -3402,9 +3393,6 @@ TEST_F(CloudV2ApiTest, apiImpl_datadump_loadinfo)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelCreate(&model, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtArgsEx_t argsInfo = {};

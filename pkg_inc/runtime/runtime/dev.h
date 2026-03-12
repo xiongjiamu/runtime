@@ -646,15 +646,6 @@ RTS_API rtError_t rtGetDeviceSatMode(rtFloatOverflowMode_t *floatOverflowMode);
 
 /**
  * @ingroup
- * @brief get saturation mode for target stream.
- * @param [in] target stm
- * @param [out] saturation mode.
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMode_t *floatOverflowMode);
-
-/**
- * @ingroup
  * @brief get pyh deviceid of current process
  * @param [in] logicDeviceId   user deviceid
  * @param [out] *visibleDeviceId  deviceid configured using the environment variable ASCEND_RT_VISIBLE_DEVICES
@@ -698,13 +689,6 @@ RTS_API rtError_t rtSetDefaultDeviceId(const int32_t deviceId);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtDeviceResetForce(int32_t devId);
-
-/**
- * @ingroup
- * @brief set failure mode for current device
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtSetDeviceFailureMode(uint64_t failureMode);
 
 /**
  * @ingroup 

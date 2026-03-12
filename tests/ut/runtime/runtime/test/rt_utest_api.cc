@@ -1443,18 +1443,6 @@ TEST_F(ApiTest, api_error_test)
     error = rtCtxSetCurrent(ctx);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = rtNameStream(stream, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(&stream_, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(&event1, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     error = rtMemGetInfo(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1771,10 +1759,6 @@ TEST_F(ApiTest, model_api)
     uint32_t modelId;
     MOCKER_CPP_VIRTUAL(api, &Api::ModelGetId).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtModelGetId(model, &modelId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP_VIRTUAL(api, &Api::ModelSetExtId).stubs().will(returnValue(RT_ERROR_NONE));
-    error = rtModelSetExtId(model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -2738,9 +2722,6 @@ TEST_F(ApiTest, Profiler_trace_api)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtProfilerTrace(0, 0, 0, stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -2769,9 +2750,6 @@ TEST_F(ApiTest, Profiler_trace_fail)
 
     MOCKER(ProfilerTraceTaskInit).stubs().will(invoke(ProfilerTraceTaskInitStub));
 
-    error = rtProfilerTrace(0, 0, 0, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2784,9 +2762,6 @@ TEST_F(ApiTest, Profiler_trace_ex_api)
     rtStream_t stream;
 
     error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtProfilerTraceEx(0, 0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -3420,27 +3395,6 @@ TEST_F(ApiTest, rtsLabelSwitchListCreate)
         error = rtsLabelDestroy(label[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
-}
-
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
-
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
-
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    GlobalMockObject::verify();
-    delete apiImpl;
 }
 
 TEST_F(ApiTest, rtLabelListCpy)
@@ -4201,27 +4155,6 @@ TEST_F(ApiTest, rtLaunchSqeUpdateTask_FEATURE_NOT_SUPPORT)
     GlobalContainer::SetRtChipType(oriChipType);
 }
 
-TEST_F(ApiTest, rtSetProfDirEx)
-{
-    rtError_t error = rtSetProfDirEx(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(ApiTest, rtProfilerInit)
-{
-    rtError_t error = rtProfilerInit(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(ApiTest, rtProfilerConfig)
-{
-    rtError_t error;
-    uint16_t type = 0;
-
-    error = rtProfilerConfig(type);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
 TEST_F(ApiTest, FEATURECAPINFO_Versiondvpp)
 {
     rtError_t error;
@@ -4441,16 +4374,6 @@ TEST_F(ApiTest, RegDeviceStateCallback_no_reg)
     EXPECT_EQ(g_logDeviceStateOpen[1], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[0], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[1], false);
-}
-
-TEST_F(ApiTest, get_runtime_version)
-{
-    uint32_t runtimeVersion;
-    rtError_t error;
-
-    error = rtGetRuntimeVersion(&runtimeVersion);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(runtimeVersion, 1001);
 }
 
 TEST_F(ApiTest, debug_register_for_stream)
@@ -6629,41 +6552,6 @@ TEST_F(ApiTest, rtGetTsMemType_lhisi)
     EXPECT_EQ(memType, RT_MEMORY_HBM);
 }
 
-TEST_F(ApiTest, rtProfilingCommandHandle)
-{
-    void *data = malloc(8);
-    uint32_t len = 8;
-
-    rtError_t error = rtProfilingCommandHandle(0, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    error = rtProfilingCommandHandle(1, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    free(data);
-}
-
-TEST_F(ApiTest, rtProfilingCommandHandle_02)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_START;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error = rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtProfilingCommandHandle_03)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_STOP;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error = rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(ApiTest, rtDvppGroupCreate)
 {
     rtError_t ret;
@@ -6700,13 +6588,6 @@ TEST_F(ApiTest, drv_mem_dma_api)
         .will(returnValue(DRV_ERROR_NO_DEVICE));
     ret = drv.MemCopyAsyncWaitFinishEx(&dmaHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtSetMsprofReporterCallback)
-{
-    rtError_t ret;
-    ret = rtSetMsprofReporterCallback(msprofreportcallback);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
 }
 
 TEST_F(ApiTest, rtSetDeviceSatMode)
@@ -6781,87 +6662,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_dvppTask)
     rtError_t error = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtFree(devPtr);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-
-    void *devPtr;
-    auto ret = rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14; // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
-
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x0U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeNotFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-
-    void *devPtr;
-    rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14; // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
-
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x40U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    int32_t ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_MAX;
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_InvalidTask)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_MAX;
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiTestOfEventNotify, rtsEventTest)

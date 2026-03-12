@@ -611,18 +611,6 @@ RTS_API rtError_t rtGetAddrByFun(const void *stubFunc, void **addr);
 RTS_API rtError_t rtQueryFunctionRegistered(const char_t *stubName);
 
 /**
- * @ingroup rt_kernel
- * @brief config data dump
- * @param [in] dumpSizePerBlock  dump size
- * @param [in] blockDim   block dimensions
- * @param [in] dumpBaseAddr   dump base addr
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void **dumpBaseAddr,
-                                     rtStream_t stm);
-
-/**
 * @ingroup rt_kernel
 * @brief get kernel address and prefetchCnt
 * @param [in] hdl           program for dynamic shape
@@ -830,16 +818,6 @@ RTS_API rtError_t rtDumpAddrSet(rtModel_t mdl, void *addr, uint32_t dumpSize, ui
 
 /**
  * @ingroup rt_kernel
- * @brief load dump info to aicpu
- * @param [in] dumpInfo   dump info
- * @param [in] length   length of dump info
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtDatadumpInfoLoad(const void *dumpInfo, uint32_t length);
-
-/**
- * @ingroup rt_kernel
  * @brief load aicpu info
  * @param [in] aicpuInfo   aicpu info
  * @param [in] length   length of aicpu info
@@ -847,17 +825,6 @@ RTS_API rtError_t rtDatadumpInfoLoad(const void *dumpInfo, uint32_t length);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtAicpuInfoLoad(const void *aicpuInfo, uint32_t length);
-
-/**
- * @ingroup rt_kernel
- * @brief load dump info to aicpu
- * @param [in] dumpInfo   dump info
- * @param [in] length     length of dump info
- * @param [in] flag       RT_KERNEL_DEFAULT or RT_KERNEL_CUSTOM_AICPU
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtDatadumpInfoLoadWithFlag(const void *dumpInfo, const uint32_t length, const uint32_t flag);
 
 /**
  * @ingroup rt_kernel
@@ -974,15 +941,6 @@ RTS_API rtError_t rtKernelFusionStart(rtStream_t stm);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtKernelFusionEnd(rtStream_t stm);
-
-/**
- * @ingroup rt_kernel
- * @brief set kernelinfo callback
- * @param [in] callback
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtSetKernelReportCallback(rtKernelReportCallback callBack);
 
 /**
  * @ingroup rt_kernel

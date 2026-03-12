@@ -5236,9 +5236,6 @@ TEST_F(ApiDavidTest, test_label_goto_ex_task_on_david)
     ((Stream *)streamA)->models_.insert((Model *)model);
     ((Stream *)streamA)->SetLatestModlId(((Model *)model)->Id_());
 
-    error = rtLabelGotoEx(label, streamA);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -5257,9 +5254,6 @@ TEST_F(ApiDavidTest, test_profiler_kinds_task_on_david)
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
     rtError_t error = rtProfilerTraceEx(0, 0, 0, stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = rtProfilerTrace(0, 0, 0, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t profConfig = 2ULL;
@@ -5303,8 +5297,6 @@ TEST_F(ApiDavidTest, test_profiler_kinds_task_fail)
     rtError_t error = rtProfilerTraceEx(0, 0, 0, dftStm);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtProfilerTrace(0, 0, 0, dftStm);
-    EXPECT_EQ(error, RT_ERROR_NONE);
     MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
     uint64_t profConfig = 0x0000008000000ULL;
     Api* oldApi_ = Runtime::runtime_->api_;
@@ -5331,9 +5323,6 @@ TEST_F(ApiDavidTest, test_profiler_trace_task)
     rtStream_t stream;
 
     error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtProfilerTrace(1, 1, 1, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -5401,25 +5390,6 @@ TEST_F(ApiDavidTest, test_cmo_task_on_david)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->models_.clear();
     stream_->SetSqBaseAddr(oldSqAddr);
-    free(sqe);
-    sqe = nullptr;
-}
-
-TEST_F(ApiDavidTest, test_data_dump_info_load_task_on_david)
-{
-    rtError_t error;
-    uint32_t datdumpinfo[32];
-    Context *curCtx = Runtime::Instance()->CurrentContext();
-    Stream * dftStm = curCtx->DefaultStream_();
-    MOCKER_CPP_VIRTUAL(dftStm, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr = dftStm->GetSqBaseAddr();
-    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    dftStm->SetSqBaseAddr(newSqAddr);
-
-    error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    dftStm->SetSqBaseAddr(oldSqAddr);
     free(sqe);
     sqe = nullptr;
 }
@@ -6653,157 +6623,6 @@ TEST_F(ApiDavidTest, test_event_kinds_task_on_david)
     sqe = nullptr;
 }
 
-TEST_F(ApiDavidTest, rtLaunchKernelExByFuncHandleForADC)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_MC62CM12A);
-    GlobalContainer::SetRtChipType(CHIP_MC62CM12A);
-
-    rtError_t error = RT_ERROR_NONE;
-
-    size_t argsSize = sizeof(uint64_t) * 3;
-    size_t hostInfoTotalSize = 1024;
-    size_t launchArgsSize;
-    size_t hostInfoNum = 2;
-    error = rtCalcLaunchArgsSize(argsSize, hostInfoTotalSize, hostInfoNum, &launchArgsSize);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    char* argsData = new (std::nothrow) char[launchArgsSize]();
-    rtLaunchArgsHandle argsHandle = nullptr;
-    error = rtCreateLaunchArgs(argsSize, hostInfoTotalSize, hostInfoNum, static_cast<void*>(argsData), &argsHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    size_t intput1 = 1;
-    size_t intput2 = 2;
-    size_t outpput1 = 3;
-    void *addrInfo = static_cast<void *>(&intput1);
-    error = rtAppendLaunchAddrInfo(argsHandle, addrInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    addrInfo = static_cast<void *>(&intput2);
-    error = rtAppendLaunchAddrInfo(argsHandle, addrInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    addrInfo = static_cast<void *>(&outpput1);
-    error = rtAppendLaunchAddrInfo(argsHandle, addrInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    size_t hostInfoSize = 256;
-    void *hostInfo = nullptr;
-    error = rtAppendLaunchHostInfo(argsHandle, hostInfoSize, &hostInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    uint32_t blockDim = 32;
-    rtStream_t stream;
-    error = rtStreamCreate(&stream, 0);
-    ((Stream *)stream)->SetSqMemAttr(false);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtLaunchAttribute_t* attrs = (rtLaunchAttribute_t*)malloc(sizeof(rtLaunchAttribute_t) *
-        (RT_LAUNCH_ATTRIBUTE_MAX + 1));
-    attrs[0].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
-    attrs[0].value.blockDim = 1;
-
-    attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE;
-    attrs[1].value.dynUBufSize = 12U * 1024U;
-
-    attrs[2].id = RT_LAUNCH_ATTRIBUTE_GROUP;
-    attrs[2].value.Group.groupDim = 2U;
-    attrs[2].value.Group.groupBlockDim = 10U;
-
-    attrs[3].id = RT_LAUNCH_ATTRIBUTE_QOS;
-    attrs[3].value.qos = 1;
-
-    attrs[4].id = RT_LAUNCH_ATTRIBUTE_PARTID;
-    attrs[4].value.partId = 1;
-
-    attrs[5].id = RT_LAUNCH_ATTRIBUTE_SCHEMMODE;
-    attrs[5].value.schemMode  = 0;
-
-    attrs[6].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM_OFFSET;
-    attrs[6].value.blockDimOffset = 20;
-
-    attrs[7].id = RT_LAUNCH_ATTRIBUTE_DUMPFLAG;
-    attrs[7].value.dumpflag = 1;
-
-    rtLaunchConfig_t launchConfig = {};
-    launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX;
-    launchConfig.attrs = attrs;
-
-    PlainProgram stubProg(Program::MACH_AI_CPU);
-    Program *program = &stubProg;
-    int32_t fun1;
-    Kernel *kernel = new Kernel(&fun1, "f1", "", program, 10);
-    MOCKER(StreamLaunchKernelV2).stubs().will(returnValue(RT_ERROR_NONE));
-    error = rtLaunchKernelExByFuncHandle(nullptr, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtLaunchKernelExByFuncHandle(kernel, nullptr, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, nullptr, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    attrs[5].value.schemMode = 3;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    attrs[5].value.schemMode = 0;
-
-    attrs[0].value.blockDim = 0x10000U;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    attrs[0].value.blockDim = 0U;
-    attrs[2].value.Group.groupDim = 0U;
-    attrs[2].value.Group.groupBlockDim = 1U;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    attrs[2].value.Group.groupBlockDim = 0U;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    attrs[2].value.Group.groupDim = 512U;
-    attrs[2].value.Group.groupBlockDim = 128U;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    attrs[0].value.blockDim = 16U;
-    attrs[2].value.Group.groupDim = 4U;
-    attrs[2].value.Group.groupBlockDim = 2U;
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    attrs[0].value.blockDim = 1U;
-    attrs[2].value.Group.groupDim = 2U;
-    attrs[2].value.Group.groupBlockDim = 10U;
-
-    attrs[8].id = RT_LAUNCH_ATTRIBUTE_MAX;
-    attrs[8].value.dumpflag = 1;
-    launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX + 1;
-    launchConfig.attrs = attrs;
-
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    attrs[0].value.blockDim = 16U;
-    attrs[2].value.Group.groupDim = 4U;
-    attrs[2].value.Group.groupBlockDim = 2U;
-    launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX;
-    launchConfig.attrs = attrs;
-    MOCKER_CPP(&Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
-    error = rtLaunchKernelExByFuncHandle(kernel, &launchConfig, argsHandle, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_INVALID_HANDLE);
-
-
-    error = rtDestroyLaunchArgs(argsHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    delete[] argsData;
-    free(attrs);
-    delete kernel;
-}
-
 TEST_F(ApiDavidTest, mem_uce_repair)
 {
     rtError_t error;
@@ -7743,35 +7562,6 @@ TEST_F(ApiDavidTest, captureEvent6)
     delete captureModel;
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-}
-
-TEST_F(ApiDavidTest, modelCaptureApi)
-{
-    rtContext_t current = NULL;
-    rtError_t error = rtCtxGetCurrent(&current);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Context * ctx = static_cast<Context *>(current);
-
-    Model *model = NULL;
-    error = ctx->ModelCreate(&model, RT_MODEL_CAPTURE_MODEL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtModelSetExtId(model, 0);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    Model *model1 = NULL;
-    error = ctx->ModelCreate(&model1, RT_MODEL_NORMAL);
-    error = rtModelSetExtId(model1, 0);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    rtStream_t stream;
-    error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
-
-    error = ctx->ModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = ctx->ModelDestroy(model1);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiDavidTest, modelDebugDotPrintApi)

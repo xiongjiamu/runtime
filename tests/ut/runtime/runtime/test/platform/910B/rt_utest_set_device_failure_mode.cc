@@ -60,67 +60,6 @@ private:
     rtChipType_t oldChipType;
 };
 
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_continue)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    uint64_t failureMode = CONTINUE_ON_FAILURE;
-    auto ret = rtSetDeviceFailureMode(failureMode);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_stop)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    uint64_t failureMode = STOP_ON_FAILURE;
-    auto ret = rtSetDeviceFailureMode(failureMode);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_different)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    auto ret = rtSetDeviceFailureMode(STOP_ON_FAILURE);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtSetDeviceFailureMode(CONTINUE_ON_FAILURE);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_ts_version_failed)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_CTRL_SQ);
-    auto ret = rtSetDeviceFailureMode(STOP_ON_FAILURE);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_create_stream)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    uint64_t failureMode = STOP_ON_FAILURE;
-    auto ret = rtSetDeviceFailureMode(failureMode);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtStream_t newStream;
-    ret = rtStreamCreate(&newStream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stream = static_cast<Stream *>(newStream);
-    EXPECT_EQ(stream->GetFailureMode(), failureMode);
-    ret = rtStreamDestroy(newStream);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtInstance->DeviceRelease(device);
-}
 
 TEST_F(CloudV2SetDeviceFailureModeTest, res_clear)
 {
@@ -161,40 +100,6 @@ TEST_F(CloudV2SetDeviceFailureModeTest, res_clear_timeout)
     stream->pendingNum_.Set(0);
     ret = rtStreamDestroy(newStream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_create_stream_mc2)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_MC2_ENHANCE);
-    uint64_t failureMode = STOP_ON_FAILURE;
-    auto ret = rtSetDeviceFailureMode(failureMode);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtStream_t newStream;
-    ret = rtStreamCreateWithFlags(&newStream, 0, RT_STREAM_CP_PROCESS_USE);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->DeviceRelease(device);
-}
-
-TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_create_stream_failed)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_MC2_ENHANCE);
-    uint64_t failureMode = STOP_ON_FAILURE;
-    auto ret = rtSetDeviceFailureMode(failureMode);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtStream_t newStream;
-
-    MOCKER_CPP(&Stream::SetFailMode)
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(RT_ERROR_DRV_ERR));
-
-    ret = rtStreamCreateWithFlags(&newStream, 0, RT_STREAM_DEFAULT);
-    EXPECT_EQ(ret, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     rtInstance->DeviceRelease(device);
 }
 

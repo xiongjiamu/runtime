@@ -791,12 +791,6 @@ TEST_F(StarsTaskTest, DeviceSatMode)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
-    ret = rtGetDeviceSatModeForStream(stream, &mode);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-    EXPECT_EQ(mode, RT_OVERFLOW_MODE_INFNAN);
-    ret = rtGetDeviceSatModeForStream(nullptr, &mode);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-    EXPECT_EQ(mode, RT_OVERFLOW_MODE_INFNAN);
 
     ret = rtSetDeviceSatMode(RT_OVERFLOW_MODE_UNDEF);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
