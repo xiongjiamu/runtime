@@ -1,0 +1,1325 @@
+# Runtime领域 SocVersion 重构优化设计文档
+
+## 1 背景
+
+当前 Runtime 代码中存在以下问题：
+
+1. **MacroInit 硬编码芯片规格**：Runtime 在 `MacroInit` 和各平台的 `dev_info_proc_func.cc` 中硬编码了每款芯片的调度规格，每新增一款芯片都需要修改业务代码，维护成本高且不灵活。
+2. **RtMacroValue 结构臃肿**：`RtMacroValue` 结构体包含 19 个字段，部分字段已废弃，其余字段需迁移到 DevProperties，结构体应整体删除。
+3. **芯片规格查询接口冗余**：存在多个已无人调用的芯片规格查询接口（如 `rtGetAiCoreMemoryRates` 等），需要清理。
+4. **目录名与 soc version 耦合**：`feature/cce_file/ascend950` 目录名仍使用芯片名称，需改为 npu-arch 编码以解耦。
+
+CANN 已有 platformInfo 模块（基于 ini 配置文件）提供芯片规格定义，Runtime 应统一对接 platformInfo，实现芯片规格定义同源，避免硬编码。
+
+## 2 涉及范围
+
+本次重构涉及以下 5 项工作：
+
+| 序号 | 工作项 | 说明 |
+| --- | --- | --- |
+| 1 | MacroInit 删除 | 删除各平台 `dev_info_proc_func.cc` 中的 MacroInit 硬编码逻辑，统一从 ini 文件读取 |
+| 2 | ini 文件解析 | 所有芯片平台统一通过 platformInfo 的 ini 配置获取调度规格 |
+| 3 | RtMacroValue 删除 | 删除 RtMacroValue 结构体，19 个字段按需迁移到 DevProperties（14 个，含 1 个已有字段改造），删除（5 个），彻底消除 MacroInit 硬编码机制 |
+| 4 | cce_file 目录名修改 | `feature/cce_file/ascend950` 改为 `feature/cce_file/dav_3510` |
+| 5 | 5 个接口删除 | 删除 5 个无人调用的芯片规格查询接口 |
+
+## 3 现状分析
+
+### 3.1 MacroInit 现状
+
+当前 MacroInit 采用平台注册机制，每个芯片平台在 `dev_info_proc_func.cc` 中注册自己的初始化函数：
+
+```
+src/runtime/feature/platform/
+├── 610_lite/dev_info_proc_func.cc   → MacroInit610Lite()
+├── 910_96/dev_info_proc_func.cc     → MacroInitSolomon()
+├── 910_B_93/dev_info_proc_func.cc   → MacroInit910B()
+├── 950/dev_info_proc_func.cc        → MacroInitDavid()
+├── adc/dev_info_proc_func.cc        → MacroInitMdc()
+├── as31xm1/dev_info_proc_func.cc    → MacroInitAS31XM1()
+├── cloud/dev_info_proc_func.cc      → MacroInitCloud()
+├── dc/dev_info_proc_func.cc         → MacroInitDc()
+├── mc62cm12a/dev_info_proc_func.cc  → MacroInitMC62CM12A()
+├── mini/dev_info_proc_func.cc       → MacroInitMini()
+├── mini_v3/dev_info_proc_func.cc    → MacroInitMiniV3()
+└── tiny/dev_info_proc_func.cc       → MacroInitMini5612()
+```
+
+调用流程：
+
+```
+Runtime::Open() / rtSetSocVersion()
+    → Runtime::MacroInit(chipType)
+        → GET_DEV_INFO_PROC_FUNC(chipType, func)
+        → func.macroInitFunc(socType, macroValue_)  // 硬编码赋值
+```
+
+其中 MDC（adc）和 610_lite 平台已部分支持从 ini 文件中读取规格（通过 `ParseIniFile`），其余平台全部为硬编码。
+
+### 3.2 RtMacroValue 字段详细分析
+
+当前结构体定义位于 `src/runtime/feature/inc/device/dev_info.h`，共 19 个字段。以下逐字段分析其在各平台的取值、使用方和处理建议。
+
+#### 3.2.1 maxPersistTaskNum
+
+**含义**：进程内最大持久任务数（persistent task）上限。在构建 SQE 时，通过 `IsPersistentTaskFull()` 判断当前持久任务数是否达到上限（`persistentTaskid_.size() >= maxPersistTaskNum`），如果已满则在 `GetTaskRevFlag()` 中设置标志位要求 TS 回 CQE 进行任务回收，避免持久任务 ID 耗尽。该逻辑仅在 `isTaskBind == true` 时生效，即**模型下沉（model sink）场景**——GE 通过 `rtModelBindStream` 将流绑定到模型后（`Model::BindStream()` 中调用 `SetBindFlag(true)`，见 model.cc:431/457/606），该流上所有后续任务（Kernel/Memcpy/Notify/Reduce 等）的 SQE 构建都会走到 `IsPersistentTaskFull()` 判断。
+
+> **注意**：`soc_version_design.md` 中描述"只有 1951 DC 用"，但从代码分析来看，**所有平台的模型下沉流都使用该字段**，代码中不存在平台条件判断。所有 12 个平台都注册了该字段的值（DC 为 32760，云端为 60000，mini 为 65535 等）。
+
+**各平台取值**：
+
+| 平台 | 值 | engineType |
+| --- | --- | --- |
+| default | 15000 | - |
+| cloud | 60000 | HWTS |
+| 910_B_93 / 910_96 | 60000 | STARS |
+| 950 | 60000 | STARS |
+| mini | 65535 | HWTS |
+| mini_v3 / tiny | 65535 | STARS |
+| dc | 32760 | HWTS |
+| 610_lite / adc | 32760 | HWTS |
+| as31xm1 / mc62cm12a | 32760 | STARS |
+
+
+**使用方调用栈**：
+
+```
+核心判断逻辑：
+IsPersistentTaskFull()（stream.cc:2766）—— 判断 persistentTaskid_.size() >= maxPersistTaskNum
+  → GetTaskRevFlag(isTaskBind)（stream.cc:2225）—— 仅 isTaskBind==true 时走到该分支（行2227-2229）
+
+GetTaskRevFlag 共 6 个调用点，全部在 ToCommand 路径中：
+
+ToCommand()（task_manager.cc:685）
+  → 行705-706: if (stream->GetBindFlag()) taskInfo->bindFlag = true
+  → 行709-710: g_toCommandFunc[taskInfo->type](taskInfo, command)
+    → ToCommandBodyForAicAivTask()（davinci_kernel_task.cc:313）→ GetTaskRevFlag（行342）
+    → ToCommandBodyForAicpuTask()（davinci_kernel_task.cc:354）→ GetTaskRevFlag（行371）
+    → ToCommandBodyForNotifyWaitTask()（task_info.cc:201）→ GetTaskRevFlag（行205）
+    → ToCommandBodyForNotifyRecordTask()（notify_record_task.cc:89）→ GetTaskRevFlag（行89）
+    → ToCommandBodyForReduceAsyncV2Task()（reduce_task.cc:62）→ GetTaskRevFlag（行91）
+    → ToCommandBodyForMemcpyTask()（memory_task.cc:789）→ GetTaskRevFlag（行789）
+
+ToCommand() 的上层调用（共 6 处）：
+  1. Engine::SubmitTaskNormal()（engine.cc:165）→ ToCommand（行179）—— AICPU 流保存 task 场景
+  2. Engine::SendTask()（engine.cc:1040）→ ToCommand（行1108）—— 非 STARS 平台任务发送
+  3. AllocTaskAndSendDc()（task_submit/v100/task_submit.cc:132）→ ToCommand（行270）—— V100 DC 平台任务提交
+  4. AsyncHwtsEngine::TaskToCommand()（async_hwts_engine.cc:478）→ ToCommand（行490）—— 异步 HWTS 引擎
+  5. ProcAicpuTask()（task_submit/v200/task_david.cc:271）→ ToCommand（行278）—— David 平台 AICPU 流保存 task
+  6. AllocTaskAndSendDavid()（task_submit/v200/task_david.cc:289）→ ToCommand（行300）—— David 平台 AICPU 流保存 task
+```
+
+**engineType 与平台对应关系**：
+
+| engineType | 平台 |
+| --- | --- |
+| HWTS | dc / cloud / mini / nano / adc / 610_lite |
+| STARS | 950 / 910_B_93 / 910_96 / mini_v3 / tiny / as31xm1 / mc62cm12a / kirin9030 / kirinx90 |
+| 未注册 | bs9sx1a / xpu（仅注册平台库信息，无 DevProperties） |
+
+**各平台调用栈分析**：
+
+各平台通过不同的引擎类型（engineType）进入 ToCommand 路径，最终都会调用到 `GetTaskRevFlag` → `IsPersistentTaskFull` → 读取 `maxPersistTaskNum`：
+
+```
+【DC / Cloud 平台】（engineType = "HWTS"，使用 DirectHwtsEngine / AsyncHwtsEngine）
+
+  路径1 - 普通任务发送：
+    rtKernelLaunch 等用户 API
+      → Engine::SubmitTask()（engine.cc:139）
+        → Engine::SubmitTaskNormal()（engine.cc:165）
+          → Engine::SendTask()（engine.cc:1040）
+            → ToCommand()（engine.cc:1108）
+              → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+  路径2 - 快速下发（fast launch）：
+    rtKernelLaunch 等用户 API
+      → Engine::SubmitTask()（engine.cc:139）
+        → AllocTaskAndSend()（v100/task_submit.cc:46）
+          → SubmitTaskDc()（v100/task_submit.cc:319）
+            → AllocTaskAndSendDc()（v100/task_submit.cc:132）
+              → ToCommand()（v100/task_submit.cc:270）
+                → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+  路径3 - 异步 HWTS 引擎：
+    AsyncHwtsEngine（DC 平台）发送线程
+      → AsyncHwtsEngine::TaskToCommand()（async_hwts_engine.cc:478）
+        → ToCommand()（async_hwts_engine.cc:490）
+          → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+  路径4 - AICPU 流保存 task：
+    Engine::SubmitTaskNormal()（engine.cc:165）
+      → ToCommand()（engine.cc:179）—— AICPU 流 NeedSaveTask 场景
+        → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+
+【David / 950 平台】（engineType = "STARS"，使用 StarsEngine + David 提交路径）
+
+  注：SubmitTaskDavid()（v200/task_david.cc:530）在生产代码中已无调用点（仅 UT 中有调用），
+  以下两条路径已废弃，maxPersistTaskNum 在该平台仅通过 STARS 平台的 AICPU 流保存 task 路径触发。
+
+  路径1 - David 平台 AICPU 任务处理（已废弃，SubmitTaskDavid 无调用点）：
+    rtKernelLaunch 等用户 API
+      → SubmitTaskDavid()（v200/task_david.cc:530）
+        → ProcAicpuTask()（v200/task_david.cc:271）
+          → ToCommand()（v200/task_david.cc:278）
+            → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+  路径2 - David 平台任务分配与发送（已废弃，SubmitTaskDavid 无调用点）：
+    rtKernelLaunch 等用户 API
+      → SubmitTaskDavid()（v200/task_david.cc:530）
+        → AllocTaskAndSendDavid()（v200/task_david.cc:289）
+          → ToCommand()（v200/task_david.cc:300）—— AICPU 流 NeedSaveTask 场景
+            → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+
+【STARS 平台】（910_B_93 / 910_96 / mini_v3 / tiny / as31xm1 / mc62cm12a，engineType = "STARS"）
+
+  注：STARS 平台流创建时 taskResMang_ 一定会被初始化（stream.cc:297 判断
+  `!device_->IsStarsPlatform()` 为 false，必定进入 taskResMang_ 创建分支），
+  因此 Engine::SubmitTask()（engine.cc:143）中 taskResMang_ != nullptr，
+  始终走 AllocTaskAndSend() 分支，不会进入 SubmitTaskNormal() 流程。
+
+  路径1 - 快速下发（唯一路径）：
+    rtKernelLaunch 等用户 API
+      → Engine::SubmitTask()（engine.cc:139）
+        → AllocTaskAndSend()（v100/task_submit.cc:46）
+          → SubmitTaskStars()（v100/task_submit.cc:604）
+            → AllocTaskAndSendStars()（v100/task_submit.cc:397）
+              → ToConstructSqe()（走 STARS SQE 路径，不经过 ToCommand）
+    注：STARS 平台常规任务走 ToConstructSqe 路径构建 SQE，不经过 ToCommand，
+    因此不会触发 GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum。
+
+
+【MDC 平台】（adc / 610_lite，engineType = "HWTS"）
+
+  路径1 - 普通任务发送（同 DC/Cloud）：
+    Engine::SubmitTaskNormal()（engine.cc:165）
+      → Engine::SendTask()（engine.cc:1040）
+        → ToCommand()（engine.cc:1108）
+          → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+  路径2 - 快速下发（同 DC/Cloud）：
+    AllocTaskAndSend()（v100/task_submit.cc:46）
+      → SubmitTaskDc()（v100/task_submit.cc:319）
+        → AllocTaskAndSendDc()（v100/task_submit.cc:132）
+          → ToCommand()（v100/task_submit.cc:270）
+            → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+
+
+【Mini 平台】（mini，engineType = "HWTS"）
+
+  调用路径同 DC/Cloud（HWTS 引擎），经过 Engine::SendTask() / AllocTaskAndSendDc() → ToCommand()
+    → GetTaskRevFlag() → IsPersistentTaskFull() → maxPersistTaskNum
+```
+
+**isTaskBind 的来源（模型下沉场景）**：
+
+```
+GE 调用 rtModelBindStream()
+  → Model::BindStream()（model.cc:431/457/606）—— SetBindFlag(true)
+    → 后续该流上的任务在 ToCommand() 中：
+      taskInfo->bindFlag = stream->GetBindFlag()（task_manager.cc:706）
+        → GetTaskRevFlag(bindFlag=true) → IsPersistentTaskFull()
+```
+
+> **结论**：`maxPersistTaskNum` 仅被 HWTS 平台使用。DC/Cloud/MDC/Mini 等 HWTS 平台通过 `Engine::SendTask()` 和 `AllocTaskAndSendDc()` 路径调用 ToCommand，进而触发 `IsPersistentTaskFull()` 判断。STARS 平台（910_B_93 / 910_96 / 950 / mini_v3 / tiny / as31xm1 / mc62cm12a）由于 `taskResMang_` 始终不为空，走 `AllocTaskAndSend()` → `ToConstructSqe()` 路径，不经过 `SubmitTaskNormal()` / `ToCommand()`，因此不会触发 `maxPersistTaskNum` 的判断逻辑。950 平台原 David 提交路径（`SubmitTaskDavid`）已无调用点，也不再触发该逻辑。
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `maxPersistTaskNum` 字段**。各平台在 `dev_info_reg.cc` 中注册对应值（DC 为 32760，云端为 60000，mini 为 65535 等）。
+
+> **待确认**：需要问下曾哥该字段是否还有存在的必要，即 `IsPersistentTaskFull()` 的持久任务上限判断在当前版本是否仍需要保留。
+
+#### 3.2.2 maxTaskNumPerStream（保留）
+
+**含义**：每条普通流（normal stream）可下发的最大 SQE 数。通过 `rtGetMaxStreamAndTask()` 接口返回给 GE/上层框架，GE 据此决定一条模型下沉流最多能容纳多少个 task。该值通常由 `rtsqDepth - N`（N 为预留 SQE 数）计算得到，预留的 SQE 用于 Runtime 内部的流控制任务（如 barrier、profiling 等）。
+
+**各平台取值及计算逻辑**：
+
+| 平台 | 值 | 计算方式 |
+| --- | --- | --- |
+| default | 1018 | 硬编码 |
+| cloud / dc | 2042 | 硬编码 |
+| 910_B_93 | rtsqDepth - 35 = 2013 | rtsqDepth(2048) - 35 |
+| 950 | rtsqDepth - 35 = 2014 | rtsqDepth(2049) - 35 |
+| 910_96 | rtsqDepth - 35 | rtsqDepth - 35 |
+| mc62cm12a | rtsqDepth - 35 = 4054 | rtsqDepth(4089) - 35 |
+| mini | 65500 | 硬编码 |
+| tiny / mini_v3 | 2010 | 硬编码 |
+| as31xm1 | 4058 | 4096 - 38 |
+| adc | 1018（默认），可被 ini 覆盖 | ParseIniFile |
+| 610_lite | 1024（默认），可被 ini 覆盖 | ParseIniFile |
+
+**使用方调用栈**：
+
+```
+用户调用 rtGetMaxStreamAndTask()
+  → api_c_stream.cc:264（C API 入口）
+    → ApiDecorator::GetMaxStreamAndTask()（api_decorator.cc:360）
+      → ApiImpl::GetMaxStreamAndTask()（api_impl.cc:1757）
+        → 读取 macroValue_.maxTaskNumPerStream（api_impl.cc:1780）
+```
+
+**处理建议**：**保留，迁移到 DevProperties**。各平台的 maxTaskNumPerStream 存在三种赋值场景，需分别处理：
+
+**场景一：固定值（直接注册）**
+
+部分平台 maxTaskNumPerStream 为硬编码固定值，与 rtsqDepth 无减法关系。这些平台直接在 `dev_info_reg.cc` 中注册 `maxTaskNumPerStream` 即可。
+
+| 平台 | maxTaskNumPerStream | 说明 |
+| --- | --- | --- |
+| mini | 65500 | 远大于 rtsqDepth=4096，非减法关系 |
+| tiny / mini_v3 | 2010 | 硬编码 |
+| cloud / dc | 2042 | 硬编码 |
+| as31xm1 | 4058 | 4096 - 38，但本质是固定值 |
+
+**场景二：rtsqDepth - 预留数（计算得到）**
+
+部分平台 maxTaskNumPerStream 由 `rtsqDepth - N` 计算得到。在 DevProperties 中新增 `rtsqReservedTaskNum` 字段（预留 SQE 数），由各平台 `dev_info_reg.cc` 注册。计算时机在 `Runtime::Init()` 中 `InitChipAndSocType()` 完成之后（即原来 `MacroInit()` 的位置）。
+
+| 平台 | rtsqReservedTaskNum | 计算结果 |
+| --- | --- | --- |
+| 950 | 35 | 2049 - 35 = 2014 |
+| 910_B_93 | 35 | 2048 - 35 = 2013 |
+| 910_96 | 35 | rtsqDepth - 35 |
+| mc62cm12a | 35 | 4089 - 35 = 4054 |
+
+**场景三：先设默认值，再从 ini 更新**
+
+610_lite 和 adc 平台先在 `dev_info_reg.cc` 中注册默认值，然后在 `InitChipAndSocType()` 完成后从 ini 文件读取覆盖。ini 值为 0 或不存在时保留默认值。
+
+| 平台 | 默认值 | ini 字段 | 说明 |
+| --- | --- | --- | --- |
+| adc | 1018 | `SoCInfo.task_num` | 已有 ParseIniFile 逻辑 |
+| 610_lite | 1024 | `SoCInfo.normal_stream_depth` | 已有 ParseIniFile 逻辑 |
+
+**统一处理流程**：
+
+```
+DevProperties 新增字段：
+- maxTaskNumPerStream       // 最终值（场景一直接注册，场景二/三注册默认值）
+- rtsqReservedTaskNum       // 仅场景二使用，场景一/三注册为 0
+
+计算流程（在 InitChipAndSocType 之后，原 MacroInit 位置）：
+1. 若 rtsqReservedTaskNum > 0，则 maxTaskNumPerStream = rtsqDepth - rtsqReservedTaskNum
+2. 若 ini 中配置了对应字段（normal_stream_depth / task_num），用 ini 值覆盖 maxTaskNumPerStream
+3. 否则保持 dev_info_reg.cc 中注册的默认值
+```
+
+各平台 `dev_info_reg.cc` 注册汇总：
+
+| 平台 | maxTaskNumPerStream | rtsqReservedTaskNum | 说明 |
+| --- | --- | --- | --- |
+| mini | 65500 | 0 | 场景一：固定值 |
+| tiny / mini_v3 | 2010 | 0 | 场景一：固定值 |
+| cloud / dc | 2042 | 0 | 场景一：固定值 |
+| as31xm1 | 4058 | 0 | 场景一：固定值 |
+| 950 / 910_B_93 / 910_96 / mc62cm12a | 0 | 35 | 场景二：由 rtsqDepth - 35 计算 |
+| adc | 1018 | 0 | 场景三：默认值，可被 ini `task_num` 覆盖 |
+| 610_lite | 1024 | 0 | 场景三：默认值，可被 ini `normal_stream_depth` 覆盖 |
+
+#### 3.2.3 maxSinkTaskNum
+
+**含义**：进程内下沉模式（sink mode）task 的最大分配数量。在 `TaskAllocator::AllocId()` 中作为下沉 task ID 池的容量上限，当已分配的下沉 task 数量达到该值时，新的 task 分配请求将失败。影响的是所有通过 `Stream::AllocTask()` 发起的任务（包括 LaunchKernel、MemcpyAsync 等用户 API）。
+
+**各平台取值**：
+
+| 平台 | 值 |
+| --- | --- |
+| default | 15000 |
+| cloud | 2048 * 2042 = 4,182,016 |
+| dc | 1024 * 2042 = 2,091,008 |
+| 910_B_93 | 64 * 1024 * 1024 = 67,108,864 |
+| 950 | maxAllocStreamNum * 2048 |
+| mini / mini_v3 / tiny / 610_lite / adc / as31xm1 / mc62cm12a | 1,000,000 |
+| 910_96 | 500,000 |
+
+**使用方调用栈**：
+
+```
+TaskAllocator::AllocId()（task_allocator.cc:108）—— 判断下沉 task 数量上限（行136）
+  → TaskFactory::Alloc()（task.cc:223）/ TaskFactory::TryAgainAlloc()（task.cc:153）
+    → Stream::AllocTask()（stream.cc:4246）
+      → 各类任务启动函数（LaunchKernel、MemcpyAsync 等）
+        → 用户 API（rtKernelLaunch、rtMemcpyAsync 等）
+```
+
+**处理建议**：**删除**。只要内存足够就不应拦截用户 task 总数。删除后在 `task_allocator.cc` 中将 maxCnt 设为 UINT32_MAX 或类似超大值。
+
+**删除后果评估**：删除后下沉 task 不再有数量上限拦截，理论上 task 数量仅受内存限制。影响：极端场景下如果用户创建海量 task 导致内存耗尽，原来会在 `AllocId()` 处提前报错，现在会推迟到内存分配失败时才报错。但设计文档明确要求"只要内存足够就不应拦截"，且当前各平台的上限值差异巨大（15000 ~ 67M），说明该限制本身就没有统一的合理依据。
+
+#### 3.2.4 maxSupportTaskNum
+
+**含义**：进程内单算子模式（non-sink mode）task 的最大分配数量，同时也用于限制各类参数缓冲区（ArgLoader）的容量。在 `TaskAllocator::AllocId()` 中作为单算子 task ID 池的容量上限；在 `TaskFactory::Init()` 中用于初始化 TaskAllocator；在 `UbArgLoader::Init()` 和 `UmaArgLoader::Init()` 中作为 BufferAllocator/H2DCopyMgr 的最大条目数（maxCount），决定了设备初始化时参数缓冲区的预分配大小。
+
+**各平台取值**：
+
+| 平台 | 值 |
+| --- | --- |
+| default | MAX_UINT16_NUM (65535) |
+| cloud | 2048 * 2042 = 4,182,016 |
+| dc | 1024 * 2042 = 2,091,008 |
+| 910_B_93 | 64 * 1024 * 1024 |
+| 950 | maxAllocStreamNum * 2048 |
+| 910_96 | 1,000,000 |
+| mini / mini_v3 / tiny / 610_lite / adc / as31xm1 / mc62cm12a | 2,000,000 |
+
+**使用方调用栈**：
+
+```
+场景1 - 单算子 task 分配上限：
+TaskAllocator::AllocId()（task_allocator.cc:108）—— 判断单算子 task 数量上限（行139）
+  → TaskFactory::Alloc()（task.cc:223）
+    → Stream::AllocTask()（stream.cc:4246）
+      → 各类任务启动函数（LaunchKernel、MemcpyAsync 等）
+
+场景2 - TaskFactory 初始化：
+TaskFactory::Init()（task.cc:59）—— 用 maxSupportTaskNum 初始化 TaskAllocator（行62）
+  → RawDevice::Init()（raw_device.cc:514）
+    → Device 初始化流程 → rtSetDevice / rtCreateContext
+
+场景3 - UB 参数加载器初始化：
+UbArgLoader::Init()（arg_loader_ub.cc:35）—— 创建 3 个 BufferAllocator，maxCount=maxSupportTaskNum（行38,43,48）
+  → RawDevice::UbArgLoaderInit()（raw_device.cc:660）
+    → RawDevice::Init()（raw_device.cc:514）
+
+场景4 - UMA 参数加载器初始化：
+UmaArgLoader::Init()（uma_arg_loader.cc:52）—— 创建 6~7 个 BufferAllocator/H2DCopyMgr，maxCount=maxSupportTaskNum（行60,67,74,82,96,103,114）
+  → RawDevice::Init()（raw_device.cc:657）
+    → Device 初始化流程 → rtSetDevice / rtCreateContext
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `maxSupportTaskNum` 字段**。各平台在 `dev_info_reg.cc` 中注册对应值。该字段有 4 个使用场景（单算子 task 分配上限、TaskFactory 初始化、UbArgLoader 初始化、UmaArgLoader 初始化），均需改为从 DevProperties 读取。
+
+#### 3.2.5 pctraceFileLength / pctraceFileHead
+
+**含义**：PC Trace（程序计数器追踪）文件的长度和头部大小，来源于老算子注册接口的 funcMode。在 `ConfigPCTraceTask()` 中用于计算 pctrace 内存的分配大小：`addrSize = coreDim * pctraceFileLength + pctraceFileHead`，仅在离线模式（offline/RC）下通过 `LaunchKernelOfflineMode()` 调用，用于老式算子内核启动时的 PC 追踪调试功能。
+
+**各平台取值**：
+
+| 平台 | pctraceFileLength | pctraceFileHead |
+| --- | --- | --- |
+| default / mini / mini_v3 / tiny / dc / 610_lite / adc / as31xm1 / mc62cm12a | 4102 (4*1024+6) | 32 |
+| cloud / 910_B_93 / 950 / 910_96 | 4864 | 128 |
+
+**使用方调用栈**：
+
+```
+ConfigPCTraceTask()（context.cc:712）—— 用 pctraceFileLength/pctraceFileHead 计算 addrSize（行730-731）
+  → LaunchKernelOfflineMode()（context.cc:1313）—— 离线模式内核启动
+    → Context::LaunchKernel() 系列函数
+      → 用户 API：rtKernelLaunch / rtKernelLaunchWithFlag / rtKernelLaunchWithFlagV2
+```
+
+**处理建议**：**删除**。老算子注册接口 funcMode 已废弃，pctrace 功能已不再需要。
+
+**处理方式**：整体删除 `context.cc` 中的 offline pctrace 代码块及 `ConfigPCTraceTask` 函数：
+```cpp
+// just offline support pctrace
+if (device_->Driver_()->GetRunMode() == RT_RUN_MODE_OFFLINE) {
+    std::shared_ptr<PCTrace> rtPCTrace = nullptr;
+    error = ConfigPCTraceTask(aicTask->kernel, rtPCTrace, coreDim, stm, kernTask->id, launchMdl);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
+        "Config pctrace task during kernel launching failed, retCode=%#x", error);
+    SetPcTrace(kernTask, rtPCTrace);
+}
+```
+
+#### 3.2.6 maxAllocStreamNum（保留）
+
+**含义**：设备上最大可分配的普通流（normal stream）数量。该值有四个作用：（1）通过 `rtGetMaxStreamAndTask()` 和 `rtGetAvailStreamNum()` 返回给 GE/上层框架，用于流资源规划；（2）在 `AllocSqIdMemAddr()` 中用于为每条流分配 SQ ID 对应的内存地址空间；（3）在 `GetRuntimeStreamNum()` 中与 `rsvAicpuStreamNum` 相加得到 Runtime 支持的最大流总数（`RT_MAX_STREAM_ID` 宏），影响 shm_cq、task_allocator、dvpp_grp 等模块的数组/map 预分配大小。
+
+**各平台取值**：
+
+| 平台 | 值 | 备注 |
+| --- | --- | --- |
+| default | 56 | |
+| cloud | 2016 | |
+| dc | 992 | |
+| 910_B_93 | 32 * 1024 = 32768 | |
+| 950 | 64 * 1024 - 1 = 65535 | `maxSinkTaskNum` 和 `maxSupportTaskNum` 基于此值计算（`* 2048`） |
+| 910_96 | 2016 | |
+| mini | 992 | |
+| tiny / mini_v3 | 480 | |
+| 610_lite | 112 | 默认值，可被 ini `normal_stream_num` 覆盖 |
+| adc | 255 | |
+| as31xm1 | 64 | |
+| mc62cm12a | 159 | |
+
+**使用方调用栈**：
+
+```
+链路1 - 返回最大流数：
+用户调用 rtGetMaxStreamAndTask()
+  → ApiImpl::GetMaxStreamAndTask()（api_impl.cc:1757）
+    → 读取 macroValue_.maxAllocStreamNum（行1779）
+
+链路2 - 返回可用流数：
+用户调用 rtGetAvailStreamNum()
+  → ApiImpl::GetAvailStreamNum()（api_impl.cc:1785）
+    → 读取 macroValue_.maxAllocStreamNum（行1804）
+
+链路3 - SQ ID 地址分配：
+RawDevice::AllocSqIdMemAddr()（raw_device.cc:1116）—— 用 maxAllocStreamNum 分配资源（行1120）
+  → Stream::Setup()（stream.cc:820）—— 流初始化
+    → rtStreamCreate 等流创建 API
+
+链路4 - 总流数计算：
+GetRuntimeStreamNum()（runtime.cc:6202）—— maxAllocStreamNum + rsvAicpuStreamNum（行6207）
+  → RT_MAX_STREAM_ID 宏（base_info.hpp:303）
+    → shm_cq.cc / task_allocator.cc / dvpp_grp.cc 等模块的数组/map 初始化
+```
+
+**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `normal_stream_num` 读取。
+
+#### 3.2.7 stubEventCount
+
+**含义**：离线编译态（stub 模式）下可用的 event 数量上限。通过 `rtGetAvailEventNum()` 接口返回给 GE/上层框架，GE 据此决定编译阶段可使用的 event 数量。在线模式下该值可能被驱动返回的实际值覆盖。属于离线编译态的 stub 概念，GE 已不再使用该接口。
+
+**各平台取值**：
+
+| 平台 | 值 |
+| --- | --- |
+| default / 610_lite / mc62cm12a | 512 |
+| mini / dc / adc / tiny | 1024 |
+| cloud / mini_v3 / 910_B_93 | 65536 |
+| as31xm1 | 65536 |
+| 950 / 910_96 | 131072 |
+
+**使用方调用栈**：
+
+```
+用户调用 rtGetAvailEventNum()
+  → api_c.cc:636（C API 入口）
+    → ApiDecorator::GetAvailEventNum()（api_decorator.cc:376）
+      → ApiImpl::GetAvailEventNum()（api_impl.cc:1823）
+        → 读取 macroValue_.stubEventCount（行1831）
+```
+
+**处理建议**：**删除**。设计文档明确指出 stub 相关字段为离线编译态的东西，GE 已不再使用。删除后 `api_impl.cc` 中 `rtGetAvailEventNum()` 的 stub 场景打印 WARNING 日志提示接口已废弃（如：`RT_LOG(RT_LOG_WARNING, "rtGetAvailEventNum is deprecated.")`）。
+
+#### 3.2.8 maxReportTimeoutCnt
+
+**含义**：流同步（StreamSync / TaskWait）时，等待 CQE 回报超时后的最大重试次数。在 `ReportTimeoutProc()` 中，当引擎等待 CQE 超时（单次超时时间由 `reportWaitTimeout` 决定）时，累计超时次数并与 `maxReportTimeoutCnt` 比较：未达上限则继续重试等待，达到上限则判定任务超时并报错。MDC 平台设为 1（快速超时），云端平台设为 36（长时间等待）。
+
+**各平台取值**：
+
+| 平台 | 值 | 常量名 |
+| --- | --- | --- |
+| default / cloud / dc / mini / 950 / 910_96 | 36 | MAX_REPORT_TIMEOUT_CNT |
+| 910_B_93 / tiny / mini_v3 | 360 | MAX_REPORT_TIMEOUT_CNT_STARS |
+| 610_lite / adc / as31xm1 / mc62cm12a | 1 | MAX_REPORT_TIMEOUT_CNT_MDC |
+
+**与 DevProperties.reportWaitTimeout 的区别**：
+
+两者协同使用但概念不同，**不可合并**：
+
+| 对比项 | `RtMacroValue.maxReportTimeoutCnt` | `DevProperties.reportWaitTimeout` |
+| --- | --- | --- |
+| **含义** | 超时**重试次数**上限 | 单次超时**等待时间**（ms） |
+| **使用位置** | `ReportTimeoutProc()` 中判断累计超时次数是否达到上限 | `Engine::SetWaitTimeout()` 中设置引擎等待超时时间 |
+| **超时总时间** | = `reportWaitTimeout * maxReportTimeoutCnt` | 单次等待时间 |
+
+**各平台取值对比**：
+
+| 平台 | `maxReportTimeoutCnt` (重试次数) | `reportWaitTimeout` (ms) | 总超时时间 |
+| --- | --- | --- | --- |
+| cloud / dc / mini / 950 / 910_96 | 36 | 5000 (RT_REPORT_TIMEOUT_TIME) | 180 秒 |
+| 910_B_93 / tiny / mini_v3 | 360 | 5000 (RT_REPORT_TIMEOUT_TIME) | 1800 秒 |
+| 610_lite / adc | 1 | 1000 (RT_REPORT_MDC_TIMEOUT_TIME) | 1 秒 |
+| as31xm1 / mc62cm12a | 1 | 1000 / 5000 | 1~5 秒 |
+
+> **关键区别**：`reportWaitTimeout` 决定的是引擎每次等待 CQE 回报的超时时间（如 5 秒），`maxReportTimeoutCnt` 决定的是超时后可以重试几次。MDC 平台设为 1 次是因为嵌入式场景需要快速超时，STARS 平台设为 360 次是因为大模型任务执行时间长。
+
+**使用方调用栈**：
+
+```
+【maxReportTimeoutCnt 的使用路径 —— 超时重试次数判断】
+
+链路1 - V200 任务回收超时：
+ReportTimeoutProc()（task_recycle_send_sync.cc:37）—— 判断超时次数（行50）
+  → SyncTaskProcCqReport()（task_recycle_send_sync.cc:114）
+    → SyncTask()（task_recycle_send_sync.cc:193）—— 公开导出函数
+      → Engine::SyncTask()（engine.cc:1213）
+        → TaskWait / StreamSync API
+
+链路2 - 引擎级超时处理：
+Engine::ReportTimeoutProc()（engine.cc:795）—— 判断超时次数（行813）
+  → DirectHwtsEngine / AsyncHwtsEngine / StarsEngine 的 SyncTask 流程
+    → TaskWait / StreamSync API
+
+【DevProperties.reportWaitTimeout 的使用路径 —— 单次等待超时时间】
+
+DirectHwtsEngine::Init()（direct_hwts_engine.cc:97）
+  → SetWaitTimeout(device_->GetDevProperties().reportWaitTimeout)
+    → 设置引擎单次等待 CQE 回报的超时时间
+```
+
+**处理建议**：**从 RtMacroValue 中删除，挪到 DevProperties 中新增 `maxReportTimeoutCnt` 字段**。该字段非芯片硬件规格，但仍有使用方（MDC、STARS 等），不能直接删除使用逻辑。注意与 DevProperties 已有的 `reportWaitTimeout`（超时时间 ms）概念不同（一个是重试次数，一个是单次等待时间），需新增独立字段。各平台在 `dev_info_reg.cc` 中注册对应值。
+
+#### 3.2.9 maxTaskNumPerHugeStream（保留）
+
+**含义**：每条大流（huge stream）可下发的最大任务数（即 huge stream 的 SQ 深度）。在 `Stream::Setup()` 中决定 huge stream 的 sqDepth；在 `Engine::SendTask()` 和 `Stream::StarsAddTaskToStream()` 中用于判断任务提交时的 SQ 深度边界；通过 `rtGetMaxStreamAndTask()` 返回给 GE，GE 据此决定大流模型的任务容量。当前仅 610_lite 平台启用了 huge stream（默认 8192），其余平台均为 0（不启用）。
+
+**各平台取值**：所有平台均为 **0**（当前无平台启用 huge stream depth），仅 610_lite 默认为 8192（可被 ini 覆盖）。
+
+**使用方调用栈**：
+
+```
+链路1 - Stream 初始化：
+Stream::Setup()（stream.cc:571）—— 用 maxTaskNumPerHugeStream 决定 sqDepth（行574-575）
+  → Stream 创建流程 → rtStreamCreate 等 API
+
+链路2 - 任务回收定位：
+Stream::GetFinishedTaskIdBySqHead()（stream.cc:1539）—— 用于计算已完成任务 ID（行1542）
+  → StarsEngine / Engine 的任务回收逻辑
+
+链路3 - STARS 任务提交：
+Stream::StarsAddTaskToStream()（stream.cc:3041）—— 判断 huge stream sqDepth（行3046）
+  → AllocTaskAndSendStars()（task_submit.cc:397）
+    → SubmitTaskStars()（task_submit.cc:604）
+      → Engine::SubmitTask()（engine.cc:139）
+
+链路4 - 引擎发送任务：
+Engine::SendTask()（engine.cc:1040）—— 用 maxTaskNumPerHugeStream 计算 sqDepth（行1149）
+  → Engine::SubmitTask()（engine.cc:139）
+
+链路5 - 返回给外部查询：
+用户调用 rtGetMaxStreamAndTask()
+  → ApiImpl::GetMaxStreamAndTask()（api_impl.cc:1757）
+    → 读取 macroValue_.maxTaskNumPerHugeStream（行1776）
+```
+
+**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `huge_stream_depth` 读取。
+
+#### 3.2.10 maxAllocHugeStreamNum（保留）
+
+**含义**：设备上最大可分配的大流（huge stream）数量。通过 `rtGetMaxStreamAndTask()` 和 `rtGetAvailStreamNum()` 返回给 GE/上层框架，用于大流资源规划。注意：业务代码中实际使用的是 DevProperties 中的同名字段 `props.maxAllocHugeStreamNum`，RtMacroValue 中的该字段赋值后从未被读取。
+
+**各平台取值**：所有 DC 平台均为 **0**，仅 610_lite 为 **16**。
+
+**使用方调用栈**：
+
+```
+RtMacroValue 中的 maxAllocHugeStreamNum 赋值后无代码读取。
+
+业务代码中使用的是 DevProperties 中的同名字段 props.maxAllocHugeStreamNum：
+用户调用 rtGetMaxStreamAndTask() / rtGetAvailStreamNum()
+  → ApiImpl::GetMaxStreamAndTask()（api_impl.cc:1757）/ ApiImpl::GetAvailStreamNum()（api_impl.cc:1785）
+    → 读取 props.maxAllocHugeStreamNum（行1770,1775,1797,1801）
+```
+
+**特殊情况**：`DevProperties` 中已存在 `maxAllocHugeStreamNum` 字段（device_properties.h:237），且各平台 `dev_info_reg.cc` 中已有注册。`api_impl.cc` 中已优先使用 `props.maxAllocHugeStreamNum`。
+
+**处理建议**：**直接从 RtMacroValue 中删除**。业务代码中仅使用 `props.maxAllocHugeStreamNum`（DevProperties），`macroValue_.maxAllocHugeStreamNum` 赋值后从未被读取。但整改后需将 DevProperties 中该字段的值改为从 ini 的 `huge_stream_num` 读取（当前是 `dev_info_reg.cc` 硬编码注册）。
+
+#### 3.2.11 maxModelNum
+
+**含义**：设备上最大可加载的模型数量。通过 `rtGetMaxModelNum()` 接口返回给 GE/上层框架，GE 据此限制同时加载的模型数量。在 `ApiImpl::GetMaxModelNum()` 中，部分平台会根据 DevProperties 的 `resetMaxModelNum` flag 和 TS 版本动态调整为固定值 2048。
+
+**各平台取值**：
+
+| 平台 | 值 |
+| --- | --- |
+| default / cloud / dc / mini | 1024 |
+| 910_B_93 / 950 / 910_96 / tiny / mini_v3 | 2048 |
+| 610_lite / adc / mc62cm12a | 256 |
+| as31xm1 | 64 |
+
+**使用方调用栈**：
+
+```
+用户调用 rtGetMaxModelNum()
+  → api_c.cc:646（C API 入口）
+    → ApiDecorator::GetMaxModelNum()（api_decorator.cc:386）
+      → ApiImpl::GetMaxModelNum()（api_impl.cc:1950）
+        → 读取 macroValue_.maxModelNum（行1961,1966）
+        → 部分条件下根据 TS 版本 / resetMaxModelNum flag 调整为 2048
+```
+
+**处理建议**：**删除**。`rtGetMaxModelNum()` 接口同步删除（GE 已不再调用）。`ApiImpl::GetMaxModelNum()` 及其装饰器、C API 入口一并删除。`resetMaxModelNum` flag 相关的复杂逻辑（根据 TS 版本动态调整）一并删除。DevProperties 中的 `resetMaxModelNum` 字段一并清理——经分析，`resetMaxModelNum` 的唯一读取者为 `ApiImpl::GetMaxModelNum()`（api_impl.cc:1960,1971,1975），该函数将随 `rtGetMaxModelNum` 接口一起删除，因此 `resetMaxModelNum` 字段声明（device_properties.h:238）、相关常量 `NUM_RESET_WITH_FIXED_VALUE` / `NUM_RESET_WITH_DRIVER`（device_properties.h:29-30）、以及 15 个平台 `dev_info_reg.cc` 中的注册代码均可一并清理。
+
+#### 3.2.12 rtsqDepth（保留）
+
+**含义**：硬件 RTSQ（Runtime Submit Queue）的最大 SQE（Submit Queue Entry）深度，即一条流的 SQ 队列最多可容纳的 SQE 条目数。这是 Runtime 中使用最广泛的字段，贯穿任务提交的整个生命周期：（1）`Stream` 构造时初始化 `sqDepth_`；（2）`NpuDriverRes::AllocSqCqRes()` 向驱动申请 SQ/CQ 资源时指定队列深度；（3）`DavidArgManage::CreateArgRes()` 按 rtsqDepth 分配参数池内存；（4）`RawDevice::AllocMemForSqVirtualArr()` 分配 SQ 虚拟地址数组；（5）`GetSqPosAddr()` 和 `UpdateTaskIdFlip()` 中做 SQ 位置的环形回绕判断；（6）`AdjustRecycleTaskID()` 中做任务回收 ID 映射；（7）`InterChipDqsTaskInit()` 中计算 DQS 分组数。
+
+**各平台取值**：
+
+| 平台 | 值 | 说明 |
+| --- | --- | --- |
+| default（MacroInit入口） | 4096 | runtime.cc:255 |
+| dc | 2048 | |
+| tiny / mini_v3 | 2048 | |
+| 910_B_93 | 4096（默认）/ 2048（支持 SQ Device Mem 时） | 根据驱动特性 FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY 动态选择 |
+| 950 / 910_96 | 2049 | |
+| mc62cm12a | 4089 | |
+| as31xm1 | 4096 | |
+| cloud / mini / 610_lite / adc | 4096 | 未显式设置，继承默认值 |
+
+**与 DevProperties.sqeDepth 的区别**：
+
+两者使用场景不同，**不可合并**：
+
+| 对比项 | `RtMacroValue.rtsqDepth` | `DevProperties.sqeDepth` |
+| --- | --- | --- |
+| **用途** | Runtime 层 SQ 队列深度，贯穿整个任务生命周期 | 物理 SQ/CQ 分配时**覆盖驱动默认 SQ 深度**的参数 |
+| **使用范围** | 9 条链路（Stream 初始化、参数池分配、环形回绕、任务回收等） | 仅在 `NormalSqCqAllocate()` 中使用 1 处 |
+| **含义** | SQ 队列的**实际深度**（Runtime 内部使用） | 向驱动申请物理 SQ 资源时的**请求深度**（驱动接口参数） |
+
+**各平台取值对比**：
+
+| 平台 | `rtsqDepth` (RtMacroValue) | `sqeDepth` (DevProperties) | `cqeSize` (DevProperties) | NormalSqCqAllocate 中实际使用的 sqeDepth |
+| --- | --- | --- | --- | --- |
+| 950 | 2049 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (2049)，走 SQCQ_ALLOC_EX 分支 |
+| 910_96 | 2049 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (2049)，走 SQCQ_ALLOC_EX 分支 |
+| mc62cm12a | 4089 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (4089)，走 SQCQ_ALLOC_EX 分支 |
+| 910_B_93 | 2048/4096 | UINT32_MAX | RT_VIRTUAL_CQE_SIZE | rtsqDepth，走 sqeDepth==UINT32_MAX 分支 |
+| tiny | 2048 | 2048 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (2048)，走 sqeDepth!=UINT32_MAX 分支 |
+| mini_v3 | 2048 | 2048 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (2048)，走 sqeDepth!=UINT32_MAX 分支 |
+| as31xm1 | 4096 | 4096 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (4096)，走 sqeDepth!=UINT32_MAX 分支 |
+| cloud | 4096 | UINT32_MAX | DEFAULT_CQE_SIZE | 默认 1024（cqeSize 不匹配，不进入任何覆盖分支） |
+| dc | 2048 | UINT32_MAX | DEFAULT_CQE_SIZE | 默认 1024（同上） |
+| mini | 4096 | UINT32_MAX | DEFAULT_CQE_SIZE | 默认 1024（同上） |
+| adc | 4096 | UINT32_MAX | DEFAULT_CQE_SIZE | 默认 1024（同上） |
+| 610_lite | 4096 | UINT32_MAX | DEFAULT_CQE_SIZE | 默认 1024（同上） |
+
+> **关键区别**：`sqeDepth` 仅用于驱动接口 `NormalSqCqAllocate()` 中确定向驱动申请物理 SQ 的深度；而 `rtsqDepth` 是 Runtime 内部管理 SQ 队列的核心参数，决定 Stream 的 SQ 容量、任务环形队列大小、参数池分配等。在 `NormalSqCqAllocate()` 中，`sqeDepth` 的取值通过复杂的条件分支最终可能被 `rtsqDepth` 覆盖（sqeDepth==UINT32_MAX 或支持 SQCQ_ALLOC_EX 时），也可能直接使用 `sqeDepth` 自身的值（tiny/mini_v3/as31xm1 等平台）。
+
+**使用方调用栈**：
+
+```
+【rtsqDepth 的使用路径（9条，贯穿任务全生命周期）】
+
+链路1 - MacroInit 初始化：
+Runtime::MacroInit()（runtime.cc:253）
+  → 赋值 rtsqDepth（行255）
+  → starsPendingMax_ = rtsqDepth * 3/4（行267）
+
+链路2 - Stream 构造/初始化：
+Stream::Stream()（stream.cc:113）—— sqDepth_ = rtsqDepth
+Stream::Setup()（stream.cc:571）—— 用 rtsqDepth 决定 sqDepth（行574-575）
+  → rtStreamCreate 等流创建 API
+
+链路3 - NPU 驱动 SQ/CQ 资源分配：
+NpuDriver::NormalSqCqAllocate()（npu_driver_res.cc:1449）
+  → 行1487-1490: 若 sqeDepth==UINT32_MAX（1980C 等场景）:
+      normalSqCqAllocInputInfo.sqeDepth = rtsqDepth  ← 【rtsqDepth 覆盖 sqeDepth】
+  → 行1493-1495: 若支持 SQCQ_ALLOC_EX（David/950 场景）:
+      normalSqCqAllocInputInfo.sqeDepth = rtsqDepth  ← 【rtsqDepth 覆盖 sqeDepth】
+  上层调用：
+    StreamSqCqManage::Alloc()（stream_sqcq_manage.cc:299）
+      → StreamSqCqManage::AllocStreamSqCq()（stream_sqcq_manage.cc:66）
+        → Stream::Setup()（stream.cc:571）
+          → rtStreamCreate 等流创建 API
+
+链路4 - DQS 任务初始化：
+InterChipDqsTaskInit()（dqs_c.cc:293）—— grpCnt = (rtsqDepth - 8) / 4（行297）
+  → LaunchDqsInterChipTaskByType()（dqs_c.cc:259）
+    → InitDqsInterChipTasks()
+
+链路5 - 任务回收 ID 调整：
+AdjustRecycleTaskID()（task_recycle_common_base.cc:207）—— 用 rtsqDepth 做 ID 映射（行211）
+  → TryReclaimToTask() → 回收机制核心链路
+
+链路6 - David 平台 SQ 地址计算：
+GetSqPosAddr()（stars_david.cc:65）—— 判断 pos >= rtsqDepth（行68）
+  → ConstructDavidDvppSqe()（stars_david.cc:197）
+    → ToConstructDavidSqe()（stars_david.cc:110）
+      → DavidSendTask()（task_david.cc:423）
+
+链路7 - David 参数池分配：
+DavidArgManage::CreateArgRes()（arg_manage_david.cc:19）—— size = ARG_POOL_SQ_SIZE * rtsqDepth（行24）
+  → DavidStream::CreateStreamArgRes()（stream_david.cc:144）
+
+链路8 - SQ 虚拟地址数组分配：
+RawDevice::AllocMemForSqVirtualArr()（raw_device.cc:1477）—— allocSize = rtsqDepth * sizeof(uint64_t)（行1479）
+  → RawDevice::Init()（raw_device.cc:599）
+
+链路9 - Task 提交位置调整：
+UpdateTaskIdFlip()（task_david.cc:408）—— 判断 (prePos + sqeNum) < rtsqDepth（行414）
+  → DavidSendTask()（task_david.cc:423）
+
+
+【DevProperties.sqeDepth 的使用路径（仅 1 处）】
+
+NpuDriver::NormalSqCqAllocate()（npu_driver_res.cc:1449）
+  → 行1477: uint32_t sqeDepth = GetDevProperties().sqeDepth
+  → 行1479: if (cqeSize == RT_VIRTUAL_CQE_SIZE && sqeDepth != UINT32_MAX)
+      → 行1482: normalSqCqAllocInputInfo.sqeDepth = sqeDepth  ← 【直接使用 sqeDepth】
+      （适用平台：tiny/mini_v3/as31xm1，sqeDepth 分别为 2048/2048/4096）
+  → 行1487: if (cqeSize == RT_VIRTUAL_CQE_SIZE && sqeDepth == UINT32_MAX)
+      → 行1489: normalSqCqAllocInputInfo.sqeDepth = rtsqDepth  ← 【被 rtsqDepth 覆盖】
+      （适用平台：910_B_93，sqeDepth=UINT32_MAX）
+  → 行1493: if (支持 SQCQ_ALLOC_EX)
+      → 行1495: normalSqCqAllocInputInfo.sqeDepth = rtsqDepth  ← 【被 rtsqDepth 覆盖】
+      （适用平台：950/910_96/mc62cm12a，sqeDepth=UINT32_MAX）
+  → cloud/dc/mini/adc/610_lite 等 DEFAULT_CQE_SIZE 平台不进入上述分支，使用默认值 1024
+
+  上层调用：
+    StreamSqCqManage::Alloc()（stream_sqcq_manage.cc:299）
+      → StreamSqCqManage::AllocStreamSqCq()（stream_sqcq_manage.cc:66）
+        → Stream::Setup()（stream.cc:571）
+          → rtStreamCreate 等流创建 API
+```
+
+**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `rtsq_depth` 读取。该字段使用最广泛（9 条链路），迁移时需仔细核对所有引用点。注意与 DevProperties 已有的 `sqeDepth` 不等价，需独立新增字段。
+
+#### 3.2.13 rtcqDepth
+
+**含义**：物理 SQ/CQ 分配时的 CQ 队列深度。在 `NpuDriver::NormalSqCqAllocate()` 中，当平台支持 `RT_FEATURE_DRIVER_RESOURCE_SQCQ_ALLOC_EX` 特性时（David/950 平台），使用 `rtcqDepth` 作为向驱动申请物理 CQ 资源的深度参数。
+
+**与 DevProperties.cqeDepth 的区别**：
+
+两者使用场景完全不同，**不可合并**：
+
+| 对比项 | `RtMacroValue.rtcqDepth` | `DevProperties.cqeDepth` |
+| --- | --- | --- |
+| **用途** | **物理 SQ/CQ 分配**时的 CQ 深度 | **逻辑 CQ 分配**时的 CQE 深度 |
+| **使用函数** | `NormalSqCqAllocate()`（npu_driver_res.cc:1449） | `LogicCqAllocate()`（npu_driver_res.cc:1569）/ `LogicCqAllocateV2()`（npu_driver_res.cc:1614） |
+| **生效条件** | 仅支持 `SQCQ_ALLOC_EX` 特性的平台（David/950） | 所有 STARS 平台的逻辑 CQ 分配 |
+| **DVPP 分组** | 不区分 | `LogicCqAllocateV2` 中根据 `CQE_DEPTH_DVPP_GRP` 区分 DVPP 分组（16384）和非 DVPP 分组（4096） |
+
+**各平台取值对比**：
+
+| 平台 | `rtcqDepth` (RtMacroValue) | `cqeDepth` (DevProperties) | 说明 |
+| --- | --- | --- | --- |
+| 950 | 2049 (=rtsqDepth) | 16384 (CQE_DEPTH_DVPP_GRP) | 两者差距大，不可混用 |
+| 910_96 | =rtsqDepth (4096) | 16384 (CQE_DEPTH_DVPP_GRP) | 同上 |
+| 910_B_93 | 0 (未赋值) | 16384 (CQE_DEPTH_DVPP_GRP) | rtcqDepth 未启用 |
+| mc62cm12a | 1024 | 1024 | 碰巧相等，但使用场景不同 |
+| cloud | 0 (未赋值) | 1024 | rtcqDepth 未启用 |
+| dc | 0 (未赋值) | 1024 | rtcqDepth 未启用 |
+| mini | 0 (未赋值) | 1024 | rtcqDepth 未启用 |
+| tiny | 0 (未赋值) | 2048 | rtcqDepth 未启用 |
+| mini_v3 | 0 (未赋值) | 2048 | rtcqDepth 未启用 |
+| adc | 0 (未赋值) | 4096 | rtcqDepth 未启用 |
+| 610_lite | 0 (未赋值) | 4096 | rtcqDepth 未启用 |
+| as31xm1 | 0 (未赋值) | 4096 | rtcqDepth 未启用 |
+
+**使用方调用栈**：
+
+```
+【rtcqDepth 的使用路径 —— 物理 SQ/CQ 分配】
+
+用户 API: rtStreamCreate / rtStreamCreateWithFlags 等
+  → stream_c.cc:438 → stm->Setup()
+    → Stream::Setup()（stream.cc:571）/ DavidStream::Setup()（stream_david.cc:620）
+      → StreamSqCqManage::AllocStreamSqCq()（stream_sqcq_manage.cc:66）
+        / StreamSqCqManage::AllocDavidStreamSqCq()（stream_sqcq_manage.cc:115）
+        → StreamSqCqManage::Alloc()（stream_sqcq_manage.cc:299）
+          → NpuDriver::NormalSqCqAllocate()（npu_driver_res.cc:1449）
+            → 行1465: 默认 cqeDepth = 1024U
+            → 行1487-1490: 若 sqeDepth==UINT32_MAX（1980C 场景）:
+                cqeDepth = Runtime::macroValue_.rtsqDepth
+            → 行1493-1496: 若支持 SQCQ_ALLOC_EX（David/950 场景）:
+                cqeDepth = Runtime::macroValue_.rtcqDepth  ← 【使用 rtcqDepth】
+            → 行1499-1501: 虚拟机 flat 地址场景覆盖为 CQ_DEPTH_FOR_FLAT_ADDR_VIRTURE_MACH
+            → 调用 halSqCqAllocate() 向驱动申请物理 SQ+CQ 资源
+
+【DevProperties.cqeDepth 的使用路径 —— 逻辑 CQ 分配】
+
+用户 API: rtStreamCreate / rtStreamCreateWithFlags 等
+  → stream_c.cc:438 → stm->Setup()
+    → Stream::Setup()（stream.cc:571）
+      → Stream::AllocLogicCq()（stream.cc:3495）
+        → StreamSqCqManage::AllocLogicCq()（stream_sqcq_manage.cc:497）
+          → NpuDriver::LogicCqAllocateV2()（npu_driver_res.cc:1614）
+            → 行1624-1629: 若 props.cqeDepth == CQE_DEPTH_DVPP_GRP(16384):
+                DVPP 分组场景: cqeDepth = 16384
+                非 DVPP 分组: cqeDepth = 4096
+              否则: cqeDepth = props.cqeDepth  ← 【使用 DevProperties.cqeDepth】
+            → 调用 halSqCqAllocate() 向驱动申请逻辑 CQ 资源
+
+          / NpuDriver::LogicCqAllocate()（npu_driver_res.cc:1569）
+            → 行1578: cqeDepth = GetDevProperties().cqeDepth  ← 【使用 DevProperties.cqeDepth】
+            → 调用 halSqCqAllocate() 向驱动申请逻辑 CQ 资源
+
+  DvppGrp::Setup()（dvpp_grp.cc:35）
+    → NpuDriver::LogicCqAllocateV2()
+      → 同上路径，使用 DevProperties.cqeDepth
+
+  CtrlStream::Setup()（ctrl_stream.cc:15）
+    → NpuDriver::LogicCqAllocate()
+      → 同上路径，使用 DevProperties.cqeDepth
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `rtcqDepth` 字段**。注意不能与 DevProperties 中已有的 `cqeDepth` 字段合并，两者使用场景不同（物理 CQ vs 逻辑 CQ）、取值不同（如 950 平台 rtcqDepth=2049 vs cqeDepth=16384）。各平台在 `dev_info_reg.cc` 中注册对应值（950 平台为 2049，910_96 为 rtsqDepth，mc62cm12a 为 1024，其余平台为 0）。
+
+#### 3.2.14 baseAicpuStreamId
+
+**含义**：AICPU 流 ID 的基础偏移量，用于 AICPU Stream ID 的编码/解码位掩码运算。在 `AllocAiCpuStreamId()` 中通过 `id = tmpId | baseAicpuStreamId` 将普通流 ID 编码为 AICPU 流 ID；在 `FreeAiCpuStreamId()` 中通过 `tmpId = id & (~baseAicpuStreamId)` 解码还原。
+
+**各平台取值**：
+
+| 平台 | 值 | 常量名 |
+| --- | --- | --- |
+| default / cloud / dc / mini / 950 / 910_96 / mini_v3 / tiny / 610_lite / adc / as31xm1 / mc62cm12a | 1024 | BASE_AICPU_STREAM_ID |
+| 910_B_93（默认） | 2048 | BASE_AICPU_STREAM_ID_V2 |
+| 910_B_93（支持 SQ 动态绑定时） | 32768 (32*1024) | BASE_AICPU_STREAM_ID_V2_MAX_STREAM |
+
+> **注意**：910_B_93 平台在 `MacroInit910B()` 中根据驱动特性 `FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND` 动态选择值（dev_info_proc_func.cc:49-51），默认为 2048，支持动态绑定时为 32768。
+
+**使用方调用栈**：
+
+```
+链路1 - 分配 AICPU Stream ID：
+Runtime::AllocAiCpuStreamId()（runtime.cc:4688）—— id = tmpId | baseAicpuStreamId（行4693）
+  → Stream 创建 API（rtStreamCreate 等）
+
+链路2 - 释放 AICPU Stream ID：
+Runtime::FreeAiCpuStreamId()（runtime.cc:4736）—— tmpId = id & (~baseAicpuStreamId)（行4738-4739）
+  → Stream 销毁 API
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `baseAicpuStreamId` 字段**。各平台在 `dev_info_reg.cc` 中注册对应值。910_B_93 平台需根据驱动特性动态设置（2048 或 32768），其余平台固定为 1024。
+
+#### 3.2.15 expandStreamRsvTaskNum
+
+**含义**：Capture 模式下扩展流（expand stream / software SQ）需要额外预留的 SQE 数。在扩流场景中，调用 `AllocSoftwareSqAddr()` 分配软件 SQ 地址时，需要在 `CAPTURE_TASK_RESERVED_NUM` 基础上额外加上 `expandStreamRsvTaskNum` 个预留位；在 `SendTaskToQueue()` 中判断 Capture 流是否已满时也需加上该预留数。仅 950（David）平台为 8，其余平台为 0（不启用扩展流预留）。
+
+**各平台取值**：仅 950 平台赋值为 **8**，其余平台为 0。
+
+**使用方调用栈**：
+
+```
+链路1 - 扩流 DMA 转换：
+ConvertAsyncDmaForSoftWareSq()（aix_c.cc:128）—— AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM + expandStreamRsvTaskNum)（行134）
+  → UpdateDavidKernelTaskSubmit()（aix_c.cc:149）
+    → StreamLaunchKernelV1()（aix_c.cc:242）
+      → ApiImplDavid::KernelLaunchEx()（api_impl_david.cc:67）
+        → 用户 API：rtKernelLaunch 等
+
+链路2 - SQE 更新任务提交：
+Context::UpdateNormalKernelTaskForSoftwareSq()（context.cc:1042）—— AllocSoftwareSqAddr(... + expandStreamRsvTaskNum)（行1050-1051）
+  → Context::UpdateNormalKernelTask()（context.cc:1083）
+    → Task 更新 API
+
+链路3 - Capture 流扩展检查：
+Stream::SendTaskToQueue()（stream.cc:3030）—— 判断 captureSqeNum + RESERVED + expandStreamRsvTaskNum >= sqDepth（行4126）
+  → Stream::SendTask() → 任务提交 API
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。在 DevProperties 中新增 `expandStreamRsvTaskNum` 字段，由各平台 `dev_info_reg.cc` 注册（950 平台注册为 8，其余平台注册为 0）。
+
+#### 3.2.16 expandStreamSqDepthAdapt
+
+**含义**：扩展流 SQ 深度的自适应调整值。在 `Stream::AllocSoftwareSqAddr()` 中，分配软件 SQ 后通过 `SetSqDepth(sqDepthAfterUpdate - expandStreamSqDepthAdapt)` 对 SQ 深度做微调，使其满足 STARS v2 硬件的对齐要求（如 8 的倍数 + 1）。仅 950（David）平台为 7，其余平台为 0（不做调整）。
+
+**各平台取值**：仅 950 平台赋值为 **7**，其余平台为 0。
+
+**使用方调用栈**：
+
+```
+Stream::AllocSoftwareSqAddr()（stream.cc:4371）—— SetSqDepth(sqDepthAfterUpdate - expandStreamSqDepthAdapt)（行4395）
+  → 被以下函数调用：
+    ├─ ConvertAsyncDmaForSoftWareSq()（aix_c.cc:134）
+    ├─ Context::UpdateNormalKernelTaskForSoftwareSq()（context.cc:1050）
+    └─ CaptureModel::AllocSqAddr()（capture_model.cc:756）
+      → 各种扩流场景的初始化和更新流程
+说明：用于调整 SQ 深度以符合 STARS v2 的对齐要求（8 的倍数 + 1）
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。在 DevProperties 中新增 `expandStreamSqDepthAdapt` 字段，由各平台 `dev_info_reg.cc` 注册（950 平台注册为 7，其余平台注册为 0）。
+
+#### 3.2.17 expandStreamAdditionalSqeNum
+
+**含义**：Capture 模式下构建 SQ/CQ 时，为每条流额外分配的 SQE 数量。在 `CaptureModel::AllocSqAddr()` 中调用 `stm->AllocSoftwareSqAddr(expandStreamAdditionalSqeNum)` 为 Capture 模型的每条 Stream 分配额外的软件 SQ 空间，确保 Capture 执行时有足够的 SQE 余量。仅 950（David）平台为 8，其余平台为 0。
+
+**各平台取值**：仅 950 平台赋值为 **8**，其余平台为 0。
+
+**使用方调用栈**：
+
+```
+CaptureModel::AllocSqAddr()（capture_model.cc:751）—— stm->AllocSoftwareSqAddr(expandStreamAdditionalSqeNum)（行756）
+  → CaptureModel::BuildSqCq()（capture_model.cc:446）
+    → CaptureModel 初始化 / Model 执行前准备
+说明：用于 Capture 模式下为每个 Stream 额外分配 SQE 空间
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。在 DevProperties 中新增 `expandStreamAdditionalSqeNum` 字段，由各平台 `dev_info_reg.cc` 注册（950 平台注册为 8，其余平台注册为 0）。
+
+#### 3.2.18 rsvAicpuStreamNum
+
+**含义**：为 AICPU 预留的流数量。在 `GetRuntimeStreamNum()` 中与 `maxAllocStreamNum` 相加得到 Runtime 支持的最大流总数（`RT_MAX_STREAM_ID` 宏），该总数影响 shm_cq、task_allocator、dvpp_grp 等模块的数组/map 预分配大小。
+
+**各平台取值**：
+
+| 平台 | 值 |
+| --- | --- |
+| 910_B_93 | 1024 |
+| 950 | 0（显式赋值） |
+| 其余平台 | 0（未赋值，默认值） |
+
+**使用方调用栈**：
+
+```
+GetRuntimeStreamNum()（runtime.cc:6202）—— return maxAllocStreamNum + rsvAicpuStreamNum（行6207）
+  → RT_MAX_STREAM_ID 宏（base_info.hpp:303）
+    → shm_cq.cc / task_allocator.cc / dvpp_grp.cc 等模块的数组/map 初始化
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `rsvAicpuStreamNum` 字段**。910_B_93 平台在 `dev_info_reg.cc` 中注册为 1024，其余平台注册为 0。
+
+#### 3.2.19 DevProperties 重复字段分析
+
+`DevProperties`（定义于 `device_properties.h:208-303`）中已存在以下与 `RtMacroValue` 含义重复或相关的字段：
+
+| DevProperties 字段 | 对应 RtMacroValue 字段 | 说明 |
+| --- | --- | --- |
+| `maxAllocHugeStreamNum` (行237) | `maxAllocHugeStreamNum` | **完全重复**。DevProperties 已通过各平台 `dev_info_reg.cc` 注册，`api_impl.cc` 已优先使用 DevProperties 的值。迁移时直接复用，删除 RtMacroValue 中的同名字段 |
+| `resetMaxModelNum` (行238) | `maxModelNum` | **功能相关，一并清理**。DevProperties 中是 flag 位（含 NUM_RESET_WITH_FIXED_VALUE / NUM_RESET_WITH_DRIVER），`api_impl.cc:1960` 根据该 flag 决定返回固定值 2048 还是 macroValue_.maxModelNum。其唯一读取者 `ApiImpl::GetMaxModelNum()` 将随 `rtGetMaxModelNum` 接口一起删除，因此 `resetMaxModelNum` 字段、相关常量及 15 个平台注册代码一并清理 |
+| `sqeDepth` (行262) | `rtsqDepth` | **不等价**。两者取值不同，含义不同，`rtsqDepth` 迁移时需在 DevProperties 中新增独立字段，不可复用 `sqeDepth` |
+| `cqeDepth` (行264) | `rtcqDepth` | **不等价**。`rtcqDepth` 用于物理 SQ/CQ 分配（NormalSqCqAllocate），`cqeDepth` 用于逻辑 CQ 分配（LogicCqAllocate/V2）。两者取值差异大（如 950: rtcqDepth=2049, cqeDepth=16384），不可合并 |
+| `reportWaitTimeout` (行302) | `maxReportTimeoutCnt` | **功能相关但不等价**。reportWaitTimeout 是超时时间（ms），maxReportTimeoutCnt 是超时重试次数。两者概念不同，需在 DevProperties 中新增 `maxReportTimeoutCnt` 字段 |
+
+**处理原则**：对于已在 DevProperties 中存在的重复字段，直接复用 DevProperties 的字段，不再重复迁移。
+
+#### 3.2.20 字段处理总结
+
+| 字段 | 处理方式 | 目标位置 | 各平台取值是否一致 | 备注 | 待确认疑问 |
+| --- | --- | --- | --- | --- | --- |
+| maxPersistTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | 所有平台模型下沉流均使用，dev_info_reg.cc注册 | 问曾哥该字段是否还有存在的必要 |
+| **maxTaskNumPerStream** | **保留** | **DevProperties** | 不一致，三种来源 | 场景一：固定值注册；场景二：rtsqDepth - rtsqReservedTaskNum；场景三：ini 覆盖 | 详见 3.2.2 节 |
+| maxSinkTaskNum | 删除 | - | 不一致 | 使用方改为超大值 | - |
+| maxSupportTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | 4个使用场景，dev_info_reg.cc注册 | - |
+| pctraceFileLength | 删除 | - | 两组值 | 老算子注册接口funcMode已废弃，连同 ConfigPCTraceTask 及 context.cc 中 offline pctrace 代码块整体删除 | - |
+| pctraceFileHead | 删除 | - | 两组值 | 同上 | - |
+| **maxAllocStreamNum** | **保留** | **DevProperties** | 不一致 | 从ini读取 | - |
+| stubEventCount | 删除 | - | 不一致 | GE不再使用，接口标记 deprecated | - |
+| maxReportTimeoutCnt | 迁移到DevProperties | DevProperties（新增字段） | 3组值 | 与reportWaitTimeout不等价，需新增字段 | - |
+| **maxTaskNumPerHugeStream** | **保留** | **DevProperties** | 几乎全0，仅610_lite为8192 | 从ini读取 | - |
+| maxAllocHugeStreamNum | 删除（RtMacroValue中无使用方） | DevProperties已有，改为从ini读取 | 几乎全0，仅610_lite为16 | `macroValue_`赋值后未被读取，`props`中已有 | - |
+| maxModelNum | 删除 | - | 不一致 | 同步删除 rtGetMaxModelNum 接口，一并清理 DevProperties 中 resetMaxModelNum 字段及相关常量 | - |
+| **rtsqDepth** | **保留** | **DevProperties** | 不一致 | 从ini读取，使用最广泛 | - |
+| rtcqDepth | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台 | 不能与已有cqeDepth合并，两者值不同 | - |
+| baseAicpuStreamId | 迁移到DevProperties | DevProperties（新增字段） | 不一致（910_B_93为2048/32768） | 910_B_93根据驱动特性动态选择 | - |
+| expandStreamRsvTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为8 | dev_info_reg.cc注册 | - |
+| expandStreamSqDepthAdapt | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为7 | dev_info_reg.cc注册 | - |
+| expandStreamAdditionalSqeNum | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为8 | dev_info_reg.cc注册 | - |
+| rsvAicpuStreamNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致（910_B_93为1024） | 910_B_93平台为1024，其余为0 | - |
+
+### 3.3 5 个接口删除（已完成）
+
+以下 5 个接口已在 commit `7f5acca1` 中完成删除（作者：zhaojingwei，日期：2026-01-04），无需再做删除工作。
+
+| 接口名 | 说明 | 替代方案 |
+| --- | --- | --- |
+| `rtGetAiCoreMemoryRates` | 获取AI Core内存速率 | 架构师要求下线，算子不应关心rate数字 |
+| `rtSetAiCoreMemorySizes` | 设置AI Core内存大小 | helper/GE使用，替换为platform接口获取 |
+| `rtGetMemoryConfig` | 获取内存配置 | 无调用方 |
+| `rtGetAiCoreSpec` | 获取AI Core规格 | 仅TBE用例调用，TBE替换为rtGetSocVersion（AR已跟踪） |
+| `rtAiCoreMemorySizes` | 获取AI Core内存大小 | helper/GE替换为platform接口；pyAsc未对外开放，可下线 |
+
+**删除详情**（commit `7f5acca158fe827540f27ce9b5920515ad0e09d5`）：
+
+共涉及 18 个文件，删除 729 行代码：
+
+| 类别 | 删除的文件 | 说明 |
+| --- | --- | --- |
+| 外部头文件 | `pkg_inc/runtime/runtime/config.h` | 删除接口声明（32行） |
+| 外部头文件 | `pkg_inc/runtime/runtime/mem.h` | 删除接口声明（19行） |
+| 内部头文件 | `src/inc/runtime/config.h` | 删除接口声明（32行） |
+| 内部头文件 | `src/inc/runtime/mem.h` | 删除接口声明（19行） |
+| 业务头文件 | `src/runtime/feature/inc/config.hpp` | 删除内部接口声明（10行） |
+| 业务头文件 | `src/runtime/feature/src/api/api.hpp` | 删除 API 层声明（10行） |
+| API 实现 | `src/runtime/feature/src/api/api_c.cc` | 删除 C 接口实现（60行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_decorator.cc` | 删除装饰器实现（30行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_decorator.hpp` | 删除装饰器声明（10行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_error.cc` | 删除错误处理实现（43行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_error.hpp` | 删除错误处理声明（10行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_impl.cc` | 删除核心实现（78行） |
+| API 实现 | `src/runtime/feature/src/api_impl/api_impl.hpp` | 删除核心声明（9行） |
+| 业务实现 | `src/runtime/feature/src/config.cc` | 删除 Config 类相关实现（34行） |
+| 测试用例 | `test/platform/910B/rt_api_test.cc` | 删除 API 测试（66行） |
+| 测试用例 | `test/platform/910B/rt_utest_api_others.cc` | 删除 API 测试（42行） |
+| 测试用例 | `test/platform/910B/rt_utest_api_test_910b.cc` | 删除 API 测试（139行） |
+| 测试用例 | `test/platform/910B/rt_utest_config.cc` | 删除 Config 测试（86行） |
+
+### 3.4 cce_file 目录现状
+
+当前 `src/runtime/feature/cce_file/ascend950/` 目录包含：
+
+```
+ascend950/
+├── CMakeLists.txt          # 编译dcache_lock算子，安装到lib/ascend950
+├── dcache_lock_aic.cce     # AIC侧dcache lock算子
+└── dcache_lock_aiv.cce     # AIV侧dcache lock算子
+```
+
+目录名 `ascend950` 与芯片名称耦合，需改为 npu-arch 编码 `dav_3510`。
+
+## 4 详细设计
+
+### 4.1 MacroInit 删除 + ini 文件解析统一
+
+#### 4.1.1 目标
+
+删除各平台 `dev_info_proc_func.cc` 中的硬编码 MacroInit 函数，所有芯片平台统一通过 platformInfo 从 ini 文件中读取调度规格。
+
+#### 4.1.2 现有方案复用（adc / 610_lite）
+
+**adc 和 610_lite 平台已实现从 ini 文件读取配置字段的完整流程，且经过现网验证。其他 platform 的方案直接复用这套已有代码，不另行实现新方案。**
+
+现有实现位于：
+- `src/runtime/feature/platform/adc/dev_info_proc_func.cc` → `ParseIniFile()` + `InitMDCStreamInfo()`
+- `src/runtime/feature/platform/610_lite/dev_info_proc_func.cc` → `ParseIniFile()` + `InitLiteStreamInfo()`
+
+现有读取模式如下：
+
+```cpp
+// === 第一步：获取 PlatFormInfos（adc/610_lite 已有的 ParseIniFile 模式）===
+static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
+{
+    const std::string socVersion = GetSocVersionStrByType(socType);
+    if (socVersion.empty()) {
+        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
+        return;
+    }
+    if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
+        RT_LOG(RT_LOG_WARNING, "init failed.");
+        return;
+    }
+    fe::OptionalInfos optInfos;
+    fe::PlatFormInfos platInfos;
+    if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) {
+        RT_LOG(RT_LOG_WARNING, "Get infos failed.");
+        return;
+    }
+    // 调用具体的字段读取函数
+    InitStreamInfo(value, &platInfos);
+}
+
+// === 第二步：逐字段读取（610_lite 的 InitLiteStreamInfo 已验证的模式）===
+static void InitStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
+{
+    // 读取 normal_stream_num → maxAllocStreamNum
+    std::string normalNumStr;
+    uint32_t normalNum = 0U;
+    (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_num", normalNumStr);
+    try {
+        normalNum = static_cast<uint32_t>(std::stoi(normalNumStr));
+    } catch (...) {
+        RT_LOG(RT_LOG_EVENT, "normalNumStr[%s] is inValid.", normalNumStr.c_str());
+    }
+
+    // 读取 rtsq_depth → rtsqDepth
+    std::string rtsqDepthStr;
+    uint32_t rtsqDepth = 0U;
+    (void)platInfos->GetPlatformRes("SoCInfo", "rtsq_depth", rtsqDepthStr);
+    try {
+        rtsqDepth = static_cast<uint32_t>(std::stoi(rtsqDepthStr));
+    } catch (...) {
+        RT_LOG(RT_LOG_EVENT, "rtsqDepthStr[%s] is inValid.", rtsqDepthStr.c_str());
+    }
+
+    // ... 其余字段同理 (huge_stream_num, huge_stream_depth)
+
+    // 赋值逻辑：ini 读到 0 则保留默认值（与 610_lite 一致）
+    value.maxAllocStreamNum = (normalNum == 0U) ? value.maxAllocStreamNum : normalNum;
+    value.rtsqDepth = (rtsqDepth == 0U) ? value.rtsqDepth : rtsqDepth;
+
+    // maxTaskNumPerStream 三种场景处理：
+    // 场景二（rtsqReservedTaskNum > 0）：maxTaskNumPerStream = rtsqDepth - rtsqReservedTaskNum
+    // 场景三（adc/610_lite）：从 ini 读取覆盖（normal_stream_depth / task_num）
+    // 场景一（固定值平台）：dev_info_reg.cc 已直接注册，无需额外处理
+}
+```
+
+**关键设计要点**（沿用现有方案）：
+- 通过 `GetSocVersionStrByType(socType)` 获取 socVersion 字符串
+- 通过 `PlatformInfoManager::Instance().InitializePlatformInfo()` 初始化平台信息
+- 通过 `PlatformInfoManager::GetPlatformInfos(socVersion, platInfos, optInfos)` 获取具体平台信息
+- 通过 `platInfos->GetPlatformRes("SoCInfo", "字段名", strValue)` 逐字段读取
+- 使用 `std::stoi` + `try/catch` 做字符串到整数的转换
+- **字段不存在或解析失败时，值为 0**；赋值时若为 0 则保留原默认值（`610_lite` 已有 `(val == 0U) ? value.field : val` 模式）
+
+#### 4.1.3 ini 文件新增字段
+
+在各芯片的 `Ascendxxx.ini` 文件的 `[SoCInfo]` 段中新增以下字段（610_lite 已有 `normal_stream_num`、`huge_stream_num`、`huge_stream_depth`，需补充 `rtsq_depth`）：
+
+```ini
+[SoCInfo]
+normal_stream_num=128         # 对应 maxAllocStreamNum
+huge_stream_num=0             # 对应 maxAllocHugeStreamNum
+huge_stream_depth=8192        # 对应 maxTaskNumPerHugeStream
+rtsq_depth=4096               # 对应 rtsqDepth
+```
+
+> **注意**：`maxTaskNumPerStream` 有三种来源（详见 3.2.2 节）：（1）固定值平台（mini/tiny/cloud 等）直接在 `dev_info_reg.cc` 注册；（2）减法平台（950/910_B_93 等）由 `rtsqDepth - rtsqReservedTaskNum` 计算得到；（3）ini 覆盖平台（adc/610_lite）先注册默认值，再从 ini 读取覆盖。大部分平台不需要在 ini 中配置该值。
+
+#### 4.1.4 各平台改造方案
+
+当前 12 个平台的改造路径如下：
+
+| 平台 | 现状 | 改造方式 |
+| --- | --- | --- |
+| **adc** | 已有 `ParseIniFile`，读取 `task_num` | 扩展读取字段（补充 `normal_stream_num` 等），删除硬编码 |
+| **610_lite** | 已有 `ParseIniFile`，读取 4 个字段 | 补充 `rtsq_depth` 读取，删除硬编码 |
+| cloud / dc / 910_B_93 / 950 / 910_96 / mini / mini_v3 / tiny / as31xm1 / mc62cm12a | 纯硬编码 | 新增 `ParseIniFile`（复用 adc/610_lite 的代码模式），删除硬编码 |
+
+#### 4.1.5 涉及修改的文件
+
+| 文件 | 修改内容 |
+| --- | --- |
+| `src/runtime/feature/inc/device/dev_info.h` | 删除 RtMacroValue 结构体、DevDynInfoProcFunc 结构体和 MACRO_VALUE_INIT_FUNC 类型定义 |
+| `src/runtime/feature/inc/runtime.hpp` | 修改 MacroInit 接口为 ini 读取逻辑 |
+| `src/runtime/feature/src/runtime.cc` | 实现 ini 读取替代 MacroInit |
+| `src/runtime/feature/platform/*/dev_info_proc_func.cc` | 各平台改为复用 `ParseIniFile` 模式读取 ini，删除硬编码（共12个文件） |
+| `src/runtime/feature/src/api/api_c_soc.cc` | 调整 rtSetSocVersion 中的调用逻辑 |
+| `src/platform/platform_config/cann/*.ini` | 各芯片 ini 补充 `normal_stream_num` 等字段 |
+
+### 4.2 RtMacroValue 精简
+
+**目标**：删除 `RtMacroValue` 结构体，将保留的 4 个字段迁移到 `DevProperties`（从 ini 读取或计算），9 个仍有使用方的字段迁移到 `DevProperties` 新增字段（由 `dev_info_reg.cc` 注册），5 个废弃字段直接删除，彻底消除 MacroInit 硬编码机制。
+
+**保留字段及 ini 映射关系（迁移到 DevProperties）**：
+
+| 字段 | 来源 | 说明 |
+| --- | --- | --- |
+| `maxAllocStreamNum` | ini `SoCInfo.normal_stream_num` | 最大可分配的普通流数 |
+| `maxTaskNumPerStream` | 三种来源：固定值注册 / `rtsqDepth - rtsqReservedTaskNum` 计算 / ini 覆盖 | 每条普通流的最大任务数，详见 3.2.2 节 |
+| `maxTaskNumPerHugeStream` | ini `SoCInfo.huge_stream_depth` | 每条huge流的最大任务数 |
+| `rtsqDepth` | ini `SoCInfo.rtsq_depth` | 硬件RTSQ最大SQE深度 |
+
+> **注意**：`maxAllocHugeStreamNum` 不再保留在 RtMacroValue 中（`macroValue_` 赋值后无读取方），DevProperties 中已有该字段，整改后改为从 ini `SoCInfo.huge_stream_num` 读取。
+
+**各字段处理方式汇总**：
+
+| 字段 | 处理方式 |
+| --- | --- |
+| `maxPersistTaskNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册 |
+| `maxSinkTaskNum` | 删除，不应拦截用户task总数 |
+| `maxSupportTaskNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册 |
+| `pctraceFileLength` | 删除，连同 ConfigPCTraceTask 及 context.cc 中 offline pctrace 代码块整体删除 |
+| `pctraceFileHead` | 删除，同上 |
+| `stubEventCount` | 删除，GE不再使用，接口标记 deprecated |
+| `maxReportTimeoutCnt` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
+| `maxModelNum` | 删除，同步删除 rtGetMaxModelNum 接口（GE 已不再调用），一并清理 DevProperties 中 `resetMaxModelNum` 字段及相关常量 |
+| `rtcqDepth` | 迁移到 DevProperties 新增字段，不与已有 cqeDepth 合并 |
+| `baseAicpuStreamId` | 迁移到 DevProperties 新增字段，910_B_93 根据驱动特性动态设置 |
+| `expandStreamRsvTaskNum` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
+| `expandStreamSqDepthAdapt` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
+| `expandStreamAdditionalSqeNum` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
+| `rsvAicpuStreamNum` | 迁移到 DevProperties 新增字段，910_B_93 为 1024，其余为 0 |
+
+**DevProperties 需新增/复用的字段汇总**：
+
+| 字段 | 操作 | 来源 | 说明 |
+| --- | --- | --- | --- |
+| `maxPersistTaskNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 所有平台模型下沉流均使用 |
+| `maxSupportTaskNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 单算子 task 分配上限、TaskFactory/ArgLoader 初始化 |
+| `maxAllocHugeStreamNum` | 已存在，改为从 ini 读取 | 当前由 `dev_info_reg.cc` 硬编码注册，整改后改为从 ini `huge_stream_num` 读取 | RtMacroValue 中的同名字段直接删除 |
+| `maxAllocStreamNum` | 新增 | ini `normal_stream_num` | |
+| `maxTaskNumPerStream` | 新增 | 三种来源：`dev_info_reg.cc` 直接注册 / `rtsqDepth - rtsqReservedTaskNum` 计算 / ini 覆盖 | 详见 3.2.2 节三种场景 |
+| `rtsqReservedTaskNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 仅场景二（减法计算）平台注册非零值（如 35），其余平台注册 0 |
+| `maxTaskNumPerHugeStream` | 新增 | ini `huge_stream_depth` | |
+| `rtsqDepth` | 新增 | ini `rtsq_depth` | 与已有 `sqeDepth` 不等价，需独立字段 |
+| `rtcqDepth` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 与已有 `cqeDepth` 不等价，不可合并 |
+| `maxReportTimeoutCnt` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 与已有 `reportWaitTimeout` 不等价 |
+| `expandStreamRsvTaskNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 仅部分平台非零 |
+| `expandStreamSqDepthAdapt` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 仅部分平台非零 |
+| `baseAicpuStreamId` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 910_B_93 根据驱动特性动态选择（2048/32768），其余平台 1024 |
+| `rsvAicpuStreamNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 910_B_93 为 1024，其余为 0 |
+| `expandStreamAdditionalSqeNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 仅部分平台非零 |
+
+**具体实施步骤**：
+
+1. 各芯片 ini 文件新增 `normal_stream_num`、`huge_stream_depth`、`rtsq_depth` 等字段
+2. 在 `DevProperties` 中新增上述字段
+3. 4 个保留字段（maxAllocStreamNum / maxTaskNumPerStream / maxTaskNumPerHugeStream / rtsqDepth）从 ini 读取或计算后填入 `DevProperties`
+4. `maxAllocHugeStreamNum` 已在 DevProperties 中存在，改为从 ini `huge_stream_num` 读取
+5. 9 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
+6. 所有使用 `macroValue_` 的地方改为通过 `DevProperties` 获取
+7. 删除 5 个废弃字段及其使用方（maxSinkTaskNum / pctraceFileLength / pctraceFileHead / stubEventCount / maxModelNum）
+8. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
+9. 删除 `RtMacroValue` 结构体、`DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
+10. 删除 `dev_info.h` 文件或清空其内容
+
+### 4.3 cce_file 目录名修改
+
+将 `src/runtime/feature/cce_file/ascend950/` 重命名为 `src/runtime/feature/cce_file/dav_3510/`。
+
+涉及修改：
+
+| 文件 | 修改内容 |
+| --- | --- |
+| `src/runtime/feature/cce_file/ascend950/CMakeLists.txt` | 移动到 `dav_3510/CMakeLists.txt`，修改安装路径 `lib/ascend950` → `lib/dav_3510` |
+| `src/runtime/feature/cce_file/ascend950/*.cce` | 移动到 `dav_3510/` 目录下 |
+| 上层 CMakeLists.txt | 更新引用路径 |
+| Runtime 加载逻辑 | 更新从 `lib/ascend950` 加载算子二进制的路径为 `lib/dav_3510` |
+
+### 4.4 5 个接口删除（已完成）
+
+5 个接口已在 commit `7f5acca1`（2026-01-04）中完成删除，详见 3.3 节。
+
+**剩余清理项**：
+- 删除 `rtGetMaxModelNum` 接口（`maxModelNum` 字段删除后，GE 已不再调用，接口同步删除）
+- `rtGetAvailEventNum` 接口标记 deprecated（`stubEventCount` 字段删除后，接口简化实现并打印 WARNING 日志）
+
+## 5 实现计划
+
+1. 各芯片 ini 文件新增 `normal_stream_num`、`huge_stream_depth`、`rtsq_depth` 等字段
+2. 在 `DevProperties` 中新增 15 个字段（4 个保留字段 + 9 个迁移字段 + 1 个辅助字段 + 1 个已有字段改 ini 读取）
+3. 4 个保留字段从 ini 读取或计算后填入 DevProperties；9 个迁移字段在各平台 `dev_info_reg.cc` 中注册到 DevProperties
+4. 所有使用 `macroValue_` 的地方改为通过 `DevProperties` 获取
+5. 删除 5 个废弃字段及其使用方（stubEventCount、maxModelNum 对应接口标记 deprecated）
+6. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
+7. 删除 `RtMacroValue` 结构体及相关基础设施（`DevDynInfoProcFunc`、`MACRO_VALUE_INIT_FUNC`、`dev_info.h` 等）
+8. 5 个废弃接口已在 commit `7f5acca1` 中完成删除；额外删除 `rtGetMaxModelNum` 接口（GE 已不再调用）；`rtGetAvailEventNum` 接口标记 deprecated
+9. cce_file 目录名改为 dav_3510
+
+## 6 风险与约束
+
+| 风险项 | 说明 | 应对措施 |
+| --- | --- | --- |
+| ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | 切换前做比对验证，不一致时打印 error 日志 |
+| `maxTaskNumPerStream` 三种场景 | 该字段存在三种赋值场景：固定值（6个平台）、rtsqDepth 减法（4个平台）、ini 覆盖（2个平台），需确保统一到 DevProperties 后各平台行为不变 | 场景一直接注册固定值；场景二通过 rtsqReservedTaskNum 计算；场景三注册默认值后从 ini 覆盖。详见 3.2.2 节 |
+| `maxReportTimeoutCnt` 迁移 | 该字段非芯片规格但 MDC/STARS 仍在使用 | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
+| 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` 标记 deprecated | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 保留但简化实现 |
+| cce_file 路径变更 | 加载算子二进制的路径变更可能影响运行时 | 确保 Runtime 加载逻辑同步更新 |
+
+## 7 最终结论
+
+### 7.1 RtMacroValue 19 个字段最终处置
+
+经过详细的代码分析和调用栈梳理，RtMacroValue 的 19 个字段按以下方式处置（保留迁移 4 个 + 迁移到 DevProperties 新增字段 9 个 + 已有字段改造 1 个 + 新增辅助字段 1 个 + 直接删除 5 个 = 20，其中 `rtsqReservedTaskNum` 为新增辅助字段不属于原 19 个）：
+
+| 序号 | 字段 | 处理方式 | 目标位置 | 来源 | 说明 | 问题 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `maxPersistTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 所有平台模型下沉流均使用 | 需问曾哥该字段是否还有存在的必要，即 IsPersistentTaskFull() 判断是否仍需保留 |
+| 2 | `maxTaskNumPerStream` | **保留迁移** | DevProperties | 三种来源：固定值注册 / rtsqDepth - rtsqReservedTaskNum / ini 覆盖 | 每条普通流最大任务数。场景一（mini/tiny/cloud等）直接注册固定值；场景二（950/910_B_93等）由 rtsqDepth-35 计算；场景三（adc/610_lite）注册默认值后从 ini 覆盖。详见 3.2.2 节 | - |
+| 3 | `maxSinkTaskNum` | **直接删除** | - | - | 不应拦截用户 task 总数，使用方改为超大值 | 需确认删除后极端场景下内存耗尽是否可接受（原来在 AllocId 处提前报错，删除后推迟到内存分配失败） |
+| 4 | `maxSupportTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 4 个使用场景，各平台取值差异大 | - |
+| 5 | `pctraceFileLength` | **直接删除** | - | - | 老算子注册接口 funcMode 已废弃，连同 ConfigPCTraceTask 及 context.cc 中 offline pctrace 代码块整体删除 | - |
+| 6 | `pctraceFileHead` | **直接删除** | - | - | 同上 | - |
+| 7 | `maxAllocStreamNum` | **保留迁移** | DevProperties | ini `SoCInfo.normal_stream_num` | 最大可分配普通流数，需确认各芯片 ini 文件中 normal_stream_num 字段是否已配置，值是否与当前硬编码一致 | |
+| 8 | `stubEventCount` | **直接删除** | - | - | GE 已不再使用，接口标记 deprecated |
+| 9 | `maxReportTimeoutCnt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 与已有 `reportWaitTimeout`（超时时间 ms）概念不同，确认迁移后超时总时间 = reportWaitTimeout × maxReportTimeoutCnt 的逻辑是否不变 | - |
+| 10 | `maxTaskNumPerHugeStream` | **保留迁移** | DevProperties | ini `SoCInfo.huge_stream_depth` | 大流最大任务数，确认各芯片 ini 文件中 huge_stream_depth 字段是否已配置 | - |
+| 11 | `maxAllocHugeStreamNum` | **已有字段改造** | DevProperties（已存在） | 改为从 ini `SoCInfo.huge_stream_num` 读取 | RtMacroValue 中赋值后无读取方，直接删除 | - |
+| 12 | `maxModelNum` | **直接删除** | - | - | 同步删除 rtGetMaxModelNum 接口（GE 已不再调用），一并清理 DevProperties 中 `resetMaxModelNum` 字段、`NUM_RESET_WITH_FIXED_VALUE` / `NUM_RESET_WITH_DRIVER` 常量及 15 个平台注册代码 |
+| 13 | `rtsqDepth` | **保留迁移** | DevProperties | ini `SoCInfo.rtsq_depth` | 硬件 RTSQ 最大 SQE 深度，使用最广泛。确认各芯片 ini 文件中 rtsq_depth 字段是否已配置，值是否与当前硬编码一致 | - |
+| 14 | `rtcqDepth` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 不能与已有 `cqeDepth` 合并，两者取值和含义不同。仅 950/910_96 平台显式设置（=rtsqDepth），其余平台默认值 0  | - |
+| 15 | `baseAicpuStreamId` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 取值不同（2048/32768），其余 1024。910_B_93 根据驱动特性 FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND 动态选择，迁移后该动态逻辑放在哪里？ | - |
+| 16 | `expandStreamRsvTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0。该字段是否仅 Capture 模式使用 |  |
+| 17 | `expandStreamSqDepthAdapt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 7，其余为 0 | 同上 |
+| 18 | `expandStreamAdditionalSqeNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | 同上 |
+| 19 | `rsvAicpuStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 为 1024，影响 RT_MAX_STREAM_ID | - |
+| - | `rtsqReservedTaskNum` | **新增辅助字段** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅场景二（减法计算）平台注册非零值（950/910_B_93/910_96/mc62cm12a 注册 35），其余平台注册 0 | - |
+
+### 7.2 整体迁移方案
+
+1. **统一 ini 读取**：所有 12 个芯片平台统一复用 adc/610_lite 已有的 `ParseIniFile` 模式，通过 `PlatformInfoManager` → `GetPlatformRes("SoCInfo", "字段名", str)` 从 ini 文件读取调度规格，不另行实现新方案。
+
+2. **一次性完成切换**：删除所有 MacroInit 硬编码函数，统一从 ini 读取，将保留字段和迁移字段统一放入 DevProperties，彻底删除 RtMacroValue 结构体。切换前通过比对验证确保 ini 值与原硬编码值一致。
+
+3. **已完成工作**：5 个无人调用的芯片规格查询接口已在 commit `7f5acca1`（2026-01-04）中完成删除，涉及 18 个文件 729 行代码。
+
+### 7.3 关键设计决策
+
+| 决策项 | 结论 | 理由 |
+| --- | --- | --- |
+| maxTaskNumPerStream 存储方式 | 三种来源统一到 DevProperties | 场景一（固定值）直接注册；场景二（减法计算）由 rtsqDepth - rtsqReservedTaskNum 得到；场景三（ini 覆盖）注册默认值后从 ini 读取覆盖 |
+| maxPersistTaskNum 归属 | 迁移到 DevProperties | 所有平台（DC/Cloud/David/STARS/MDC/Mini）的模型下沉流均使用，非平台特有 |
+| maxAllocHugeStreamNum 处理 | RtMacroValue 中直接删除 | macroValue_ 赋值后无读取方，api_impl.cc 已使用 DevProperties 的同名字段 |
+| baseAicpuStreamId 处理 | 迁移到 DevProperties | 910_B_93 平台取值不同（2048/32768，根据驱动特性动态选择），不能改为常量 |
+| 复用方案选择 | 复用 adc/610_lite 的 ParseIniFile | 已经过现网验证，代码模式成熟稳定 |
