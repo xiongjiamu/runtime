@@ -1251,7 +1251,7 @@ TEST_F(CloudV2NpuDriverTest, buffer_allocator_error3)
     EXPECT_TRUE(id==-1||id>=0);
 }
 
-TEST_F(NpuDriverTest, buffer_allocator_error_initCount_zero)
+TEST_F(CloudV2NpuDriverTest, buffer_allocator_error_initCount_zero)
 {
     BufferAllocator alloc(sizeof(uint32_t), 0, 100);
 
