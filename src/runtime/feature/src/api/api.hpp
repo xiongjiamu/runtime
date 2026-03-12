@@ -211,6 +211,7 @@ public:
                                      const void **stack, uint32_t *stackSize) = 0;
     virtual rtError_t FreeKernelBin(char_t * const buffer) = 0;
     virtual rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) = 0;
+    virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
 
     // stream API
     virtual rtError_t StreamCreate(Stream ** const stm, const int32_t priority, const uint32_t flags, DvppGrp *grp) = 0;
@@ -529,6 +530,7 @@ public:
 
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
+    virtual rtError_t ModelTaskDisable(TaskInfo* const task) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;

@@ -607,6 +607,19 @@ rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t
     return error;
 }
 
+rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
+    return impl_->FunctionGetBinary(funcHandle, binHandle);
+}
+
+rtError_t ApiErrorDecorator::ModelTaskDisable(TaskInfo* const task)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelTaskDisable(task);
+}
+
 rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                                           Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {

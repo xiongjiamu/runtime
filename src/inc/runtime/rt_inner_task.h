@@ -100,6 +100,8 @@ RTS_API rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
  */
 RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
 
+RTS_API rtError_t rtModelTaskDisable(rtTask_t task);
+
 #if defined(__cplusplus)
 }
 #endif
