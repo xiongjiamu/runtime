@@ -10,8 +10,13 @@
 #ifndef CCE_RUNTIME_UVM_CALLBACK_HPP
 #define CCE_RUNTIME_UVM_CALLBACK_HPP
 
+#include "base.hpp"
 #include "runtime.hpp"
 #include "runtime/base.h"
+#include "driver/ascend_hal.h"
+#include "runtime/mem.h"
+#include "npu_driver.hpp"
+#include "api.hpp"
 
 namespace cce {
 namespace runtime {
