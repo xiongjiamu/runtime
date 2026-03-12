@@ -398,6 +398,7 @@ rtError_t rtsSetTsDevice(uint32_t tsId)
 VISIBILITY_DEFAULT
 rtError_t rtSetTSDevice(uint32_t tsId)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     TIMESTAMP_NAME(__func__);
     DevProperties prop;
     const Runtime * const rtInstance = Runtime::Instance();
@@ -807,6 +808,7 @@ rtError_t rtsDeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatu
 VISIBILITY_DEFAULT
 rtError_t rtSetDefaultDeviceId(const int32_t deviceId)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->SetDefaultDeviceId(deviceId);
