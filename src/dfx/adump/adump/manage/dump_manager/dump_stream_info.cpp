@@ -494,7 +494,7 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
     IDE_LOGI(
         "%s input tensor size : %d, output tensor size: %d", args->opName.c_str(), args->inputTensors.size(),
         args->outputTensors.size());
-    DumpTensorToQueue(args.get());
+    // DumpTensorToQueue(args.get());
     IDE_LOGI("DumpTensorToQueue finished: %s", args->opName.c_str());
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
 }
