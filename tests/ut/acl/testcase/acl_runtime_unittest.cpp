@@ -7111,7 +7111,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolTrimTo)
     EXPECT_EQ(error, ACL_SUCCESS);
 
     memPool = nullptr;
-    rtError_t error = aclrtMemPoolTrimTo(memPool, 0);
+    error = aclrtMemPoolTrimTo(memPool, 0);
     EXPECT_NE(error, ACL_SUCCESS);
 }
 
