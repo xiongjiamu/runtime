@@ -239,7 +239,8 @@ public:
     void CaptureModelExecuteFinish(void);
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
-
+    rtError_t RestoreForSoftwareSq(Device * const dev);
+    
 private:
     rtError_t SendSqe(void);      // copy sqe to sqe addr
     rtError_t AllocSqAddr(void) const;  // alloc sq addr
@@ -251,7 +252,7 @@ private:
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
     rtError_t BindSqCqAndSendSqe(void);
-    rtError_t ConfigSqTail(void);
+    rtError_t ConfigSqTail(void) const;
     rtError_t BindStreamToModel(void);
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true

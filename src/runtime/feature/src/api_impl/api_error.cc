@@ -2446,7 +2446,7 @@ rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, siz
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_HBM_P2P_HUGE1G),
+    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G),
         RT_ERROR_INVALID_MEMORY_TYPE, "Invalid memInfoType=%d.", memInfoType);
     const rtError_t error = impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
     ERROR_RETURN(error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.",
@@ -2836,6 +2836,13 @@ rtError_t ApiErrorDecorator::DeviceSetTsId(const uint32_t tsId)
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(tsId > RT_MAX_TS_ID, RT_ERROR_INVALID_VALUE, 
         tsId, "[0, " + std::to_string(RT_MAX_TS_ID) + "]");    
     return impl_->DeviceSetTsId(tsId);
+}
+
+rtError_t ApiErrorDecorator::DeviceGetTsId(uint32_t *tsId)
+{
+    NULL_PTR_RETURN_MSG_OUTER(tsId, RT_ERROR_INVALID_VALUE);
+
+    return impl_->DeviceGetTsId(tsId);
 }
 
 rtError_t ApiErrorDecorator::ContextCreate(Context ** const inCtx, const int32_t devId)
