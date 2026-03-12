@@ -15,6 +15,7 @@
 #include <unordered_map>
 #include <array>
 #include "prof_load_api.h"
+#include "msprof_dlog.h"
 
 namespace {
 template <typename T, size_t N>
@@ -54,6 +55,7 @@ public:
 
     const MstxContext_t& GetCurContext()
     {
+        MSPROF_LOGE("Get current mstx context for module %d", curModule.load());
         return GetContext(curModule.load());
     }
 
