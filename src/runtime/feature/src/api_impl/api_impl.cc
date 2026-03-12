@@ -2811,8 +2811,9 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
  	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
         uint8_t *params = new (std::nothrow) uint8_t[sizeof(rtMemcpyCallbackParam)];
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &params);
-        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params), true);
+        rtMemcpyCallbackParam *memcpyCallbackParam = nullptr;
+        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &params, &memcpyCallbackParam);
+        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), true);
         ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(params), "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
     }
