@@ -22,13 +22,8 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
 
     Stream * const stm = params->stm;
-    NULL_STREAM_PTR_RETURN_MSG(stm);
-     Context * const curCtx = stm->Context_();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device* device = stm->Device_();
-    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
     Driver* driver = device->Driver_();
-    NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
 
     if (device->IsSPM(params->dst)) {
         kindCov = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
