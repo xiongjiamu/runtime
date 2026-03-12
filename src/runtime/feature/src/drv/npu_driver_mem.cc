@@ -2046,6 +2046,11 @@ rtError_t NpuDriver::PtrGetRealLocation(const void * const ptr, rtMemLocationTyp
     dvAttributes.memType = 0U;
     dvAttributes.pageSize = 0U;
 
+    uintptr_t ptrEx = reinterpret_cast<uintptr_t>(ptr);
+    bool isUvmPtr = ((ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE));
+    if (isUvmPtr) {
+        return RT_ERROR_NONE;
+    }
     const drvError_t drvRet = drvMemGetAttribute(RtPtrToPtr<DVdeviceptr>(ptr),
                                                  &dvAttributes);
     if (drvRet != DRV_ERROR_NONE) {
