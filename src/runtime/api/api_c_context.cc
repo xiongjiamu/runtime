@@ -46,6 +46,7 @@ rtError_t rtsCtxDestroy(rtContext_t destroyCtx)
 VISIBILITY_DEFAULT
 rtError_t rtsCtxSetCurrent(rtContext_t currentCtx)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     return rtCtxSetCurrent(currentCtx);
 }
 

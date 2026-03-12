@@ -439,12 +439,14 @@ rtError_t rtsRegisterCpuFunc(
 VISIBILITY_DEFAULT
 rtError_t rtsRegKernelLaunchFillFunc(const char_t *symbol, rtKernelLaunchFillFunc callback)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     return rtRegKernelLaunchFillFunc(symbol, callback);
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtsUnRegKernelLaunchFillFunc(const char_t *symbol)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     return rtUnRegKernelLaunchFillFunc(symbol);
 }
 
