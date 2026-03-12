@@ -62,7 +62,7 @@ target_include_directories(tsdclient PRIVATE
     ${RUNTIME_DIR}/pkg_inc/profiling
     ${RUNTIME_DIR}/pkg_inc/platform
     ${RUNTIME_DIR}/src/inc/
-    ${CRYPTO_INCLUDE_DIR}
+    ${OPENSSL_SRC_PATH}/include/
 )
 
 target_compile_options(tsdclient PRIVATE
