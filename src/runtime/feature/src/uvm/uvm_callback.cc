@@ -39,7 +39,7 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     return;
 }
 
-static bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt)
+bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt)
 {
     uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
     uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
