@@ -1218,7 +1218,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolCreate)
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     auto memPool1 = memPool;
     EXPECT_EQ(error, RT_ERROR_NONE);
-    poolProps.maxSize = 0;
+    poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1681,6 +1681,9 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, size1);
 
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
@@ -1739,6 +1742,9 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_EventSync_Threshold1G)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, size1);
 
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
@@ -1796,6 +1802,9 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
     error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, expectSize);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete device;
 }
@@ -1857,6 +1866,10 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
     EXPECT_EQ(poolUsedMem, size1);
 
     rtFree(ptr3);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
