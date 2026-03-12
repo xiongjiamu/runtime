@@ -308,10 +308,10 @@ int32_t DumpTensorPushToDumpQueue(
     err = memcpy_s(data->dataBuf, data->bufLen, dataBuf, bufLen);
     IDE_CTRL_VALUE_FAILED(err == EOK, return IDE_DAEMON_UNKNOW_ERROR, "memcpy_s data buffer failed");
     HostDumpDataInfo dataInfo = {sendDataMsgPtr, dataLen};
-    if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
-        IDE_LOGW("dump data queue full"); 
-        return ADUMP_FAILED;
-    }
+    // if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
+    //     IDE_LOGW("dump data queue full"); 
+    //     return ADUMP_FAILED;
+    // }
     IDE_LOGD("dump data process normal");
     return ADUMP_SUCCESS;
 }
@@ -494,7 +494,7 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
     IDE_LOGI(
         "%s input tensor size : %d, output tensor size: %d", args->opName.c_str(), args->inputTensors.size(),
         args->outputTensors.size());
-    // DumpTensorToQueue(args.get());
+    DumpTensorToQueue(args.get());
     IDE_LOGI("DumpTensorToQueue finished: %s", args->opName.c_str());
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
 }
