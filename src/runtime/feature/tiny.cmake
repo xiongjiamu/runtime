@@ -243,6 +243,7 @@ set(libruntime_common_src_files
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
+    src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_api_src_files}
     ${libruntime_context_src_files}
@@ -267,7 +268,6 @@ set(libruntime_v100_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
-    src/uvm/uvm_callback.cc
     src/dfx/kernel_dfx_info.cc
 
     # for V100
@@ -353,6 +353,7 @@ set(libruntime_v100_src_files
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
     src/memory/stream_mem_pool.cc
+    src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}

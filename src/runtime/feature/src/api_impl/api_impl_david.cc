@@ -2026,6 +2026,7 @@ rtError_t ApiImplDavid::DebugReadAICore(rtDebugMemoryParam_t *const param)
 rtError_t ApiImplDavid::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
     void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData)
 {
+    UNUSED(isNeedClearFnData);
     rtError_t ret = RT_ERROR_NONE;
     Runtime * const rtInstance = Runtime::Instance();
     if (needSubscribe && !(stm->IsCapturing())) {
