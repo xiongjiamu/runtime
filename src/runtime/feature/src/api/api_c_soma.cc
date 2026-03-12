@@ -92,8 +92,7 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 }
  
 VISIBILITY_DEFAULT
-rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
-                                const rtStream_t stm)
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     ApiSoma * const apiInstance = ApiSoma::Instance();

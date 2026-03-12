@@ -23,8 +23,7 @@ public:
     rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
     rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void* value) override;
     rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void* value) override;
-    rtError_t MemPoolMallocAsync(
-        void** const devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream* const stm) override;
+    rtError_t MemPoolMallocAsync(void** const devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream* const stm) override;
     rtError_t MemPoolFreeAsync(void* const ptr, Stream* const stm) override;
     rtError_t SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
  	    const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd);

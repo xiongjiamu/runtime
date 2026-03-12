@@ -52,8 +52,7 @@ rtError_t ApiImplSoma::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr a
     return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
 }
  
-rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId,
-                                      Stream * const stm)
+rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const stm)
 {
     COND_RETURN_ERROR(devPtr == nullptr, RT_ERROR_INVALID_VALUE, "Invalid pointer for malloc pool async.");
     COND_RETURN_ERROR(memPoolId == nullptr, RT_ERROR_INVALID_VALUE, "Invalid mempoolid for malloc pool async.");
@@ -131,7 +130,7 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
 }
  
 rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
- 	     const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd)
+ 	const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd)
 {   
     rtKernelLaunchNames_t launchNames;
     launchNames.kernelName = kernelName;

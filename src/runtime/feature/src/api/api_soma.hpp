@@ -40,8 +40,7 @@ public:
     virtual rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) = 0;
     virtual rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
-    virtual rtError_t MemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
- 	    Stream * const exeStream) = 0;
+    virtual rtError_t MemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const exeStream) = 0;
  	virtual rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm) = 0;
  
 };
