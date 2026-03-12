@@ -393,6 +393,7 @@ static void AiCoreUnknownErrProc(const Device * const dev, const StarsDeviceErro
 
 static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    RT_LOG(RT_LOG_ERROR, "~~~~~~~~ In AixLinkErrProc.");
     constexpr uint32_t maxFaultNum = 128U;
     rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
     COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
@@ -406,22 +407,16 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
         return;
     }
 
-    eventCount = 3;
-    for (uint32_t i = 0; i < eventCount; ++i) {
-        faultEventInfo[i].eventId = UB_POISON_ERROR_EVENT_ID;
-        faultEventInfo[i].nodeId = static_cast<unsigned char>(i);
-        faultEventInfo[i].nodeType = static_cast<uint16_t>(i);
-        // 其他字段可按需赋值
-    }
-
     if (!IsHitBlacklist(faultEventInfo, eventCount, g_ubMemTimeoutEventIdBlkList)) {
         for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
             if (faultEventInfo[faultIndex].eventId == UB_POISON_ERROR_EVENT_ID &&
                 IsEventRasMatch(faultEventInfo[faultIndex], g_ubMemTrafficTimeoutFilter)) {
                 errTaskPtr->mte_error = TS_ERROR_LINK_ERROR;
-                RT_LOG(RT_LOG_ERROR, "network link error, stream_id=%hu, task_id=%hu, errorCode=%#x.",
+                RT_LOG(RT_LOG_ERROR, "~~~~~ network link error, stream_id=%hu, task_id=%hu, errorCode=%#x.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId,
                     static_cast<uint32_t>(RT_ERROR_DEVICE_LINK_ERROR));
+                RT_LOG(RT_LOG_ERROR, "~~~~~ link error event, eventId=%u, nodeType=%hu, nodeId=%#x.",
+                    faultEventInfo[faultIndex].eventId, faultEventInfo[faultIndex].nodeType, faultEventInfo[faultIndex].nodeId);
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
                 rtDeviceFaultEventInfo_t eventInfo;
                 eventInfo.eventId = faultEventInfo[faultIndex].eventId;
@@ -430,6 +425,7 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
                 (RtPtrToUnConstPtr<Device *>(dev))->SetFaultEvent(eventInfo);
             }
         }
+        return;
     }
     AiCoreUnknownErrProc(dev, info);
 }
