@@ -2856,11 +2856,10 @@ DLLEXPORT drvError_t halMemRegUbSegment(uint32_t devid, uint64_t va, uint64_t si
 * 1. devid and va must be consistent with the corresponding halMemRegUbSegment call.
 * @param [in] devid: requested input device id.
 * @param [in] va: requested start virtual address to be unregistered.
-* @param [in] size: requested byte size.
 * @return DRV_ERROR_NONE : success
 * @return DV_ERROR_XXX : unregister fail
 */
-DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
+DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va);
 
 struct MemPhyInfo {
 #ifndef __linux
