@@ -1218,7 +1218,7 @@ TEST_F(CloudV2ApiTest2, rtMemPoolCreate)
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     auto memPool1 = memPool;
     EXPECT_EQ(error, RT_ERROR_NONE);
-    poolProps.maxSize = 0;
+    poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1545,6 +1545,330 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_nullptr_stm)
     error = rtMemPoolDestroy(memPoolId);
     EXPECT_EQ(error, RT_ERROR_NONE);
     
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimToSuccess)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (10UL * 1024 * 1024 * 1024),
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t minKeepSize = (5UL * 1024 * 1024 * 1024);
+    error = rtMemPoolTrimTo(memPool, minKeepSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    minKeepSize = (1UL * 1024 * 1024 * 1024);
+    error = rtMemPoolTrimTo(memPool, minKeepSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimToFailed)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtError_t error = rtMemPoolTrimTo(nullptr, (5UL * 1024 * 1024 * 1024));
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (5UL * 1024 * 1024 * 1024),
+        .reserve = 0
+    };
+    error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemPoolTrimTo(memPool, (10UL * 1024 * 1024 * 1024));
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t releaseThreshold = 0UL;
+    error = rtMemPoolSetAttr(memPool, rtMemPoolAttrReleaseThreshold, &releaseThreshold);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size1 = (2UL * 1024 * 1024 * 1024); // 2GB
+    size_t size2 = (3UL * 1024 * 1024 * 1024); // 3GB
+    void *ptr1 = nullptr;
+    void *ptr2 = nullptr;
+
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr2, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t expectSize = size1;
+    MOCKER_CPP(&halMemPoolTrim)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtStreamSynchronize(stream_);
+
+    uint64_t poolUsedMem = 0;
+    error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(poolUsedMem, size1);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_EventSync_Threshold1G)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t releaseThreshold = (1UL * 1024 * 1024 * 1024);
+    error = rtMemPoolSetAttr(memPool, rtMemPoolAttrReleaseThreshold, &releaseThreshold);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size1 = (2UL * 1024 * 1024 * 1024); // 2GB
+    size_t size2 = (3UL * 1024 * 1024 * 1024); // 3GB
+    void *ptr1 = nullptr;
+    void *ptr2 = nullptr;
+
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr2, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t expectSize = (2UL * 1024 * 1024 * 1024);
+    MOCKER_CPP(&halMemPoolTrim)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtEventSynchronize(event_);
+
+    uint64_t poolUsedMem = 0;
+    error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(poolUsedMem, size1);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t releaseThreshold = (3UL * 1024 * 1024 * 1024);
+    error = rtMemPoolSetAttr(memPool, rtMemPoolAttrReleaseThreshold, &releaseThreshold);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size1 = (2UL * 1024 * 1024 * 1024); // 2GB
+    size_t size2 = (3UL * 1024 * 1024 * 1024); // 3GB
+    void *ptr1 = nullptr;
+    void *ptr2 = nullptr;
+
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr2, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t expectSize = (3UL * 1024 * 1024 * 1024);
+    MOCKER_CPP(&halMemPoolTrim)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtDeviceSynchronize();
+
+    uint64_t poolUsedMem = 0;
+    error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(poolUsedMem, expectSize);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx).stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::DevMemAlloc).stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), 
+        mockcpp::any(), mockcpp::any(), mockcpp::any(), 
+        mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport).stubs()
+        .with(mockcpp::any()).will(returnValue(true));
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t size1 = (2UL * 1024 * 1024 * 1024); // 2GB
+    size_t size2 = (3UL * 1024 * 1024 * 1024); // 3GB
+    void *ptr1 = nullptr;
+    void *ptr2 = nullptr;
+    void *ptr3 = nullptr;
+
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr2, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t expectSize = (2UL * 1024 * 1024 * 1024);
+    MOCKER_CPP(&halMemPoolTrim).stubs()
+        .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    size_t mallocSize = (1024UL * 1024 * 1024 * 1024);
+    rtMalloc(&ptr3, mallocSize, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+
+    uint64_t poolUsedMem = 0;
+    error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(poolUsedMem, size1);
+
+    rtFree(ptr3);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
