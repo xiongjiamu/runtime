@@ -116,7 +116,7 @@ aclError aclrtAllocatorSetGetAddrFromBlockFuncToDescImpl(aclrtAllocatorDesc allo
     return ACL_SUCCESS;
 }
 
-aclError aclrtAllocatorRegisterImpl(aclrtStream stream, aclrtAllocatorDesc allocatorDesc)
+aclError aclrtAllocatorRegisterImpl(const aclrtStream stream, aclrtAllocatorDesc allocatorDesc)
 {
     // stream must be not null when register external allocator
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
