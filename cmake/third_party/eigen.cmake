@@ -12,6 +12,13 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
 
+set(CANN_3RD_LIB_PATH "${OPEN_SOURCE_DIR}")
+set(EIGEN_DOWNLOAD_PATH ${CANN_3RD_LIB_PATH}/pkg)
+set(EIGEN_VERSION_PKG eigen-5.0.0.tar.gz)
+
+message(STATUS "DEBUG: OPEN_SOURCE_DIR is: ${OPEN_SOURCE_DIR}")
+message(STATUS "DEBUG: CANN_3RD_LIB_PATH is ${CANN_3RD_LIB_PATH}")
+
 if (EXISTS "${OPEN_SOURCE_DIR}/eigen-5.0.0.tar.gz")
   message(STATUS "Eigen tar.gz found in cache: ${OPEN_SOURCE_DIR}/eigen-5.0.0.tar.gz")
   set(REQ_URL "${OPEN_SOURCE_DIR}/eigen-5.0.0.tar.gz")
