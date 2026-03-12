@@ -378,9 +378,21 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     // reset device index
     devUuid_.clear();
 
-    MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return ACL_ERROR_PROFILING_FAILURE);
+    if (params_ == nullptr) {
+        MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return ACL_ERROR_PROFILING_FAILURE);
+    }
 
     mode_ = WORK_MODE_API_CTRL;
+    return ACL_SUCCESS;
+}
+
+int32_t ProfAclMgr::InitParams()
+{
+    if (params_ != nullptr) {
+        MSPROF_LOGW("params exist");
+        return ACL_SUCCESS;
+    }
+    MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return ACL_ERROR_PROFILING_FAILURE);
     return ACL_SUCCESS;
 }
 
