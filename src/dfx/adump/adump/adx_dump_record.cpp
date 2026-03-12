@@ -243,6 +243,7 @@ int32_t AdxDumpRecord::UnInit()
     dumpRecordFlag_ = false;
 #if !defined(__IDE_UT) && !defined(__IDE_ST)
     while (!DumpDataQueueIsEmpty()) {
+        IDE_LOGI("DumpDataQueue Size: %u", hostDumpDataInfoQueue_.Size());
         mmSleep(WAIT_RECORD_FILE_FINISH_TIME);
     }
 #if !defined(ANDROID)
