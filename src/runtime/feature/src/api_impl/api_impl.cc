@@ -9124,6 +9124,8 @@ rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* c
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
+    error = GetTaskType(taskInfo, &params->type);
+    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     switch (taskInfo->type) {
         case TS_TASK_TYPE_KERNEL_AICORE:
         case TS_TASK_TYPE_KERNEL_AIVEC:
