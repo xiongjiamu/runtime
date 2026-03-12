@@ -247,6 +247,7 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -349,6 +350,7 @@ set(libruntime_cmodel_v200_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_impl_david.cc
+    src/uvm/uvm_callback.cc
 
     # for V200
     src/api_impl/api_impl_creator.cc
@@ -509,6 +511,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/arg_loader
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
