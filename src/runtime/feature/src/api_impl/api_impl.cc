@@ -2809,7 +2809,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
  	     
  	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
-        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm);
+        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &memcpyCallbackParam);
         const bool isNeedClearFnData = true;
         const rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
         if (error != RT_ERROR_NONE) {
