@@ -1805,20 +1805,17 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
     RawDevice *device = new RawDevice(0);
     device->Init();
     size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
-        .stubs()
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx).stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
         .will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::DevMemAlloc)
-        .stubs()
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::DevMemAlloc).stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), 
         mockcpp::any(), mockcpp::any(), mockcpp::any(), 
         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
-        .stubs()
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport).stubs()
         .with(mockcpp::any())
         .will(returnValue(true));
 
@@ -1847,8 +1844,7 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t expectSize = (2UL * 1024 * 1024 * 1024);
-    MOCKER_CPP(&halMemPoolTrim)
-        .stubs()
+    MOCKER_CPP(&halMemPoolTrim).stubs()
         .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
 
