@@ -168,6 +168,7 @@ set(libruntime_common_src_files
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
     src/runtime/feature/tiny.cmake
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -243,7 +244,6 @@ set(libruntime_common_src_files
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
-    src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_api_src_files}
     ${libruntime_context_src_files}
@@ -269,6 +269,7 @@ set(libruntime_v100_src_files
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
     src/dfx/kernel_dfx_info.cc
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/v100/api_impl_creator_c.cc
@@ -353,7 +354,6 @@ set(libruntime_v100_src_files
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
     src/memory/stream_mem_pool.cc
-    src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}

@@ -196,6 +196,7 @@ set(libruntime_v200_v201_common_src_files
     src/api_impl/api_impl_david.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
     src/config.cc
     src/context/context.cc
     src/device/device.cc
@@ -289,7 +290,6 @@ set(libruntime_v200_v201_common_src_files
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
     src/memory/mem_type.cc
-    src/uvm/uvm_callback.cc
 )
 
 #------------------------- runtime v200 -------------------------
