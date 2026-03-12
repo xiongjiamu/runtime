@@ -29,6 +29,7 @@ extern "C" {
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNotify)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify));
@@ -39,6 +40,7 @@ rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNot
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * const cntNotify, const uint32_t flags)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify), flags);
@@ -50,6 +52,7 @@ VISIBILITY_DEFAULT
 rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const stm,
                             const rtCntNtyRecordInfo_t * const info)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
@@ -64,6 +67,7 @@ VISIBILITY_DEFAULT
 rtError_t rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t const stm,
                                      const rtCntNtyWaitInfo_t * const info)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
@@ -77,6 +81,7 @@ rtError_t rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyReset(rtCntNotify_t const inCntNotify, rtStream_t const stm)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
@@ -90,6 +95,7 @@ rtError_t rtCntNotifyReset(rtCntNotify_t const inCntNotify, rtStream_t const stm
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyDestroy(rtCntNotify_t const inCntNotify)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
@@ -140,6 +146,7 @@ rtError_t rtCntNotifyCreateServer(rtCntNotify_t * const cntNotify, uint64_t flag
 VISIBILITY_DEFAULT
 rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyRecordInfo_t *info)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
@@ -154,6 +161,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm,
                                       rtCntNotifyWaitInfo_t *info)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
@@ -167,6 +175,7 @@ rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm,
 VISIBILITY_DEFAULT
 rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
@@ -212,6 +221,7 @@ rtError_t rtUbDirectSend(rtUbWqeInfo_t *wqeInfo, rtStream_t stm)
 VISIBILITY_DEFAULT
 rtError_t rtFusionLaunch(void * const fusionInfo, rtStream_t const stm, rtFusionArgsEx_t *argsInfo)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->FusionLaunch(fusionInfo, static_cast<Stream *>(stm), argsInfo);
@@ -222,6 +232,7 @@ rtError_t rtFusionLaunch(void * const fusionInfo, rtStream_t const stm, rtFusion
 VISIBILITY_DEFAULT
 rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CCULaunch(taskInfo, static_cast<Stream *>(stm));

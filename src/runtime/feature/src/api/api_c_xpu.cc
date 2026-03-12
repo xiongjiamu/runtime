@@ -28,6 +28,7 @@ rtError_t rtGetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount)
 VISIBILITY_DEFAULT
 rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->SetXpuDevice(devType, devId);
@@ -38,6 +39,7 @@ rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId)
 VISIBILITY_DEFAULT
 rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->ResetXpuDevice(devType, devId);

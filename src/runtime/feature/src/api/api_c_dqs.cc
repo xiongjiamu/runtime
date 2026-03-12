@@ -33,6 +33,7 @@ static rtError_t DqsTaskLaunch(const rtStream_t stm, const rtDqsTaskCfg_t * cons
 VISIBILITY_DEFAULT
 rtError_t rtLaunchDqsTask(const rtStream_t stm, const rtDqsTaskCfg_t * const taskCfg)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     return DqsTaskLaunch(stm, taskCfg);
 }
 
