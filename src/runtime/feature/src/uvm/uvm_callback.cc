@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "uvm_callback.hpp"
+#include "api_impl.hpp"
 #include "error_message_manage.hpp"
 #include "inner_thread_local.hpp"
 
@@ -36,6 +37,29 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
     }
     return;
+}
+
+rtError_t UvmCallback::MemcpyCallbackWrapper(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm)
+{
+    uint8_t paramSize = sizeof(rtMemcpyCallbackParam);
+    uint8_t *params = new (std::nothrow) uint8_t[paramSize];
+    NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
+    rtMemcpyCallbackParam *memcpyCallbackParam = reinterpret_cast<rtMemcpyCallbackParam*>(params);
+    memcpyCallbackParam->dst = dst;
+    memcpyCallbackParam->destMax = destMax;
+    memcpyCallbackParam->src = src;
+    memcpyCallbackParam->cnt = cnt;
+    memcpyCallbackParam->kind = kind;
+    memcpyCallbackParam->checkKind = checkKind;
+    memcpyCallbackParam->stm = curStm;
+    const bool isNeedClearFnData = true;
+    const rtError_t error = ApiImpl::LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
+        DELETE_A(params);
+    }
+    return error;
 }
 
 }

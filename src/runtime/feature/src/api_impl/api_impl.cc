@@ -2816,23 +2816,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
  	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
  	     
  	if (isUvmPtr) {
-        uint8_t paramSize = sizeof(rtMemcpyCallbackParam);
-        uint8_t *params = new (std::nothrow) uint8_t[paramSize];
-        NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-        rtMemcpyCallbackParam *memcpyCallbackParam = reinterpret_cast<rtMemcpyCallbackParam*>(params);
-        memcpyCallbackParam->dst = dst;
-        memcpyCallbackParam->destMax = destMax;
-        memcpyCallbackParam->src = src;
-        memcpyCallbackParam->cnt = cnt;
-        memcpyCallbackParam->kind = kind;
-        memcpyCallbackParam->checkKind = checkKind;
-        memcpyCallbackParam->stm = curStm;
-        const bool isNeedClearFnData = true;
-        const rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
-        if (error != RT_ERROR_NONE) {
- 	        RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
- 	        DELETE_A(params);
- 	    }
+        const rtError_t error = UvmCallback::MemcpyCallbackWrapper(dst, destMax, src, cnt, kind, checkKind, curStm);
         return error;
     }
 
