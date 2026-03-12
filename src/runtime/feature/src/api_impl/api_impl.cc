@@ -63,6 +63,7 @@
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_utils.hpp"
+#include "soma.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1661,6 +1662,11 @@ rtError_t ApiImpl::StreamSynchronize(Stream * const stm, const int32_t timeout)
         RT_LOG(RT_LOG_INFO, "Ctx switch back, stream_id=%d, current ctx=%#" PRIx64,
             curStm->Id_(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(CurrentContext())));
     }
+
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool) after stream synchronize.");
+    error = SomaApi::MemPoolTrimImplicit(false);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+
     return errCode;
 }
 
@@ -2242,6 +2248,11 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
     }
     ERROR_RETURN(error, "Synchronize event failed.");
     RT_LOG(RT_LOG_INFO, "Event synchronize exit");
+
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
+    error = SomaApi::MemPoolTrimImplicit(false);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+
     return error;
 }
 
@@ -2321,8 +2332,18 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
 
     const uint64_t tmpSize = (((size + 0x1FU) >> 5U) << 5U); // 32 byte align
 
-    return (curCtx->Device_()->Driver_())
-        ->DevMemAlloc(devPtr, tmpSize, type, curCtx->Device_()->Id_(), moduleId);
+    auto driver = curCtx->Device_()->Driver_();
+    uint32_t devId = curCtx->Device_()->Id_();
+    rtError_t ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
+
+    if (ret != RT_ERROR_NONE){
+        RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
+        ret = SomaApi::MemPoolTrimImplicit(true);
+        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "MemPoolTrimImplicit failed, ret=%d.", ret);
+        ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
+        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "DevMemAlloc retry after trim failed, ret=%d.", ret);
+    }
+    return ret;
 }
 
 rtError_t ApiImpl::DevFree(void * const devPtr)
@@ -3737,7 +3758,13 @@ rtError_t ApiImpl::DeviceSynchronize(const int32_t timeout)
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    return curCtx->Synchronize(timeout);
+    rtError_t error = curCtx->Synchronize(timeout);
+
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
+    error = SomaApi::MemPoolTrimImplicit(false);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+
+    return error;
 }
 
 rtError_t ApiImpl::DeviceTaskAbort(const int32_t devId, const uint32_t timeout)
