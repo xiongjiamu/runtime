@@ -4211,18 +4211,3 @@ rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFunc
 {
     return MockFunctionTest::aclStubInstance().rtGetFuncHandleFromExceptionInfo(info, func);
 }
-
-rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
-{
-    return MockFunctionTest::aclStubInstance().rtModelGetStreams(mdl, streams, numStreams);
-}
-
-rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
-{
-    return MockFunctionTest::aclStubInstance().rtStreamGetTasks(stm, tasks, numTasks);
-}
-
-rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
-{
-    return MockFunctionTest::aclStubInstance().rtTaskGetType(task, type);
-}
