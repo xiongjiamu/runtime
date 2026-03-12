@@ -1281,10 +1281,11 @@ rtError_t ApiProfileDecorator::MemcpyBatchAsync(void** const dsts, const size_t*
     return error;
 }
 
-rtError_t ApiProfileDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
+rtError_t ApiProfileDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+    const bool isNeedClearFnData)
 {
     CallApiBegin(RT_PROF_API_LAUNCH_HOST_CALLBACK);
-    const rtError_t error = impl_->LaunchHostFunc(stm, callBackFunc, fnData);
+    const rtError_t error = impl_->LaunchHostFunc(stm, callBackFunc, fnData, isNeedClearFnData);
     CallApiEnd(error);
     return error;
 }

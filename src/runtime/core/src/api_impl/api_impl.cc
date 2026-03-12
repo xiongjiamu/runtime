@@ -2733,41 +2733,6 @@ rtError_t ApiImpl::MemCopySync(void * const dst, const uint64_t destMax, const v
     return driver->MemCopySync(dst, destMax, src, cnt, curKind);
 }
 
-rtError_t ApiImpl::MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind)
-{
-    RT_LOG(RT_LOG_DEBUG, "memcpy sync, cnt=%" PRIu64 ", kind=%d.", cnt, kind);
-    NULL_STREAM_PTR_RETURN_MSG(stm);
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = stm->Context_();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device* device = stm->Device_();
-    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = device->GetDeviceStatus();
-    COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
-
-    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
-        "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
-        InnerThreadLocalContainer::GetThreadCaptureMode(),
-        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
-
-    Driver* driver = device->Driver_();
-    NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
-    rtMemcpyKind_t curKind = kind;
-    if (device->IsSPM(dst)) {
-        curKind = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
-            RT_MEMCPY_HOST_TO_DEVICE : RT_MEMCPY_DEVICE_TO_DEVICE;
-    }
-
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (((checkKind == WITHOUT_CHECK_KIND) || (checkKind == NOT_CHECK_KIND_BUT_CHECK_PINNED)) &&
-        IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY)) {
-            /* on cloudv2, mbuff memcpy */
-            return driver->MemCopySync(dst, destMax, src, cnt, curKind, true, device->Id_());
-    }
-    return driver->MemCopySync(dst, destMax, src, cnt, curKind);
-}
-
 rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind)
 {
@@ -2798,23 +2763,6 @@ rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const
         return driver->MemCopySync(dst, destMax, src, cnt, curKind, true, device->Id_());
     }
     return driver->MemCopySync(dst, destMax, src, cnt, curKind);
-}
-
-void ApiImpl::MemcpyAsyncCallback(void *userData)
-{
-    RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
-    if (userData == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
-        return;
-    }
-    auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
-    rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
-    rtError_t error = MemCopySyncStatic(params->dst, params->destMax, params->src, params->cnt, kindCov, params->stm);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
-            params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
-    }
-    return;
 }
 
 rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
@@ -5132,7 +5080,7 @@ rtError_t ApiImpl::SubscribeReport(const uint64_t threadId, Stream * const stm)
 }
 
 rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
-        const bool isBlock, Event ** const evt, const uint64_t threadId)
+        const bool isBlock, Event ** const evt, const uint64_t threadId, const bool isNeedClearFnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Device * const dev = stm->Device_();
@@ -5185,7 +5133,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
         "drv devId=%u, original stream_id=%d, launch stream_id=%d, retCode=%#x",
         dev->Id_(), stm->Id_(), launchStm->Id_(), ret);
 
-    (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, static_cast<int32_t>(curEventId));
+    (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, static_cast<int32_t>(curEventId), isNeedClearFnData);
 
     ret = dev->SubmitTask(rtCbLaunchTask, (stm->Context_())->TaskGenCallback_());
     ERROR_RETURN(ret, "Callback launch task submit failed, "
@@ -8850,11 +8798,12 @@ rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * cons
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId)
+rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+    const uint64_t threadId, const bool isNeedClearFnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Event *curEvent = nullptr;
-    ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
+    ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId, isNeedClearFnData);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
     ret = stm->WaitEvent(curEvent, 0U);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
@@ -8864,7 +8813,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
 }
 
 rtError_t ApiImpl::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-    void * const fnData, const bool needSubscribe, const uint64_t threadId)
+    void * const fnData, const bool needSubscribe, const uint64_t threadId, const uint64_t threadId, const bool isNeedClearFnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Runtime * const rtInstance = Runtime::Instance();
@@ -8877,10 +8826,10 @@ rtError_t ApiImpl::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback
             (void)EventDestroy(curEvent);
         }
     }
-    return StarsLaunchEventProc(stm, callBackFunc, fnData, threadId);
+    return StarsLaunchEventProc(stm, callBackFunc, fnData, threadId, isNeedClearFnData);
 }
 
-rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
+rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const bool isNeedClearFnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Context * const curCtx = CurrentContext();
@@ -8906,7 +8855,7 @@ rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBac
     // if new stream should subscribe in map first; else launchcallback Directly
     const bool isNeedSubscribe = rtInstance->JudgeNeedSubscribe(curCtx->GetCallBackThreadId(), curStm, dev->Id_());
     if (rtInstance->ChipIsHaveStars()) {
-        return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId());
+        return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId(), isNeedClearFnData);
     } else {
         if (isNeedSubscribe) {
             ret = rtInstance->SubscribeCallback(curCtx->GetCallBackThreadId(), curStm, nullptr);

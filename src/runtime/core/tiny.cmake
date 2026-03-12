@@ -269,6 +269,7 @@ set(libruntime_v100_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
     src/dfx/kernel_dfx_info.cc
     src/uvm/uvm_callback.cc
 

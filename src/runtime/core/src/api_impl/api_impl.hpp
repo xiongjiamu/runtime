@@ -29,16 +29,6 @@ enum VmngSplitMode {
     RT_VMNG_INVALID_SPLIT_MODE,
 };
 
-typedef struct rtMemcpyCallbackParam {
-    void * dst;
-    uint64_t destMax;
-    const void * src;
-    uint64_t cnt;
-    rtMemcpyKind_t kind;
-    uint32_t checkKind;
-    Stream* stm;
-} rtMemcpyCallbackParam;
-
 // Runtime API implement
 class ApiImpl : public Api {
 public:
@@ -208,9 +198,6 @@ public:
     rtError_t InvalidCache(const uint64_t base, const size_t len) override;
     rtError_t MemCopySync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, const uint32_t checkKind = INVALID_CHECK_KIND) override;
-    static rtError_t MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind = INVALID_CHECK_KIND);
-    static void MemcpyAsyncCallback(void *userData);
     rtError_t MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
                             const rtMemcpyKind_t kind) override;
     rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
@@ -548,7 +535,8 @@ public:
     rtError_t ProcessReport(const int32_t timeout, const bool noLog = false) override;
     rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t GetRunMode(rtRunMode * const runMode) override;
-    rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
+    rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+        const bool isNeedClearFnData = false) override;
     // stream label func
     rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
         Stream * const stm) override;
@@ -729,8 +717,9 @@ public:
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
     virtual rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-        void * const fnData, const bool needSubscribe, const uint64_t threadId);
-    rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
+        void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData = false);
+    rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+        const uint64_t threadId, const bool isNeedClearFnData = false);
 
     // event mode
     rtError_t EventWorkModeSet(uint8_t mode) override;
@@ -790,7 +779,7 @@ private:
     rtError_t CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t coreDim,
         const rtCpuKernelArgs_t * const argsInfo, const TaskCfg &taskCfg, Stream * const stm, const uint32_t flag);
     rtError_t CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
-        const bool isBlock, Event ** const evt, const uint64_t threadId);
+        const bool isBlock, Event ** const evt, const uint64_t threadId, const bool isNeedClearFnData = false);
     rtError_t CallbackLaunchWithoutEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
         const bool isBlock) const;
     rtError_t LoopMemcpyAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
