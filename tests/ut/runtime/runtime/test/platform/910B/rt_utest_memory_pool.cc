@@ -367,7 +367,7 @@ TEST_F(MemoryPoolManagerTest, PoolAllocatorGetAttributeTest)
     PoolRegistry::Instance().RemoveMemPool(memPool);
 }
 
-TEST_F(MemoryPoolManagerTest, StreamOpportReuseTest_Single_Reuse)
+TEST_F(MemoryPoolManagerTest, StreamInternalReuseTest_Opport_Reuse)
 {
     SegmentManager *memPool = nullptr;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
@@ -375,18 +375,19 @@ TEST_F(MemoryPoolManagerTest, StreamOpportReuseTest_Single_Reuse)
     uint64_t size = 8U;
     Segment *ptr = nullptr;
     const int streamId = 0;
-    error = memPool->SegmentAlloc(ptr, size, streamId);
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    error = memPool->SegmentAlloc(ptr, size, streamId, flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ReuseFlag flag;
-    Segment *ret = memPool->StreamOpportReuse(5U, 0, flag);
-    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_SINGLE_STREAM);
+    Segment *ret = memPool->StreamInternalReuse(5U, 0, true, flag);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
     EXPECT_NE(ret, nullptr);
     PoolRegistry::Instance().RemoveMemPool(memPool);
 }
 
-TEST_F(MemoryPoolManagerTest, StreamOpportReuseTest_Opport_Reuse)
+TEST_F(MemoryPoolManagerTest, StreamInternalReuseTest_Internal_Reuse)
 {
     SegmentManager *memPool = nullptr;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
@@ -394,32 +395,14 @@ TEST_F(MemoryPoolManagerTest, StreamOpportReuseTest_Opport_Reuse)
     uint64_t size = 8U;
     Segment *ptr = nullptr;
     const int streamId = 1;
-    error = memPool->SegmentAlloc(ptr, size, streamId);
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    error = memPool->SegmentAlloc(ptr, size, streamId, flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ReuseFlag flag;
-    Segment *ret = memPool->StreamOpportReuse(5U, 0, flag);
-    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_OPPOR);
-    EXPECT_NE(ret, nullptr);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
-}
-
-TEST_F(MemoryPoolManagerTest, StreamEventReuseTest_Single_Reuse)
-{
-    SegmentManager *memPool = nullptr;
-    rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    uint64_t size = 8U;
-    Segment *ptr = nullptr;
-    const int streamId = 0;
-    error = memPool->SegmentAlloc(ptr, size, streamId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = memPool->SegmentFree(ptr->basePtr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    ReuseFlag flag;
-    Segment *ret = memPool->StreamEventReuse(5U, 0, flag);
-    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_SINGLE_STREAM);
+    Segment *ret = memPool->StreamInternalReuse(5U, 0, false, flag);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_INTERNAL);
     EXPECT_NE(ret, nullptr);
     PoolRegistry::Instance().RemoveMemPool(memPool);
 }
@@ -432,17 +415,18 @@ TEST_F(MemoryPoolManagerTest, StreamEventReuseTest_Event_Reuse)
     uint64_t size = 8U;
     Segment *ptr = nullptr;
     const int streamId = 0;
-    error = memPool->SegmentAlloc(ptr, size, streamId);
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    error = memPool->SegmentAlloc(ptr, size, streamId, flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     const int eventId = 0;
     const int streamId1 = 1;
-    PoolRegistry::Instance().InsertEventIdToStream(streamId1, eventId);
-    PoolRegistry::Instance().AddEventId(streamId, eventId);
-    ReuseFlag flag;
+    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
+    PoolRegistry::Instance().UpdateSeqMap(streamId1, eventId);
     Segment *ret = memPool->StreamEventReuse(5U, 1, flag);
-    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_EVENT);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
     EXPECT_NE(ret, nullptr);
     PoolRegistry::Instance().RemoveMemPool(memPool);
 }
@@ -455,18 +439,17 @@ TEST_F(MemoryPoolManagerTest, StreamEventReuseTest_Reuse_None)
     uint64_t size = 8U;
     Segment *ptr = nullptr;
     const int streamId = 0;
-    error = memPool->SegmentAlloc(ptr, size, streamId);
+    const int streamId1 = 1;
+    const int eventId = 0;
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    error = memPool->SegmentAlloc(ptr, size, streamId, flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
+    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
+    PoolRegistry::Instance().UpdateSeqMap(streamId1, eventId);
+    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    const int eventId1 = 0;
-    const int eventId2 = 1;
-    const int eventId3 = 2;
-    const int streamId1 = 1;
-    PoolRegistry::Instance().InsertEventIdToStream(streamId1, eventId1);
-    PoolRegistry::Instance().InsertEventIdToStream(streamId1, eventId2);
-    PoolRegistry::Instance().AddEventId(streamId, eventId3);
-    ReuseFlag flag;
     Segment *ret = memPool->StreamEventReuse(5U, 1, flag);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     EXPECT_EQ(ret, nullptr);

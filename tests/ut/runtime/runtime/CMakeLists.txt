@@ -265,6 +265,7 @@ set(runtimeut_src_callback_list
     ${TOP_DIR}/src/runtime/feature/src/device/device_state_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/task/task_fail_callback_manager.cc
     ${TOP_DIR}/src/runtime/feature/src/stream/stream_state_callback_manager.cc
+    ${TOP_DIR}/src/runtime/feature/src/event/event_state_callback_manager.cc
 )
 
 set(runtimeut_src_tiny_exclude_list
@@ -1061,6 +1062,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
+    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
 )
@@ -1158,6 +1160,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src/runtime/feature/src/soma/
     ${TOP_DIR}/src/runtime/feature/src/uvm
+    ${TOP_DIR}/src/runtime/feature/src/event
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
