@@ -555,5 +555,21 @@ SegmentManager *PoolRegistry::FindMemPoolByPtr(void *p)
     return *it;
 }
 
+std::unordered_set<SegmentManager *> PoolRegistry::EnumerateMemPools(bool includeGraphPool)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (includeGraphPool) {
+        return std::unordered_set<SegmentManager *>(entries_.begin(), entries_.end());
+    } else {
+        std::unordered_set<SegmentManager *> ret;
+        for (auto memPool : entries_) {
+            if (memPool->GraphId() == MODEL_ID_INVALID) {
+                ret.insert(memPool);
+            }
+        }
+        return ret;
+    }
+}
+
 }  // namespace runtime
 }  // namespace cce
