@@ -143,6 +143,174 @@ rtError_t SomaApi::FreeToMemPool(void *ptr)
     return RT_ERROR_NONE;
 }
  
+rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
+
+    SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    uint64_t poolUsedSize = 0;
+    uint64_t poolReservedSize = 0;
+    uint32_t devId = curMemPool->DeviceId();
+    uint64_t poolId = curMemPool->MemPoolId();
+    uint64_t size = minBytesToKeep;
+
+    RT_LOG(RT_LOG_DEBUG, "Start getting attribute of mempool.");
+    rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolUsedSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
+    error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
+    RT_LOG(RT_LOG_DEBUG, "Getting attribute of mempool success.");
+
+    uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
+    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
+    error = halMemPoolTrim(devId, poolId, &size, poolUsedSize, poolReservedSize - poolUsedSize);
+    RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                      "halMemPoolTrim failed, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
+                      devId, poolId, poolUsedSize, poolReservedSize, error);
+    
+    COND_LOG_DEBUG(size != minBytesToKeep,
+                   "halMemPoolTrim unable to reach the expect minBytesToKeep.");
+    RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success, devId=%u, poolId=%lu.", devId, poolId);
+    RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
+    error = curMemPool->TrimTo(size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+}
+
+rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    rtError_t error = RT_ERROR_NONE;
+    uint64_t poolUsedSize = 0;
+    uint64_t poolReservedSize = 0;
+    uint32_t devId = 0;
+    uint64_t poolId = 0;
+    uint64_t size = 0;
+    auto memPools = PoolRegistry::Instance().EnumerateMemPools(includeGraphPool);
+
+    RT_LOG(RT_LOG_DEBUG, "Start getting attribute of mempool.");
+    for (auto& memPool : memPools) {
+        COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
+        SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+        devId = curMemPool->DeviceId();
+        poolId = curMemPool->MemPoolId();
+
+        if(includeGraphPool == false) {
+            error = curMemPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &size);
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get release threshold failed, ret=%d.", error);
+        }
+
+        error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolUsedSize);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
+
+        error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
+
+        uint64_t originalSize = size;
+        uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
+        COND_RETURN_ERROR(poolFreeSize < 0, RT_ERROR_POOL_PROP_INVALID,
+                          "Get wrong mempool attribute, poolUsedSize=%lu, poolReservedSize=%lu.", poolUsedSize, poolFreeSize);
+        RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
+        error = halMemPoolTrim(devId, poolId, &size, poolUsedSize, poolReservedSize - poolUsedSize);
+        RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                          "halMemPoolTrim failed, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
+                          devId, poolId, poolUsedSize, poolReservedSize, error);
+
+        COND_LOG_DEBUG(size != originalSize,
+                         "halMemPoolTrim unable to reach the expect minBytesToKeep.");
+        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success, devId=%u, poolId=%lu.", devId, poolId);
+        RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
+        error = curMemPool->TrimTo(size);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "All memory pools trim success.");
+    return RT_ERROR_NONE;
+}
+
+rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
+
+    SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    uint64_t poolUsedSize = 0;
+    uint64_t poolReservedSize = 0;
+    uint32_t devId = curMemPool->DeviceId();
+    uint64_t poolId = curMemPool->MemPoolId();
+    uint64_t size = minBytesToKeep;
+
+    RT_LOG(RT_LOG_DEBUG, "Start getting attribute of mempool.");
+    rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolUsedSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
+    error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
+    RT_LOG(RT_LOG_DEBUG, "Getting attribute of mempool success.");
+
+    uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
+    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
+    error = halMemPoolTrim(devId, poolId, &size, poolUsedSize, poolReservedSize - poolUsedSize);
+    RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                      "halMemPoolTrim failed, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
+                      devId, poolId, poolUsedSize, poolReservedSize, error);
+    
+    COND_LOG_DEBUG(size != minBytesToKeep,
+                   "halMemPoolTrim unable to reach the expect minBytesToKeep.");
+    RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success, devId=%u, poolId=%lu.", devId, poolId);
+    RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
+    error = curMemPool->TrimTo(size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+}
+
+rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    rtError_t error = RT_ERROR_NONE;
+    uint64_t poolUsedSize = 0;
+    uint64_t poolReservedSize = 0;
+    uint32_t devId = 0;
+    uint64_t poolId = 0;
+    uint64_t size = 0;
+    auto memPools = PoolRegistry::Instance().EnumerateMemPools(includeGraphPool);
+
+    RT_LOG(RT_LOG_DEBUG, "Start getting attribute of mempool.");
+    for (auto& memPool : memPools) {
+        COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
+        SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+        devId = curMemPool->DeviceId();
+        poolId = curMemPool->MemPoolId();
+
+        if(includeGraphPool == false) {
+            error = curMemPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &size);
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get release threshold failed, ret=%d.", error);
+        }
+
+        error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolUsedSize);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
+
+        error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
+
+        uint64_t originalSize = size;
+        uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
+        RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
+        error = halMemPoolTrim(devId, poolId, &size, poolUsedSize, poolReservedSize - poolUsedSize);
+        RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                          "halMemPoolTrim failed, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
+                          devId, poolId, poolUsedSize, poolReservedSize, error);
+
+        COND_LOG_DEBUG(size != originalSize,
+                         "halMemPoolTrim unable to reach the expect minBytesToKeep.");
+        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success, devId=%u, poolId=%lu.", devId, poolId);
+        RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
+        error = curMemPool->TrimTo(size);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "All memory pools trim success.");
+    return RT_ERROR_NONE;
+}
+
 SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
 {
     return PoolRegistry::Instance().FindMemPoolByPtr(ptr);

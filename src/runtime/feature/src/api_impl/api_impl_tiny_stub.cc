@@ -317,5 +317,13 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     UNUSED(stm);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    UNUSED(memPool);
+    UNUSED(minBytesToKeep);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
