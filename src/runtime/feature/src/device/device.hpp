@@ -503,7 +503,6 @@ public:
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
     virtual rtError_t RestoreSqCqPool() = 0;
-    virtual rtError_t RestoreSqCqPool() = 0;
     virtual void SetFaultEventId(const uint32_t id) = 0;
     virtual uint32_t GetFaultEventId() const = 0;
     virtual void SetFaultNodeType(const uint16_t type) = 0;
