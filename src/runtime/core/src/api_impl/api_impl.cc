@@ -2787,7 +2787,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
  	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
         rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &memcpyCallbackParam);
         const bool isNeedClearFnData = true;
-        const rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
+        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
             DELETE_A(params);
