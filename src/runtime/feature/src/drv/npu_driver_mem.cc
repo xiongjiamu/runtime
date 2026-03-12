@@ -1917,9 +1917,9 @@ rtError_t NpuDriver::MemGetInfoEx(const uint32_t deviceId, const rtMemInfoType_t
         return RT_GET_DRV_ERRCODE(drvRet);
     }
  
-    RT_LOG(RT_LOG_INFO, "memory info type=%u, type=%u, free=%" PRIu64 ", hug_free=%" PRIu64,
+    RT_LOG(RT_LOG_INFO, "memory info type=%u, type=%u, free=%" PRIu64 ", hug_free=%" PRIu64 ", total=%" PRIu64 ", huge_total=%" PRIu64,
         static_cast<uint32_t>(curMemInfoType), type,
-        static_cast<uint64_t>(info.phy_info.free), static_cast<uint64_t>(info.phy_info.huge_free));
+        static_cast<uint64_t>(info.phy_info.free), static_cast<uint64_t>(info.phy_info.huge_free), static_cast<uint64_t>(info.phy_info.total), static_cast<uint64_t>(info.phy_info.huge_total));
  
     if ((curMemInfoType == RT_MEMORYINFO_DDR) || (curMemInfoType == RT_MEMORYINFO_HBM)) {
         *freeSize = static_cast<size_t>(info.phy_info.huge_free + info.phy_info.free);
