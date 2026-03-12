@@ -9,7 +9,7 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #define protected public
 #define private public
 #include "rts_kernel.h"
