@@ -25,6 +25,7 @@
 #include "model.hpp"
 #include "stream.hpp"
 #include "event.hpp"
+#include "stream_state_callback_manager.hpp"
 
 namespace cce {
 
@@ -33,6 +34,7 @@ constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (128ULL << 30);  // 128 GB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr int INVALID_STREAM_ID = -1;
+constexpr int INVALID_SEQ_ID = -1;
 
 struct Segment {
     Segment(uint64_t base, uint64_t size);
@@ -46,8 +48,8 @@ struct Segment {
     int32_t streamId;
     int32_t graphId;
     int32_t eventId;
+    uint64_t seqId;
     bool inUse;
-    std::unordered_set<int32_t> freeEventsMap_;
 };
 
 struct SegmentComparator {
@@ -57,6 +59,14 @@ struct SegmentComparator {
             return a->size < b->size;
         }
         return a->basePtr < b->basePtr;
+    }
+};
+
+struct PairHash {
+    size_t operator()(const pair<int, int>& p) const {
+        size_t h1 = hash<int>()(p.first);
+        size_t h2 = hash<int>()(p.second);
+        return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
     }
 };
 
@@ -76,18 +86,16 @@ struct AicpuPoolCtxArgs {
 
 struct PoolDependencyFea {
     uint32_t singleDependencies = 1; // Reuse in a single Stream
-    uint32_t eventDependencies = 1;  // Reuse between streams with event
+    uint32_t eventDependencies = 0;  // Reuse between streams with event
     uint32_t internalDependencies = 0; // Reuse between streams, alloc must wait until free
     uint32_t opportunistic = 0;      // Reuse between streams, failed when free not executed before alloc
     uint32_t waterMark = 0;
 };
 
-enum class ReuseFlag : uint16_t {
-    REUSE_FLAG_SINGLE_STREAM = 0,
-    REUSE_FLAG_EVENT = 1,
-    REUSE_FLAG_OPPOR = 2,
-    REUSE_FLAG_INTERNAL = 3,
-    REUSE_FLAG_NONE = 4,
+enum class ReuseFlag : int32_t {
+    REUSE_FLAG_STANDARD = 0,
+    REUSE_FLAG_INTERNAL = 1,
+    REUSE_FLAG_NONE = 2,
     REUSE_FLAG_INVALID = 0XFFFF,
 };
 
@@ -95,7 +103,7 @@ class SegmentManager {
 public:
     SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete);
     ~SegmentManager();
-    rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId = INVALID_STREAM_ID);
+    rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag);
     rtError_t SegmentFree(uint64_t ptr);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
@@ -107,9 +115,10 @@ public:
     bool CanDelete() const { return canDelete_; }
     rtError_t GetAttribute(rtMemPoolAttr attr, void* value);
     rtError_t SetAttribute(rtMemPoolAttr attr, const void* value);
-    Segment* StreamOpportReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
-    Segment* StreamEventReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
-    void AddEventIdToSegment(const int32_t streamId, const int32_t eventId);
+    Segment* SingleStreamReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
+    Segment* StreamInternalReuse(size_t size, const int32_t streamId, bool reuseType, ReuseFlag &flag);
+    Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
+    Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
 
 private:
     void MaintainList(Segment *seg);
@@ -160,7 +169,14 @@ public:
     static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
-    std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
+    std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const {return sequenceMap_;}
+    std::unordered_map<int32_t, uint64_t> GetStreamSeqId() const {return streamSeqId_;}
+    void UpdateSeqMap(const int32_t streamId, const int32_t eventId);
+    void UpdateEventsMap(const int32_t streamId, const int32_t eventId);
+    void RemoveFromEventMap(const int32_t eventId);
+    void RemoveSeqMap(rtStream_t stream);
+    static void StreamStateCallback(rtStream_t stm, rtStreamState type, void *args);
+    rtError_t RegisterSomaCallBack();
 
 private:
     PoolRegistry() = default;
@@ -171,7 +187,9 @@ private:
     std::set<SegmentManager*, SegmentManagerComparator> entries_;
     Segment *globalSegment_ = nullptr;
     SegmentManager *poolAllocator_ = nullptr;
-    std::unordered_map<int32_t, std::unordered_set<int32_t> > eventsMap_;
+    std::unordered_map<int32_t, std::pair<int32_t, uint64_t>> eventsMap_;
+    std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> sequenceMap_;
+    std::unordered_map<int32_t, uint64_t> streamSeqId_;
     static PoolRegistry *poolRegistry_;
     static std::once_flag initFlag_;
 };
