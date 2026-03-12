@@ -169,6 +169,7 @@ set(libruntime_common_src_files
     src/launch/label_stars.cc
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
+    src/runtime/feature/tiny.cmake
     src/uvm/uvm_callback.cc
 
     # for V100
@@ -245,7 +246,6 @@ set(libruntime_common_src_files
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
-    src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_api_src_files}
     ${libruntime_context_src_files}
@@ -355,7 +355,7 @@ set(libruntime_v100_src_files
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
-    src/soma/stream_mem_pool.cc
+    src/memory/stream_mem_pool.cc
     src/uvm/uvm_callback.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
