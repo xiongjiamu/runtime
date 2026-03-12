@@ -42,6 +42,7 @@ public :
 
     // UVM Callback
     static void MemcpyAsyncCallback(void *userData);
+    static bool IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt);
     rtError_t CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm, rtMemcpyCallbackParam** outParam);
 };    
