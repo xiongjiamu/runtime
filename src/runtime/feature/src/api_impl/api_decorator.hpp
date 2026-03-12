@@ -49,7 +49,6 @@ public:
     rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                  const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) override;
     rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) override;
-    rtError_t FuncGetSize(const Kernel *const funcHandle, size_t *const aicSize, size_t *const aivSize) override;
     rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) override;
     rtError_t LaunchKernel(Kernel * const kernel, const uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                            Stream * const stm, const rtTaskCfgInfo_t *const cfgInfo = nullptr) override;
@@ -313,6 +312,7 @@ public:
     rtError_t GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) override;
     rtError_t DeviceSetTsId(const uint32_t tsId) override;
+    rtError_t DeviceGetTsId(uint32_t *tsId) override;
     rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag) override;
     rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc) override;
     rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,
@@ -420,6 +420,9 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
+    rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
+    rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
+    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -695,6 +698,8 @@ public:
     // aclgraph caching shape for profiling
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t ModelTaskDisable(TaskInfo *task) override;
     
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
