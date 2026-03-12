@@ -167,6 +167,8 @@ void *BufferAllocator::GetItemById(const int32_t id, const bool isLogError) cons
         return static_cast<void *>(pool_[poolIdx] +
             (static_cast<uint64_t>(static_cast<uint32_t>(id) - baseId) * itemSize_));
     }
+    RtLogErrorLevelControl(isLogError, "czw id is not occupied, now id=%d, pool=%p.",
+            id, pool_);
     return nullptr;
 }
 
