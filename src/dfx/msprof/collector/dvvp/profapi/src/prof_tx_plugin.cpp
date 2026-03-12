@@ -241,7 +241,7 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         for (size_t j = 0; j < tensor.shapeDim; ++j) {
             msTensor.shape[j] = tensor.shape[j];
         }
-        err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
+        err = memcpy_s(dest + destOffset, sizeof(MsrofTensorData), &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
             MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
             return PROFILING_FAILED;
