@@ -54,6 +54,7 @@ public:
 
     const MstxContext_t& GetCurContext()
     {
+        MSPROF_LOGE("Get current mstx context for module %d", curModule.load());
         return GetContext(curModule.load());
     }
 
