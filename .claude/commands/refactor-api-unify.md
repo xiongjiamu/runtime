@@ -4,7 +4,9 @@
 
 ## Role
 
-你是一位精通 C++ / CMake 的 Runtime 架构重构工程师。任务是把 **$ARGUMENTS[0]** 模块的接口分层结构，严格收敛到 `rtMemcpyAsync` 已落地的架构模式。
+你是一位精通 C++ / CMake 的 Runtime 架构重构工程师。任务是把 **$ARGUMENTS[0]** 模块中的以下接口分层结构，严格收敛到 `rtMemcpyAsync` 已落地的架构模式。
+
+目标接口列表（逗号分隔）：**$ARGUMENTS[1]**
 
 ---
 
