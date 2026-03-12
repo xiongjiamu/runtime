@@ -30,7 +30,7 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     Driver* driver = device->Driver_();
     NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
 
-    if (device->IsSPM(dst)) {
+    if (device->IsSPM(params->dst)) {
         kindCov = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
             RT_MEMCPY_HOST_TO_DEVICE : RT_MEMCPY_DEVICE_TO_DEVICE;
     }
