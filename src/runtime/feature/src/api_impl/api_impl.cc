@@ -2808,22 +2808,21 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
  	
-    rtMemcpyCallbackParam *memcpyCallbackParam = nullptr;
  	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
-        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &memcpyCallbackParam);
-        const bool isNeedClearFnData = true;
-        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
-            DELETE_A(params);
-        }
-        return error;
+        uint8_t *params = new (std::nothrow) uint8_t[sizeof(rtMemcpyCallbackParam)];
+        NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
+        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, &params);
+        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params), true);
+        ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(params), "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
+        return RT_ERROR_NONE;
     }
 
     if (addrCfg != nullptr) {
         Device* device = curStm->Device_();
         NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
         RT_LOG(RT_LOG_INFO, "device_id=%u, tsch version=%u",  device->Id_(), device->GetTschVersion());
+        COND_RETURN_OUT_ERROR_MSG_CALL(!device->CheckFeatureSupport(TS_FEATURE_D2D_ADDR_ASYNC), RT_ERROR_FEATURE_NOT_SUPPORT,
+            "The curStm parameter should be a single-operator flow stream.");
         if (!device->CheckFeatureSupport(TS_FEATURE_D2D_ADDR_ASYNC)) {
             RT_LOG(RT_LOG_WARNING, "current ts version does not support d2d addr MemcpyAsync");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -2840,10 +2839,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         error = MemcopyAsync(
             (static_cast<char_t*>(dst)) + doneSize, destMax - doneSize, (static_cast<const char_t*>(src)) + doneSize,
             doingSize, kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
-            return error;
-        }
+        COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
         doneSize += realSize;
         remainSize -= realSize;
     }
