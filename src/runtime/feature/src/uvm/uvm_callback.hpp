@@ -42,9 +42,6 @@ public :
 
     // UVM Callback
     static void MemcpyAsyncCallback(void *userData);
-    static rtError_t MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind = INVALID_CHECK_KIND);
-
 };    
 }
 }

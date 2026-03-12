@@ -14,13 +14,19 @@
 namespace cce {
 namespace runtime {
 
-rtError_t UvmCallback::MemCopySyncStatic(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const stm, const uint32_t checkKind)
+void UvmCallback::MemcpyAsyncCallback(void *userData)
 {
-    RT_LOG(RT_LOG_DEBUG, "memcpy sync, cnt=%" PRIu64 ", kind=%d.", cnt, kind);
+    RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
+    if (userData == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
+        return;
+    }
+    auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
+    rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
+
+    Stream * const stm = params->stm;
     NULL_STREAM_PTR_RETURN_MSG(stm);
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = stm->Context_();
+     Context * const curCtx = stm->Context_();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device* device = stm->Device_();
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
@@ -34,31 +40,13 @@ rtError_t UvmCallback::MemCopySyncStatic(void * const dst, const uint64_t destMa
 
     Driver* driver = device->Driver_();
     NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
-    rtMemcpyKind_t curKind = kind;
+
     if (device->IsSPM(dst)) {
-        curKind = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
+        kindCov = (driver->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) ?
             RT_MEMCPY_HOST_TO_DEVICE : RT_MEMCPY_DEVICE_TO_DEVICE;
     }
-
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (((checkKind == WITHOUT_CHECK_KIND) || (checkKind == NOT_CHECK_KIND_BUT_CHECK_PINNED)) &&
-        IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY)) {
-            /* on cloudv2, mbuff memcpy */
-            return driver->MemCopySync(dst, destMax, src, cnt, curKind, true, device->Id_());
-    }
-    return driver->MemCopySync(dst, destMax, src, cnt, curKind);
-}
-
-void UvmCallback::MemcpyAsyncCallback(void *userData)
-{
-    RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
-    if (userData == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
-        return;
-    }
-    auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
-    rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
-    rtError_t error = MemCopySyncStatic(params->dst, params->destMax, params->src, params->cnt, kindCov, params->stm);
+    
+    rtError_t error = driver->MemCopySync(params->dst, params->destMax, params->src, params->cnt, kindCov);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
