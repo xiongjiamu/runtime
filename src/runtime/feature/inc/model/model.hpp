@@ -52,8 +52,8 @@ struct MdlDestroyCallbackInfo {
     rtCallback_t callback;
     void *ptr;
     bool operator<(const MdlDestroyCallbackInfo& other) const {
-        return RtPtrToPtr(callback) < 
-               RtPtrToPtr(other.callback);
+        return RtPtrToValue(callback) < 
+               RtPtrToValue(other.callback);
     }
 };
 
