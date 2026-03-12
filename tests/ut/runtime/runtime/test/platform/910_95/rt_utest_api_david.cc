@@ -9654,6 +9654,14 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
 
     TaskInfo *fusionTask3 = CreateTask(taskResMng, pos, TS_TASK_TYPE_FUSION_KERNEL, "FUSION_KERNEL");
     fusionTask3->u.fusionKernelTask.sqeSubType = (1U << RT_FUSION_CCU);
+    
+    // 内存写入值任务
+    TaskInfo *memWriteTask = CreateTask(taskResMng, pos, TS_TASK_TYPE_CAPTURE_RECORD, "EVENT_RECORD");
+    memWriteTask->u.memWriteValueTask.devAddr = 0x1234567890ABCDEF;
+    
+    // 内存等待值任务
+    TaskInfo *memWaitTask = CreateTask(taskResMng, pos, TS_TASK_TYPE_CAPTURE_WAIT, "EVENT_WAIT");
+    memWaitTask->u.memWaitValueTask.devAddr = 0x9876543210FEDCBA;
 
     // 测试JSON打印
     EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);

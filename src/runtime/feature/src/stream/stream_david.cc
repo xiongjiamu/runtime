@@ -187,13 +187,16 @@ rtError_t DavidStream::SubmitMaintenanceTask(const MtType type, bool isForceRecy
 }
 
 static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &isCountNotify, uint32_t &countValue,
-    uint32_t &notifyId)
+    uint32_t &notifyId, uint64_t &devAddr)
 {
     DavidEventRecordTaskInfo *eventRecordTaskInfo = nullptr;
     DavidEventWaitTaskInfo *eventWaitTaskInfo = nullptr;
     DavidEventResetTaskInfo *eventResetTaskInfo = nullptr;
     NotifyWaitTaskInfo* notifyWaitTask = nullptr;
     NotifyRecordTaskInfo *notifyRecord = nullptr;
+    MemWriteValueTaskInfo *memWriteValueTask = nullptr;
+    MemWaitValueTaskInfo *memWaitValueTask = nullptr;
+
     switch (taskInfo->type) {
         case TS_TASK_TYPE_DAVID_EVENT_RECORD:
             eventRecordTaskInfo = &(taskInfo->u.davidEventRecordTaskInfo);
@@ -223,7 +226,16 @@ static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t 
             notifyRecord = &(taskInfo->u.notifyrecordTask);
             notifyId = notifyRecord->notifyId;
             break;
-
+        case TS_TASK_TYPE_CAPTURE_RECORD:
+        case TS_TASK_TYPE_MEM_WRITE_VALUE:
+            memWriteValueTask = &(taskInfo->u.memWriteValueTask);
+            devAddr = memWriteValueTask->devAddr;
+            break;
+        case TS_TASK_TYPE_CAPTURE_WAIT:
+        case TS_TASK_TYPE_MEM_WAIT_VALUE:
+            memWaitValueTask = &(taskInfo->u.memWaitValueTask);
+            devAddr = memWaitValueTask->devAddr;
+            break;
         default:
             break;
     }
@@ -265,7 +277,8 @@ void DavidStream::DebugDotPrintForModelStm()
         uint32_t notifyId = MAX_UINT32_NUM;
         uint32_t countValue = MAX_UINT32_NUM;
         uint32_t isCountNotify= 0U;
-        GetEventIdOrNotifyId(nextTask, eventId, isCountNotify, countValue, notifyId);
+        uint64_t devAddr = MAX_UINT64_NUM;
+        GetEventIdOrNotifyId(nextTask, eventId, isCountNotify, countValue, notifyId, devAddr);  
 
         if (eventId != INVALID_EVENT_ID) {
             if (isCountNotify == 1U) {
@@ -283,6 +296,12 @@ void DavidStream::DebugDotPrintForModelStm()
                 device_->Id_(), Id_(), nextTask->id, nextTask->typeName, notifyId);
             continue;
         }
+
+        if (devAddr != MAX_UINT64_NUM) {
+            RT_LOG(RT_LOG_EVENT, "device_id=%u, stream_id=%d, task_id=%hu, task_type=%s, dev_addr=0x%llx.",
+                device_->Id_(), Id_(), nextTask->id, nextTask->typeName, devAddr);
+            continue;
+        } 
 
         if ((nextTask->type == TS_TASK_TYPE_KERNEL_AICORE) || (nextTask->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             std::string mixTypeName = "NO_MIX";
@@ -365,7 +384,8 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     uint32_t notifyId = MAX_UINT32_NUM;
     uint32_t countValue = MAX_UINT32_NUM;
     uint32_t isCountNotify = 0U;
-    GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId);
+    uint64_t devAddr = MAX_UINT64_NUM;
+    GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId, devAddr);  
     
     // 构建完整的任务名称
     if (eventId != INVALID_EVENT_ID) {
@@ -376,6 +396,8 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
         }
     } else if (notifyId != MAX_UINT32_NUM) {
         taskName += "_" + std::to_string(notifyId);
+    } else if (devAddr != MAX_UINT64_NUM) {
+        taskName += "_" + std::to_string(devAddr);
     } else  {
         // no op
     }
