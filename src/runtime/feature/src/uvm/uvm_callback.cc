@@ -51,7 +51,7 @@ static bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, con
 }
 
 rtError_t UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm)
+    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm, rtMemcpyCallbackParam** outParam)
 {
     uint8_t paramSize = sizeof(rtMemcpyCallbackParam);
     uint8_t *params = new (std::nothrow) uint8_t[paramSize];
@@ -64,6 +64,7 @@ rtError_t UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_
     memcpyCallbackParam->kind = kind;
     memcpyCallbackParam->checkKind = checkKind;
     memcpyCallbackParam->stm = curStm;
+    *outParam = memcpyCallbackParam;
     return RT_ERROR_NONE; 
 }
 
