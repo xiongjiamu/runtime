@@ -135,7 +135,7 @@ VISIBILITY_DEFAULT
 rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemPoolTrimTo(memPool, minBytesToKeep);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
