@@ -46,6 +46,7 @@ using namespace Analysis::Dvvp::Host::Adapter;
 using ProfSignalHandler = void (*)(int);
 
 static ProfSignalHandler oldSigHandler = nullptr;
+bool isRepeatInvoking_ = false;
 
 std::mutex g_profMutex;
 std::map<uint32_t, std::string> g_subscribeTypeMap = {

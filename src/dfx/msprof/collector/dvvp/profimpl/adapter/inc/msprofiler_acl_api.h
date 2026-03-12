@@ -27,8 +27,6 @@ using namespace Msprof::Engine::Intf;
 using namespace analysis::dvvp::common::utils;
 using ProfCreateTransportFunc = SHARED_PTR_ALIA<analysis::dvvp::transport::ITransport> (*)();
 
-bool isRepeatInvoking_ = false;
-
 aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t length);
 aclError ProfWarmup(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig);
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig);
