@@ -15,6 +15,17 @@
 #include "log_system_api.h"
 #include "log_error_code.h"
 
+#if (OS_TYPE_DEF == 0)
+#define TIMER_LIBRARY_NAME      "libunified_timer.so"
+#define DRV_HDC_LIBRARY_NAME    "libascend_hal.so"
+#else
+#define TIMER_LIBRARY_NAME      "libunified_timer.dll"
+#define DRV_HDC_LIBRARY_NAME    "libascend_hal.dll"
+#endif
+
+#define SLOG_LIBRARY_NAME       "libslog.so"
+#define DLOG_LIBRARY_NAME       "libunified_dlog.so"
+
 typedef struct {
     const char *symbol;
     ArgPtr handle;

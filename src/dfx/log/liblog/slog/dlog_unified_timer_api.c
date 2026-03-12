@@ -11,13 +11,6 @@
 #include "library_load.h"
 #include "log_print.h"
 
-// timer library
-#if (OS_TYPE_DEF == 0)
-#define TIMER_LIBRARY_NAME "libunified_timer.so"
-#else
-#define TIMER_LIBRARY_NAME "libunified_timer.dll"
-#endif
-
 #define UNIFIED_TIMER_FUNCTION_NUM              3
 static ArgPtr g_timerLibHandle = NULL;
 static SymbolInfo g_timerFuncInfo[UNIFIED_TIMER_FUNCTION_NUM] = {
