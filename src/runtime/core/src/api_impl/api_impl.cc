@@ -2803,7 +2803,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         memcpyCallbackParam->checkKind = checkKind;
         memcpyCallbackParam->stm = curStm;
         const bool isNeedClearFnData = true;
-        const rtError_t error = LaunchHostFunc(curStm, ApiImpl::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
+        const rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
         if (error != RT_ERROR_NONE) {
  	        RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
  	        DELETE_A(params);
@@ -8813,7 +8813,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
 }
 
 rtError_t ApiImpl::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-    void * const fnData, const bool needSubscribe, const uint64_t threadId, const uint64_t threadId, const bool isNeedClearFnData)
+    void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Runtime * const rtInstance = Runtime::Instance();
