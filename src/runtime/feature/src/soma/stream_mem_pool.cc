@@ -107,7 +107,7 @@ SegmentManager::~SegmentManager()
     delete tail_;
 }
 
-rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag)
+rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamId)
 {
     RT_LOG(RT_LOG_DEBUG, "Allocating segment, size=%" PRIx64 " streamId=%d.", size, streamId);
     COND_RETURN_ERROR(tail_ == nullptr, RT_ERROR_MEM_POOL_ALLOC,
@@ -477,8 +477,7 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
         "PoolRegistry used before init, or poolAllocator init failed.");
 
     Segment *seg = nullptr;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
+    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID);
     ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
 
     Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
