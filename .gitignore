@@ -4,3 +4,7 @@
 /build_out/
 /output/
 /cov/
+remote_test_config.yaml
+__pycache__/
+*.pyc
+test.json

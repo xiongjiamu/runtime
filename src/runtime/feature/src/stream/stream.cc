@@ -85,9 +85,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       needSubmitTask_(true),
       fusioning_(false),
       lastTaskId_(MAX_UINT16_NUM),
-      onProfDeviceAddr_(nullptr),
-      onProfHostRtAddr_(nullptr),
-      onProfHostTsAddr_(nullptr),
       taskHead_(0U),
       taskTail_(0U),
       countingNum_(0U),
@@ -97,8 +94,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       bindFlag_(false),
       subscribeFlag_(StreamSubscribeFlag::SUBSCRIBE_NONE),
       countingActiveNum_(0U),
-      isDebugRegister_(false),
-      isOverflowSwitchOn_(false),
       earlyRecycleTaskHead_(0U),
       executedTimesSvm_(nullptr),
       taskIdFlipNum_(0U),
@@ -106,16 +101,12 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       recycleFlag_(false),
       tid_(PidTidFetcher::GetCurrentTid()),
       limitFlag_(false),
-      streamGeOpTag_(UINT32_MAX),
       taskPosHead_(0U),
       taskPosTail_(0U),
       context_(nullptr),
       satMode_(RT_OVERFLOW_MODE_SATURATION),
       sqDepth_(Runtime::macroValue_.rtsqDepth),
       pendingNum_(0U),
-      argRecycleList_(nullptr),
-      argRecycleListHead_(0U),
-      argRecycleListTail_(0U),
       isCtrlStream_(false),
       sqTailPos_(0U),
       sqHeadPos_(0U),
@@ -182,10 +173,7 @@ Stream::~Stream()
             TIMESTAMP_END(rtStreamDestroy_drvMemFreeManaged_arg);
         }
         switchNArg_.clear();
-        if (timelineAddr_ != nullptr) {
-            (void)device_->Driver_()->DevMemFree(timelineAddr_, device_->Id_());
-            timelineAddr_ = nullptr;
-        }
+        timeline_.Destroy(device_->Driver_(), device_->Id_());
         if (memContainOverflowAddr_ != nullptr) {
             (void)device_->Driver_()->DevMemFree(memContainOverflowAddr_, device_->Id_());
             memContainOverflowAddr_ = nullptr;
@@ -211,25 +199,23 @@ Stream::~Stream()
         }
         recordDevMemAddr_.clear();
         devTilingTblAddr.clear();
-        captureStream_ = nullptr;
+        captureManager_.SetCaptureStream(nullptr);
         streamResId = RTS_INVALID_RES_ID;
         context_ = nullptr;
         device_ = nullptr;
         l2BaseVaddr_ = nullptr;
         models_.clear();
-        onProfDeviceAddr_ = nullptr;
-        onProfHostRtAddr_ = nullptr;
-        onProfHostTsAddr_ = nullptr;
+        dfxHelper_.ResetProfAddrs();
         dvppGrp_ = nullptr;
-        taskGroup_ = nullptr;
+        captureManager_.ResetTaskGroup();
         isSoftwareSqEnable_ = false;
         sqAddr_ = 0ULL;
         sqMemOrderType_ = SQ_ADDR_MEM_ORDER_TYPE_MAX;
         UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     }
 
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
-    taskIdToTaskTagMap_.clear();
+    DestroyArgRecycleList();
+    dfxHelper_.ClearTaskTags();
 
     DELETE_O(lastHalfRecord_);
     try {
@@ -349,42 +335,6 @@ bool Stream::CheckASyncRecycle()
     return false;
 }
 
-rtError_t Stream::CreateArgRecycleList(uint32_t size)
-{
-    argRecycleList_ = new (std::nothrow) RecycleArgs *[size]{};
-    if (argRecycleList_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "new arg handle list failed");
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-    argRecycleListSize_ = size;
-    for (uint32_t i = 0U; i < size; i++) {
-        argRecycleList_[i] = new (std::nothrow) RecycleArgs();
-        if (argRecycleList_[i] == nullptr) {
-            argRecycleListSize_ = i;
-            RT_LOG(RT_LOG_ERROR, "new recycle args failed");
-            return RT_ERROR_MEMORY_ALLOCATION;
-        }
-        argRecycleList_[i]->argHandle = nullptr;
-        argRecycleList_[i]->mixDescBuf = nullptr;
-    }
-
-    return RT_ERROR_NONE;
-}
-
-void Stream::DestroyArgRecycleList(uint32_t size)
-{
-    if (argRecycleList_ == nullptr) {
-        return;
-    }
-
-    for (uint32_t i = 0U; i < size; i++) {
-        DELETE_O(argRecycleList_[i]);
-    }
-
-    DELETE_A(argRecycleList_);
-    return;
-}
-
 bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
 {
     const bool isAicTask = (tsk->type == TS_TASK_TYPE_KERNEL_AICORE) ||
@@ -393,17 +343,18 @@ bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
         RT_LOG(RT_LOG_DEBUG, "mix Optimized");
         return false;
     }
-    if (argRecycleList_ == nullptr) {
+    if (!argRecycleManager_.IsInitialized()) {
         return false;
     }
 
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (((argRecycleListTail_ + 1U) % argRecycleListSize_) == argRecycleListHead_) {
-        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu", argRecycleListHead_, argRecycleListTail_);
+    const auto lk = argRecycleManager_.AcquireLock();
+    if (argRecycleManager_.IsFull()) {
+        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu",
+            argRecycleManager_.Head(), argRecycleManager_.Tail());
         return false;
     }
 
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListTail_);
+    RecycleArgs *recycleArgs = argRecycleManager_.TailEntry();
 
     if (isAicTask) {
         recycleArgs->argHandle = tsk->u.aicTaskInfo.comm.argHandle;
@@ -416,32 +367,14 @@ bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
     } else {
         // no operation
     }
-    argRecycleListTail_ = (argRecycleListTail_ + 1U) % argRecycleListSize_;
+    argRecycleManager_.AdvanceTail();
 
     return true;
 }
 
-RecycleArgs* Stream::GetNextRecycleArg(void)
-{
-    if (argRecycleList_ == nullptr) {
-        return nullptr;
-    }
-
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (argRecycleListHead_ == argRecycleListTail_) {
-        return nullptr;
-    }
-
-    /* update the queue head */
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListHead_);
-    argRecycleListHead_ = (argRecycleListHead_ + 1U) % argRecycleListSize_;
-
-    return recycleArgs;
-}
-
 void Stream::ProcArgRecycleList(void)
 {
-    RecycleArgs *recycleArgs = GetNextRecycleArg();
+    RecycleArgs *recycleArgs = argRecycleManager_.Dequeue();
     while (recycleArgs != nullptr) {
         if (recycleArgs->argHandle != nullptr) {
             (void)Device_()->ArgLoader_()->Release(recycleArgs->argHandle);
@@ -453,7 +386,7 @@ void Stream::ProcArgRecycleList(void)
             recycleArgs->mixDescBuf = nullptr;
         }
 
-        recycleArgs = GetNextRecycleArg();
+        recycleArgs = argRecycleManager_.Dequeue();
     }
 }
 
@@ -2279,95 +2212,6 @@ void Stream::StreamRecycleUnlock()
     recycleMutex_.unlock();
 }
 
-rtError_t Stream::AcquireTimeline(uint64_t &base, uint32_t &offset)
-{
-    constexpr uint32_t maxTimelineNum = 512U;   // 4K.
-
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    if (timelineAddr_ == nullptr) {
-        Driver * const devDrv = device_->Driver_();
-        constexpr uint32_t maxTimelineSize = maxTimelineNum * sizeof(uint64_t);
-        Runtime * const rtInstance = Runtime::Instance();
-        const rtMemType_t memType = rtInstance->GetTsMemType(MEM_REQUEST_FEATURE_DEFAULT, maxTimelineSize);
-        rtError_t error = devDrv->DevMemAlloc(RtPtrToPtr<void **>(&timelineAddr_),
-            maxTimelineSize, memType, device_->Id_());
-        ERROR_RETURN(error, "Malloc timeline buffer failed, type=%u, error=%#x",
-            static_cast<uint32_t>(memType), static_cast<uint32_t>(error));
-
-        error = devDrv->MemSetSync(timelineAddr_, maxTimelineSize, 0xFFU, maxTimelineSize);
-        ERROR_RETURN_MSG_INNER(error, "Memset timeline buffer failed, type=%u, error=%#x",
-            static_cast<uint32_t>(memType), static_cast<uint32_t>(error));
-
-        error = devDrv->MemAddressTranslate(static_cast<int32_t>(device_->Id_()),
-            RtPtrToValue(timelineAddr_), &timelineBase_);
-        ERROR_RETURN_MSG_INNER(error, "Convert address to physical failed! error=%#x", static_cast<uint32_t>(error));
-        RT_LOG(RT_LOG_DEBUG, "stream_id=%d, base=%#" PRIx64 "", streamId_, timelineBase_);
-    }
-
-    for (uint32_t i = 0U; i < maxTimelineNum; ++i) {
-        if (timelineOffset_.count(i) == 0U) {
-            base = timelineBase_;
-            offset = i;
-            (void)timelineOffset_.insert(i);
-            RT_LOG(RT_LOG_DEBUG, "Acquire Timeline, stream_id=%d, base=%#" PRIx64 ", offset=%u",
-                streamId_, base, offset);
-            return RT_ERROR_NONE;
-        }
-    }
-
-    RT_LOG(RT_LOG_INFO, "Too much timeline in use, max count=%u", maxTimelineNum);
-    return RT_ERROR_DEVICE_LIMIT;
-}
-
-rtError_t Stream::ReleaseTimeline(const uint64_t base, const uint32_t offset)
-{
-    RT_LOG(RT_LOG_DEBUG, "Release Timeline, stream_id=%d, base=%#" PRIx64 ", offset=%u.", streamId_, base, offset);
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    if (base != timelineBase_) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Release timeline failed, base=%#" PRIx64 " is invalid, valid value=%#" PRIx64,
-            base, timelineBase_);
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    const auto it = timelineOffset_.find(offset);
-    if (it == timelineOffset_.end()) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Timeline offset=%u is invalid", offset);
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    (void)timelineOffset_.erase(it);
-    return RT_ERROR_NONE;
-}
-
-uint64_t Stream::GetTimelineValue(const uint64_t base, const uint32_t offset)
-{
-    uint64_t val = 0U;
-    if (base != timelineBase_) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get timeline failed, base=%#" PRIx64 " is invalid, valid value=%#" PRIx64,
-            base, timelineBase_);
-        return val;
-    }
-
-    const std::lock_guard<std::mutex> timelineLock(timelineMutex_);
-    const auto it = timelineOffset_.find(offset);
-    if (it == timelineOffset_.end()) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Timeline offset=%u invalid", offset);
-        return val;
-    }
-
-    Driver * const dev = device_->Driver_();
-    const rtError_t error = dev->MemCopySync(&val, sizeof(uint64_t), timelineAddr_ + offset, sizeof(uint64_t),
-                                             RT_MEMCPY_DEVICE_TO_HOST);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Copy Timeline failed, error=%#x", static_cast<uint32_t>(error));
-        return val;
-    }
-
-    RT_LOG(RT_LOG_DEBUG, "Timeline stream_id=%u, base=%#" PRIx64 ", offset=%u, value=%#" PRIx64,
-        streamId_, base, offset, val);
-    return val;
-}
-
 void Stream::SetStreamMark(const TaskInfo * const tsk)
 {
     if (IsTaskSink()) {
@@ -3788,18 +3632,6 @@ bool Stream::IsExistCqe(void) const
     return status;
 }
 
-void Stream::AddTaskTag(const uint16_t taskId, const std::string &taskTag)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    taskIdToTaskTagMap_[taskId] = taskTag;
-}
-
-void Stream::DelTaskTag(const uint16_t taskId)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    (void)taskIdToTaskTagMap_.erase(taskId);
-}
-
 rtError_t Stream::GetStarsVersion()
 {
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
@@ -3825,17 +3657,6 @@ rtError_t Stream::GetStarsVersion()
 ERROR_TASK:
     (void)factory->Recycle(tsk);
     return error;
-}
-
-const std::string Stream::GetTaskTag(const uint16_t taskId)
-{
-    const std::unique_lock<std::mutex> lk(taskIdToTaskTagMapMutex_);
-    auto iter = taskIdToTaskTagMap_.find(taskId);
-    if (iter != taskIdToTaskTagMap_.end()) {
-        return iter->second;
-    }
-
-    return "";
 }
 
 bool Stream::GetForceRecycleFlag(bool flag) const
@@ -3895,27 +3716,6 @@ bool Stream::IsModelsDebugRegister() const
     return false;
 }
 
-void Stream::FreeOnlineProf() const
-{
-    rtError_t error;
-    (void)Device_()->DevSetOnlineProfStart(false);
-    if (onProfDeviceAddr_ != nullptr) {
-        error = device_->Driver_()->DevMemFree(onProfDeviceAddr_, device_->Id_());
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory deviceMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-    if (onProfHostRtAddr_ != nullptr) {
-        error = device_->Driver_()->HostMemFree(onProfHostRtAddr_);
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostRtMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-    if (onProfHostTsAddr_ != nullptr) {
-        error = device_->Driver_()->HostMemFree(onProfHostTsAddr_);
-        COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostTsMem failed, retCode=%#x",
-            static_cast<uint32_t>(error));
-    }
-}
-
 void Stream::ResetStreamConstruct()
 {
     lastTaskId_ = MAX_UINT16_NUM;
@@ -3951,7 +3751,7 @@ void Stream::ResetStreamConstruct()
     failureMode_ = GetMode();
     SetStreamAsyncRecycleFlag(false);
     errorMsg_.clear();
-    taskIdToTaskTagMap_.clear();
+    dfxHelper_.ClearTaskTags();
     latestConcernedTaskId.Set(MAX_UINT16_NUM);
     if (taskResMang_ != nullptr) {
         taskResMang_->ResetTaskRes();
@@ -4105,7 +3905,7 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
 
 rtError_t Stream::AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
 {
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
 }
 
@@ -4268,7 +4068,7 @@ void Stream::EnterCapture(const Stream * const captureStream)
         captureMdl->EnterCaptureNotify(Id_(), captureStream->Id_());
     }
 
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     UpdateCaptureStream(captureStream);
     SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -4284,7 +4084,7 @@ void Stream::EnterCapture(const Stream * const captureStream)
 void Stream::ResetCaptureInfo()
 {
     /* exit capture status */
-    std::unique_lock<std::mutex> lk(captureLock_);
+    std::unique_lock<std::mutex> lk(captureManager_.GetCaptureLock());
     UpdateCaptureStream(nullptr);
     SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
 
@@ -4595,34 +4395,35 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
 
 rtError_t Stream::UpdateTaskGroupStatus(const StreamTaskGroupStatus status)
 {
-    if (status == taskGroupStatus_) {
+    if (status == captureManager_.GetTaskGroupStatus()) {
         return RT_ERROR_NONE;
     }
     if (status >= StreamTaskGroupStatus::BUTT) {
         return RT_ERROR_STREAM_TASKGRP_STATUS;
     }
     if ((status != StreamTaskGroupStatus::NONE) &&
-        (taskGroupStatus_ != StreamTaskGroupStatus::NONE)) {
+        (captureManager_.GetTaskGroupStatus() != StreamTaskGroupStatus::NONE)) {
         return RT_ERROR_STREAM_TASKGRP_STATUS;
     }
-    taskGroupStatus_ = status;
+    captureManager_.SetTaskGroupStatus(status);
     return RT_ERROR_NONE;
 }
 
 bool Stream::IsTaskGrouping(void) const
 {
-    return (taskGroupStatus_ == StreamTaskGroupStatus::SAMPLE);
-} 
+    return (captureManager_.GetTaskGroupStatus() == StreamTaskGroupStatus::SAMPLE);
+}
 
 bool Stream::IsTaskGroupBreak() const
 {
-    if (captureStream_ == nullptr) {
+    if (captureManager_.GetCaptureStream() == nullptr) {
         return false;
     }
-    if (captureStream_->GetCurrentTaskGroup() != nullptr) {
+    Stream *capStm = captureManager_.GetCaptureStream();
+    if (capStm->GetCurrentTaskGroup() != nullptr) {
         return false;
     }
-    CaptureModel * const mdl = dynamic_cast<CaptureModel *>(captureStream_->Model_());
+    CaptureModel * const mdl = dynamic_cast<CaptureModel *>(capStm->Model_());
     if (mdl == nullptr) {
         RT_LOG(RT_LOG_ERROR, "capture model is NULL, stream_id=%d.", Id_());
         return true;
@@ -4634,10 +4435,11 @@ bool Stream::IsTaskGroupBreak() const
 void Stream::SetTaskGroupErrCode(const rtError_t errorCode) const
 {
     CaptureModel *mdl = nullptr;
-    if (captureStream_ == nullptr) {
+    Stream *capStm = captureManager_.GetCaptureStream();
+    if (capStm == nullptr) {
         mdl = dynamic_cast<CaptureModel *>(Model_());
     } else {
-        mdl = dynamic_cast<CaptureModel *>(captureStream_->Model_());
+        mdl = dynamic_cast<CaptureModel *>(capStm->Model_());
     }
     if (mdl == nullptr) {
         RT_LOG(RT_LOG_ERROR, "capture model is NULL, stream_id=%d.", Id_());
@@ -4649,7 +4451,7 @@ void Stream::SetTaskGroupErrCode(const rtError_t errorCode) const
 
 rtError_t Stream::PackingTaskGroup(const TaskInfo * const task, const uint16_t streamId)
 {
-    NULL_PTR_RETURN_NOLOG(taskGroup_, RT_ERROR_NONE);
+    NULL_PTR_RETURN_NOLOG(captureManager_.GetCurrentTaskGroup(), RT_ERROR_NONE);
     if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) {
         /* 过滤掉capture model级联场景下隐式添加的StreamActive任务 */
         return RT_ERROR_NONE;
@@ -4658,7 +4460,7 @@ rtError_t Stream::PackingTaskGroup(const TaskInfo * const task, const uint16_t s
         RT_LOG(RT_LOG_ERROR, "Unsupported task type %d(%s) in task group.", task->type, task->typeName);
         return RT_ERROR_TASK_NOT_SUPPORT;
     }
-    taskGroup_->taskIds.emplace_back(streamId, task->id);
+    captureManager_.GetCurrentTaskGroup()->taskIds.emplace_back(streamId, task->id);
     return RT_ERROR_NONE;
 }
 
