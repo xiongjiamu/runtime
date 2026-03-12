@@ -12,7 +12,6 @@
 #include "log_print.h"
 #include "ascend_hal.h"
 
-#define DRV_HDC_LIBRARY_NAME "libascend_hal.so"
 #define DRV_GET_PLATFORM_INFO "drvGetPlatformInfo"
 typedef drvError_t (*DrvGetPlatformInfoFunc)(uint32_t *);
 static ArgPtr g_drvLibHandle = NULL;

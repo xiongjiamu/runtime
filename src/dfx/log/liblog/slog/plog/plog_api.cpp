@@ -36,8 +36,7 @@ extern "C" {
 #ifdef LOG_CPP
 int32_t PlogTransferToUnifiedlog(void)
 {
-    const std::string DLOG_LIBRARY_NAME = "libunified_dlog.so";
-    g_dloglibHandle = LoadRuntimeDll(DLOG_LIBRARY_NAME.c_str());
+    g_dloglibHandle = LoadRuntimeDll(DLOG_LIBRARY_NAME);
     ONE_ACT_NO_LOG(g_dloglibHandle == nullptr, return LOG_FAILURE);
 
     int32_t ret = LoadDllFunc(g_dloglibHandle, &g_dlogFuncInfo[0], PLOG_FUNC_MAX);

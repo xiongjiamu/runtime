@@ -13,12 +13,6 @@
 
 #include "library_load.h"
 
-#if (OS_TYPE_DEF == 0)
-#define DRV_HDC_LIBRARY_NAME "libascend_hal.so"
-#else
-#define DRV_HDC_LIBRARY_NAME "libascend_hal.dll"
-#endif
-
 #define DRIVER_FUNCTION_NUM 16
 static ArgPtr g_libHandle = NULL;
 static SymbolInfo g_drvFuncInfo[DRIVER_FUNCTION_NUM] = {

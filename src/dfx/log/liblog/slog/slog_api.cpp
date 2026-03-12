@@ -52,8 +52,7 @@ extern "C" {
 #ifdef PROCESS_LOG
 int32_t AlogTransferToUnifiedlog(void)
 {
-    const std::string DLOG_LIBRARY_NAME = "libunified_dlog.so";
-    g_sloglibHandle = LoadRuntimeDll(DLOG_LIBRARY_NAME.c_str());
+    g_sloglibHandle = LoadRuntimeDll(DLOG_LIBRARY_NAME);
     if (g_sloglibHandle == nullptr) {
         return LOG_FAILURE;
     }
@@ -108,8 +107,7 @@ int32_t AlogRecord(uint32_t moduleId, uint32_t logType, int32_t level, const cha
 #else
 int32_t AlogTransferToSlog(void)
 {
-    const std::string SLOG_LIBRARY_NAME = "libslog.so";
-    g_sloglibHandle = LoadRuntimeDll(SLOG_LIBRARY_NAME.c_str());
+    g_sloglibHandle = LoadRuntimeDll(SLOG_LIBRARY_NAME);
     if (g_sloglibHandle == nullptr) {
         return LOG_FAILURE;
     }
