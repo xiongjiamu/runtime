@@ -113,6 +113,26 @@ aclError aclrtBinaryGetFunctionImpl(const aclrtBinHandle binHandle, const char *
   return ACL_SUCCESS;
 }
 
+aclError aclrtFunctionGetBinaryImpl(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)
+{
+  const rtError_t rtErr = rtFunctionGetBinary(funcHandle, binHandle);
+  if (rtErr != RT_ERROR_NONE) {
+    ACL_LOG_CALL_ERROR("rtFunctionGetBinary failed, runtime result = %d.", rtErr);
+    return ACL_GET_ERRCODE_RTS(rtErr);
+  }
+  return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskDisableImpl(aclmdlRITask task)
+{
+  const rtError_t rtErr = rtModelTaskDisable(static_cast<rtTask_t>(task));
+  if (rtErr != RT_ERROR_NONE) {
+    ACL_LOG_CALL_ERROR("rtModelTaskDisable failed, runtime result = %d.", rtErr);
+    return ACL_GET_ERRCODE_RTS(rtErr);
+  }
+  return ACL_SUCCESS;
+}
+
 aclError aclrtLaunchKernelImpl(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData,
                                size_t argsSize, aclrtStream stream)
 {
