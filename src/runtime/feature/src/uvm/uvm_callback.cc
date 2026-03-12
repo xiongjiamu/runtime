@@ -17,10 +17,7 @@ namespace runtime {
 void UvmCallback::MemcpyAsyncCallback(void *userData)
 {
     RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
-    if (userData == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "UserData nullptr.");
-        return;
-    }
+    NULL_PTR_RETURN_DIRECTLY(userData);
     auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
     rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
 
@@ -30,14 +27,6 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device* device = stm->Device_();
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = device->GetDeviceStatus();
-    COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
-
-    COND_RETURN_ERROR(!(curCtx->IsCaptureModeSupport()), RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT,
-        "The current capture mode:threadCaptureMode=%d, exchangeCaptureMode=%d, contextCaptureMode=%d",
-        InnerThreadLocalContainer::GetThreadCaptureMode(),
-        InnerThreadLocalContainer::GetThreadExchangeCaptureMode(), curCtx->GetContextCaptureMode());
-
     Driver* driver = device->Driver_();
     NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
 
