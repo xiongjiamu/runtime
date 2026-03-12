@@ -109,7 +109,7 @@ DumpManager::DumpManager()
         }
     }
     // 2. 通过环境变量使能Kernel Dfx Dump
-    KernelDfxDumper::Instance();
+    // KernelDfxDumper::Instance();
 }
 
 void DumpManager::KFCResourceInit()
@@ -215,8 +215,8 @@ int32_t DumpManager::SetDumpConfig(const char* dumpConfigData, size_t dumpConfig
     }
 
     // 开启KernelDataDump
-    ret = KernelDfxDumper::Instance().EnableDfxDumper(dumpDfxConfig);
-    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ret, "Enable kernel dfx dump failed.");
+    // ret = KernelDfxDumper::Instance().EnableDfxDumper(dumpDfxConfig);
+    // IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ret, "Enable kernel dfx dump failed.");
 
     if (!needDump) {
         return ADUMP_SUCCESS;
