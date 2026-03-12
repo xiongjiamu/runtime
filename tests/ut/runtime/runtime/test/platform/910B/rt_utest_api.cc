@@ -1825,8 +1825,7 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
         .will(returnValue(RT_ERROR_INVALID_VALUE));
 
     MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport).stubs()
-        .with(mockcpp::any())
-        .will(returnValue(true));
+        .with(mockcpp::any()).will(returnValue(true));
 
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {
