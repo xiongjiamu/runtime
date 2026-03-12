@@ -11,6 +11,30 @@
 #include "library_load.h"
 #include "log_print.h"
 
+#define LIBRARY_WHITE_LIST_NUM 4U
+STATIC const char* const g_libraryWhiteList[LIBRARY_WHITE_LIST_NUM] = {
+    TIMER_LIBRARY_NAME,
+    DRV_HDC_LIBRARY_NAME,
+    SLOG_LIBRARY_NAME,
+    DLOG_LIBRARY_NAME
+}
+
+/**
+ * @brief AllowedWhiteWord: check library is in white list or not,
+ * @param [in]dllName: library name
+ * @return: 0: is in white list, -1: not in white list
+ */
+STATIC int32_t AllowedWhiteWord(const char *dllName)
+{
+    for(uint32_t i = 0; i < LIBRARY_WHITE_LIST_NUM; i++) {
+        if (strcmp(g_libraryWhiteList[i], dllName)) {
+            return 0;
+        }
+    }
+    SELF_LOG_WARN("%s is not in white list.", dllName);
+    return -1;
+}
+
 /**
  * @brief LoadRuntimeDll: load library
  * @param [in]dllName: library name
@@ -19,6 +43,7 @@
 ArgPtr LoadRuntimeDll(const char *dllName)
 {
     ONE_ACT_NO_LOG(dllName == NULL, return NULL);
+    ONE_ACT_NO_LOG(AllowedWhiteWord(dllName) == -1, return NULL);
 
 #if (OS_TYPE_DEF == LINUX)
     ArgPtr handle = dlopen(dllName, RTLD_LAZY);
