@@ -39,7 +39,18 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     return;
 }
 
-rtError_t UvmCallback::MemcpyCallbackWrapper(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+static bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt)
+{
+    uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
+    uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
+ 	bool isUvmPtr = (((srcPtr >= DEVMM_UVM_MEM_START) && (srcPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+ 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && 
+        (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+ 	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
+    return isUvmPtr;
+}
+
+rtError_t UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
     const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm)
 {
     uint8_t paramSize = sizeof(rtMemcpyCallbackParam);
@@ -53,13 +64,7 @@ rtError_t UvmCallback::MemcpyCallbackWrapper(void * const dst, const uint64_t de
     memcpyCallbackParam->kind = kind;
     memcpyCallbackParam->checkKind = checkKind;
     memcpyCallbackParam->stm = curStm;
-    const bool isNeedClearFnData = true;
-    const rtError_t error = ApiImpl::LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
-        DELETE_A(params);
-    }
-    return error;
+    return RT_ERROR_NONE; 
 }
 
 }
