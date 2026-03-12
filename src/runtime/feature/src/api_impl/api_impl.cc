@@ -5006,9 +5006,8 @@ rtError_t ApiImpl::LabelGoto(Label * const lbl, Stream * const stm)
 
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Label goto failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-
-    const uint32_t ver = curCtx->Device_()->GetTschVersion();
 #ifndef CFG_DEV_PLATFORM_PC
+    const uint32_t ver = curCtx->Device_()->GetTschVersion();
     COND_RETURN_ERROR_MSG_INNER(ver >= TS_VERSION_MORE_LABEL, RT_ERROR_FEATURE_NOT_SUPPORT,
                                 "Can not support old label goto for 64k label.");
 #endif
@@ -5350,7 +5349,7 @@ rtError_t ApiImpl::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, v
     return CondLabelSwitchByIndex(ptr, maxVal, labelInfoPtr, stm);
 }
 
-rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
+rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Sconst uint32_t ver = curCtx->Device_()->GetTschVersion();ream * const stm)
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
@@ -5359,8 +5358,8 @@ rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
                                 "Label is not in current ctx");
 
-    const uint32_t ver = curCtx->Device_()->GetTschVersion();
 #ifndef CFG_DEV_PLATFORM_PC
+    const uint32_t ver = curCtx->Device_()->GetTschVersion();
     COND_RETURN_ERROR_MSG_INNER(ver >= TS_VERSION_MORE_LABEL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Can not support old label goto for 64k label.");
 #endif
