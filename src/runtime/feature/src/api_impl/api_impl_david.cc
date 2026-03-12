@@ -2041,8 +2041,10 @@ rtError_t ApiImplDavid::StarsLaunchSubscribeProc(Stream * const stm, const rtCal
     return CallbackLaunchForDavidWithBlock(callBackFunc, fnData, stm, threadId);
 }
 
-rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
+rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
+    const bool isNeedClearFnData)
 {
+    UNUSED(isNeedClearFnData);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Stream *curStm = stm;

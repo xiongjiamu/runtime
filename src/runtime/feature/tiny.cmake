@@ -167,6 +167,7 @@ set(libruntime_common_src_files
     src/launch/label_stars.cc
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
+    src/runtime/feature/tiny.cmake
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -266,6 +267,7 @@ set(libruntime_v100_src_files
     src/api_impl/api_error.cc
     src/api_impl/api_impl_creator.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
     src/dfx/kernel_dfx_info.cc
 
     # for V100
@@ -410,6 +412,7 @@ set(RUNTIME_INC_DIR_TINY
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
     ## not open
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
