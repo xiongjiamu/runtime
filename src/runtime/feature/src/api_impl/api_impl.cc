@@ -9220,6 +9220,8 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     COND_RETURN_AND_MSG_OUTER(
         (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "now only support update kernel to kernel.");
+    COND_RETURN_AND_MSG_OUTER((params->taskGrp != nullptr),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "taskGrp must be nullptr.");
 
     const rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
     Kernel* const kernel = RtPtrToPtr<Kernel*>(kernelTaskParams->funcHandle);
