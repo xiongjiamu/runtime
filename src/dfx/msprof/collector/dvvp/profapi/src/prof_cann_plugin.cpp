@@ -151,6 +151,14 @@ void ProfCannPlugin::ProfNotifyCachedDevice()
     std::map<uint64_t, bool> deviceStatesCopy;
     {
         const std::lock_guard<std::mutex> lock(cachedDeviceStateMutex_);
+        for (const auto&device : cachedDeviceStates_) {
+            ProfSetDevPara para;
+            para.chipId = static_cast<uint32_t>(device.first & 0xFFFFFFFFU);
+            para.deviceId = static_cast<uint32_t>(device.first >> 32);
+            para.isOpen = device.second;
+            MSPROF_LOGE("Notify device state to atls, chipId: %u, deviceId: %u, isOpen: %d", para.chipId, para.deviceId, para.isOpen);
+            atlsSetDevice_(reinterpret_cast<VOID_PTR>(&para), sizeof(ProfSetDevPara));
+        }
         deviceStatesCopy = cachedDeviceStates_;
     }
     for (const auto&device : deviceStatesCopy) {
@@ -158,6 +166,7 @@ void ProfCannPlugin::ProfNotifyCachedDevice()
         para.chipId = static_cast<uint32_t>(device.first & 0xFFFFFFFFU);
         para.deviceId = static_cast<uint32_t>(device.first >> 32);
         para.isOpen = device.second;
+        MSPROF_LOGE("Notify device state to atls, chipId: %u, deviceId: %u, isOpen: %d", para.chipId, para.deviceId, para.isOpen);
         atlsSetDevice_(reinterpret_cast<VOID_PTR>(&para), sizeof(ProfSetDevPara));
     }
 }
@@ -719,12 +728,14 @@ int32_t ProfCannPlugin::ProfNotifySetDevice(uint32_t chipId, uint32_t deviceId, 
         const std::unique_lock<std::mutex> lock(cachedDeviceStateMutex_);
         uint64_t id = (deviceId << 32ULL) | chipId;
         cachedDeviceStates_[id] = isOpen;
+        MSPROF_LOGE("Cache device state, id: %lu, isOpen: %d", id, isOpen);
     }
     if (atlsSetDevice_ != nullptr) {
         ProfSetDevPara para;
         para.chipId = chipId;
         para.deviceId = deviceId;
         para.isOpen = isOpen;
+        MSPROF_LOGE("Notify device state to atls, chipId: %u, deviceId: %u, isOpen: %d", chipId, deviceId, isOpen);
         atlsSetDevice_(reinterpret_cast<VOID_PTR>(&para), sizeof(ProfSetDevPara));
     }
 
