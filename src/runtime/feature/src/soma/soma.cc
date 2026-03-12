@@ -153,6 +153,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     uint32_t devId = curMemPool->DeviceId();
     uint64_t poolId = curMemPool->MemPoolId();
     uint64_t size = minBytesToKeep;
+    soma_mem_pool_t pool = {
+        .poolId = poolId,
+        .devId = devId
+    };
 
     RT_LOG(RT_LOG_DEBUG, "Start getting attribute of mempool.");
     rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolUsedSize);
@@ -161,12 +165,8 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
     RT_LOG(RT_LOG_DEBUG, "Getting attribute of mempool success.");
 
-    uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
-    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
-    soma_mem_pool_t pool = {
-        .poolId = poolId,
-        .devId = devId
-    };
+    uint64_t freeSize = poolReservedSize - poolUsedSize;
+    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, freeSize);
     error = halMemPoolTrim(pool, &size, poolUsedSize, poolReservedSize - poolUsedSize);
     RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
@@ -211,23 +211,23 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 
         uint64_t originalSize = size;
         uint64_t poolFreeSize = poolReservedSize - poolUsedSize;
-        RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
+        RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim in implicit trim, size=%lu, poolUsedSize=%lu, poolFreeSize=%lu.", size, poolUsedSize, poolFreeSize);
         soma_mem_pool_t pool = {
             .poolId = poolId,
             .devId = devId
         };
         error = halMemPoolTrim(pool, &size, poolUsedSize, poolReservedSize - poolUsedSize);
-        RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim, size=%lu.", size);
+        RT_LOG(RT_LOG_DEBUG, "Return from halMemPoolTrim in implicit trim, size=%lu.", size);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-                          "halMemPoolTrim failed, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
+                          "halMemPoolTrim failed in implicit trim, devId=%u, poolId=%lu, used=%lu, reserved=%lu, ret=%d.",
                           devId, poolId, poolUsedSize, poolReservedSize, error);
 
         COND_LOG_DEBUG(size != originalSize,
-                         "halMemPoolTrim unable to reach the expect minBytesToKeep.");
-        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success, devId=%u, poolId=%lu.", devId, poolId);
-        RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
+                         "halMemPoolTrim unable to reach the expect minBytesToKeep in implicit trim.");
+        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim success in implicit trim, devId=%u, poolId=%lu.", devId, poolId);
+        RT_LOG(RT_LOG_DEBUG, "Call TrimTo in implicit trim, size=%lu.", size);
         error = curMemPool->TrimTo(size);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed in implicit trim, ret=%d.", error);
     }
 
     RT_LOG(RT_LOG_DEBUG, "All memory pools trim success.");
