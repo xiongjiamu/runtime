@@ -21,24 +21,33 @@ namespace runtime {
  
 rtError_t ApiImplSoma::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(poolProps, RT_ERROR_INVALID_VALUE);
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool create.");
     return SomaApi::StreamMemPoolCreate(memPool, poolProps);
 }
  
 rtError_t ApiImplSoma::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool destroy, poolId=%#" PRIx64 ".", RtPtrToValue(memPool));
     return SomaApi::StreamMemPoolDestroy(memPool);
 }
  
 rtError_t ApiImplSoma::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR((attr == rtMemPoolAttrReservedMemCurrent) || (attr == rtMemPoolAttrUsedMemCurrent),
+        RT_ERROR_POOL_OP_INVALID, "Read only attribute does not allow setting.");
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool set attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolSetAttr(memPool, attr, value);
 }
  
 rtError_t ApiImplSoma::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool get attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
 }
@@ -49,6 +58,8 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     COND_RETURN_ERROR(devPtr == nullptr, RT_ERROR_INVALID_VALUE, "Invalid pointer for malloc pool async.");
     COND_RETURN_ERROR(memPoolId == nullptr, RT_ERROR_INVALID_VALUE, "Invalid mempoolid for malloc pool async.");
     COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != Runtime::Instance()->CurrentContext(), RT_ERROR_STREAM_CONTEXT,
+        "Memory allocated failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     
     const int32_t streamId = stm->Id_();
     RT_LOG(RT_LOG_DEBUG, "Memory allocation stream_id=%d.", streamId);
@@ -73,6 +84,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_INVALID_VALUE, "Invalid pointer for mempool free async.");
     COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for mempool free async.");
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != Runtime::Instance()->CurrentContext(), RT_ERROR_STREAM_CONTEXT,
+       "Memory free failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
  
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
  
