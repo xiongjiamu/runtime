@@ -170,5 +170,11 @@ ERROR_RECYCLE:
     return error;
 }
  
+rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    return SomaApi::MemPoolTrimTo(memPool, minBytesToKeep);
+}
+
 }  // namespace runtime
 }  // namespace cce
