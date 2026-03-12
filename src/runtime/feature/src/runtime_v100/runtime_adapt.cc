@@ -59,6 +59,14 @@ Runtime::~Runtime()
     (void)WaitMonitorExit();
     for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
         for (uint32_t j = 0U; j < tsNum_; j++) {
+            Device *dev = devices_[i][j].GetVal(false);
+            if (dev != nullptr) {
+                (void)dev->Stop();
+            }
+        }
+    }
+    for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
+        for (uint32_t j = 0U; j < tsNum_; j++) {
             Context *context = priCtxs_[i][j].GetVal(false);
             priCtxs_[i][j].ResetVal();
             if (context != nullptr) {

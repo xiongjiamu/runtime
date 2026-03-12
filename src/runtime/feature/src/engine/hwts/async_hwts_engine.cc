@@ -127,6 +127,8 @@ rtError_t AsyncHwtsEngine::Stop()
         DELETE_O(receiveThread_);
     }
 
+    DestroyPrintfThread();
+
     DELETE_O(notifier_);
     return RT_ERROR_NONE;
 }
