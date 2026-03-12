@@ -11,6 +11,7 @@
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
+set(CANN_3RD_LIB_PATH "${OPEN_SOURCE_DIR}")
 include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
 
 set(proto_src_files
