@@ -2782,16 +2782,15 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    
-    uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
-    uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
- 	bool isUvmPtr = (((srcPtr >= DEVMM_UVM_MEM_START) && (srcPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
- 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && 
-        (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
- 	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
  	     
- 	if (isUvmPtr) {
-        const rtError_t error = UvmCallback::MemcpyCallbackWrapper(dst, destMax, src, cnt, kind, checkKind, curStm);
+ 	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
+        rtError_t error = UvmCallback::MemcpyAsyncCallback(dst, destMax, src, cnt, kind, checkKind, curStm);
+        const bool isNeedClearFnData = true;
+        const rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(memcpyCallbackParam), isNeedClearFnData);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemcopyAsync with error code %u.", static_cast<uint32_t>(error));
+            DELETE_A(params);
+        }
         return error;
     }
 
