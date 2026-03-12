@@ -46,7 +46,6 @@ using namespace Analysis::Dvvp::Host::Adapter;
 using ProfSignalHandler = void (*)(int);
 
 static ProfSignalHandler oldSigHandler = nullptr;
-bool isRepeatInvoking_ = false;
 
 std::mutex g_profMutex;
 std::map<uint32_t, std::string> g_subscribeTypeMap = {
@@ -54,6 +53,7 @@ std::map<uint32_t, std::string> g_subscribeTypeMap = {
     {ACL_GRPH_API_TYPE, "aclgraph"},
     {OP_TYPE, "op"},
 };
+static std::atomic<bool> g_isRepeatInvoking{false};
 
 aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t length)
 {
@@ -284,11 +284,12 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
         devIds.push_back(config->devIdList[i]);
     }
 
-    if (isRepeatInvoking_) {
+    std::lock_guard<std::mutex> lock(g_profMutex);
+    if (g_isRepeatInvoking) {
         int32_t ret = ProfAclMgr::instance()->CheckConfigConsistency(static_cast<const MsprofConfig *>(&cfg), "start");
         return ret;
     } else {
-        isRepeatInvoking_ = true;
+        g_isRepeatInvoking = true;
     }
 
     MSPROF_LOGI("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
@@ -352,7 +353,8 @@ aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     FUNRET_CHECK_EXPR_ACTION(ProfReporterMgr::GetInstance().StopReporters() != PROFILING_SUCCESS,
         return ACL_ERROR_PROFILING_FAILURE, "Failed to stop reporters.");
     
-    isRepeatInvoking_ = false;
+    std::lock_guard<std::mutex> lock(g_profMutex);
+    g_isRepeatInvoking = false;
     MSPROF_LOGI("Acl has been allocated stop config, successfully execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
     return ACL_SUCCESS;
 }
