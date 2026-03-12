@@ -360,6 +360,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_creator.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_creator_c.cc
+    ${TOP_DIR}/src/runtime/feature/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
@@ -509,6 +510,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v200/api_impl_v200.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_v100.cc
+    ${TOP_DIR}/src/runtime/feature/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
@@ -1144,6 +1146,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
     ${TOP_DIR}/src/runtime/feature/src/task/
     ${TOP_DIR}/src/runtime/feature/src/memory/
+    ${TOP_DIR}/src/runtime/feature/src/uvm
     ${TOP_DIR}/src
     ${TOP_DIR}/src/runtime/raw_driver
     ${TOP_DIR}/src/runtime/cmodel_driver
@@ -1303,6 +1306,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/feature/src/device/device.cc
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device.cc
     ${TOP_DIR}/src/runtime/feature/src/device/raw_device_res.cc
