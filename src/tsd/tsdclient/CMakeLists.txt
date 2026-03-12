@@ -62,7 +62,7 @@ target_include_directories(tsdclient PRIVATE
     ${RUNTIME_DIR}/pkg_inc/profiling
     ${RUNTIME_DIR}/pkg_inc/platform
     ${RUNTIME_DIR}/src/inc/
-    ${CRYPTO_INCLUDE_DIR}
+    ${OPENSSL_INCLUDE_DIR}/
 )
 
 target_compile_options(tsdclient PRIVATE
@@ -154,7 +154,7 @@ target_include_directories(tsdclient PRIVATE
     ${RUNTIME_DIR}/pkg_inc/platform
     ${RUNTIME_DIR}/src/dfx/error_manager/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
-    ${CRYPTO_INCLUDE_DIR}
+    ${OPENSSL_INCLUDE_DIR}/
 )
 
 target_compile_options(tsdclient PRIVATE
