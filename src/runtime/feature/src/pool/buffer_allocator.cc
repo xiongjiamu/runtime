@@ -90,6 +90,7 @@ BufferAllocator::~BufferAllocator()
 
 int32_t BufferAllocator::AllocId(const bool isLogError)
 {
+    COND_RETURN_ERROR(initCount_ == 0U, -1, "initCount_ is 0.");
     int32_t id = AllocIdWithoutRetry(isLogError);
     if (id < 0) {
         int32_t loopCount = 0;
