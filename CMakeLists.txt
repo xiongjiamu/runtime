@@ -154,4 +154,40 @@ endif()
 add_custom_target(npu_runtime DEPENDS ${NPU_DEPENDENCIES})
 if (NOT ENABLE_COV AND NOT ENABLE_UT)
     include(cmake/package.cmake)
+    # Install CMake config files for find_package(runtime) support
+    include(CMakePackageConfigHelpers)
+
+    # Parse version from version.cmake
+    set(PROJECT_VERSION "9.0.0")
+    string(REGEX MATCH "([0-9]+)\\.([0-9]+)\\.([0-9]+)" VERSION_MATCH "${PROJECT_VERSION}")
+    set(PROJECT_VERSION_MAJOR ${CMAKE_MATCH_1})
+    set(PROJECT_VERSION_MINOR ${CMAKE_MATCH_2})
+    set(PROJECT_VERSION_PATCH ${CMAKE_MATCH_3})
+
+    # Export targets
+    install(EXPORT runtime-targets
+        FILE runtime-targets.cmake
+        NAMESPACE runtime::
+        DESTINATION ${INSTALLDIR_CONFIG_DIR}
+    )
+
+    # Generate and install config files
+    configure_package_config_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/config/runtimeConfig.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/runtimeConfig.cmake
+        INSTALL_DESTINATION ${INSTALLDIR_CONFIG_DIR}
+        PATH_VARS CMAKE_INSTALL_PREFIX
+    )
+
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/runtimeConfigVersion.cmake
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMajorVersion
+    )
+
+    install(FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/runtimeConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/runtimeConfigVersion.cmake
+        DESTINATION ${INSTALLDIR_CONFIG_DIR}
+    )
 endif()
