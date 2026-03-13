@@ -485,10 +485,20 @@ typedef enum {
     POWER_RESUME_MODE_MAX,
 } DSMI_LP_RESUME_MODE;
 
+typedef enum {
+    POWER_RESET_MODE_NORMAL,   /* normal reset mode */
+    POWER_RESET_MODE_TO_LOWPOWER,     /* reset to lowpower */
+    POWER_RESET_MODE_TO_SUSPEND, /* reset to suspend */
+    POWER_RESET_MODE_MAX,
+} DSMI_LP_RESET_MODE;
+
 #define POWER_INFO_RESERVE_LEN 8
 struct dsmi_power_state_info_stru {
     DSMI_POWER_STATE type;
-    DSMI_LP_RESUME_MODE mode;
+    union {
+        DSMI_LP_RESUME_MODE mode; /* resume mode */
+        DSMI_LP_RESET_MODE reset_mode; /* reset mode */
+    };
     unsigned int value;
     unsigned int reserve[POWER_INFO_RESERVE_LEN];
 };
@@ -1158,7 +1168,8 @@ typedef enum {
     DSMI_MAIN_CMD_P2P_COM,
     DSMI_MAIN_CMD_FLASH,
     DSMI_MAIN_CMD_TRS,
-    DSMI_MAIN_CMD_UB,
+    DSMI_MAIN_CMD_UB = 62,
+    DSMI_MAIN_CMD_NUMA,
     DSMI_MAIN_CMD_MAX,
 } DSMI_MAIN_CMD;
 
@@ -1172,11 +1183,17 @@ typedef enum {
     DSMI_DETECT_MAIN_CMD_SDMA = 5,
     DSMI_DETECT_MAIN_CMD_STARS = 6,
     DSMI_DETECT_MAIN_CMD_HVCV = 7,
+    DSMI_DETECT_MAIN_CMD_ISP = 8,
+    DSMI_DETECT_MAIN_CMD_VPC = 9,
+    DSMI_DETECT_MAIN_CMD_DISPLAY = 10,
     DSMI_DETECT_MAIN_CMD_MAX,
 } DSMI_DETECT_MAIN_CMD;
 
 /* DSMI sub command for detect interface */
 typedef enum {
+    DSMI_DETECT_SUB_CMD_START_PERIOD_STL = 0x20,
+    DSMI_DETECT_SUB_CMD_STOP_PERIOD_STL  = 0x21,
+    DSMI_DETECT_SUB_CMD_START_ONCE_STL   = 0x22,
     DSMI_DETECT_SUB_CMD_GET_ISOLATE_INFO = 0x40,
     DSMI_DETECT_SUB_CMD_SET_ISOLATE_INFO = 0x41,
     DSMI_DETECT_SUB_CMD_CLEAR_ISOLATE_INFO = 0x42,
@@ -1312,8 +1329,9 @@ typedef enum {
     DSMI_SILS_SUB_CMD_INVALID = 0xFF,
 } DSMI_SILS_SUB_CMD;
 
+/* DSMI sub command for P2P com module */
 typedef enum {
-    P2P_COM_SUB_CMD_LINK_INFO = 0,
+    P2P_COM_SUB_CMD_COM_STATUS = 0,
     P2P_COM_SUB_CMD_FORCE_LINKDOWN,
     P2P_COM_SUB_CMD_MAX,
 } P2P_COM_SUB_CMD;
@@ -1324,6 +1342,13 @@ typedef enum {
     DSMI_FLASH_SUB_CMD_FW_WRITE_PROTECTION = 0x10,
     DSMI_FLASH_SUB_CMD_MAX,
 } DSMI_FLASH_SUB_CMD;
+
+/* DSMI sub command for NUMA module */
+typedef enum {
+    DSMI_SUB_CMD_NUMA_NAME2ID = 1,
+    DSMI_SUB_CMD_NUMA_ID2NAME = 2,
+    DSMI_SUB_CMD_NUMA_MAX = 3,
+} DSMI_SUB_CMD_NUMA;
 
 /* DSMI sub command for os power module */
 #define DSMI_OS_TYPE_OFFSET     24
@@ -1605,6 +1630,7 @@ typedef enum {
     DSMI_CHIP_INF_SUB_CMD_SPOD_NODE_STATUS,
     DSMI_CHIP_INF_SUB_CMD_CUST_BOARD_INF,
     DSMI_CHIP_INF_SUB_CMD_UUID,
+    DSMI_CHIP_INF_SUB_CMD_INDEX_IN_GROUP,
     DSMI_CHIP_INF_SUB_CMD_MAX = 0xFF,
 } DSMI_CHIP_INFO_SUB_CMD;
 
@@ -1800,6 +1826,7 @@ enum dsmi_dev_resource_type {
     DSMI_DEV_DDR_FREE,
     DSMI_DEV_PROCESS_PID,
     DSMI_DEV_PROCESS_MEM,
+    DSMI_DEV_PROCESS_CONTAINER_PID,
     DSMI_DEV_INFO_TYPE_MAX,
 };
 
@@ -2345,6 +2372,7 @@ typedef struct dsmi_trs_config_stru {
 /* DSMI sub command for UB module */
 typedef enum {
     DSMI_UB_INFO_SUB_CMD_PORT_STATUS = 0,
+    DSMI_UB_INFO_SUB_CMD_UB_DFX_INFO = 1,
     DSMI_UB_INFO_SUB_CMD_MAX,
 } DSMI_UB_SUB_CMD;
 
@@ -2367,6 +2395,19 @@ struct dsmi_ub_status {
     dsmi_entire_ub_status ub_link_status;
     dsmi_ub_port_status ub_port_status[DSMI_UB_PORT_NUM];
 };
+
+struct dsmi_ub_dfx_input {
+    unsigned int major;
+    unsigned int minor;
+    unsigned int buf_size;
+    unsigned char buf[];
+};
+
+#define MAX_NUMA_NAME_LEN 32
+typedef struct dsmi_numa_map_info {
+    char name[MAX_NUMA_NAME_LEN];
+    int id;
+} DSMI_NUMA_MAP_INFO;
 
 /**
 * @ingroup driver
