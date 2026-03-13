@@ -84,10 +84,6 @@ private:
 
     uint32_t GetPoolIndex(uint32_t id) const
     {
-        if (initCount_ == 0U) {
-            RT_LOG(RT_LOG_ERROR, "initCount_ is 0.");
-            return 0U;
-        }
         const uint32_t rate = static_cast<uint32_t>(id / initCount_);
         return (allocStrategy_ == LINEAR) ? rate : ((rate > 0U) ? (static_cast<uint32_t>(std::log2(rate)) + 1U) : 0U);
     }
