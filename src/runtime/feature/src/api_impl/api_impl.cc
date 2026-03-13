@@ -1115,7 +1115,7 @@ rtError_t ApiImpl::FuncGetSize(const Kernel *const funcHandle, size_t *const aic
     uint32_t funcSize2 = 0U;
     funcHandle->GetKernelLength(funcSize1, funcSize2);
     if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
-    // there is only one size, and the kernel is for vector core
+        // there is only one size, and the kernel is for vector core
         *aivSize = RtValueToPtr<size_t>(funcSize1);
         *aicSize = RtValueToPtr<size_t>(funcSize2);
     } else {
