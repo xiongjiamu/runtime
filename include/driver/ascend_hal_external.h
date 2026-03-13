@@ -746,7 +746,7 @@ typedef enum {
 /**
 * @ingroup driver
 * @brief  queue init
-* @attention null
+* @attention this interface is not supported on the aicpu of the device.
 * @param [in] devId: logic devid
 * @return   0 for success, others for fail
 */

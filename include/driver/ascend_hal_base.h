@@ -968,7 +968,9 @@ typedef enum {
     HAL_DMS_DEV_TYPE_CFG_MGR = 0x61A,
     HAL_DMS_DEV_TYPE_DATA_GW = 0x61D,
     HAL_DMS_DEV_TYPE_RESMGR = 0x623,
+    HAL_DMS_DEV_TYPE_MAMI_DEV_CTRL = 0x624,
     HAL_DMS_DEV_TYPE_DRV_KERNEL = 0x625,
+    HAL_DMS_DEV_TYPE_UBCFGLITE = 0x626,
     HAL_DMS_DEV_TYPE_MAX
 } HAL_DMS_DEVICE_NODE_TYPE;
 
@@ -1637,7 +1639,7 @@ DLLEXPORT drvError_t drvMemWrite(uint32_t devId, MEM_CTRL_TYPE memType, uint32_t
 
 /**
  * @ingroup driver
- * @brief p2p Enable interface
+ * @brief p2p Enable mem interface
  * @attention
  * 1. Both directions must be set to take effect, and support sdma and vnic interworking.
  * 2. When using device access host memory, the MAX enable number will be reduced.
@@ -1650,6 +1652,7 @@ DLLEXPORT drvError_t drvMemWrite(uint32_t devId, MEM_CTRL_TYPE memType, uint32_t
  * Ascend910A1      |        0~15        |        8          |
  * Ascend910A2      |        0~15        |        8          |
  * Ascend910A3      |        0~15        |        8          |
+ * Ascend950        |        0~15        |        16         |
  * Ascend310P       |  0/2/4...34/36/38  |        8          |
  * Ascend310P Duo   |        0~39        |        8(shared)  |
  * Ascend310B       |     Not Support    |    Not Support    |
@@ -1663,7 +1666,7 @@ DLLEXPORT drvError_t halDeviceEnableP2P(uint32_t dev, uint32_t peer_dev, uint32_
 
 /**
  * @ingroup driver
- * @brief p2p Disable interface
+ * @brief p2p Disable mem interface
  * @attention
  * 1. Both directions must be set to take effect, and support sdma and vnic interworking.
  * 2. When using device access host memory, the MAX enable number will be reduced.
@@ -1676,6 +1679,7 @@ DLLEXPORT drvError_t halDeviceEnableP2P(uint32_t dev, uint32_t peer_dev, uint32_
  * Ascend910A1      |        0~15        |        8          |
  * Ascend910A2      |        0~15        |        8          |
  * Ascend910A3      |        0~15        |        8          |
+ * Ascend950        |        0~15        |        16         |
  * Ascend310P       |  0/2/4...34/36/38  |        8          |
  * Ascend310P Duo   |        0~39        |        8(shared)  |
  * Ascend310B       |     Not Support    |    Not Support    |
@@ -1708,6 +1712,60 @@ DLLEXPORT drvError_t drvGetP2PStatus(uint32_t dev, uint32_t peer_dev, uint32_t *
  * @return   0 for success, others for fail
  */
 DLLEXPORT drvError_t halDeviceCanAccessPeer(int *can_access_peer, uint32_t dev, uint32_t peer_dev);
+
+/**
+ * @ingroup driver
+ * @brief p2p notify Enable interface
+ * @attention
+ * 1. Two dev only need set once to take effect.
+ * 2. When using halDeviceEnableP2P to set mem, the notify MAX enable number will be reduced.
+ * 3. The two devices of Ascend310P Duo share 16 MAX enable number.
+ * 4. dev and peer_dev cannot be equal or share the same PCIE device.
+ * 5. VF devices are not supported.
+ * -----------------------------------------------------------
+ * Chip Type        |   Support phy_id   | MAX enable number |
+ * ------------------ ----------------------------------------
+ * Ascend910A1      |        0~15        |        16         |
+ * Ascend910A2      |        0~15        |        16         |
+ * Ascend910A3      |        0~15        |        16         |
+ * Ascend950        |        0~15        |        16         |
+ * Ascend310P       |  0/2/4...34/36/38  |        16         |
+ * Ascend310P Duo   |        0~39        |        16(shared) |
+ * Ascend310B       |     Not Support    |    Not Support    |
+ * -----------------------------------------------------------
+ * @param [in]  phy_dev : local dev's physical device id
+ * @param [in]  peer_phy_dev : dest dev's physical device id
+ * @param [in]  flag : reserve para fill 0
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
+
+/**
+ * @ingroup driver
+ * @brief p2p notify Disable interface
+ * @attention
+ * 1. Two dev only need set once to take effect.
+ * 2. When using halDeviceEnableP2P to set mem, the notify MAX enable number will be reduced.
+ * 3. The two devices of Ascend310P Duo share 16 MAX enable number.
+ * 4. dev and peer_dev cannot be equal or share the same PCIE device.
+ * 5. VF devices are not supported.
+ * -----------------------------------------------------------
+ * Chip Type        |   Support phy_id   | MAX enable number |
+ * ------------------ ----------------------------------------
+ * Ascend910A1      |        0~15        |        16         |
+ * Ascend910A2      |        0~15        |        16         |
+ * Ascend910A3      |        0~15        |        16         |
+ * Ascend950        |        0~15        |        16         |
+ * Ascend310P       |  0/2/4...34/36/38  |        16         |
+ * Ascend310P Duo   |        0~39        |        16(shared) |
+ * Ascend310B       |     Not Support    |    Not Support    |
+ * -----------------------------------------------------------
+ * @param [in]  phy_dev : local dev's physical device id
+ * @param [in]  peer_phy_dev : dest dev's physical device id
+ * @param [in]  flag : reserve para fill 0
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halDeviceDisableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
 
 /**
 * @ingroup driver
@@ -1904,6 +1962,8 @@ typedef drvError_t DVresult;
 #define DV_MEM_LOCK_DEV_DVPP    0x0020
 #define DV_MEM_LOCK_HOST_AGENT  0x0040
 #define DV_MEM_USER_MALLOC      0x0080
+#define DV_MEM_USER_REGISTER    0x0100
+#define DV_MEM_UVM              0x0200
 
 #define DV_MEM_RESV 8
 struct DVattribute {
@@ -1915,6 +1975,10 @@ struct DVattribute {
     /**< DV_MEM_LOCK_DEV_DVPP   : dev_dvpp mapped memory & lock dev */
     /**< DV_MEM_LOCK_HOST_AGENT : host agent mapped memory & lock host */
     /**< DV_MEM_USER_MALLOC     : not svm addr range, default user malloc */
+    /**< DV_MEM_USER_REGISTER   :
+     * not svm addr range, need to call halSupportFeature(devid, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR) firstly,
+     * then call halHostRegister. only in this way can get this mem type.
+     */
     UINT32 memType;
     UINT32 resv1;
     UINT32 resv2;
@@ -1974,6 +2038,7 @@ DLLEXPORT DV_OFF_ONLINE DVresult drvMemSmmuQuery(DVdevice device, UINT32 *SSID);
  *  1. The memory to be initialized needs to be on the Host or both on the Device side
  *  2. The memory management module is not responsible for the length check of ByteCount. Users need to ensure
  *  that the length is legal.
+ *  3. Memset readonly memory may result in unexpected behavior.
  * @param [in] dst:  unsigned 64-bit integer, memory address to be initialized
  * @param [in] destMax:  the maximum number of valid initial memory values that can be set
  * @param [in] value:  8-bit unsigned, initial value set
@@ -1992,6 +2057,7 @@ DLLEXPORT DV_OFF_ONLINE DVresult drvMemsetD8(DVdeviceptr dst, size_t destMax, UI
  * 2. (offline) This interface cannot process data larger than 2G.
  * 3. Share memory address not support D2D copy, including ipc open and memory export, use may result in unexpected
  * behavior.
+ * 4. Copying readonly memory may result in unexpected behavior.
  * @param [in] dst: unsigned 64-bit integer, memory address to be initialized
  * @param [in] dest_max: the maximum number of valid initial memory values that can be set
  * @param [in] src: 16-bit unsigned, initial value set
@@ -2007,6 +2073,7 @@ DLLEXPORT DV_OFF_ONLINE DVresult drvMemcpy(DVdeviceptr dst, size_t dest_max, DVd
  * @attention
  * 1. The destination buffer must have enough space to store the contents of the source buffer to be copied.
  * 2. Only support d2h copy.
+ * 3. Copying readonly memory may result in unexpected behavior.
  * @param [in] dst: destination address
  * @param [in] dst_size: destination memory region size
  * @param [in] src: source address
@@ -2024,6 +2091,7 @@ DLLEXPORT drvError_t halMemcpy(void *dst, size_t dst_size, void *src, size_t cou
  * 1. The destination buffer must have enough space to store the contents of the source buffer to be copied.
  * 2. (offline) (virtual machine logical grouping) not support
  * 3. The max num of async copy tasks being processed simultaneously is 65535.
+ * 4. Copying readonly memory may result in unexpected behavior.
  * @attention Ascend950 is not supported
  * @param [in] dst:  unsigned 64-bit integer, memory address to be initialized
  * @param [in] dest_max:  the maximum number of valid initial memory values that can be set
@@ -2054,6 +2122,7 @@ DLLEXPORT DV_OFF_ONLINE DVresult halMemCpyAsyncWaitFinish(uint64_t copy_fd) ASCE
  * @ingroup driver
  * @brief Copy the 2D data in the source buffer to the destination buffer
  * @attention The destination buffer must have enough space to store the contents of the source buffer to be copied.
+ * 1. Copying readonly memory may result in unexpected behavior.
  * @param [in|out] p_copy:  see struct MEMCPY2D
  * @return DRV_ERROR_NONE : success
  * @return DRV_ERROR_XXX  : copy failed
@@ -2067,6 +2136,7 @@ DLLEXPORT DV_ONLINE drvError_t halMemcpy2D(struct MEMCPY2D *p_copy) ASCEND_HAL_W
  * 1. The destination buffer must have enough space to store the contents of the source buffer to be copied.
  * 2. Only support d2h/h2d copy.
  * 3. Array max size is 4096.
+ * 4. Copying readonly memory may result in unexpected behavior.
  * @param [in] dst: destination address array
  * @param [in] src: source address array
  * @param [in] size: copy size array
@@ -2435,6 +2505,19 @@ DLLEXPORT drvError_t halHostUnregisterEx(void *src_ptr, UINT32 devid, UINT32 fla
 
 /**
  * @ingroup driver
+ * @brief This command is used to get device pointer that had been registered.
+ * @attention 
+ * 1. Need to call halSupportFeature(devid, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR) firstly, then call halHostRegister.
+ *    Only in this way can get device pointer.
+ * @param [in] src_ptr: requested the src share memory pointer.
+ * @param [in] devid:  requested input device id when srcPtr isn't in svm range.
+ * @param [out] dst_ptr: level-2 pointer that stores the address of the allocated dst memory pointer.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : get device pointer fail
+ */
+DLLEXPORT drvError_t halMemHostGetDevPointer(void *src_ptr, uint32_t devid, void **dst_ptr);
+/**
+ * @ingroup driver
  * @brief This command is used to query accelerators to access host memory 
  * @attention null
  * @param [in] devid:  device id.
@@ -2492,6 +2575,34 @@ DLLEXPORT drvError_t halMemFree(void *pp);
  * @return DV_ERROR_XXX : set fail
  */
 DLLEXPORT drvError_t halMemAdvise(DVdeviceptr ptr, size_t count, unsigned int type, DVdevice device);
+
+/**
+ * @ingroup driver
+ * @brief This command is used to advise UVM memory.
+ * @attention When advise continuty virtual memory to different devices, only support the devices in same os.
+ * @param [in] ptr: uvm memory pointer, ptr must be 2MB page aligned.
+ * @param [in] size: byte size
+ * @param [in] advise: advise type parameter.
+ * @param [in] location: uvm memlocation.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : set fail
+ */
+DLLEXPORT drvError_t halMemManagedAdvise(DVdeviceptr ptr, size_t size, uint32_t advise, struct drv_uvm_location location);
+
+/**
+ * @ingroup driver
+ * @brief This command is used to get the attributes of the memory which are managed.
+ * @attention Do not exceed the range.
+ * @param [in] attribute: enumerate the memory attributes.
+ * @param [in] ptr: requested the svm memory pointer, ptr must be page aligned.
+ * @param [in] size: requested byte size.
+ * @param [in] data: store the final result -- the memory has the attribute or not.
+ * @param [in] dataSize: requested input device id.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : set fail
+*/
+DLLEXPORT drvError_t halMemManagedRangeGetAttributes(void** data, size_t* data_sizes, uint32_t *attributes,
+    size_t attribute_num, DVdeviceptr ptr, size_t size);
 
 /**
  * @ingroup driver
@@ -2834,33 +2945,42 @@ DLLEXPORT drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, 
 
 /**
 * @ingroup driver
-* @brief This command is used to register a memory range as a UB segment.
-* @attention 
-* 1. Only support ONLINE scene.
-* 2. devid indicates the device where the input address belongs.
-* 3. Only addresses allocated by halMemAlloc or locally mapped by halMemMap are supported.
-* 4. Repeated registration of the same address is not supported.
-* 5. Token_value is not enabled when registering this segment.
-* @param [in] devid: requested input device id where the address belongs.
-* @param [in] va: requested start virtual address to be registered.
-* @param [in] size: requested byte size.
+* @brief Get memory allocation properties from handle.
+* @param [in] handle - memory handle.
+* @param [out] prop - memory allocation properties.
 * @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : register fail
+* @return DV_ERROR_XXX : fail
 */
+DLLEXPORT drvError_t halMemGetAllocationPropertiesFromHandle(struct drv_mem_prop *prop, drv_mem_handle_t *handle);
+
+/**
+ * @ingroup driver
+ * @brief This command is used to register a memory range as a UB segment.
+ * @attention
+ * 1. Only support ONLINE scene.
+ * 2. devid indicates the device where the input address belongs.
+ * 3. Only addresses allocated by halMemAlloc or locally mapped by halMemMap are supported.
+ * 4. Repeated registration of the same address is not supported.
+ * 5. Token_value is not enabled when registering this segment.
+ * @param [in] devid: requested input device id where the address belongs.
+ * @param [in] va: requested start virtual address to be registered.
+ * @param [in] size: requested byte size.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : register fail
+ */
 DLLEXPORT drvError_t halMemRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
 
 /**
-* @ingroup driver
-* @brief This command is used to unregister a registered UB segment.
-* @attention
-* 1. devid and va must be consistent with the corresponding halMemRegUbSegment call.
-* @param [in] devid: requested input device id.
-* @param [in] va: requested start virtual address to be unregistered.
-* @param [in] size: requested byte size.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : unregister fail
-*/
-DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
+ * @ingroup driver
+ * @brief This command is used to unregister a registered UB segment.
+ * @attention
+ * 1. devid and va must be consistent with the corresponding halMemRegUbSegment call.
+ * @param [in] devid: requested input device id.
+ * @param [in] va: requested start virtual address to be unregistered.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : unregister fail
+ */
+DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va);
 
 struct MemPhyInfo {
 #ifndef __linux
@@ -3679,8 +3799,8 @@ typedef unsigned long long dma_addr_t;
 #define CHANNEL_BIU_GROUP24_AIV0 (97)
 #define CHANNEL_BIU_GROUP24_AIV1 (98)
 
-#define CHANNEL_IO_STARS_STREAM_LOG (126)
-#define CHANNEL_AI_STARS_STREAM_LOG (127)
+#define CHANNEL_STARS1_STREAM_LOG (126)  // IO die
+#define CHANNEL_STARS0_STREAM_LOG (127)  // AI die
 #define CHANNEL_TSCPU_MAX (128)
 #define CHANNEL_ROCE (129)
 #define CHANNEL_NPU_APP_MEM (130) /* HBM and DDR used on app level */
@@ -5601,6 +5721,28 @@ enum vmng_split_mode {
  * @return   0 for success, others for fail
  */
 DLLEXPORT drvError_t halGetDeviceSplitMode(unsigned int dev_id, unsigned int *mode);
+
+/**
+ * @ingroup driver
+ * @brief create memory pool
+ * @attention null
+ * @param [in]  devId: logical device id
+ * @param [in]  poolId: memory pool id
+ * @param [in]  va: memory segment base addr
+ * @param [in]  size: memory pool total size
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemPoolCreate(uint32_t devId, uint64_t poolId, uint64_t va, uint64_t size);
+
+/**
+ * @ingroup driver
+ * @brief destroy memory pool
+ * @attention null
+ * @param [in]  devId: logical device id
+ * @param [in]  poolId: memory pool id
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemPoolDestroy(uint32_t devId, uint64_t poolId);
 
 #ifdef __cplusplus
 }

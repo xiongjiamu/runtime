@@ -15,8 +15,5 @@
 #include "ascend_hal_base.h"
 #include "ascend_hal_external.h"
 #include "ascend_hal_dc.h"
-#include "appmon_lib.h"
-
-DLLEXPORT void ascendHalCompileStub(void);
 
 #endif
