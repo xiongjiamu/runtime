@@ -74,12 +74,24 @@ static void ConstructMbufFreeDssDelayPart(RtStarsDqsMbufFreeFc &fc, const RtDqsM
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
     constexpr rtStarsCondIsaRegister_t r10 = RT_STARS_COND_ISA_REGISTER_R10;
 
+    // 获取当前任务type
+    ConstructLLWI(r9, static_cast<uint64_t>(funcCallPara.schedType), fc.llwi4);
+    ConstructLHWI(r9, static_cast<uint64_t>(funcCallPara.schedType), fc.lhwi4);
+    ConstructLLWI(r10, static_cast<uint64_t>(RT_DQS_SCHED_TYPE_DSS), fc.llwi5);
+    ConstructLHWI(r10, static_cast<uint64_t>(RT_DQS_SCHED_TYPE_DSS), fc.lhwi5);
+
+    uint64_t offset = offsetof(RtStarsDqsMbufFreeFc, ldr3);
+    offset = offset / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r7, offset, fc.jumpPc1);
+    // 如果不是DSS则直接跳到mbuf free
+    ConstructBranch(r9, r10, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne);
+
     // r5 = invalid mbuf handle
     ConstructLLWI(r5, RT_DQS_MBUF_INVALID, fc.llwiMaxMbuf);
     ConstructLHWI(r5, RT_DQS_MBUF_INVALID, fc.lhwiMaxMbuf);
 
     // 如果当前路没有新数据到达，跳转到下个input队列
-    uint64_t offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
+    offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc2);
     ConstructBranch(r4, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu1);
@@ -155,18 +167,6 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
     ConstructOpImmSlli(r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
     ConstructOpImmSlli(r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli1);
 
-    // 获取当前任务type
-    ConstructLLWI(r9, static_cast<uint64_t>(funcCallPara.schedType), fc.llwi4);
-    ConstructLHWI(r9, static_cast<uint64_t>(funcCallPara.schedType), fc.lhwi4);
-    ConstructLLWI(r10, static_cast<uint64_t>(RT_DQS_SCHED_TYPE_DSS), fc.llwi5);
-    ConstructLHWI(r10, static_cast<uint64_t>(RT_DQS_SCHED_TYPE_DSS), fc.lhwi5);
-
-    uint64_t offset = offsetof(RtStarsDqsMbufFreeFc, ldr3);
-    offset = offset / sizeof(uint32_t);
-    ConstructSetJumpPcFc(r7, offset, fc.jumpPc1);
-    // 如果不是DSS则直接跳到mbuf free
-    ConstructBranch(r9, r10, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne);
-
     ConstructMbufFreeDssDelayPart(fc, funcCallPara);
 
     // r5 = mbuf_free_op_addr，根据mbufFreeAddr的地址 r1 读mbuf pool 到 r5 寄存器中
@@ -191,7 +191,7 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
     ConstructOpImmAndi(r6, r6, 1, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi4);
 
     // Jump pc 在 Func call 中，跳转指令大于15时，需要借助 CSR寄存器(JUMP_PC)完成跳转
-    offset = offsetof(RtStarsDqsMbufFreeFc, ldr1);
+    uint64_t offset = offsetof(RtStarsDqsMbufFreeFc, ldr1);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc4);
 
