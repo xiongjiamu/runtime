@@ -1,6 +1,6 @@
 # 使用 Skill 辅助 Runtime 编程实践
 
-> 以 `rtMemcpy2dAsync` 接口重构归一为例
+> 以 `rtMemcpy2dAsync` 接口重构归一为例 [CANN Runtime PR #635](https://gitcode.com/cann/runtime/pull/635 "null")
 
 ## 1. Skill 简介
 
