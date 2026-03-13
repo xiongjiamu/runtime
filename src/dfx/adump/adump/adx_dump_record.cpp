@@ -644,7 +644,7 @@ void AdxDumpRecord::RecordDumpInfo()
     IDE_RUN_LOGI("start dump thread, remote dump record temp path : %s.", dumpPath_.c_str());
     while (dumpRecordFlag_ || !DumpDataQueueIsEmpty()) {
         HostDumpDataInfo data = {nullptr, 0};
-        IDE_LOGI("hostDumpDataInfoQueue_ before data");
+        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
         if (!hostDumpDataInfoQueue_.Pop(data)) {
             continue;
         }
@@ -653,7 +653,6 @@ void AdxDumpRecord::RecordDumpInfo()
             IDE_LOGI("data.msg is null ptr ...............");
             continue;
         }
-        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
         SharedPtr<MsgProto> dataInfo = data.msg;
         DumpChunk *dumpChunk = reinterpret_cast<DumpChunk*>(dataInfo->data);
         if (dumpChunk == nullptr) {
