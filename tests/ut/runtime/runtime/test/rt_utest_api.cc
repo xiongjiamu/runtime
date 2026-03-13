@@ -3557,7 +3557,7 @@ TEST_F(ApiTest, DebugRegister)
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::DebugRegister)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    error = api.DebugRegister((Model*)model, flag, &addr, &streamId, &taskId);
+    error = api.DebugRegister(rt_ut::UnwrapOrNull<Model>(model), flag, &addr, &streamId, &taskId);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
     delete apiImpl;
@@ -3580,7 +3580,7 @@ TEST_F(ApiTest, DebugUnRegister)
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::DebugUnRegister)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    error = api.DebugUnRegister((Model*)model);
+    error = api.DebugUnRegister(rt_ut::UnwrapOrNull<Model>(model));
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
     delete apiImpl;
