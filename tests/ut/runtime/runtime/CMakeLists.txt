@@ -1241,6 +1241,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/pkg_inc/aicpu_sched/common
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/
+    ${TOP_DIR}/tests/ut/runtime/runtime/test/common
     ${TOP_DIR}/include
     ${TOP_DIR}/pkg_inc/tsd
     ${TOP_DIR}/pkg_inc/trace

@@ -18,6 +18,7 @@
 #include "notify.hpp"
 #include "subscribe.hpp"
 #include "task_res.hpp"
+#include "rt_unwrap.h"
 #include "stars_engine.hpp"
 #include "raw_device.hpp"
 #include "barrier_task.h"
@@ -563,8 +564,8 @@ TEST_F(CloudV2TaskTest, CmoTask_for_prefetch_test)
     rtModel_t model;
     rtError_t ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    stream_->SetModel(static_cast<Model *>(model));
-    stream_->SetLatestModlId(static_cast<Model *>(model)->Id_());
+    stream_->SetModel(rt_ut::UnwrapOrNull<Model>(model));
+    stream_->SetLatestModlId(rt_ut::UnwrapOrNull<Model>(model)->Id_());
     TaskInfo task = {};
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
@@ -582,6 +583,9 @@ TEST_F(CloudV2TaskTest, CmoTask_for_prefetch_test)
     rtStarsSqe_t sqe = {};
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
+    stream_->SetModel(nullptr);
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2TaskTest, CmoAddrTask_for_prefetch_test)
