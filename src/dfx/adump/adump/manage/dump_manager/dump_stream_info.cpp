@@ -107,7 +107,6 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         IDE_LOGE("Dump stream create failed, ptr is null");
         return ADUMP_FAILED;
     }
-
     DumpStreamInfo* dumpPtr = new (std::nothrow) DumpStreamInfo();
     if (dumpPtr == nullptr) {
         IDE_LOGE("Dump stream malloc failed");
