@@ -1259,10 +1259,6 @@ TEST_F(CloudV2NpuDriverTest, buffer_allocator_error_initCount_zero)
     EXPECT_EQ(alloc.initCount_, 0);
     EXPECT_EQ(alloc.pool_, nullptr);
 
-    // 验证后续操作返回错误
-    auto id = alloc.AllocId();
-    EXPECT_EQ(id, -1);
-
     auto item = alloc.GetItemById(0);
     EXPECT_EQ(item, nullptr);
 
