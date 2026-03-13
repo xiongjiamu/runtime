@@ -11,9 +11,11 @@
 add_library(ascend_hal_headers INTERFACE)
 target_include_directories(ascend_hal_headers INTERFACE
     $<BUILD_INTERFACE:${RUNTIME_DIR}/include/driver>
+    $<BUILD_INTERFACE:${RUNTIME_DIR}/include/driver/hal_pkg>
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/ascend_hal>
     $<INSTALL_INTERFACE:include/ascend_hal/driver>
+    $<INSTALL_INTERFACE:include/ascend_hal/driver/hal_pkg>
 )
 
 get_filename_component(LOCAL_STUB_PATH "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
@@ -21,14 +23,15 @@ set(LOCAL_H2C_PY_PATH ${LOCAL_STUB_PATH}/h2c.py)
 
 add_library(ascend_hal_stub SHARED)
 
-set(LOCAL_ASCEND_H_FILE_PATH ${RUNTIME_DIR}/include/driver/ascend_hal.h)
-set(LOCAL_ASCEND_H_FILE_PATH1 ${RUNTIME_DIR}/include/driver/ascend_hal_external.h)
-set(LOCAL_ASCEND_H_FILE_PATH2 ${RUNTIME_DIR}/include/driver/ascend_hal_base.h)
+set(LOCAL_ASCEND_H_FILE_LIST
+    ${RUNTIME_DIR}/include/driver/ascend_hal_base.h
+    ${RUNTIME_DIR}/include/driver/ascend_hal_external.h
+    )
 set(LOCAL_ASCEND_C_FILE_PATH ${CMAKE_CURRENT_BINARY_DIR}/ascend_hal.c)
 
 add_custom_command(
     OUTPUT ${LOCAL_ASCEND_C_FILE_PATH}
-    COMMAND ${RUNTIME_PYTHON} ${LOCAL_H2C_PY_PATH} -i ${LOCAL_ASCEND_H_FILE_PATH} ${LOCAL_ASCEND_H_FILE_PATH1} ${LOCAL_ASCEND_H_FILE_PATH2} -o ${LOCAL_ASCEND_C_FILE_PATH}
+    COMMAND ${RUNTIME_PYTHON} ${LOCAL_H2C_PY_PATH} -i ${LOCAL_ASCEND_H_FILE_LIST} -o ${LOCAL_ASCEND_C_FILE_PATH}
 )
 
 target_sources(ascend_hal_stub PRIVATE
@@ -36,7 +39,8 @@ target_sources(ascend_hal_stub PRIVATE
 )
 
 target_include_directories(ascend_hal_stub PRIVATE
-    ${RUNTIME_DIR}/src/runtime/dfx/msprof/include
+    ${RUNTIME_DIR}/include/driver
+    ${RUNTIME_DIR}/include/driver/hal_pkg
 )
 
 target_compile_options(ascend_hal_stub PRIVATE
