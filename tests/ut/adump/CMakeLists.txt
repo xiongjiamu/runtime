@@ -28,14 +28,14 @@ target_compile_options(adump_intf_llt_pub INTERFACE
     -g
     -w
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
-    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer -static-libasan -fsanitize=undefined -static-libubsan -fsanitize=leak -static-libtsan>
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer -fsanitize=undefined -fsanitize=leak>
     -fPIC
     -pipe
 )
 
 target_link_options(adump_intf_llt_pub INTERFACE
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
-    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -static-libasan -fsanitize=undefined  -static-libubsan -fsanitize=leak -static-libtsan>
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=undefined  -fsanitize=leak>
 )
 
 target_link_directories(adump_intf_llt_pub INTERFACE
