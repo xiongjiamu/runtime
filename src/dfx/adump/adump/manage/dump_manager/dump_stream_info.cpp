@@ -159,6 +159,8 @@ void DumpStreamFree(DumpStreamInfo* ptr)
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
     delete ptr;
+
+    delete ptr;
 }
 
 std::string GenerateDumpFileName(const DumpStreamInfo* dumpInfoPtr)
@@ -382,10 +384,21 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
 
     ChunkContext ctx{chunkBuffer, currentOffset, fileName};
 
+    size_t inputTensorSize = 0;
+    for (size_t i = 0; i < dumpInfoPtr->inputTensors.size(); i++) {
+        inputTensorSize += dumpInfoPtr->inputTensors[i].GetSize();
+    }
+
     size_t outputTensorSize = 0;
     for (size_t i = 0; i < dumpInfoPtr->outputTensors.size(); i++) {
         outputTensorSize += dumpInfoPtr->outputTensors[i].GetSize();
     }
+
+    IDE_LOGI(
+        "op_name: %s, dump_time:%u, input size: %zu, input buffer size: %zu, output size: %zu, output buffer size: %zu",
+        dumpInfoPtr->opName.c_str(), dumpInfoPtr->timestamp, dumpInfoPtr->inputTensors.size(), inputTensorSize,
+        dumpInfoPtr->outputTensors.size(), outputTensorSize
+    );
 
     if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, (outputTensorSize == 0)) != ADUMP_SUCCESS) {
         IDE_LOGE("%s copy input tensors failed", fileName.c_str());
@@ -446,8 +459,9 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         return;
     }
 
-    IDE_LOGI("%s input tensor dump, size : %d", args->opName.c_str(), args->inputTensors.size());
-    IDE_LOGI("%s output tensor dump, size : %d", args->opName.c_str(), args->outputTensors.size());
+    IDE_LOGI(
+        "%s input tensor size : %d, output tensor size: %d", 
+        args->opName.c_str(), args->inputTensors.size(), args->outputTensors.size());
     DumpTensorToQueue(args);
 
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
