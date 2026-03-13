@@ -55,7 +55,7 @@ int main()
     CHECK_ERROR(aclrtSynchronizeStream(stream));
 
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(&hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
 
     for (int i = 0; i < count; i++) {
         printf("Reduce SUM result[%d] = %f\n", i, hostOutput[i]);
