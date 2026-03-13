@@ -538,7 +538,8 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
-    void CacheBindTrackTaskId(const uint16_t taskId){
+    void CacheBindTrackTaskId(const uint16_t taskId)
+    {
         cacheTrackTaskid_.push_back(taskId);
     }
 
