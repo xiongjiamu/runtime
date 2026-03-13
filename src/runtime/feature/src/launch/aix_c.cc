@@ -156,10 +156,30 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     memcpyAsyncTaskInfo->src = srcHostAddr;
     memcpyAsyncTaskInfo->isSqeUpdateH2D = true;
     memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
-
-    // PCIE场景下通过驱动将目标更新的sqe addr转成dmaAddr，UB场景下通过驱动获取DWQE
-    error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
-    ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", static_cast<uint32_t>(error));
+    Stream *updateStm = updateTask->stream;
+    if (updateStm->IsSoftwareSqEnable()) {
+        if (updateStm->GetSqBaseAddr() == 0ULL) {
+            error = updateStm->AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum);
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocSoftwareSqAddr failed, device_id=%d, stream_id=%d, retCode=%#x.",
+                updateStm->Device_()->Id_(), updateStm->Id_(), static_cast<uint32_t>(error));
+        }
+        if ((updateStm->Model_() != nullptr) && (!((dynamic_cast<CaptureModel *>(updateStm->Model_()))->IsSendSqe()))) {
+            (void)memcpy_s(RtPtrToPtr<void *>(RtPtrToValue(updateStm->GetSqeBuffer()) + sizeof(rtDavidSqe_t) * updateTask->pos),
+                           allocSize, srcHostAddr, allocSize);
+        }
+        void *sqeDeviceAddr = RtValueToPtr<void *>(updateTask->stream->GetSqBaseAddr() + (updateTask->pos) * sizeof(rtDavidSqe_t));
+        error = curDrv->MemConvertAddr(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(sqeDeviceAddr)),
+                static_cast<uint64_t>(reinterpret_cast<uintptr_t>(srcHostAddr)), allocSize, &(memcpyAsyncTaskInfo->dmaAddr));
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "MemConvertAddr failed, device_id=%d, stream_id=%d, retCode=%#x.",
+                updateTask->stream->Device_()->Id_(), updateTask->stream->Id_(), static_cast<uint32_t>(error));
+        memcpyAsyncTaskInfo->destPtr = sqeDeviceAddr;
+        memcpyAsyncTaskInfo->dmaAddr.offsetAddr.devid = static_cast<uint32_t>(updateTask->stream->Device_()->Id_());
+        memcpyAsyncTaskInfo->size = memcpyAsyncTaskInfo->dmaAddr.fixed_size;
+    } else {
+        // PCIE场景下通过驱动将目标更新的sqe addr转成dmaAddr，UB场景下通过驱动获取DWQE
+        error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
+        ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
     rtMemcpyAsyncTask->needPostProc = true;
 
     if (updateTask->type == TS_TASK_TYPE_FUSION_KERNEL) {
