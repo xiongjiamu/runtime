@@ -44,6 +44,12 @@ static const int32_t ADUMP_ACL_ERROR_RT_FEATURE_NOT_SUPPORT = 207000; // feature
 static const uint32_t ADUMP_ACL_ERROR_RT_AICORE_OVER_FLOW = 207003; // aicore over flow
 static const uint32_t ADUMP_ACL_ERROR_RT_AIVEC_OVER_FLOW = 207016;  // aivec over flow
 
+struct ChunkContext {
+    std::vector<char>& buffer;
+    size_t& offset;
+    const std::string& fileName;
+};
+
 std::vector<std::shared_ptr<OperatorPreliminary>> DumpManager::operatorMap_;
 
 static void ExceptionCallback(rtExceptionInfo* const exception)
