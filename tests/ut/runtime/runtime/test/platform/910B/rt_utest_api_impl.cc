@@ -18,6 +18,7 @@
 #include "raw_device.hpp"
 #include "event.hpp"
 #include "runtime.hpp"
+#include "rt_unwrap.h"
 #include "runtime_keeper.h"
 #include "module.hpp"
 #include "program.hpp"
@@ -167,10 +168,10 @@ TEST_F(CloudV2ApiImplTest, capture_api_03)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiDecorator_->ModelGetNodes(static_cast<Model *>(model), &num);
+    error = apiDecorator_->ModelGetNodes(rt_ut::UnwrapOrNull<Model>(model), &num);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiDecorator_->ModelDebugDotPrint(static_cast<Model *>(model));
+    error = apiDecorator_->ModelDebugDotPrint(rt_ut::UnwrapOrNull<Model>(model));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiDecorator_;
@@ -200,7 +201,7 @@ TEST_F(CloudV2ApiImplTest, capture_api_04)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiDecorator_->StreamAddToModel(addStream, static_cast<Model *>(model));
+    error = apiDecorator_->StreamAddToModel(addStream, rt_ut::UnwrapOrNull<Model>(model));
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete addStream;
@@ -351,7 +352,7 @@ TEST_F(CloudV2ApiImplTest, ModelExecuteAsync_decorator_test)
     error = rtsModelLoadComplete(model, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Model *model_ = (Model *)model;
+    Model *model_ = rt_ut::UnwrapOrNull<Model>(model);
     error = apiDecorator_->ModelExecuteAsync(model_, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1116,7 +1117,7 @@ TEST_F(CloudV2ApiImplTest, ModelExecutorSet_test)
     ApiImpl apiImpl;
     rtModel_t model;
     rtModelCreate(&model, 0);
-    rtError_t ret = apiImpl.ModelExecutorSet(static_cast<Model *>(model), 0);
+    rtError_t ret = apiImpl.ModelExecutorSet(rt_ut::UnwrapOrNull<Model>(model), 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -1737,7 +1738,7 @@ TEST_F(CloudV2ApiImplTest, modelGetName_decorator_test)
 
     error = rtsModelSetName(model, "modelA");
     char name[128];
-    error = apiDecorator_->ModelGetName(static_cast<Model *>(model), 128, name);
+    error = apiDecorator_->ModelGetName(rt_ut::UnwrapOrNull<Model>(model), 128, name);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsModelGetName(model, maxLen, mdlName);
@@ -1915,11 +1916,16 @@ TEST_F(CloudV2ApiImplTest, ModelDestroyRegisterCallbackApiDecorator)
     Api *oldApi_= const_cast<Api *>(Runtime::runtime_->api_);
     ApiDecorator apiDecorator(oldApi_);
     rtModel_t model;
-    rtModelCreate(&model, 0);
-
-    rtError_t error = apiDecorator.ModelDestroyRegisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt, nullptr);
+    rtError_t error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiDecorator.ModelDestroyUnregisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt);
+    error = apiDecorator.ModelDestroyRegisterCallback(rt_ut::UnwrapOrNull<Model>(model), rtModelDestroyCallBackUt,
+        nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiDecorator.ModelDestroyUnregisterCallback(rt_ut::UnwrapOrNull<Model>(model), rtModelDestroyCallBackUt);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
