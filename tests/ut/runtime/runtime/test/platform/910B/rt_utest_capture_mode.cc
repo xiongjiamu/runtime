@@ -16,6 +16,7 @@
 #define protected public
 #include "runtime.hpp"
 #include "model.hpp"
+#include "rt_unwrap.h"
 #include "raw_device.hpp"
 #include "module.hpp"
 #include "notify.hpp"
@@ -1366,7 +1367,7 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     MOCKER_CPP(&Model::DelStream).stubs().will(returnValue(RT_ERROR_NONE));
-    ret = curCtx->ModelDelStream((Model *)model, (Stream *)streamExe);
+    ret = curCtx->ModelDelStream(rt_ut::UnwrapOrNull<Model>(model), (Stream *)streamExe);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     CaptureModel *captureMdl = RtPtrToPtr<CaptureModel *>(model);
