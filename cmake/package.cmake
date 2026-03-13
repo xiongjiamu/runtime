@@ -25,7 +25,7 @@ message(STATUS "CMAKE_SOURCE_DIR = ${CMAKE_SOURCE_DIR}")
 message(STATUS "CMAKE_CURRENT_SOURCE_DIR = ${CMAKE_CURRENT_SOURCE_DIR}")
 message(STATUS "CMAKE_BINARY_DIR = ${CMAKE_BINARY_DIR}")
 
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if (ENABLE_OPEN_SRC)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/makeself-fetch.cmake)
     set(INSTALL_DIR runtime/lib)
     set(SCHED_TARGETS dgw_client tsdclient)
@@ -395,40 +395,3 @@ install(TARGETS host_aicpu_scheduler_so
     LIBRARY DESTINATION ${INSTALL_DIR} OPTIONAL
     ARCHIVE DESTINATION ${INSTALL_DIR} OPTIONAL
 )
-
-if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
-    install(FILES
-        ${CMAKE_BINARY_DIR}/device_build/device-npu-runtime.tar.gz
-        DESTINATION subprjs
-        COMPONENT npu-runtime
-    )
-endif()
-
-
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-    # ============= CPack =============
-    # acl-compat do not need pack
-    set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
-    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
-
-    set(CPACK_INSTALL_PREFIX "/")
-
-    set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
-    set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
-    set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
-    set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ARCH "${ARCH}")
-    set(CPACK_SET_DESTDIR ON)
-    set(CPACK_GENERATOR External)
-    set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
-    set(CPACK_EXTERNAL_ENABLE_STAGING true)
-    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
-    set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
-    set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/runtime")
-    set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
-    set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
-    set(CPACK_BUILD_MODE "RUN_COPY")
-    include(CPack)
-endif()
