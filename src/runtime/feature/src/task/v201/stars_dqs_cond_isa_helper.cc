@@ -64,6 +64,58 @@ static void ConstructOpAnd(const rtStarsCondIsaRegister_t rs1Reg, const rtStarsC
     ConstructOpOp(rs1Reg, rs2Reg, dstReg, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, opOp);
 }
 
+static void ConstructMbufFreeDssDelayPart(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPara &funcCallPara)
+{
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+    constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
+    constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
+    constexpr rtStarsCondIsaRegister_t r10 = RT_STARS_COND_ISA_REGISTER_R10;
+
+    // r5 = invalid mbuf handle
+    ConstructLLWI(r5, RT_DQS_MBUF_INVALID, fc.llwiMaxMbuf);
+    ConstructLHWI(r5, RT_DQS_MBUF_INVALID, fc.lhwiMaxMbuf);
+
+    // 如果当前路没有新数据到达，跳转到下个input队列
+    uint64_t offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
+    offset = offset / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r7, offset, fc.jumpPc2);
+    ConstructBranch(r4, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu1);
+
+    ConstructLLWI(r9, funcCallPara.lastMbufHandleAddr, fc.llwi6);
+    ConstructLHWI(r9, funcCallPara.lastMbufHandleAddr, fc.lhwi6);
+
+    ConstructLLWI(r10, static_cast<uint64_t>(funcCallPara.sizeofHandleCache), fc.llwi7);
+    ConstructLHWI(r10, static_cast<uint64_t>(funcCallPara.sizeofHandleCache), fc.lhwi7);
+
+    ConstructOpMul(r10, r6, r10, fc.mult);
+    // r10 = last_used_handle 在CtrlSpace中的地址
+    ConstructOpAdd(r9, r10, r10, fc.add);
+
+    // r9 = last_used_handle
+    ConstructLoad(r10, 0U, r9, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+    // trim high 32 bit
+    ConstructOpImmSlli(r9, r9, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
+    ConstructOpImmSlli(r9, r9, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
+
+    // 将当前的handle存入last_used_handle，只存32bit
+    ConstructStore(r10, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.sw1);
+
+    // 将当前mbuf handle地址中的内容置为无效值，表示已使用
+    ConstructStore(r2, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.sw2);
+
+    // 将last_used_handle挪到r4，供后续释放
+    ConstructOpImmAndi(r9, r4, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
+
+    offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
+    offset = offset / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r7, offset, fc.jumpPc3);
+    // 如果last_used_handle大于mbuf handle最大值，代表是第一次执行mbuf free，需要跳过
+    ConstructBranch(r9, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu2);
+}
+
 void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPara &funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -115,46 +167,7 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
     // 如果不是DSS则直接跳到mbuf free
     ConstructBranch(r9, r10, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne);
 
-    // r5 = invalid mbuf handle
-    ConstructLLWI(r5, RT_DQS_MBUF_INVALID, fc.llwiMaxMbuf);
-    ConstructLHWI(r5, RT_DQS_MBUF_INVALID, fc.lhwiMaxMbuf);
-
-    // 如果当前路没有新数据到达，跳转到下个input队列
-    offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
-    offset = offset / sizeof(uint32_t);
-    ConstructSetJumpPcFc(r7, offset, fc.jumpPc2);
-    ConstructBranch(r4, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu1);
-
-    ConstructLLWI(r9, funcCallPara.lastMbufHandleAddr, fc.llwi6);
-    ConstructLHWI(r9, funcCallPara.lastMbufHandleAddr, fc.lhwi6);
-
-    ConstructLLWI(r10, static_cast<uint64_t>(funcCallPara.sizeofHandleCache), fc.llwi7);
-    ConstructLHWI(r10, static_cast<uint64_t>(funcCallPara.sizeofHandleCache), fc.lhwi7);
-
-    ConstructOpMul(r10, r6, r10, fc.mult);
-    // r10 = last_used_handle 在CtrlSpace中的地址
-    ConstructOpAdd(r9, r10, r10, fc.add);
-
-    // r9 = last_used_handle
-    ConstructLoad(r10, 0U, r9, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
-    // trim high 32 bit
-    ConstructOpImmSlli(r9, r9, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
-    ConstructOpImmSlli(r9, r9, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
-
-    // 将当前的handle存入last_used_handle，只存32bit
-    ConstructStore(r10, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.sw1);
-
-    // 将当前mbuf handle地址中的内容置为无效值，表示已使用
-    ConstructStore(r2, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.sw2);
-
-    // 将last_used_handle挪到r4，供后续释放
-    ConstructOpImmAndi(r9, r4, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
-
-    offset = offsetof(RtStarsDqsMbufFreeFc, addi2);
-    offset = offset / sizeof(uint32_t);
-    ConstructSetJumpPcFc(r7, offset, fc.jumpPc3);
-    // 如果last_used_handle大于mbuf handle最大值，代表是第一次执行mbuf free，需要跳过
-    ConstructBranch(r9, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu2);
+    ConstructMbufFreeDssDelayPart(fc, funcCallPara);
 
     // r5 = mbuf_free_op_addr，根据mbufFreeAddr的地址 r1 读mbuf pool 到 r5 寄存器中
     ConstructLoad(r1, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr3);
