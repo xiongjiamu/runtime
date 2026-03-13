@@ -24,7 +24,6 @@
 #include "adump_dsmi.h"
 #include "common_utils.h"
 #include "exception_info_common.h"
-#include "proto/dump_task.pb.h"
 
 #include "dump_config_converter.h"
 #include "adump_api.h"
