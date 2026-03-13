@@ -27,6 +27,7 @@
 #include "heterogenous.h"
 #include "runtime_keeper.h"
 #include "global_state_manager.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -1632,7 +1633,8 @@ rtError_t rtModelSetExtId(rtModel_t mdl, uint32_t extId)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelSetExtId(RtPtrToPtr<Model *>(mdl), extId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelSetExtId(realModel, extId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1643,8 +1645,17 @@ rtError_t rtModelDestroy(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDestroy(static_cast<Model *>(mdl));
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t invRet = InvalidateInnerHandle<Model>(mdl);
+    if (invRet != RT_ERROR_NONE) {
+        return invRet;
+    }
+    const rtError_t error = apiInstance->ModelDestroy(realModel);
+    if (error != RT_ERROR_NONE) {
+        (void)RollbackInnerHandle<Model>(mdl);
+        ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    }
+    delete reinterpret_cast<rtInnerObject *>(mdl);
     return ACL_RT_SUCCESS;
 }
 
@@ -1654,7 +1665,8 @@ rtError_t rtModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelBindStream(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelBindStream(realModel, static_cast<Stream *>(stm), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1665,7 +1677,8 @@ rtError_t rtModelUnbindStream(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelUnbindStream(static_cast<Model *>(mdl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelUnbindStream(realModel, static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1676,7 +1689,8 @@ rtError_t rtModelLoadComplete(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelLoadComplete(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelLoadComplete(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1687,7 +1701,8 @@ rtError_t rtModelExecute(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecute(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExecute(realModel, static_cast<Stream *>(stm), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1697,7 +1712,8 @@ rtError_t rtModelGetTaskId(rtModel_t mdl, uint32_t *taskId, uint32_t *streamId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelGetTaskId(static_cast<Model *>(mdl), taskId, streamId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetTaskId(realModel, taskId, streamId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1708,7 +1724,8 @@ rtError_t rtEndGraph(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelEndGraph(static_cast<Model *>(mdl), static_cast<Stream *>(stm), 0U);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelEndGraph(realModel, static_cast<Stream *>(stm), 0U);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1719,7 +1736,8 @@ rtError_t rtEndGraphEx(rtModel_t mdl, rtStream_t stm, uint32_t flags)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelEndGraph(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flags);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelEndGraph(realModel, static_cast<Stream *>(stm), flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1729,7 +1747,8 @@ rtError_t rtModelExecutorSet(rtModel_t mdl, uint8_t flags)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecutorSet(static_cast<Model *>(mdl), flags);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExecutorSet(realModel, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1740,7 +1759,8 @@ rtError_t rtModelAbort(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelAbort(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelAbort(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1751,7 +1771,8 @@ rtError_t rtModelExit(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExit(static_cast<Model *>(mdl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExit(realModel, static_cast<Stream *>(stm));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_MODEL_ABORT_NORMAL, ACL_ERROR_RT_MODEL_ABORT_NORMAL); // special state
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -1763,7 +1784,8 @@ rtError_t rtModelBindQueue(rtModel_t mdl, uint32_t queueId, rtModelQueueFlag_t f
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelBindQueue(static_cast<Model *>(mdl), queueId, flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelBindQueue(realModel, queueId, flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1773,8 +1795,9 @@ rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model * const modelPtr = static_cast<Model *>(mdl);
-    const rtError_t error = apiInstance->ModelGetId(modelPtr, modelId);
+    TIMESTAMP_NAME(__func__);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetId(realModel, modelId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1784,6 +1807,7 @@ rtError_t rtModelSetSchGroupId(rtModel_t mdl, const int16_t schGrpId)
 {
     Api *apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
     const rtError_t error = apiInstance->ModelSetSchGroupId(static_cast<Model *>(mdl), schGrpId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -2074,11 +2098,15 @@ rtError_t rtLabelCreate(rtLabel_t *lbl)
 VISIBILITY_DEFAULT
 rtError_t rtLabelCreateV2(rtLabel_t *lbl, rtModel_t mdl)
 {
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(lbl, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mdl, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = apiInstance->LabelCreate(RtPtrToPtr<Label **>(lbl), static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    Label *realLabel = nullptr;
+    const rtError_t error = apiInstance->LabelCreate(&realLabel, realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    const rtError_t handleRet = InitInnerHandle<Label>(realLabel, reinterpret_cast<void **>(lbl));
+    ERROR_RETURN_WITH_EXT_ERRCODE(handleRet);
     return ACL_RT_SUCCESS;
 }
 
@@ -2087,8 +2115,18 @@ rtError_t rtLabelDestroy(rtLabel_t lbl)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->LabelDestroy(static_cast<Label *>(lbl));
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    RT_GET_AND_VALIDATE_OBJECT(lbl, Label, realLabel);
+    const rtError_t invRet = InvalidateInnerHandle<Label>(lbl);
+    if (invRet != RT_ERROR_NONE) {
+        return invRet;
+    }
+    const rtError_t error = apiInstance->LabelDestroy(realLabel);
+    
+    if (error != RT_ERROR_NONE) {
+        (void)RollbackInnerHandle<Label>(lbl);
+        ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    }
+    delete reinterpret_cast<rtInnerObject *>(lbl);
     return ACL_RT_SUCCESS;
 }
 
@@ -2097,7 +2135,8 @@ rtError_t rtLabelSet(rtLabel_t lbl, rtStream_t stm)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->LabelSet(static_cast<Label *>(lbl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(lbl, Label, realLabel);
+    const rtError_t error = apiInstance->LabelSet(realLabel, static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2110,7 +2149,8 @@ rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm)
     if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_LABEL_GOTO)) {
         Api * const apiInstance = Api::Instance();
         NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-        const rtError_t error = apiInstance->LabelGoto(static_cast<Label *>(lbl), static_cast<Stream *>(stm));
+        RT_GET_AND_VALIDATE_OBJECT(lbl, Label, realLabel);
+        const rtError_t error = apiInstance->LabelGoto(realLabel, static_cast<Stream *>(stm));
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
         return ACL_RT_SUCCESS;
     }
@@ -2228,7 +2268,8 @@ rtError_t rtLabelGotoEx(rtLabel_t lbl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->LabelGotoEx(static_cast<Label *>(lbl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(lbl, Label, realLabel);
+    const rtError_t error = apiInstance->LabelGotoEx(realLabel, static_cast<Stream *>(stm));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -2240,7 +2281,8 @@ rtError_t rtLabelListCpy(rtLabel_t *lbl, uint32_t labelNumber, void *dst, uint32
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->LabelListCpy(RtPtrToPtr<Label **>(lbl), labelNumber, dst, dstMax);
+    RT_GET_AND_VALIDATE_OBJECT_ARRAY(lbl, labelNumber, Label, realLabels);
+    const rtError_t error = apiInstance->LabelListCpy(realLabels.data(), labelNumber, dst, dstMax);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2258,12 +2300,16 @@ VISIBILITY_DEFAULT
 rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(lbl, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mdl, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label **>(lbl), static_cast<Model *>(mdl),
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    Label *realLabel = nullptr;
+    const rtError_t error = apiInstance->LabelCreateEx(&realLabel, realModel,
         static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    const rtError_t handleRet = InitInnerHandle<Label>(realLabel, reinterpret_cast<void **>(lbl));
+    ERROR_RETURN_WITH_EXT_ERRCODE(handleRet);
     return ACL_RT_SUCCESS;
 }
 
@@ -2279,6 +2325,7 @@ rtError_t rtDebugRegister(rtModel_t mdl, uint32_t flag, const void *addr, uint32
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
     const rtError_t error = apiInstance->DebugRegister(static_cast<Model *>(mdl), flag, addr, streamId, taskId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -2296,6 +2343,7 @@ rtError_t rtDebugUnRegister(rtModel_t mdl)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_NAME(__func__);
     const rtError_t error = apiInstance->DebugUnRegister(static_cast<Model *>(mdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
