@@ -168,5 +168,10 @@ void ConstructDavidSqeForNotifyRecordTask(TaskInfo *taskInfo, rtDavidSqe_t *cons
         GetNotifySubType(sqe->subType), sqe->timeout);
 }
 
+void ConstructStarsSqeForNotifyRecordTask(TaskInfo *taskInfo, uint8_t *const command, uint64_t sqBaseAddr)
+{
+    ConstructDavidSqeForNotifyRecordTask(taskInfo, RtPtrToPtr<rtDavidSqe_t *>(command), sqBaseAddr);
+}
+
 }  // namespace runtime
 }  // namespace cce
