@@ -179,6 +179,7 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     RT_LOG(RT_LOG_DEBUG, "Call TrimTo, size=%lu.", size);
     error = curMemPool->TrimTo(size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+    return RT_ERROR_NONE;
 }
 
 rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
