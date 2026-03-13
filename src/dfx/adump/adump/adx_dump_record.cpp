@@ -243,7 +243,6 @@ int32_t AdxDumpRecord::UnInit()
     dumpRecordFlag_ = false;
 #if !defined(__IDE_UT) && !defined(__IDE_ST)
     while (!DumpDataQueueIsEmpty()) {
-        IDE_LOGI("DumpDataQueue Size: %u", hostDumpDataInfoQueue_.Size());
         mmSleep(WAIT_RECORD_FILE_FINISH_TIME);
     }
 #if !defined(ANDROID)
@@ -645,15 +644,16 @@ void AdxDumpRecord::RecordDumpInfo()
     IDE_RUN_LOGI("start dump thread, remote dump record temp path : %s.", dumpPath_.c_str());
     while (dumpRecordFlag_ || !DumpDataQueueIsEmpty()) {
         HostDumpDataInfo data = {nullptr, 0};
+        IDE_LOGI("hostDumpDataInfoQueue_ before data");
         if (!hostDumpDataInfoQueue_.Pop(data)) {
             continue;
         }
-        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
+        IDE_LOGI("hostDumpDataInfoQueue_ get data");
         if (data.msg == nullptr) {
             IDE_LOGI("data.msg is null ptr ...............");
             continue;
         }
-        IDE_LOGD("record new file");
+        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
         SharedPtr<MsgProto> dataInfo = data.msg;
         DumpChunk *dumpChunk = reinterpret_cast<DumpChunk*>(dataInfo->data);
         if (dumpChunk == nullptr) {
