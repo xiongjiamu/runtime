@@ -26,16 +26,16 @@ aclError UniformBF16Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(BF16));
+    memcpy_s(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, sizeof(BF16), &min, sizeof(BF16));
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(BF16);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(BF16));
+    memcpy_s(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, sizeof(BF16), &max, sizeof(BF16));
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(BF16);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -50,16 +50,20 @@ aclError UniformFloat16Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(Float16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, sizeof(Float16), &min,
+        sizeof(Float16));
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(Float16);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(Float16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, sizeof(Float16), &max,
+        sizeof(Float16));
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(Float16);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -74,16 +78,16 @@ aclError UniformFloatAsync(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(float));
+    *((float*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr) = min;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(float);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(float));
+    *((float*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr) = max;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(float);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -98,16 +102,16 @@ aclError UniformInt32Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(int32_t));
+    *((int32_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr) = min;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(int32_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(int32_t));
+    *((int32_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr) = max;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(int32_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -122,16 +126,16 @@ aclError UniformInt64Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(int64_t));
+    *((int64_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr) = min;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(int64_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(int64_t));
+    *((int64_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr) = max;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(int64_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -146,16 +150,16 @@ aclError UniformUint32Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(uint32_t));
+    *((uint32_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr) = min;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(uint32_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(uint32_t));
+    *((uint32_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr) = max;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(uint32_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -170,16 +174,16 @@ aclError UniformUint64Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr, &min, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.valueOrAddr) = min;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.size = sizeof(uint64_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.min.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr, &max, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.valueOrAddr) = max;
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.size = sizeof(uint64_t);
     taskInfo.randomNumFuncParaInfo.paramInfo.uniformDisInfo.max.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -196,16 +200,16 @@ aclError NormalFloatAsync(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr, &mean, sizeof(float));
+    *((float*)taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr) = mean;
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.size = sizeof(float);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr, &stddev, sizeof(float));
+    *((float*)taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr) = stddev;
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.size = sizeof(float);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -222,16 +226,20 @@ aclError NormalFloat16Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr, &mean, sizeof(Float16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr, sizeof(Float16), &mean,
+        sizeof(Float16));
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.size = sizeof(Float16);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr, &stddev, sizeof(Float16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr, sizeof(Float16), &stddev,
+        sizeof(Float16));
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.size = sizeof(Float16);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -248,16 +256,18 @@ aclError NormalBF16Async(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr, &mean, sizeof(BF16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.valueOrAddr, sizeof(BF16), &mean, sizeof(BF16));
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.size = sizeof(BF16);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.isAddr = 0;
-    memcpy(taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr, &stddev, sizeof(BF16));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.valueOrAddr, sizeof(BF16), &stddev, sizeof(BF16));
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.size = sizeof(BF16);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.stddev.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
@@ -272,14 +282,15 @@ aclError DropoutBitmask(
     taskInfo.randomParaAddr = NULL;
     taskInfo.randomCounterAddr = counterDevAddr;
     taskInfo.randomResultAddr = devOutput;
-    memcpy(
-        taskInfo.randomNumFuncParaInfo.paramInfo.dropoutBitmaskInfo.dropoutRation.valueOrAddr, &ration, sizeof(float));
+    memcpy_s(
+        taskInfo.randomNumFuncParaInfo.paramInfo.dropoutBitmaskInfo.dropoutRation.valueOrAddr, sizeof(float), &ration,
+        sizeof(float));
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.size = sizeof(float);
     taskInfo.randomNumFuncParaInfo.paramInfo.normalDisInfo.mean.isAddr = 0;
-    memcpy(taskInfo.randomSeed.valueOrAddr, &seed, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomSeed.valueOrAddr) = seed;
     taskInfo.randomSeed.size = sizeof(uint64_t);
     taskInfo.randomSeed.isAddr = 0;
-    memcpy(taskInfo.randomNum.valueOrAddr, &num, sizeof(uint64_t));
+    *((uint64_t*)taskInfo.randomNum.valueOrAddr) = num;
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
