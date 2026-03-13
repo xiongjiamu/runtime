@@ -186,7 +186,7 @@ void DumpStreamFree(DumpStreamInfo* ptr)
     }
     if (ptr->stm) {
         IDE_LOGI("destroy dump stream start: %p", ptr->stm);
-        // rtStreamDestroy(ptr->stm);
+        rtStreamDestroy(ptr->stm);
         IDE_LOGI("destroy dump stream end");
     }
     ptr->inputTensors.clear();

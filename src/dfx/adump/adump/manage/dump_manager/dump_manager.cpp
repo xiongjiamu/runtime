@@ -97,6 +97,7 @@ static void NotifyCoredumpCallback(uint32_t devId, bool isOpen)
 
 static uint32_t DumpSnapShotLockPreCallback(int32_t deviceId, void* args)
 {
+    IDE_LOGI("DumpSnapShotLockPreCallback in device %u .", deviceId);
     UNUSED(deviceId);
     UNUSED(args);
     return DumpManager::Instance().StopDataDumpServer() ? 0U : 1U;
