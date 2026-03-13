@@ -361,6 +361,10 @@ if(${PRODUCT_SIDE} STREQUAL host)
         OUTPUT_NAME host_aicpu_scheduler
     )
 
+    install(TARGETS host_aicpu_scheduler_so
+        DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+    )
+
 else()
     # PRODUCT_SIDE: device
     add_library(dp_stub SHARED ${CMAKE_CURRENT_SOURCE_DIR}/stub/stub_dp.cpp)
