@@ -20,7 +20,7 @@ function(protobuf_generate comp c_var h_var)
     set(${h_var})
     set(_add_target FALSE)
 
-    if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    if (ENABLE_OPEN_SRC)
         set(_protoc_grogam "host_protoc")
     else()
         set(_protoc_grogam ${PROTOC_PROGRAM})
@@ -138,7 +138,7 @@ macro(install_package)
         configure_package_config_file(${RUNTIME_DIR}/cmake/config/pkg_config_template.cmake.in
             ${CMAKE_CURRENT_BINARY_DIR}/${PKG_NAME}-config.cmake
             INSTALL_DESTINATION ${INSTALL_CONFIG_DIR}
-            PATH_VARS INSTALL_BASE_DIR INSTALL_INCLUDE_DIR INSTALL_LIBRARY_DIR INSTALL_RUNTIME_DIR INSTALL_CONFIG_DIR
+            PATH_VARS INSTALL_INCLUDE_DIR INSTALL_LIBRARY_DIR INSTALL_RUNTIME_DIR INSTALL_CONFIG_DIR
             INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX}
         )
         install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PKG_NAME}-config.cmake
@@ -481,6 +481,12 @@ macro(set_common_params base_dir)
     endif()
 
     include(${base_dir}/cmake/intf_pub_linux.cmake)
+
+    set(INSTALL_LIBRARY_DIR lib)
+    set(INSTALL_RUNTIME_DIR bin)
+    set(INSTALL_INCLUDE_DIR include)
+    set(INSTALL_CONFIG_DIR cmake)
+
     set(INSTALL_OPTIONAL "OPTIONAL")
     if(ENABLE_OPEN_SRC)
         set(INSTALL_OPTIONAL)
