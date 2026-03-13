@@ -310,7 +310,10 @@ int main()
     // 申请存放随机数状态 counter 的device内存 （要求 16Byte)
     void* counterAddr = NULL;
     ret = aclrtMalloc((void**)&counterAddr, 16, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_ERROR(ret);
+    if (ret != ACL_SUCCESS){
+        free(hostOutput);
+        return -1;
+    }
     uint64_t seed = 0;
 
     printf("Gen normal distribution random num, data type: float \n");
@@ -338,7 +341,7 @@ int main()
     // 打印前5结果
     BF16* bf16Data = (BF16*)hostOutput;
     for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %d\n", i, bf16Data[i]);
+        printf("Random result[%d] = %#x\n", i, bf16Data[i]);
     }
 
     printf("\nGen uniform distribution random num, data type: FP16 \n");
@@ -352,7 +355,7 @@ int main()
     // 打印前5结果
     Float16* fp16Data = (Float16*)hostOutput;
     for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %d\n", i, fp16Data[i]);
+        printf("Random result[%d] = %#x\n", i, fp16Data[i]);
     }
 
     printf("\nGen uniform distribution random num, data type: INT32 \n");
@@ -379,7 +382,7 @@ int main()
     // 打印前5结果
     uint8_t* uint8Data = (uint8_t*)hostOutput;
     for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %d\n", i, uint8Data[i]);
+        printf("Random result[%d] = %u\n", i, uint8Data[i]);
     }
 
     // 释放资源
