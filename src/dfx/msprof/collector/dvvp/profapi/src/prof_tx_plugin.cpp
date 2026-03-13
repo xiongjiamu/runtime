@@ -232,14 +232,21 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         return PROFILING_FAILED;
     }
     destOffset += sizeof(tensorInfo->tensorNum);
-    for (uint32_t i = 0; i < tensorInfo->tensorNum && i < 5; ++i) {
+    for (size_t i = 0; i < tensorInfo->tensorNum && i < 5; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
-        err = memcpy_s(dest + destOffset, sizeof(aclprofTensor), &tensor, sizeof(aclprofTensor));
+        MsrofTensorData msTensor;
+        msTensor.tensorType = tensor.type;
+        msTensor.format = tensor.format;
+        msTensor.dataType = tensor.dataType;
+        for (size_t j = 0; j < tensor.shapeDim; ++j) {
+            msTensor.shape[j] = tensor.shape[j];
+        }
+        err = memcpy_s(dest + destOffset, sizeof(MsrofTensorData), &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
-            MSPROF_LOGE("memcpy_s tensor failed, result=%d.", err);
+            MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
             return PROFILING_FAILED;
         }
-        destOffset += sizeof(aclprofTensor);
+        destOffset += sizeof(MsrofTensorData);
     }
     MSPROF_LOGI("Execute ReportAdditionalInfo successfully, report data to msprof.");
     return MsprofReportAdditionalInfo(0, (void *)(&addInfo), sizeof(MsprofAdditionalInfo));
@@ -269,13 +276,13 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
         return PROFILING_FAILED;
     }
     destOffset += sizeof(CacheOpInfoBasic);
-    for (size_t i = 0; i < tensorInfo->tensorNum && i <= 5; ++i) {
+    for (size_t i = 0; i < tensorInfo->tensorNum && i < 5; ++i) {
         aclprofTensor& tensor = tensorInfo->tensors[i];
         MsrofTensorData msTensor;
         msTensor.tensorType = tensor.type;
         msTensor.format = tensor.format;
         msTensor.dataType = tensor.dataType;
-        for (size_t j = 0; j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
+        for (size_t j = 0; j < tensor.shapeDim; ++j) {
             msTensor.shape[j] = tensor.shape[j];
         }
         err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
