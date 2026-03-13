@@ -19,14 +19,12 @@ elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|arm")
 else ()
     message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
 endif ()
+
 # 打印路径
 message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
-message(STATUS "CMAKE_SOURCE_DIR = ${CMAKE_SOURCE_DIR}")
-message(STATUS "CMAKE_CURRENT_SOURCE_DIR = ${CMAKE_CURRENT_SOURCE_DIR}")
-message(STATUS "CMAKE_BINARY_DIR = ${CMAKE_BINARY_DIR}")
 
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/makeself-fetch.cmake)
+if (ENABLE_OPEN_SRC)
+    include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
     set(INSTALL_DIR runtime/lib)
     set(SCHED_TARGETS dgw_client tsdclient)
 else()
@@ -34,7 +32,7 @@ else()
     set(SCHED_TARGETS dgw_client tsdclient)
 endif()
 
-set(script_prefix ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts)
+set(script_prefix ${RUNTIME_DIR}/scripts/package/runtime/scripts)
 install(DIRECTORY ${script_prefix}/
     DESTINATION share/info/runtime/script
     FILE_PERMISSIONS
@@ -47,12 +45,12 @@ install(DIRECTORY ${script_prefix}/
     WORLD_READ WORLD_EXECUTE
 )
 set(SCRIPTS_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/check_version_required.awk
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_func.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_interface.sh
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_interface.csh
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_interface.fish
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/version_compatiable.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/check_version_required.awk
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_func.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_interface.sh
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_interface.csh
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_interface.fish
+    ${RUNTIME_DIR}/scripts/package/common/sh/version_compatiable.inc
 )
 
 install(FILES ${SCRIPTS_FILES}
@@ -60,27 +58,27 @@ install(FILES ${SCRIPTS_FILES}
     OPTIONAL
 )
 set(COMMON_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/install_common_parser.sh
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_func_v2.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_installer.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/script_operator.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/version_cfg.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/install_common_parser.sh
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_func_v2.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_installer.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/script_operator.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/version_cfg.inc
 )
 
 set(PACKAGE_FILES
     ${COMMON_FILES}
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/multi_version.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/multi_version.inc
 )
 set(LATEST_MANGER_FILES
     ${COMMON_FILES}
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/common_func.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/version_compatiable.inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/sh/check_version_required.awk
+    ${RUNTIME_DIR}/scripts/package/common/sh/common_func.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/version_compatiable.inc
+    ${RUNTIME_DIR}/scripts/package/common/sh/check_version_required.awk
 )
 set(CONF_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/cfg/ascend_package_load.ini
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/common/cfg/RuntimeConfig.ini
+    ${RUNTIME_DIR}/scripts/package/common/cfg/path.cfg
+    ${RUNTIME_DIR}/scripts/package/common/cfg/ascend_package_load.ini
+    ${RUNTIME_DIR}/scripts/package/common/cfg/RuntimeConfig.ini
 )
 
 install(FILES ${CMAKE_BINARY_DIR}/version.npu-runtime.info
@@ -101,25 +99,25 @@ install(FILES ${LATEST_MANGER_FILES}
     DESTINATION latest_manager
     OPTIONAL
 )
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/latest_manager/scripts/
+install(DIRECTORY ${RUNTIME_DIR}/scripts/package/latest_manager/scripts/
     DESTINATION latest_manager
     OPTIONAL
 )
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/acl/config/swFeatureList.json
+install(FILES ${RUNTIME_DIR}/src/acl/config/swFeatureList.json
     DESTINATION runtime/data/ascendcl_config
     OPTIONAL
 )
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/dfx/error_manager/error_code.json
+install(FILES ${RUNTIME_DIR}/src/dfx/error_manager/error_code.json
     DESTINATION runtime/conf/error_manager
     OPTIONAL
 )
 set(BIN_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/prereq_check.bash
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/prereq_check.csh
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/prereq_check.fish
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/setenv.bash
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/setenv.csh
-    ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/scripts/setenv.fish
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.bash
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.csh
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.fish
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/setenv.bash
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/setenv.csh
+    ${RUNTIME_DIR}/scripts/package/runtime/scripts/setenv.fish
     OPTIONAL
 )
 install(FILES ${BIN_FILES}
@@ -127,12 +125,12 @@ install(FILES ${BIN_FILES}
     OPTIONAL
 )
 
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/scripts/package/runtime/set_env.sh
+install(FILES ${RUNTIME_DIR}/scripts/package/runtime/set_env.sh
     DESTINATION runtime
     OPTIONAL
 )
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include
+install(DIRECTORY ${RUNTIME_DIR}/include
     DESTINATION runtime
     OPTIONAL
 )
@@ -300,7 +298,7 @@ install(DIRECTORY pkg_inc/platform
     OPTIONAL
 )
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/platform_config
+install(DIRECTORY ${RUNTIME_DIR}/src/platform/platform_config
     DESTINATION runtime/data
     OPTIONAL
 )
@@ -395,40 +393,3 @@ install(TARGETS host_aicpu_scheduler_so
     LIBRARY DESTINATION ${INSTALL_DIR} OPTIONAL
     ARCHIVE DESTINATION ${INSTALL_DIR} OPTIONAL
 )
-
-if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
-    install(FILES
-        ${CMAKE_BINARY_DIR}/device_build/device-npu-runtime.tar.gz
-        DESTINATION subprjs
-        COMPONENT npu-runtime
-    )
-endif()
-
-
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
-    # ============= CPack =============
-    # acl-compat do not need pack
-    set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
-    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
-
-    set(CPACK_INSTALL_PREFIX "/")
-
-    set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
-    set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
-    set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
-    set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ARCH "${ARCH}")
-    set(CPACK_SET_DESTDIR ON)
-    set(CPACK_GENERATOR External)
-    set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
-    set(CPACK_EXTERNAL_ENABLE_STAGING true)
-    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
-    set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
-    set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/runtime")
-    set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
-    set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
-    set(CPACK_BUILD_MODE "RUN_COPY")
-    include(CPack)
-endif()
