@@ -28,6 +28,7 @@
 #include "logger.hpp"
 #include "rdma_task.h"
 #include "ffts_task.h"
+#include "common/rt_unwrap.h"
 #include "dqs/task_dqs.hpp"
 #include "printf.hpp"
 #include "engine_factory.hpp"
@@ -658,10 +659,10 @@ TEST_F(TinyStubTest, easy_model_stub)
 
     rtModelCreate(&model, 0);
     rtCallback_t stub_func = (rtCallback_t)0x12345;
-    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), stub_func, nullptr);
+    ret = rtModelDestroyRegisterCallback(rt_ut::UnwrapOrNull<Model>(model), stub_func, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), stub_func);
+    ret = rtModelDestroyUnregisterCallback(rt_ut::UnwrapOrNull<Model>(model), stub_func);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 

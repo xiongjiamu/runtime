@@ -2322,7 +2322,7 @@ TEST_F(ApiTest, label_api)
     error = rtLabelCreateV2(&label, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Label *)label)->SetLabelDevAddr(NULL);
+    rt_ut::UnwrapOrNull<Label>(label)->SetLabelDevAddr(NULL);
 
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -3873,7 +3873,7 @@ TEST_F(ApiTest, label_destroy_error)
         .stubs()
         .will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    error = api.LabelDestroy((Label*)label);
+    error = api.LabelDestroy(rt_ut::UnwrapOrNull<Label>(label));
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtLabelDestroy(label);
@@ -4888,7 +4888,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
  
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
@@ -5084,7 +5084,7 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);

@@ -32,6 +32,7 @@
 #include "api_soma.hpp"
 #include "api_impl_soma.hpp"
 #include "program.hpp"
+#include "common/rt_unwrap.h"
 #include "context.hpp"
 #include "raw_device.hpp"
 #include "logger.hpp"
