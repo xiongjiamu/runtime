@@ -302,7 +302,7 @@ bool AdxDumpRecord::RecordDumpDataToDisk(const DumpChunk &dumpChunk) const
         IDE_LOGE("real path: %s", filePath.c_str());
         return false;
     }
-
+    IDE_LOGI("real path: %s", filePath.c_str());
     IdeErrorT err = FileUtils::WriteFile(realPath.c_str(),
         dumpChunk.dataBuf, dumpChunk.bufLen, dumpChunk.offset);
     if (err != IDE_DAEMON_NONE_ERROR) {
@@ -644,14 +644,15 @@ void AdxDumpRecord::RecordDumpInfo()
     IDE_RUN_LOGI("start dump thread, remote dump record temp path : %s.", dumpPath_.c_str());
     while (dumpRecordFlag_ || !DumpDataQueueIsEmpty()) {
         HostDumpDataInfo data = {nullptr, 0};
+        IDE_LOGI("hostDumpDataInfoQueue_ pop success, remain size : %u ", hostDumpDataInfoQueue_.Size());
         if (!hostDumpDataInfoQueue_.Pop(data)) {
             continue;
         }
-
+        IDE_LOGI("hostDumpDataInfoQueue_ get data");
         if (data.msg == nullptr) {
+            IDE_LOGI("data.msg is null ptr ...............");
             continue;
         }
-        IDE_LOGD("record new file");
         SharedPtr<MsgProto> dataInfo = data.msg;
         DumpChunk *dumpChunk = reinterpret_cast<DumpChunk*>(dataInfo->data);
         if (dumpChunk == nullptr) {

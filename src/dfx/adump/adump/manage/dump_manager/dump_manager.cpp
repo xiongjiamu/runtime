@@ -24,6 +24,7 @@
 #include "adump_dsmi.h"
 #include "common_utils.h"
 #include "exception_info_common.h"
+
 #include "dump_config_converter.h"
 #include "adump_api.h"
 #include "operator_dumper.h"
@@ -31,6 +32,9 @@
 #include "adx_dump_record.h"
 #include "common/file.h"
 #include "adx_datadump_server.h"
+#include "memory_utils.h"
+#include "dump_memory.h"
+#include "sys_utils.h"
 
 namespace Adx {
 constexpr char EXCEPTION_CB_MODULE[] = "AdumpException";
@@ -93,6 +97,7 @@ static void NotifyCoredumpCallback(uint32_t devId, bool isOpen)
 
 static uint32_t DumpSnapShotLockPreCallback(int32_t deviceId, void* args)
 {
+    IDE_LOGI("DumpSnapShotLockPreCallback in device %u .", deviceId);
     UNUSED(deviceId);
     UNUSED(args);
     return DumpManager::Instance().StopDataDumpServer() ? 0U : 1U;
@@ -201,9 +206,9 @@ int32_t DumpManager::ExceptionConfig(DumpType dumpType, const DumpConfig& dumpCo
         return ADUMP_FAILED;
     }
 
-    IDE_RUN_LOGI("Set %s[%d] dump setting, status: %s, dump switch: %llu",
-        DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType,
-        dumpConfig.dumpStatus.c_str(), dumpConfig.dumpSwitch);
+    IDE_RUN_LOGI(
+        "Set %d dump setting, status: %s, dump switch: %llu", dumpType, dumpConfig.dumpStatus.c_str(),
+        dumpConfig.dumpSwitch);
     if (exceptionDumper_.ExceptionDumperInit(dumpType, dumpConfig) != ADUMP_SUCCESS) {
         IDE_LOGW("Failed to initialize the exception dump.");
         return ADUMP_SUCCESS;
@@ -247,9 +252,9 @@ int32_t DumpManager::SetDumpConfig(DumpType dumpType, const DumpConfig& dumpConf
             return ADUMP_FAILED;
         }
     }
-    IDE_RUN_LOGI("Set %s[%d] dump setting, status: %s, mode: %s, data: %s, dump switch: %llu, path:%s, dump stats:%s.",
-        DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType, dumpConfig.dumpStatus.c_str(),
-        dumpConfig.dumpMode.c_str(), dumpConfig.dumpData.c_str(), dumpConfig.dumpSwitch,
+    IDE_RUN_LOGI(
+        "Set %d dump setting, status: %s, mode: %s, data: %s, dump switch: %llu, path:%s, dump stats:%s.", dumpType,
+        dumpConfig.dumpStatus.c_str(), dumpConfig.dumpMode.c_str(), dumpConfig.dumpData.c_str(), dumpConfig.dumpSwitch,
         dumpConfig.dumpPath.c_str(), StrUtils::ToString(dumpConfig.dumpStatsItem).c_str());
     return ADUMP_SUCCESS;
 }
@@ -273,8 +278,8 @@ int32_t DumpManager::SetDumpConfig(const char* dumpConfigData, size_t dumpConfig
     }
 
     // 开启KernelDataDump
-    ret = KernelDfxDumper::Instance().EnableDfxDumper(dumpDfxConfig);
-    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ret, "Enable kernel dfx dump failed.");
+    // ret = KernelDfxDumper::Instance().EnableDfxDumper(dumpDfxConfig);
+    // IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ret, "Enable kernel dfx dump failed.");
 
     if (!needDump) {
         return ADUMP_SUCCESS;
@@ -304,17 +309,20 @@ int32_t DumpManager::SetDumpConfig(const char* dumpConfigData, size_t dumpConfig
 int32_t DumpManager::UnSetDumpConfig()
 {
     std::lock_guard<std::mutex> lk(resourceMtx2_);
+    IDE_LOGI("Dump UnSetDumpConfig.");
     DumpConfig config;
     config.dumpStatus = ADUMP_DUMP_STATUS_SWITCH_OFF;
     config.dumpSwitch = 0;
     for (const auto dumpType : openedDump_) {
         if (IsEnableDump(dumpType)) {
             const auto ret = SetDumpConfig(dumpType, config);
-            IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
-                "[Set][Dump]Set dump off failed! dumpType=%s[%d], ret=%d",
-                DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType, ret);
-            IDE_LOGI("[Set][Dump]Set dump off successfully, dumpType=%s[%d]",
-                DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType);
+            if (ret != ADUMP_SUCCESS) {
+                IDE_LOGE(
+                    "[Set][Dump]set dump off failed, dumpType:[%d], errorCode = %d", static_cast<int32_t>(dumpType),
+                    ret);
+                return ADUMP_FAILED;
+            }
+            IDE_LOGI("set dump off successfully, dumpType:[%d].", static_cast<int32_t>(dumpType));
         }
     }
     openedDump_.clear();
@@ -325,9 +333,6 @@ int32_t DumpManager::UnSetDumpConfig()
     }
     dumpConfigInfo_.clear();
     IDE_LOGI("Dump config info cleared.");
-
-    // 停止data dump server
-    IDE_CTRL_VALUE_FAILED(StopDataDumpServer(), return ADUMP_FAILED, "Stop data dump server failed!");
 
     // 等待所有 dump 操作完成并清理资源
     DumpResourceSafeMap::Instance().waitAndClear();
@@ -421,7 +426,7 @@ int32_t DumpManager::DumpOperatorV2(
         }
     }
 
-    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
+    if (status != RT_STREAM_CAPTURE_STATUS_MAX) {
         return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
 

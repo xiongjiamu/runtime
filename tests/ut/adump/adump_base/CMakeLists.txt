@@ -97,6 +97,8 @@ set(adumpBaseSrcList
     ${SRC_CODE_ROOT_PATH}/adump/printf/hifloat.cpp
     ${SRC_CODE_ROOT_PATH}/adump/adx_dump_record.cpp
     ${SRC_CODE_ROOT_PATH}/adump/adx_dump_process.cpp
+    ${SRC_CODE_ROOT_PATH}/adcore/protocol/adx_msg_proto.cpp
+    ${SRC_CODE_ROOT_PATH}/adcore/commopts/adx_comm_opt_manager.cpp
 
     ${adumpBaseProtoSrc}
 )

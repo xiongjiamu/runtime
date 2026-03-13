@@ -33,7 +33,14 @@ void DumpResourceSafeMap::CleanupThreadLoop()
         std::string key;
         {
             std::unique_lock<std::mutex> lock(cleanupMtx_);
-            cleanupCv_.wait(lock, [this]() { return !cleanupQueue_.empty() || !cleanupThreadActive_.load(); });
+            cleanupCv_.wait(lock, [this]() {
+                return !cleanupQueue_.empty() || !cleanupThreadActive_.load() || cleanupThreadStopped_.load();
+            });
+
+            if (cleanupThreadStopped_.load()) {
+                IDE_LOGI("Cleanup thread stopped, exiting");
+                return;
+            }
 
             if (cleanupQueue_.empty() && !cleanupThreadActive_.load()) {
                 IDE_LOGI("Cleanup thread exiting");
@@ -55,23 +62,39 @@ void DumpResourceSafeMap::CleanupThreadLoop()
 
 void DumpResourceSafeMap::StartCleanupThread()
 {
+    if (cleanupThreadStopped_.load()) {
+        IDE_LOGI("Cleanup thread has been stopped, not starting new thread");
+        return;
+    }
+
     if (cleanupThreadActive_.load()) {
         return;
     }
 
-    std::lock_guard<std::mutex> lock(cleanupMtx_);
-    if (cleanupThreadActive_.load()) {
+    bool expected = false;
+    if (!cleanupThreadActive_.compare_exchange_strong(expected, true)) {
         return;
     }
-    cleanupThreadActive_.store(true);
+
+    if (cleanupThreadStopped_.load()) {
+        cleanupThreadActive_.store(false);
+        IDE_LOGI("Cleanup thread stopped during start, aborting");
+        return;
+    }
+
     cleanupThread_ = std::thread(&DumpResourceSafeMap::CleanupThreadLoop, this);
-    IDE_LOGI("Cleanup thread started");
 }
 
 void DumpResourceSafeMap::StopCleanupThread()
 {
+    IDE_LOGI("Cleanup thread try to stop");
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
+        if (cleanupThreadStopped_.load()) {
+            return;
+        }
+        cleanupThreadStopped_.store(true);
+
         if (!cleanupThreadActive_.load()) {
             return;
         }
@@ -82,16 +105,20 @@ void DumpResourceSafeMap::StopCleanupThread()
     if (cleanupThread_.joinable()) {
         cleanupThread_.join();
     }
-    IDE_LOGI("Cleanup thread stopped");
+    IDE_LOGI("Cleanup thread stopped permanently");
 }
 
 void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
 {
+    IDE_LOGI("Enqueued key for : %s", key.c_str());
+    IDE_LOGI("Enqueued key for start thread : %s", key.c_str());
     StartCleanupThread();
+    IDE_LOGI("Enqueued key for finish start : %s", key.c_str());
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
         cleanupQueue_.push(key);
     }
+    IDE_LOGI("Push key for cleanup success: %s", key.c_str());
     cleanupCv_.notify_one();
     IDE_LOGI("Enqueued key for cleanup: %s", key.c_str());
 }
@@ -107,7 +134,6 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         IDE_LOGE("Dump stream create failed, ptr is null");
         return ADUMP_FAILED;
     }
-
     DumpStreamInfo* dumpPtr = new (std::nothrow) DumpStreamInfo();
     if (dumpPtr == nullptr) {
         IDE_LOGE("Dump stream malloc failed");
@@ -149,13 +175,19 @@ void DumpStreamFree(DumpStreamInfo* ptr)
         return;
     }
     if (ptr->mainStmEvt) {
+        IDE_LOGI("destroy main stream event start: %p", ptr->mainStmEvt);
         rtEventDestroy(ptr->mainStmEvt);
+        IDE_LOGI("destroy main stream event end");
     }
     if (ptr->dumpStmEvt) {
+        IDE_LOGI("destroy dump stream event start: %p", ptr->dumpStmEvt);
         rtEventDestroy(ptr->dumpStmEvt);
+        IDE_LOGI("destroy dump stream event end");
     }
     if (ptr->stm) {
+        IDE_LOGI("destroy dump stream start: %p", ptr->stm);
         rtStreamDestroy(ptr->stm);
+        IDE_LOGI("destroy dump stream end");
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
@@ -270,13 +302,13 @@ int32_t DumpTensorPushToDumpQueue(
     data->isLastChunk = isLastChunk;
     data->offset = static_cast<int64_t>(offset);
     IDE_LOGI(
-        "dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld, fileName: %s", dataLen, data->bufLen,
-        data->flag, data->isLastChunk, data->offset, data->fileName);
+        "fileName: %s, dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld,",  data->fileName, 
+        dataLen, data->bufLen, data->flag, data->isLastChunk, data->offset);
     err = memcpy_s(data->dataBuf, data->bufLen, dataBuf, bufLen);
     IDE_CTRL_VALUE_FAILED(err == EOK, return IDE_DAEMON_UNKNOW_ERROR, "memcpy_s data buffer failed");
     HostDumpDataInfo dataInfo = {sendDataMsgPtr, dataLen};
     if (!AdxDumpRecord::Instance().RecordDumpDataToQueue(dataInfo)) {
-        IDE_LOGW("dump data queue full");
+        IDE_LOGW("dump data queue full"); 
         return ADUMP_FAILED;
     }
     IDE_LOGD("dump data process normal");
@@ -289,7 +321,7 @@ int32_t FlushCurrentChunk(ChunkContext& ctx, uint32_t isLastChunk)
         return ADUMP_SUCCESS;
     }
     (void)DumpTensorPushToDumpQueue(
-        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), 0, isLastChunk);
+        ctx.buffer.data(), static_cast<uint32_t>(ctx.offset), ctx.fileName.c_str(), -1, isLastChunk);
     ctx.offset = 0;
     (void)memset_s(ctx.buffer.data(), DUMP_SLICE_SIZE, 0, DUMP_SLICE_SIZE);
     return ADUMP_SUCCESS;
@@ -383,10 +415,20 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
 
     ChunkContext ctx{chunkBuffer, currentOffset, fileName};
 
+    size_t inputTensorSize = 0;
+    for (size_t i = 0; i < dumpInfoPtr->inputTensors.size(); i++) {
+        inputTensorSize += dumpInfoPtr->inputTensors[i].GetSize();
+    }
+
     size_t outputTensorSize = 0;
     for (size_t i = 0; i < dumpInfoPtr->outputTensors.size(); i++) {
         outputTensorSize += dumpInfoPtr->outputTensors[i].GetSize();
     }
+
+    IDE_LOGI(
+        "op_name: %s, dump_time:%u, input size: %zu, input buffer size: %zu, output size: %zu, output buffer size: %zu",
+        dumpInfoPtr->opName.c_str(), dumpInfoPtr->timestamp, dumpInfoPtr->inputTensors.size(), inputTensorSize,
+        dumpInfoPtr->outputTensors.size(), outputTensorSize);
 
     if (CopyTensorsWithChunking(dumpInfoPtr->inputTensors, ctx, (outputTensorSize == 0)) != ADUMP_SUCCESS) {
         IDE_LOGE("%s copy input tensors failed", fileName.c_str());
@@ -441,16 +483,18 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         return;
     }
 
-    DumpStreamInfo* args = static_cast<DumpStreamInfo*>(fnArgs);
+    std::unique_ptr<std::shared_ptr<DumpStreamInfo>> callbackArg(static_cast<std::shared_ptr<DumpStreamInfo>*>(fnArgs));
+    std::shared_ptr<DumpStreamInfo> args = *callbackArg;
     if (args == nullptr) {
         IDE_LOGE("args is nullptr");
         return;
     }
 
-    IDE_LOGI("%s input tensor dump, size : %d", args->opName.c_str(), args->inputTensors.size());
-    IDE_LOGI("%s output tensor dump, size : %d", args->opName.c_str(), args->outputTensors.size());
-    DumpTensorToQueue(args);
-
+    IDE_LOGI(
+        "%s input tensor size : %d, output tensor size: %d", args->opName.c_str(), args->inputTensors.size(),
+        args->outputTensors.size());
+    DumpTensorToQueue(args.get());
+    IDE_LOGI("DumpTensorToQueue finished: %s", args->opName.c_str());
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
 }
 
@@ -468,11 +512,16 @@ int32_t SetupAsyncDump(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
+    // 创建指向 shared_ptr 的指针，确保DumpStreamInfo的引用计数不为0, 并通过unique_ptr来保证指针释放
+    auto callbackArg = std::make_unique<std::shared_ptr<DumpStreamInfo>>(dumpInfoPtr);
+    auto* rawContext = callbackArg.release();
     ret = rtsLaunchHostFunc(
-        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)dumpInfoPtr.get());
-    IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) launch host function failed, ret: %d", opName.c_str(),
-        opType.c_str(), ret);
+        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)rawContext);
+    if (ret != RT_ERROR_NONE) {
+        IDE_LOGE("%s(%s) launch host function failed, ret: %d", opName.c_str(), opType.c_str(), ret);
+        delete rawContext;
+        return ADUMP_FAILED;
+    }
 
     ret = rtEventRecord(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
     IDE_CTRL_VALUE_FAILED(
@@ -483,6 +532,7 @@ int32_t SetupAsyncDump(
     IDE_CTRL_VALUE_FAILED(
         ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
+
     return ADUMP_SUCCESS;
 }
 
