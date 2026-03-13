@@ -32,9 +32,7 @@
 #include "dump_tensor.h"
 #include "proto/dump_task.pb.h"
 #include "dump_memory.h"
-#include "runtime/runtime/event.h"
-#include "runtime/runtime/stream.h"
-#include "runtime/rts/rts_stream.h"
+#include "runtime/base.h"
 #include "runtime/rts/rts_kernel.h"
 
 namespace Adx {
@@ -46,9 +44,9 @@ struct ChunkContext {
     const std::string& fileName;
 };
 typedef struct DumpStreamInfo {
-    rtStream_t stm;
-    rtEvent_t mainStmEvt;
-    rtEvent_t dumpStmEvt;
+    aclrtStream stm;
+    aclrtEvent mainStmEvt;
+    aclrtEvent dumpStmEvt;
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
     std::string mainStreamKey;

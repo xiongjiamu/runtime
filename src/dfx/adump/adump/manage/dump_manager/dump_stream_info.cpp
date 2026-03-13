@@ -116,26 +116,26 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         return ADUMP_FAILED;
     }
 
-    rtError_t ret = rtEventCreateExWithFlag(&(dumpPtr->mainStmEvt), RT_EVENT_DEFAULT);
-    if (ret != RT_ERROR_NONE) {
+    aclError ret = aclrtCreateEventExWithFlag(&(dumpPtr->mainStmEvt), ACL_EVENT_TIME_LINE);
+    if (ret != ACL_SUCCESS) {
         IDE_LOGE("create main stream event failed");
         delete dumpPtr;
         return ret;
     }
 
-    ret = rtEventCreateExWithFlag(&(dumpPtr->dumpStmEvt), RT_EVENT_DEFAULT);
-    if (ret != RT_ERROR_NONE) {
+    ret = aclrtCreateEventExWithFlag(&(dumpPtr->dumpStmEvt), ACL_EVENT_TIME_LINE);
+    if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream event failed");
-        rtEventDestroy(dumpPtr->mainStmEvt);
+        aclrtDestroyEvent(dumpPtr->mainStmEvt);
         delete dumpPtr;
         return ret;
     }
 
-    ret = rtStreamCreate(&(dumpPtr->stm), 0);
-    if (ret != RT_ERROR_NONE) {
+    ret = aclrtCreateStream(&(dumpPtr->stm));
+    if (ret != ACL_SUCCESS) {
         IDE_LOGE("create dump stream failed");
-        rtEventDestroy(dumpPtr->mainStmEvt);
-        rtEventDestroy(dumpPtr->dumpStmEvt);
+        aclrtDestroyEvent(dumpPtr->mainStmEvt);
+        aclrtDestroyEvent(dumpPtr->dumpStmEvt);
         delete dumpPtr;
         return ret;
     }
@@ -150,13 +150,13 @@ void DumpStreamFree(DumpStreamInfo* ptr)
         return;
     }
     if (ptr->mainStmEvt) {
-        rtEventDestroy(ptr->mainStmEvt);
+        aclrtDestroyEvent(ptr->mainStmEvt);
     }
     if (ptr->dumpStmEvt) {
-        rtEventDestroy(ptr->dumpStmEvt);
+        aclrtDestroyEvent(ptr->dumpStmEvt);
     }
     if (ptr->stm) {
-        rtStreamDestroy(ptr->stm);
+        aclrtDestroyStream(ptr->stm);
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
@@ -436,7 +436,8 @@ void DumpTensorToQueue(DumpStreamInfo* dumpInfoPtr)
         (void)FlushCurrentChunk(ctx, 1);
     }
 
-    IDE_LOGI("%s dump success, total size: %zu", fileName.c_str(), 
+    IDE_LOGI(
+        "%s dump success, total size: %zu", fileName.c_str(),
         (sizeof(uint64_t) + protoSize + inputTensorSize + outputTensorSize));
 }
 
@@ -444,20 +445,20 @@ int32_t CollectStreamContextInfo(
     aclrtStream mainStream, const std::string& opName, const std::string& opType, uint32_t& streamId, uint32_t& taskId,
     uint32_t& deviceId, std::string& dumpPath)
 {
-    rtError_t ret = rtsStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
+    aclError ret = aclrtStreamGetId(mainStream, reinterpret_cast<int32_t*>(&streamId));
     IDE_CTRL_VALUE_FAILED(
-        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
+        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get main stream id failed, ret: %d",
         opName.c_str(), opType.c_str(), ret);
 
-    ret = rtsGetThreadLastTaskId(&taskId);
+    rtError_t rtRet = rtsGetThreadLastTaskId(&taskId);
     IDE_CTRL_VALUE_FAILED(
-        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
-        opType.c_str(), ret);
+        (rtRet == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get task id failed, ret: %d", opName.c_str(),
+        opType.c_str(), rtRet);
 
     int32_t deviceIdTmp = 0;
-    ret = rtGetDevice(&deviceIdTmp);
+    ret = aclrtGetDevice(&deviceIdTmp);
     IDE_CTRL_VALUE_FAILED(
-        (ret == RT_ERROR_NONE), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
+        (ret == ACL_SUCCESS), return ADUMP_FAILED, "%s(%s) dump data : get device id failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
     deviceId = static_cast<uint32_t>(deviceIdTmp);
 
@@ -488,8 +489,9 @@ void DumpDataRecordInCaptureStream(void* fnArgs)
         return;
     }
 
-    IDE_LOGI("%s input tensor size : %d, output tensor size : %d", 
-        args->opName.c_str(), args->inputTensors.size(), args->outputTensors.size());
+    IDE_LOGI(
+        "%s input tensor size : %d, output tensor size : %d", args->opName.c_str(), args->inputTensors.size(),
+        args->outputTensors.size());
     DumpTensorToQueue(args.get());
 
     DumpResourceSafeMap::Instance().EnqueueCleanup(args->mainStreamKey);
@@ -499,36 +501,35 @@ int32_t SetupAsyncDump(
     std::shared_ptr<DumpStreamInfo> dumpInfoPtr, const std::string& opName, const std::string& opType,
     aclrtStream mainStream)
 {
-    rtError_t ret = rtEventRecord(dumpInfoPtr->mainStmEvt, mainStream);
+    aclError ret = aclrtRecordEvent(dumpInfoPtr->mainStmEvt, mainStream);
     IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
+        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = rtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
+    ret = aclrtStreamWaitEvent(dumpInfoPtr->stm, dumpInfoPtr->mainStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
+        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
     // 创建指向 shared_ptr 的指针，确保DumpStreamInfo的引用计数不为0, 并通过unique_ptr来保证指针释放
     auto callbackArg = std::make_unique<std::shared_ptr<DumpStreamInfo>>(dumpInfoPtr);
     // 提前 release 避免与回调争抢所有权
     auto* rawContext = callbackArg.release();
-    ret = rtsLaunchHostFunc(
-        dumpInfoPtr->stm, reinterpret_cast<rtCallback_t>(DumpDataRecordInCaptureStream), (void*)rawContext);
-    if (ret != RT_ERROR_NONE) {
+    ret = aclrtLaunchHostFunc(dumpInfoPtr->stm, DumpDataRecordInCaptureStream, (void*)rawContext);
+    if (ret != ACL_SUCCESS) {
         IDE_LOGE("%s(%s) launch host function failed, ret: %d", opName.c_str(), opType.c_str(), ret);
         delete rawContext;
         return ADUMP_FAILED;
     }
 
-    ret = rtEventRecord(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
+    ret = aclrtRecordEvent(dumpInfoPtr->dumpStmEvt, dumpInfoPtr->stm);
     IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
+        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) dump stream record event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
-    ret = rtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
+    ret = aclrtStreamWaitEvent(mainStream, dumpInfoPtr->dumpStmEvt);
     IDE_CTRL_VALUE_FAILED(
-        ret == RT_ERROR_NONE, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
+        ret == ACL_SUCCESS, return ADUMP_FAILED, "%s(%s) main stream wait event failed, ret: %d", opName.c_str(),
         opType.c_str(), ret);
 
     return ADUMP_SUCCESS;
