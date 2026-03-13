@@ -27,6 +27,7 @@
 #include "heterogenous.h"
 #include "runtime_keeper.h"
 #include "global_state_manager.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -284,7 +285,7 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE,
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = stubFunc;
     if (launchArg.argCount == 0U) {
@@ -334,7 +335,7 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE,
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
@@ -362,7 +363,7 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE,
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
@@ -1562,7 +1563,7 @@ VISIBILITY_DEFAULT
 rtError_t rtProfSetProSwitch(void *data, uint32_t len)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
- 
+
     if (len != sizeof(rtProfCommandHandle_t)) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(len, sizeof(rtProfCommandHandle_t));
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
@@ -1655,7 +1656,8 @@ rtError_t rtModelSetExtId(rtModel_t mdl, uint32_t extId)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelSetExtId(RtPtrToPtr<Model *>(mdl), extId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelSetExtId(realModel, extId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1666,7 +1668,13 @@ rtError_t rtModelDestroy(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDestroy(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t invRet = InvalidateInnerHandle<Model>(mdl);
+    if (invRet != RT_ERROR_NONE) {
+        return invRet;
+    }
+    const rtError_t error = apiInstance->ModelDestroy(realModel);
+    delete reinterpret_cast<rtInnerObject *>(mdl);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1677,7 +1685,8 @@ rtError_t rtModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelBindStream(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelBindStream(realModel, static_cast<Stream *>(stm), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1688,7 +1697,8 @@ rtError_t rtModelUnbindStream(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelUnbindStream(static_cast<Model *>(mdl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelUnbindStream(realModel, static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1699,7 +1709,8 @@ rtError_t rtModelLoadComplete(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelLoadComplete(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelLoadComplete(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1710,7 +1721,8 @@ rtError_t rtModelExecute(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecute(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExecute(realModel, static_cast<Stream *>(stm), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1720,7 +1732,8 @@ rtError_t rtModelGetTaskId(rtModel_t mdl, uint32_t *taskId, uint32_t *streamId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelGetTaskId(static_cast<Model *>(mdl), taskId, streamId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetTaskId(realModel, taskId, streamId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1731,7 +1744,8 @@ rtError_t rtEndGraph(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelEndGraph(static_cast<Model *>(mdl), static_cast<Stream *>(stm), 0U);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelEndGraph(realModel, static_cast<Stream *>(stm), 0U);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1742,7 +1756,8 @@ rtError_t rtEndGraphEx(rtModel_t mdl, rtStream_t stm, uint32_t flags)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelEndGraph(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flags);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelEndGraph(realModel, static_cast<Stream *>(stm), flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1752,7 +1767,8 @@ rtError_t rtModelExecutorSet(rtModel_t mdl, uint8_t flags)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecutorSet(static_cast<Model *>(mdl), flags);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExecutorSet(realModel, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1763,7 +1779,8 @@ rtError_t rtModelAbort(rtModel_t mdl)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelAbort(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelAbort(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1774,7 +1791,8 @@ rtError_t rtModelExit(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExit(static_cast<Model *>(mdl), static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelExit(realModel, static_cast<Stream *>(stm));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_MODEL_ABORT_NORMAL, ACL_ERROR_RT_MODEL_ABORT_NORMAL); // special state
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -1786,7 +1804,8 @@ rtError_t rtModelBindQueue(rtModel_t mdl, uint32_t queueId, rtModelQueueFlag_t f
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelBindQueue(static_cast<Model *>(mdl), queueId, flag);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelBindQueue(realModel, queueId, flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1797,8 +1816,8 @@ rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    Model * const modelPtr = static_cast<Model *>(mdl);
-    const rtError_t error = apiInstance->ModelGetId(modelPtr, modelId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetId(realModel, modelId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1809,7 +1828,8 @@ rtError_t rtModelSetSchGroupId(rtModel_t mdl, const int16_t schGrpId)
     Api *apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->ModelSetSchGroupId(static_cast<Model *>(mdl), schGrpId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelSetSchGroupId(realModel, schGrpId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2101,8 +2121,8 @@ rtError_t rtLabelCreateV2(rtLabel_t *lbl, rtModel_t mdl)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mdl, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = apiInstance->LabelCreate(RtPtrToPtr<Label **>(lbl), static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->LabelCreate(RtPtrToPtr<Label **>(lbl), realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2288,8 +2308,8 @@ rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mdl, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label **>(lbl), static_cast<Model *>(mdl),
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label **>(lbl), realModel,
         static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -2308,7 +2328,8 @@ rtError_t rtDebugRegister(rtModel_t mdl, uint32_t flag, const void *addr, uint32
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->DebugRegister(static_cast<Model *>(mdl), flag, addr, streamId, taskId);
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->DebugRegister(realModel, flag, addr, streamId, taskId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2326,7 +2347,8 @@ rtError_t rtDebugUnRegister(rtModel_t mdl)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->DebugUnRegister(static_cast<Model *>(mdl));
+    RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->DebugUnRegister(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -3222,19 +3244,19 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
-    if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && 
+    if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) &&
         (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
         const uint32_t mode = 1U << floatOverflowMode;
         const char* errorMsg = (floatOverflowMode == RT_OVERFLOW_MODE_INFNAN) ?
                                 "the Inf/NaN mode; only the saturation mode can be set" :
                                 "the saturation mode; only the Inf/NaN mode can be set";
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
-            ((mode & prop.supportOverflowMode) == 0), 
-            RT_ERROR_FEATURE_NOT_SUPPORT, 
-            ErrorCode::EE1005, 
+            ((mode & prop.supportOverflowMode) == 0),
+            RT_ERROR_FEATURE_NOT_SUPPORT,
+            ErrorCode::EE1005,
             errorMsg);
 
-        if ((mode == OVERFLOW_MODE_SATURATION) && 
+        if ((mode == OVERFLOW_MODE_SATURATION) &&
             (prop.supportOverflowMode == OVERFLOW_MODE_SATURATION)) {
             RT_LOG(RT_LOG_INFO, "Chip type(%d) supports only saturation mode.",
                 static_cast<int32_t>(rtInstance->GetChipType()));
@@ -3569,7 +3591,7 @@ RTS_API rtError_t rtCtxGetSysParamOpt(const rtSysParamOpt configOpt, int64_t * c
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t configVal)
 {
-    COND_RETURN_WITH_EXT_ERRCODE((configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_WITH_EXT_ERRCODE((configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE,
         "Invalid system configOpt, current configOpt=%d, valid range is [0, %d).",
         configOpt, SYS_OPT_RESERVED);
     COND_RETURN_WITH_EXT_ERRCODE((configVal >= SYS_OPT_MAX) || (configVal < 0), RT_ERROR_INVALID_VALUE,
@@ -3959,7 +3981,7 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((launchArg.argCount >= (ARG_ENTRY_SIZE / MIN_ARG_SIZE)), RT_ERROR_INVALID_VALUE,
         launchArg.argCount, "[0, " + std::to_string(ARG_ENTRY_SIZE / MIN_ARG_SIZE) + ")");
     launchArg.stubFunc = nullptr;
     if (launchArg.argCount == 0U) {
@@ -4164,7 +4186,7 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
 
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(userdata, RT_ERROR_INVALID_VALUE);
     const int32_t dataSize = static_cast<int32_t>(sizeof(rtProfTraceUserData));
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(((length > dataSize) || (length <= 0)), RT_ERROR_INVALID_VALUE,
         length, "(0, " + std::to_string(dataSize) + "]");
 
     rtProfTraceUserData data = {0, 0, 0};
