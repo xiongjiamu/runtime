@@ -116,14 +116,14 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         return ADUMP_FAILED;
     }
 
-    rtError_t ret = rtEventCreateExWithFlag(&(dumpPtr->mainStmEvt), RT_EVENT_DEFAULT);
+    rtError_t ret = rtEventCreateExWithFlag(&(dumpPtr->mainStmEvt), RT_EVENT_DDSYNC_NS);
     if (ret != RT_ERROR_NONE) {
         IDE_LOGE("create main stream event failed");
         delete dumpPtr;
         return ret;
     }
 
-    ret = rtEventCreateExWithFlag(&(dumpPtr->dumpStmEvt), RT_EVENT_DEFAULT);
+    ret = rtEventCreateExWithFlag(&(dumpPtr->dumpStmEvt), RT_EVENT_DDSYNC_NS);
     if (ret != RT_ERROR_NONE) {
         IDE_LOGE("create dump stream event failed");
         rtEventDestroy(dumpPtr->mainStmEvt);
