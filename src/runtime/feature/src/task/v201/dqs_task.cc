@@ -460,7 +460,7 @@ static rtError_t InitFuncCallParaForDqsMbufFreeTask(TaskInfo* const taskInfo, Rt
 
     fcPara.schedType = ctrlSpacePtr->type;
     fcPara.lastMbufHandleAddr = RtPtrToValue(&ctrlSpacePtr->input_mbuf_cache_list[0].last_used_handle);
-    fcPara.sizeOfHandleCache = static_cast<uint8_t>(sizeof(input_mbuf_cache_t));
+    fcPara.sizeofHandleCache = static_cast<uint8_t>(sizeof(input_mbuf_cache_t));
     return RT_ERROR_NONE;
 }
 
