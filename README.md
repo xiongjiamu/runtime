@@ -210,7 +210,14 @@ bash build.sh --cann_3rd_lib_path=third_party
 ## 本地验证 
 
 编译完成后，用户可以进行开发测试（DT：Development Testing），验证项目功能是否正常。
-> 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)，生成代码覆盖率报告需要独立安装lcov软件（如果由于lcov工具版本的原因出现报错，请根据提示修改脚本相关内容，选择合适的参数进行适配）。
+> 说明：
+> - 执行 UT 用例依赖 googletest 单元测试框架，详细介绍参见 [googletest 官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
+> - 生成代码覆盖率报告前，需要先安装 `lcov`。
+> - 以 Ubuntu / Debian 为例，安装命令如下：
+> ```bash
+> sudo apt install lcov
+> ```
+> - 如果由于 `lcov` 工具版本差异出现报错，请根据提示调整脚本相关参数进行适配。
 
 编译执行`UT`测试用例：
 
