@@ -6400,5 +6400,63 @@ rtError_t ApiErrorDecorator::ModelTaskDisable(rtTask_t task)
     return impl_->ModelTaskDisable(task);
 }
 
+rtError_t ApiErrorDecorator::GetHostAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId)
+{
+    NULL_PTR_RETURN_MSG_OUTER(capabilities, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(operations, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    int32_t realDeviceId;
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, RtPtrToPtr<uint32_t*>(&realDeviceId), true);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "input error devId:%u is err:%#x", deviceId,
+        static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+
+    error = CheckDeviceIdIsValid(realDeviceId);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
+
+    return impl_->GetHostAtomicCapabilities(capabilities, operations, count, realDeviceId);
+}
+
+rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
+    uint32_t dstDeviceId)
+{
+    NULL_PTR_RETURN_MSG_OUTER(capabilities, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(operations, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    if (srcDeviceId == dstDeviceId) {
+        RT_LOG(RT_LOG_ERROR, "GetP2PAtomicCapabilities failed, srcDeviceId must be different from dstDeviceId");
+        return RT_ERROR_DEVICE_ID;
+    }
+
+    int32_t realSrcDeviceId;
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(srcDeviceId, RtPtrToPtr<uint32_t*>(&realSrcDeviceId), true);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "input error srcDevId:%u is err:%#x", srcDeviceId,
+        static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+    error = CheckDeviceIdIsValid(realSrcDeviceId);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realSrcDeviceId,
+        static_cast<uint32_t>(error));
+
+    int32_t realDstDeviceId;
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(dstDeviceId, RtPtrToPtr<uint32_t*>(&realDstDeviceId), true);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "input error dstDevId:%u is err:%#x", dstDeviceId,
+        static_cast<uint32_t>(RT_ERROR_DEVICE_ID));
+    error = CheckDeviceIdIsValid(realDstDeviceId);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDstDeviceId,
+        static_cast<uint32_t>(error));
+
+    return impl_->GetP2PAtomicCapabilities(capabilities, operations, count, realSrcDeviceId, realDstDeviceId);
+}
+
 }  // namespace runtime
 }  // namespace cce
