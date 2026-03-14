@@ -8665,16 +8665,20 @@ rtError_t ApiImpl::MemcpyBatchAsync(void** const dsts, const size_t* const destM
     return RT_ERROR_DRV_NOT_SUPPORT;
 }
 
+// [CHR]TODO tiny拆分与隔离
 rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
 {
+    // [CHR]TODO: 参数校验挪到ApiError层,不留在ApiImpl层
     NULL_PTR_RETURN_MSG(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(stream, RT_ERROR_STREAM_NULL);
     COND_RETURN_ERROR_MSG_INNER((flags != 0),  RT_ERROR_INVALID_VALUE, "Currently flag can only be set to 0");
+    // [CHR]TODO: 需要确认驱动接口不支持的场景，对外打日志和打屏到底是打error还是warning级别（是否打屏）
     COND_RETURN_WARN(&halMemManagedPrefetch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemManagedPrefetch does not exist.");
     size_t bufferSize = sizeof(PrefetchParams);
     uint8_t *memBuffer = new (std::nothrow) uint8_t[bufferSize];
+    // [CHR]TODO 这里直接判断memBuffer是否为空,不要转换之后再判断,并且日志打一下重要信息，尤其是 bufferSize
     PrefetchParams *params = RtPtrToPtr<PrefetchParams*>(memBuffer);
     NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
     rtError_t ret = UvmCallback::ConvertUvmLocationStruct(params->location, location);
@@ -8691,19 +8695,26 @@ rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemMa
     return ret;
 }
 
+// [CHR]TODO 批量预取接口的参数拷贝需要做重构,重新设计函数用于参数拷贝动作,一拷一解包,原型如下:
+// UvmCallback::FillPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
+// UvmCallback::FillArrayPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
+
 rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     Stream* const stream)
 {
+    // [CHR]TODO: 参数校验挪到ApiError层,不留在ApiImpl层
     NULL_PTR_RETURN_MSG(ptrs, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(sizes, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(prefetchLocs, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(prefetchLocIdxs, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(stream, RT_ERROR_STREAM_NULL);
+    // [CHR]TODO: 需要确认驱动接口不支持的场景，对外打日志和打屏到底是打error还是warning级别（是否打屏）
     COND_RETURN_WARN(&halMemManagedPrefetchBatch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemManagedPrefetchBatch does not exist.");
     size_t bufferSize = sizeof(count) + sizeof(numPrefetchLocs) + sizeof(flags) + count * sizeof(DVdeviceptr) +
         count * sizeof(size_t) + numPrefetchLocs * sizeof(drv_uvm_location) + numPrefetchLocs * + sizeof(size_t);
+    // [CHR]TODO 这里直接判断memBuffer是否为空,不要转换之后再判断,并且日志打一下重要信息，尤其是 bufferSize
     uint8_t *memBuffer = new (std::nothrow) uint8_t[bufferSize];
     NULL_PTR_RETURN_MSG(memBuffer, RT_ERROR_MEMORY_ALLOCATION);
     RT_LOG(RT_LOG_ERROR, "count %u numPrefetchLocs %u flags %u bufferSize %u", count, numPrefetchLocs, flags, bufferSize);

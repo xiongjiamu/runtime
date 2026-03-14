@@ -20,6 +20,8 @@
 namespace cce {
 namespace runtime {
 
+// [CHR]TODO 结构体成员顺序调整,指针和比较大的成员放前面相对整齐一些,当前runtime结构体没有强制一字节对齐
+// [CHR]TODO paramSize删了.没有意义
 struct PrefetchParams {
     uint32_t paramSize;
     DVdeviceptr ptr;

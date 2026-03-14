@@ -2134,12 +2134,14 @@ static rtMemManagedLocationType ConvertMemManagedLocation(aclrtMemManagedLocatio
     }
 }
 
+// [CHR]TODO acl ut 需要校验每个入参的每种合法性 尽量详细 枚举值每个都要校验
 aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags,
     aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchAsync);
     ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchAsync");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    // [CHR]TODO 这里的错误信息需要后续对齐,因为对外体现
     ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM, "Input para flags is currently reserved para, must be 0 !");
     rtMemManagedLocation uvmLocation = { ConvertMemManagedLocation(location.type), location.id };
     const rtError_t rtErr = rtMemManagedPrefetchAsync(ptr, size, uvmLocation, flags, static_cast<rtStream_t>(stream));
