@@ -138,7 +138,9 @@ static const DevProperties CHIP_KIRIN9030_PROPERTIES = {
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
-    .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME
+    .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = 0U,
+    .p2pAtomicCapabilities = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_9030, CHIP_KIRIN9030_PROPERTIES);
