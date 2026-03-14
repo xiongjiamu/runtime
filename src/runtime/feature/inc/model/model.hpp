@@ -478,11 +478,6 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
-    uint64_t GenerateSeqId()
-    {
-        return seqId_++;
-    }
-
 private:
     /*
      * Disable sq when the stream is bound to the model,
@@ -565,7 +560,6 @@ private:
     bool isHaveProcJettyInfo_ = false;
     std::set<MdlDestroyCallbackInfo> mdlDestroyCallbackSet_;
     std::mutex mdlDestroyCallbackMutex_;
-    std::atomic<uint64_t> seqId_{0};
 };
 }
 }
