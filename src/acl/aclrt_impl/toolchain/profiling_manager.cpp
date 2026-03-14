@@ -293,6 +293,8 @@ namespace acl {
         {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
         {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
         {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
+        {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
+        {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
 };
 
 aclError RegisterType(const uint32_t index) {

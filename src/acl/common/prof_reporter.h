@@ -297,6 +297,8 @@ namespace acl {
         AclrtMemManagedGetAttr,
         AclrtMemManagedGetAttrs,
         AclrtMemManagedAdvise,
+        AclrtDeviceGetHostAtomicCapabilities,
+        AclrtDeviceGetP2PAtomicCapabilities,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
