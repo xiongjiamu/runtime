@@ -288,6 +288,8 @@ namespace acl {
         AclmdlRITaskGetType,
         AclmdlRIDestroyRegisterCallback,
         AclmdlRIDestroyUnregisterCallback,
+        AclrtDeviceGetHostAtomicCapabilities,
+        AclrtDeviceGetP2PAtomicCapabilities,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
