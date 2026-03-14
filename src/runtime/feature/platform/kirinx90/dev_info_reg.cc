@@ -86,7 +86,7 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
     .KernelCreditScale = RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN,
     .isSupportInitFuncCallPara = true,
-    .rtsqVirtualAddr = {RT_STARS_BASE_ADDR + STARS_SIMPLE_RTSQ_FSM_SEL_REG,
+    .rtsqVirtualAddr = {RT_STARS_BASE_ADDR + STARS_SIMPLE_RTSQ_FSM_SEL_REG, 
         STARS_SIMPLE_SQ_ENABLE_OFFSET,
         STARS_SIMPLE_SQ_TAIL_OFFSET,
         STARS_SIMPLE_SQ_HEAD_OFFSET},
@@ -138,7 +138,9 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
-    .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME
+    .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = 0U,
+    .p2pAtomicCapabilities = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_X90, CHIP_KIRINX90_PROPERTIES);
