@@ -33,6 +33,7 @@ constexpr uint32_t RESV_LEN = 8U;
 constexpr uint32_t RESV_LEN_SIMT = 40U;
 constexpr uint32_t PRINT_MSG_LEN_OFFSET = 12U;
 constexpr uint32_t SIMT_PRINT_MSG_LEN_OFFSET = 44U;
+constexpr uint32_t AIC_NUM = 25U;
 constexpr size_t MAX_LOG_LENGTH = 256U;
 constexpr uint16_t INT16_SIZE = 2U;
 constexpr uint16_t INT32_SIZE = 4U;
@@ -781,7 +782,7 @@ void PrintTensorWithoutShape(const DumpTensorInfo *const tensorHead, const size_
     }
 }
 
-void PrintDumpTensor(const DumpInfoHead *dumpHead, std::vector<size_t> &shape)
+void PrintDumpTensor(const DumpInfoHead *dumpHead, const uint32_t blockId, std::vector<size_t> &shape)
 {
     RT_LOG(RT_LOG_INFO, "Dump tensor length %u bytes.", dumpHead->infoLen);
     if (static_cast<size_t>(dumpHead->infoLen) < sizeof(DumpTensorInfo)) {
@@ -807,10 +808,13 @@ void PrintDumpTensor(const DumpInfoHead *dumpHead, std::vector<size_t> &shape)
     const size_t actualDataNum = (dumpDataSize == 0U)
                                      ? (static_cast<size_t>(dumpHead->infoLen) - sizeof(DumpTensorInfo)) / dataTypeSize
                                      : static_cast<size_t>(dumpDataSize) / dataTypeSize;
-    std::cout << "DumpTensor: desc=" << std::dec << tensorHead->desc << ", addr=0x" << addrToHex;
+    std::string blockInfo = "[";
+    blockInfo += (blockId < AIC_NUM) ? "AIC " : "AIV ";
+    blockInfo += "Block " + std::to_string(tensorHead->blockIdx) + "]";
+    std::cout << blockInfo.c_str() << " DumpTensor: desc=" << std::dec << tensorHead->desc << ", addr=0x" << addrToHex;
     std::cout << ", data_type=" << dtype << ", position=" << position << ", dump_size=" << actualDataNum << std::endl;
-    RT_LOG(RT_LOG_INFO, "DumpTensor: desc=%u, addr=0x%s, data_type=%s, position=%s, dump_size=%zu.",
-        tensorHead->desc, addrToHex.c_str(), dtype.c_str(), position.c_str(), actualDataNum);
+    RT_LOG(RT_LOG_INFO, "%s DumpTensor: desc=%u, addr=0x%s, data_type=%s, position=%s, dump_size=%zu.",
+        blockInfo.c_str(), tensorHead->desc, addrToHex.c_str(), dtype.c_str(), position.c_str(), actualDataNum);
 
     if (!shape.empty()) {
         PrintTensorWithShape(shape, actualDataNum, tensorHead);
@@ -936,7 +940,7 @@ void PrintDumpInfo(const DumpInfoHead *dumpHead, const uint32_t blockId, std::ve
             GetDumpShape(dumpHead, shapeInfo);
             break;
         case DumpType::DUMP_TENSOR:
-            PrintDumpTensor(dumpHead, shapeInfo);
+            PrintDumpTensor(dumpHead, blockId, shapeInfo);
             break;
         case DumpType::DUMP_TIMESTAMP:
             PrintDumpTimestamp(dumpHead, blockId, timeStampInfo);
