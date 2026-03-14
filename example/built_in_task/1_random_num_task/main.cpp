@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#define __STDC_WANT_LIB_EXT1__ 1
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +16,151 @@
 
 typedef uint16_t Float16;
 typedef uint16_t BF16;
+
+aclError DropoutBitmask(
+    float ration, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformBF16Async(
+    BF16 min, BF16 max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformFloat16Async(
+    Float16 min, Float16 max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformFloatAsync(
+    float min, float max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformInt32Async(
+    int32_t min, int32_t max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformInt64Async(
+    int64_t min, int64_t max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformUint32Async(
+    uint32_t min, uint32_t max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError UniformUint64Async(
+    uint64_t min, uint64_t max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream);
+
+aclError NormalFloatAsync(
+    float mean, float stddev, bool isTruncated, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput,
+    aclrtStream stream);
+
+aclError NormalFloat16Async(
+    Float16 mean, Float16 stddev, bool isTruncated, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput,
+    aclrtStream stream);
+
+aclError NormalBF16Async(
+    BF16 mean, BF16 stddev, bool isTruncated, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput,
+    aclrtStream stream);
+
+int main()
+{
+    aclError ret;
+
+    // 初始化 ACL
+    CHECK_ERROR(aclInit(NULL));
+
+    CHECK_ERROR(aclrtSetDevice(0));
+
+    aclrtStream stream;
+    CHECK_ERROR(aclrtCreateStream(&stream));
+
+    uint64_t num = 128;
+    size_t size = num * sizeof(uint64_t); // 申请足够大内存
+    // 申请 Device 内存
+    void* devOutput = NULL;
+    ret = aclrtMalloc(&devOutput, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    CHECK_ERROR(ret);
+    // 准备 Host 数据
+    void* hostOutput = malloc(size);
+    // 申请存放随机数状态 counter 的device内存 （要求 16Byte)
+    void* counterAddr = NULL;
+    ret = aclrtMalloc((void**)&counterAddr, 16, ACL_MEM_MALLOC_HUGE_FIRST);
+    if (ret != ACL_SUCCESS) {
+        free(hostOutput);
+        return -1;
+    }
+    uint64_t seed = 0;
+
+    printf("Gen normal distribution random num, data type: float \n");
+    float mean = 3.0;
+    float stddev = 2.0;
+    CHECK_ERROR(NormalFloatAsync(mean, stddev, false, seed, num, counterAddr, devOutput, stream));
+    // 同步 stream
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
+    // 拷回结果
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    // 打印前5结果
+    float* floatData = (float*)hostOutput;
+    for (int i = 0; i < 5; i++) {
+        printf("Random result[%d] = %f\n", i, floatData[i]);
+    }
+
+    printf("\nGen truncated normal distribution random num, data type: BF16 \n");
+    BF16 meanBF16 = 0x3F80;   // bf16(1.0)
+    BF16 stddevBF16 = 0x4000; // bf16(2.0)
+    CHECK_ERROR(NormalBF16Async(meanBF16, stddevBF16, true, seed, num, counterAddr, devOutput, stream));
+    // 同步 stream
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
+    // 拷回结果
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    // 打印前5结果
+    BF16* bf16Data = (BF16*)hostOutput;
+    for (int i = 0; i < 5; i++) {
+        printf("Random result[%d] = %#x\n", i, bf16Data[i]);
+    }
+
+    printf("\nGen uniform distribution random num, data type: FP16 \n");
+    Float16 minFP16 = 0x3C00; // fp16(1.0)
+    Float16 maxFP16 = 0x4000; // fp16(2.0)
+    CHECK_ERROR(UniformFloat16Async(minFP16, maxFP16, seed, num, counterAddr, devOutput, stream));
+    // 同步 stream
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
+    // 拷回结果
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    // 打印前5结果
+    Float16* fp16Data = (Float16*)hostOutput;
+    for (int i = 0; i < 5; i++) {
+        printf("Random result[%d] = %#x\n", i, fp16Data[i]);
+    }
+
+    printf("\nGen uniform distribution random num, data type: INT32 \n");
+    int32_t min = 1;
+    int32_t max = 100;
+    CHECK_ERROR(UniformInt32Async(min, max, seed, num, counterAddr, devOutput, stream));
+    // 同步 stream
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
+    // 拷回结果
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    // 打印前5结果
+    int32_t* int32Data = (int32_t*)hostOutput;
+    for (int i = 0; i < 5; i++) {
+        printf("Random result[%d] = %d\n", i, int32Data[i]);
+    }
+
+    printf("\nGen dropout bitmask, output data type: UINT8 \n");
+    float ration = 0.4;
+    CHECK_ERROR(DropoutBitmask(ration, seed, num, counterAddr, devOutput, stream));
+    // 同步 stream
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
+    // 拷回结果
+    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    // 打印前5结果
+    uint8_t* uint8Data = (uint8_t*)hostOutput;
+    for (int i = 0; i < 5; i++) {
+        printf("Random result[%d] = %u\n", i, uint8Data[i]);
+    }
+
+    // 释放资源
+    free(hostOutput);
+    aclrtFree(devOutput);
+    aclrtFree(counterAddr);
+    aclrtDestroyStream(stream);
+    aclrtResetDeviceForce(0);
+    aclFinalize();
+
+    return 0;
+}
 
 aclError UniformBF16Async(
     BF16 min, BF16 max, uint64_t seed, uint64_t num, void* counterDevAddr, void* devOutput, aclrtStream stream)
@@ -282,116 +427,4 @@ aclError DropoutBitmask(
     taskInfo.randomNum.size = sizeof(uint64_t);
     taskInfo.randomNum.isAddr = 0;
     return aclrtRandomNumAsync(&taskInfo, stream, NULL);
-}
-
-int main()
-{
-    aclError ret;
-
-    // 初始化 ACL
-    ret = aclInit(NULL);
-    CHECK_ERROR(ret);
-
-    ret = aclrtSetDevice(0);
-    CHECK_ERROR(ret);
-
-    aclrtStream stream;
-    ret = aclrtCreateStream(&stream);
-    CHECK_ERROR(ret);
-
-    uint64_t num = 128;
-    size_t size = num * sizeof(uint64_t); // 申请足够大内存
-    // 申请 Device 内存
-    void* devOutput = NULL;
-    ret = aclrtMalloc(&devOutput, size, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_ERROR(ret);
-    // 准备 Host 数据
-    void* hostOutput = malloc(size);
-    // 申请存放随机数状态 counter 的device内存 （要求 16Byte)
-    void* counterAddr = NULL;
-    ret = aclrtMalloc((void**)&counterAddr, 16, ACL_MEM_MALLOC_HUGE_FIRST);
-    if (ret != ACL_SUCCESS){
-        free(hostOutput);
-        return -1;
-    }
-    uint64_t seed = 0;
-
-    printf("Gen normal distribution random num, data type: float \n");
-    float mean = 3.0;
-    float stddev = 2.0;
-    CHECK_ERROR(NormalFloatAsync(mean, stddev, false, seed, num, counterAddr, devOutput, stream));
-    // 同步 stream
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
-    // 打印前5结果
-    float* floatData = (float*)hostOutput;
-    for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %f\n", i, floatData[i]);
-    }
-
-    printf("\nGen truncated normal distribution random num, data type: BF16 \n");
-    BF16 meanBF16 = 0x3F80;   // bf16(1.0)
-    BF16 stddevBF16 = 0x4000; // bf16(2.0)
-    CHECK_ERROR(NormalBF16Async(meanBF16, stddevBF16, true, seed, num, counterAddr, devOutput, stream));
-    // 同步 stream
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
-    // 打印前5结果
-    BF16* bf16Data = (BF16*)hostOutput;
-    for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %#x\n", i, bf16Data[i]);
-    }
-
-    printf("\nGen uniform distribution random num, data type: FP16 \n");
-    Float16 minFP16 = 0x3C00; // fp16(1.0)
-    Float16 maxFP16 = 0x4000; // fp16(2.0)
-    CHECK_ERROR(UniformFloat16Async(minFP16, maxFP16, seed, num, counterAddr, devOutput, stream));
-    // 同步 stream
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
-    // 打印前5结果
-    Float16* fp16Data = (Float16*)hostOutput;
-    for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %#x\n", i, fp16Data[i]);
-    }
-
-    printf("\nGen uniform distribution random num, data type: INT32 \n");
-    int32_t min = 1;
-    int32_t max = 100;
-    CHECK_ERROR(UniformInt32Async(min, max, seed, num, counterAddr, devOutput, stream));
-    // 同步 stream
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
-    // 打印前5结果
-    int32_t* int32Data = (int32_t*)hostOutput;
-    for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %d\n", i, int32Data[i]);
-    }
-
-    printf("\nGen dropout bitmask, output data type: UINT8 \n");
-    float ration = 0.4;
-    CHECK_ERROR(DropoutBitmask(ration, seed, num, counterAddr, devOutput, stream));
-    // 同步 stream
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
-    // 打印前5结果
-    uint8_t* uint8Data = (uint8_t*)hostOutput;
-    for (int i = 0; i < 5; i++) {
-        printf("Random result[%d] = %u\n", i, uint8Data[i]);
-    }
-
-    // 释放资源
-    free(hostOutput);
-    aclrtFree(devOutput);
-    aclrtFree(counterAddr);
-    aclrtDestroyStream(stream);
-    aclrtResetDeviceForce(0);
-    aclFinalize();
-
-    return 0;
 }
