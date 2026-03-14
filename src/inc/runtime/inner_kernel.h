@@ -58,8 +58,6 @@ RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, 
  */
 RTS_API rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
 
-
-
 #if defined(__cplusplus)
 }
 #endif
