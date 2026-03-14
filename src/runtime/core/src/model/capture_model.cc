@@ -625,20 +625,6 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::ConfigSqTail(void) const
-{
-    rtError_t error = RT_ERROR_NONE;
-    Device * const dev = Context_()->Device_();
-    /* config sq tail */
-    for (auto stm : StreamList_()) {
-        error = dev->Driver_()->SetSqTail(dev->Id_(), dev->DevGetTsId(), stm->GetSqId(), stm->GetCurSqPos());
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "set sq tail failed, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
-    }
-    return error;
-}
-
 rtError_t CaptureModel::BindStreamToModel(void)
 {
     rtError_t error = RT_ERROR_NONE;
