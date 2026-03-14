@@ -9226,6 +9226,9 @@ rtError_t UpdateEventTaskParams(TaskInfo* const taskInfo, rtTaskParams* const pa
 
 rtError_t UpdateValueWriteTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params)
 {
+    COND_RETURN_ERROR(params->taskGrp != nullptr, RT_ERROR_INVALID_VALUE, "taskGrp must be nullptr");
+    COND_RETURN_ERROR(params->opInfoPtr != nullptr, RT_ERROR_INVALID_VALUE, "opInfoPtr must be nullptr");
+    COND_RETURN_ERROR(params->opInfoSize != 0U, RT_ERROR_INVALID_VALUE, "opInfoSize must be 0");
     rtTaskType taskType;
     rtError_t error = GetTaskType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
@@ -9247,6 +9250,9 @@ rtError_t UpdateValueWriteTaskParams(TaskInfo* const taskInfo, rtTaskParams* con
 
 rtError_t UpdateValueWaitTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params)
 {
+    COND_RETURN_ERROR(params->taskGrp != nullptr, RT_ERROR_INVALID_VALUE, "taskGrp must be nullptr");
+    COND_RETURN_ERROR(params->opInfoPtr != nullptr, RT_ERROR_INVALID_VALUE, "opInfoPtr must be nullptr");
+    COND_RETURN_ERROR(params->opInfoSize != 0U, RT_ERROR_INVALID_VALUE, "opInfoSize must be 0");
     rtTaskType taskType;
     rtError_t error = GetTaskType(taskInfo, &taskType);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
