@@ -17,8 +17,8 @@
 namespace cce {
 namespace runtime {
 
-enum taskUpdateFlag : uint8_t {
-    RT_TASK_DEFAULT = 0,
+enum TaskUpdateFlag : uint8_t {
+    RT_TASK_KEEP = 0,
     RT_TASK_UPDATE,
     RT_TASK_DISABLE
 };

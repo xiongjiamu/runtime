@@ -3227,7 +3227,7 @@ rtError_t Stream::UpdateAllPersistentTask()
             sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
             "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).", sendSqeNum,
             SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
-        if (workTask->updateFlag == RT_TASK_UPDATE || workTask->updateFlag == RT_TASK_DEFAULT) {
+        if (workTask->updateFlag == RT_TASK_UPDATE || workTask->updateFlag == RT_TASK_KEEP) {
             COND_RETURN_ERROR(
                 (totalSendSqeNum + sendSqeNum) >= STREAM_SQ_MAX_DEPTH, RT_ERROR_INVALID_VALUE,
                 "tatal sqe num more than max num %d.", STREAM_SQ_MAX_DEPTH);
@@ -3240,7 +3240,7 @@ rtError_t Stream::UpdateAllPersistentTask()
             case RT_TASK_DISABLE:
                 error = HandleTaskDisable(workTask, captureModel);
                 break;
-            case RT_TASK_DEFAULT:
+            case RT_TASK_KEEP:
                 error = HandleTaskDefault(workTask, captureModel, sqeBufferBackup.get(), sendSqeNum);
                 totalSendSqeNum += sendSqeNum;
                 break;
