@@ -219,7 +219,7 @@ struct RtStarsDqsMbufFreeFc {
     RtStarsCondOpImm               addi4;
     RtStarsSetCsrJumpPc            jumpPc4;
     RtStarsCondOpBranch            blt1;
-    RtStarsCondOpNop               end;  // end of func, mast be the last instruction
+    RtStarsCondOpNop               end;  // end of func, must be the last instruction
 };
 
 #pragma pack(pop)

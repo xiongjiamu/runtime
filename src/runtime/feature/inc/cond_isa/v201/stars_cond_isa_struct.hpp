@@ -160,7 +160,7 @@ struct RtStarsDqsDequeueFc {
     RtStarsCondOpLLWI              llwi6;
     RtStarsCondOpSystemCsr         dfxFsm2;
     RtStarsCondOpErrorInstr        err2;
-    RtStarsCondOpNop               end;                // end of func, mast be the last instruction
+    RtStarsCondOpNop               end;                // end of func, must be the last instruction
 };
 
 struct RtStarsDqsPrepareOutFc {
