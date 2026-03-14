@@ -300,6 +300,8 @@ struct DevProperties final {
     uint32_t aicNumForCoreStack;
     uint64_t engineWaitCompletionTImeout;
     int32_t reportWaitTimeout;
+    uint32_t hostAtomicCapabilities;
+    uint32_t p2pAtomicCapabilities;
 };
 }
 }
