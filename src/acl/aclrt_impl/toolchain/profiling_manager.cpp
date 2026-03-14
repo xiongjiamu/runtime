@@ -290,6 +290,8 @@ namespace acl {
         {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
         {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},
         {AclProfType::AclmdlRITaskDisable,                      "aclmdlRITaskDisable"},
+        {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
+        {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
 };
 
 aclError RegisterType(const uint32_t index) {

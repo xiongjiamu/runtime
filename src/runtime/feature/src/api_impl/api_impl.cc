@@ -9135,6 +9135,85 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::GetHostAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId)
+{
+    Runtime* const rtInstance = Runtime::Instance();
+    const rtChipType_t chipType = rtInstance->GetChipType();
+    DevProperties prop;
+    rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
+
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
+
+    Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
+    int64_t topoType = 0;
+    error = curDrv->GetDevInfo(
+        deviceId, static_cast<int32_t>(MODULE_TYPE_SYSTEM), static_cast<int32_t>(INFO_TYPE_HD_CONNECT_TYPE), &topoType);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "GetDevInfo fail, retCode=%#x", error);
+        return error;
+    }
+
+    if (topoType != HOST_DEVICE_CONNECT_TYPE_UB) {
+        RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
+        return RT_ERROR_NONE;
+    }
+
+    for (uint32_t i = 0U; i < count; ++i) {
+        if (operations[i] < RT_ATOMIC_OPERATION_MAX_VAL) {
+            capabilities[i] = prop.hostAtomicCapabilities[operations[i]];
+        } else {
+            capabilities[i] = 0U;
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetP2PAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
+    uint32_t dstDeviceId)
+{
+    Runtime* const rtInstance = Runtime::Instance();
+    const rtChipType_t chipType = rtInstance->GetChipType();
+    DevProperties prop;
+    rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
+
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
+
+    Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
+    int64_t topoType = 0;
+    error =
+        curDrv->GetPairDevicesInfo(srcDeviceId, dstDeviceId, static_cast<int32_t>(DEVS_INFO_TYPE_TOPOLOGY), &topoType);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "GetPairDevicesInfo fail, retCode=%#x", error);
+        return error;
+    }
+
+    if (topoType == TOPOLOGY_PIX || topoType == TOPOLOGY_PHB || topoType == TOPOLOGY_PIB || topoType == TOPOLOGY_SYS) {
+        RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
+        return RT_ERROR_NONE;
+    }
+
+    for (uint32_t i = 0U; i < count; ++i) {
+        if (operations[i] < RT_ATOMIC_OPERATION_MAX_VAL) {
+            capabilities[i] = prop.p2pAtomicCapabilities[operations[i]];
+        } else {
+            capabilities[i] = 0U;
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
     const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
