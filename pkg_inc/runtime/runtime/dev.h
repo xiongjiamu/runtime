@@ -232,6 +232,44 @@ typedef struct tagRtUuid {
     char bytes[RT_NPU_UUID_LENGTH];
 } rtUuid_t;
 
+typedef enum rtAtomicOperationCapability {
+    RT_ATOMIC_CAPABILITY_SIGNED = 1U << 0,
+    RT_ATOMIC_CAPABILITY_UNSIGNED = 1U << 1,
+    RT_ATOMIC_CAPABILITY_REDUCATION = 1U << 2,
+    RT_ATOMIC_CAPABILITY_SCALAR8 = 1U << 3,
+    RT_ATOMIC_CAPABILITY_SCALAR16 = 1U << 4,
+    RT_ATOMIC_CAPABILITY_SCALAR32 = 1U << 5,
+    RT_ATOMIC_CAPABILITY_SCALAR64 = 1U << 6,
+    RT_ATOMIC_CAPABILITY_SCALAR128 = 1U << 7,
+    RT_ATOMIC_CAPABILITY_VECTOR32X4 = 1U << 8,
+} rtAtomicOperationCapability;
+
+typedef enum rtAtomicOperation {
+    RT_ATOMIC_OPERATION_INTEGER_ADD = 0,
+    RT_ATOMIC_OPERATION_INTEGER_MIN = 1,
+    RT_ATOMIC_OPERATION_INTEGER_MAX = 2,
+    RT_ATOMIC_OPERATION_INTEGER_INCREMENT = 3,
+    RT_ATOMIC_OPERATION_INTEGER_DECREMENT = 4,
+    RT_ATOMIC_OPERATION_AND = 5,
+    RT_ATOMIC_OPERATION_OR = 6,
+    RT_ATOMIC_OPERATION_XOR = 7,
+    RT_ATOMIC_OPERATION_EXCHANGE = 8,
+    RT_ATOMIC_OPERATION_CAS = 9,
+    RT_ATOMIC_OPERATION_FLOAT_ADD = 10,
+    RT_ATOMIC_OPERATION_FLOAT_MIN = 11,
+    RT_ATOMIC_OPERATION_FLOAT_MAX = 12,
+
+    RT_ATOMIC_OPERATION_DMA_ADD = 30,
+    RT_ATOMIC_OPERATION_DMA_MIN = 31,
+    RT_ATOMIC_OPERATION_DMA_MAX = 32,
+
+    RT_ATOMIC_OPERATION_SIMD_SCALAR_ADD = 40,
+    RT_ATOMIC_OPERATION_SIMD_SCALAR_MIN = 41,
+    RT_ATOMIC_OPERATION_SIMD_SCALAR_MAX = 42,
+    RT_ATOMIC_OPERATION_SIMD_SCALAR_CAS = 43,
+    RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH = 44,
+} rtAtomicOperation;
+
 /**
  * @ingroup dvrt_dev
  * @brief get total device number.
@@ -845,6 +883,32 @@ RTS_API rtError_t rtGetDeviceUuid(const int32_t devId, rtUuid_t *uuid);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtSetDeviceWithFlags(int32_t deviceId, uint64_t flags);
+
+/**
+ * @ingroup dvrt_dev
+ * @brief get h2d atomic capabilities
+ * @param [out] capabilities   capabilities
+ * @param [in] operations   operations
+ * @param [in] count   count
+ * @param [in] deviceId   device id
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtDeviceGetHostAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId);
+
+/**
+ * @ingroup dvrt_dev
+ * @brief get p2p atomic capabilities
+ * @param [out] capabilities   capabilities
+ * @param [in] operations   operations
+ * @param [in] count   count
+ * @param [in] srcDeviceId   source device id
+ * @param [in] dstDeviceId   destination device id
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtDeviceGetP2PAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
+    uint32_t dstDeviceId);
 
 #if defined(__cplusplus)
 }
