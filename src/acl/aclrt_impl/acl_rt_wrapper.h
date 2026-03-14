@@ -302,6 +302,8 @@
     _(aclError, aclrtMemPoolDestroy, (const aclrtMemPool memPool), (memPool)) \
     _(aclError, aclrtMemPoolSetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
     _(aclError, aclrtMemPoolGetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
+    _(aclError, aclrtDeviceGetHostAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, uint32_t deviceId), (capabilities, operations, count, deviceId)) \
+    _(aclError, aclrtDeviceGetP2PAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId), (capabilities, operations, count, srcDeviceId, dstDeviceId)) \
     _(aclError, aclrtStreamGetTasks, (aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks), (stream, tasks, numTasks)) \
     _(aclError, aclrtTaskGetType, (aclrtTask task, aclrtTaskType *type), (task, type)) \
 
