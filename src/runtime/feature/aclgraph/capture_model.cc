@@ -612,6 +612,8 @@ rtError_t CaptureModel::ConfigSqTail(void) const
     }
     return error;
 }
+
+
 rtError_t CaptureModel::BindStreamToModel(void)
 {
     rtError_t error = RT_ERROR_NONE;
