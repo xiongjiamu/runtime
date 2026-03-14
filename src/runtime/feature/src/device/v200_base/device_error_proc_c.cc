@@ -393,7 +393,6 @@ static void AiCoreUnknownErrProc(const Device * const dev, const StarsDeviceErro
 
 static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
-    RT_LOG(RT_LOG_ERROR, "~~~~~~~~ In AixLinkErrProc.");
     constexpr uint32_t maxFaultNum = 128U;
     rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
     COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
@@ -412,11 +411,9 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
             if (faultEventInfo[faultIndex].eventId == UB_POISON_ERROR_EVENT_ID &&
                 IsEventRasMatch(faultEventInfo[faultIndex], g_ubMemTrafficTimeoutFilter)) {
                 errTaskPtr->mte_error = TS_ERROR_LINK_ERROR;
-                RT_LOG(RT_LOG_ERROR, "~~~~~ network link error, stream_id=%hu, task_id=%hu, errorCode=%#x.",
+                RT_LOG(RT_LOG_ERROR, "network link error, stream_id=%hu, task_id=%hu, errorCode=%#x.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId,
                     static_cast<uint32_t>(RT_ERROR_DEVICE_LINK_ERROR));
-                RT_LOG(RT_LOG_ERROR, "~~~~~ link error event, eventId=%u, nodeType=%hu, nodeId=%#x.",
-                    faultEventInfo[faultIndex].eventId, faultEventInfo[faultIndex].nodeType, faultEventInfo[faultIndex].nodeId);
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
                 (RtPtrToUnConstPtr<Device *>(dev))->SetFaultEventId(faultEventInfo[faultIndex].eventId);
                 (RtPtrToUnConstPtr<Device *>(dev))->SetFaultNodeType(faultEventInfo[faultIndex].nodeType);
