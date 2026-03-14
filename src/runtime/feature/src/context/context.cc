@@ -2674,7 +2674,6 @@ rtError_t Context::ModelDestroy(Model *mdl)
     return RT_ERROR_NONE;
 }
 
-
 rtError_t Context::ModelUnbindStream(Model * const mdl, Stream * const stm)
 {
     std::unique_lock<std::mutex> taskLock(streamLock_);
@@ -2853,7 +2852,6 @@ rtError_t Context::ModelAbort(Model * const mdl) const
     return error;
 }
 
-
 rtError_t Context::ModelExit(Model * const mdl, Stream * const stm)
 {
     rtError_t error;
@@ -2883,7 +2881,6 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtAddModelExitTask);
     return error;
 }
-
 
 rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag) const
 {
