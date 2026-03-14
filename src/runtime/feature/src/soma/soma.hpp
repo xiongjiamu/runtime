@@ -27,6 +27,7 @@ public:
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
     static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     static rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+    static bool InMemPoolRegion(void *ptr);
     static SegmentManager* FindMemPoolByPtr(void *ptr);
 };
 

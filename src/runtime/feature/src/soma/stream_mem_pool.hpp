@@ -176,6 +176,7 @@ public:
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
+    bool InMemPoolRegion(uint64_t ptr);
     SegmentManager* FindMemPoolByPtr(void *p);
     std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
 

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "soma.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -233,6 +234,12 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 
     RT_LOG(RT_LOG_DEBUG, "All memory pools trim success.");
     return RT_ERROR_NONE;
+}
+
+bool SomaApi::InMemPoolRegion(void *ptr)
+{
+    uint64_t p = RtPtrToValue(ptr);
+    return PoolRegistry::Instance().InMemPoolRegion(p);
 }
 
 SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
