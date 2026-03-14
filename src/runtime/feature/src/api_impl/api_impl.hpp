@@ -45,8 +45,9 @@ public:
                                       Kernel ** const funcHandle) override;
     rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                        Kernel ** const funcHandle) override;
-    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                void *data, const uint32_t length) override;
+    rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta) override;
+    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                void **data, const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t *const funcName,
@@ -429,9 +430,11 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
+    rtError_t ModelUpdate(Model* mdl) override;
     rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
+    rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -781,6 +784,12 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t ModelTaskDisable(TaskInfo* const task) override;
+
+    // task
+    rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
+    rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
 };
 }
 }
