@@ -267,8 +267,8 @@ int32_t InputParser::CheckArgOnOff(const struct MsprofCmdInfo &cmdInfo, int32_t 
     if (opt == ARGS_TASK_TIME) {
         if (switchStr.compare(OFF) != 0 && switchStr.compare(L0) != 0 && switchStr.compare(L2) != 0 &&
             switchStr.compare(L1) != 0 && switchStr.compare(ON) != 0) {
-            CmdLog::CmdErrorLog(("Argument --%s: invalid value: %s. "
-                "Please input 'on', 'off', 'l0', 'l1' or 'l2'.").c_str(), LONG_OPTIONS[opt].name, cmdInfo.args[opt]);
+            CmdLog::CmdErrorLog("Argument --%s: invalid value: %s. "
+                "Please input 'on', 'off', 'l0', 'l1' or 'l2'.", LONG_OPTIONS[opt].name, cmdInfo.args[opt]);
             return MSPROF_DAEMON_ERROR;
         }
         return MSPROF_DAEMON_OK;
