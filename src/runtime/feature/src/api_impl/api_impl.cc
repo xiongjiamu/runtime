@@ -8884,6 +8884,13 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    Program * const prog = funcHandle->Program_();
+    *binHandle = prog;
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
@@ -9362,13 +9369,6 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 {
     return GetTaskType(task, type);
-}
-
-rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
-{
-    Program * const prog = funcHandle->Program_();
-    *binHandle = prog;
-    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)

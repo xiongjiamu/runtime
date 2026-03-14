@@ -615,12 +615,6 @@ rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, P
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
-rtError_t ApiErrorDecorator::ModelTaskDisable(TaskInfo* const task)
-{
-    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
-    return impl_->ModelTaskDisable(task);
-}
-
 rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                                           Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
@@ -6396,6 +6390,12 @@ rtError_t ApiErrorDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t 
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(id, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetSeqId(task, id);
+}
+
+rtError_t ApiErrorDecorator::ModelTaskDisable(TaskInfo* const task)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelTaskDisable(task);
 }
 
 }  // namespace runtime
