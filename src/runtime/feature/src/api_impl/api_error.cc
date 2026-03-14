@@ -6145,6 +6145,7 @@ rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* c
 rtError_t ApiErrorDecorator::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
 {
+    // [CHR][TODO] ApiImpl的校验挪到 ApiError层
     return impl_->MemManagedPrefetchAsync(ptr, size, location, flags, stream);
 }
 
@@ -6152,6 +6153,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     Stream * const stream)
 {
+    // [CHR][TODO] ApiImpl的校验挪到 ApiError层
     return impl_->MemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags,
         stream);
 }
