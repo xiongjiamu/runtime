@@ -1233,6 +1233,7 @@ public:
     rtError_t AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock = true);
     void GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &notifyId, uint64_t &devAddr) const;
     rtError_t AllocSoftwareSqAddr(uint32_t additionalSqeNum);
+    rtError_t AllocAutoSplitSqAddr();
 
     uint64_t GetSqBaseAddr(void) const
     {
@@ -1562,9 +1563,6 @@ private:
     uint64_t sqAddr_{0ULL};   /* max size is 2M */
     uint32_t sqMemOrderType_{SQ_ADDR_MEM_ORDER_TYPE_MAX};
     bool isSoftwareSqEnable_{false};
-    bool isAutoSplitSq_{false};                // 是否为自动切分SQ模式
-    bool isSlaveStream_{false};                // 是否为slave stream
-    AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
     uint32_t sqDepth_;
     uint8_t *sqeBuffer_{nullptr};
     uint32_t sqeBufferSize_{0U};
@@ -1591,6 +1589,9 @@ protected:
     std::mutex modeMutex;
     uint64_t failureMode_; //遇错即停状态
     std::shared_ptr<Stream> myself = nullptr;
+    bool isAutoSplitSq_{false};                // 是否为自动切分SQ模式
+    bool isSlaveStream_{false};                // 是否为slave stream
+    AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
 public:
     uint32_t fftsMemAllocCnt;
     uint32_t fftsMemFreeCnt;

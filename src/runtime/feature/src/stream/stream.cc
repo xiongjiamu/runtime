@@ -61,6 +61,7 @@ __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
 constexpr uint64_t TASK_SENDING_WAIT_CHECK_TIME = 840000U;
 constexpr uint16_t TASK_SENDING_WAIT_CHECK_COUNT = 2U;
+constexpr uint16_t SQE_DEPTH_1k = 1024U;
 Stream::Stream(Device * const dev, const uint32_t prio) : Stream(dev, prio, 0U)
 {
 }
@@ -240,22 +241,6 @@ Stream::~Stream()
     } catch(...) {
     }
 
-    // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
-    if (autoSplitCtx_ != nullptr && !isSlaveStream_) {
-        // 释放所有 slave streams
-        for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            if (slave != nullptr) {
-                (void)slave->TearDown(false);
-            }
-        }
-        autoSplitCtx_->slaveStreams.clear();
-        DELETE_O(autoSplitCtx_);
-    }
-    // slave stream 仅清空指针
-    if (autoSplitCtx_ != nullptr && isSlaveStream_) {
-        autoSplitCtx_ = nullptr;
-    }
-
     latestModelId_ = MAX_INT32_NUM;
 }
 
@@ -272,7 +257,7 @@ void Stream::FreeStreamId() const
         Runtime::Instance()->FreeAiCpuStreamId(streamId_);
     } else {
         RT_LOG(RT_LOG_INFO, "Free stream_id=%d.", streamId_);
-        if (!IsSoftwareSqEnable()) {
+        if (!IsSoftwareSqEnable() && !IsAutoSplitSq()) {
             TIMESTAMP_BEGIN(rtStreamDestroy_drvStreamIdFree);
             uint32_t drvFlag = ((flags_ & RT_STREAM_CP_PROCESS_USE) != 0) ?
                 static_cast<uint32_t>(TSDRV_FLAG_REMOTE_ID) : 0U;
@@ -4513,6 +4498,37 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
         // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
         // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
         SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
+    }
+
+    return ret;
+}
+
+rtError_t Stream::AllocAutoSplitSqAddr()
+{
+    rtError_t ret = RT_ERROR_NONE;
+    if (GetSqBaseAddr() == 0ULL) {
+        const uint32_t deviceId = Context_()->Device_()->Id_();
+        SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
+        COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
+            "sqAddrMemoryManage is null. device_id=%u", deviceId);
+        uint32_t sqeNum = GetDelayRecycleTaskSqeNum();
+
+        //按1k粒度向上取整
+        uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1) / SQE_DEPTH_1k * SQE_DEPTH_1k;
+        sqDepth = sqDepth > STREAM_SQ_MAX_DEPTH ? STREAM_SQ_MAX_DEPTH : sqDepth;
+        const uint32_t allocMemSize = sqDepth * sizeof(rtStarsSqe_t);
+        const uint32_t memOrderType = sqAddrMemoryManage->GetMemOrderTypeByMemSize(allocMemSize);
+        const uint32_t memOrderSize = sqAddrMemoryManage->GetMemOrderSizeByMemOrderType(memOrderType);
+        uint64_t *sqBaseAddr = nullptr;
+        ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
+            "retCode=%#x,", deviceId, Id_(), ret);
+        
+        SetSqMemOrderType(memOrderType);
+        SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
+        
+        // stars v2要求sq深度必须是8的整数倍+1
+        SetSqDepth(sqDepth + 1);
     }
 
     return ret;

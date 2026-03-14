@@ -249,7 +249,6 @@ public:
     rtError_t RestoreForSoftwareSq(Device * const dev);
     
 private:
-    rtError_t SendSqe(void);      // copy sqe to sqe addr
     rtError_t AllocSqAddr(void) const;  // alloc sq addr
     rtError_t AllocSqCqProc(const uint32_t streamNum) const;
     rtError_t BindSqCq(void);
@@ -259,8 +258,6 @@ private:
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
     rtError_t BindSqCqAndSendSqe(void);
-    rtError_t ConfigSqTail(void) const;
-    rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
 
     RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
@@ -279,13 +276,11 @@ private:
     std::unordered_map<int32_t, std::unordered_set<uint16_t>> rdmaPiValueModifyTaskInfoMap_;
     bool isSoftwareSqEnable_{false};
     rtDeviceSqCqInfo_t *sqCqArray_{nullptr};
-    struct sq_switch_stream_info *switchInfo_{nullptr};
     uint32_t sqCqNum_{0U};
     std::mutex streamActiveTaskListMutex_;
     std::vector<TaskInfo *> streamActiveTaskList_;
     std::mutex sqBindMutex_;
     uint32_t refCount_{0U};
-    bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
     bool trackDataReportFlag_{false};
