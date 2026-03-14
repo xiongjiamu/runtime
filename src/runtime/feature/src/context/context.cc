@@ -1732,9 +1732,9 @@ rtError_t Context::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t 
     return error;
 
 ERROR_RECYCLE:
-    dftStm->SetErrCode(0U);
-    (void)device_->GetTaskFactory()->Recycle(rtDumpLoadInfoTask);
-    return error;
+        dftStm->SetErrCode(0U);
+        (void)device_->GetTaskFactory()->Recycle(rtDumpLoadInfoTask);
+        return error;
 }
 
 rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
@@ -1767,9 +1767,9 @@ rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t le
     return error;
 
 ERROR_RECYCLE:
-    dftStm->SetErrCode(0U);
-    (void)device_->GetTaskFactory()->Recycle(rtAicpuLoadInfoTask);
-    return error;
+        dftStm->SetErrCode(0U);
+        (void)device_->GetTaskFactory()->Recycle(rtAicpuLoadInfoTask);
+        return error;
 }
 
 rtError_t Context::DebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
