@@ -668,7 +668,7 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     GetExceptionArgs(workTask, &(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs));
     exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
     exceptionInfo.taskid = exceptionTaskId;
-    exceptionInfo.streamid = streamId;
+    exceptionInfo.streamid = workTask->stream->GetExposedStreamId();
     exceptionInfo.tid = threadId;
     exceptionInfo.deviceid = dev->Id_();
     exceptionInfo.expandInfo.type = type;

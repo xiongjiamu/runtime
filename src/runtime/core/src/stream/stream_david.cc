@@ -53,12 +53,6 @@ DavidStream::~DavidStream()
             return;
         }
         (void)FreeExecutedTimesSvm();
-        
-        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
-            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
-                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
-        }
-        sqRegVirtualAddr_ = 0U;
 
         if ((!NeedDelSelfStream()) && (Device_()->GetTaskFactory() != nullptr)) {
             device_->GetTaskFactory()->FreeStreamRes(streamId_);
@@ -85,7 +79,6 @@ DavidStream::~DavidStream()
                     device_->Id_(), streamId_, cntNotifyId_, static_cast<uint32_t>(error));
             }
         }
-        FreeStreamId();
 
         if (GetMemContainOverflowAddr() != nullptr) {
             (void)device_->Driver_()->DevMemFree(GetMemContainOverflowAddr(), device_->Id_());
@@ -96,17 +89,8 @@ DavidStream::~DavidStream()
             RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
             (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
         }
-
-        if (IsSoftwareSqEnable() && (GetSqBaseAddr() != 0U)) {
-            SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
-            if (sqAddrMemoryManage != nullptr) {
-                (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
-            }
-        }
-
-        if (GetSqIdMemAddr() != 0UL) {
-            device_->FreeSqIdMemAddr(GetSqIdMemAddr());
-        }
+ 
+        FreeStreamIdAndSqCq();
         ReleaseStreamArgRes();
         devTilingTblAddr.clear();
         streamResId = RTS_INVALID_RES_ID;
@@ -121,6 +105,48 @@ DavidStream::~DavidStream()
     DELETE_O(lastHalfRecord_);
     DELETE_A(taskPublicBuff_);
     latestModelId_ = MAX_INT32_NUM;
+}
+
+void FreeStreamIdAndSqCq()
+{
+    if (!IsAutoSplitSq()) {
+        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
+            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
+                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
+        }
+        sqRegVirtualAddr_ = 0U;
+    }
+    FreeStreamId();
+
+    if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
+        SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+        if (sqAddrMemoryManage != nullptr) {
+            (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+        }
+    }
+    if (IsAutoSplitSq()) {
+        rtDeviceSqCqInfo_t sqCqInfo{sqId_, cqId_, sqRegVirtualAddr_};
+        (void)device_->GetDeviceSqCqManage()->FreeSqCqLazy(&sqCqInfo, 1U);
+
+        // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
+        if (autoSplitCtx_ != nullptr && !isSlaveStream_) {
+            // 释放所有 slave streams
+            for (Stream *slave : autoSplitCtx_->slaveStreams) {
+                if (slave != nullptr) {
+                    (void)Context_()->StreamDestroy(slave, true);
+                }
+            }
+            autoSplitCtx_->slaveStreams.clear();
+            DELETE_O(autoSplitCtx_);
+        }
+        // slave stream 仅清空指针
+        if (autoSplitCtx_ != nullptr && isSlaveStream_) {
+            DELETE_O(autoSplitCtx_);
+        }
+    }
+    if (GetSqIdMemAddr() != 0UL) {
+        device_->FreeSqIdMemAddr(GetSqIdMemAddr());
+    }
 }
 
 rtError_t DavidStream::CreateStreamArgRes()
@@ -753,7 +779,7 @@ void DavidStream::GetCntNotifyId(int32_t &newEventId)
 
 uint32_t DavidStream::GetCurSqPos() const
 {
-    if (IsSoftwareSqEnable()) {
+    if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         return Stream::GetCurSqPos();
     }
 
