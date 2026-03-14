@@ -668,6 +668,7 @@ bool Context::IsStreamNotSync(const uint32_t flags) const
     }
     return isNotSync;
 }
+
 rtError_t Context::SyncAllStreamToGetError()
 {
     rtError_t error = RT_ERROR_NONE;
@@ -2875,10 +2876,6 @@ rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, con
     return error;
 }
 
-
-
-
-
 rtError_t Context::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
 {
     rtError_t error;
@@ -3083,8 +3080,6 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtMdcProfTask);
     return error;
 }
-
-
 
 rtError_t Context::LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const
 {
@@ -3351,6 +3346,7 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtCommonCmdTask);
     return error;
 }
+
 bool Context::IsStreamAbortSupported()
 {
     return device_->CheckFeatureSupport(TS_FEATURE_STREAM_ABORT);
@@ -4813,6 +4809,7 @@ void Context::DestroyContextCallBackThread(void)
         hostFuncCallBackThread_.reset(nullptr);
     }
 }
+
 void Context::PushContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
@@ -4823,6 +4820,7 @@ void Context::PushContextErrMsg()
     RT_LOG(RT_LOG_INFO, "Push error msg");
 #endif
 }
+
 void Context::PopContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
