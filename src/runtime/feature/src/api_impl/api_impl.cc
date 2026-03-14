@@ -2386,7 +2386,19 @@ rtError_t ApiImpl::DevFree(void * const devPtr)
 {
     RT_LOG(RT_LOG_INFO, "device free mem=0x%llx", reinterpret_cast<uint64_t *>(devPtr));
     TIMESTAMP_NAME(__func__);
+
+    if (SomaApi::InMemPoolRegion(devPtr)) {
+        RT_LOG(RT_LOG_INFO, "Pointer %" PRIx64 " is in SOMA memory pool range, assuming it's allocated by async api.",
+            RtPtrToValue(devPtr));
+        return SomaApi::FreeToMemPool(devPtr);
+    }
+
     Context * const curCtx = CurrentContext(false);
+    return DevFreeStatic(devPtr, curCtx);
+}
+
+rtError_t DevFreeStatic(void * const devPtr, Context * const curCtx)
+{
     Driver *curDrv = nullptr;
     Runtime* rt = Runtime::Instance();
     uint32_t id = RT_MAX_DEV_NUM;
