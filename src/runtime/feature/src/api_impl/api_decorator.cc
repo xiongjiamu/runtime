@@ -2547,11 +2547,6 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
-rtError_t ApiDecorator::ModelTaskDisable(TaskInfo* const task)
-{
-    return impl_->ModelTaskDisable(task);
-}
-
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
@@ -2600,6 +2595,11 @@ rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *typ
 rtError_t ApiDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
 {
     return impl_->TaskGetSeqId(task, id);
+}
+
+rtError_t ApiDecorator::ModelTaskDisable(TaskInfo* const task)
+{
+    return impl_->ModelTaskDisable(task);
 }
 }  // namespace runtime
 }  // namespace cce

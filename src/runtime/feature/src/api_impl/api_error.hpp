@@ -440,6 +440,7 @@ public:
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
     rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
+    rtError_t ModelTaskDisable(TaskInfo* const task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -726,7 +727,6 @@ private:
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
-    rtError_t ModelTaskDisable(TaskInfo* const task) override;
 
     // task
     rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
