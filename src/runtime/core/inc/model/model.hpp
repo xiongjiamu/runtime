@@ -478,6 +478,13 @@ public:
         isHaveProcJettyInfo_ = flag;
     }
 
+    rtError_t BuildSqCqForAutoSplit();
+    rtError_t BindStreamToModel(void);
+    rtError_t SendSqe(void);      // copy sqe to sqe addr
+    rtError_t ConfigSqTail(void) const;
+    struct sq_switch_stream_info *switchInfo_{nullptr};
+    bool isSqeSendFinish_{false};
+
 private:
     /*
      * Disable sq when the stream is bound to the model,
