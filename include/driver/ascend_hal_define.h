@@ -596,7 +596,9 @@ struct MemPoolUsedStatus {
 
 typedef struct {
     unsigned int poolId;
-    unsigned int pool_depth;
+    unsigned int poolDepth;
+    unsigned int dataPoolAlign;
+    unsigned long dataPoolHugePageFlag;
     unsigned long long dataPoolBaseAddr;
     unsigned int dataPoolBlkSize;
     unsigned int dataPoolBlkObjSize;
@@ -637,7 +639,7 @@ typedef struct {
 #define MEM_HOST_AGENT_VAL     0X4
 #define MEM_RESERVE_VAL        0X5
 #define MEM_HOST_UVA_VAL       0X6
-#define MEM_UVM_VAL            0X7
+#define MEM_UVM_VAL            0x7
 #define MEM_MAX_VAL            0X8
 #define MEM_SVM                (MEM_SVM_VAL << MEM_VIRT_BIT)
 #define MEM_DEV                (MEM_DEV_VAL << MEM_VIRT_BIT)
@@ -748,6 +750,20 @@ enum ADVISE_MEM_TYPE {
     ADVISE_ACCESS_READONLY = 2,
     ADVISE_ACCESS_READWRITE = 3,
     ADVISE_TYPE_MAX
+};
+
+#define MEM_RANGE_INVALID_DEVICE_ID     -2
+#define MEM_RANGE_CPU_DEVICE_ID         -1
+enum DEVMM_MEM_RANGE_ATTRIBUTE {
+    MEM_RANGE_ATTR_READ_MOSTLY = 1,
+    MEM_RANGE_ATTR_PREFERRED_LOC = 2,
+    MEM_RANGE_ATTR_ACCESS_BY = 3,
+    MEM_RANGE_ATTR_PREFERRED_LOC_TYPE = 4,
+    MEM_RANGE_ATTR_PREFERRED_LOC_ID = 5,
+    MEM_RANGE_ATTR_LAST_PREFETCH_LOC = 6,
+    MEM_RANGE_ATTR_LAST_PREFETCH_LOC_TYPE = 7,
+    MEM_RANGE_ATTR_LAST_PREFETCH_LOC_ID = 8,
+    MEM_RANGE_ATTR_MAX
 };
 
 enum MEMCPY_SUMBIT_TYPE {
@@ -950,6 +966,18 @@ struct drv_mem_location {
     uint32_t id; /* side is device: devid */
     enum drv_mem_side side;
 };
+
+typedef enum {
+    DRV_UVM_LOCATION_TYPE_INVALID = 0,
+    DRV_UVM_LOCATION_TYPE_DEVICE,
+    DRV_UVM_LOCATION_TYPE_HOST,
+    DRV_UVM_LOCATION_TYPE_HOST_NUMA,
+} drv_uvm_location_type;
+ 
+ struct drv_uvm_location {
+    drv_uvm_location_type type; // 内存位置类型
+    int id;
+ };
 
 struct drv_mem_access_desc {
     drv_mem_access_type type;
@@ -1324,6 +1352,8 @@ typedef enum tagDrvFeature {
     FEATURE_SVM_MEM_HOST_UVA = 8,
     FEATURE_DMS_GET_QOS_MASTER_CONFIG = 9,
     FEATURE_DMS_QUERY_CHIP_DIE_ID = 10, /* Query by physical device id */
+    /* need to be called once to enable feature before calling svm register interface, then support query and get attr */
+    FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR = 11,
     FEATURE_MAX
 } drvFeature_t;
 /*=============================== query feature END ===============================*/
@@ -1394,6 +1424,7 @@ enum devdrv_module_type {
     HAL_MODULE_TYPE_LIDAR_DP,
     HAL_MODULE_TYPE_ADSPC,
     HAL_MODULE_TYPE_APM,
+    HAL_MODULE_TYPE_ASDRV_UB,
     HAL_MODULE_TYPE_MAX,
 };
 
