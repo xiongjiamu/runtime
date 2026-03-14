@@ -5465,6 +5465,23 @@ rtError_t ApiImpl::GetPairPhyDevicesInfo(const uint32_t devId, const uint32_t ot
     return ret;
 }
 
+void ApiImpl::HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t * const val)
+{
+    bool haveDevice = Runtime::Instance()->HaveDevice();
+    bool isChipSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+    *val = isChipSupport ? 
+        static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+    if (haveDevice) {
+        Context * const curCtx = CurrentContext();
+        if (curCtx != nullptr) {
+            Device * const dev = curCtx->Device_();
+            bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+            *val = isChipSupport && isTsSupport ? 
+                static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+        }
+    } 
+}
+
 rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int32_t featureInfo, int64_t * const val)
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
@@ -5472,6 +5489,11 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
 
     if ((featureType == FEATURE_TYPE_MEMCPY) && (featureInfo == static_cast<int32_t>(MEMCPY_INFO_SUPPORT_ZEROCOPY))) {
         *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+        return RT_ERROR_NONE;
+    }
+
+    if (featureType == FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH) {
+        HandlePersistentStreamFeature(chipType, val);
         return RT_ERROR_NONE;
     }
 
