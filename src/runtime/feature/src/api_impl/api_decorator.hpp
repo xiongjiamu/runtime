@@ -345,7 +345,12 @@ public:
     rtError_t SetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
     rtError_t ResetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
     rtError_t GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount) override;
-    rtError_t GetDeviceUuid(const int32_t devId, rtUuid_t *uuid) override;
+    rtError_t GetDeviceUuid(const int32_t devId, rtUuid_t* uuid) override;
+    rtError_t GetHostAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId) override;
+    rtError_t GetP2PAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
+        uint32_t dstDeviceId) override;
 
     // context
     rtError_t ContextCreate(Context ** const inCtx, const int32_t devId) override;
@@ -637,6 +642,7 @@ public:
     rtError_t SetStreamTag(Stream * const stm, const uint32_t geOpTag) override;
     rtError_t GetStreamTag(Stream * const stm, uint32_t * const geOpTag) override;
     rtError_t GetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceId, int32_t * const visibleDeviceId) override;
+
     rtError_t CtxSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t configVal) override;
     rtError_t CtxGetSysParamOpt(const rtSysParamOpt configOpt, int64_t * const configVal) override;
     rtError_t CtxGetOverflowAddr(void ** const overflowAddr) override;
