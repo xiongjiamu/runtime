@@ -1425,7 +1425,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     error = rtMemPoolCreate(&memPoolId, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    size_t size = 32;
+    size_t size = (2UL * 1024 * 1024);
     void *ptr = nullptr;
     const int32_t stmId = 0;
     rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
@@ -1441,7 +1441,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     ret = rtMemPoolFreeAsync(ptr, stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    size = (10UL * 1024 * 1024 * 1024) - (16UL * 1024 * 1024) - 31;
+    size = (10UL * 1024 * 1024 * 1024) - (16UL * 1024 * 1024) - (2UL * 1024 * 1024);
     ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -1868,6 +1868,105 @@ TEST_F(CloudV2ApiTest, rtMemPoolTrimImplicit_Malloc)
 
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete device;
+}
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    if (callBackFunc == nullptr) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    (void)callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+
+TEST_F(CloudV2ApiTest, rt_sync_alloc_and_async_free)
+{
+    ApiImpl apiImpl_;
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    rtStream_t streamId;
+    rtError_t ret = rtStreamCreate(&streamId, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    size_t size = (1UL << 30);
+    void* ptr;
+    ret = rtMalloc(&ptr, size, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, streamId);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    rtStreamSynchronize(streamId);
+
+    delete device;
+}
+
+drvError_t halMemFreeNormalStub(void *pp)
+{
+    RT_LOG(RT_LOG_DEBUG, "halMemFree Normal ptr=%" PRIx64 ".", RtPtrToValue(pp));
+    free(pp);
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(CloudV2ApiTest, rt_async_alloc_and_sync_free)
+{
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    rtStream_t streamId;
+    rtError_t ret = rtStreamCreate(&streamId, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    size_t totalSize = (16UL << 30);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE)); 
+    MOCKER_CPP_VIRTUAL(*device, &RawDevice::CheckFeatureSupport)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(true));
+
+    rtMemPool_t memPoolId;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (1UL << 30),
+        .reserve = 0
+    };
+    ret = rtMemPoolCreate(&memPoolId, &poolProps);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+ 
+    size_t size = (1UL << 30);
+    void *ptr = nullptr;
+    ret = rtMemPoolMallocAsync(&ptr, size, memPoolId, streamId);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    uint64_t expectSize = size;
+    MOCKER_CPP(&halMemPoolTrim).stubs()
+        .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(DRV_ERROR_NONE));
+
+    rtStreamSynchronize(streamId);
+
+    MOCKER_CPP(&halMemFree).stubs().will(returnValue(DRV_ERROR_NONE)).then(invoke(halMemFreeNormalStub));
+
+    ret = rtFree(ptr);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolDestroy(memPoolId);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 
     delete device;
 }
