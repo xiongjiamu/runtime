@@ -53,6 +53,7 @@ const std::string OFF               = "off";
 const std::string L0                = "l0";
 const std::string L1                = "l1";
 const std::string L2                = "l2";
+const std::string L3                = "l3";
 const std::string LLC_CAPACITY      = "capacity";
 const std::string LLC_BANDWIDTH     = "bandwidth";
 const std::string LLC_READ          = "read";
