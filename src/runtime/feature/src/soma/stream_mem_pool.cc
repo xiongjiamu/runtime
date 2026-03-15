@@ -532,9 +532,8 @@ bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
     return ptr >= poolAllocator_->PoolSegAddr() && ptr < poolAllocator_->PoolSegAddr() + poolAllocator_->PoolSize();
 }
 
-SegmentManager *PoolRegistry::FindMemPoolByPtr(void *p)
+SegmentManager *PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
 {
-    uint64_t ptr = RtPtrToValue(p);
     std::lock_guard<std::mutex> lock(mutex_);
     COND_RETURN_DEBUG(entries_.empty(), nullptr, "No memory pools created.");
  
