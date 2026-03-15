@@ -1,7 +1,16 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- *
- * plog fork PID 命名 bug 复现用例
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/**
+ * @file   plog_fork_pid_repro.cpp
+ * @brief  plog fork PID 命名 bug 复现用例（独立编译，无需完整构建系统）
  *
  * 问题根因：
  *   父进程调用 PlogFileMgrInit() 时，在 PlogInitHostLogList() 内通过
@@ -13,17 +22,9 @@
  *   在 run/ 目录下，多个子进程的日志会写入同一个（父进程 PID 命名的）
  *   文件，内容相互混叠。
  *
- * 复现方式（独立编译，无需完整构建系统）：
+ * 编译和运行：
  *   g++ -std=c++11 -o plog_fork_pid_repro plog_fork_pid_repro.cpp && \
  *       ./plog_fork_pid_repro
- *
- * 预期输出（修复前）：
- *   [BUG] child aucFileHead still contains parent pid → "plog-<parent>_..."
- *   [RESULT] BUG REPRODUCED: child log filename uses parent PID
- *
- * 预期输出（修复后）：
- *   [INFO] child aucFileHead correctly updated to child pid
- *   [RESULT] FIXED: child log filename uses child's own PID
  */
 
 #include <cassert>
