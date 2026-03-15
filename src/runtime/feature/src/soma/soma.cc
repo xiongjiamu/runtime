@@ -133,7 +133,7 @@ rtError_t SomaApi::FreeToMemPool(void *ptr)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_MEM_POOL_NULL, "Unable to free null pointer.");
     uint64_t p = RtPtrToValue(ptr);
-    SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%" PRIx64 ".", p);
  
@@ -237,7 +237,8 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 
 SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
 {
-    return PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    uint64_t p = RtPtrToValue(ptr);
+    return PoolRegistry::Instance().FindMemPoolByPtr(p);
 }
 
 } // namespace runtime

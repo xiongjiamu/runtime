@@ -325,7 +325,7 @@ TEST_F(MemoryPoolManagerTest, PoolAllocatorSetAttributeTest)
     EXPECT_EQ(error, RT_ERROR_NONE);
     attr = rtMemPoolAttr::rtMemPoolAttrUsedMemCurrent;
     error = memPool->SetAttribute(attr, value);
-    EXPECT_EQ(error, RT_ERROR_POOL_OP_INVALID);
+    EXPECT_EQ(error, RT_ERROR_POOL_PROP_INVALID);
     attr = rtMemPoolAttr::rtMemPoolAttrUsedMemHigh;
     value = &one;
     error = memPool->SetAttribute(attr, value);
@@ -607,6 +607,8 @@ TEST_F(MemoryPoolManagerTest, MemPoolTest_TrimTo)
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
+    error = memPool->TrimTo(0U);
+    ASSERT_EQ(error, RT_ERROR_NONE);
     error = memPool->SegmentAlloc(ptr, 100U, streamId);
     ASSERT_EQ(error, RT_ERROR_NONE);
     error = memPool->SegmentFree(ptr->basePtr);
