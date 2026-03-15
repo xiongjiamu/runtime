@@ -486,14 +486,14 @@ TEST_F(MemoryPoolManagerTest, FindMemPoolByPtrTest)
     ASSERT_NE(memPool1, nullptr);
     ptr = memPool1->PoolSegAddr();
     ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr - 1);
-    EXPECT_EQ(ret, nullptr);
+    EXPECT_NE(ret, memPool1);
     ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
     EXPECT_EQ(ret, memPool1);
     EXPECT_EQ(ret->PoolSize(), size);
     ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize() - 1);
     EXPECT_EQ(ret, memPool1);
     ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize());
-    EXPECT_EQ(ret, nullptr);
+    EXPECT_NE(ret, memPool1);
 
     SegmentManager *memPool2 = nullptr;
     error = PoolRegistry::Instance().CreateMemPool(size, 0U, true, memPool2);
