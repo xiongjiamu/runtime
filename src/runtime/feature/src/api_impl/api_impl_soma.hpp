@@ -14,6 +14,11 @@
  
 namespace cce {
 namespace runtime {
+
+typedef struct MemPoolFreeAsyncCallbackData {
+    void *ptr;
+    Stream *stm;
+} MemPoolFreeAsyncCallbackData;
  
 // Runtime ApiSoma implement
 class ApiImplSoma : public ApiSoma {
@@ -30,6 +35,7 @@ public:
  	    const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd);
  	rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
  	    const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
+    static void MemPoolFreeAsyncCallback(void *fnData);
     rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) override;
 };
 }  // namespace runtime
