@@ -104,7 +104,7 @@ public:
     SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete);
     ~SegmentManager();
     rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId = INVALID_STREAM_ID);
-    rtError_t SegmentFree(uint64_t ptr);
+    rtError_t SegmentFree(uint64_t ptr, bool forceFree = false);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
 
@@ -176,6 +176,7 @@ public:
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
+    bool InMemPoolRegion(uint64_t ptr);
     SegmentManager* FindMemPoolByPtr(void *p);
     std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
 

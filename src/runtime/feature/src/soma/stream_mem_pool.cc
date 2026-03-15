@@ -151,7 +151,7 @@ rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamI
     return RT_ERROR_NONE;
 }
 
-rtError_t SegmentManager::SegmentFree(uint64_t ptr)
+rtError_t SegmentManager::SegmentFree(uint64_t ptr, bool forceFree)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = allocedMap_.find(ptr);
@@ -162,9 +162,13 @@ rtError_t SegmentManager::SegmentFree(uint64_t ptr)
     RT_LOG(RT_LOG_DEBUG, "Free segment ptr=%" PRIx64 " size=%" PRIx64 ".", seg->basePtr, seg->size);
     (void)allocedMap_.erase(it);
     busySize_ -= seg->size;
-    seg->state = SegmentState::CACHED;
-    MergeIntoCachedSegs(seg);
-    // The original seg may be merged and deleted?
+    if (forceFree) {
+        seg->state = SegmentState::FREE;
+        MergeIntoFreeSegs(seg);
+    } else {
+        seg->state = SegmentState::CACHED;
+        MergeIntoCachedSegs(seg);
+    }
     return RT_ERROR_NONE;
 }
 
@@ -498,7 +502,7 @@ rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
     }
     auto base = memPool->PoolSegAddr();
     delete memPool;
-    poolAllocator_->SegmentFree(base);
+    poolAllocator_->SegmentFree(base, true);
     return RT_ERROR_NONE;
 }
 
@@ -509,7 +513,7 @@ void PoolRegistry::CleanupDevice(uint32_t deviceId)
         if ((*it)->DeviceId() == deviceId) {
             auto base = (*it)->PoolSegAddr();
             delete (*it);
-            poolAllocator_->SegmentFree(base);
+            poolAllocator_->SegmentFree(base, true);
             it = entries_.erase(it);
         } else {
             ++it;
@@ -521,6 +525,11 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     return entries_.find(p) != entries_.end();
+}
+
+bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
+{
+    return ptr >= poolAllocator_->PoolSegAddr() && ptr < poolAllocator_->PoolSegAddr() + poolAllocator_->PoolSize();
 }
 
 SegmentManager *PoolRegistry::FindMemPoolByPtr(void *p)
