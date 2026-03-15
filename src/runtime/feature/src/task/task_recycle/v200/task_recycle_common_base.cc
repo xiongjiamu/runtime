@@ -162,6 +162,25 @@ void TryReclaimToTaskForDvppGrp(TaskInfo *workTask)
 // =================================================== static 函数区 ======================================== //
 
 // ================================================== 对外出口区 ======================================== //
+void CaptureModelEndGraphNotifyCompleteProc(TaskInfo *workTask)
+{
+    Stream * const stm = workTask->stream;
+    uint16_t beginTaskId = stm->taskResMang_->GetResHead();
+    uint16_t endTaskId = beginTaskId > workTask->id ? (workTask->id + stm.GetSqDepth()) : workTask->id;
+
+    for (uint16_t taskId = beginTaskId; taskId <= endTaskId; taskId++) {
+        TaskInfo *taskInfo = GetTaskInfo(stm->Device_(), stm->Id_(), static_cast<uint32_t>(taskId % stm->GetSqDepth()));
+        COND_PROC(taskInfo == nullptr, continue;);
+        if (taskInfo->type == TS_TASK_TYPE_NOTIFY_WAIT) {
+            Complete(taskInfo, stm->Device_()->Id_());
+            RT_LOG(RT_LOG_DEBUG, "complete process end, device_id=%u, stream_id=%d, task_id=%u",
+                stm->Device_()->Id_(), stm->Id_(), taskId);
+        }
+    }
+
+    return;
+}
+
 void TryReclaimToTask(TaskInfo *workTask)
 {
     Stream * const stm = workTask->stream;
@@ -169,6 +188,8 @@ void TryReclaimToTask(TaskInfo *workTask)
     uint16_t delPos = 0U;
     TaskInfo *delWorkTask = nullptr;
     bool earlyBreakFlag = false;
+
+    CaptureModelEndGraphNotifyCompleteProc(workTask);
     do {
         const bool breakFlag = GetPublicTask(stm, endTaskSqPos, delPos, &delWorkTask, earlyBreakFlag);
         if (breakFlag) {
