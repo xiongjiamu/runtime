@@ -33,16 +33,12 @@
 #include "self_log_stub.h"
 #include "plog_file_mgr.h"
 #include "log_system_api.h"
+#include "securec.h"
 
 #include <sys/wait.h>
 #include <unistd.h>
 #include <string>
 #include <cstring>
-
-/* In _LOG_UT_ mode, STATIC expands to empty, so g_plogFileList is global. */
-extern "C" {
-    extern PlogFileMgrInfo *g_plogFileList;
-}
 
 /* ── constants mirrored from plog_file_mgr.c ─────────────────────────────── */
 static const char HOST_FILE_HEAD_PREFIX[] = "plog-";   /* PROC_HEAD + "-" */
@@ -52,7 +48,7 @@ static const char DEV_FILE_HEAD_PREFIX[]  = "device-"; /* DEVICE_HEAD     */
 static ::testing::AssertionResult FileHeadContainsPid(const char *fileHead, uint32_t pid)
 {
     char expected[32] = {};
-    snprintf(expected, sizeof(expected), "%u", pid);
+    (void)snprintf_s(expected, sizeof(expected), sizeof(expected) - 1, "%u", pid);
     if (strstr(fileHead, expected) != nullptr) {
         return ::testing::AssertionSuccess();
     }
@@ -100,10 +96,10 @@ protected:
 TEST_F(PlogFileMgrUtest, ReinitForChild_NullListSafe)
 {
     /* g_plogFileList is NULL before PlogFileMgrInit() is called. */
-    ASSERT_EQ(nullptr, g_plogFileList);
+    ASSERT_EQ(nullptr, PlogGetFileMgrInfo());
     /* Should return without crashing. */
     PlogReinitFileHeadsForChild();
-    EXPECT_EQ(nullptr, g_plogFileList);
+    EXPECT_EQ(nullptr, PlogGetFileMgrInfo());
 }
 
 /* ══════════════════════════════════════════════════════════════════════════ *
@@ -113,14 +109,15 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_NullListSafe)
 TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllHostLogPidAndFileHead)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
-    ASSERT_NE(nullptr, g_plogFileList);
+    PlogFileMgrInfo *fileList = PlogGetFileMgrInfo();
+    ASSERT_NE(nullptr, fileList);
 
     const uint32_t parentPid = (uint32_t)getpid();
     /* Verify that after init the host log file heads contain the parent PID. */
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        EXPECT_EQ(parentPid, g_plogFileList->hostLogList[i].pid)
+        EXPECT_EQ(parentPid, fileList->hostLogList[i].pid)
             << "hostLogList[" << i << "].pid should be parent pid after init";
-        EXPECT_TRUE(FileHeadContainsPid(g_plogFileList->hostLogList[i].aucFileHead, parentPid))
+        EXPECT_TRUE(FileHeadContainsPid(fileList->hostLogList[i].aucFileHead, parentPid))
             << "hostLogList[" << i << "].aucFileHead should contain parent pid after init";
     }
 
@@ -129,13 +126,14 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllHostLogPidAndFileHead)
     MOCKER(ToolGetPid).stubs().will(returnValue((INT32)fakePid));
 
     PlogReinitFileHeadsForChild();
+    fileList = PlogGetFileMgrInfo();
 
     /* All host log entries must now carry the child PID. */
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        EXPECT_EQ(fakePid, g_plogFileList->hostLogList[i].pid)
+        EXPECT_EQ(fakePid, fileList->hostLogList[i].pid)
             << "hostLogList[" << i << "].pid not updated after reinit";
 
-        const char *head = g_plogFileList->hostLogList[i].aucFileHead;
+        const char *head = fileList->hostLogList[i].aucFileHead;
         /* Must start with "plog-" and contain the new PID. */
         EXPECT_EQ(0, strncmp(head, HOST_FILE_HEAD_PREFIX, strlen(HOST_FILE_HEAD_PREFIX)))
             << "hostLogList[" << i << "].aucFileHead prefix wrong: " << head;
@@ -156,7 +154,8 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllHostLogPidAndFileHead)
 TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllDeviceLogPidAndFileHead)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
-    ASSERT_NE(nullptr, g_plogFileList);
+    PlogFileMgrInfo *fileList = PlogGetFileMgrInfo();
+    ASSERT_NE(nullptr, fileList);
 
     const uint32_t parentPid = (uint32_t)getpid();
     const uint32_t fakePid   = parentPid + 9999U;
@@ -164,11 +163,12 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllDeviceLogPidAndFileHead)
     MOCKER(ToolGetPid).stubs().will(returnValue((INT32)fakePid));
 
     PlogReinitFileHeadsForChild();
+    fileList = PlogGetFileMgrInfo();
 
     for (uint32_t type = 0; type < (uint32_t)LOG_TYPE_NUM; type++) {
-        ASSERT_NE(nullptr, g_plogFileList->deviceLogList[type]);
-        for (uint32_t idx = 0; idx < g_plogFileList->deviceNum; idx++) {
-            PlogFileList *list = &g_plogFileList->deviceLogList[type][idx];
+        ASSERT_NE(nullptr, fileList->deviceLogList[type]);
+        for (uint32_t idx = 0; idx < fileList->deviceNum; idx++) {
+            PlogFileList *list = &fileList->deviceLogList[type][idx];
             EXPECT_EQ(fakePid, list->pid)
                 << "deviceLogList[" << type << "][" << idx << "].pid not updated";
 
@@ -192,14 +192,15 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllDeviceLogPidAndFileHead)
 TEST_F(PlogFileMgrUtest, ReinitForChild_ClearsCurrentFileNameSlot)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
-    ASSERT_NE(nullptr, g_plogFileList);
+    PlogFileMgrInfo *fileList = PlogGetFileMgrInfo();
+    ASSERT_NE(nullptr, fileList);
 
     /* Artificially set a non-empty filename so we can verify it gets cleared. */
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        PlogFileList *list = &g_plogFileList->hostLogList[i];
+        PlogFileList *list = &fileList->hostLogList[i];
         if ((list->aucFileName != nullptr) && (list->currIndex < list->maxFileNum)) {
-            strncpy(list->aucFileName[list->currIndex], "stale_parent_pid_name.log",
-                    MAX_FILENAME_LEN);
+            (void)strcpy_s(list->aucFileName[list->currIndex], MAX_FILENAME_LEN + 1U,
+                           "stale_parent_pid_name.log");
         }
     }
 
@@ -207,10 +208,11 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_ClearsCurrentFileNameSlot)
     MOCKER(ToolGetPid).stubs().will(returnValue((INT32)fakePid));
 
     PlogReinitFileHeadsForChild();
+    fileList = PlogGetFileMgrInfo();
 
     /* The current slot must be zeroed out so the child starts a new file. */
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        PlogFileList *list = &g_plogFileList->hostLogList[i];
+        PlogFileList *list = &fileList->hostLogList[i];
         if ((list->aucFileName != nullptr) && (list->currIndex < list->maxFileNum)) {
             EXPECT_EQ('\0', list->aucFileName[list->currIndex][0])
                 << "hostLogList[" << i << "] current filename slot not cleared after reinit";
@@ -234,9 +236,10 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_IdempotentMultipleCalls)
     PlogReinitFileHeadsForChild();
     PlogReinitFileHeadsForChild(); /* second call must not corrupt state */
 
+    PlogFileMgrInfo *fileList = PlogGetFileMgrInfo();
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        EXPECT_EQ(fakePid, g_plogFileList->hostLogList[i].pid);
-        EXPECT_TRUE(FileHeadContainsPid(g_plogFileList->hostLogList[i].aucFileHead, fakePid));
+        EXPECT_EQ(fakePid, fileList->hostLogList[i].pid);
+        EXPECT_TRUE(FileHeadContainsPid(fileList->hostLogList[i].aucFileHead, fakePid));
     }
 
     GlobalMockObject::verify();
@@ -254,7 +257,7 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_IdempotentMultipleCalls)
 TEST_F(PlogFileMgrUtest, ForkChild_ReinitGivesChildOwnPidInFileHead)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
-    ASSERT_NE(nullptr, g_plogFileList);
+    ASSERT_NE(nullptr, PlogGetFileMgrInfo());
 
     const pid_t parentPid = getpid();
 
@@ -268,16 +271,17 @@ TEST_F(PlogFileMgrUtest, ForkChild_ReinitGivesChildOwnPidInFileHead)
         /* Simulate what the real ATFORK_CHILD handler does. */
         PlogReinitFileHeadsForChild();
 
+        PlogFileMgrInfo *childList = PlogGetFileMgrInfo();
         bool ok = true;
         for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-            uint32_t storedPid = g_plogFileList->hostLogList[i].pid;
+            uint32_t storedPid = childList->hostLogList[i].pid;
             if (storedPid != (uint32_t)myPid) {
                 ok = false;
                 break;
             }
-            const char *head = g_plogFileList->hostLogList[i].aucFileHead;
+            const char *head = childList->hostLogList[i].aucFileHead;
             char expected[32] = {};
-            snprintf(expected, sizeof(expected), "%u", (uint32_t)myPid);
+            (void)snprintf_s(expected, sizeof(expected), sizeof(expected) - 1, "%u", (uint32_t)myPid);
             if (strstr(head, expected) == nullptr) {
                 ok = false;
                 break;
@@ -295,9 +299,10 @@ TEST_F(PlogFileMgrUtest, ForkChild_ReinitGivesChildOwnPidInFileHead)
         << "Child process: PlogReinitFileHeadsForChild() did not update "
            "hostLogList with child PID — fork PID naming bug is still present";
 
-    /* Sanity-check: parent's g_plogFileList must still hold the parent's PID. */
+    /* Sanity-check: parent's list must still hold the parent's PID. */
+    PlogFileMgrInfo *parentList = PlogGetFileMgrInfo();
     for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-        EXPECT_EQ((uint32_t)parentPid, g_plogFileList->hostLogList[i].pid)
+        EXPECT_EQ((uint32_t)parentPid, parentList->hostLogList[i].pid)
             << "Parent's hostLogList[" << i << "].pid was modified by child "
                "(fork isolation violated?)";
     }
@@ -311,7 +316,7 @@ TEST_F(PlogFileMgrUtest, ForkChild_ReinitGivesChildOwnPidInFileHead)
 TEST_F(PlogFileMgrUtest, ForkChild_WithoutReinitInheritsParentPid_Regression)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
-    ASSERT_NE(nullptr, g_plogFileList);
+    ASSERT_NE(nullptr, PlogGetFileMgrInfo());
 
     const pid_t parentPid = getpid();
 
@@ -321,9 +326,10 @@ TEST_F(PlogFileMgrUtest, ForkChild_WithoutReinitInheritsParentPid_Regression)
     if (child == 0) {
         /* ── child process: intentionally does NOT call reinit ─────────── */
         const pid_t myPid = getpid();
+        PlogFileMgrInfo *childList = PlogGetFileMgrInfo();
         bool inherited = false;
         for (int i = (int)DEBUG_LOG; i < (int)LOG_TYPE_NUM; i++) {
-            if (g_plogFileList->hostLogList[i].pid == (uint32_t)parentPid &&
+            if (childList->hostLogList[i].pid == (uint32_t)parentPid &&
                 (uint32_t)myPid != (uint32_t)parentPid) {
                 inherited = true;
                 break;

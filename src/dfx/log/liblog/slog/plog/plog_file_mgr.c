@@ -919,6 +919,16 @@ void PlogReinitFileHeadsForChild(void)
     SELF_LOG_INFO("plog file heads reinitialized for child process, child_pid=%u.", childPid);
 }
 
+/**
+ * @brief  : return the internal file manager list pointer for unit-test access.
+ *           Production code must NOT call this function.
+ * @return : pointer to g_plogFileList
+ */
+PlogFileMgrInfo *PlogGetFileMgrInfo(void)
+{
+    return g_plogFileList;
+}
+
 void PlogFileMgrExit(void)
 {
     ONE_ACT_WARN_LOG(g_plogFileList == NULL, return, "file list is null.");
