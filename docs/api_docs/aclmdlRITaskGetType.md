@@ -12,7 +12,7 @@
 
 ## 功能说明
 
-获取任务类型。
+获取任务序列id。
 
 调用本接口之前，先调用[aclmdlRIGetTasksByStream](aclmdlRIGetTasksByStream.md)接口获取指定Stream中的所有任务，再根据指定任务获取其类型。
 
