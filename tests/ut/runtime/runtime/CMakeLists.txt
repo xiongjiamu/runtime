@@ -1055,7 +1055,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime.cc
     ${TOP_DIR}/src/runtime/feature/src/memory/mem_type.cc
-    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/src/soma/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
 )
