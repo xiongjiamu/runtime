@@ -538,6 +538,8 @@ private:
     void *dfxPtr_;
     ModelType modelType_;
     bool isModelComplete_ = false;
+    bool isAutoSplitSq_{false};  // 是否为自动切分SQ模式
+
     std::mutex memWaitMutex_;
     void *currentAddr_ = nullptr;
     uint8_t allocTimes_ = 0;
@@ -549,7 +551,9 @@ private:
     bool isHaveProcJettyInfo_ = false;
     std::set<MdlDestroyCallbackInfo> mdlDestroyCallbackSet_;
     std::mutex mdlDestroyCallbackMutex_;
-};
+
+    void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
+    bool IsAutoSplitSq() const { return isAutoSplitSq_; };
 }
 }
 
