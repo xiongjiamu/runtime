@@ -1595,9 +1595,11 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
-    const int32_t FAST_SYNC_TIMES = 20;
+    const int32_t FAST_SYNC_TIMES = 50;
     int32_t syncTimes = 0;
+    uint32_t count = 0;
     while (true) {
+        count++;
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
                           "Stream synchronize timeout, device_id=%u, stream_id=%d, timeout=%dms.",
                           device_->Id_(), streamId_, timeout);
@@ -1612,7 +1614,7 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         error = CheckContextStatus(false);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
         if ((IsTaskExcuted(GetExecuteEndTaskId(), taskId)) || (sqHead == GetTaskPosTail())) {
-            return RT_ERROR_NONE;
+            break;
         }
         if (!device_->GetIsDoingRecycling()) {
             device_->WakeUpRecycleThread();
@@ -1623,14 +1625,16 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         uint32_t finishedId = static_cast<uint16_t>(MAX_UINT16_NUM);
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
         if ((syncTimes > FAST_SYNC_TIMES) && SynchronizeDelayTime(finishedId, taskId, sqHead)) {
-            return RT_ERROR_NONE;
+            break;
         }
         syncTimes = syncTimes > FAST_SYNC_TIMES ? syncTimes : syncTimes + 1;
         COND_PROC((error != RT_ERROR_NONE || finishedId == static_cast<uint16_t>(MAX_UINT16_NUM)), continue);
         if (IsTaskExcuted(finishedId, taskId)) {
-            return RT_ERROR_NONE;
+            break;
         }
     }
+    RT_LOG(RT_LOG_EVENT, "stream_id=%u, task_id=%u, count=%u", streamId_, taskId, count);
+    return error;
 }
 
 rtError_t Stream::WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimespec &beginTime, int32_t timeout)
