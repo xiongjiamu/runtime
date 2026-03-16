@@ -43,7 +43,8 @@ rtError_t DeviceSqCqPool::Init(void) const
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceSqCqPool::AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, const uint32_t drvFlag, const int32_t retryCount) const
+rtError_t DeviceSqCqPool::AllocSqCqFromDrv(const rtDeviceSqCqInfo_t *sqCqInfo, const uint32_t drvFlag, 
+    const int32_t retryCount) const
 {
     rtStreamAllocInfo_t info = {};
     constexpr uint32_t streamId = UINT32_MAX;
@@ -281,8 +282,9 @@ void DeviceSqCqPool::FreeOccupyList(void)
 }
 
 void DeviceSqCqPool::FreeReallocatedSqCqToDrv(
-    const std::list<rtDeviceSqCqInfo_t>::iterator begin, const std::list<rtDeviceSqCqInfo_t>::iterator end) {
-    for (auto it = begin; it != end; it++) {
+    const std::list<rtDeviceSqCqInfo_t>::iterator begin,
+    const std::list<rtDeviceSqCqInfo_t>::iterator end) const {
+    for (auto it = begin; it != end; ++it) {
         (void)FreeSqCqToDrv(it->sqId, it->cqId);
     }
 }
