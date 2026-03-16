@@ -51,8 +51,9 @@ bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint
 }
 
 rtError_t UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm, uint8_t**inParam, rtMemcpyCallbackParam** outParam)
+    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm, uint8_t* inParam, rtMemcpyCallbackParam** outParam)
 {
+    // 用一个结构体 参数太多了
     rtMemcpyCallbackParam *memcpyCallbackParam = RtPtrToPtr<rtMemcpyCallbackParam*>(inParam);
     memcpyCallbackParam->dst = dst;
     memcpyCallbackParam->destMax = destMax;
