@@ -593,8 +593,11 @@ int32_t DumpManager::RegisterCallback(uint32_t moduleId, AdumpCallback enableFun
 
 int32_t DumpManager::StartDumpArgs(const std::string& dumpPath)
 {
-    std::lock_guard<std::mutex> lk(resourceMtx_);
-    uint64_t dumpSwitch = dumpSetting_.GetDumpSwitch();
+    uint64_t dumpSwitch = 0;
+    {
+        std::lock_guard<std::mutex> lk(resourceMtx_);
+        dumpSwitch = dumpSetting_.GetDumpSwitch();
+    }
     if ((dumpSwitch & OP_INFO_RECORD_DUMP) == OP_INFO_RECORD_DUMP) {
         IDE_LOGW("Double OpInfoRecord Start Entry");
         return -1;
