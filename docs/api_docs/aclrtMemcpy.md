@@ -42,3 +42,21 @@ aclError aclrtMemcpy(void *dst, size_t destMax, const void *src, size_t count, a
 
     Atlas A2 训练系列产品/Atlas A2 推理系列产品
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+size_t dataSize = 8 * 2048 * sizeof(uint16_t);
+
+// Host → Device 拷贝
+aclError ret = aclrtMemcpy(devPtr, dataSize, hostPtr, dataSize,
+                           ACL_MEMCPY_HOST_TO_DEVICE);
+
+// Device → Host 拷贝（用于回读计算结果）
+ret = aclrtMemcpy(hostPtr, dataSize, devPtr, dataSize,
+                  ACL_MEMCPY_DEVICE_TO_HOST);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+

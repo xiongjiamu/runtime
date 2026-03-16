@@ -1,10 +1,20 @@
-# Runtime文档
+# Runtime 文档
 
-Runtime文档包括开发指南、API参考两部分内容，如需了解或使用Runtime，可参见昇腾社区官网[《应用开发（C&C++）》](https://hiascend.com/document/redirect/CannCommunityInferWizard)。
+CANN Runtime 提供设备管理、内存管理、Stream 管理、Kernel 加载与执行等核心能力，
+是 CANN 软件栈中连接用户应用与 Ascend NPU 硬件的运行时层。
 
-如果您希望参与文档内容贡献，可通过如下Runtime API参考目录跳转到对应章节。
+## 快速导航
 
-Runtime API参考的目录如下：
+- **新手入门：** [快速上手指南](快速上手指南.md) — 30 分钟跑通第一个算子
+- **编程模型：** [编程模型概览](api_docs/编程模型概览.md) — 理解 Device/Context/Stream 层级关系
+- **Kernel 开发：** [概念及使用说明](api_docs/概念及使用说明.md) — Kernel 加载与执行完整流程
+- **示例代码：** [example/](../example/) — 覆盖多种场景的示例
+- **错误排查：** [aclError 错误码](api_docs/aclError.md) — 完整的错误码→原因→解决方法映射
+- **外部资源：** 更多内容可参见昇腾社区官网[《应用开发（C&C++）》](https://hiascend.com/document/redirect/CannCommunityInferWizard)
+
+## API 参考目录
+
+如果您希望参与文档内容贡献，可通过如下 Runtime API 参考目录跳转到对应章节。
 
 -   [简介](api_docs/简介.md)
 -   [废弃接口&返回码列表](api_docs/废弃接口-返回码列表.md)

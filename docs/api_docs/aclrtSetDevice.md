@@ -44,3 +44,21 @@ aclError aclrtSetDevice(int32_t deviceId)
 -   多Device场景下，可在进程中通过aclrtSetDevice接口切换到其它Device，也可以调用[aclrtSetCurrentContext](aclrtSetCurrentContext.md)接口通过切换Context来切换Device。
 -   调用本接口会隐式创建默认Context，该默认Context中包含1个默认Stream。
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 指定 Device 0 用于运算
+int32_t deviceId = 0;
+aclError ret = aclrtSetDevice(deviceId);
+// 调用后会隐式创建默认 Context（含 1 个默认 Stream）
+
+// ... 业务处理 ...
+
+// 释放 Device 资源
+aclrtResetDeviceForce(deviceId);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+

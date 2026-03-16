@@ -48,3 +48,24 @@ aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlo
 | [aclrtLaunchKernelWithConfig](aclrtLaunchKernelWithConfig.md) | 在接口中指定参数列表句柄aclrtArgsHandle | Host内存 | 是 |
 | [aclrtLaunchKernelWithHostArgs](aclrtLaunchKernelWithHostArgs.md) | 在接口中指定存放核函数所有入参数据的Host内存地址指针 | Host内存 | 是 |
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 前置步骤：
+// 1. 已通过 aclrtBinaryGetFunction 获取 funcHandle
+// 2. 已通过 aclrtKernelArgsInit + aclrtKernelArgsAppend + aclrtKernelArgsFinalize
+//    组装参数列表 argsHandle
+
+uint32_t blockDim = 8;  // 并行核数
+aclError ret = aclrtLaunchKernelWithConfig(funcHandle, blockDim, stream,
+                                           nullptr, argsHandle, nullptr);
+
+// 等待计算完成
+aclrtSynchronizeStream(stream);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+> 参数组装流程请参见 [概念及使用说明](概念及使用说明.md)。
+

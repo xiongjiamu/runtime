@@ -46,3 +46,21 @@ aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy)
     -   内存大小向上对齐成32整数倍+32字节（m=ALIGN\_UP\[len,32\]+32字节）；
     -   内存起始地址需满足64字节对齐（ALIGN\_UP\[m,64\]）。
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 在 Device 上分配内存
+size_t dataSize = 8 * 2048 * sizeof(uint16_t);
+void *devPtr = nullptr;
+aclError ret = aclrtMalloc(&devPtr, dataSize, ACL_MEM_MALLOC_HUGE_FIRST);
+
+// 使用 devPtr 进行计算 ...
+
+// 释放 Device 内存
+aclrtFree(devPtr);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+

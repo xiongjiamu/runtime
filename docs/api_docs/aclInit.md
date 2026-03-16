@@ -399,3 +399,26 @@ event\_mode参数取值范围：0为默认值，表示内存模式，即Event资
 }
 ```
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+int main() {
+    // 不使用配置文件，传入 nullptr 即可
+    aclError ret = aclInit(nullptr);
+    if (ret != ACL_SUCCESS) {
+        // 初始化失败处理
+        return -1;
+    }
+
+    // ... 业务处理 ...
+
+    // 去初始化
+    ret = aclFinalize();
+    return 0;
+}
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+
