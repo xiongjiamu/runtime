@@ -11,6 +11,7 @@
 #include "api_impl_creator.hpp"
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
+#include "api_impl_uvm.hpp"
 
 namespace cce {
 namespace runtime {
@@ -19,5 +20,11 @@ ApiMbuf *CreateImplMbufAndGet()
 {
     return new (std::nothrow) ApiImplMbuf();
 }
+
+ApiImplUvm *CreateImplUvmAndGet()
+{
+    return new (std::nothrow) ApiImplUvm();
+}
+
 }  // namespace runtime
 }  // namespace cce

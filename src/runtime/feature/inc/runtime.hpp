@@ -203,6 +203,12 @@ public:
         return apiMbuf_;
     }
 
+    // Get apiUvm implement.
+    ApiMbuf *ApiUvm_() const override
+    {
+        return apiUvm_;
+    }
+
     Api *ApiImpl_() const override
     {
         return apiImpl_;
@@ -977,9 +983,11 @@ private:
 
     Api *api_;
     ApiMbuf *apiMbuf_;
+    ApiUvm *apiUvm_;
 
     Api *apiImpl_;
     ApiMbuf *apiImplMbuf_;
+    ApiUvm *apiImplUvm_;
 
     RefObject<Context *> priCtxs_[RT_MAX_DEV_NUM][RT_MAX_TS_NUM];
     RefObject<Device *> devices_[RT_MAX_DEV_NUM + 1][RT_MAX_TS_NUM];  // Last one is stub device
