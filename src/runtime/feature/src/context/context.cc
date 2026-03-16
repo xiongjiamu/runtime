@@ -3491,7 +3491,7 @@ rtError_t Context::SendAndRecvDebugTask(RtDebugSendInfo *const sendInfo, rtDebug
 {
     Driver * const devDrv = device_->Driver_();
     auto ret = devDrv->DebugSqTaskSend(device_->GetDebugSqId(), RtPtrToPtr<uint8_t *, RtDebugSendInfo *>(sendInfo), device_->Id_(),
-                                       device_->DevGetTsId());
+                                    device_->DevGetTsId());
     ERROR_RETURN(ret, "DebugSqTaskSend fail, retCode=%#x.", ret);
 
     uint32_t realReportCnt = 0U;
@@ -3902,15 +3902,14 @@ rtError_t Context::SetStreamOverflowSwitch(Stream * const stm, const uint32_t fl
 {
     rtError_t error = RT_ERROR_NONE;
     TaskInfo *tsk = nullptr;
-    
-    NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         uint32_t flipTaskId = 0;
         RtOverflowSwitchSetParam param = {stm, flags};
         error = device_->GetCtrlSQ().SendOverflowSwitchSetMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_OVERFLOW_SWITCH, param, taskGenCallback_, &flipTaskId);
         ERROR_RETURN_MSG_INNER(error, "Failed to SendOverflowSwitchSetMsg, retCode=%#x.", error);
-        SET_THREAD_TASKID_AND_STREAMID(DefaultStream_()->Id_(), flipTaskId);
+        SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
     } else {
+        NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
         TaskInfo submitTask = {};
         rtError_t errorReason = RT_ERROR_TASK_NEW;
         tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_OVERFLOW_SWITCH, errorReason);
@@ -3932,22 +3931,29 @@ ERROR_RECYCLE:
 
 rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) const
 {
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    rtError_t error = RT_ERROR_NONE;
-    NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        uint32_t flipTaskId = 0;
+        RtSetStreamTagParam param = {stm, geOpTag};
+        error = device_->GetCtrlSQ().SendSetStreamTagMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, taskGenCallback_, &flipTaskId);
+        ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
+        stm->SetStreamTag(geOpTag);
+        SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
+    } else {
+        TaskInfo submitTask = {};
+        rtError_t errorReason;
+        rtError_t error = RT_ERROR_NONE;
+        NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
 
-    TaskInfo *tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
-    NULL_PTR_RETURN(tsk, errorReason);
+        TaskInfo *tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
+        NULL_PTR_RETURN(tsk, errorReason);
 
-    (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
-    error = device_->SubmitTask(tsk, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "StreamTagSetTask task submit failed, retCode=%#x",
-                         static_cast<uint32_t>(error));
-
-    stm->SetStreamTag(geOpTag);
-
-    GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
+        (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
+        error = device_->SubmitTask(tsk, taskGenCallback_);
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "StreamTagSetTask task submit failed, retCode=%#x",
+                            static_cast<uint32_t>(error));
+        stm->SetStreamTag(geOpTag);
+        GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
+    }
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:

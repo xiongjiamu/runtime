@@ -25,10 +25,11 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
     uint32_t * const streamId, uint32_t * const taskId, Stream * const dftStm)
 {
     rtError_t error = RT_ERROR_NONE;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+    Device *device = sinkStm->Device_();
+    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
-        error = device_->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, taskGenCallback_, taskId);
-        *streamId = device_->GetCtrlSQ().GetStream()->Id_();
+        error = device->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, taskGenCallback_, taskId);
+        *streamId = device->GetCtrlSQ().GetStream()->Id_();
         ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
         mdl->SetDebugRegister(true);
         return error;
@@ -69,9 +70,10 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
 rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
 {
     rtError_t error = RT_ERROR_NONE;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+    Device *device = sinkStm->Device_();
+    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtDebugUnRegisterParam param = {mdl->Id_()};
-        error = device_->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, taskGenCallback_);
+        error = device->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, taskGenCallback_);
         ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
         mdl->SetDebugRegister(false);
         return error;
@@ -578,6 +580,9 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     }
 
     Context * const context = mdl->Context_();
+    if (context->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(mdl, streamIn, force);
+    }
     Stream * const defaultStream = context->DefaultStream_();
     error = CheckTaskCanSend(defaultStream);
     ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelPushFrontStream(streamIn);,
