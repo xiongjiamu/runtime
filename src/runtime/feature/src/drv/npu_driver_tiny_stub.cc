@@ -36,6 +36,14 @@ rtError_t NpuDriver::GetStarsInfo(const uint32_t deviceId, const uint32_t tsId, 
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t NpuDriver::GetQosInfoByMailBox(const uint32_t deviceId, const uint32_t tsId, ts_ctrl_msg_body_t &queryAck)
+{
+    UNUSED(deviceId);
+    UNUSED(tsId);
+    UNUSED(queryAck);
+    return RT_ERROR_NONE;
+}
+
 rtError_t NpuDriver::GetTsfwVersion(const uint32_t deviceId, const uint32_t tsId, uint32_t &version)
 {
     UNUSED(deviceId);

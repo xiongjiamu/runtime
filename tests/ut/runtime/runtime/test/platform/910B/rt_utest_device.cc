@@ -2922,3 +2922,17 @@ TEST_F(CloudV2DeviceTest, BlockFree_test)
     SegmentManager segManager(nullptr, 0U, true);
     segManager.SegmentFree(0U);
 }
+
+TEST_F(CloudV2DeviceTest, InitQosCfg)
+{
+    RawDevice *device = new RawDevice(0);
+    device->deviceId_ = 0;
+    device->tsId_ = 0;
+    MOCKER_CPP(&NpuDriver::GetDeviceInfoByBuff).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_DRV_ERR));
+   
+    uint32_t ret = device->InitQosCfg();
+    EXPECT_EQ(ret, 0);
+    delete device;
+}
