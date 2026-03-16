@@ -99,6 +99,7 @@ private:
     std::map<uint32_t, AdumpCallback> disableCallbackFunc_;
     std::string dumpConfigInfo_;
     bool isEnvExceptionDump_ = false;
+    bool isCaptureDumpServerInit_ = false;
 };
 } // namespace Adx
 #endif // DUMP_MANAGER_H

@@ -39,6 +39,7 @@
 
 namespace Adx {
 constexpr uint32_t DUMP_SLICE_SIZE = 128 * 1024 * 1024; // 128MB
+constexpr uint32_t DUMP_STREAM_SYNC_TIMEOUT = 60000U;   // 60 seconds
 
 struct ChunkContext {
     std::vector<char>& buffer;
@@ -157,6 +158,24 @@ public:
 
     void waitAndClear()
     {
+        // 先同步所有 dump stream 上的任务
+        {
+            std::lock_guard<std::mutex> lock(mtx_);
+            for (const auto& item : resourceMap_) {
+                if (item.second != nullptr && item.second->stm != nullptr) {
+                    // 使用带超时的同步，每个 stream 最多等待 60 秒
+                    rtError_t ret = rtStreamSynchronizeWithTimeout(item.second->stm, DUMP_STREAM_SYNC_TIMEOUT);
+                    if (ret != RT_ERROR_NONE) {
+                        IDE_LOGE("Sync dump stream timeout or failed, key: %s, ret: %d", item.first.c_str(), ret);
+                        continue; // 继续处理其他 stream
+                    }
+                    IDE_LOGI("Dump stream synchronized, key: %s", item.first.c_str());
+                }
+            }
+            IDE_LOGI("All dump streams synchronized");
+        }
+
+        // 停止 cleanup 线程并清理资源
         StopCleanupThread();
         clear();
         IDE_LOGI("All dump operations completed and resources cleared");
