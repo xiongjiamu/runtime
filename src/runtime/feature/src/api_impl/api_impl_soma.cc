@@ -117,7 +117,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
         params->stm = stm;
         RT_LOG(RT_LOG_DEBUG, "Register MemPoolFreeAsync callback with data ptr=%" PRIx64 ", stream_id=%d.",
             RtPtrToValue(ptr), stm->Id_());
-        rtError_t error = Api::Instance()->LaunchHostFunc(stm, ApiImplSoma::MemPoolFreeAsyncCallback, RtPtrToPtr<void *>(memBuffer));
+        Api * const apiObj = Runtime::Instance()->ApiImpl_();
+        rtError_t error = apiObj->LaunchHostFunc(stm, ApiImplSoma::MemPoolFreeAsyncCallback, RtPtrToPtr<void *>(memBuffer));
         if (error != RT_ERROR_NONE) {
             DELETE_A(memBuffer);
             RT_LOG(RT_LOG_ERROR, "Failed to register MemPoolFreeAsync callback.");
