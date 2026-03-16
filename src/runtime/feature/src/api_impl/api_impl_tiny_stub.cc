@@ -299,5 +299,36 @@ rtError_t ApiImpl::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
     UNUSED(value);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImplUvm::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, Stream* const stream)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(location);
+    UNUSED(flags);
+    UNUSED(stream);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+// [CHR]TODO 批量预取接口的参数拷贝需要做重构,重新设计函数用于参数拷贝动作,一拷一解包,原型如下:
+// UvmCallback::FillPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
+// UvmCallback::FillArrayPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
+
+rtError_t ApiImplUvm::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    Stream* const stream)
+{
+    UNUSED(ptrs);
+    UNUSED(sizes);
+    UNUSED(count);
+    UNUSED(prefetchLocs);
+    UNUSED(prefetchLocIdxs);
+    UNUSED(numPrefetchLocs);
+    UNUSED(flags);
+    UNUSED(stream);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }

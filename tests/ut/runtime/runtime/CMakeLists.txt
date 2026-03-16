@@ -109,6 +109,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_dqs.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_soma.cc
 )
 
 set(runtimeut_src_david_series_common_c_list
@@ -271,9 +272,11 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_david.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_soma.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_david.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
@@ -355,6 +358,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
@@ -505,6 +509,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_creator.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v200/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
@@ -1300,6 +1305,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v201/api_impl_v200_adapt.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/v201/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
