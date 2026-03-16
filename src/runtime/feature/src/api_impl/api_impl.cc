@@ -1114,11 +1114,11 @@ rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const a
     funcHandle->GetKernelLength(funcSize1, funcSize2);
     if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
         // there is only one size, and the kernel is for vector core
-        *aivSize = (size_t)funcSize1;
-        *aicSize = (size_t)funcSize2;
+        *aivSize = RtValueToPtr<size_t>(funcSize1);
+        *aicSize = RtValueToPtr<size_t>(funcSize2);
     } else {
-        *aicSize = (size_t)funcSize1;
-        *aivSize = (size_t)funcSize2;
+        *aicSize = RtValueToPtr<size_t>(funcSize1);
+        *aivSize = RtValueToPtr<size_t>(funcSize2);
     }
     return RT_ERROR_NONE;
 }
@@ -1663,9 +1663,11 @@ rtError_t ApiImpl::StreamSynchronize(Stream * const stm, const int32_t timeout)
             curStm->Id_(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(CurrentContext())));
     }
 
-    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool) after stream synchronize.");
-    error = SomaApi::MemPoolTrimImplicit(false);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
+    rtError_t trimRet = SomaApi::MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
 
     return errCode;
 }
@@ -2037,25 +2039,6 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::EventCreateForNotify(Event ** const evt)
-{
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    *evt = new (std::nothrow) Event(curCtx->Device_(), RT_EVENT_DEFAULT, curCtx);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-
-    const rtError_t error = (*evt)->Setup();
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-                           "setup failed, retCode=%#x", error);
-    Device * const dev = curCtx->Device_();
-    if (dev != nullptr) {
-        dev->PushEvent(*evt);
-    }
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::EventDestroy(Event *evt)
 {
     TIMESTAMP_NAME(__func__);
@@ -2176,23 +2159,6 @@ rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
     }
 }
 
-rtError_t ApiImpl::EventRecordForNotify(Event * const evt, Stream * const stm)
-{
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Event record for notify failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    return evt->RecordForNotify(curStm);
-}
-
 rtError_t ApiImpl::GetEventID(Event * const evt, uint32_t * const evtId)
 {
     TIMESTAMP_NAME(__func__);
@@ -2283,11 +2249,13 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         error = evt->Synchronize(timeout);
     }
     ERROR_RETURN(error, "Synchronize event failed.");
-    RT_LOG(RT_LOG_INFO, "Event synchronize exit");
+    RT_LOG(RT_LOG_INFO, "Event synchronize exit.");
 
     RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
-    error = SomaApi::MemPoolTrimImplicit(false);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+    rtError_t trimRet = SomaApi::MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
 
     return error;
 }
@@ -2374,8 +2342,10 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
 
     if (ret != RT_ERROR_NONE){
         RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
-        ret = SomaApi::MemPoolTrimImplicit(true);
-        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "MemPoolTrimImplicit failed, ret=%d.", ret);
+        rtError_t trimRet = SomaApi::MemPoolTrimImplicit(true);
+        if (trimRet != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+        }
         ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
         COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "DevMemAlloc retry after trim failed, ret=%d.", ret);
     }
@@ -3797,8 +3767,10 @@ rtError_t ApiImpl::DeviceSynchronize(const int32_t timeout)
     rtError_t error = curCtx->Synchronize(timeout);
 
     RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
-    error = SomaApi::MemPoolTrimImplicit(false);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Implicit mempool trim failed, ret=%d.", error);
+    rtError_t trimRet = SomaApi::MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
 
     return error;
 }
@@ -5033,9 +5005,8 @@ rtError_t ApiImpl::LabelGoto(Label * const lbl, Stream * const stm)
 
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Label goto failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-
-    const uint32_t ver = curCtx->Device_()->GetTschVersion();
 #ifndef CFG_DEV_PLATFORM_PC
+    const uint32_t ver = curCtx->Device_()->GetTschVersion();
     COND_RETURN_ERROR_MSG_INNER(ver >= TS_VERSION_MORE_LABEL, RT_ERROR_FEATURE_NOT_SUPPORT,
                                 "Can not support old label goto for 64k label.");
 #endif
@@ -5385,9 +5356,8 @@ rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
         "Label goto(extend) failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
                                 "Label is not in current ctx");
-
-    const uint32_t ver = curCtx->Device_()->GetTschVersion();
 #ifndef CFG_DEV_PLATFORM_PC
+    const uint32_t ver = curCtx->Device_()->GetTschVersion();
     COND_RETURN_ERROR_MSG_INNER(ver >= TS_VERSION_MORE_LABEL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Can not support old label goto for 64k label.");
 #endif
@@ -7413,9 +7383,10 @@ rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId
     RT_LOG(RT_LOG_INFO, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(((stackType == RT_STACK_TYPE_SIMT)),
-        RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
-        "stackType=" + std::to_string(stackType));
+    if (stackType == RT_STACK_TYPE_SIMT) {
+        RT_LOG(RT_LOG_WARNING, "stackType=%u is not supported.", stackType);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((stackType > RT_STACK_TYPE_SIMT)), RT_ERROR_INVALID_VALUE,
         stackType, "[0, " + std::to_string(RT_STACK_TYPE_SIMT) + "]");
     return curCtx->GetStackBuffer(binHandle, coreType, coreId, stack, stackSize);
