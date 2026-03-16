@@ -12,7 +12,9 @@ cmake_minimum_required(VERSION 3.14)
 project (rts)
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
-set(PRODUCT_SIDE host)
+if(NOT DEFINED PRODUCT_SIDE)
+    set(PRODUCT_SIDE host)
+endif()
 
 if (CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     message(STATUS "Build with dependency cann pkgs installed")
@@ -143,6 +145,8 @@ if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
             -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -DVERSION_INFO=${VERSION_INFO}
             -DCMAKE_SKIP_RPATH=TRUE
+            -DENABLE_OPEN_SRC=TRUE
+        INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
         BUILD_ALWAYS TRUE
     )
     list(APPEND NPU_DEPENDENCIES device)
