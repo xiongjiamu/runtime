@@ -670,14 +670,41 @@ void PoolRegistry::StreamStateCallback(rtStream_t stm, rtStreamState type, void 
     }
 }
 
+void PoolRegistry::EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args)
+{
+    RT_LOG(RT_LOG_DEBUG, "PoolRegistry event callback start, period %u.", static_cast<uint32_t>(period));
+    UNUSED(args);
+
+    COND_RETURN_VOID(event == nullptr, "PoolRegistry event callback event nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_DESTROY) {
+        PoolRegistry::Instance().RemoveFromEventMap(event->EventId_());
+    }
+
+    COND_RETURN_VOID(stream == nullptr, "PoolRegistry event callback stream nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_RECORD) {
+        PoolRegistry::Instance().UpdateEventsMap(stream->Id_(), event->EventId_());
+    } else if (period == EventStatePeriod::EVENT_STATE_PERIOD_WAIT) {
+        PoolRegistry::Instance().UpdateSeqMap(stream->Id_(), event->EventId_());
+    } else {
+        RT_LOG(RT_LOG_ERROR, "EventStatePeriod period err, period=%u.", period);
+    }
+}
+
 rtError_t PoolRegistry::RegisterSomaCallBack()
 {
+
     rtError_t error = StreamStateCallbackManager::Instance().RegStreamStateCallback("Inner#SomaStreamCallback",
-    RtPtrToPtr<void *>(StreamStateCallback), nullptr, StreamStateCallback::RTS_STREAM_STATE_CALLBACK);
+        RtPtrToPtr<void *>(StreamStateCallback), nullptr, StreamStateCallback::RTS_STREAM_STATE_CALLBACK);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
-    "Soma stream state callback register failed, reCode=%#x", error);
+        "Soma stream state callback register failed, reCode=%#x", error);
+    error = EventStateCallbackManager::Instance().RegEventStateCallback("Inner#SomaEventCallback",
+        RtPtrToPtr<void *>(PoolRegistry::EventStateCallbackWrapper), nullptr,
+        EventStateCallbackType::RT_EVENT_STATE_CALLBACK);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
+        "Soma event state callback register failed, reCode=%#x", error);
     return RT_ERROR_NONE;
 }
+
 
 }  // namespace runtime
 }  // namespace cce

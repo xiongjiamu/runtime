@@ -29,6 +29,7 @@
 #include "device_state_callback_manager.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "prof_ctrl_callback_manager.hpp"
+#include "event_state_callback_manager.hpp"
 #include "profiling_agent.hpp"
 #include "error_message_manage.hpp"
 #include "device_msg_handler.hpp"
@@ -2040,6 +2041,7 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
 rtError_t ApiImpl::EventDestroy(Event *evt)
 {
     TIMESTAMP_NAME(__func__);
+    EventStateCallbackManager::Instance().Notify(nullptr, evt, EventStatePeriod::EVENT_STATE_PERIOD_DESTROY);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
         IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
