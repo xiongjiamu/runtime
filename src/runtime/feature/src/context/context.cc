@@ -668,6 +668,7 @@ bool Context::IsStreamNotSync(const uint32_t flags) const
     }
     return isNotSync;
 }
+
 rtError_t Context::SyncAllStreamToGetError()
 {
     rtError_t error = RT_ERROR_NONE;
@@ -1125,14 +1126,14 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     COND_RETURN_ERROR(rtNotifyRecord->type != TS_TASK_TYPE_NOTIFY_RECORD, RT_ERROR_STREAM_INVALID,
         "EndGraph task type=%u", rtNotifyRecord->type);
     rtNotifyRecord->u.notifyrecordTask.notifyId = ntf->GetNotifyId();
-    rtStarsSqe_t sqeMem = {};
-    ConstructSqeForNotifyRecordTask(rtNotifyRecord, &sqeMem);
+    uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
+    ConstructStarsSqeForNotifyRecordTask(rtNotifyRecord, sqeMem);
 
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
     auto error = MemcopyAsync(
-        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
+        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
         &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
@@ -2586,7 +2587,6 @@ rtError_t Context::ModelDestroy(Model *mdl)
     return RT_ERROR_NONE;
 }
 
-
 rtError_t Context::ModelUnbindStream(Model * const mdl, Stream * const stm)
 {
     std::unique_lock<std::mutex> taskLock(streamLock_);
@@ -2765,7 +2765,6 @@ rtError_t Context::ModelAbort(Model * const mdl) const
     return error;
 }
 
-
 rtError_t Context::ModelExit(Model * const mdl, Stream * const stm)
 {
     rtError_t error;
@@ -2796,7 +2795,6 @@ ERROR_RECYCLE:
     return error;
 }
 
-
 rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag) const
 {
     rtError_t error;
@@ -2806,10 +2804,6 @@ rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, con
 
     return error;
 }
-
-
-
-
 
 rtError_t Context::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
 {
@@ -3015,8 +3009,6 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtMdcProfTask);
     return error;
 }
-
-
 
 rtError_t Context::LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const
 {
@@ -3283,6 +3275,7 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtCommonCmdTask);
     return error;
 }
+
 bool Context::IsStreamAbortSupported()
 {
     return device_->CheckFeatureSupport(TS_FEATURE_STREAM_ABORT);
@@ -4745,6 +4738,7 @@ void Context::DestroyContextCallBackThread(void)
         hostFuncCallBackThread_.reset(nullptr);
     }
 }
+
 void Context::PushContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
@@ -4755,6 +4749,7 @@ void Context::PushContextErrMsg()
     RT_LOG(RT_LOG_INFO, "Push error msg");
 #endif
 }
+
 void Context::PopContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
