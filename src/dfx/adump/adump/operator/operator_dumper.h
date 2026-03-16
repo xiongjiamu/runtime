@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include "proto/op_mapping.pb.h"
+#include "adump_pub.h"
 #include "dump_setting.h"
 #include "dump_tensor.h"
 
@@ -24,6 +25,8 @@ public:
     OperatorDumper &OutputDumpTensor(const std::vector<DumpTensor> &outputTensors);
     OperatorDumper &RuntimeStream(aclrtStream stream);
     int32_t Launch();
+    int32_t LaunchWithCfg(const DumpCfg& dumpCfg);
+    int32_t SetDevMemDumpSwitch();
 
 private:
     int32_t FillOpMappinfInfo();
@@ -31,6 +34,10 @@ private:
     int32_t FillDumpTask(int32_t deviceId);
     void DumpInput(toolkit::aicpu::dump::Task &task);
     void DumpOutput(toolkit::aicpu::dump::Task &task);
+    int32_t InitDevMemDumpSwitch();
+    void FreeDevMemDumpSwitch();
+    uint64_t GetDevMemDumpSwitch();
+    void FillOpMappingInfoWithCfg(const DumpCfg& dumpCfg);
 
     int32_t LaunchDumpKernal() const;
     int32_t LaunchDumpKernal(const void *const protoMsgDevMem, const void *const protoMsgSizeDevMem) const;

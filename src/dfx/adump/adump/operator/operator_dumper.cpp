@@ -23,6 +23,10 @@ constexpr uint32_t AI_CPU_LOAD_FLAG = 1U;
 constexpr uint32_t TASK_ID_BITS_MASK = 0x0000FFFFU; // 16 bits, 1111,1111,1111,1111
 constexpr int32_t TASK_ID_LEN_16 = 16;
 constexpr char DUMP_KERNAL_OP_NAME[] = "DumpDataInfo";
+void *g_devMemDumpSwitch{nullptr};
+constexpr uint32_t DUMP_SWITCH_DUMP_TENSOR = 0x1U;
+constexpr uint32_t DUMP_SWITCH_DUMP_STATS = 0x2U;
+constexpr uint32_t DUMP_SWITCH_DUMP_OVERFLOW = 0x4U;
 } // namespace
 
 OperatorDumper::OperatorDumper(const std::string &opType, const std::string &opName)
@@ -45,6 +49,62 @@ OperatorDumper &OperatorDumper::OutputDumpTensor(const std::vector<DumpTensor> &
 {
     outputTensors_ = outputTensors;
     return *this;
+}
+
+int32_t OperatorDumper::InitDevMemDumpSwitch()
+{
+    if (g_devMemDumpSwitch == nullptr) {
+        uint64_t dumpSwitchSize = static_cast<uint64_t>(sizeof(uint64_t));
+        uint16_t moduleId = static_cast<uint16_t>(IDEDD);
+        rtError_t rtRet = rtMalloc(&g_devMemDumpSwitch, dumpSwitchSize, RT_MEMORY_HBM, moduleId);
+        IDE_CTRL_VALUE_FAILED(rtRet == RT_ERROR_NONE, return ADUMP_FAILED,
+            "rtMalloc for dump switch on device failed! ret: 0x%X", rtRet);
+
+        IDE_LOGI("rtMalloc for dump switch on device success. addr: %p, size: %lu", g_devMemDumpSwitch, dumpSwitchSize);
+        if (SetDevMemDumpSwitch() != ADUMP_SUCCESS) {
+            IDE_LOGE("Init set dump switch on device failed!");
+            DumpMemory::FreeDevice(g_devMemDumpSwitch);
+            return ADUMP_FAILED;
+        }
+    }
+    return ADUMP_SUCCESS;
+}
+
+int32_t OperatorDumper::SetDevMemDumpSwitch()
+{
+    if (g_devMemDumpSwitch != nullptr) {
+        uint64_t dumpSwitch = GetDevMemDumpSwitch();
+        uint64_t dumpSwitchSize = static_cast<uint64_t>(sizeof(uint64_t));
+        rtError_t rtRet = rtMemcpy(g_devMemDumpSwitch, dumpSwitchSize, &dumpSwitch, dumpSwitchSize, RT_MEMCPY_HOST_TO_DEVICE);
+        IDE_CTRL_VALUE_FAILED(rtRet == RT_ERROR_NONE, return ADUMP_FAILED,
+            "rtMemcpy for dump switch on device failed! ret: 0x%X", rtRet);
+        IDE_LOGI("Set dump switch on device success. addr: %p, dump switch: %lu", g_devMemDumpSwitch, dumpSwitch);
+    }
+    return ADUMP_SUCCESS;
+}
+
+void OperatorDumper::FreeDevMemDumpSwitch()
+{
+    if (g_devMemDumpSwitch != nullptr) {
+        DumpMemory::FreeDevice(g_devMemDumpSwitch);
+        IDE_LOGI("Free dump switch on device success.");
+    }
+}
+
+uint64_t OperatorDumper::GetDevMemDumpSwitch()
+{
+    uint64_t dumpSwtich = 0;
+    if (setting_.GetDumpStatus()) {
+        if (setting_.GetDumpData().compare(DUMP_STATS_DATA) == 0) {
+            dumpSwtich |= DUMP_SWITCH_DUMP_STATS;
+        } else {
+            dumpSwtich |= DUMP_SWITCH_DUMP_TENSOR;
+        }
+    }
+    if (setting_.GetDumpDebugStatus()) {
+        dumpSwtich |= DUMP_SWITCH_DUMP_OVERFLOW;
+    }
+    return dumpSwtich;
 }
 
 OperatorDumper &OperatorDumper::RuntimeStream(aclrtStream stream)
@@ -72,9 +132,72 @@ int32_t OperatorDumper::Launch()
     return ADUMP_SUCCESS;
 }
 
+int32_t OperatorDumper::LaunchWithCfg(const DumpCfg &dumpCfg)
+{
+    IDE_LOGI("Start to launch dump with cfg op %s[%s], input(%zu), output(%zu).", opName_.c_str(), opType_.c_str(),
+        inputTensors_.size(), outputTensors_.size());
+
+    IDE_CTRL_VALUE_FAILED(InitDevMemDumpSwitch() == ADUMP_SUCCESS, return ADUMP_FAILED,
+        "Init dump switch on device failed!");
+
+    IDE_CTRL_VALUE_FAILED(FillOpMappinfInfo() == ADUMP_SUCCESS, return ADUMP_FAILED,
+        "Fill op mapping info failed!");
+
+    FillOpMappingInfoWithCfg(dumpCfg);
+
+    IDE_CTRL_VALUE_FAILED(LaunchDumpKernal() == ADUMP_SUCCESS, return ADUMP_FAILED, "Launch dump kernal failed!");
+    return ADUMP_SUCCESS;
+}
+
+void OperatorDumper::FillOpMappingInfoWithCfg(const DumpCfg &dumpCfg)
+{
+    for (size_t i = 0; i < dumpCfg.numAttrs; ++i) {
+        DumpAttr* attr = &(dumpCfg.attrs[i]);
+        switch (attr->id) {
+            case DUMP_ATTR_MODEL_NAME:
+                if (attr->value.modelName != nullptr) {
+                    IDE_LOGD("Fill model_name: %s", attr->value.modelName);
+                    opMappingInfo_.set_model_name(std::string(attr->value.modelName));
+                }
+                break;
+            case DUMP_ATTR_MODEL_ID:
+                IDE_LOGD("Fill model_id: %u", attr->value.modelId);
+                opMappingInfo_.set_model_id(attr->value.modelId);
+                break;
+            case DUMP_ATTR_STEP_ID_ADDR:
+                if (attr->value.stepIdAddr != 0U) {
+                    IDE_LOGD("Fill step_id_add: 0x%llx", attr->value.stepIdAddr);
+                    opMappingInfo_.set_step_id_addr(attr->value.stepIdAddr);
+                }
+                break;
+            case DUMP_ATTR_ITER_PER_LOOP_ADDR:
+                if (attr->value.iterPerLoopAddr != 0U) {
+                    IDE_LOGD("Fill iterations_per_loop_addr: 0x%llx", attr->value.iterPerLoopAddr);
+                    opMappingInfo_.set_iterations_per_loop_addr(attr->value.iterPerLoopAddr);
+                }
+                break;
+            case DUMP_ATTR_LOOP_COND_ADDR:
+                if (attr->value.loopCondAddr != 0U) {
+                    IDE_LOGD("Fill loop_cond_addr: 0x%llx", attr->value.loopCondAddr);
+                    opMappingInfo_.set_loop_cond_addr(attr->value.loopCondAddr);
+                }
+                break;
+            case DUMP_ATTR_DUMP_STEP:
+                if (attr->value.dumpStep != nullptr) {
+                    IDE_LOGD("Fill dump_step: %s", attr->value.dumpStep);
+                    opMappingInfo_.set_dump_step(std::string(attr->value.dumpStep));
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    opMappingInfo_.set_dump_switch_addr(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(g_devMemDumpSwitch)));
+}
+
 int32_t OperatorDumper::FillOpMappinfInfo()
 {
-    // Set defualt
+    // Set default
     opMappingInfo_.clear_task();
     opMappingInfo_.set_flag(AI_CPU_LOAD_FLAG);
     if (setting_.GetDumpData().compare(DUMP_STATS_DATA) == 0) {
