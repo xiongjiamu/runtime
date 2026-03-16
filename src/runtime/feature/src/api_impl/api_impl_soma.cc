@@ -125,7 +125,7 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
            "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
     ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(Runtime::Instance()->CurrentContext()->Device_()),
-           "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.")
+           "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.");
     COND_RETURN_WARN(&halMemPoolMalloc == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
     "[drv api] halMemPoolMalloc does not exist");
     COND_RETURN_WARN(&halMemPoolFree == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
