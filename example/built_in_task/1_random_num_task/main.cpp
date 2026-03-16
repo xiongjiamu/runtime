@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <memory>
 #include <acl/acl.h>
 #include "utils.h"
 
@@ -55,8 +56,6 @@ aclError NormalBF16Async(
 
 int main()
 {
-    aclError ret;
-
     // 初始化 ACL
     CHECK_ERROR(aclInit(NULL));
 
@@ -65,22 +64,18 @@ int main()
     aclrtStream stream;
     CHECK_ERROR(aclrtCreateStream(&stream));
 
+    uint64_t seed = 0;
     uint64_t num = 128;
-    size_t size = num * sizeof(uint64_t); // 申请足够大内存
+    size_t size = num * sizeof(uint64_t); // 申请足够大内存存放随机数结果
     // 申请 Device 内存
     void* devOutput = NULL;
-    ret = aclrtMalloc(&devOutput, size, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_ERROR(ret);
+    CHECK_ERROR(aclrtMalloc(&devOutput, size, ACL_MEM_MALLOC_HUGE_FIRST));
     // 准备 Host 数据
-    void* hostOutput = malloc(size);
+    auto hostOutput = std::unique_ptr<void, decltype(&free)>(malloc(size), free);
+
     // 申请存放随机数状态 counter 的device内存 （要求 16Byte)
     void* counterAddr = NULL;
-    ret = aclrtMalloc((void**)&counterAddr, 16, ACL_MEM_MALLOC_HUGE_FIRST);
-    if (ret != ACL_SUCCESS) {
-        free(hostOutput);
-        return -1;
-    }
-    uint64_t seed = 0;
+    CHECK_ERROR(aclrtMalloc((void**)&counterAddr, 16, ACL_MEM_MALLOC_HUGE_FIRST));    
 
     printf("Gen normal distribution random num, data type: float \n");
     float mean = 3.0;
@@ -89,9 +84,9 @@ int main()
     // 同步 stream
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput.get(), size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
     // 打印前5结果
-    float* floatData = (float*)hostOutput;
+    float* floatData = (float*)hostOutput.get();
     for (int i = 0; i < 5; i++) {
         printf("Random result[%d] = %f\n", i, floatData[i]);
     }
@@ -103,9 +98,9 @@ int main()
     // 同步 stream
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput.get(), size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
     // 打印前5结果
-    BF16* bf16Data = (BF16*)hostOutput;
+    BF16* bf16Data = (BF16*)hostOutput.get();
     for (int i = 0; i < 5; i++) {
         printf("Random result[%d] = %#x\n", i, bf16Data[i]);
     }
@@ -117,9 +112,9 @@ int main()
     // 同步 stream
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput.get(), size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
     // 打印前5结果
-    Float16* fp16Data = (Float16*)hostOutput;
+    Float16* fp16Data = (Float16*)hostOutput.get();
     for (int i = 0; i < 5; i++) {
         printf("Random result[%d] = %#x\n", i, fp16Data[i]);
     }
@@ -131,9 +126,9 @@ int main()
     // 同步 stream
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput.get(), size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
     // 打印前5结果
-    int32_t* int32Data = (int32_t*)hostOutput;
+    int32_t* int32Data = (int32_t*)hostOutput.get();
     for (int i = 0; i < 5; i++) {
         printf("Random result[%d] = %d\n", i, int32Data[i]);
     }
@@ -144,15 +139,14 @@ int main()
     // 同步 stream
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     // 拷回结果
-    CHECK_ERROR(aclrtMemcpy(hostOutput, size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ERROR(aclrtMemcpy(hostOutput.get(), size, devOutput, size, ACL_MEMCPY_DEVICE_TO_HOST));
     // 打印前5结果
-    uint8_t* uint8Data = (uint8_t*)hostOutput;
+    uint8_t* uint8Data = (uint8_t*)hostOutput.get();
     for (int i = 0; i < 5; i++) {
         printf("Random result[%d] = %u\n", i, uint8Data[i]);
     }
 
     // 释放资源
-    free(hostOutput);
     aclrtFree(devOutput);
     aclrtFree(counterAddr);
     aclrtDestroyStream(stream);
