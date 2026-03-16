@@ -18,7 +18,6 @@
 #include "npu_driver.hpp"
 #include "task.hpp"
 #include "error_message_manage.hpp"
-#include "mmpa/mmpa_api.h"
 #ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
 #endif
@@ -657,6 +656,10 @@ rtError_t Stream::Setup()
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
             if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
                 error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
@@ -3708,7 +3711,7 @@ void Stream::EnterFailureAbort()
         eventTaskList.clear();
     }
 }
-bool Stream::IsSeparateSendAndRecycle()
+bool Stream::IsSeparateSendAndRecycle() const
 {
     return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
          !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
