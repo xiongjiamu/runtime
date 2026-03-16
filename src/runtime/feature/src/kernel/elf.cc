@@ -791,6 +791,7 @@ static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section
     kernelInfo->functionEntryFlag = KERNEL_FUNCTION_ENTRY_DISABLE;
     kernelInfo->isSupportFuncEntry = false;
     kernelInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    kernelInfo->userArgsNum = USER_ARGS_MAX_NUM;
 }
 
 static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *section,
@@ -1702,7 +1703,7 @@ rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string
 
     if ((type >= RT_FUNCTION_TYPE_PARAM_INFO) || (type == 0)) {
         RT_LOG(RT_LOG_WARNING, "No data segment with the type value of %u was found.", type);
-        return RT_ERROR_INVALID_VALUE;
+        return RT_ERROR_INVALID_VALUE; // 考虑特殊错误码
     }
 
     const std::string targetSection = ELF_SECTION_PREFIX_ASCEND_META + kernelName;

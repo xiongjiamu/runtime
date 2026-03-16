@@ -20,12 +20,13 @@ namespace cce {
 namespace runtime {
 class Event;
 
-enum RtModelCaptureStatus {
-    RT_MODEL_CAPTURE_STATUS_NONE        = 0, /* init status */
-    RT_MODEL_CAPTURE_STATUS_ACTIVE      = 1, /* enter capture */
-    RT_MODEL_CAPTURE_STATUS_INVALIDATED = 2, /* invalid capture */
-    RT_MODEL_CAPTURE_STATUS_FINISH      = 3, /* exit capture */
-    RT_MODEL_CAPTURE_STATUS_MAX         = 4
+enum RtCaptureModelStatus {
+    RT_CAPTURE_MODEL_STATUS_NONE = 0,            // 初始状态
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE,      // 进入capture
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED, // capture 期间发生错误
+    RT_CAPTURE_MODEL_STATUS_UPDATING, // 正在更新模型结构，不需要适配tiling下沉场景（模型结构并未改变，只是通过异步方式来更新模型中任务的sqe，这种场景下模型处于Ready状态，可以被执行）
+    RT_CAPTURE_MODEL_STATUS_FAULT,    // 故障状态，只能被销毁
+    RT_CAPTURE_MODEL_STATUS_READY, // 完成capture 或者updating，可以被执行
 };
 
 struct MsprofShapeHeader {
@@ -55,32 +56,49 @@ public:
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
     void ExitCaptureNotify();
 
-    void SetModelCaptureStatus(RtModelCaptureStatus captureStatus)
+    void SetCaptureModelStatus(RtCaptureModelStatus status)
     {
-        captureStatus_ = captureStatus;
+        captureModelStatus_ = status;
+    }
+
+    RtCaptureModelStatus GetCaptureModelStatus() const
+    {
+        return captureModelStatus_;
     }
 
     void TerminateCapture()
     {
-        if (captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) {
-            captureStatus_ = RT_MODEL_CAPTURE_STATUS_INVALIDATED;
+        if (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE) {
+            captureModelStatus_ = RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED;
         }
     }
 
     bool IsCaptureFinish() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_FINISH);
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY);
     }
 
     bool IsCapturing() const
     {
-        return ((captureStatus_ == RT_MODEL_CAPTURE_STATUS_ACTIVE) ||
-                (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED));
+        return ((captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE) ||
+                (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED));
     }
 
     bool IsCaptureInvalid() const
     {
-        return (captureStatus_ == RT_MODEL_CAPTURE_STATUS_INVALIDATED);
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED);
+    }
+
+    bool IsUpdating() const
+    {
+        return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING);
+    }
+
+    bool CanUpdate() const
+    {
+        return (
+            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY ||
+            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING);
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)
@@ -227,6 +245,9 @@ public:
         return isSqeSendFinish_;
     }
 
+    const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId) const;
+    void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
+    rtError_t Update(void);
     void ResetTrackDataReportFlag()
     {
         trackDataReportFlag_ = false;
@@ -258,12 +279,14 @@ private:
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
     rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    void ReportCacheTrackData();
+
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t ConfigSqTail(void) const;
     rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
+    RtCaptureModelStatus captureModelStatus_{RT_CAPTURE_MODEL_STATUS_NONE};
 
-    RtModelCaptureStatus captureStatus_{RT_MODEL_CAPTURE_STATUS_NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
     std::unordered_map<int32_t, std::unordered_set<int32_t>> singleOperStmIdAndCaptureStmIdMap_;
@@ -288,6 +311,7 @@ private:
     bool isSqeSendFinish_{false};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
+    std::set<void *> argLoaderBackup_;
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
 };

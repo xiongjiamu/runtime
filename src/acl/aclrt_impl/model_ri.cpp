@@ -118,6 +118,17 @@ aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI *modelRI)
     return ACL_SUCCESS;
 }
 
+aclError aclmdlRIUpdateImpl(aclmdlRI modelRI)
+{
+    const rtError_t rtErr = rtModelUpdate(static_cast<rtModel_t>(modelRI));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("model update failed, runtime result=%d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclmdlRIUpdate");
+    return ACL_SUCCESS;
+}
+
 aclError aclmdlRIDebugPrintImpl(aclmdlRI modelRI)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDebugPrint);
@@ -413,7 +424,8 @@ aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void *userData) {
+aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void *userData) 
+{
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyRegisterCallback);
     const rtError_t rtErr = rtModelDestroyRegisterCallback(static_cast<rtModel_t>(modelRI),
         reinterpret_cast<rtCallback_t>(func), userData);
@@ -425,7 +437,8 @@ aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback fun
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func) {
+aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func) 
+{
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyUnregisterCallback);
     const rtError_t rtErr = rtModelDestroyUnregisterCallback(static_cast<rtModel_t>(modelRI),
         reinterpret_cast<rtCallback_t>(func));

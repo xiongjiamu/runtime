@@ -72,7 +72,6 @@ protected:
     }
 
 private:
-    rtChipType_t oldChipType;
     bool isCfgOpWaitTaskTimeout{false};
     bool isCfgOpExcTaskTimeout{false};
 };
