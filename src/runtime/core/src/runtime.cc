@@ -6062,6 +6062,7 @@ rtError_t Runtime::SaveModelAicpuInfo(const Module* const module, const uint32_t
 rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
 {
     rtError_t ret = RT_ERROR_NONE;
+    bool readonly = prog->IsReadOnly();
     for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
         if (prog->GetBinAlignBaseAddr(i) != nullptr) {
             // save program load addr
@@ -6088,7 +6089,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
         memSize = module->GetBaseAddrSize();
         // The address in the module may be the same as that in the prog.
         std::unique_ptr<ModuleMemInfo> kernelMemInfo(std::make_unique<ModuleMemInfo>(
-                devId, memSize, devAddr, curDrv));
+                devId, memSize, devAddr, curDrv, readonly));
         COND_PROC(kernelMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
         NULL_PTR_RETURN(kernelMemInfo, RT_ERROR_MEMORY_ALLOCATION);
         COND_PROC((prog->GetBinAlignBaseAddr(devId) != devAddr && prog->LoadSize() != memSize),
@@ -6165,6 +6166,51 @@ rtError_t Runtime::RestoreModule(void) const
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
             "device=%u MemCopySync fail! src=%p, dest=%p, len=%u", node->devId, hostAddr, devAddr, memSize);
         RT_LOG(RT_LOG_DEBUG,"baseAddr=0x%llx, hostMem=0x%llx.", devAddr, hostAddr);
+    }
+    
+    std::set<void*> advisedAddrs;
+    for (const auto& node : moduleBackupList_) {
+        if (!node->readonly) {
+            continue;
+        }
+ 
+        Driver* curDrv = (node->drv != nullptr ? node->drv : devDrv);
+        void* devAddr = const_cast<void *>(node->devAddr);
+        uint32_t memSize = node->memSize;
+        
+        Device* device = GetDevice(node->devId, 0U);
+        if (device != nullptr && device->GetKernelMemoryPool() != nullptr) {
+            void* baseAddr = const_cast<void *>(device->GetKernelMemoryPool()->GetMemoryPoolBaseAddr(devAddr));
+            if (baseAddr != nullptr && advisedAddrs.find(baseAddr) != advisedAddrs.end()) {
+                std::lock_guard<std::mutex> lock(*(device->GetKernelMemoryPool()->GetMemoryPoolAdviseMutex(devAddr)));
+                rtError_t adviseError = curDrv->MemAdvise(baseAddr, static_cast<uint64_t>(memSize),
+                        RT_ADVISE_ACCESS_READONLY, node->devId);
+                if ((adviseError != RT_ERROR_NONE) && (adviseError != RT_ERROR_DRV_NOT_SUPPORT) &&
+                        (adviseError != RT_ERROR_DRV_INPUT)) {
+                    RT_LOG(RT_LOG_ERROR, "advise memory failed, error=%u, dev_mem=%p, dev_size=%u, "
+                        "advise_type=%d, device_id=%u.", adviseError, devAddr, memSize,
+                        static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), node->devId);
+                    return adviseError;
+                }
+                advisedAddrs.insert(devAddr);
+                continue;
+            }
+        }
+        
+        if (advisedAddrs.find(devAddr) != advisedAddrs.end()) {
+            continue;
+        }
+        
+        rtError_t adviseError = curDrv->MemAdvise(devAddr, static_cast<uint64_t>(memSize),
+                RT_ADVISE_ACCESS_READONLY, node->devId);
+        if ((adviseError != RT_ERROR_NONE) && (adviseError != RT_ERROR_DRV_NOT_SUPPORT) &&
+                (adviseError != RT_ERROR_DRV_INPUT)) {
+            RT_LOG(RT_LOG_ERROR, "advise memory failed, error=%u, dev_mem=%p, dev_size=%u, "
+                "advise_type=%d, device_id=%u.", adviseError, devAddr, memSize,
+                static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), node->devId);
+            return adviseError;
+        }
+        advisedAddrs.insert(devAddr);
     }
     RT_LOG(RT_LOG_DEBUG, "backup work finish");    
     return ret;

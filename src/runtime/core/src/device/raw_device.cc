@@ -330,6 +330,16 @@ rtError_t RawDevice::NotifiesReAllocId(void)
     return RT_ERROR_NONE;
 }
 
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::InitStreamSyncEsched() const
 {
     Runtime * const rt = Runtime::Instance();
