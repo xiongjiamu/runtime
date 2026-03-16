@@ -100,11 +100,10 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", static_cast<uint32_t>(msgType));
     error = DavidSendTask(taskInfo, stream_);
     ERROR_PROC_RETURN_MSG_INNER(error,
-                                TaskUnInitProc(toAicpuTask);
+                                TaskUnInitProc(taskInfo);
                                 TaskRollBack(stream_, pos);
                                 stream_->StreamUnLock();,
-                                "Failed to submit task, model_id=%u, error=%#x.",
-                                mdl->Id_(), static_cast<uint32_t>(error));
+                                "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
     stream_->StreamUnLock();
     *msgId = taskInfo->taskSn;
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
@@ -206,7 +205,7 @@ rtError_t CtrlSQ::SendModelBindMsg(Model * const mdl, Stream * const streamIn, c
 
     param.modelMaintenanceParam = { MMT_STREAM_ADD, mdl, streamIn, streamType, 0U };
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_BIND_STREAM, param);
-    if ((error != RT_ERROR_NONE) && dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+    if ((error != RT_ERROR_NONE) && device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         mdl->ModelRemoveStream(streamIn);
     }
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -340,7 +339,7 @@ rtError_t CtrlSQ::SendSetStreamTagMsg(RtCtrlMsgType msgType, const RtSetStreamTa
     param.taskType = TS_TASK_TYPE_SET_STREAM_GE_OP_TAG;
     param.setStreamTagParam = setStreamTagParam;
     param.sendParam.callback = callback;
-    const rtError_t error = CreateCtrlMsg(msgType, param, flipTaskId);
+    rtError_t error = CreateCtrlMsg(msgType, param, flipTaskId);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));

@@ -68,7 +68,7 @@ public:
     rtError_t SendOverflowSwitchSetMsg(RtCtrlMsgType msgType, const RtOverflowSwitchSetParam &overflowSwitchSetParam,
         rtTaskGenCallback callback, uint32_t *const flipTaskId);
 
-    rtError_t SendSetStreamTagMsg(RtCtrlMsgType msgType, const RtSetStreamTagParam &setStreamTagParam);
+    rtError_t SendSetStreamTagMsg(RtCtrlMsgType msgType, const RtSetStreamTagParam &setStreamTagParam, rtTaskGenCallback callback, uint32_t *const flipTaskId);
 
     Stream *GetStream() const
     {

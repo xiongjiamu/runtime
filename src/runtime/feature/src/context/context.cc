@@ -3931,6 +3931,8 @@ ERROR_RECYCLE:
 
 rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) const
 {
+    rtError_t error = RT_ERROR_NONE;
+    TaskInfo *tsk = nullptr;
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         uint32_t flipTaskId = 0;
         RtSetStreamTagParam param = {stm, geOpTag};
@@ -3941,10 +3943,9 @@ rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) cons
     } else {
         TaskInfo submitTask = {};
         rtError_t errorReason;
-        rtError_t error = RT_ERROR_NONE;
         NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
 
-        TaskInfo *tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
+        tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
         NULL_PTR_RETURN(tsk, errorReason);
 
         (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
@@ -3954,8 +3955,7 @@ rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) cons
         stm->SetStreamTag(geOpTag);
         GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
     }
-    return RT_ERROR_NONE;
-
+    return error;
 ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(tsk);
     return error;

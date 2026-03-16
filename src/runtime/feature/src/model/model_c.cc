@@ -17,6 +17,7 @@
 #include "inner_thread_local.hpp"
 #include "stream_david.hpp"
 #include "stream_c.hpp"
+#include "ctrl_sq.hpp"
 
 namespace cce {
 namespace runtime {
@@ -24,21 +25,21 @@ namespace runtime {
 rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
     uint32_t * const streamId, uint32_t * const taskId, Stream * const dftStm)
 {
+    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
+    COND_RETURN_WARN(mdl->IsDebugRegister(),
+        RT_ERROR_DEBUG_REGISTER_FAILED, "model repeat debug register!");
+
     rtError_t error = RT_ERROR_NONE;
-    Device *device = sinkStm->Device_();
+    Device *device = dftStm->Device_();
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
-        error = device->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, taskGenCallback_, taskId);
+        error = device->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, nullptr, taskId);
         *streamId = device->GetCtrlSQ().GetStream()->Id_();
         ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
         mdl->SetDebugRegister(true);
         return error;
     }
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     *streamId = static_cast<uint32_t>(dftStm->Id_());
-
-    COND_RETURN_WARN(mdl->IsDebugRegister(),
-        RT_ERROR_DEBUG_REGISTER_FAILED, "model repeat debug register!");
 
     TaskInfo *rtDbgRegTask = nullptr;
     error = CheckTaskCanSend(dftStm);
@@ -69,19 +70,18 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
 
 rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
 {
+    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
+    COND_RETURN_WARN(!mdl->IsDebugRegister(),
+        RT_ERROR_DEBUG_UNREGISTER_FAILED, "model is not debug register!");
     rtError_t error = RT_ERROR_NONE;
-    Device *device = sinkStm->Device_();
+    Device *device = dftStm->Device_();
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtDebugUnRegisterParam param = {mdl->Id_()};
-        error = device->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, taskGenCallback_);
+        error = device->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, nullptr);
         ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
         mdl->SetDebugRegister(false);
         return error;
     }
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-
-    COND_RETURN_WARN(!mdl->IsDebugRegister(),
-        RT_ERROR_DEBUG_UNREGISTER_FAILED, "model is not debug register!");
 
     TaskInfo *rtDbgUnregTask = nullptr;
     error = CheckTaskCanSend(dftStm);
