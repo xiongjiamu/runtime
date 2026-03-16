@@ -496,7 +496,6 @@ rtError_t NpuDriver::GetAvailEventNum(const uint32_t deviceId, const uint32_t ts
     const drvError_t drvRet = halResourceInfoQuery(deviceId, tsId,
         IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_NOTIFY_ONLY) ? DRV_RESOURCE_NOTIFY_ID : DRV_RESOURCE_EVENT_ID,
         &queryInfoInput);
-
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[driver interface] halResourceInfoQuery sq failed: device_id=%u, "
             "ts_id=%u, drvRetCode=%d!", deviceId, tsId, static_cast<int32_t>(drvRet));
@@ -1450,7 +1449,8 @@ rtError_t NpuDriver::SqCqFree(const uint32_t sqId, const uint32_t cqId, const ui
 rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                                         uint32_t * const sqId, uint32_t * const cqId,
                                         uint32_t * const info, const uint32_t len,
-                                        uint32_t * const msg, const uint32_t msgLen)
+                                        uint32_t * const msg, const uint32_t msgLen,
+                                        const int32_t retryCount)
 {
     struct halSqCqInputInfo normalSqCqAllocInputInfo = {};
     struct halSqCqOutputInfo normalSqCqAllocOutputInfo;
@@ -1493,7 +1493,7 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DRIVER_RESOURCE_SQCQ_ALLOC_EX)) {
         normalSqCqAllocInputInfo.cqeSize = RT_DAVID_VIRTUAL_CQE_SIZE;
         normalSqCqAllocInputInfo.sqeDepth = Runtime::macroValue_.rtsqDepth;
-        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtsqDepth;
+        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtcqDepth;
     }
 
     normalSqCqAllocInputInfo.cqeDepth =
@@ -1514,10 +1514,10 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
 
     drvError_t drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
     if (g_isAddrFlatDevice) {
-        int32_t tryCount = 0;
-        while ((drvRet != DRV_ERROR_NONE) && (tryCount < 10)) { // try count 10
+        int32_t retryCountTemp = retryCount;
+        while ((drvRet != DRV_ERROR_NONE) && (retryCountTemp > 0)) { // try count 10
             (void)mmSleep(300U); // retry every 300ms
-            tryCount++;
+            retryCountTemp--;
             drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
         }
     }

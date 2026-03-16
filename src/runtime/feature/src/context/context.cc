@@ -34,7 +34,6 @@
 #include "task_info.hpp"
 #include "task_submit.hpp"
 #include "task_to_sqe.hpp"
-#include "config.h"
 #include "stream_state_callback_manager.hpp"
 #if (!defined(CFG_VECTOR_CAST))
 #include <algorithm>
@@ -654,7 +653,6 @@ rtError_t Context::TaskReclaimforSyncDevice(const mmTimespec startTime, int32_t 
                 "Sync stream timeout=%dms, device_id=%d.", timeout, device_->Id_());
             (void)sched_yield();
         }
-
     }
     return firstError;
 }
@@ -670,6 +668,7 @@ bool Context::IsStreamNotSync(const uint32_t flags) const
     }
     return isNotSync;
 }
+
 rtError_t Context::SyncAllStreamToGetError()
 {
     rtError_t error = RT_ERROR_NONE;
@@ -1066,7 +1065,7 @@ rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Strea
     kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_SQE_UPDATE, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
     COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), errorReason);
-    std::function<void()> const kernTaskRecycle = [&, kernTask]() {
+    std::function<void()> const kernTaskRecycle = [this, kernTask]() {
         (void)device_->GetTaskFactory()->Recycle(kernTask);
     };
     ScopeGuard taskGuarder(kernTaskRecycle);
@@ -1127,14 +1126,14 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     COND_RETURN_ERROR(rtNotifyRecord->type != TS_TASK_TYPE_NOTIFY_RECORD, RT_ERROR_STREAM_INVALID,
         "EndGraph task type=%u", rtNotifyRecord->type);
     rtNotifyRecord->u.notifyrecordTask.notifyId = ntf->GetNotifyId();
-    rtStarsSqe_t sqeMem = {};
-    ConstructSqeForNotifyRecordTask(rtNotifyRecord, &sqeMem);
+    uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
+    ConstructStarsSqeForNotifyRecordTask(rtNotifyRecord, sqeMem);
 
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
     auto error = MemcopyAsync(
-        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
+        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
         &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
@@ -1479,27 +1478,26 @@ ERROR_FREE:
 rtError_t Context::LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, const Program * const prog,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType) const
 {
-    // 0KB, aicpu task not need prefetch
-    constexpr uint32_t aicpuIcachePrefetchSizeMax = 0U;
     // 32KB, K=1024. aicore can prefetch 32KB at most.
     constexpr uint32_t aicoreIcachePrefetchSizeMax = 32768U;
     // 16KB, K=1024. aivector can prefetch 16KB at most.
     constexpr uint32_t aivectorIcachePrefetchSizeMax = 16384U;
-    constexpr uint32_t prefetchUnits = 2048U;
+    // 0KB, aicpu task not need prefetch
+    constexpr uint32_t aicpuIcachePrefetchSizeMax = 0U;
     icachePrefetchCnt2 = 0U;
 
     uint32_t machine = prog->Machine();
-    uint32_t restSize1 = 0U;
-    uint32_t restSize2 = 0U;
-    uint32_t prefetchMaxSize1 = 0U;
-    uint32_t prefetchMaxSize2 = 0U;
-
     if (machine == Program::MACH_AI_MIX_KERNEL) {
         machine = kernelPtr->KernelType_();
     }
-    kernelPtr->GetKernelLength(restSize1, restSize2);
 
+    uint32_t restSize1 = 0U;
+    uint32_t restSize2 = 0U;
+    kernelPtr->GetKernelLength(restSize1, restSize2);
     mixType = kernelPtr->GetMixType();
+
+    uint32_t prefetchMaxSize1 = 0U;
+    uint32_t prefetchMaxSize2 = 0U;
     if (mixType == static_cast<uint8_t>(MIX_AIC)) {
         prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
     } else if (mixType == static_cast<uint8_t>(MIX_AIV)) {
@@ -1528,14 +1526,16 @@ rtError_t Context::LaunchKernelGetPrefetchCnt(const Kernel * const kernelPtr, co
         }
     }
     // Icache_prefetch_cnt:aic aiv prefetch instruction length, the unit is 2KB, K=1024
-    const uint32_t restSizeCnt1 = restSize1 / prefetchUnits;
+    constexpr uint32_t prefetchUnits = 2048U;
+    uint32_t restSizeCnt1 = restSize1 / prefetchUnits;
     const uint32_t prefetchMaxSizeCnt1 = prefetchMaxSize1 / prefetchUnits;
-    icachePrefetchCnt1 = (restSizeCnt1 > prefetchMaxSizeCnt1) ? prefetchMaxSizeCnt1 : restSizeCnt1;
     if (mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC)) {
-        const uint32_t restSizeCnt2 = restSize2 / prefetchUnits;
+        restSizeCnt1 = (restSize1 + prefetchUnits - 1U) / prefetchUnits;
+        const uint32_t restSizeCnt2 = (restSize2 + prefetchUnits - 1U)  / prefetchUnits;
         const uint32_t prefetchMaxSizeCnt2 = prefetchMaxSize2 / prefetchUnits;
         icachePrefetchCnt2 = (restSizeCnt2 > prefetchMaxSizeCnt2) ? prefetchMaxSizeCnt2 : restSizeCnt2;
     }
+    icachePrefetchCnt1 = (restSizeCnt1 > prefetchMaxSizeCnt1) ? prefetchMaxSizeCnt1 : restSizeCnt1;
 
     RT_LOG(RT_LOG_DEBUG, "get prefetch cnt success, prefetchCnt1=%u, prefetchCnt2=%u, mixType=%hu.",
            icachePrefetchCnt1, icachePrefetchCnt2, mixType);
@@ -1923,8 +1923,6 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtDbgUnregStreamTask);
     return RT_ERROR_DEBUG_UNREGISTER_FAILED;
 }
-
-
 
 rtError_t Context::GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const argsInfo, void ** const devArgsAddr,
     void ** const argsHandle) const
@@ -2386,6 +2384,7 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
         newStream->SetStreamFastSync(true);
     }
 
+    newStream->SetContext(this);
     if (!isSoftWareSqEnable) {
         error = newStream->Setup();
     } else {
@@ -2394,7 +2393,6 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
-    newStream->SetContext(this);
     if ((flag & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) {
         std::unique_lock<std::mutex> taskLock(streamLock_);
         streams_.push_back(newStream);
@@ -2657,7 +2655,6 @@ rtError_t Context::ModelDestroy(Model *mdl)
     return RT_ERROR_NONE;
 }
 
-
 rtError_t Context::ModelUnbindStream(Model * const mdl, Stream * const stm)
 {
     std::unique_lock<std::mutex> taskLock(streamLock_);
@@ -2836,7 +2833,6 @@ rtError_t Context::ModelAbort(Model * const mdl) const
     return error;
 }
 
-
 rtError_t Context::ModelExit(Model * const mdl, Stream * const stm)
 {
     rtError_t error;
@@ -2867,7 +2863,6 @@ ERROR_RECYCLE:
     return error;
 }
 
-
 rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag) const
 {
     rtError_t error;
@@ -2877,10 +2872,6 @@ rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, con
 
     return error;
 }
-
-
-
-
 
 rtError_t Context::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
 {
@@ -3087,8 +3078,6 @@ ERROR_RECYCLE:
     return error;
 }
 
-
-
 rtError_t Context::LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) const
 {
     const uint64_t labelSize = sizeof(rtLabelDevInfo) * num;
@@ -3151,7 +3140,9 @@ rtError_t Context::LaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, St
         "dsa task submit failed, streamId=%d, taskId=%hu, retCode=%#x",
         streamId, rtStarsCommonTask->id, error);
 
-    SET_THREAD_TASKID_AND_STREAMID(streamId, taskId);
+    if (rtStarsCommonTask->stream != nullptr) {
+        SET_THREAD_TASKID_AND_STREAMID(rtStarsCommonTask->stream->Id_(), taskId);
+    }
 
     return RT_ERROR_NONE;
 ERROR_RECYCLE:
@@ -3352,6 +3343,7 @@ ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtCommonCmdTask);
     return error;
 }
+
 bool Context::IsStreamAbortSupported()
 {
     return device_->CheckFeatureSupport(TS_FEATURE_STREAM_ABORT);
@@ -4814,6 +4806,7 @@ void Context::DestroyContextCallBackThread(void)
         hostFuncCallBackThread_.reset(nullptr);
     }
 }
+
 void Context::PushContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
@@ -4824,6 +4817,7 @@ void Context::PushContextErrMsg()
     RT_LOG(RT_LOG_INFO, "Push error msg");
 #endif
 }
+
 void Context::PopContextErrMsg()
 {
 #ifndef CFG_DEV_PLATFORM_PC
