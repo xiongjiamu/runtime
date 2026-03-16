@@ -281,6 +281,7 @@
     -   [aclrtDestroyBinary](aclrtDestroyBinary.md)
     -   [aclrtBinaryLoad](aclrtBinaryLoad.md)
     -   [aclrtBinaryUnLoad](aclrtBinaryUnLoad.md)
+    -   [aclrtFunctionGetBinary](api_docs/aclrtFunctionGetBinary.md)
 -   [模型运行实例管理](模型运行实例管理.md)
     -   [aclmdlRICaptureBegin](aclmdlRICaptureBegin.md)
     -   [aclmdlRICaptureGetInfo](aclmdlRICaptureGetInfo.md)

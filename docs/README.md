@@ -575,6 +575,8 @@ Runtime API参考的目录如下：
     -   [aclrtMemManagedLocation](api_docs/aclrtMemManagedLocation.md)
     -   [aclrtMemManagedLocationType](api_docs/aclrtMemManagedLocationType.md)
     -   [aclrtMemManagedRangeAttribute](api_docs/aclrtMemManagedRangeAttribute.md)
+    -   [aclmdlRITask](api_docs/aclmdlRITask.md)
+ 	-   [aclmdlRITaskType](api_docs/aclmdlRITaskType.md)
     -   [aclDataBuffer](api_docs/aclDataBuffer.md)
         -   [aclCreateDataBuffer](api_docs/aclCreateDataBuffer.md)
         -   [aclDestroyDataBuffer](api_docs/aclDestroyDataBuffer.md)
