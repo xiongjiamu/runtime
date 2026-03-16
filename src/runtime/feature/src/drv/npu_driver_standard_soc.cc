@@ -546,7 +546,9 @@ rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t
         .va = va,
         .maxSize = size
     };
- 
+    
+    COND_RETURN_WARN(&halMemPoolCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+    "[drv api] halMemPoolCreate does not exist");
     drvRet = halMemPoolCreate(pool, prop);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] halMemPoolCreate failed: drvRetCode=%d.", static_cast<int32_t>(drvRet));
@@ -562,7 +564,9 @@ rtError_t NpuDriver::StreamMemPoolDestroy(const uint32_t deviceId, const uint64_
         .poolId = poolId,
         .devId = deviceId
     };
- 
+    
+    COND_RETURN_WARN(&halMemPoolDestroy == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+    "[drv api] halMemPoolFree does not exist");
     drvRet = halMemPoolDestroy(pool);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] halMemPoolDestroy failed: drvRetCode=%d.", static_cast<int32_t>(drvRet));
