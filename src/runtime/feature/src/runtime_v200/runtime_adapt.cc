@@ -14,6 +14,7 @@
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
+#include "api_impl_soma.hpp"
 #include "context.hpp"
 #include "ctrl_stream.hpp"
 #include "engine_stream_observer.hpp"
