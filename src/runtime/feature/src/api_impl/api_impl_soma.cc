@@ -104,7 +104,7 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     
         AicpuOpType opType = AicpuOpType::FREE;
         ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-        error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
+        error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), 2);
 
         return error;
     } else {
