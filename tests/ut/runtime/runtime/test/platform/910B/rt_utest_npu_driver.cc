@@ -132,6 +132,7 @@ TEST_F(CloudV2NpuDriverTest, MemcpyAsyncCallback)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
     UvmCallback::MemcpyAsyncCallback(nullptr);
     rtMemcpyCallbackParam *memcpyCallbackParam = new rtMemcpyCallbackParam;
     memcpyCallbackParam->dst = (void*)0x42;
@@ -140,7 +141,7 @@ TEST_F(CloudV2NpuDriverTest, MemcpyAsyncCallback)
     memcpyCallbackParam->cnt = 64;
     memcpyCallbackParam->kind = RT_MEMCPY_DEVICE_TO_DEVICE;
     memcpyCallbackParam->checkKind = true;
-    memcpyCallbackParam->stm = stream;
+    memcpyCallbackParam->stm = stm;
     UvmCallback::MemcpyAsyncCallback(static_cast<void *>(memcpyCallbackParam));
     DELETE_O(memcpyCallbackParam);
 }
