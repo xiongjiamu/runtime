@@ -17,6 +17,7 @@
 #include <unordered_set>
 #include "driver/ascend_hal.h"
 #include "npu_driver_base.hpp"
+#include "tsch_defines.h"
 
 namespace cce {
 namespace runtime {
@@ -366,6 +367,7 @@ public:
     static rtError_t GetPhyDevIdByMemShareHandle(uint64_t shareableHandle, uint32_t *const peerPhyDevId);
     rtError_t DeviceGetBareTgid(uint32_t * const pid) const override;
     static Driver *Instance_();
+    static rtError_t GetQosInfoByMailBox(const uint32_t deviceId, const uint32_t tsId, ts_ctrl_msg_body_t &queryAck);
 
     rtError_t SqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t groupId,
                            uint32_t * const sqId, uint32_t * const cqId) override;
