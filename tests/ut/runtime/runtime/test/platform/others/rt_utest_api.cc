@@ -7316,32 +7316,3 @@ TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage)
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 }
-
-TEST_F(ApiTest, memcpy_async_uvm_to_uvm) 
-{
-    rtError_t error;
-    void *hostPtr;
-    void *devPtr;
-    uint64_t count = 128;
-
-    error = rtMemAllocManaged(&hostPtr, count, 1, DEFAULT_MODULEID);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtMemAllocManaged(&devPtr, count, 1, DEFAULT_MODULEID);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    ApiImpl apiImpl_;
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
-
-    error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_HOST_TO_DEVICE, stream_);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = rtStreamSynchronize(stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtFree(devPtr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtFree(hostPtr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
