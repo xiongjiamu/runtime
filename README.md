@@ -213,23 +213,37 @@ bash build.sh --cann_3rd_lib_path=third_party
 > 说明：
 执行 UT 用例依赖 googletest 单元测试框架，详细介绍参见 [googletest 官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 
-编译执行`UT`测试用例：
+
+**编译执行`UT`测试用例：**
+
+执行如下命令可以编译执行`runtime`仓下的全部`UT`用例。
+```bash
+bash tests/build_ut.sh --ut
+```
+
+**指定测试模块：**
+
+`Runtime`仓中的用例非常多且执行耗时长，并且通常用户更加关注自己开发或修改的部分，所以可以通过参数指定要编译执行的模块进行快速验证：
+
+`Runtime`仓中的`UT`用例按模块分类归档在`tests/ut/`的不同目录下，具体的映射关系可以查询`tests/build.sh`中的`ut_path_map`，例如：`acl`模块的`UT`在`tests/ut/acl`下，`runtime`模块的`UT`在`tests/ut/runtime/runtime`下。编译时可以通过`--ut`指定对应的模块，下面是一个编译`runtime`模块的示例：
 
 ```bash
-bash tests/build_ut.sh --ut=acl --target=ascendcl_utest -c --cann_3rd_lib_path={your_3rd_party_path}
+bash tests/build_ut.sh --ut=runtime
 ```
-- `--ut`可以指定需要执行的`tests/ut`目录下的用例文件，例如`acl、runtime`等;
-- `--target`可以指定需要执行的用例文件编译出来的目标二进制文件（可能有多个），例如acl用例可以使用`tests/ut/acl/CMakeLists.txt`文件中定义的`ascendcl_utest`；runtime用例可以使用`tests/ut/runtime/runtime/CMakeLists.txt`文件中定义的`runtime_utest_task_910B`，执行runtime全量用例则需要指定target为`runtime_ut`;
-- `-c`可以获取覆盖率（如无需获取覆盖率，可省略此参数）。
-    > 需先安装 `lcov`(Ubuntu / Debian：`sudo apt install lcov`；openEuler：`sudo dnf install lcov`)；若因版本差异报错，请按提示调整脚本参数。
-- `--cann_3rd_lib_path`指定第三方依赖的路径，若在联网环境中，可省略此参数。
 
-UT测试用例编译输出目录为`build`，如果想清除历史编译记录，可以执行如下操作：
+在一个模块中，会根据特性划分出多个独立的目标二进制文件。例如对于`runtime`，查看`tests/ut/runtime/runtime/CMakeLists.txt`文件中的`RUNTIME_TARGET`可以看出其中包含了`runtime_utest_dfx`，`runtime_utest_model`等。编译时可以通过`--target`指定对应的二进制文件(可以同时指定多个)，下面的示例会编译`runtime`中的`runtime_utest_dfx`和`runtime_utest_model`：
 
 ```bash
-rm -rf build_ut/ output/ build/
+bash tests/build_ut.sh --ut=runtime --target=runtime_utest_dfx runtime_utest_model
 ```
-注：`tests/build_ut.sh`脚本支持的详细命令参数可以通过`bash tests/build_ut.sh -h`查看。
+
+此外，还可以通过`-c`获取覆盖率，`--cann_3rd_lib_path`指定第三方依赖的路径(联网环境中，可忽略此参数)等，更加详细的编译命令参数可以通过`bash tests/build_ut.sh -h`查看。
+
+UT测试用例编译的过程件以及产物位于`build`和`output`下，如果想清除历史编译记录，可以执行如下操作：
+
+```bash
+rm -rf output/ build/
+```
 
 **接下来可参考[样例运行](example/README.md)尝试运行样例**。
 
