@@ -345,6 +345,23 @@ rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api,
     notifyInfo->tsId = 2;
     return RT_ERROR_NONE;
 }
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool isNeedClearFnData)
+{
+    if (callBackFunc == nullptr) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    (void)callBackFunc(fnData);
+    uint8_t* memBuffer = static_cast<uint8_t*>(fnData);
+    DELETE_A(memBuffer);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool isNeedClearFnData)
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     return ACL_RT_SUCCESS;
