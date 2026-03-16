@@ -414,6 +414,10 @@ TEST_F(RtMemoryApiTest, memcpy_async_uvm_to_uvm)
     void *devPtr;
     uint64_t count = 128;
 
+    rtStream_t stream = nullptr;
+    rtError_t err = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(err, RT_ERROR_NONE);
+
     error = rtMemAllocManaged(&hostPtr, count, 1, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -423,10 +427,10 @@ TEST_F(RtMemoryApiTest, memcpy_async_uvm_to_uvm)
     ApiImpl apiImpl_;
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
 
-    error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_HOST_TO_DEVICE, stream_);
+    error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_HOST_TO_DEVICE, stream);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtFree(devPtr);
