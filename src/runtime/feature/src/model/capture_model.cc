@@ -896,7 +896,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
     }
 }
 
-rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
+rtError_t CaptureModel::RestoreForSoftwareSq(const Device *dev)
 {
     RT_LOG(RT_LOG_INFO, "Begin restore capture model, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
     for (auto &stream : StreamList_()) {

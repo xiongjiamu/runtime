@@ -41,7 +41,7 @@ public:
     // Release sqcq in batches, release them from the pool, and simultaneously call the driver interface to release them.
     rtError_t FreeSqCqImmediately(const rtDeviceSqCqInfo_t * const sqCqList, const uint32_t freeNum);
 
-    rtError_t AllocSqCqFromDrv(rtDeviceSqCqInfo_t * const sqCqInfo, const uint32_t drvFlag, 
+    rtError_t AllocSqCqFromDrv(const rtDeviceSqCqInfo_t *sqCqInfo, const uint32_t drvFlag, 
         const int32_t retryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT) const;
     rtError_t BatchAllocSqCq(const uint32_t allcocNum, const int32_t retryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
     rtError_t FreeSqCqToDrv(const uint32_t sqId, const uint32_t cqId) const;
@@ -52,7 +52,8 @@ public:
     rtError_t TryFreeSqCqToDrv(void);
     rtError_t ReAllocSqCqForFreeList(void);
     void FreeOccupyList(void);
-    void FreeReallocatedSqCqToDrv(const std::list<rtDeviceSqCqInfo_t>::iterator begin, const std::list<rtDeviceSqCqInfo_t>::iterator end);
+    void FreeReallocatedSqCqToDrv(const std::list<rtDeviceSqCqInfo_t>::iterator begin,
+        const std::list<rtDeviceSqCqInfo_t>::iterator end) const;
 
 private:
     Device *device_;
