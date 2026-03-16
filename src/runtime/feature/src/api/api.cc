@@ -10,6 +10,7 @@
 #include "api.hpp"
 #include "api_mbuf.hpp"
 #include "api_soma.hpp"
+#include "api_uvm.hpp"
 #include "thread_local_container.hpp"
 
 namespace cce {
@@ -43,6 +44,16 @@ ApiSoma *ApiSoma::Instance()
         return nullptr;
     }
     return rtInstance->ApiSoma_();
+}
+
+ApiUvm *ApiUvm::Instance()
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    if (unlikely(rtInstance == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "Runtime::Instance == nullptr");
+        return nullptr;
+    }
+    return rtInstance->ApiUvm_();
 }
 
 }  // namespace runtime

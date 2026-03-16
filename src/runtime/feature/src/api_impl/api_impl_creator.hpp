@@ -11,13 +11,17 @@
 #define __CCE_RUNTIME_API_IMPL_CREATOR_C_HPP__
 
 #include "api.hpp"
+#include "api_impl_uvm.hpp"
 #include "api_mbuf.hpp"
+#include "api_impl_uvm.hpp"
 
 namespace cce {
 namespace runtime {
 Api *CreateImplAndGet();
 ApiMbuf *CreateImplMbufAndGet();
 ApiSoma *CreateImplSomaAndGet();
+ApiImplUvm *CreateImplUvmAndGet();
+
 }  // namespace runtime
 }  // namespace cce
 

@@ -166,6 +166,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     src/api_impl/api_error_standard_soc.cc
     src/api_impl/api_impl_standard_soc.cc
     src/api_impl/api_impl_soma.cc
+    src/api_impl/api_impl_uvm.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp

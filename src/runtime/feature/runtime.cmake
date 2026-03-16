@@ -133,6 +133,7 @@ set(libruntime_src_files_optional
     src/api_impl/api_error_standard_soc.cc
     src/api_impl/api_impl_standard_soc.cc
     src/api_impl/api_impl_soma.cc
+    src/api_impl/api_impl_uvm.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -164,6 +165,7 @@ set(libruntime_api_src_files_optional
     src/api/api_c_snapshot.cc
     src/api/api_david.cc
     src/api/api_c_xpu.cc
+    src/api/api_c_uvm.cc
 )
 
 #------------------------- runtime v100 -------------------------
