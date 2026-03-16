@@ -49,7 +49,7 @@ Api *g_apiPtrOld = NULL;
 int32_t MsprofReporterCallbackStub(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     std::cout << "MsprofCtrlCallbackStub moduleId=" << moduleId << ", type=" << type << ", len=" << len << std::endl;
-    return MSPROF_ERROR_NONE;
+    return MSPROF_ERROR_NONE
 }
 
 void SetEnvVarOn()
