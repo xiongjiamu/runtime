@@ -111,8 +111,6 @@ DumpManager::DumpManager()
         EnableExceptionDumpWithEnv();
         // 2. 通过环境变量使能Kernel Dfx Dump
         KernelDfxDumper::Instance();
-        // 3. 注册快照回调：快照备份前关闭Data Dump Server
-        RegisterSnapShotCallback();
     } catch (...) {
         IDE_LOGW("Enable dump function with env variable failed!");
     }
@@ -593,8 +591,11 @@ int32_t DumpManager::RegisterCallback(uint32_t moduleId, AdumpCallback enableFun
 
 int32_t DumpManager::StartDumpArgs(const std::string& dumpPath)
 {
-    std::lock_guard<std::mutex> lk(resourceMtx_);
-    uint64_t dumpSwitch = dumpSetting_.GetDumpSwitch();
+    uint64_t dumpSwitch = 0;
+    {
+        std::lock_guard<std::mutex> lk(resourceMtx_);
+        dumpSwitch = dumpSetting_.GetDumpSwitch();
+    }
     if ((dumpSwitch & OP_INFO_RECORD_DUMP) == OP_INFO_RECORD_DUMP) {
         IDE_LOGW("Double OpInfoRecord Start Entry");
         return -1;
@@ -629,8 +630,11 @@ int32_t DumpManager::StartDumpArgs(const std::string& dumpPath)
 
 int32_t DumpManager::StopDumpArgs()
 {
-    std::lock_guard<std::mutex> lk(resourceMtx_);
-    uint64_t dumpSwitch = dumpSetting_.GetDumpSwitch();
+    uint64_t dumpSwitch = 0;
+    {
+        std::lock_guard<std::mutex> lk(resourceMtx_);
+        dumpSwitch = dumpSetting_.GetDumpSwitch();
+    }
     if ((dumpSwitch & OP_INFO_RECORD_DUMP) != OP_INFO_RECORD_DUMP) {
         return 0;
     }
