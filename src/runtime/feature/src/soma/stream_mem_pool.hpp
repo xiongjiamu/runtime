@@ -29,15 +29,22 @@
 namespace cce {
 
 namespace runtime {
-constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (128ULL << 30);  // 128 GB
+constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (64ULL << 30);  // 64 GB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr int INVALID_STREAM_ID = -1;
+
+enum class SegmentState : uint8_t {
+    FREE = 0,
+    CACHED = 1,
+    BUSY = 2,
+};
 
 struct Segment {
     Segment(uint64_t base, uint64_t size);
     Segment(uint64_t base, uint64_t size, Segment *prev, Segment *next);
     Segment* SplitLeft(uint64_t splitedSize, bool mustSplit = false);
+    void MergeLeft();
 
     uint64_t basePtr;
     uint64_t size;
@@ -46,7 +53,7 @@ struct Segment {
     int32_t streamId;
     int32_t graphId;
     int32_t eventId;
-    bool inUse;
+    SegmentState state;
     std::unordered_set<int32_t> freeEventsMap_;
 };
 
@@ -63,6 +70,7 @@ struct SegmentComparator {
 enum class AicpuOpType : uint8_t {
     MALLOC = 0,
     FREE = 1,
+    INVALID = 0xFF,
 };
 
 struct AicpuPoolCtxArgs {
@@ -104,30 +112,37 @@ public:
     uint64_t PoolSegAddr() const { return base_; }
     uint64_t PoolSize() const { return static_cast<uint64_t>(size_); }
     uint32_t DeviceId() const { return deviceId_; }
+    int32_t GraphId() const { return graphId_; }
     bool CanDelete() const { return canDelete_; }
     rtError_t GetAttribute(rtMemPoolAttr attr, void* value);
     rtError_t SetAttribute(rtMemPoolAttr attr, const void* value);
     Segment* StreamOpportReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* StreamEventReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
     void AddEventIdToSegment(const int32_t streamId, const int32_t eventId);
+    rtError_t TrimTo(const uint64_t minBytesToKeep);
 
 private:
-    void MaintainList(Segment *seg);
+    void MergeIntoCachedSegs(Segment* &seg);
     bool CheckMergeRules(const Segment *segLeft, const Segment *segRight) const;
-    void mergeSegToTail();
+    Segment* AllocFromFreeSegs(uint64_t size);
+    void MergeIntoFreeSegs(Segment* &seg);
+    void TrimCachedSegs(const uint64_t minBytesToKeep);
+
     std::mutex mutex_;
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
+    std::set<Segment *, SegmentComparator> freeSegs_;
 
     PoolDependencyFea state_;
     Segment *tail_;
     uint64_t base_;
     uint64_t size_;
-    uint64_t busySize_;
-    uint64_t reserveSize_;
+    uint64_t busySize_; // allocated
+    uint64_t reserveSize_; // allocated + cached
     uint64_t maxBusySize_;
     uint64_t maxReservedSize_;
     uint32_t deviceId_;
+    int32_t graphId_;
     bool canDelete_;
     bool isIPCPool_;
 };
@@ -161,6 +176,8 @@ public:
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<int32_t, std::unordered_set<int32_t> > GetEventsMap() const { return eventsMap_; }
+    SegmentManager* FindMemPoolByPtr(uint64_t ptr);
+    std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
 
 private:
     PoolRegistry() = default;
