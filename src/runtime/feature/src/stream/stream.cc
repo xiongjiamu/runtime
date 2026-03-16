@@ -655,6 +655,10 @@ rtError_t Stream::Setup()
     uint32_t tmpCqId = 0U;
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
             if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
