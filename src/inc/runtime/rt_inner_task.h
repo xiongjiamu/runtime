@@ -28,11 +28,6 @@ typedef enum {
     RT_TASK_VALUE_WAIT,
 } rtTaskType;
 
-typedef enum {
-    RT_TASK_INVALID,
-    RT_TASK_VALID
-} rtTaskFlag;
-
 typedef struct rtKernelTaskParams {
     rtFuncHandle funcHandle;
     rtKernelLaunchCfg_t* cfg;
@@ -42,29 +37,6 @@ typedef struct rtKernelTaskParams {
     uint32_t numBlocks;
     uint32_t rsv[10];
 } rtKernelTaskParams;
-
-typedef struct rtEventRecordTaskParams {
-    rtEvent_t event;
-} rtEventRecordTaskParams;
-
-typedef struct rtEventWaitTaskParams {
-    rtEvent_t event;
-} rtEventWaitTaskParams;
-
-typedef struct rtEventResetTaskParams {
-    rtEvent_t event;
-} rtEventResetTaskParams;
-
-typedef struct rtValueWriteTaskParams {
-    void* devAddr;
-    uint64_t value;
-} rtValueWriteTaskParams;
-
-typedef struct rtValueWaitTaskParams {
-    void* devAddr;
-    uint64_t value;
-    uint32_t flag;
-} rtValueWaitTaskParams;
 
 typedef struct rtTaskParams {
     rtTaskType type;
@@ -77,11 +49,6 @@ typedef struct rtTaskParams {
     union {
         char reserved2[128];
         struct rtKernelTaskParams kernelTaskParams;
-        struct rtEventRecordTaskParams eventRecordTaskParams;
-        struct rtEventWaitTaskParams eventWaitTaskParams;
-        struct rtEventResetTaskParams eventResetTaskParams;
-        struct rtValueWriteTaskParams valueWriteTaskParams;
-        struct rtValueWaitTaskParams valueWaitTaskParams;
     };
 
 } rtTaskParams;
@@ -108,16 +75,6 @@ RTS_API rtError_t rtTaskGetType(rtTask_t task, rtTaskType* type);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtModelTaskDisable(rtTask_t task);
-
-/**
- * @ingroup rt_task
- * @brief get sequence id of the task
- * @param [in] task: task handle
- * @param [out] id: sequence id of the task
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
 
 #if defined(__cplusplus)
 }

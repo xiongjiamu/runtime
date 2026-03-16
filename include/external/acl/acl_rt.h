@@ -515,11 +515,6 @@ typedef enum aclmdlRITaskType {
     ACL_MODEL_RI_TASK_VALUE_WAIT,
 } aclmdlRITaskType;
 
-typedef enum aclrtTaskFlag {
-    ACL_RT_TASK_INVALID,
-    ACL_RT_TASK_VALID
-} aclrtTaskFlag;
-
 typedef struct aclmdlRIKernelTaskParams {
     aclrtFuncHandle funcHandle;
     aclrtLaunchKernelCfg* cfg;
@@ -529,29 +524,6 @@ typedef struct aclmdlRIKernelTaskParams {
     uint32_t numBlocks;
     uint32_t rsv[10];
 } aclmdlRIKernelTaskParams;
-
-typedef struct aclmdlRIEventRecordTaskParams {
-    aclrtEvent event;
-} aclmdlRIEventRecordTaskParams;
-
-typedef struct aclmdlRIEventWaitTaskParams {
-    aclrtEvent event;
-} aclmdlRIEventWaitTaskParams;
-
-typedef struct aclmdlRIEventResetTaskParams {
-    aclrtEvent event;
-} aclmdlRIEventResetTaskParams;
-
-typedef struct aclmdlRIValueWriteTaskParams {
-    void* devAddr;
-    uint64_t value;
-} aclmdlRIValueWriteTaskParams;
-
-typedef struct aclmdlRIValueWaitTaskParams {
-    void* devAddr;
-    uint64_t value;
-    uint32_t flag;
-} aclmdlRIValueWaitTaskParams;
 
 typedef struct aclmdlRITaskParams {
     aclmdlRITaskType type;
@@ -564,11 +536,6 @@ typedef struct aclmdlRITaskParams {
     union {
         char reserved2[128];
         struct aclmdlRIKernelTaskParams kernelTaskParams;
-        struct aclmdlRIEventRecordTaskParams eventRecordTaskParams;
-        struct aclmdlRIEventWaitTaskParams eventWaitTaskParams;
-        struct aclmdlRIEventResetTaskParams eventResetTaskParams;
-        struct aclmdlRIValueWriteTaskParams valueWriteTaskParams;
-        struct aclmdlRIValueWaitTaskParams valueWaitTaskParams;
     };
 
 } aclmdlRITaskParams;
@@ -3138,18 +3105,6 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, si
 
 /**
  * @ingroup AscendCL
- * @brief Find binHandle based on funcHandle
- *
- * @param [in] funcHandle   funcHandle
- * @param [out] binHandle   binHandle
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle);
-
-/**
- * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -4421,16 +4376,6 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdl
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
-
-/**
- * @ingroup AscendCL
- * @brief get sequence id of the task
- * @param [in] task: task handle
- * @param [out] id: sequence id of the task
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetSeqId(aclmdlRITask task, uint32_t *id);
 
 /**
  * @ingroup AscendCL

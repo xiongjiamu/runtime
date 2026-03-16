@@ -970,20 +970,11 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
+rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
+                                     void *data, const uint32_t length)
 {
-    const rtError_t error = binHandle->BinaryGetMetaNum(type, numOfMeta);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "BinaryGetMetaNum failed, type=%u", type);
-        return error;
-    }
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
-                                     void **data, const size_t *dataSize)
-{
-    const rtError_t error = binHandle->BinaryGetMetaInfo(type, numOfMeta, data, dataSize);
+    Program * const prog = binHandle;
+    const rtError_t error = binHandle->BinaryGetMetaInfo(type, data, length);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "BinaryGetMetaInfo failed, type=%u", type);
         return error;
@@ -8884,13 +8875,6 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
-{
-    Program * const prog = funcHandle->Program_();
-    *binHandle = prog;
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
@@ -9000,92 +8984,6 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     return RT_ERROR_NONE;
 }
 
-rtError_t GetEventRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    if (taskInfo->type == TS_TASK_TYPE_EVENT_RECORD) {
-        params->eventRecordTaskParams.event = taskInfo->u.eventRecordTaskInfo.event;
-    } else {
-        params->eventRecordTaskParams.event = taskInfo->u.memWriteValueTask.event;
-    }
-
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-
-    RT_LOG(RT_LOG_INFO, "get succ: task_id=%hu, typeName=%s, taskType=%d, event=%p",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, params->eventRecordTaskParams.event);
-    return RT_ERROR_NONE;
-}
-
-rtError_t GetEventWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    if (taskInfo->type == TS_TASK_TYPE_STREAM_WAIT_EVENT) {
-        params->eventWaitTaskParams.event = taskInfo->u.eventWaitTaskInfo.event;
-    } else {
-        params->eventWaitTaskParams.event = taskInfo->u.memWaitValueTask.event;
-    }
-
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-
-    RT_LOG(RT_LOG_INFO, "get succ: task_id=%hu, typeName=%s, taskType=%d, event=%p",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, params->eventWaitTaskParams.event);
-    return RT_ERROR_NONE;
-}
-
-rtError_t GetEventResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    if (taskInfo->type == TS_TASK_TYPE_EVENT_RESET) {
-        params->eventResetTaskParams.event = taskInfo->u.eventResetTaskInfo.event;
-    } else {
-        params->eventResetTaskParams.event = taskInfo->u.memWriteValueTask.event;
-    }
-
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-
-    RT_LOG(RT_LOG_INFO, "get succ: task_id=%hu, typeName=%s, taskType=%d, event=%p",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, params->eventResetTaskParams.event);
-    return RT_ERROR_NONE;
-}
-
-rtError_t GetWriteValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    if (strcmp(taskInfo->typeName, "EVENT_RESET") == 0) {
-        return GetEventResetTaskParams(taskInfo, params);
-    }
-
-    params->valueWriteTaskParams.devAddr = RtValueToPtr<void*>(taskInfo->u.memWriteValueTask.devAddr);
-    params->valueWriteTaskParams.value = taskInfo->u.memWriteValueTask.value;
-
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-
-    RT_LOG(RT_LOG_INFO, "get succ: task_id=%hu, typeName=%s, taskType=%d, devAddr=%llu, value=%llu",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, taskInfo->u.memWriteValueTask.devAddr,
-        taskInfo->u.memWriteValueTask.value);
-    return RT_ERROR_NONE;
-}
-
-rtError_t GetWaitValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    params->valueWaitTaskParams.devAddr = RtValueToPtr<void*>(taskInfo->u.memWaitValueTask.devAddr);
-    params->valueWaitTaskParams.value = taskInfo->u.memWaitValueTask.value;
-    params->valueWaitTaskParams.flag = taskInfo->u.memWaitValueTask.flag;
-
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-
-    RT_LOG(RT_LOG_INFO, "get succ: task_id=%hu, typeName=%s, taskType=%d, devAddr=%llu, value=%llu, flag=%u",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, taskInfo->u.memWaitValueTask.devAddr,
-        taskInfo->u.memWaitValueTask.value, taskInfo->u.memWaitValueTask.flag);
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     const Stream* stm = taskInfo->stream;
@@ -9100,23 +8998,6 @@ rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* c
         case TS_TASK_TYPE_KERNEL_AICORE:
         case TS_TASK_TYPE_KERNEL_AIVEC:
             error = GetKernelTaskParams(taskInfo, params);
-            break;
-        case TS_TASK_TYPE_EVENT_RECORD:
-        case TS_TASK_TYPE_CAPTURE_RECORD:
-            error = GetEventRecordTaskParams(taskInfo, params);
-            break;
-        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-        case TS_TASK_TYPE_CAPTURE_WAIT:
-            error = GetEventWaitTaskParams(taskInfo, params);
-            break;
-        case TS_TASK_TYPE_EVENT_RESET:
-            error = GetEventResetTaskParams(taskInfo, params);
-            break;
-        case TS_TASK_TYPE_MEM_WRITE_VALUE:
-            error = GetWriteValueTaskParams(taskInfo, params);
-            break;
-        case TS_TASK_TYPE_MEM_WAIT_VALUE:
-            error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG(
@@ -9396,6 +9277,7 @@ rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
     return RT_ERROR_NONE;
 }
 
+<<<<<<< HEAD
 rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
 {
     const Stream* stm = task->stream;
@@ -9408,5 +9290,7 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
     return RT_ERROR_NONE;
 }
+=======
+>>>>>>> aclGraph support superkernel
 }  // namespace runtime
 }  // namespace cce
