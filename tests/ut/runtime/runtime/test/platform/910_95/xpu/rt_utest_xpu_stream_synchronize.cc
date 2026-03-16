@@ -11,13 +11,13 @@
 #include "mockcpp/mockcpp.hpp"
 #include "runtime/rt.h"
 #include "utils.h"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"
 #include "program.hpp"
-#include "arg_loader_xpu.hpp"
-#include "stream_xpu.hpp"
+#include "xpu/arg_loader_xpu.hpp"
+#include "xpu/stream_xpu.hpp"
 #undef private
 #undef protected
 #include "raw_device.hpp"
@@ -25,8 +25,8 @@
 #include "runtime.hpp"
 #include "api.hpp"
 #include "tprt.hpp"
-#include "xpu_kernel_task.h"
-#include "xpu_aicpu_c.hpp"
+#include "xpu/xpu_kernel_task.h"
+#include "xpu/xpu_aicpu_c.hpp"
 #include "api_impl.hpp"
 using namespace testing;
 using namespace cce::runtime;

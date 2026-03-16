@@ -11,16 +11,16 @@
 #include "mockcpp/mockcpp.hpp"
 #include "runtime/rt.h"
 #include "utils.h"
-#include "xpu_context.hpp"
+#include "xpu/xpu_context.hpp"
 #include "arg_manage_david.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"
 #include "program.hpp"
-#include "arg_loader_xpu.hpp"
-#include "stream_xpu.hpp"
-#include "xpu_aicpu_c.hpp"
-#include "xpu_driver.hpp"
+#include "xpu/arg_loader_xpu.hpp"
+#include "xpu/stream_xpu.hpp"
+#include "xpu/xpu_aicpu_c.hpp"
+#include "xpu/xpu_driver.hpp"
 #undef protected
 #undef private
 #include "xpu_stub.h"
@@ -29,7 +29,7 @@
 #include "api.hpp"
 #include "tprt.hpp"
 #include "inner_thread_local.hpp"
-#include "task_xpu_recycle.hpp"
+#include "xpu/task_xpu_recycle.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
