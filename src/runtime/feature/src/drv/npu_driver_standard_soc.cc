@@ -123,6 +123,33 @@ rtError_t NpuDriver::GetStarsInfo(const uint32_t deviceId, const uint32_t tsId, 
     return RT_ERROR_NONE;
 }
 
+rtError_t NpuDriver::GetQosInfoByMailBox(const uint32_t deviceId, const uint32_t tsId, ts_ctrl_msg_body_t &queryAck)
+{
+    ts_ctrl_msg_body_t queryIn = {};
+    queryIn.u.query_qos_cfg_info.type = static_cast<uint8_t>(queryAck.u.query_qos_cfg_info.type);
+    queryIn.type = OP_QUERY_QOS_INFO;
+    size_t ackCount = sizeof(ts_ctrl_msg_body_t);
+    struct tsdrv_ctrl_msg para;
+    para.tsid = tsId;
+    para.msg_len = static_cast<uint32_t>(ackCount);
+    para.msg = static_cast<void *>(&queryIn);
+
+    COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halTsdrvCtl does not exist.");
+    RT_LOG(RT_LOG_INFO, "Begin get qos info, deviceId=%u, tsId=%u, QosMasterType=%u, ackCount=%zu",
+        deviceId, tsId, queryAck.u.query_qos_cfg_info.type, ackCount);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
+        static_cast<void *>(&para), sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "[drv api] call halTsDrvCtl failed, deviceId=%u, tsId=%u, drvRetCode=%d.",
+        deviceId, tsId, static_cast<int32_t>(drvRet));
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, (ackCount != sizeof(ts_ctrl_msg_body_t)), 
+        RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR),
+        "[drv api] call halTsDrvCtl failed, deviceId=%u, tsId=%u, ackCount=%u, drvRetCode=%d.",
+        deviceId, tsId, ackCount, static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;   
+}
+
 rtError_t NpuDriver::GetTsfwVersion(const uint32_t deviceId, const uint32_t tsId, uint32_t &version)
 {
     ts_ctrl_msg_body_t queryIn = {};

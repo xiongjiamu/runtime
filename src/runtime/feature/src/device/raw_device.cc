@@ -939,18 +939,18 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
-static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type & aicoreQosCfg)
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type_t & aicoreQosCfg)
 {
-    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type));
+    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type_t));
     RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
         deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
     const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
         static_cast<void *>(&aicoreQosCfg), &bufSize);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support get aicore qos config.");
-    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type)))) {
-        RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
-            bufSize, sizeof(qos_master_config_type), static_cast<uint32_t>(error));
+    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type_t)))) {
+        RT_LOG(RT_LOG_WARNING, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
+            bufSize, sizeof(qos_master_config_type_t), static_cast<uint32_t>(error));
         return RT_ERROR_DRV_ERR;
     }
     RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
@@ -958,21 +958,52 @@ static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_t
     return RT_ERROR_NONE;
 }
 
+static rtError_t GetOneAicoreQosCfgByMailBox(const uint32_t deviceId, const uint32_t tsId, qos_master_config_type_t & aicoreQosCfg)
+{
+    ts_ctrl_msg_body_t queryAck = {};
+    queryAck.u.query_qos_cfg_info.type = static_cast<uint8_t>(aicoreQosCfg.type);
+    RT_LOG(RT_LOG_INFO, "Get aicore qos info by mailbox begin: deviceId=%u, tsId=%u, type=%u.",
+        deviceId, tsId, aicoreQosCfg.type);
+    const rtError_t error = NpuDriver::GetQosInfoByMailBox(deviceId, tsId, queryAck);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get aicore qos info by mailbox failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_INFO, "Get qos info by mailbox end: type=%u, mpamId=%u, qos=%u, pmg=%u, replace_en=%u.",
+        static_cast<uint32_t>(queryAck.u.query_qos_cfg_info.type), queryAck.u.query_qos_cfg_info.mpam_id,
+        queryAck.u.query_qos_cfg_info.qos, queryAck.u.query_qos_cfg_info.pmg,
+        static_cast<uint32_t>(queryAck.u.query_qos_cfg_info.replace_en));
+    
+    aicoreQosCfg.type = static_cast<QosMasterType>(queryAck.u.query_qos_cfg_info.type);
+    aicoreQosCfg.mpamId = queryAck.u.query_qos_cfg_info.mpam_id;
+    aicoreQosCfg.qos = queryAck.u.query_qos_cfg_info.qos;
+    aicoreQosCfg.pmg = queryAck.u.query_qos_cfg_info.pmg;
+    if (queryAck.u.query_qos_cfg_info.replace_en == 1) {
+        aicoreQosCfg.mode = 0;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t RawDevice::InitQosCfg()
 {
-    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
+    bool isGetQosByMailBox = false;
+    std::array<qos_master_config_type_t, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_INS;
+    
+    rtError_t error = RT_ERROR_NONE;
     for(int i = 0; i < MAX_ACC_QOS_CFG_NUM; i++) {
-        rtError_t error = GetOneAicoreQosCfg(deviceId_, aicoreQosCfg[i]);
-        if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
-            RT_LOG(RT_LOG_WARNING, "Not support get aicore qos config.");
-            return RT_ERROR_NONE;
+        if (!isGetQosByMailBox) {
+            error = GetOneAicoreQosCfg(deviceId_, aicoreQosCfg[i]);
         }
+        COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_NONE, "Not support get aicore qos config.");
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "InitQosCfg failed, error=%#x, index=%d.", static_cast<uint32_t>(error), i);
+            RT_LOG(RT_LOG_WARNING, "Get aicore qos info by ipc failed, index=%d, masterType=%u, error=%#x.",
+                i, static_cast<int32_t>(aicoreQosCfg[i].type), static_cast<uint32_t>(error));
+            error = GetOneAicoreQosCfgByMailBox(deviceId_, tsId_, aicoreQosCfg[i]);
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get aicore qos info by ipc failed, index=%d, masterType=%u, error=%#x.",
+                i, static_cast<int32_t>(aicoreQosCfg[i].type), static_cast<uint32_t>(error));
+            isGetQosByMailBox = true;
             return error;
         }
         error = SetQosCfg(aicoreQosCfg[i], i);
