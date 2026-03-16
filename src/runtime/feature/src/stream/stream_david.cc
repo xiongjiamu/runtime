@@ -1022,6 +1022,15 @@ void DavidStream::ResetDavidStreamConstruct()
     }
 }
 
+rtError_t DavidStream::Restore()
+{
+    rtError_t error = Stream::Restore();
+    ERROR_RETURN(error, "Stream restore failed, streamId=%d, deviceId=%u, ret=%#x.", streamId_, device_->Id_(), error);
+
+    recordVersion_.Set(0);
+    return RT_ERROR_NONE;
+}
+
 uint32_t DavidStream::GetDelayRecycleTaskSqeNum(void) const
 {
     if (IsSoftwareSqEnable()) {

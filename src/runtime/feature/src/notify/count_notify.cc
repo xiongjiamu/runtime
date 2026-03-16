@@ -66,6 +66,16 @@ rtError_t CountNotify::Setup()
     return RT_ERROR_NONE;
 }
 
+rtError_t CountNotify::ReAllocId() const
+{
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    const rtError_t ret = driver_->ReAllocResourceId(deviceId_, dev->DevGetTsId(), notifyFlag_, notifyid_, DRV_NOTIFY_ID);
+    ERROR_RETURN(ret, "CountNotifyId ReAlloc failed, notifyid=%u, device_id=%u, retCode=%d!", notifyid_, deviceId_, ret);
+    return RT_ERROR_NONE;
+}
+
 rtError_t CountNotify::Record(Stream * const streamIn, const rtCntNtyRecordInfo_t * const info)
 {
     NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
