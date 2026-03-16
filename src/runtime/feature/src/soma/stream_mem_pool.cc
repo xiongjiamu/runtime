@@ -692,7 +692,6 @@ void PoolRegistry::EventStateCallbackWrapper(Stream* stream, Event* event, Event
 
 rtError_t PoolRegistry::RegisterSomaCallBack()
 {
-
     rtError_t error = StreamStateCallbackManager::Instance().RegStreamStateCallback("Inner#SomaStreamCallback",
         RtPtrToPtr<void *>(StreamStateCallback), nullptr, StreamStateCallback::RTS_STREAM_STATE_CALLBACK);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
