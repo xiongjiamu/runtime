@@ -1,11 +1,7 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2020-2024. All rights reserved.
+ * Description: profiler.hpp
+ * Create: 2020-01-01
  */
 #ifndef CCE_RUNTIME_PROFILER_HPP
 #define CCE_RUNTIME_PROFILER_HPP
@@ -58,7 +54,7 @@ public:
     TaskTrackInfo& GetProfTaskTrackData(void) const;
     void ReportProfApi(const uint32_t devId, RuntimeProfApiData &profApiData) const;
     void ReportTaskTrack(TaskInfo * const taskInfo, const uint32_t devId) const;
-    void ModifyTrackData(TaskInfo * const taskInfo, const uint32_t devId, RuntimeProfTrackData *trackData) const;
+    void ModifyTrackData(RuntimeProfTrackData *trackData) const;
     void ReportDestroyFlipTask(const Stream * const stm, const uint32_t devId) const;
     void ReportStreamSynctaskFinish(const uint16_t profileType) const;
 
@@ -75,7 +71,6 @@ public:
     void TsProfilerStop(const uint64_t profConfig, const uint32_t devId, Device * const dev,
         const bool needCloseTimeline);
     void TrackDataInit(void) const;
-    void ReportTrackData(const Stream *const s, const uint16_t taskId) const;
     void SetTrackProfEnable(bool trackProfEnable, uint32_t cacheFlag = 0)
     {
         if (trackProfEnable) {
@@ -83,8 +78,8 @@ public:
         }
         trackProfEnable_ = trackProfEnable;
         if (trackProfEnable) {
-            // 在开启profiling时上报cache的数据
-            (void)ReportCacheTrack(cacheFlag);
+            ReportCacheTrack(cacheFlag);
+            ReportCacheShapeInfo();
         }
     }
 
@@ -138,7 +133,8 @@ public:
 
     void InsertStream(Stream * const stm);
     void EraseStream(Stream * const stm);
-    rtError_t ReportCacheTrack(uint32_t cacheFlag);
+    void ReportCacheTrack(uint32_t cacheFlag);
+    void ReportCacheShapeInfo() const;
 
 private:
     Api *api_;
