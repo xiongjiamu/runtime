@@ -39,10 +39,6 @@ TIMESTAMP_EXTERN(CmoAddrTaskLaunch);
 TIMESTAMP_EXTERN(CmoTaskLaunch);
 TIMESTAMP_EXTERN(rtNpuGetFloatStatus);
 TIMESTAMP_EXTERN(rtNpuClearFloatStatus);
-TIMESTAMP_EXTERN(rtMemPoolCreate);
-TIMESTAMP_EXTERN(rtMemPoolDestroy);
-TIMESTAMP_EXTERN(rtMemPoolSetAttr);
-TIMESTAMP_EXTERN(rtMemPoolGetAttr);
 }
 }
 
