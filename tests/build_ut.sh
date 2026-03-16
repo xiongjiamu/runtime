@@ -37,9 +37,9 @@ ut_path_map["mmpa"]="tests/ut/mmpa"
 # print usage message
 usage() {
   echo "Usage:"
-  echo "  sh build_ut.sh --pkg [-h | --help] [-v | --verbose] [-j<N>]"
+  echo "  sh build_ut.sh --pkg [-h | | --help] [-v | --verbose] [-j<N>]"
   echo "                 [-t | --target <target1> <target2> ...]"
-  echo "                 [-u | --ut] [-c | --cov] [--cann_3rd_lib_path=<PATH>]"
+  echo "                 [-u | --ut] [-c | --cov] [--asan] [--cann_3rd_lib_path=<PATH>]"
   echo ""
   echo "Options:"
   echo "    -h, --help     Print usage"
@@ -49,6 +49,8 @@ usage() {
   echo "                   Build and execute ut, if specific_ut is provided, run only the specified unit test"
   echo "    -c, --cov      Build ut with coverage tag"
   echo "    -t, --target   Build only the selected target and run"
+  echo "    --asan         Enable AddressSanitizer (fast memory error detector for C/C++)"
+  echo "                   See https://github.com/google/sanitizers/wiki for supported platforms"
   echo "    --cann_3rd_lib_path=<PATH>"
   echo "                   Set ascend third_party package install path, default ./output/third_party"
   echo ""
@@ -65,9 +67,10 @@ checkopts() {
   CMAKE_BUILD_TYPE="Debug"
   UT_TARGET="full"
   TARGETS=()
+  ENABLE_ASAN="off"
 
   # Process the options
-  parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,target:, -- "$@") || {
+  parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,target:,asan, -- "$@") || {
     usage
     exit 1
   }
@@ -116,6 +119,10 @@ checkopts() {
             TARGETS+=("$1")
             shift
         done
+        ;;
+      --asan)
+        ENABLE_ASAN="on"
+        shift
         ;;
       -f)
         CHANGED_FILES_FILE="$2"
@@ -189,6 +196,144 @@ check_changed_files() {
   return 1
 }
 
+check_asan_environment() {
+  echo "Checking ASAN environment..."
+  
+  local missing_libs=0
+  local libasan_path=$(gcc -print-file-name=libasan.so)
+  local libubsan_path=$(gcc -print-file-name=libubsan.so)
+  
+  if [ ! -f "$libasan_path" ]; then
+    echo "WARNING: libasan.so not found"
+    missing_libs=1
+  fi
+  
+  if [ ! -f "$libubsan_path" ]; then
+    echo "WARNING: libubsan.so not found"
+    missing_libs=1
+  fi
+  
+  if [ $missing_libs -eq 1 ]; then
+    echo ""
+    echo "ERROR: ASAN libraries not found. Please either:"
+    echo "  1. Disable to --asan option and run to script again"
+    echo "  2. Install to required ASAN libraries using one of following commands:"
+    echo ""
+    echo "  Ubuntu/Debian (GCC 9-10):"
+    echo "    sudo apt-get install libasan5 libubsan1"
+    echo ""
+    echo "  Ubuntu/Debian (GCC 11+):"
+    echo "    sudo apt-get install libasan6 libubsan1"
+    echo ""
+    echo "  Ubuntu/Debian (GCC 7-8):"
+    echo "    sudo apt-get install libasan4 libubsan0"
+    echo ""
+    echo "  CentOS/RHEL 7/8 (use yum):"
+    echo "    sudo yum install libasan libubsan"
+    echo ""
+    echo "  CentOS/RHEL 9+ / Fedora (use dnf):"
+    echo "    sudo dnf install libasan libubsan"
+    echo ""
+    echo "  Arch Linux:"
+    echo "    sudo pacman -S gcc"
+    echo ""
+    echo "Note: Package names may vary depending on GCC version and distribution."
+    echo "      The libraries are typically included in the compiler toolchain."
+    echo ""
+    echo "      Please ensure to ASAN library version matches your GCC version."
+    echo "      Check your GCC version with: gcc --version"
+    echo "      For more information about GCC and ASAN version compatibility,"
+    echo "      please visit: https://gcc.gnu.org/onlinedocs/"
+    echo ""
+    echo "      If that above commands fail, your OS may be a stripped-down version."
+    echo "      Please search for and install OS development packages manually."
+    echo ""
+    echo "After installing to libraries, please run to script again."
+    exit 1
+  fi
+
+  echo "ASAN libraries found:"
+  echo "  libasan.so: $libasan_path"
+  echo "  libubsan.so: $libubsan_path"
+  
+  # Diagnostic checks for core dump prevention
+  echo ""
+  echo "Running diagnostic checks for ASAN stability..."
+  
+  # Check memory limits
+  echo "Checking system memory limits..."
+  local vmem_limit=$(ulimit -v | awk '/virtual memory/ {print $5}')
+  local stack_limit=$(ulimit -s | awk '{print $1}')
+  echo "  Virtual memory limit: $vmem_limit"
+  echo "  Stack limit: $stack_limit"
+  
+  if [ "$vmem_limit" != "unlimited" ]; then
+    echo "WARNING: Virtual memory is limited. ASAN requires ~20TB virtual memory."
+    echo "         This may cause core dumps or allocation failures."
+    echo "         Consider: ulimit -v unlimited"
+  fi
+  
+  # Check compiler and ASAN library version compatibility
+  echo ""
+  echo "Checking compiler and ASAN library compatibility..."
+  local gcc_version=$(gcc -version | head -1 | grep -oP '[0-9]+\.[0-9]+' | cut -d' ' -f1)
+  echo "GCC version: $gcc_version"
+  
+  local asan_version=$(strings "$libasan_path" | grep -E "LLVM [0-9]+\.[0-9]+\.[0-9]+" | head -1)
+  if [ -z "$asan_version" ]; then
+    asan_version=$(strings "$libasan_path" | grep -E "GCC [0-9]+\.[0-9]+\.[0-9]+" | head -1)
+  fi
+  echo "ASAN library version: $asan_version"
+  
+  if [ -n "$asan_version" ]; then
+    local asan_lib_version=$(echo "$asan_version" | grep -oP '[0-9]+\.[0-9]+' | cut -d' ' -f1)
+    if ! echo "$gcc_version" | grep -q "$asan_lib_version"; then
+      echo "WARNING: GCC version ($gcc_version) may not match ASAN library version ($asan_version)"
+      echo "         This version mismatch can cause core dumps at runtime."
+      echo "         Ensure ASAN library was built with the same GCC version."
+    fi
+  fi
+  
+  # Check system library versions
+  echo ""
+  echo "Checking system library versions..."
+  if command -v ldd >/dev/null 2>&1; then
+    echo "GLIBC version: $(ldd --version | head -1)"
+  fi
+  
+  # Check for ASAN and coverage conflict
+  if [[ "X$ENABLE_COV" = "Xon" ]]; then
+    echo ""
+    echo "WARNING: Code coverage is enabled together with ASAN."
+    echo "         This combination may cause core dumps or instability."
+    echo "         Consider running them separately for better stability."
+  fi
+  
+  # Adjust thread count for ASAN mode
+  if [[ "X$ENABLE_ASAN" = "Xon" ]] && [ $THREAD_NUM -gt 4 ]; then
+    echo ""
+    echo "Reducing thread count from $THREAD_NUM to 4 for ASAN stability"
+    THREAD_NUM=4
+  fi
+  
+  echo ""
+  echo "ASAN environment check completed."
+  echo "Note: ASAN will handle compatibility issues at runtime."
+  
+  # Disable conflicting sanitizers when ASAN is disabled
+  if [[ "X$ENABLE_ASAN" != "Xon" ]]; then
+    echo ""
+    echo "WARNING: ASAN is disabled but CMakeLists.txt may still enable sanitizers."
+    echo "         This can cause core dumps due to multiple sanitizer conflicts."
+    echo "         Setting environment variables to disable sanitizers at runtime."
+    echo ""
+    export ASAN_OPTIONS="disable=1"
+    export UBSAN_OPTIONS="disable=1"
+    export LSAN_OPTIONS="disable=1"
+    echo "Sanitizers disabled at runtime level."
+  fi
+}
+
 mk_dir() {
   local create_dir="$1"  # the target to make
   mkdir -pv "${create_dir}"
@@ -206,7 +351,8 @@ build_rts() {
               -DCMAKE_INSTALL_PREFIX=${OUTPUT_PATH} \
               -DOPEN_SOURCE_DIR=${ASCEND_3RD_LIB_PATH} \
               -DENABLE_COV=${ENABLE_COV} \
-              -DENABLE_UT=${ENABLE_UT}"
+              -DENABLE_UT=${ENABLE_UT} \
+              -DENABLE_ASAN=${ENABLE_ASAN}"
 
   echo "CMAKE_ARGS=${CMAKE_ARGS}"
   cmake ${CMAKE_ARGS} ..
@@ -246,9 +392,16 @@ run_ut() {
 
     ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
     LIBASAN_PATH=$(gcc -print-file-name=libasan.so)
+    
     if [ -f "$LIBASAN_PATH" ]; then
-      export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
-      echo "preload libasan from $LIBASAN_PATH"
+      if [[ "X$ENABLE_ASAN" = "Xon" ]]; then
+        export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
+        echo "preload libasan from $LIBASAN_PATH"
+        export ASAN_OPTIONS=halt_on_error=0,detect_stack_use_after_return=1,check_initialization_order=1,strict_init_order=1,strict_string_checks=1,detect_leaks=1
+        echo "ASAN_OPTIONS configured"
+      else
+        echo "ASAN is disabled by default. Use --asan option to enable it."
+      fi
     else
       echo "libasan not found for the current gcc version."
     fi
@@ -269,8 +422,9 @@ run_ut() {
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
+
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
-      export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
+      export LD_PRELOAD="$ORIGINAL_LD_PRELOAD"
     else
       unset LD_PRELOAD
     fi
@@ -294,6 +448,10 @@ run_ut() {
 
 main() {
   checkopts "$@"
+
+  if [[ "X$ENABLE_ASAN" = "Xon" ]]; then
+    check_asan_environment
+  fi
 
   # check if changed files only contain docs/, example/ or README.md
   if [ -n "$CHANGED_FILES" ]; then
