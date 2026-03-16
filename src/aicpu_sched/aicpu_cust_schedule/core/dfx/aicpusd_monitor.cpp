@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include <cstring>
 #include <cerrno>
+#include <sys/time.h>
 #include "securec.h"
 #include "aicpusd_common.h"
 #include "profiling_adp.h"
@@ -30,6 +31,7 @@ namespace {
     // aicpu task timeout
     const uint64_t AICPU_TASK_TIMEOUT = 28LU;
     const uint64_t AICPU_TASK_TIMEOUT_LONG = 60UL;
+    constexpr uint32_t EVENT_STATISTIC_INTERVAL = 600U; // 10min
 }
 
 namespace AicpuSchedule {
@@ -104,8 +106,8 @@ namespace AicpuSchedule {
             }
         }
 
-        aicpusd_run_info("Init aicpu monitor success, taskTimeout=%lus, tickFreq=%lu",
-                         taskTimeout_, aicpu::GetSystemTickFreq());
+        aicpusd_run_info("Init aicpu monitor success, taskTimeout=%lus, tickFreq=%lu, currentTick=%lu",
+                         taskTimeout_, aicpu::GetSystemTickFreq(), aicpu::GetSystemTick());
         return AICPU_SCHEDULE_OK;
     }
 
@@ -156,6 +158,7 @@ namespace AicpuSchedule {
     void AicpuMonitor::Work(AicpuMonitor *const monitor)
     {
         std::once_flag flag;
+        uint32_t loopIteration = 0U;
         while ((monitor != nullptr) && (!(monitor->done_))) {
             if (monitor->online_) {
                 // check and handle task timeout, for aicpu task of ts stream and aicpu stream
@@ -170,6 +173,11 @@ namespace AicpuSchedule {
                     return;
                 }
             });
+
+            if (loopIteration++ >= EVENT_STATISTIC_INTERVAL) {
+                loopIteration = 0U;
+                monitor->EventStatistic();
+            }
             (void)sleep(1U);
         }
     }
@@ -243,5 +251,58 @@ namespace AicpuSchedule {
                 break;
             }
         }
+    }
+
+    void AicpuMonitor::RecordEventStart(const uint64_t taskIndex, const uint32_t streamId, const uint64_t taskId)
+    {
+        if ((taskTimer_ != nullptr) && (taskIndex < aicpuCoreNum_)) {
+            taskTimer_[taskIndex].UpdateEventStartCnt(streamId, taskId);
+        }
+    }
+
+    void AicpuMonitor::RecordEventFinish(const uint64_t taskIndex)
+    {
+        if ((taskTimer_ != nullptr) && (taskIndex < aicpuCoreNum_)) {
+            taskTimer_[taskIndex].UpdateEventFinishCnt();
+        }
+    }
+
+    void AicpuMonitor::EventStatistic() const
+    {
+        if (taskTimer_ == nullptr) {
+            return;
+        }
+
+        uint64_t totalEventStartCnt = 0UL;
+        uint64_t totalEventFinishCnt = 0UL;
+        uint64_t lastUnfinishedStamp = 0UL;
+        uint32_t lastStreamId = 0U;
+        uint64_t lastTaskId = 0UL;
+
+        for (size_t coreIndex = 0UL; coreIndex < aicpuCoreNum_; ++coreIndex) {
+            totalEventStartCnt += taskTimer_[coreIndex].GetEventStartCnt();
+            totalEventFinishCnt += taskTimer_[coreIndex].GetEventFinishCnt();
+            const uint64_t stamp = taskTimer_[coreIndex].GetLastUnfinishedStamp();
+            if (stamp == 0U) {
+                continue;
+            }
+            if ((lastUnfinishedStamp == 0UL) || (stamp < lastUnfinishedStamp)) {
+                lastUnfinishedStamp = stamp;
+                lastStreamId = taskTimer_[coreIndex].GetLastStreamId();
+                lastTaskId = taskTimer_[coreIndex].GetLastTaskId();
+            }
+        }
+
+        aicpusd_run_info("[EventStatistic] totalEventStartCnt[%lu], totalEventFinishCnt[%lu], "
+            "lastUnfinishedStamp[%lu], lastStreamId[%u], lastTaskId[%lu]", totalEventStartCnt, totalEventFinishCnt,
+            lastUnfinishedStamp, lastStreamId, lastTaskId);
+    }
+
+    void TaskTimer::UpdateEventStartCnt(const uint32_t streamId, const uint64_t taskId)
+    {
+        eventStartCnt_++;
+        lastUnfinishedStamp_ = aicpu::GetSystemTick();
+        lastStreamId_ = streamId;
+        lastTaskId_ = taskId;
     }
 }  // namespace AicpuSchedule

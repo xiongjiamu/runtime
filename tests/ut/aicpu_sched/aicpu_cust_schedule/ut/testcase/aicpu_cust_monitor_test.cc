@@ -177,3 +177,100 @@ TEST_F(AICPUCustMonitorTEST, MonitorRunSemInitFail) {
     // wait for thread run end
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
+
+TEST_F(AICPUCustMonitorTEST, EventStatistic_NullTaskTimer) {
+    AicpuMonitor monitor;
+    monitor.taskTimer_ = nullptr;
+    EXPECT_EQ(monitor.taskTimer_, nullptr);
+    monitor.EventStatistic();
+}
+
+TEST_F(AICPUCustMonitorTEST, EventStatistic_NormalCase) {
+    AicpuMonitor monitor;
+    monitor.aicpuCoreNum_ = 2;
+    monitor.taskTimer_.reset(new (std::nothrow) TaskTimer[monitor.aicpuCoreNum_]);
+    EXPECT_NE(monitor.taskTimer_, nullptr);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(100));
+    monitor.RecordEventStart(0, 1, 1001);
+    monitor.RecordEventFinish(0);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(200));
+    monitor.RecordEventStart(1, 2, 2001);
+    monitor.RecordEventFinish(1);
+
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventFinishCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventFinishCnt(), 1UL);
+
+    monitor.EventStatistic();
+}
+
+TEST_F(AICPUCustMonitorTEST, EventStatistic_WithUnfinishedEvents) {
+    AicpuMonitor monitor;
+    monitor.aicpuCoreNum_ = 3;
+    monitor.taskTimer_.reset(new (std::nothrow) TaskTimer[monitor.aicpuCoreNum_]);
+    EXPECT_NE(monitor.taskTimer_, nullptr);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(100));
+    monitor.RecordEventStart(0, 1, 1001);
+    monitor.RecordEventFinish(0);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(200));
+    monitor.RecordEventStart(1, 2, 2001);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(150));
+    monitor.RecordEventStart(2, 3, 3001);
+
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventFinishCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventFinishCnt(), 0UL);
+    EXPECT_EQ(monitor.taskTimer_[2].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[2].GetEventFinishCnt(), 0UL);
+
+    monitor.EventStatistic();
+}
+
+TEST_F(AICPUCustMonitorTEST, EventStatistic_AllFinished) {
+    AicpuMonitor monitor;
+    monitor.aicpuCoreNum_ = 1;
+    monitor.taskTimer_.reset(new (std::nothrow) TaskTimer[monitor.aicpuCoreNum_]);
+    EXPECT_NE(monitor.taskTimer_, nullptr);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(100));
+    monitor.RecordEventStart(0, 1, 1001);
+    monitor.RecordEventFinish(0);
+
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventFinishCnt(), 1UL);
+
+    monitor.EventStatistic();
+}
+
+TEST_F(AICPUCustMonitorTEST, EventStatistic_MultipleStartsAndFinishes) {
+    AicpuMonitor monitor;
+    monitor.aicpuCoreNum_ = 2;
+    monitor.taskTimer_.reset(new (std::nothrow) TaskTimer[monitor.aicpuCoreNum_]);
+    EXPECT_NE(monitor.taskTimer_, nullptr);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(100));
+    monitor.RecordEventStart(0, 1, 1001);
+    monitor.RecordEventFinish(0);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(110));
+    monitor.RecordEventStart(0, 1, 1002);
+    monitor.RecordEventFinish(0);
+
+    MOCKER(aicpu::GetSystemTick).stubs().will(returnValue(200));
+    monitor.RecordEventStart(1, 2, 2001);
+    monitor.RecordEventFinish(1);
+
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventStartCnt(), 2UL);
+    EXPECT_EQ(monitor.taskTimer_[0].GetEventFinishCnt(), 2UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventStartCnt(), 1UL);
+    EXPECT_EQ(monitor.taskTimer_[1].GetEventFinishCnt(), 1UL);
+
+    monitor.EventStatistic();
+}
