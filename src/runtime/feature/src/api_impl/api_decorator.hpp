@@ -143,8 +143,6 @@ public:
     rtError_t EventDestroy(Event *evt) override;
     rtError_t EventDestroySync(Event *evt) override;
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventCreateForNotify(Event ** const evt) override;
-    rtError_t EventRecordForNotify(Event * const evt, Stream * const stm) override;
     rtError_t EventReset(Event * const evt, Stream * const stm) override;
     rtError_t EventSynchronize(Event * const evt, const int32_t timeout = -1) override;
     rtError_t EventQuery(Event * const evt) override;
@@ -313,6 +311,7 @@ public:
     rtError_t GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) override;
     rtError_t DeviceSetTsId(const uint32_t tsId) override;
+    rtError_t DeviceGetTsId(uint32_t *tsId) override;
     rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag) override;
     rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc) override;
     rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,

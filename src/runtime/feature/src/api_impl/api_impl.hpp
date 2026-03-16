@@ -156,8 +156,6 @@ public:
     rtError_t EventDestroy(Event *evt) override;
     rtError_t EventDestroySync(Event *evt) override;
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventCreateForNotify(Event ** const evt) override;
-    rtError_t EventRecordForNotify(Event * const evt, Stream * const stm) override;
     rtError_t EventReset(Event * const evt, Stream * const stm) override;
     rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
     rtError_t EventQuery(Event * const evt) override;
@@ -315,6 +313,7 @@ public:
     rtError_t GetDevicePhyIdByIndex(const uint32_t devIndex, uint32_t * const phyId) override;
     rtError_t GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex) override;
     rtError_t DeviceSetTsId(const uint32_t tsId) override;
+    rtError_t DeviceGetTsId(uint32_t *tsId) override;
     rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag) override;
     rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc) override;
     rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,
@@ -711,7 +710,7 @@ public:
 
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
-    rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
+    virtual rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
         void * const fnData, const bool needSubscribe, const uint64_t threadId);
     rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
 
@@ -754,7 +753,7 @@ private:
     Atomic<bool> procFlag{false};
     rtError_t ResetDeviceForce(const int32_t devId);
     rtError_t CheckCurCtxValid(const int32_t devId);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
+    virtual rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
         const bool isNewEvt = false);
     rtError_t CaptureEventRecord(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);

@@ -505,15 +505,15 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
-typedef enum aclrtTaskType {
-    ACL_RT_TASK_DEFAULT,
-    ACL_RT_TASK_KERNEL,
-    ACL_RT_TASK_EVENT_RECORD,
-    ACL_RT_TASK_EVENT_WAIT,
-    ACL_RT_TASK_EVENT_RESET,
-    ACL_RT_TASK_VALUE_WRITE,
-    ACL_RT_TASK_VALUE_WAIT,
-} aclrtTaskType;
+typedef enum aclmdlRITaskType {
+    ACL_MODEL_RI_TASK_DEFAULT,
+    ACL_MODEL_RI_TASK_KERNEL,
+    ACL_MODEL_RI_TASK_EVENT_RECORD,
+    ACL_MODEL_RI_TASK_EVENT_WAIT,
+    ACL_MODEL_RI_TASK_EVENT_RESET,
+    ACL_MODEL_RI_TASK_VALUE_WRITE,
+    ACL_MODEL_RI_TASK_VALUE_WAIT,
+} aclmdlRITaskType;
 
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
@@ -532,7 +532,8 @@ typedef enum {
 
     ACL_DEV_ATTR_SMP_ID = 401U,                 // indicates whether devices are on the same OS
     ACL_DEV_ATTR_PHY_CHIP_ID = 402U,            // physical chip id
-    ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID = 403U,    // super pod device id
+    ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID = 403U,    // DEPRECATED: Use ACL_DEV_ATTR_SUPER_POD_DEVICE_ID
+    ACL_DEV_ATTR_SUPER_POD_DEVICE_ID = 403U,    // super pod device id
     ACL_DEV_ATTR_SUPER_POD_SERVER_ID = 404U,    // super pod server id
     ACL_DEV_ATTR_SUPER_POD_ID = 405U,           // super pod id
     ACL_DEV_ATTR_CUST_OP_PRIVILEGE = 406U,      // indicates whether the custom operator privilege is enabled
@@ -4307,7 +4308,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *s
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdlRITask *tasks, uint32_t *numTasks);
 
 /**
  * @ingroup AscendCL
@@ -4317,7 +4318,7 @@ ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
 
 /**
  * @ingroup AscendCL

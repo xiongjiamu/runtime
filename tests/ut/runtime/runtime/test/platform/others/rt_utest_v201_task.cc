@@ -237,6 +237,14 @@ public:
     rtStream_t streamHandle_ = 0;
 };
 
+TEST_F(TaskTestV201, Test_GetTsId)
+{
+    uint32_t tsId = 0U;
+    const rtError_t error = rtGetTSDevice(&tsId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(tsId, RT_TSV_ID);
+}
+
 TEST_F(TaskTestV201, Test_DqsTask_Config_multi_channel)
 {
     rtDqsTaskCfg_t cfg = {};
@@ -1029,7 +1037,8 @@ TEST_F(TaskTestV201, Test_MacroInit)
     EXPECT_NE(rtInstance, nullptr);
 
     rtInstance->MacroInit(CHIP_MC62CM12A);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 1024U);
+    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4089);
+    EXPECT_EQ(Runtime::macroValue_.rtcqDepth, 1024);
 }
 
 TEST_F(TaskTestV201, Test_SetSocTypeByChipType)

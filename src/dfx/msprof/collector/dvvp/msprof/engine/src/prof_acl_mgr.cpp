@@ -2455,7 +2455,7 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
         auto iter = devTasks_.find(devId);
         if (iter != devTasks_.end()) {
             MSPROF_LOGI("Processing ProfAclStop of device %u", devId);
-            HashData::instance()->SaveHashData(devId);
+            HashData::instance()->SaveNewHashData(true);
             iter->second.params->isCancel = true;
             if (ProfManager::instance()->IdeCloudProfileProcess(iter->second.params) != PROFILING_SUCCESS) {
                 MSPROF_LOGE("Failed to stop profiling on device %u", devId);
@@ -2658,16 +2658,16 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
             continue;
         }
         if (dataTypeConfig != config->profSwitch) {
-            MSPROF_LOGE("DataTypeConfig %s: %" PRIu64 " different from start: %" PRIu64,
+            MSPROF_LOGE("DataTypeConfig %s: 0x%" PRIx64 " different from start: 0x%" PRIx64,
                 action.c_str(), config->profSwitch, dataTypeConfig);
             const int32_t bufLength = 64;
             char profSwitchbuf[bufLength] = {0};
             char dataTypeConfigbuf[bufLength] = {0};
-            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "%" PRIu64, config->profSwitch);
+            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "0x%" PRIx64, config->profSwitch);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format config->profSwitch.");
             }
-            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfig);
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "0x%" PRIx64, dataTypeConfig);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
             }
@@ -2969,6 +2969,19 @@ void ProfAclMgr::ChangeProfWarmupToStart(const std::vector<uint32_t> &devIds) co
     // flush drv data
     ProfChannelManager::instance()->FlushChannel();
     UploaderMgr::instance()->SetUploadDataIfStart(true);
+}
+
+std::string ProfAclMgr::GetOutputPath() const
+{
+    if (baseDir_.empty()) {
+        return "";
+    }
+    std::string outputAbsolutePath = resultPath_ + MSVP_SLASH + baseDir_ + MSVP_SLASH + outputPath_;
+    if (Utils::CreateDir(outputAbsolutePath) != PROFILING_SUCCESS) {
+        MSPROF_LOGE("Failed to create output dir: %s", Utils::BaseName(outputAbsolutePath).c_str());
+        return "";
+    }
+    return outputAbsolutePath;
 }
 }   // namespace Api
 }   // namespace Msprofiler

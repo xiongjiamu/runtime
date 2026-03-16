@@ -416,6 +416,16 @@ rtError_t rtSetTSDevice(uint32_t tsId)
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtGetTSDevice(uint32_t *tsId)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->DeviceGetTsId(tsId);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtGetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t *deviceId)
 {
     RT_LOG(RT_LOG_DEBUG, "geModelIdx:%u", geModelIdx);
@@ -794,6 +804,9 @@ rtError_t rtGetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const
     Api *apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
+    if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
+        return GetRtExtErrCodeAndSetGlobalErr(error);
+    }
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

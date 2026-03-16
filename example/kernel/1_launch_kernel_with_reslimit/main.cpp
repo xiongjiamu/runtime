@@ -26,6 +26,7 @@ int32_t GetReslimit(int32_t deviceId, void *stream) {
     // Retrieve the device resource limits 
     CHECK_ERROR(aclrtGetDeviceResLimit(deviceId, type, &coreDim));
     PrintDo(coreDim, stream);
+    return 0;
 }
 
 int32_t main(int32_t argc, char *argv[])
@@ -42,6 +43,9 @@ int32_t main(int32_t argc, char *argv[])
 
     // Set the device resource limits for the current process
     GetReslimit(deviceId, stream);
+
+    // Wait for all tasks on the stream to complete
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
 
     // Release runtime resources
     CHECK_ERROR(aclrtDestroyStreamForce(stream));
