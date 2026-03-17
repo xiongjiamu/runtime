@@ -21,6 +21,8 @@ public:
     static rtError_t DestroyMemPool(SegmentManager *memPool);
     static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId);
  	static rtError_t FreeToMemPool(void *ptr);
+    static rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+    static rtError_t MemPoolTrimImplicit(bool includeGraphPool);
     static rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
     static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);

@@ -139,6 +139,16 @@ RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rt
  */
 RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
 
+/**
+ * @ingroup rts_mem
+ * @brief Trim the specified memory pool to retain the specified minimum free memory.
+ * @param [IN] memPool virtual mem pool handle.
+ * @param [IN] minBytesToKeep The minimum number of bytes to keep in the memory pool.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+
 #if defined(__cplusplus)
 }
 #endif
