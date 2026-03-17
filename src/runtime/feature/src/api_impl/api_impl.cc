@@ -625,7 +625,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
     ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
-    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,	 
+    return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,
         kernel->KernelType_(), kernel, argsInfo->cpuParamHeadOffset);
 }
 
@@ -3088,7 +3088,7 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
 rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
     Stream * const stm)
 {
-    RT_LOG(RT_LOG_ERROR, "MemsetAsync, ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", ptr, destMax, val, cnt);
+    RT_LOG(RT_LOG_DEBUG, "destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", destMax, val, cnt);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -3099,12 +3099,14 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    
-    uintptr_t ptrEx = RtPtrToPtr<uintptr_t>(ptr);
-    bool isUvmPtr = (ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
-                    (ptrEx + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE);
-    
-    if (isUvmPtr) {
+
+    rtMemLocationType location;
+    rtMemLocationType realLocation;
+    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(ptr, location, realLocation);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to get mem location, ret = %u.", static_cast<uint32_t>(ret));
+    }
+    if (location == RT_MEMORY_LOC_UVM_MANAGED) {
         uint8_t paramSize = sizeof(MemsetCallbackStruct);
         uint8_t *params = new (std::nothrow) uint8_t[paramSize];
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
@@ -3113,10 +3115,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         memsetCallbackParams->destMax = destMax;
         memsetCallbackParams->val = val;
         memsetCallbackParams->cnt = cnt;
-        RT_LOG(RT_LOG_ERROR, "MemsetAsync, ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", memsetCallbackParams->ptr, 
-            memsetCallbackParams->destMax, memsetCallbackParams->val, memsetCallbackParams->cnt);
-        const bool isNeedClearFnData = true;
-        const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams), isNeedClearFnData);
+        const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams));
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemsetAsync with error code %u.", static_cast<uint32_t>(error));
             DELETE_A(params);
@@ -5101,7 +5100,7 @@ rtError_t ApiImpl::SubscribeReport(const uint64_t threadId, Stream * const stm)
 }
 
 rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
-        const bool isBlock, Event ** const evt, const uint64_t threadId, const bool isNeedClearFnData)
+        const bool isBlock, Event ** const evt, const uint64_t threadId)
 {
     rtError_t ret = RT_ERROR_NONE;
     Device * const dev = stm->Device_();
@@ -5154,7 +5153,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
         "drv devId=%u, original stream_id=%d, launch stream_id=%d, retCode=%#x",
         dev->Id_(), stm->Id_(), launchStm->Id_(), ret);
 
-    (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, static_cast<int32_t>(curEventId), isNeedClearFnData);
+    (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, static_cast<int32_t>(curEventId));
 
     ret = dev->SubmitTask(rtCbLaunchTask, (stm->Context_())->TaskGenCallback_());
     ERROR_RETURN(ret, "Callback launch task submit failed, "
@@ -8819,11 +8818,11 @@ rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * cons
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId, const bool isNeedClearFnData)
+rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId)
 {
     rtError_t ret = RT_ERROR_NONE;
     Event *curEvent = nullptr;
-    ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId, isNeedClearFnData);
+    ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
     ret = stm->WaitEvent(curEvent, 0U);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
@@ -8833,7 +8832,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
 }
 
 rtError_t ApiImpl::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-    void * const fnData, const bool needSubscribe, const uint64_t threadId, const bool isNeedClearFnData)
+    void * const fnData, const bool needSubscribe, const uint64_t threadId)
 {
     rtError_t ret = RT_ERROR_NONE;
     Runtime * const rtInstance = Runtime::Instance();
@@ -8846,10 +8845,10 @@ rtError_t ApiImpl::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback
             (void)EventDestroy(curEvent);
         }
     }
-    return StarsLaunchEventProc(stm, callBackFunc, fnData, threadId, isNeedClearFnData);
+    return StarsLaunchEventProc(stm, callBackFunc, fnData, threadId);
 }
 
-rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const bool isNeedClearFnData)
+rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
 {
     rtError_t ret = RT_ERROR_NONE;
     Context * const curCtx = CurrentContext();
@@ -8875,7 +8874,7 @@ rtError_t ApiImpl::LaunchHostFunc(Stream * const stm, const rtCallback_t callBac
     // if new stream should subscribe in map first; else launchcallback Directly
     const bool isNeedSubscribe = rtInstance->JudgeNeedSubscribe(curCtx->GetCallBackThreadId(), curStm, dev->Id_());
     if (rtInstance->ChipIsHaveStars()) {
-        return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId(), isNeedClearFnData);
+        return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId());
     } else {
         if (isNeedSubscribe) {
             ret = rtInstance->SubscribeCallback(curCtx->GetCallBackThreadId(), curStm, nullptr);
