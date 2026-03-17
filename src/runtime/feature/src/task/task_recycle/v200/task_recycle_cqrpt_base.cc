@@ -77,7 +77,7 @@ static bool IsNeedMoveMultipleSteps(tsTaskType_t type)
             (type == TS_TASK_TYPE_FUSION_KERNEL);
 }
 
-static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, const Stream * const failStm)
+static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, Stream * const failStm)
 {
     rtError_t error = RT_ERROR_NONE;
     Device * const dev = failStm->Device_();

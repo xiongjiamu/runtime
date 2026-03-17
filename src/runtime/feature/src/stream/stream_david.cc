@@ -1030,6 +1030,7 @@ void DavidStream::ResetDavidStreamConstruct()
     errorMsg_.clear();
     latestConcernedTaskId.Set(MAX_UINT16_NUM);
     SetExecuteEndTaskId(static_cast<uint16_t>(MAX_UINT16_NUM));
+    SetStreamStatus(StreamStatus::NORMAL);
     if (taskResMang_ != nullptr) {
         (dynamic_cast<TaskResManageDavid *>(taskResMang_))->ResetTaskRes();
     }
