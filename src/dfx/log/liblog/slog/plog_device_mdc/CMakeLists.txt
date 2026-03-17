@@ -43,25 +43,6 @@ set(libslogHeaderDir
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 11)
 
-if (SLOG_NAME)
-if (${SLOG_NAME} STREQUAL "alog")
-set_target_properties(slog
-    PROPERTIES
-    OUTPUT_NAME ascendalog
-)
-else ()
-set_target_properties(slog
-    PROPERTIES
-    OUTPUT_NAME slog
-)
-endif ()
-else ()
-set_target_properties(slog
-    PROPERTIES
-    OUTPUT_NAME slog
-)
-endif()
-
 ############################# libalog.so #################################################################
 add_library(alog
     SHARED
@@ -138,11 +119,11 @@ set_target_properties(alog
 )
 
 ############################# install ####################################################################
-install(TARGETS slog alog
+install(TARGETS alog
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
 )
 
-install(TARGETS slog alog
+install(TARGETS alog
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
 )
 
