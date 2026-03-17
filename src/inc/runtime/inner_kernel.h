@@ -40,7 +40,7 @@ RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, uint32_t deviceI
 
 /**
  * @ingroup rt_kernel
- * @brief get kernel size, if kernel is mix, the output param aicSize and aivSize are both valid, 
+ * @brief get kernel size, if kernel is mix, the output param aicSize and aivSize are both valid,
  * otherwise, there will be only one valid size.
  * @param funcHandle the kernel
  * @param aicSize output param: kernel size of aicore
