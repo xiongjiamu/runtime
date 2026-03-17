@@ -9097,64 +9097,6 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     return RT_ERROR_NONE;
 }
 
-rtError_t UpdateEventTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    UNUSED(taskInfo);
-    UNUSED(params);
-    RT_LOG(RT_LOG_ERROR, "cannot update the event task params yet");
-    return RT_ERROR_INVALID_VALUE;
-}
-
-rtError_t UpdateValueWriteTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    COND_RETURN_ERROR(params->taskGrp != nullptr, RT_ERROR_INVALID_VALUE, "taskGrp must be nullptr");
-    COND_RETURN_ERROR(params->opInfoPtr != nullptr, RT_ERROR_INVALID_VALUE, "opInfoPtr must be nullptr");
-    COND_RETURN_ERROR(params->opInfoSize != 0U, RT_ERROR_INVALID_VALUE, "opInfoSize must be 0");
-    rtTaskType taskType;
-    rtError_t error = GetTaskType(taskInfo, &taskType);
-    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    // RT_TASK_DEFAULT表示外部不识别的类型，报错并打印RTS内部具体的Task类型
-    COND_RETURN_ERROR(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
-        "current taskType(%d) is invalid", taskInfo->type);
-
-    TaskUnInitProc(taskInfo);
-    MemWriteValueTaskInit(taskInfo, params->valueWriteTaskParams.devAddr, params->valueWriteTaskParams.value);
-    taskInfo->u.memWriteValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
-    taskInfo->typeName = "MEM_WRITE_VALUE";
-
-    RT_LOG(RT_LOG_INFO, "update succ: task_id=%hu, typeName=%s, taskType=%d, devAddr=%llu, value=%llu",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, taskInfo->u.memWriteValueTask.devAddr,
-        taskInfo->u.memWriteValueTask.value);
-    return RT_ERROR_NONE;
-}
-
-rtError_t UpdateValueWaitTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params)
-{
-    COND_RETURN_ERROR(params->taskGrp != nullptr, RT_ERROR_INVALID_VALUE, "taskGrp must be nullptr");
-    COND_RETURN_ERROR(params->opInfoPtr != nullptr, RT_ERROR_INVALID_VALUE, "opInfoPtr must be nullptr");
-    COND_RETURN_ERROR(params->opInfoSize != 0U, RT_ERROR_INVALID_VALUE, "opInfoSize must be 0");
-    rtTaskType taskType;
-    rtError_t error = GetTaskType(taskInfo, &taskType);
-    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
-    // RT_TASK_DEFAULT表示外部不识别的类型，报错并打印RTS内部具体的Task类型
-    COND_RETURN_ERROR(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
-        "current taskType(%d) is invalid", taskInfo->type);
-
-    TaskUnInitProc(taskInfo);
-    error = MemWaitValueTaskInit(taskInfo, params->valueWaitTaskParams.devAddr,
-        params->valueWaitTaskParams.value, params->valueWaitTaskParams.flag);
-    ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", static_cast<uint32_t>(error));
-    taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    taskInfo->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
-    taskInfo->typeName = "MEM_WAIT_VALUE";
-
-    RT_LOG(RT_LOG_INFO, "update succ: task_id=%hu, typeName=%s, taskType=%d, devAddr=%llu, value=%llu, flag=%u",
-        taskInfo->id, taskInfo->typeName, taskInfo->type, taskInfo->u.memWaitValueTask.devAddr,
-        taskInfo->u.memWaitValueTask.value, taskInfo->u.memWaitValueTask.flag);
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     CaptureModel* captureModel = nullptr;
@@ -9173,17 +9115,6 @@ rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const p
     switch (params->type) {
         case RT_TASK_KERNEL:
             error = UpdateKernelParams(taskInfo, params);
-            break;
-        case RT_TASK_EVENT_RECORD:
-        case RT_TASK_EVENT_WAIT:
-        case RT_TASK_EVENT_RESET:
-            error = UpdateEventTaskParams(taskInfo, params);
-            break;
-        case RT_TASK_VALUE_WRITE:
-            error = UpdateValueWriteTaskParams(taskInfo, params);
-            break;
-        case RT_TASK_VALUE_WAIT:
-            error = UpdateValueWaitTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[0, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");

@@ -1493,11 +1493,6 @@ rtError_t ElfProgram::RefreshSymbolAddr()
     return RefreshSymbolAddress(elfData_);
 }
 
-rtError_t ElfProgram::BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta)
-{
-    return GetBinaryMetaNum(elfData_, type, numOfMeta);
-}
-
 rtError_t ElfProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length)
 {
     return GetBinaryMetaInfo(elfData_, type, data, length);
