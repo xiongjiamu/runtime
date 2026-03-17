@@ -2294,7 +2294,7 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
 }
 
 rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp,
-    const bool isSoftWareSqEnable)
+    const bool isSoftWareSqEnable, const bool isAutoSplitEnable)
 {
     rtError_t error = RT_ERROR_NONE;
     if ((flag & RT_STREAM_CP_PROCESS_USE) != 0U) {
@@ -2316,11 +2316,14 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     }
 
     newStream->SetContext(this);
-    if (!isSoftWareSqEnable) {
-        error = newStream->Setup();
-    } else {
+    if (isAutoSplitEnable) {
+        newStream->SetAutoSplitSq(true);
+        error = newStream->SetupForAutoSplit();
+    } else if (isSoftWareSqEnable) {
         newStream->SetSoftWareSqEnable();
         error = newStream->SetupWithoutBindSq();
+    } else {
+        error = newStream->Setup();
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
@@ -2347,6 +2350,44 @@ rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
     taskLock.unlock();
     error = TearDownStream(stm, flag);
     return error;
+}
+
+rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream **newSlaveStream)
+{
+    COND_RETURN_ERROR(masterStm == nullptr, RT_ERROR_INVALID_VALUE, "Master stream is null");
+    COND_RETURN_ERROR(newSlaveStream == nullptr, RT_ERROR_INVALID_VALUE, "Output stream pointer is null");
+
+    Stream *slaveStream = nullptr;
+    rtError_t error = StreamCreate(masterStm->Priority(), masterStm->Flags(), &slaveStream, nullptr, false, true);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Create slave stream failed, retCode=%#x.", error);
+
+    // 设置 slave stream 的 AutoSplitCtx 关联信息
+    AutoSplitSqContext *slaveCtx = slaveStream->GetAutoSplitCtx();
+    if (slaveCtx == nullptr) {
+        StreamDestroy(slaveStream, true);
+        RT_LOG(RT_LOG_ERROR, "Get auto split context failed.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    slaveCtx->masterStream = masterStm;
+    slaveCtx->exposedStreamId = masterStm->Id_();
+    slaveStream->SetAutoSplitSq(true);
+    slaveStream->SetIsSlaveStream(true);
+
+    // 绑定 slave stream 到 master stream 所在的 model
+    Model *model = masterStm->Model_();
+    if (model != nullptr) {
+        error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
+        if (error != RT_ERROR_NONE) {
+            StreamDestroy(slaveStream, true);
+            RT_LOG(RT_LOG_ERROR, "Add stream to model failed, retCode=%#x.", error);
+            return error;
+        }
+    }
+
+    *newSlaveStream = slaveStream;
+    RT_LOG(RT_LOG_INFO, "Created slave stream, master_stream_id=%d, slave_stream_id=%d",
+        masterStm->Id_(), slaveStream->Id_());
+    return RT_ERROR_NONE;
 }
 
 void Context::SetStreamsStatus(rtError_t status)
@@ -2540,6 +2581,15 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE);
+    Context * const curCtx = CurrentContext();
+    Device * const dev = curCtx->Device_();
+    bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+
+    if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
+        newModel->SetAutoSplitSq(true);
+    }
     modelLock_.Lock();
     models_.push_back(newModel);
     modelLock_.Unlock();
