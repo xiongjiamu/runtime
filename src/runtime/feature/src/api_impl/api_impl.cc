@@ -3100,11 +3100,22 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
     
-    uintptr_t ptrEx = RtPtrToPtr<uintptr_t>(ptr);
-    bool isUvmPtr = (ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
-                    (ptrEx + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE);
+    // uintptr_t ptrEx = RtPtrToPtr<uintptr_t>(ptr);
+    // bool isUvmPtr = (ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
+    //                 (ptrEx + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE);
     
-    if (isUvmPtr) {
+    struct DVattribute dvAttributes;
+    dvAttributes.devId = 0U;
+    dvAttributes.memType = 0U;
+    dvAttributes.pageSize = 0U;
+
+    const drvError_t drvRet = drvMemGetAttribute(RtPtrToPtr<DVdeviceptr>(ptr),
+        &dvAttributes);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] drvMemGetAttribute failed: drvRetCode=%d!", static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+    if (dvAttributes.memType == DV_MEM_UVM) {
         uint8_t paramSize = sizeof(MemsetCallbackStruct);
         uint8_t *params = new (std::nothrow) uint8_t[paramSize];
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);

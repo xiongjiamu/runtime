@@ -338,8 +338,8 @@ void DoCompleteSuccessForCallback(TaskInfo* taskInfo, const uint32_t devId)
 {
     if (taskInfo->u.callbackLaunchTask.isNeedClearFnData) {
         RT_LOG(RT_LOG_ERROR, "Clean fnData.");
-        // uint8_t *fnData_ = RtPtrToPtr<uint8_t*>(taskInfo->u.callbackLaunchTask.fnData);
-        // DELETE_A(fnData_);
+        uint8_t *fnData_ = RtPtrToPtr<uint8_t*>(taskInfo->u.callbackLaunchTask.fnData);
+        DELETE_A(fnData_);
     }
     DoCompleteSuccess(taskInfo, devId);
 }
