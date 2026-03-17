@@ -117,8 +117,8 @@ aclError aclmdlRITaskDisableImpl(aclmdlRITask task)
 {
   const rtError_t rtErr = rtModelTaskDisable(static_cast<rtTask_t>(task));
   if (rtErr != RT_ERROR_NONE) {
-    ACL_LOG_CALL_ERROR("rtModelTaskDisable failed, runtime result = %d.", rtErr);
-    return ACL_GET_ERRCODE_RTS(rtErr);
+      ACL_LOG_CALL_ERROR("rtModelTaskDisable failed, runtime result = %d.", rtErr);
+      return ACL_GET_ERRCODE_RTS(rtErr);
   }
   return ACL_SUCCESS;
 }

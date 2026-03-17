@@ -756,8 +756,6 @@ RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_
  */
 RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 
-RTS_API rtError_t rtModelUpdate(rtModel_t mdl);
-
 #if defined(__cplusplus)
 }
 #endif

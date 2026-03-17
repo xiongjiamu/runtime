@@ -3270,12 +3270,11 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
 
 /**
  * @ingroup AscendCL
- * @brief Get kernel task parameters
- * @details Retrieve current parameter information from the specified kernel task
+ * @brief Get task parameters
+ * @details Retrieve current parameter information from the specified task
  * @note  This API only supports AclGraph
- * @param task [in] Kernel task handle
- * @param params [out] Output parameter to store the retrieved kernel parameter information
- *
+ * @param task [in] task handle
+ * @param params [out] Output parameter to store the retrieved parameter information
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -3283,23 +3282,34 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclmdlRITask task, aclmdlRITa
 
 /**
  * @ingroup AscendCL
- * @brief Set kernel task parameters
- * 
- * @details Update parameter information for the specified kernel task, supporting the following operations:
- *          1. Update kernel parameters: Set params->flag to RT_TASK_VALID and provide others parameters
- *          2. Disable task: Set params->flag to RT_TASK_INVALID to mark the task as disabled
- * 
+ * @brief Set task parameters
+ * @details Update parameter information for the specified task
  * @note  This API only supports AclGraph 
- * @param task [in] Kernel task handle
- * @param params [in] Input parameter containing kernel parameter information to be set
- * 
+ * @param task [in] task handle
+ * @param params [in] Input parameter containing parameter information to be set
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
- * 
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITaskParams* params);
 
+/**
+ * @ingroup AscendCL
+ * @brief update model
+ * @param modelRI [in] model runtime instance
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
 ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
+
+/**
+ * @ingroup AscendCL
+ * @brief Set task updateflag is disable
+ * @param [in] task  task handle
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskDisable(aclmdlRITask task);
+
 /**
  * @ingroup AscendCL
  * @brief Finalize kernel args
@@ -4376,17 +4386,6 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdl
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
-
-/**
- * @ingroup AscendCL
- * @brief Set task updateflag is disable
- *
- * @param [in] task  task handle
- *
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclmdlRITaskDisable(aclmdlRITask task);
 
 /**
  * @ingroup AscendCL

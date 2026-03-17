@@ -4330,7 +4330,8 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         Context * const ctx = Context_();
         if (ctx == nullptr) {
             SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
+            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.",
+                device_->Id_(), Id_());
             return RT_ERROR_CONTEXT_NULL;
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
