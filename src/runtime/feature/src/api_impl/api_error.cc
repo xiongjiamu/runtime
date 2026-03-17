@@ -518,7 +518,6 @@ rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const 
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(length, RT_ERROR_INVALID_VALUE);
     return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
 }
 

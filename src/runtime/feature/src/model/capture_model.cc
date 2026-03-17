@@ -864,24 +864,23 @@ void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     }
 }
 
-rtError_t CaptureModel::FillShapeInfo(const TaskInfo* const taskInfo, const VOID * const infoPtr, const size_t infoSize,
+rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize,
     MsprofShapeInfo * const shapeInfo) const
 {
     MsprofShapeHeader header;
-    header.modelId  = taskInfo->stream->Model_()->Id_();
-    header.deviceId = static_cast<uint32_t>(taskInfo->stream->Device_()->Id_());
-    header.streamId = static_cast<uint32_t>(taskInfo->stream->Id_());
-    header.taskId   = static_cast<uint32_t>(taskInfo->id);
- 
+    header.modelId  = stm->Model_()->Id_();
+    header.deviceId = Context_()->Device_()->Id_();
+    header.streamId = InnerThreadLocalContainer::GetLastStreamId();
+    header.taskId   = InnerThreadLocalContainer::GetLastTaskId();
+
     MsprofShapeInfo tempShape;
     shapeInfo->magicNumber = tempShape.magicNumber;
     shapeInfo->level = MSPROF_REPORT_RUNTIME_LEVEL;
     shapeInfo->type = RT_PROFILE_TYPE_SHAPE_INFO;
-    shapeInfo->threadId = taskInfo->tid;
+    shapeInfo->threadId = stm->GetCurrentTid();
     shapeInfo->timeStamp = MsprofSysCycleTime();
- 
+
     uint8_t* headerCursor = shapeInfo->data;
-    
     auto err = memcpy_s(headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE);
     if (err != EOK) {
         RT_LOG(RT_LOG_ERROR, "Memcpy header failed, err=%d", err);
@@ -891,12 +890,13 @@ rtError_t CaptureModel::FillShapeInfo(const TaskInfo* const taskInfo, const VOID
     const uint64_t offset = RtPtrToValue(shapeInfo->data) + MS_PROF_SHAPE_HEADER_SIZE;
     err = memcpy_s(RtValueToPtr<void *>(offset), infoSize, infoPtr, infoSize);
     if (err != EOK) {
-        RT_LOG(RT_LOG_ERROR, "Memcpy shapeInfo data failed, device_id=%u, stream_id=%u, task_id=%u, size=%zu, error=%d.",
-            header.deviceId, header.streamId, header.taskId, infoSize, err);
+        RT_LOG(RT_LOG_ERROR, "Memcpy shapeInfo data failed, device_id=%u, stream_id=%u, task_id=%u, size=%zu,"
+            "error=%d.", header.deviceId, header.streamId, header.taskId, infoSize, err);
         return RT_ERROR_SEC_HANDLE;
     }
- 
+
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
+<<<<<<< HEAD
 <<<<<<< HEAD
     shapeInfos_[stm->Id_()][taskId] = std::move(rawMemPtr);
 
@@ -904,18 +904,21 @@ rtError_t CaptureModel::FillShapeInfo(const TaskInfo* const taskInfo, const VOID
 =======
  
 >>>>>>> aclGraph support superkernel
+=======
+
+>>>>>>> aclGraph support superkernel
     return RT_ERROR_NONE;
 }
- 
+
 rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm)
 {
     if (GetModelCacheOpInfoSwitch() == 0U) {
         RT_LOG(RT_LOG_ERROR, "Cache op info switch is off, model_id=%u, stream_id=%d.", Id_(), stm->Id_());
         return RT_ERROR_MODEL_OP_CACHE_CLOSED;
     }
- 
-    Device * const dev = Context_()->Device_();
+
     const uint32_t lastTaskId = InnerThreadLocalContainer::GetLastTaskId();
+<<<<<<< HEAD
 <<<<<<< HEAD
     const rtError_t ret = SetShapeInfo(stm, lastTaskId, infoPtr, infoSize);
     ERROR_RETURN(ret, "SetShapeInfo failed, streamId=%d, taskId=%u.", stm->Id_(), lastTaskId);
@@ -926,6 +929,8 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
         return RT_ERROR_TASK_NULL;
     }
  
+=======
+>>>>>>> aclGraph support superkernel
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
     auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
     if (unlikely(rawMemPtr == nullptr)) {
@@ -935,14 +940,14 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
 
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
 
-    const rtError_t ret = FillShapeInfo(taskInfo, infoPtr, infoSize, shapeInfo);
+    const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
     ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
  
     AddShapeInfo(rawMemPtr);
 >>>>>>> aclGraph support superkernel
     return RT_ERROR_NONE;
 }
- 
+
 void CaptureModel::ReportShapeInfoForProfiling() const
 {
     for (const auto& shapeInfoPtr : shapeInfoList_) {
@@ -966,14 +971,14 @@ void CaptureModel::ReportShapeInfoForProfiling() const
         err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
         if (err != MSPROF_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
-                header.modelId, header.deviceId, shapeInfo->dataLen, shapeSize, err);
+            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
+                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
             continue;
         }
         
         RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, header.modelId,
-            header.deviceId, shapeInfo->dataLen, shapeSize);
+            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
+            header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
 }
 
