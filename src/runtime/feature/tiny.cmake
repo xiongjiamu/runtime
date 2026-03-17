@@ -149,6 +149,7 @@ set(libruntime_api_src_files_exclude_for_tiny
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
     src/api/api_david.cc
+    src/api/api_c_uvm.cc
 )
 
 set(libruntime_api_src_files_include_for_tiny
