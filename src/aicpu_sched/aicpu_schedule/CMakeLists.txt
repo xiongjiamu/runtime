@@ -11,6 +11,8 @@
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
+set(OPEN_SOURCE_DIR ${RUNTIME_DIR}/../third_party CACHE INTERNAL "Force global")
+message(STATUS "liuyang: OPEN_SOURCE_DIR is ${OPEN_SOURCE_DIR}")
 include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
 
 set(proto_src_files
