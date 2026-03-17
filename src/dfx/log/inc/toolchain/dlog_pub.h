@@ -149,6 +149,7 @@ LOG_FUNC_VISIBILITY void DlogFlush(void);
  * @param [in]      fmt           log content
  * @return          NA
  */
+
 #define DlogSub(moduleId, submodule, level, fmt, ...)                                                   \
     do {                                                                                                  \
         if (CheckLogLevel(moduleId, level) == 1) {                                                           \
