@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 message(STATUS "[zlib] zlib_FOUND:${zlib_FOUND}, FORCE_REBUILD_CANN_3RD:${FORCE_REBUILD_CANN_3RD}")
 set(INSTALL_PREFIX ${OPEN_SOURCE_DIR}/zdjtest)
-set(REQ_URL "https://gitcode.com/cann-src-third-party/zlib/releases/download/v1.2.13/zlib-1.2.13.tar.gz")
+set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/eigen-5.0.0.tar.gz")
 ExternalProject_Add(zlib_build
                     URL ${REQ_URL}
                     TLS_VERIFY OFF
