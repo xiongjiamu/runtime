@@ -12,6 +12,7 @@
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
+#include "error_message_manage.hpp"
 
 namespace cce {
 namespace runtime {
