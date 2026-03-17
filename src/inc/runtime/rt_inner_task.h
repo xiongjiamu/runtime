@@ -40,6 +40,7 @@ typedef struct rtKernelTaskParams {
 
 typedef struct rtTaskParams {
     rtTaskType type;
+    uint32_t rsv0[3];
     rtTaskGrp_t taskGrp;
     void* opInfoPtr;
     size_t opInfoSize;

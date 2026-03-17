@@ -527,6 +527,7 @@ typedef struct aclmdlRIKernelTaskParams {
 
 typedef struct aclmdlRITaskParams {
     aclmdlRITaskType type;
+    uint32_t rsv0[3];
     aclrtTaskGrp taskGrp;
     void* opInfoPtr;
     size_t opInfoSize;
