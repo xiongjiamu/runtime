@@ -11,6 +11,10 @@
 cmake_minimum_required(VERSION 3.14)
 project (rts)
 
+if(NOT DEFINED PRODUCT_SIDE)
+    set(PRODUCT_SIDE host)
+endif()
+
 if(NOT ENABLE_COV AND NOT ENABLE_UT)
     set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.." CACHE PATH "Project top directory")
     include(${RUNTIME_DIR}/cmake/func.cmake)
@@ -18,6 +22,10 @@ if(NOT ENABLE_COV AND NOT ENABLE_UT)
     set_runtime_params()
 endif()
 
+# third_party
+include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 include(${RUNTIME_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
 
 add_subdirectory(aicpu_sched)
@@ -57,4 +65,24 @@ if(NOT ENABLE_COV AND NOT ENABLE_UT)
     endforeach()
 
     include(${RUNTIME_DIR}/cmake/package.cmake)
+endif()
+
+if (ENABLE_COV OR ENABLE_UT)
+    set(CMAKE_MODULE_PATH ${RUNTIME_DIR}/cmake/modules 
+        ${OPEN_SOURCE_DIR}/cmake/modules
+    )
+    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
+        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
+        ${ASCEND_INSTALL_PATH}
+        ${RUNTIME_DIR}/cmake
+    )
+
+    include(CMakePrintHelpers)
+    find_package(Threads)
+    include(${RUNTIME_DIR}/cmake/third_party/boost.cmake)
+    include(${RUNTIME_DIR}/cmake/third_party/mockcpp.cmake)
+    include(${RUNTIME_DIR}/cmake/third_party/gtest_shared.cmake)
+    add_dependencies(GTest::gtest mockcpp)
+
+    add_subdirectory(../tests tests)
 endif()
