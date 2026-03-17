@@ -231,7 +231,7 @@ rtError_t ApiImpl::CheckCurCtxValid(const int32_t devId)
 {
     if (Runtime::Instance()->GetSetDefaultDevIdFlag()) {
         Context * const curCtx = CurrentContext(true, devId);
-        // 异构场景不校验context
+        // 异构场景不校验context.
         if (RtIsHeterogenous()) {
             RT_LOG(RT_LOG_DEBUG, "Heterogenous do not check ctx.");
             return RT_ERROR_NONE;
