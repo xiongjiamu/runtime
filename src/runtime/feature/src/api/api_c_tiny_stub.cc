@@ -1062,7 +1062,6 @@ rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-<<<<<<< HEAD
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
 {
@@ -1092,8 +1091,6 @@ rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaTyp
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-=======
->>>>>>> aclGraph support superkernel
 #ifdef __cplusplus
 }
 #endif // __cplusplus

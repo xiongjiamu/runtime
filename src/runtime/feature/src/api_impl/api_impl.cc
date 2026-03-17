@@ -970,11 +970,20 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                     void *data, const uint32_t length)
+rtError_t ApiImpl::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
-    Program * const prog = binHandle;
-    const rtError_t error = prog->BinaryGetMetaInfo(type, data, length);
+    const rtError_t error = binHandle->BinaryGetMetaNum(type, numOfMeta);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "BinaryGetMetaNum failed, type=%u", type);
+        return error;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                     void **data, const size_t *dataSize)
+{
+    const rtError_t error = binHandle->BinaryGetMetaInfo(type, numOfMeta, data, dataSize);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "BinaryGetMetaInfo failed, type=%u", type);
         return error;
@@ -9208,7 +9217,6 @@ rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
     return RT_ERROR_NONE;
 }
 
-<<<<<<< HEAD
 rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
 {
     const Stream* stm = task->stream;
@@ -9221,7 +9229,6 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
     return RT_ERROR_NONE;
 }
-=======
->>>>>>> aclGraph support superkernel
+
 }  // namespace runtime
 }  // namespace cce

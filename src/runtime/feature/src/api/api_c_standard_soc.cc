@@ -1367,7 +1367,6 @@ rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *
 }
 
 VISIBILITY_DEFAULT
-<<<<<<< HEAD
 rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
     Api * const apiInstance = Api::Instance();
@@ -1394,8 +1393,6 @@ rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaTyp
 }
 
 VISIBILITY_DEFAULT
-=======
->>>>>>> aclGraph support superkernel
 rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint32_t maxLen)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(label, RT_ERROR_INVALID_VALUE);
