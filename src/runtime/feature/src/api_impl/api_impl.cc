@@ -65,6 +65,7 @@
 #include "aicpu_c.hpp"
 #include "kernel_utils.hpp"
 #include "api_soma.hpp"
+#include "soma.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1674,7 +1675,7 @@ rtError_t ApiImpl::StreamSynchronize(Stream * const stm, const int32_t timeout)
     }
 
     RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
-    rtError_t trimRet = ApiSoma::Instance()->MemPoolTrimImplicit(false);
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
     if (trimRet != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
     }
@@ -2264,7 +2265,7 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
     RT_LOG(RT_LOG_INFO, "Event synchronize exit.");
 
     RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
-    rtError_t trimRet = ApiSoma::Instance()->MemPoolTrimImplicit(false);
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
     if (trimRet != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
     }
@@ -2354,7 +2355,7 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
 
     if (ret != RT_ERROR_NONE){
         RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
-        rtError_t trimRet = ApiSoma::Instance()->MemPoolTrimImplicit(true);
+        rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(true);
         if (trimRet != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
         }
@@ -3790,7 +3791,7 @@ rtError_t ApiImpl::DeviceSynchronize(const int32_t timeout)
     rtError_t error = curCtx->Synchronize(timeout);
 
     RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
-    rtError_t trimRet = ApiSoma::Instance()->MemPoolTrimImplicit(false);
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
     if (trimRet != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
     }
