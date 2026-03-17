@@ -15,16 +15,18 @@
 #include "runtime/base.h"
 #include "driver/ascend_hal.h"
 #include "runtime/mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "npu_driver.hpp"
 
 namespace cce {
 namespace runtime {
 
+// [CHR]TODO 结构体成员顺序调整,指针和比较大的成员放前面相对整齐一些,当前runtime结构体没有强制一字节对齐
+// [CHR]TODO paramSize删了.没有意义
 struct PrefetchParams {
-    uint32_t paramSize;
     DVdeviceptr ptr;
-    size_t size;
     struct drv_uvm_location location;
+    size_t size;
     uint32_t flags;
 };
 
@@ -43,7 +45,7 @@ public :
     static rtError_t CheckHalMemBatchPrefetchAbility(void);
     static void PrefetchCallbackWrapper(void *userData);
     static void PrefetchBatchCallbackWrapper(void *userData);
-    static rtError_t GetCurrentThreadNumaNode(int32_t *currentNumaNode);
+    static rtError_t GetCurrentThreadNumaNode(int32_t &currentNumaNode);
     static drv_uvm_location_type ConvertUvmLocTypeToDrvUvmLocType(rtMemManagedLocationType const uvmLocType);
     static rtError_t ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtMemManagedLocation& memManagedLoc);
 };

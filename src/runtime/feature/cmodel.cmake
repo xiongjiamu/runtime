@@ -201,6 +201,8 @@ set(libruntime_cmodel_callback_files
 set(libruntime_cmodel_src_files_optional
     src/api_impl/api_error_standard_soc.cc
     src/api_impl/api_impl_standard_soc.cc
+    src/api_impl/api_error_uvm.cc
+    src/api_impl/api_impl_uvm.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -231,6 +233,7 @@ set(libruntime_cmodel_api_src_files
     src/api/api_c_dqs.cc
     src/api/api_c_snapshot.cc
     src/api/api_david.cc
+    src/api/api_c_uvm.cc
 )
 
 set(xpu_tprt_api_file
