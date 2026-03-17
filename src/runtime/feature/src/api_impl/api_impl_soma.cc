@@ -176,5 +176,10 @@ rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKee
     return SomaApi::MemPoolTrimTo(memPool, minBytesToKeep);
 }
 
+rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    return SomaApi::MemPoolTrimImplicit(includeGraphPool);
+}
+
 }  // namespace runtime
 }  // namespace cce
