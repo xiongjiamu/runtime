@@ -52,6 +52,20 @@ typedef enum rtMemPoolReleaseFlag {
     rtMemPoolReleaseFlagAll = 0x2
 } rtMemPoolReleaseFlag;
 
+typedef enum {
+    rtMemLocationTypeInvalid = 0,
+    rtMemLocationTypeDevice = 1,
+    rtMemLocationTypeHost = 2,
+    rtMemLocationTypeHostNuma = 3,
+    rtMemLocationTypeHostNumaCurrent = 4,
+    rtMemLocationTypeMax
+} rtMemManagedLocationType;
+
+typedef struct {
+    rtMemManagedLocationType type;
+    int32_t id;
+} rtMemManagedLocation;
+
 /**
 * @ingroup rt_mem
 * @brief Create new memory pool.
@@ -116,6 +130,38 @@ RTS_API rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
  * @return RT_ERROR_DRV_ERR for driver error
  */
 RTS_API rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
+
+/**
+ * @ingroup rt_mem
+ * @brief This command is used to asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptr      address of the memory which will be prefetched.
+ * @param [in] size     prefetched memory size (in byte).
+ * @param [in] location preferched target location.
+ * @param [in] flags    reserved para, currently need to be set to 0.
+ * @param [out] stream  prefetched memory which is taken out in stream format.
+ * @return RT_ERROR_NONE : success
+ * @return RT_ERROR_XXX : fail
+ */
+RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, rtStream_t stream);
+
+/**
+ * @ingroup rt_mem
+ * @brief This command is used to batch asynchronously prefetch memory from host to device or from device to host.
+ * @param [in] ptrs             address of the memory which will be prefetched.
+ * @param [in] sizes            prefetched memory size (in byte).
+ * @param [in] count            prefetched memory block number.
+ * @param [in] prefetchLocs     preferched target location . 
+ * @param [in] prefetchLocIdxs  reserved para, currently need to be set to 0.
+ * @param [in] numPrefetchLocs  
+ * @param [in] flags            
+ * @param [out] stream          prefetched memory which is taken out in stream format.
+ * @return RT_ERROR_NONE : success
+ * @return RT_ERROR_XXX : fail
+ */
+RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream);
 
 #if defined(__cplusplus)
 }
