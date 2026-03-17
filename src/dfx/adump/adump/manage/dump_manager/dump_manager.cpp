@@ -111,8 +111,6 @@ DumpManager::DumpManager()
         EnableExceptionDumpWithEnv();
         // 2. 通过环境变量使能Kernel Dfx Dump
         KernelDfxDumper::Instance();
-        // 3. 注册快照回调：快照备份前关闭Data Dump Server
-        RegisterSnapShotCallback();
     } catch (...) {
         IDE_LOGW("Enable dump function with env variable failed!");
     }
