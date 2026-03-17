@@ -2788,8 +2788,8 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
         // 需要日志打印关键信息
         MemcpyParaConfig config(dst, destMax, src, cnt, kind, checkKind, curStm);
-        rtError_t error = UvmCallback::CreateMemcpyCallbackParam(config, params);
-        error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params));
+        UvmCallback::CreateMemcpyCallbackParam(config, params);
+        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params));
         ERROR_PROC_RETURN_MSG_INNER(error, delete params, "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
     }

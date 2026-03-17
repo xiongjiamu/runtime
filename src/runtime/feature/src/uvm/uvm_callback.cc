@@ -36,7 +36,7 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
         RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
     }
-    return;
+    delete params;
 }
 
 bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt)
@@ -50,7 +50,7 @@ bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint
     return isUvmPtr;
 }
 
-rtError_t UvmCallback::CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam)
+void UvmCallback::CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam)
 {
     memcpyCallbackParam->dst = config.dst;
     memcpyCallbackParam->destMax = config.destMax;
@@ -59,7 +59,6 @@ rtError_t UvmCallback::CreateMemcpyCallbackParam(const MemcpyParaConfig& config,
     memcpyCallbackParam->kind = config.kind;
     memcpyCallbackParam->checkKind = config.checkKind;
     memcpyCallbackParam->stm = config.curStm;
-    return RT_ERROR_NONE; 
 }
 
 }
