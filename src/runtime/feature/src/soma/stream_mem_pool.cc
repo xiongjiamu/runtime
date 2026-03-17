@@ -485,14 +485,7 @@ rtError_t PoolRegistry::Init()
         return RT_ERROR_NONE;
     }
 
-    void *ptr = nullptr;
-    rtError_t error = NpuDriver::ReserveMemAddress(&ptr, DEVICE_POOL_VADDR_SIZE, 0U, nullptr, 1U);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_NONE,
-        "SOMA is not supported.");
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-        "Reserve mem address failed, size=%zu, alignment=%zu, flags=%" PRIx64 ", reCode=%#x", DEVICE_POOL_VADDR_SIZE, 0U, 1U, error);
-    
-    globalSegment_ = SegmentManager::CreateSegment(RtPtrToValue(ptr), DEVICE_POOL_VADDR_SIZE, nullptr, nullptr);
+    globalSegment_ = SegmentManager::CreateSegment(DEVICE_POOL_VADDR_START, DEVICE_POOL_VADDR_SIZE, nullptr, nullptr);
     if (globalSegment_ == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Failed to allocate New Segment: Host out of memory.");
         return RT_ERROR_MEMORY_ALLOCATION;
@@ -516,10 +509,6 @@ PoolRegistry::~PoolRegistry()
     RT_LOG(RT_LOG_EVENT, "SOMA PoolRegistry destructor.");
     std::lock_guard<std::mutex> lock(mutex_);
     if (poolAllocator_ != nullptr && globalSegment_ != nullptr) {
-        rtError_t error = NpuDriver::ReleaseMemAddress(RtPtrToPtr<void*>(poolAllocator_->PoolSegAddr()));
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Release mem address failed, devptr=%" PRIx64 ", reCode=%#x", poolAllocator_->PoolSegAddr(), error);
-        }
         delete poolAllocator_;
     }
 }
