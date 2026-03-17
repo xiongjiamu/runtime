@@ -13,6 +13,7 @@
 #include "error_manage.h"
 #include "log_inner.h"
 #include "subscribe_manager.h"
+#include "internal.h"
 
 #if defined(__cplusplus)
 extern "C" {
