@@ -55,5 +55,54 @@ void ConstructAicpuSubSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidS
     return;
 }
 
+void ConstructDavidSqeForAddEndGraphTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    ConstructDavidSqeForAddEndGraphTaskBase(taskInfo, davidSqe, sqBaseAddr);
+
+    RtDavidStarsAicpuKernelSqe *const sqe = &(davidSqe->aicpuSqe);
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
+
+    Stream * const stm = taskInfo->stream;
+    PrintDavidSqe(davidSqe, "AddEndGraphTask");
+    RT_LOG(RT_LOG_INFO, "AddEndGraphTask:ConstructDavidSqe, topicType=%u, sqe addr=%p, device_id=%u, stream_id=%d,"
+        "task_id=%hu", static_cast<uint32_t>(sqe->topicType), davidSqe, taskInfo->stream->Device_()->Id_(),
+        stm->Id_(), taskInfo->id);
+
+    return;
+}
+
+void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    ConstructDavidSqeForModelToAicpuTaskBase(taskInfo, davidSqe, sqBaseAddr);
+
+    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
+
+    Stream * const stm = taskInfo->stream;
+    PrintDavidSqe(davidSqe, "ModelToAicpuTask");
+    RT_LOG(RT_LOG_INFO, "ModelToAicpuTask:ConstructDavidSqe, topic_type=%u, cmd_type=%u, device_id=%u,"
+        "stream_id=%d, task_id=%hu", static_cast<uint32_t>(sqe->topicType),
+        taskInfo->u.modelToAicpuTask.cmdType, taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id);
+
+    return;
+}
+
+void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+{
+    ConstructDavidSqeForTimeoutSetTaskBase(taskInfo, davidSqe, sqBaseAddr);
+
+    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
+
+    Stream * const stm = taskInfo->stream;
+    PrintDavidSqe(davidSqe, "TaskTimeoutSetTask");
+    RT_LOG(RT_LOG_INFO, "TaskTimeoutSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
+        "topicType=%u, cmdType=%u.", stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
+        static_cast<uint32_t>(sqe->topicType), sqe->usrData.cmdType);
+
+    return;
+}
+
+
 }  // namespace runtime
 }  // namespace cce

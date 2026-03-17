@@ -248,5 +248,138 @@ void ConstructAicpuSubSqeBase(TaskInfo * const taskInfo, rtDavidSqe_t * const da
     return;
 }
 
+void ConstructDavidSqeForAddEndGraphTaskBase(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    UNUSED(sqBaseAddr);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsAicpuKernelSqe * const sqe = &(davidSqe->aicpuSqe);
+    Stream * const stm = taskInfo->stream;
+
+    sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+    sqe->header.blockDim = 1U;
+    sqe->kernelType = (static_cast<uint16_t>(TS_AICPU_KERNEL_AICPU));
+    sqe->batchMode = 0U;
+    sqe->topicType = 0U;
+
+    sqe->qos = stm->Device_()->GetTsdQos();
+    sqe->res2 = 0U;
+    sqe->sqeIndex = 0U; // useless
+    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->sqeLength = 0U;
+
+    // soname aicpu no need
+    uint64_t addr = 0ULL;
+    sqe->taskSoAddrLow = static_cast<uint32_t>(addr);
+    sqe->taskSoAddrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
+
+    sqe->paramAddrLow = static_cast<uint32_t>(taskInfo->u.addEndGraphTask.argptr);
+    sqe->paramAddrHigh = static_cast<uint16_t>(taskInfo->u.addEndGraphTask.argptr >> UINT32_BIT_NUM);
+
+    sqe->taskNameStrPtrLow = static_cast<uint32_t>(taskInfo->u.addEndGraphTask.endGraphNamePtr);
+    sqe->taskNameStrPtrHigh = static_cast<uint16_t>(taskInfo->u.addEndGraphTask.endGraphNamePtr >> UINT32_BIT_NUM);
+    sqe->pL2ctrlLow = 0U;
+    sqe->pL2ctrlHigh = 0U;
+    sqe->overflowEn = 0U;
+    sqe->extraFieldLow = taskInfo->taskSn; // send task id info to aicpu
+    sqe->extraFieldHigh = 0U;
+
+    sqe->subTopicId = 0U;
+    sqe->topicId = 3U; // EVENT_TS_HWTS_KERNEL
+    sqe->groupId = 0U;
+    sqe->usrDataLen = 40U; // size: word4-13
+    sqe->destPid = 0U;
+
+    sqe->res5 = 0xFFFFU;
+
+    return;
+}
+
+void ConstructDavidSqeForModelToAicpuTaskBase(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
+    uint64_t sqBaseAddr)
+{
+    UNUSED(sqBaseAddr);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
+    Stream * const stm = taskInfo->stream;
+    sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+    sqe->header.blockDim = 1U;
+
+    sqe->kernelType = static_cast<uint16_t>(TS_AICPU_KERNEL_AICPU);
+    sqe->batchMode = 0U;
+    sqe->topicType = 0U;
+
+    sqe->qos = stm->Device_()->GetTsdQos();
+    sqe->res2 = 0U;
+    sqe->sqeIndex = 0U; // useless
+    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->sqeLength = 0U;
+
+    sqe->usrData.pid = 0U;
+    sqe->usrData.cmdType = static_cast<uint8_t>(TS_AICPU_MODEL_OPERATE);
+    sqe->usrData.vfId = 0U;
+    sqe->usrData.tid = 0U;
+    sqe->usrData.tsId = 0U;
+    sqe->usrData.u.modelOperate.streamId = static_cast<uint16_t>(stm->Id_());
+    sqe->usrData.u.modelOperate.cmdType = static_cast<uint8_t>(taskInfo->u.modelToAicpuTask.cmdType);
+    sqe->usrData.u.modelOperate.modelId = static_cast<uint16_t>(taskInfo->u.modelToAicpuTask.modelId);
+    sqe->usrData.u.modelOperate.modelInfoAddrLow = static_cast<uint32_t>(taskInfo->u.modelToAicpuTask.modelArgPtr);
+    sqe->usrData.u.modelOperate.modelInfoAddrHigh =
+        static_cast<uint16_t>(taskInfo->u.modelToAicpuTask.modelArgPtr >> UINT32_BIT_NUM);
+
+    sqe->subTopicId = 0U;
+    sqe->topicId = 5U; // EVENT_TS_CTRL_MSG
+    sqe->groupId = 0U;
+    sqe->usrDataLen = 24U;
+
+    sqe->destPid = 0U;
+
+    return;
+}
+
+void ConstructDavidSqeForTimeoutSetTaskBase(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
+    uint64_t sqBaseAddr)
+{
+    TimeoutSetTaskInfo * const timeoutSetTask = &(taskInfo->u.timeoutSetTask);
+    Stream * const stm = taskInfo->stream;
+    UNUSED(sqBaseAddr);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
+    sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+    sqe->header.blockDim = 1U;
+
+    sqe->kernelType = static_cast<uint16_t>(TS_AICPU_KERNEL_AICPU);
+    sqe->batchMode = 0U;
+    sqe->topicType = 0U;
+
+    sqe->qos = stm->Device_()->GetTsdQos();
+    sqe->res2 = 0U;
+    sqe->sqeIndex = 0U; // useless
+    sqe->kernelCredit = RT_STARS_DEFAULT_AICPU_KERNEL_CREDIT;
+
+    sqe->usrData.pid = 0U;
+    sqe->usrData.cmdType = static_cast<uint8_t>(TS_AICPU_TIMEOUT_CONFIG);
+    sqe->usrData.vfId = 0U;
+    sqe->usrData.tid = 0U;
+    sqe->usrData.tsId = 0U;
+    sqe->usrData.u.timeoutCfg.opWaitTimeoutEn = timeoutSetTask->opWaitTimeoutEn;
+    sqe->usrData.u.timeoutCfg.opWaitTimeout = timeoutSetTask->opWaitTimeout;
+
+    sqe->usrData.u.timeoutCfg.opExecuteTimeoutEn = timeoutSetTask->opExecuteTimeoutEn;
+    if ((timeoutSetTask->opExecuteTimeoutEn) && (timeoutSetTask->opExecuteTimeout == 0U)) {
+        sqe->usrData.u.timeoutCfg.opExecuteTimeout = RT_STARS_AICPU_DEFAULT_TIMEOUT;
+    } else {
+        sqe->usrData.u.timeoutCfg.opExecuteTimeout = timeoutSetTask->opExecuteTimeout;
+    }
+
+    sqe->subTopicId = 0U;
+    sqe->topicId = 5U; // EVENT_TS_CTRL_MSG
+    sqe->groupId = 0U;
+    sqe->usrDataLen = 20U;
+
+    sqe->destPid = 0U;
+
+    return;
+}
+
 }  // namespace runtime
 }  // namespace cce
