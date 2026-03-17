@@ -8797,8 +8797,7 @@ rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * cons
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, 
-    const uint64_t threadId)
+rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId)
 {
     rtError_t ret = RT_ERROR_NONE;
     Event *curEvent = nullptr;
