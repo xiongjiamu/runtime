@@ -1378,7 +1378,18 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    rtError_t error = curCtx->StreamCreate(static_cast<uint32_t>(priority), flags, stm, grp);
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE);
+    Context * const curCtx = CurrentContext();
+    Device * const dev = curCtx->Device_();
+    bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+
+    bool isAutoSplitEnable = false;
+    if (((flags & RT_STREAM_PERSISTENT) != 0U) && isHostSupport && isTsSupport) {
+        isAutoSplitEnable = true;
+    }
+
+    rtError_t error = curCtx->StreamCreate(static_cast<uint32_t>(priority), flags, stm, grp, false, isAutoSplitEnable);
 
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "Create stream failed, not support flags=%u", flags);
@@ -4088,6 +4099,10 @@ rtError_t ApiImpl::ModelBindStream(Model * const mdl, Stream * const stm, const 
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "Model bind to stream failed, model is not in current ctx.");
 
+    // 自动切分模式仅 Runtime 侧绑定
+    if (mdl->IsAutoSplitSq()) {
+        return curCtx->ModelAddStream(mdl, stm, flag);
+    }
     return curCtx->ModelBindStream(mdl, stm, flag);
 }
 
@@ -4099,6 +4114,30 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "Model unbind to stream failed, model is not in current ctx.");
 
+    // 自动切分场景需解绑 slave streams
+    if (mdl->IsAutoSplitSq()) {
+        AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
+        if (autoSplitCtx != nullptr) {
+            std::vector<Stream *> slavesCopy;
+            {
+                std::lock_guard<std::mutex> ctxLock(autoSplitCtx->mutex);
+                slavesCopy = autoSplitCtx->slaveStreams;
+            }
+
+            // 解绑 slave streams
+            for (Stream *slave : slavesCopy) {
+                if (slave != nullptr) {
+                    rtError_t slaveErr = curCtx->ModelUnbindStream(mdl, slave);
+                    if (slaveErr != RT_ERROR_NONE) {
+                        RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
+                            slave->Id_(), slaveErr);
+                    }
+                }
+            }
+        }
+    }
+
+    // 解绑 master stream
     return curCtx->ModelUnbindStream(mdl, stm);
 }
 

@@ -240,6 +240,23 @@ Stream::~Stream()
         DELETE_A(sqeBuffer_);
     } catch(...) {
     }
+
+    // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
+    if (autoSplitCtx_ != nullptr && !isSlaveStream_) {
+        // 释放所有 slave streams
+        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+            if (slave != nullptr) {
+                (void)slave->TearDown(false);
+            }
+        }
+        autoSplitCtx_->slaveStreams.clear();
+        DELETE_O(autoSplitCtx_);
+    }
+    // slave stream 仅清空指针
+    if (autoSplitCtx_ != nullptr && isSlaveStream_) {
+        autoSplitCtx_ = nullptr;
+    }
+
     latestModelId_ = MAX_INT32_NUM;
 }
 
@@ -828,6 +845,106 @@ rtError_t Stream::SetupWithoutBindSq()
 
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
+}
+
+rtError_t Stream::SetupForAutoSplit()
+{
+    rtError_t error;
+    const bool isDisableThread = Runtime::Instance()->GetDisableThread();
+    SetSqDepth(STREAM_SQ_MAX_DEPTH);
+
+    SetIsSupportASyncRecycle(false);
+    posToTaskIdMapSize_ = GetSqDepth();
+    posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
+    COND_GOTO_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW, CLEANUP_POS_MAP,
+        "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+
+    errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
+        posToTaskIdMapSize_ * sizeof(uint16_t));
+    COND_GOTO_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, CLEANUP_POS_MAP, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+
+    error = CreateStreamArgRes();
+    COND_GOTO_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, CLEANUP_ARG_RES, "new args res manage fail.");
+
+    TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
+    error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
+    TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
+    COND_GOTO_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, CLEANUP_STREAM_ID,
+        "Failed to alloc stream id, retCode=%#x.", error);
+    RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
+
+    error = AllocExecutedTimesSvm();
+    COND_GOTO_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, CLEANUP_EXECUTED_TIMES,
+        "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+
+    SetSatMode(device_->GetSatMode());
+
+    // 分配 AutoSplitSqContext
+    autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    COND_GOTO_ERROR(autoSplitCtx_ == nullptr, RT_ERROR_STREAM_NEW, CLEANUP_AUTOSPLIT_CTX,
+        "new AutoSplitSqContext failed");
+
+    autoSplitCtx_->masterStream = nullptr;  // master stream 此字段为空
+    autoSplitCtx_->exposedStreamId = streamId_;
+    autoSplitCtx_->curStreamSqeCount = 0U;
+
+    // 分配 sqeBuffer_ 并初始化 sqeBufferSize_
+    sqeBufferSize_ = STREAM_SQE_BUFFER_INIT_SIZE;
+    sqeBuffer_ = new (std::nothrow) uint8_t[sqeBufferSize_];
+    COND_GOTO_ERROR(sqeBuffer_ == nullptr, RT_ERROR_STREAM_NEW, CLEANUP_SQE_BUFFER,
+        "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+
+    ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
+    COND_GOTO_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, CLEANUP_SQE_BUFFER_MEMSET,
+        "Memset sqeBuffer_ failed, retCode=%d.", ret);
+
+    // 申请 SQ/CQ 资源
+    rtDeviceSqCqInfo_t sqCqInfo;
+    error = device_->GetDeviceSqCqManage()->AllocSqCq(1U, &sqCqInfo);
+    COND_GOTO_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, CLEANUP_SQCQ, "Alloc Sq Cq failed, retCode=%#x.", error);
+
+    // 绑定 sqid 与 stream
+    UpdateSqCq(&sqCqInfo);
+
+    SetMaxTaskId(isDisableThread);
+    isFlowCtrl = false;
+
+    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, stream_id=%d, sqId=%u, cqId=%u, deviceId=%u, sqeBufferSize=%u",
+           streamId_, sqId_, cqId_, device_->Id_(), sqeBufferSize_);
+
+    StreamStateCallbackManager::Instance().Notify(this, true);
+    return RT_ERROR_NONE;
+
+CLEANUP_SQCQ:
+    // SQ/CQ 已分配，由 DeviceSqCqManage 统一管理，无需显式释放
+    // fall through to clean sqeBuffer_
+CLEANUP_SQE_BUFFER_MEMSET:
+CLEANUP_SQE_BUFFER:
+    DELETE_A(sqeBuffer_);
+    sqeBuffer_ = nullptr;
+    sqeBufferSize_ = 0U;
+    // fall through
+CLEANUP_AUTOSPLIT_CTX:
+    DELETE_O(autoSplitCtx_);
+    autoSplitCtx_ = nullptr;
+    // fall through
+CLEANUP_EXECUTED_TIMES:
+    FreeExecutedTimesSvm();
+    // fall through
+CLEANUP_STREAM_ID:
+    device_->GetStreamSqCqManage()->RemoveStreamIdToStream(static_cast<uint32_t>(streamId_), this);
+    (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId());
+    streamId_ = -1;
+    // fall through
+CLEANUP_ARG_RES:
+    DestroyStreamArgRes();
+    // fall through
+CLEANUP_POS_MAP:
+    DELETE_A(posToTaskIdMap_);
+    posToTaskIdMap_ = nullptr;
+    posToTaskIdMapSize_ = 0U;
+    return error;
 }
 
 void Stream::SetAbortStatus(rtError_t status)
