@@ -166,15 +166,9 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
 
     uint64_t poolFreeSize = poolReservedSize - poolBusySize;
     RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolBusySize=%lu, poolFreeSize=%lu.", size, poolBusySize, poolFreeSize);
-    COND_RETURN_WARN(&halMemPoolTrim == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolTrim does not exist");
-    drvError_t drvRet = halMemPoolTrim(pool, &size, poolBusySize, poolFreeSize);
-    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolTrim does not support.");
-
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemPoolTrim failed. drvRetCode=%d, devId=%u, poolId=%lu.",
-            static_cast<int32_t>(drvRet), devId, poolId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
+    
+    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolTrim(devId, poolId, &size, poolBusySize, poolFreeSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "halMemPoolTrim failed, ret=%d.", error);
 
     if (size != minBytesToKeep) {
         RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim target not reached (expect=%lu, actual=%lu).", minBytesToKeep, size);
@@ -187,7 +181,6 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
 
 rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 {
-
     rtError_t overallError = RT_ERROR_NONE;
     rtError_t error = RT_ERROR_NONE;
     uint64_t releaseThreshold = 0;
