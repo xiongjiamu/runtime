@@ -37,10 +37,15 @@ link_directories(${ASCEND_CANN_PACKAGE_PATH}/lib64)
 
 add_executable(ascendc_kernels_bbit ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ../file_ops.cpp)
 
+# _GLIBCXX_USE_CXX11_ABI=0: CANN SDK 的动态库使用 GCC 旧版 C++ ABI 编译，
+# 应用程序必须使用相同的 ABI 设置，否则链接时会出现符号未定义错误。
 target_compile_options(ascendc_kernels_bbit PRIVATE
     -O2 -std=c++17 -D_GLIBCXX_USE_CXX11_ABI=0 -Wall -Werror
 )
 
+# ascendcl   — ACL 核心接口库，提供 Device/Stream/Memory/Kernel 等 Runtime API
+# host_intf_pub — Host-Device 通信接口库，提供 Host 侧与 NPU 设备之间的底层通信能力，
+#                 是 ascendcl 的运行时依赖，链接时必须一并指定
 target_link_libraries(ascendc_kernels_bbit PRIVATE
     host_intf_pub
     ascendcl
