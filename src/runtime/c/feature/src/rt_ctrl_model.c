@@ -198,16 +198,17 @@ rtError_t rtProcessReport(int32_t timeout)
 rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stm, bool isBlock)
 {
     rtStream_t stream = stm;
-    if (stream == NULL) {
+    RT_GET_AND_VALIDATE_OBJECT(stream, Stream, exeStream);
+    if (exeStream == NULL) {
         RT_LOG_ERROR("stream is NULL.");
         return ACL_ERROR_RT_PARAM_INVALID;
     }
-    if (GetStreamThreadID(stream, SUBSCRIBE_CALLBACK) == UINT64_MAX) {
+    if (GetStreamThreadID(exeStream, SUBSCRIBE_CALLBACK) == UINT64_MAX) {
         RT_LOG_ERROR("stream is not registered.");
         return ACL_ERROR_RT_STREAM_NO_CB_REG;
     }
 
-    return SendCallBackMdl(callBackFunc, fnData, GetStreamSqID(stream), isBlock);
+    return SendCallBackMdl(callBackFunc, fnData, GetStreamSqID(exeStream), isBlock);
 }
 
 rtError_t rtSubscribeReport(uint64_t threadId, rtStream_t stm)
