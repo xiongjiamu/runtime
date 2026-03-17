@@ -194,7 +194,7 @@ rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& send
     return error;
 }
 
-rtError_t CheckCaptureModelForUpdate(Stream* stm, CaptureModel*& captureModel) {
+rtError_t CheckCaptureModelForUpdate(Stream* stm) {
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
     static rtError_t isSupportResult = CheckCaptureModelSupportSoftwareSq(dev);
@@ -204,7 +204,8 @@ rtError_t CheckCaptureModelForUpdate(Stream* stm, CaptureModel*& captureModel) {
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
     COND_RETURN_ERROR(
         mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
-    captureModel = dynamic_cast<CaptureModel*>(mdl);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
     if (!captureModel->CanUpdate()) {
         RT_LOG(
             RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),

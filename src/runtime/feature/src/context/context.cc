@@ -4032,16 +4032,10 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
     }
 
     CaptureModel *captureModelTmp = dynamic_cast<CaptureModel *>(captureMdl);
-    if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
+    if (!captureModelTmp->IsCapturing() || captureModelTmp->IsCaptureInvalid()) {
         RT_LOG(RT_LOG_ERROR, "model capture status mismatch, device_id=%u, original stream_id=%d, model_id=%u.",
             device_->Id_(), streamId, captureMdl->Id_());
         return RT_ERROR_MODEL_CAPTURE_STATUS;
-    }
-
-    if (captureModelTmp->IsUpdating()) {
-        RT_LOG(RT_LOG_ERROR, "model is updating, can't add stream to capture model, device_id=%u, original stream_id=%d, model_id=%u.",
-            device_->Id_(), streamId, captureMdl->Id_());
-        return RT_ERROR_MODEL_UPDATING;
     }
 
     const uint32_t flag = GetCaptureStreamFlag();

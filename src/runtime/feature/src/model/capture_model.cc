@@ -193,7 +193,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
 
     if (captureModelStatus_ != RT_CAPTURE_MODEL_STATUS_READY) {
         RT_LOG(RT_LOG_ERROR, "model is not ready, can't execute, model_id=%u, status=%d", Id_(), captureModelStatus_);
-        return RT_ERROR_MODEL_NOT_FINISH;
+        return RT_ERROR_MODEL_NOT_READY;
     }
 
     rtError_t error;
@@ -279,11 +279,6 @@ rtError_t CaptureModel::ResetCaptureEvents(Stream * const stm) const
 
 rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 {
-    if (IsUpdating()) {
-        RT_LOG(RT_LOG_ERROR, "model is updating, can't add stream to capture model, model_id=%u!", Id_());
-        return RT_ERROR_MODEL_UPDATING;
-    }
-
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 
@@ -309,9 +304,8 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 
 const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId) const
 {
-    // taskGroupList_ 需要加原始流的锁保护, 考虑限制只能再endCapture的时候，才能获取parameters，不然需要加两个锁
+    const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
     for (const auto& taskGroup : taskGroupList_) {
-        // streamIdAndTaskId 需要加capture stm->StreamLock();
         for (const auto& streamIdAndTaskId : taskGroup->taskIds) {
             if (streamIdAndTaskId.first == streamId && streamIdAndTaskId.second == taskId) {
                 return taskGroup.get();
@@ -325,6 +319,7 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
 {
     uint16_t taskGroupId = 0U;
 
+    const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
     for (const auto &taskGroup : taskGroupList_) {
         uint16_t preTaskId = UINT16_MAX;
         uint16_t preStreamId = UINT16_MAX;

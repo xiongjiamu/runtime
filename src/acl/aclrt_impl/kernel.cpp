@@ -254,7 +254,7 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
 
 aclError aclmdlRITaskGetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
 {
-    const auto rtErr = rtModelTaskGetParams(task, reinterpret_cast<rtTaskParams*>(params));
+    const auto rtErr = rtModelTaskGetParams(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskParams*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Get kernel params failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -264,7 +264,7 @@ aclError aclmdlRITaskGetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params
 
 aclError aclmdlRITaskSetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
 {
-    const auto rtErr = rtModelTaskSetParams(task, reinterpret_cast<rtTaskParams*>(params));
+    const auto rtErr = rtModelTaskSetParams(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskParams*>(params));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("Set kernel params failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);

@@ -8967,7 +8967,7 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
     kernelTaskParams->funcHandle = aicTaskInfo->kernel;
     kernelTaskParams->cfg = nullptr;
-    kernelTaskParams->args = aicTaskInfo->comm.args; // 需要验证大args，不需要h2dcopy的场景
+    kernelTaskParams->args = aicTaskInfo->comm.args;
     kernelTaskParams->isHostArgs = 0U;
     kernelTaskParams->argsSize = aicTaskInfo->comm.argsSize;
     kernelTaskParams->numBlocks = aicTaskInfo->comm.dim;
@@ -9024,7 +9024,6 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
 {
     Stream* stm = taskInfo->stream;
     Device* dev = stm->Device_();
-    // 将mix算子的subContext的device地址释放
     TaskUnInitProc(taskInfo);
     uint8_t mixType = NO_MIX;
     uint32_t prefetchCnt1 = 0U;
@@ -9056,7 +9055,6 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
     kernel->SetPrefetchCnt1_(prefetchCnt1);
     kernel->SetPrefetchCnt2_(prefetchCnt2);
 
-    // 查看这个smArgs如何处理
     if (result.handle != nullptr) {
         SetAicoreArgs(taskInfo, result.kerArgs, argsInfo->argsSize, result.handle);
         result.handle = nullptr;
@@ -9098,28 +9096,23 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
     error = WaitAsyncCopyComplete(taskInfo);
     ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
-    // 不开profiling传递的就是nullptr
-    if (params->opInfoPtr != nullptr && params->opInfoSize != 0U) {
-        taskInfo->infoPtr = params->opInfoPtr;
-        taskInfo->infoSize = params->opInfoSize;
-    }
+    
+    /* update profling shape info */
+    taskInfo->infoPtr = params->opInfoPtr;
+    taskInfo->infoSize = params->opInfoSize;
+
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const params)
 {
-    CaptureModel* captureModel = nullptr;
-    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream, captureModel);
-    if (captureModel != nullptr) {
-        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
-    }
-    std::function<void()> const setCaptureModelFaultStatus = [captureModel]() {
-        if (captureModel != nullptr) {
-            captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
-        }
-    };
-    ScopeGuard statusGuard(setCaptureModelFaultStatus);
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
+
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
+    NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+
+    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
 
     switch (params->type) {
         case RT_TASK_KERNEL:
@@ -9130,9 +9123,9 @@ rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const p
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
-    ERROR_RETURN(error, "task set params failed");
+    ERROR_PROC_RETURN_MSG_INNER(error, captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);,
+        "task set params failed");
     taskInfo->updateFlag = RT_TASK_UPDATE;
-    statusGuard.ReleaseGuard();
     RT_LOG(
         RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, target type=%d", taskInfo->stream->Id_(),
         taskInfo->id, taskInfo->typeName, taskInfo->type, params->type);
@@ -9200,20 +9193,16 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
 
 rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
 {
-    CaptureModel* captureModel = nullptr;
- 	rtError_t error = CheckCaptureModelForUpdate(task->stream, captureModel);
- 	captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
- 	std::function<void()> const setCaptureModelFaultStatus = [captureModel]() {
- 	    if (captureModel != nullptr) {
- 	        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
- 	    }
- 	};
- 	ScopeGuard statusGuard(setCaptureModelFaultStatus);
- 	ERROR_RETURN(error, "check capture model failed");
+ 	rtError_t error = CheckCaptureModelForUpdate(task->stream);
+    ERROR_RETURN(error, "check capture model failed");
+
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(task->stream->Model_());
+    NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+
+    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
     task->updateFlag = RT_TASK_DISABLE;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
  	        task->stream->Id_(), task->id, task->typeName, task->type);
-    statusGuard.ReleaseGuard();
     return RT_ERROR_NONE;
 }
 

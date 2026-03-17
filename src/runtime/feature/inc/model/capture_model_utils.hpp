@@ -25,7 +25,7 @@ rtError_t GetCaptureStream(Context * const ctx, Stream * const stm, const Event 
 rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm);
 rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev);
 rtError_t ConstructNopTask(Stream* stm, uint8_t* sqeBufferBackup, uint32_t& sendSqeNum);
-rtError_t CheckCaptureModelForUpdate(Stream* stm, CaptureModel*& captureModel);
+rtError_t CheckCaptureModelForUpdate(Stream* stm);
 bool IsSoftwareSqCaptureModel(Model * const mdl);
 }
 }

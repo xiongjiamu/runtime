@@ -21,12 +21,12 @@ namespace runtime {
 class Event;
 
 enum RtCaptureModelStatus {
-    RT_CAPTURE_MODEL_STATUS_NONE = 0,            // 初始状态
-    RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE,      // 进入capture
-    RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED, // capture 期间发生错误
-    RT_CAPTURE_MODEL_STATUS_UPDATING, // 正在更新模型结构，不需要适配tiling下沉场景（模型结构并未改变，只是通过异步方式来更新模型中任务的sqe，这种场景下模型处于Ready状态，可以被执行）
-    RT_CAPTURE_MODEL_STATUS_FAULT,    // 故障状态，只能被销毁
-    RT_CAPTURE_MODEL_STATUS_READY, // 完成capture 或者updating，可以被执行
+    RT_CAPTURE_MODEL_STATUS_NONE = 0,            // init status
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE,      // capture status
+    RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED, // capture invalidated status
+    RT_CAPTURE_MODEL_STATUS_UPDATING,            // updating status
+    RT_CAPTURE_MODEL_STATUS_FAULT,               // fault status
+    RT_CAPTURE_MODEL_STATUS_READY,               // capture or updating finish
 };
 
 struct MsprofShapeHeader {
@@ -73,7 +73,7 @@ public:
         }
     }
 
-    bool IsCaptureFinish() const
+    bool IsCaptureReady() const
     {
         return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY);
     }
@@ -96,9 +96,9 @@ public:
 
     bool CanUpdate() const
     {
-        return (
-            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY ||
-            captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING);
+        return ((!IsCaptureModelRunning()) && 
+                (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY ||
+                 captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_UPDATING));
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)
