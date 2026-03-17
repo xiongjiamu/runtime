@@ -174,6 +174,7 @@ public:
 
     void AddTaskGroupList(std::unique_ptr<TaskGroup> &taskGrp)
     {
+        const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
         taskGroupList_.push_back(std::move(taskGrp));
     }
 
@@ -295,6 +296,7 @@ private:
     std::vector<Notify *> addStreamNotifyList_;
     std::vector<Notify *> executeNotifyList_;
     std::mutex notifyMutex_;
+    std::mutex taskGroupListMutex_;
     std::set<uint16_t> taskGroupStmIds_;
     std::vector<std::unique_ptr<TaskGroup>> taskGroupList_;
     rtError_t taskGroupErrCode_{RT_ERROR_NONE};
