@@ -38,3 +38,23 @@ aclError aclrtCreateStream(aclrtStream *stream)
     -   显式创建Stream：**推荐显式**，适合大型、复杂交互逻辑的应用，且便于提高程序的可读性、可维护性。
 
 -   Atlas A3 训练系列产品/Atlas A3 推理系列产品、Atlas A2 训练系列产品/Atlas A2 推理系列产品的硬件支持的Stream最大数为1984。如果已存在多个Stream（包含默认Stream、执行内部同步的Stream），则只能显式创建N个Stream，N = Stream最大数 - 已存在的Stream数。例如，Stream最大数为1024，已存在2个Stream，则只能调用本接口显式创建1022个Stream。
+
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 前置步骤：需先调用 aclrtSetDevice 指定 Device
+aclrtStream stream = nullptr;
+aclError ret = aclrtCreateStream(&stream);
+
+// 使用 stream 下发计算任务 ...
+
+// 等待 stream 中所有任务完成
+aclrtSynchronizeStream(stream);
+
+// 释放 Stream
+aclrtDestroyStreamForce(stream);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。

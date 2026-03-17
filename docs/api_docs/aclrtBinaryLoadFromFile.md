@@ -37,3 +37,25 @@ aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *op
 
 针对某一型号的产品，编译生成的算子二进制文件，必须在相同型号的产品上使用。
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 加载算子二进制文件
+// .o 文件由 ascendc_fatbin_library CMake 宏编译核函数生成
+// 产物路径约定：${CMAKE_INSTALL_PREFIX}/fatbin/<target_name>/<target_name>.o
+// 详见 ascendc_fatbin_library 宏参考
+aclrtBinHandle binHandle = nullptr;
+const char *binPath = "/path/to/out/fatbin/ascendc_kernels_simple/ascendc_kernels_simple.o";
+aclError ret = aclrtBinaryLoadFromFile(binPath, nullptr, &binHandle);
+
+// 后续可通过 aclrtBinaryGetFunction 获取核函数句柄 ...
+
+// 使用完毕后卸载
+aclrtBinaryUnLoad(binHandle);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+> 核函数编译方式请参见 [ascendc_fatbin_library 宏参考](ascendc_fatbin_library.md)。
+

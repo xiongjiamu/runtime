@@ -57,8 +57,9 @@ examples目录下提供了一系列Runtime接口样例，包括Device管理、St
   # ${ascend_name}替换为昇腾AI处理器的型号
   export SOC_VERSION=${ascend_name}
   # 部分样例中涉及调用AscendC算子，需配置AscendC编译器ascendc.cmake所在的路径
-  # 可在CANN包安装路径下查找ascendc_kernel_cmake，例如find ./ -name ascendc_kernel_cmake，并将${cmake_path}替换为ascendc_kernel_cmake所在路径
-  export ASCENDC_CMAKE_DIR=${cmake_path}
+  # 推荐通过以下命令查找实际路径：find ${ASCEND_INSTALL_PATH} -name ascendc.cmake
+  # CANN 8.x 默认路径如下：
+  export ASCENDC_CMAKE_DIR=${ASCEND_INSTALL_PATH}/compiler/tikcpp/ascendc_kernel_cmake
   # ${install_path}替换为CANN toolkit包的安装路径，默认安装在`/usr/local/Ascend`目录
   export ASCEND_INSTALL_PATH=${install_path}/cann
   ```

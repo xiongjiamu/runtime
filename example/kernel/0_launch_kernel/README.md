@@ -16,8 +16,9 @@
   ```bash
   # 指定昇腾AI处理器版本，可使用npu-smi info命令在环境上查阅，获取Name值并删除空格
   export SOC_VERSION=Ascendxxxyy
-  # 部分样例中涉及调用AscendC算子，需配置AscendC编译器ascendc.cmake所在的路径，此处以默认路径为例
-  # 可在CANN包安装路径下查找ascendc.cmake，例如find ./ -name ascendc.cmake
+  # 部分样例中涉及调用AscendC算子，需配置AscendC编译器ascendc.cmake所在的路径
+  # 推荐通过以下命令查找实际路径：find ${ASCEND_INSTALL_PATH} -name ascendc.cmake
+  # CANN 8.x 默认路径如下：
   export ASCENDC_CMAKE_DIR=/usr/local/Ascend/cann/compiler/tikcpp/ascendc_kernel_cmake
   # ${install_path}替换为CANN toolkit包的安装路径，默认安装在`/usr/local/Ascend`目录
   export ASCEND_INSTALL_PATH=${install_path}/cann

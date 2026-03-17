@@ -33,3 +33,18 @@ aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kern
 
 返回0表示成功，返回其他值表示失败，请参见[aclError](aclError.md)。
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 前置步骤：已通过 aclrtBinaryLoadFromFile 加载算子二进制
+// kernelName 为核函数的 extern "C" 导出函数名，
+// 即核函数源码中 extern "C" __global__ __aicore__ void <函数名>(...) 中的 <函数名>
+aclrtFuncHandle funcHandle = nullptr;
+aclError ret = aclrtBinaryGetFunction(binHandle, "add_custom", &funcHandle);
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+> 核函数编写示例请参见 [example/kernel_func/add_custom.cpp](../../example/kernel_func/add_custom.cpp)。
+

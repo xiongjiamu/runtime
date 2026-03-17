@@ -32,3 +32,19 @@ aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHa
 
 返回0表示成功，返回其他值表示失败，请参见[aclError](aclError.md)。
 
+## 调用示例
+
+```cpp
+#include "acl/acl.h"
+
+// 前置步骤：已通过 aclrtBinaryGetFunction 获取 funcHandle
+aclrtArgsHandle argsHandle = nullptr;
+aclError ret = aclrtKernelArgsInit(funcHandle, &argsHandle);
+
+// 后续通过 aclrtKernelArgsAppend 按顺序追加参数
+// 最后调用 aclrtKernelArgsFinalize 标识参数组装完毕
+```
+
+> 完整的端到端示例请参见 [example/kernel/0_launch_kernel](../../example/kernel/0_launch_kernel/)。
+> 参数追加方式请参见 [aclrtKernelArgsAppend](aclrtKernelArgsAppend.md)。
+
