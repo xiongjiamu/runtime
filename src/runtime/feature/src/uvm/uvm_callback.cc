@@ -40,12 +40,13 @@ rtError_t UvmCallback::ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtM
     int32_t drvUvmLocId = memManagedLoc.id;
     if (memManagedLocType == rtMemLocationTypeHostNumaCurrent) {
         int32_t currentNumaNode = 0;
-        rtError_t ret = GetCurrentThreadNumaNode(&currentNumaNode);
+        rtError_t ret = GetCurrentThreadNumaNode(currentNumaNode);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, "GetCurrentThreadNumaNode failed");
         drvUvmLocId = currentNumaNode;
     }
 
     // numa类型的location中的id,外层的n对应drv层的n+1,需要加1传给drv层
+    // [CHR]TODO 这个地方单独写一个函数，万一有改动，从函数名字也能看出来用意
     if (tmpDrvUvmLocType == DRV_UVM_LOCATION_TYPE_HOST_NUMA) {
         drvUvmLocId++;
     }
@@ -57,15 +58,15 @@ rtError_t UvmCallback::ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtM
 
 rtError_t UvmCallback::CheckHalMemPrefetchAbility(void)
 {
-    COND_RETURN_WARN(&halMemManagedPrefetch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
-        "[drv api] halMemManagedPrefetch does not exist");
+    COND_RETURN_WARN((&halMemManagedPrefetch == nullptr), RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halMemManagedPrefetch does not exist.");
     return RT_ERROR_NONE;
 }
 
 rtError_t UvmCallback::CheckHalMemBatchPrefetchAbility(void)
 {
-    COND_RETURN_WARN(&halMemManagedPrefetchBatch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
-        "[drv api] halMemManagedPrefetchBatch does not exist");
+    COND_RETURN_WARN((&halMemManagedPrefetchBatch == nullptr), RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halMemManagedPrefetchBatch does not exist.");
     return RT_ERROR_NONE;
 }
 
@@ -75,27 +76,28 @@ void UvmCallback::PrefetchCallbackWrapper(void *userData)
     NULL_PTR_RETURN_DIRECTLY(userData);
 
     PrefetchParams* params = static_cast<PrefetchParams*>(userData);
-    if (params->paramSize != sizeof(PrefetchParams)) {
-        RT_LOG(RT_LOG_ERROR, "userData content error");
-        return;
-    }
 
     if (params->ptr == 0) {
         RT_LOG(RT_LOG_ERROR, "Device pointer cannot be 0");
+        DELETE_O(params);
         return;
     }
 
     // [CHR]todo: 如何校验 size and location
     if (params->location.type > DRV_UVM_LOCATION_TYPE_HOST_NUMA) {
         RT_LOG(RT_LOG_ERROR, "Invalid memory side");
+        DELETE_O(params);
         return;
     }
 
     // halMemManagedPrefetch existance has been checked before sending hostFunc task.
-    drvError_t result = halMemManagedPrefetch(params->ptr, params->size, params->location, params->flags);
-    if (result != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "halMemManagedPrefetch error with code %u", static_cast<uint32_t>(result));
+    drvError_t drvRet = halMemManagedPrefetch(params->ptr, params->size, params->location, params->flags);
+    if (drvRet != RT_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedPrefetch failed: size=%d, loc_type=%u, loc_id=%d, flags=%u,"
+            "drvRetCode=%d!", params->size, static_cast<uint32_t>(params->location.type), params->location.id,
+            params->flags, static_cast<int32_t>(drvRet));
     }
+    DELETE_O(params);
     return;
 }
 
@@ -124,23 +126,27 @@ void UvmCallback::PrefetchBatchCallbackWrapper(void *userData)
     size_t* prefetchLocIdxs = RtPtrToPtr<size_t*>(memBuffer + tmpOffset);
 
     // halMemManagedPrefetchBatch existance has been checked before sending hostFunc task.
-    drvError_t result = halMemManagedPrefetchBatch(devPtrs, size, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
+    drvError_t drvRet = halMemManagedPrefetchBatch(devPtrs, size, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
         flags);
-    if (result != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "halMemManagedPrefetchBatch error with code %u", static_cast<uint32_t>(result));
+    if (drvRet != RT_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedPrefetchBatch failed: count=%d, numPrefetchLocs=%u, flags=%u,"
+            "drvRetCode=%d!", count, numPrefetchLocs, flags, static_cast<int32_t>(drvRet));
     }
+    DELETE_A(memBuffer);
     return;
 }
 
-rtError_t UvmCallback::GetCurrentThreadNumaNode(int32_t *currentNumaNode)
+rtError_t UvmCallback::GetCurrentThreadNumaNode(int32_t &currentNumaNode)
 {
+    // [CHR] 日志级别确认
     COND_RETURN_WARN(&halGetCurrentThreadNumaNode == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halGetCurrentThreadNumaNode does not exist.");
     int32_t numaNode = static_cast<int32_t>(halGetCurrentThreadNumaNode());
     if (numaNode == -1) {
         return RT_ERROR_DRV_QUEUE_EMPTY; //[CHR]todo: 错误码用来填坑用的,后面估计要替换
     }
-    *currentNumaNode = numaNode;
+    currentNumaNode = numaNode;
+    // [CHR]TODO 和HDK确认这里是否需要确认numaNode符合numa规格
     return RT_ERROR_NONE;
 }
 
