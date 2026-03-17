@@ -137,8 +137,8 @@ set_target_properties(acp
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/
 )
 
-install(TARGETS acp OPTIONAL
-    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}
+install(TARGETS acp ${INSTALL_OPTIONAL}
+    DESTINATION ${INSTALL_RUNTIME_DIR} COMPONENT npu-runtime
 )
 
 ####################### acp end #######################
@@ -297,7 +297,7 @@ target_link_libraries(profinj PRIVATE
     ascend_hal_stub
 )
 
-install(TARGETS profinj OPTIONAL
-    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}
+install(TARGETS profinj ${INSTALL_OPTIONAL}
+    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} COMPONENT npu-runtime
 )
 ####################### libascend_profinj.so ###########################
