@@ -513,21 +513,13 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
-rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
-                                              size_t *numOfMeta)
-{
-    NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
-    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
-}
-
 rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                               const size_t numOfMeta, void **data, const size_t *dataSize)
+                                               void *data, const uint32_t length)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(dataSize, RT_ERROR_INVALID_VALUE);
-    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
+    NULL_PTR_RETURN_MSG_OUTER(length, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
@@ -606,13 +598,6 @@ rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t
     const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
     ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
-}
-
-rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
-{
-    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
-    return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
 rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -6383,13 +6368,6 @@ rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetType(task, type);
-}
-
-rtError_t ApiErrorDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
-{
-    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(id, RT_ERROR_INVALID_VALUE);
-    return impl_->TaskGetSeqId(task, id);
 }
 
 rtError_t ApiErrorDecorator::ModelTaskDisable(TaskInfo* const task)
