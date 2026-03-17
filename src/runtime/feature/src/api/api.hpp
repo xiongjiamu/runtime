@@ -136,8 +136,6 @@ public:
                                               Kernel ** const funcHandle) = 0;
     virtual rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                                Kernel ** const funcHandle) = 0;
-    virtual rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,  
-                                       size_t *numOfMeta) = 0;
     virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
                                         void *data, const uint32_t length) = 0;
     virtual rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
@@ -211,7 +209,6 @@ public:
                                      const void **stack, uint32_t *stackSize) = 0;
     virtual rtError_t FreeKernelBin(char_t * const buffer) = 0;
     virtual rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) = 0;
-    virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
 
     // stream API
     virtual rtError_t StreamCreate(Stream ** const stm, const int32_t priority, const uint32_t flags, DvppGrp *grp) = 0;
@@ -526,7 +523,6 @@ public:
     virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
     virtual rtError_t ModelUpdate(Model* mdl) = 0;
 
-    virtual rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) = 0;
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
     virtual rtError_t ModelTaskDisable(TaskInfo* const task) = 0;
