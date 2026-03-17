@@ -66,4 +66,6 @@ install(FILES
   COMPONENT npu-runtime
 )
 
-set_subprj_package()
+if(NOT CANN_SUPERBUILD)
+  set_subprj_package()
+endif()
