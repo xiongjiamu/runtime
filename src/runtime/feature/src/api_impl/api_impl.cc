@@ -63,7 +63,6 @@
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "kernel_utils.hpp"
-#include "uvm_callback.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -8665,97 +8664,6 @@ rtError_t ApiImpl::MemcpyBatchAsync(void** const dsts, const size_t* const destM
         return LoopMemcpyAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
     }
     return RT_ERROR_DRV_NOT_SUPPORT;
-}
-
-rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
-    uint32_t flags, Stream* const stream)
-{
-    NULL_PTR_RETURN_MSG(ptr, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(stream, RT_ERROR_STREAM_NULL);
-    COND_RETURN_ERROR_MSG_INNER((flags != 0),  RT_ERROR_INVALID_VALUE, "Currently flag can only be set to 0");
-    COND_RETURN_WARN(&halMemManagedPrefetch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
-        "[drv api] halMemManagedPrefetch does not exist.");
-    size_t bufferSize = sizeof(PrefetchParams);
-    uint8_t *memBuffer = new (std::nothrow) uint8_t[bufferSize];
-    PrefetchParams *params = RtPtrToPtr<PrefetchParams*>(memBuffer);
-    NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-    rtError_t ret = UvmCallback::ConvertUvmLocationStruct(params->location, location);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE),  RT_ERROR_INVALID_VALUE, DELETE_A(memBuffer),
-        "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
-    params->paramSize = sizeof(PrefetchParams);
-    params->ptr = reinterpret_cast<DVdeviceptr>(ptr);
-    params->size = size;
-    params->flags = flags;
-    // [CHR]TODO to adapt new LaunchHostFunc func, you will need to add a new para "true" at the end
-    ret = LaunchHostFunc(stream, UvmCallback::PrefetchCallbackWrapper, static_cast<void *>(memBuffer));
-    ERROR_PROC_RETURN_MSG_INNER(ret, DELETE_A(memBuffer), "LaunchHostFunc fails with error code %#x",
-        static_cast<uint32_t>(ret));
-    return ret;
-}
-
-rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
-    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
-    Stream* const stream)
-{
-    NULL_PTR_RETURN_MSG(ptrs, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(sizes, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(prefetchLocs, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(prefetchLocIdxs, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(stream, RT_ERROR_STREAM_NULL);
-    COND_RETURN_WARN(&halMemManagedPrefetchBatch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
-        "[drv api] halMemManagedPrefetchBatch does not exist.");
-    size_t bufferSize = sizeof(count) + sizeof(numPrefetchLocs) + sizeof(flags) + count * sizeof(DVdeviceptr) +
-        count * sizeof(size_t) + numPrefetchLocs * sizeof(drv_uvm_location) + numPrefetchLocs * + sizeof(size_t);
-    uint8_t *memBuffer = new (std::nothrow) uint8_t[bufferSize];
-    NULL_PTR_RETURN_MSG(memBuffer, RT_ERROR_MEMORY_ALLOCATION);
-    RT_LOG(RT_LOG_ERROR, "count %u numPrefetchLocs %u flags %u bufferSize %u", count, numPrefetchLocs, flags, bufferSize);
-    size_t tmpOffset = 0;
-    // Copy int data
-    size_t* tmpPtr = RtPtrToPtr<size_t*>(memBuffer);
-    *tmpPtr = count;
-    tmpOffset += sizeof(count);
-    tmpPtr = RtPtrToPtr<size_t*>(memBuffer + tmpOffset);
-    *tmpPtr = numPrefetchLocs;
-    tmpOffset += sizeof(numPrefetchLocs);
-    uint64_t *flagsPtr = RtPtrToPtr<uint64_t*>(memBuffer + tmpOffset);
-    *flagsPtr = flags;
-    tmpOffset += sizeof(flags);
-
-    // Copy array ptrs
-    DVdeviceptr* devPtrArr = RtPtrToPtr<DVdeviceptr *>(memBuffer + tmpOffset);
-    for (size_t index = 0; index < count; index++) {
-        devPtrArr[index] = RtPtrToPtr<DVdeviceptr>(ptrs[index]);
-    }
-    tmpOffset += count * sizeof(DVdeviceptr);
-
-    // Copy array sizes
-    size_t arrSize = count * sizeof(size_t);
-    errno_t err = memcpy_s(memBuffer + tmpOffset, arrSize, sizes, arrSize);
-    COND_PROC_RETURN_ERROR_MSG_INNER((err != EOK), RT_ERROR_SEC_HANDLE, DELETE_A(memBuffer),
-        "memcpy_s arr failed, retCode=%#x", static_cast<uint32_t>(err));
-    tmpOffset += arrSize;
-
-    // copy array prefetchLocs
-    drv_uvm_location* drvUvmLocArr = reinterpret_cast<drv_uvm_location *>(memBuffer + tmpOffset);
-    rtError_t ret = RT_ERROR_NONE;
-    for (size_t index = 0; index < numPrefetchLocs; index++) {
-        ret = UvmCallback::ConvertUvmLocationStruct(drvUvmLocArr[index], prefetchLocs[index]);
-        COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, DELETE_A(memBuffer),
-            "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
-    }
-    tmpOffset += numPrefetchLocs * sizeof(drv_uvm_location);
-
-    // copy array prefetchLocIdxs
-    arrSize = numPrefetchLocs * sizeof(size_t);
-    err = memcpy_s(memBuffer + tmpOffset, arrSize, prefetchLocIdxs, arrSize);
-    COND_PROC_RETURN_ERROR_MSG_INNER((err != EOK), RT_ERROR_SEC_HANDLE, DELETE_A(memBuffer),
-        "memcpy_s arr failed, retCode=%#x", static_cast<uint32_t>(err));
-
-    // [CHR]TODO to adapt new LaunchHostFunc func, you will need to add a new para "true" at the end
-    ret = LaunchHostFunc(stream, UvmCallback::PrefetchBatchCallbackWrapper, static_cast<void*>(memBuffer));
-    ERROR_PROC_RETURN_MSG_INNER(ret, DELETE_A(memBuffer), "LaunchHostFunc fails with error code %#x",
-        static_cast<uint32_t>(ret));
-    return ret;
 }
 
 rtError_t ApiImpl::GetCmoDescSize(size_t *size)

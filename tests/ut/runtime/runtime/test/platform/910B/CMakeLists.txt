@@ -75,6 +75,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_dqs.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_uvm.cc
 )
 
 set(runtimeut_src_context_list
@@ -205,8 +206,10 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_uvm.cc
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
