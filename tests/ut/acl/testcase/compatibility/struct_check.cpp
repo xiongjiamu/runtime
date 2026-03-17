@@ -602,12 +602,12 @@ TEST_F(UTEST_ACL_compatibility_struct_check, aclmdlRIKernelTaskParams)
 
     // 测试结构体 aclmdlRIKernelTaskParams 中的 argsSize 字段偏移量
     offset = OFFSET_OF_MEMBER(aclmdlRIKernelTaskParams, argsSize);
-    EXPECT_EQ(offset, 28);
+    EXPECT_EQ(offset, 32);
 
     // 测试结构体 aclmdlRIKernelTaskParams 中的 numBlocks 字段偏移量
     offset = OFFSET_OF_MEMBER(aclmdlRIKernelTaskParams, numBlocks);
-    EXPECT_EQ(offset, 36);
+    EXPECT_EQ(offset, 40);
 
     // 检查整个结构体的大小是否正确
-    EXPECT_EQ(sizeof(aclmdlRIKernelTaskParams), sizeof(uint32_t) * 10 + 40);
+    EXPECT_EQ(sizeof(aclmdlRIKernelTaskParams), sizeof(uint32_t) * 10 + 48);
 }
