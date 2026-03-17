@@ -9,11 +9,11 @@
  */
 #ifndef ADUMP_ERROR_MANAGER_H
 #define ADUMP_ERROR_MANAGER_H
-#include "error_manager.h"
+#include "err_mgr.h"
 
 namespace Adx {
 
-#define ADUMP_INPUT_ERROR(error_code, key, value) REPORT_INPUT_ERROR(error_code, key, value)
+#define ADUMP_INPUT_ERROR(error_code, key, value) REPORT_PREDEFINED_ERRMSG_3PARAMS(error_code, key, value)
 
 } // namespace Adx
 

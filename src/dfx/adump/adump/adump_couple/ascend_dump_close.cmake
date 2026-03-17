@@ -60,7 +60,6 @@ set(ascendDumpSrcList
 
 set(ascendDumpHeaderList
     ${adumpServerHeaderList}
-    ${RUNTIME_DIR}/src/dfx/error_manager
     ${CMAKE_BINARY_DIR}/proto/ascend_dump_protos
     ${CMAKE_BINARY_DIR}/proto/adumpHostProto
     ${ADUMP_DIR}/adcore/
@@ -79,6 +78,7 @@ set(ascendDumpHeaderList
     ${ADUMP_ADUMP_DIR}/printf/dump_printf/
     ${LIBC_SEC_HEADER}
     ${PROJECT_TOP_DIR}/pkg_inc
+    ${PROJECT_TOP_DIR}/pkg_inc/base
     ${ADUMP_DEPENDENCE_INC}/aicpu/
 )
 
