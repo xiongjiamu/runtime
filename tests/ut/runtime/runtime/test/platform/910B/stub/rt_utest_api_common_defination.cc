@@ -352,8 +352,6 @@ rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const st
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
     (void)callBackFunc(fnData);
-    rtMemcpyCallbackParam* memBuffer = static_cast<rtMemcpyCallbackParam*>(fnData);
-    delete memBuffer;
     return RT_ERROR_NONE;
 }
 
