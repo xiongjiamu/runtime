@@ -697,7 +697,6 @@ rtError_t NpuDriver::MemSetSync(const void * const devPtr, const uint64_t destMa
                                 const uint32_t val, const uint64_t cnt)
 {
     NpuDriverRecord record(static_cast<uint16_t>(RT_PROF_DRV_API_DrvMemsetD8));
-    RT_LOG(RT_LOG_ERROR, "ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64, devPtr, destMax, val, cnt);
     TIMESTAMP_BEGIN(drvMemsetD8);
     const drvError_t drvRet = drvMemsetD8(RtPtrToPtr<DVdeviceptr>(devPtr),
         static_cast<size_t>(destMax), static_cast<UINT8>(val), static_cast<size_t>(cnt));
@@ -2125,6 +2124,9 @@ rtError_t NpuDriver::PtrGetRealLocation(const void * const ptr, rtMemLocationTyp
         realLocation = RT_MEMORY_LOC_HOST; // to be check
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_MALLOC)) != 0U) {
         location = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
+        realLocation = RT_MEMORY_LOC_HOST;
+    } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_UVM)) != 0U) {
+        location = RT_MEMORY_LOC_UVM_MANAGED;
         realLocation = RT_MEMORY_LOC_HOST;
     } else {
         RT_LOG(RT_LOG_ERROR, "not support this type, drvMemGetAttribute get memType=%u", dvAttributes.memType);
