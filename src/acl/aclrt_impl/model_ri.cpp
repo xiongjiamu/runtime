@@ -120,6 +120,7 @@ aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI *modelRI)
 
 aclError aclmdlRIUpdateImpl(aclmdlRI modelRI)
 {
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIUpdate);
     const rtError_t rtErr = rtModelUpdate(static_cast<rtModel_t>(modelRI));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("model update failed, runtime result=%d", rtErr);
