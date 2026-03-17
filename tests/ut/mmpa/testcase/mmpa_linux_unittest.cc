@@ -635,10 +635,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
     MOCKER((int (*)(const char*, int))open)
           .stubs()
           .will(returnValue(EN_ERROR));
-    INT32 fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
+    INT32 fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
     ASSERT_EQ(EN_ERROR, fd);
     GlobalMockObject::reset();
-    fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR);
+    fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
     strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
@@ -659,7 +659,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
     ret = mmClose(fd);
     ASSERT_EQ(EN_OK, ret);
 
-    fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
+    fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
     ret = mmRead(HANDLE_INVALID_VALUE, myString, length);
@@ -686,7 +686,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_01)
 
     ret = mmSleep(3000);
     ASSERT_EQ(EN_OK, ret);
-    rmdir("../tests/ut/mmpa/testcase/test.txt");
+    rmdir("../../tests/ut/mmpa/testcase/test.txt");
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmOpen_02)
@@ -700,10 +700,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen_02)
 
 TEST_F(Utest_mmpa_linux, Utest_mmOpen_03)
 {
-    INT32 fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), 16);
+    INT32 fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), 16);
     ASSERT_EQ(EN_INVALID_PARAM, fd);
 
-    fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), 0);
+    fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), 0);
     EXPECT_TRUE(fd >= 0);
 
     INT ret = mmClose(fd);
@@ -718,26 +718,26 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpen2_01)
     MOCKER((int (*)(const char*, int, int))open)
           .stubs()
           .will(returnValue(EN_ERROR));
-    INT32 fd = mmOpen2((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_RDWR, M_IREAD | M_IWRITE);
+    INT32 fd = mmOpen2((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_RDWR, M_IREAD | M_IWRITE);
     ASSERT_EQ(EN_ERROR, fd);
     GlobalMockObject::reset();
 
-    fd = mmOpen2((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR, 0);
+    fd = mmOpen2((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR, 0);
     ASSERT_EQ(EN_INVALID_PARAM, fd);
 
     fd = mmOpen2(NULL, O_CREAT | O_RDWR, 0);
     ASSERT_EQ(EN_INVALID_PARAM, fd);
 
-    fd = mmOpen2((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), 16 ,M_IREAD | M_IWRITE);
+    fd = mmOpen2((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), 16 ,M_IREAD | M_IWRITE);
     ASSERT_EQ(EN_INVALID_PARAM, fd);
 
-    fd = mmOpen2((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), 0, M_IREAD | M_IWRITE);
+    fd = mmOpen2((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), 0, M_IREAD | M_IWRITE);
     EXPECT_TRUE(fd >= 0);
 
     ret = mmClose(fd);
     ASSERT_EQ(EN_OK, ret);
 
-    fd = mmOpen2((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR,  M_IREAD | M_IWRITE);
+    fd = mmOpen2((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR,  M_IREAD | M_IWRITE);
     EXPECT_TRUE(fd >= 0);
 
     ret = mmClose(fd);
@@ -923,7 +923,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_01)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     CHAR* error = NULL;
-    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("src/tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -949,7 +949,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_02)
 TEST_F(Utest_mmpa_linux, Utest_mmDlopen_03)
 {
     VOID* handle = NULL;
-    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
+    char* newPath = (char*)("src/tests/ut/mmpa/add/libadd.so");
     VOID* expectValue = NULL;
     MOCKER(dlopen)
           .stubs()
@@ -968,7 +968,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlopen_04)
     int i = 1;
     int j = 2;
     int h = 0;
-    handle = mmDlopen((CHAR*)"tests/ut/mmpa/add/libadd.so",1);
+    handle = mmDlopen((CHAR*)"src/tests/ut/mmpa/add/libadd.so",1);
     EXPECT_TRUE(NULL != handle);
     funcPoint = (FUNC)mmDlsym(handle, (CHAR*)"add");
     h = funcPoint(i, j);
@@ -986,7 +986,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_01)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("src/tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -1001,7 +1001,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_02)
     VOID* handle = NULL;
     VOID* funcPoint = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("src/tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     funcPoint = mmDlsym(handle, (CHAR*)("add"));
     EXPECT_TRUE(NULL != funcPoint);
@@ -1015,7 +1015,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_03)
 {
     VOID* handle = NULL;
     mmDlInfo dlInfo;
-    handle = mmDlopen((CHAR*)("tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
+    handle = mmDlopen((CHAR*)("src/tests/ut/mmpa/add/libadd.so"),RTLD_LAZY);
     EXPECT_TRUE(NULL != handle);
     INT32 ret = mmDladdr(reinterpret_cast<void *>(&add), &dlInfo);
     ASSERT_NE(EN_ERROR, ret);
@@ -1026,7 +1026,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDladdr_03)
 TEST_F(Utest_mmpa_linux, Utest_mmDlsym_01)
 {
     VOID* handle;
-    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
+    char* newPath = (char*)("src/tests/ut/mmpa/add/libadd.so");
     VOID* expect_handle = NULL;
     MOCKER(dlsym)
           .stubs()
@@ -1044,7 +1044,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlsym_01)
 TEST_F(Utest_mmpa_linux, Utest_mmDlclose_01)
 {
     VOID* handle;
-    char* newPath = (char*)("tests/ut/mmpa/add/libadd.so");
+    char* newPath = (char*)("src/tests/ut/mmpa/add/libadd.so");
 
     MOCKER(dlclose)
           .stubs()
@@ -1061,8 +1061,8 @@ TEST_F(Utest_mmpa_linux, Utest_mmDlclose_01)
 TEST_F(Utest_mmpa_linux, Utest_mmStatGet_01)
 {
     mmStat_t buf;
-    CHAR * path = (CHAR*)("../tests/ut/mmpa/testcase/");
-    CHAR * newPath = (CHAR*)("../tests/ut/mmpa/testcase/mkdir");
+    CHAR * path = (CHAR*)("../../tests/ut/mmpa/testcase/");
+    CHAR * newPath = (CHAR*)("../../tests/ut/mmpa/testcase/mkdir");
 
     INT32 ret = mmMkdir(newPath, 0755);
     ASSERT_EQ(EN_OK, ret);
@@ -1084,7 +1084,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStatGet_02)
 TEST_F(Utest_mmpa_linux, Utest_mmStatGet_03)
 {
     mmStat_t buf;
-    CHAR * path = (CHAR*)("../tests/ut/mmpa/testcase/mkdir");
+    CHAR * path = (CHAR*)("../../tests/ut/mmpa/testcase/mkdir");
     INT32 ret = mmStatGet(path, NULL);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
@@ -1092,7 +1092,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStatGet_03)
 TEST_F(Utest_mmpa_linux, Utest_mmStatGet_04)
 {
     mmStat_t buf;
-    char* path = (char*)("../tests/ut/mmpa/testcase/mkdir");
+    char* path = (char*)("../../tests/ut/mmpa/testcase/mkdir");
     MOCKER(stat)
         .stubs()
         .will(returnValue(EN_ERROR));
@@ -1104,8 +1104,8 @@ TEST_F(Utest_mmpa_linux, Utest_mmStatGet_04)
 TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_01)
 {
     mmStat64_t buf;
-    CHAR * path = (CHAR*)("../tests/ut/mmpa/testcase/");
-    CHAR * newPath = (CHAR*)("../tests/ut/mmpa/testcase/mkdir");
+    CHAR * path = (CHAR*)("../../tests/ut/mmpa/testcase/");
+    CHAR * newPath = (CHAR*)("../../tests/ut/mmpa/testcase/mkdir");
 
     INT32 ret = mmMkdir(newPath, 0755);
     ASSERT_EQ(EN_OK, ret);
@@ -1127,7 +1127,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_02)
 TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_03)
 {
     mmStat64_t buf;
-    CHAR * path = (CHAR*)("../tests/ut/mmpa/testcase/mkdir");
+    CHAR * path = (CHAR*)("../../tests/ut/mmpa/testcase/mkdir");
     INT32 ret = mmStat64Get(path, NULL);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 }
@@ -1135,7 +1135,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_03)
 TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_04)
 {
     mmStat64_t buf;
-    char* path = (char*)("../tests/ut/mmpa/testcase/mkdir");
+    char* path = (char*)("../../tests/ut/mmpa/testcase/mkdir");
     MOCKER(stat64)
         .stubs()
         .will(returnValue(EN_ERROR));
@@ -1147,7 +1147,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmStat64Get_04)
 TEST_F(Utest_mmpa_linux, Utest_mmFStatGet_01)
 {
   mmStat_t buf;
-  CHAR * newPath = (CHAR*)("tests/ut/mmpa/add/libadd.so");
+  CHAR * newPath = (CHAR*)("src/tests/ut/mmpa/add/libadd.so");
 
   int32_t fd = mmOpen(newPath, O_RDWR);
   INT32 ret = mmFStatGet(fd, &buf);
@@ -1168,7 +1168,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFStatGet_02)
 TEST_F(Utest_mmpa_linux, Utest_mmFStatGet_03)
 {
   mmStat_t buf;
-  char* path = (char*)("../tests/ut/mmpa/testcase/mkdir");
+  char* path = (char*)("../../tests/ut/mmpa/testcase/mkdir");
   MOCKER(fstat)
       .stubs()
       .will(returnValue(EN_ERROR));
@@ -1180,7 +1180,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFStatGet_03)
 TEST_F(Utest_mmpa_linux, Utest_mmMkdir_01)
 {
     mmStat_t buf;
-    CHAR newPath[256] = "../tests/ut/mmpa/testcase/mkdir";
+    CHAR newPath[256] = "../../tests/ut/mmpa/testcase/mkdir";
     MOCKER(mkdir)
           .stubs()
           .will(returnValue(EN_ERROR));
@@ -1448,12 +1448,12 @@ TEST_F(Utest_mmpa_linux, Utest_mmSetProcessPrio_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmRmDir_01)
 {
-    CHAR rmdirPath[64] = "../tests/ut/mmpa/testcase/rmdirTest";
-    CHAR dirPath1[64] = "../tests/ut/mmpa/testcase/rmdirTest/test1";
-    CHAR dirPath2[64] = "../tests/ut/mmpa/testcase/rmdirTest/test2";
+    CHAR rmdirPath[64] = "../../tests/ut/mmpa/testcase/rmdirTest";
+    CHAR dirPath1[64] = "../../tests/ut/mmpa/testcase/rmdirTest/test1";
+    CHAR dirPath2[64] = "../../tests/ut/mmpa/testcase/rmdirTest/test2";
 
-    CHAR filePath1[64] = "../tests/ut/mmpa/testcase/rmdirTest/test1/test1.txt";
-    CHAR filePath2[64] = "../tests/ut/mmpa/testcase/rmdirTest/test2/test2.txt";
+    CHAR filePath1[64] = "../../tests/ut/mmpa/testcase/rmdirTest/test1/test1.txt";
+    CHAR filePath2[64] = "../../tests/ut/mmpa/testcase/rmdirTest/test2/test2.txt";
 
     INT32 ret = mmRmdir(filePath1);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
@@ -1508,7 +1508,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmRmDir_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmAccess_01)
 {
-    CHAR newPath[256] = "../tests/ut/mmpa/testcase/mmAccess";
+    CHAR newPath[256] = "../../tests/ut/mmpa/testcase/mmAccess";
     INT32 ret;
     mmRmdir(newPath);
     ret = mmMkdir(newPath, 0755);
@@ -1525,8 +1525,8 @@ TEST_F(Utest_mmpa_linux, Utest_mmAccess_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmAccess_02)
 {
-    CHAR rmdirPath[64] = "../tests/ut/mmpa/testcase/rmdirTest";
-    CHAR dirPath1[64] = "../tests/ut/mmpa/testcase/rmdirTest/test1";
+    CHAR rmdirPath[64] = "../../tests/ut/mmpa/testcase/rmdirTest";
+    CHAR dirPath1[64] = "../../tests/ut/mmpa/testcase/rmdirTest/test1";
     INT32 ret;
     mmRmdir(rmdirPath);
     ret = mmMkdir(rmdirPath, 0755);
@@ -1692,10 +1692,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmWritev_01)
     MOCKER((int (*)(const char*, int))open)
           .stubs()
           .will(returnValue(EN_ERROR));
-    INT32 fd = mmOpen((CHAR*)"../tests/ut/mmpa/testcase/test.txt", O_RDWR);
+    INT32 fd = mmOpen((CHAR*)"../../tests/ut/mmpa/testcase/test.txt", O_RDWR);
     ASSERT_EQ(EN_ERROR, fd);
     GlobalMockObject::reset();
-    fd = mmOpen((CHAR*)"../tests/ut/mmpa/testcase/test.txt", O_CREAT | O_RDWR);
+    fd = mmOpen((CHAR*)"../../tests/ut/mmpa/testcase/test.txt", O_CREAT | O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
     strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
@@ -1729,7 +1729,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmWritev_01)
     ret = mmClose(fd);
     ASSERT_EQ(EN_OK, ret);
 
-    fd = mmOpen((CHAR*)"../tests/ut/mmpa/testcase/test.txt", O_RDWR);
+    fd = mmOpen((CHAR*)"../../tests/ut/mmpa/testcase/test.txt", O_RDWR);
     EXPECT_TRUE(fd >= 0);
 
     ret = mmRead(HANDLE_INVALID_VALUE, myString, length);
@@ -1756,7 +1756,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmWritev_01)
 
     ret = mmSleep(3000);
     ASSERT_EQ(EN_OK, ret);
-    rmdir("../tests/ut/mmpa/testcase/test.txt");
+    rmdir("../../tests/ut/mmpa/testcase/test.txt");
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmInetAton_01)
@@ -1788,10 +1788,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     createFlag.createFlag = 0;
     createFlag.oaFlag = 0;
 
-    mmProcess fd = mmOpenFile((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR,createFlag);
+    mmProcess fd = mmOpenFile((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), M_RDWR,createFlag);
     ASSERT_EQ(EN_ERROR, fd);
     createFlag.createFlag = M_CREAT;
-    fd = open((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
+    fd = open((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
     EXPECT_TRUE(fd >= 0);
 
     strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
@@ -1813,7 +1813,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     ASSERT_EQ(EN_OK, ret);
 
     createFlag.createFlag = 0;
-    fd = open((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR);
+    fd = open((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), M_RDWR);
     EXPECT_TRUE(fd >= 0);
 
 
@@ -1840,7 +1840,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_01)
     ASSERT_EQ(EN_OK, ret);
     ret = mmSleep(3000);
     ASSERT_EQ(EN_OK, ret);
-    rmdir("../tests/ut/mmpa/testcase/test.txt");
+    rmdir("../../tests/ut/mmpa/testcase/test.txt");
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmOpenFile_02)
@@ -2114,7 +2114,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmPoll_04)
 TEST_F(Utest_mmpa_linux, Utest_mmCreateNamedPipe_01)
 {
     INT32 ret = EN_OK;
-    char *fifo_name[MMPA_PIPE_COUNT] = {(CHAR*)"../tests/ut/mmpa/ut_read",(CHAR*)"../tests/ut/mmpa/ut_write"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {(CHAR*)"../../tests/ut/mmpa/ut_read",(CHAR*)"../../tests/ut/mmpa/ut_write"};
     int mode = 1;
     mmUnlink(fifo_name[0]);
     mmUnlink(fifo_name[1]);
@@ -2151,7 +2151,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateNamedPipe_01)
 TEST_F(Utest_mmpa_linux, Utest_mmCreatePipe_01)
 {
     INT32 ret = EN_OK;
-    char *fifo_name[MMPA_PIPE_COUNT] = {(CHAR*)"../tests/ut/mmpa/ut_pipe_read",(CHAR*)"../tests/ut/mmpa/ut_pipe_write"};
+    char *fifo_name[MMPA_PIPE_COUNT] = {(CHAR*)"../../tests/ut/mmpa/ut_pipe_read",(CHAR*)"../../tests/ut/mmpa/ut_pipe_write"};
     int mode = 1;
     mmUnlink(fifo_name[0]);
     mmUnlink(fifo_name[1]);
@@ -2246,7 +2246,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetRealPath_01)
 {
     char buffer_1[260] = {0};
     char *lpStr1 = buffer_1;
-    char buffer_2[] = "../tests/ut/mmpa/";
+    char buffer_2[] = "../../tests/ut/mmpa/";
     char *lpStr2 = buffer_2;
     INT32 ret=mmGetRealPath(lpStr2,lpStr1);
 	printf("lpStr1= %s\n",lpStr1);
@@ -2265,7 +2265,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetRealPath_01)
 TEST_F(Utest_mmpa_linux, Utest_mmRealPath_01)
 {
     char buffer_1[MMPA_MAX_PATH] = {0};
-    char buffer_2[] = "../tests/ut/mmpa/";
+    char buffer_2[] = "../../tests/ut/mmpa/";
     INT32 ret=mmRealPath(buffer_2,buffer_1,MMPA_MAX_PATH);
 	printf("lpStr1= %s\n",buffer_1);
     ASSERT_EQ(EN_OK, ret);
@@ -2298,7 +2298,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmlseek_01)
 
     GlobalMockObject::reset();
 
-    fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR);
+    fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_CREAT | O_RDWR);
 	printf("fd=%d\n",fd);
     EXPECT_TRUE(fd >= 0);
 
@@ -2337,7 +2337,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFtruncate_01)
 
     GlobalMockObject::reset();
 
-    pfd = open((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
+    pfd = open((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
     EXPECT_TRUE(pfd >= 0);
 
     strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
@@ -2355,7 +2355,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFtruncate_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmDup2_01)
 {
-    INT32 fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
+    INT32 fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
     INT32 ret = mmDup2(fd,2);
     printf("ret=%d \n",ret);
     ret = mmDup2(-2,2);
@@ -2373,7 +2373,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDup2_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmDup_01)
 {
-    INT32 fd = mmOpen((CHAR*)("../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
+    INT32 fd = mmOpen((CHAR*)("../../tests/ut/mmpa/testcase/test.txt"), O_RDWR);
     INT32 ret = mmDup(-2);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 
@@ -2390,7 +2390,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmDup_01)
 
 TEST_F(Utest_mmpa_linux, Utest_mmFileno_01)
 {
-    FILE *fp = fopen("../tests/ut/mmpa/testcase/test.txt", "r");
+    FILE *fp = fopen("../../tests/ut/mmpa/testcase/test.txt", "r");
     INT32 fd = mmFileno(fp);
 	EXPECT_TRUE(fd > 0);
 
@@ -2412,7 +2412,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmUnlink)
     INT32 ret = mmUnlink(lpStr1);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 
-	CHAR * newPath = (CHAR*)("../tests/ut/mmpa/testcase/unlink");
+	CHAR * newPath = (CHAR*)("../../tests/ut/mmpa/testcase/unlink");
     INT32 fd = mmOpen((CHAR*)newPath, O_CREAT | O_RDWR);
 	EXPECT_TRUE(fd >= 0);
     MOCKER(unlink)
@@ -2436,7 +2436,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmChmod)
     INT32 ret = mmChmod(lpStr1, mode);
     ASSERT_EQ(EN_INVALID_PARAM, ret);
 
-    CHAR * newPath = (CHAR*)("../tests/ut/mmpa/testcase/chmod");
+    CHAR * newPath = (CHAR*)("../../tests/ut/mmpa/testcase/chmod");
     INT32 fd = mmOpen((CHAR*)newPath, O_CREAT | O_RDWR);
 
     MOCKER(chmod)
@@ -2482,7 +2482,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmScandir)
     mmDirent **entryList;
     int count;
     int i;
-    char testDir[64] = "../tests/ut/mmpa/";
+    char testDir[64] = "../../tests/ut/mmpa/";
 
     count = mmScandir(NULL,&entryList,utFilter,alphasort);
     ASSERT_EQ(EN_INVALID_PARAM, count);
@@ -2511,7 +2511,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmScandir2)
     mmDirent2 **entryList;
     int count;
     int i;
-    char testDir[64] = "../tests/ut/mmpa/";
+    char testDir[64] = "../../tests/ut/mmpa/";
 
     count = mmScandir2(NULL,&entryList,utFilter,alphasort);
     ASSERT_EQ(EN_INVALID_PARAM, count);
@@ -2679,7 +2679,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync)
 	fileFlag.oaFlag = 0;
 	mmProcess pfd = 0;
 
-	pfd = open((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
+	pfd = open((CHAR*)("../../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
 
 	strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
 	length = strlen(myString);
@@ -2689,7 +2689,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync)
     ret = mmFsync(pfd);
     mmCloseFile(pfd);
     ASSERT_EQ(EN_OK, ret);
-	mmUnlink((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"));
+	mmUnlink((CHAR*)("../../tests/ut/mmpa/stub/test_fsync.txt"));
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmFsync2)
@@ -2708,7 +2708,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync2)
   fileFlag.oaFlag = 0;
   mmProcess pfd = 0;
 
-  pfd = open((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
+  pfd = open((CHAR*)("../../tests/ut/mmpa/stub/test_fsync.txt"), M_RDWR | O_CREAT, S_IRWXU | S_IRWXG);
 
   strcpy_s(myString, sizeof(myString), "hello, mmpa!\n");
   length = strlen(myString);
@@ -2718,7 +2718,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmFsync2)
   ret = mmFsync2(pfd);
   mmCloseFile(pfd);
   ASSERT_EQ(EN_OK, ret);
-  mmUnlink((CHAR*)("../tests/ut/mmpa/stub/test_fsync.txt"));
+  mmUnlink((CHAR*)("../../tests/ut/mmpa/stub/test_fsync.txt"));
 }
 
 TEST_F(Utest_mmpa_linux, Utest_mmChdir)
@@ -2922,8 +2922,8 @@ TEST_F(Utest_mmpa_linux, Utest_mmWaitPid)
 
 TEST_F(Utest_mmpa_linux, Utest_mmDirName)
 {
-    char *path = "../tests/ut/mmpa/testcase";
-    char *tmp = "../tests/ut/mmpa/";
+    char *path = "../../tests/ut/mmpa/testcase";
+    char *tmp = "../../tests/ut/mmpa/";
     MOCKER(dirname)
            .stubs()
        .will(returnValue(tmp));
@@ -3031,7 +3031,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetDiskFreeSpace)
 
 TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 {
-    char *pathname = (CHAR*)"tests/ut/mmpa/add/libadd.so";
+    char *pathname = (CHAR*)"src/tests/ut/mmpa/add/libadd.so";
 
     ULONGLONG length = 0;
     INT32 ret = mmGetFileSize(pathname,&length);
@@ -3050,10 +3050,10 @@ TEST_F(Utest_mmpa_linux, Utest_mmGetFileSize)
 }
 TEST_F(Utest_mmpa_linux, Utest_mmIsDir)
 {
-    char *pathname = (CHAR*)"tests/ut/mmpa/add/libadd.so";
+    char *pathname = (CHAR*)"src/tests/ut/mmpa/add/libadd.so";
     INT32 ret = mmIsDir(pathname);
     ASSERT_EQ(EN_ERROR, ret);
-    pathname = (CHAR*)"../tests/ut/mmpa/";
+    pathname = (CHAR*)"../../tests/ut/mmpa/";
     ret = mmIsDir(pathname);
     ASSERT_EQ(EN_OK, ret);
 
@@ -3283,7 +3283,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmCreateProcess)
     char *argv[]={(char*)"ls",(char*)"-al",NULL};
     char *envp[]={(char*)"PATH=/bin",NULL};
     char *filename = (char*)"/bin/ls";
-    char redirectLog[1024] = "../tests/ut/mmpa/ut_createprocess.txt";
+    char redirectLog[1024] = "../../tests/ut/mmpa/ut_createprocess.txt";
     int status = 0;
     mmArgvEnv env;
     env.argv = argv;
@@ -3409,7 +3409,7 @@ TEST_F(Utest_mmpa_linux, Utest_mmPopen_01)
     file = mmPopen(NULL, NULL);
     ASSERT_EQ(NULL, file);
 
-    char *command = "ll ../tests/ut/mmpa/testcase/test.txt";
+    char *command = "ll ../../tests/ut/mmpa/testcase/test.txt";
     file = mmPopen(command, "r");
 
     INT32 ret = mmPclose(file);
