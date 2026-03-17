@@ -1911,6 +1911,33 @@ TEST_F(CloudV2ApiTest, rt_sync_alloc_and_async_free)
     delete device;
 }
 
+TEST_F(CloudV2ApiTest, rt_sync_alloc_and_async_free_failed)
+{
+    ApiImpl apiImpl_;
+    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncFailStub));
+
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    rtStream_t streamId;
+    rtError_t ret = rtStreamCreate(&streamId, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    size_t size = (1UL << 30);
+    void* ptr;
+    ret = rtMalloc(&ptr, size, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtMemPoolFreeAsync(ptr, streamId);
+    ASSERT_NE(ret, RT_ERROR_NONE);
+
+    rtStreamSynchronize(streamId);
+
+    ret = rtFree(ptr);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    delete device;
+}
+
 drvError_t halMemFreeNormalStub(void *pp)
 {
     RT_LOG(RT_LOG_DEBUG, "halMemFree Normal ptr=%" PRIx64 ".", RtPtrToValue(pp));
