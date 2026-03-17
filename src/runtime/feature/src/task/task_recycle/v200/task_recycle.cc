@@ -43,6 +43,7 @@ constexpr uint16_t TASK_QUERY_INTERVAL_NUM = 64U;     // Shared memory query int
 // =================================================== static 函数区 ======================================== //
 void ProcLogicCqUntilEmpty(const Stream *const stm)
 {
+    bool hasCqeReportErr = false;
     Device *const dev = stm->Device_();
     Driver *const devDrv = dev->Driver_();
     constexpr uint32_t allocCnt = RT_MILAN_MAX_QUERY_CQE_NUM; // want get cqe num
@@ -80,7 +81,10 @@ void ProcLogicCqUntilEmpty(const Stream *const stm)
 
         times++;
         bool isFinished = false;
-        (void)ProcReport(dev, streamId, UINT32_MAX, cnt, reportInfo, isFinished);
+        (void)ProcReport(dev, streamId, UINT32_MAX, cnt, reportInfo, isFinished, hasCqeReportErr);
+        if (hasCqeReportErr) {
+            break;
+        }
     }
 
     return;

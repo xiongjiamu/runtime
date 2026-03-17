@@ -286,7 +286,7 @@ static void SaveCurrCtxForRecyleThread(Device * const dev, uint32_t streamId)
 
 // ================================================== 对外出口区 ======================================== //
 rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncPos, const uint32_t cnt,
-    rtLogicCqReport_t * const logicReport, bool &isFinished)
+    rtLogicCqReport_t * const logicReport, bool &isFinished, bool &hasCqeReportErr)
 {
     TaskInfo *reclaimTask = nullptr;
     rtLogicCqReport_t reclaimCqReport = {};
@@ -307,6 +307,9 @@ rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncP
             report.sqHead, targetTaskSn, reportTaskSn, report.errorCode, report.errorType);
 
         SaveCurrCtxForRecyleThread(dev, streamId);
+        if (static_cast<uint8_t>(report.errorType & RT_STARS_EXIST_ERROR) != 0U) {
+            hasCqeReportErr = true;
+        }
 
         /* 这里能判断pos和stream id的合法性，因此后续不需要再判断 */
         TaskInfo *reportTask = GetTaskInfo(dev, streamId, pos);
