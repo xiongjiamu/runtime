@@ -418,6 +418,7 @@ rtError_t UpdateKernelsMinStackSizeInfo(
 rtError_t RefreshSymbolAddress(rtElfData *elfData);
 void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const psym,
     const uint64_t numSyms, rtElfData * const elfData);
+rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type, void *data, const uint32_t length);
 rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
                               void *data, const uint32_t length);
 }
