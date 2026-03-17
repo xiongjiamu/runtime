@@ -26,7 +26,7 @@ aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlo
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | funcHandle | 输入 | 核函数句柄。 |
-| numBlocks | 输入 | 指定核函数将会在几个核上执行。 |
+| numBlocks | 输入 | 指定核函数将会在几个 AI Core 上并行执行。取值范围为 [1, 设备最大 AI Core 数]。<br>设备的 AI Core 数量可通过 [aclrtGetDeviceCapability](aclrtGetDeviceCapability.md) 接口查询。<br>若核函数内部使用 `AscendC::GetBlockIdx()` 进行数据分片，则 numBlocks 应与核函数中的分片逻辑一致。<br>示例中 `numBlocks = 8` 对应核函数将数据平均分配到 8 个 AI Core 上处理。 |
 | stream | 输入 | 指定执行任务的Stream。 |
 | cfg | 输入 | 任务下发的配置信息。<br>不指定配置时，此处可传NULL。 |
 | argsHandle | 输入 | 参数列表句柄。 |
@@ -58,7 +58,9 @@ aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlo
 // 2. 已通过 aclrtKernelArgsInit + aclrtKernelArgsAppend + aclrtKernelArgsFinalize
 //    组装参数列表 argsHandle
 
-uint32_t blockDim = 8;  // 并行核数
+// 并行核数：需与核函数中的数据分片逻辑一致
+// 可通过 aclrtGetDeviceCapability 查询设备的 AI Core 数量
+uint32_t blockDim = 8;
 aclError ret = aclrtLaunchKernelWithConfig(funcHandle, blockDim, stream,
                                            nullptr, argsHandle, nullptr);
 
