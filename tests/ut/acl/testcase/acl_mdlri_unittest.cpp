@@ -305,7 +305,7 @@ TEST_F(UTEST_ACL_Modelri, TestaclrtTaskGetSeqId)
 TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskGetParams)
 {
     aclmdlRITask task = (aclmdlRITask)0x01;
-    rtTaskParams params;
+    aclmdlRITaskParams params;
     auto ret = aclmdlRITaskGetParams(task, &params);
     EXPECT_EQ(ret, ACL_SUCCESS);
     
@@ -318,7 +318,7 @@ TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskGetParams)
 TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskSetParams)
 {
     aclmdlRITask task = (aclmdlRITask)0x01;
-    rtTaskParams params;
+    aclmdlRITaskParams params;
     auto ret = aclmdlRITaskSetParams(task, &params);
     EXPECT_EQ(ret, ACL_SUCCESS);
     
