@@ -23,7 +23,7 @@ if (ENABLE_OPEN_SRC)
             message("json not use cache.")
             set(REQ_URL "https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/eigen-5.0.0.tar.gz")
         endif()
-        set(TEST https://gitcode.com/cann-src-third-party/zlib/releases/download/v1.2.13/zlib-1.2.13.tar.gz)
+        set(TEST https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0-h0.trunk/eigen-5.0.0.tar.gz)
         include(ExternalProject)
         ExternalProject_Add(third_party_json
             URL ${REQ_URL}
