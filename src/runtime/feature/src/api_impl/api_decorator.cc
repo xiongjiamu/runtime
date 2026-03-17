@@ -2503,9 +2503,9 @@ rtError_t ApiDecorator::LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t *
     return impl_->LaunchDqsTask(stm, taskCfg);
 }
 
-rtError_t ApiDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const bool isNeedClearFnData)
+rtError_t ApiDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
 {
-    return impl_->LaunchHostFunc(stm, callBackFunc, fnData, isNeedClearFnData);
+    return impl_->LaunchHostFunc(stm, callBackFunc, fnData);
 }
 
 rtError_t ApiDecorator::EventWorkModeSet(uint8_t mode) 

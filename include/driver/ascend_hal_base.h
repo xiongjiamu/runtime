@@ -48,10 +48,6 @@ typedef void *HDC_EPOLL;
 #define HDC_EPOLL_FAST_DATA_IN (0x1 << 2)
 #define HDC_EPOLL_SESSION_CLOSE (0x1 << 3)
 
-#define DEVMM_UVM_MEM_START 0x90000000000ULL
-#define DEVMM_UVM_MEM_SIZE_RANGE 40
-#define DEVMM_UVM_MEM_RANGE (3ULL << DEVMM_UVM_MEM_SIZE_RANGE)
-
 struct drvHdcEvent {
     unsigned int events;
     uintptr_t data;
@@ -1908,6 +1904,7 @@ typedef drvError_t DVresult;
 #define DV_MEM_LOCK_DEV_DVPP    0x0020
 #define DV_MEM_LOCK_HOST_AGENT  0x0040
 #define DV_MEM_USER_MALLOC      0x0080
+#define DV_MEM_UVM              0x0200
 
 #define DV_MEM_RESV 8
 struct DVattribute {
