@@ -16,6 +16,7 @@ include(cmake/func.cmake)
 set_common_params("${RUNTIME_DIR}")
 set_runtime_params()
 
+
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
 else()
@@ -31,6 +32,7 @@ include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/z.cmake)
 
 add_subdirectory(src)
 
