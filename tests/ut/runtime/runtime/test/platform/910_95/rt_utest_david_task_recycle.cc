@@ -938,11 +938,93 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 
     DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
 
+    taskInfo.errorCode = HCCL_TASK_LINK_ERROR;
+    DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
+
     ret = rtNotifyDestroy(notify);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(DavidTaskRecycleTest, MapFusionCcuErrorCodeForFastRecovery)
+{
+    rtError_t ret;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Model *model;
+    Stream *stream;
+    Notify *notify;
+
+    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelCreate((rtModel_t *)&model, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify->SetEndGraphModel(model);
+
+    TaskInfo taskInfo = {0};
+    taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
+    taskInfo.stream = stream;
+    taskInfo.type = TS_TASK_TYPE_MODEL_EXECUTE;
+
+    uint8_t ccuStatus = 0x2;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    MapFusionCcuErrorCodeForFastRecovery(ccuStatus, &taskInfo);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
+
+    ccuStatus = 0x3;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    MapFusionCcuErrorCodeForFastRecovery(ccuStatus, &taskInfo);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
+
+    ccuStatus = 0x5;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    MapFusionCcuErrorCodeForFastRecovery(ccuStatus, &taskInfo);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
+
+
+    ret = rtNotifyDestroy(notify);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(DavidTaskRecycleTest, MapFusionCcuErrorCodeForFastRecovery)
+{
+    rtError_t ret;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Model *model;
+    Stream *stream;
+    Notify *notify;
+    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    TaskInfo taskInfo = {0};
+
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    MOCKER(HasMteErr).stubs().will(returnValue(true));
+
+    taskInfo.errorCode = TS_ERROR_TASK_TIMEOUT;
+    taskInfo.stream = stream;
+    taskInfo.type = TS_TASK_TYPE_STARS_COMMON;
+    PrintErrorInfo(&taskInfo, 0);
+
+    taskInfo.errorCode = TS_ERROR_TASK_TIMEOUT;
+    taskInfo.stream = stream;
+    taskInfo.drvErr == static_cast<uint32_t>(RT_ERROR_SOCKET_CLOSE);
+    taskInfo.type = TS_TASK_TYPE_MODEL_EXECUTE;
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    MOCKER(PrintErrorInfoForModelExecuteTask).stubs();
+
+    PrintErrorInfo(&taskInfo, 0);
+
+    ret = rtStreamDestroy(stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
