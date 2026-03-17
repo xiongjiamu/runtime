@@ -72,8 +72,8 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     uint64_t va = RtPtrToValue(*devPtr);
     
     AicpuOpType opType = AicpuOpType::MALLOC;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    error = SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPoolId, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
+    SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::MALLOC;
+    error = SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPoolId, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
     RT_LOG(RT_LOG_INFO, "Memory allocated from pool, size=%" PRIu64 ", memPoolId=%" PRIx64,
            size, RtPtrToValue<void *> (memPoolId));
     return error;
@@ -100,9 +100,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
         RtPtrToValue(ptr), stm->Id_());
  
     AicpuOpType opType = AicpuOpType::FREE;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
-    
+    SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
+    error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
     return error;
 }
  

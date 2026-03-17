@@ -73,6 +73,11 @@ enum class AicpuOpType : uint8_t {
     INVALID = 0xFF,
 };
 
+enum class SomaAicpuSubCmd : uint8_t {
+    MALLOC = 2,
+    FREE = 4,
+};
+
 struct AicpuPoolCtxArgs {
     uint64_t size;
     uint64_t va;
