@@ -502,6 +502,12 @@ macro(set_common_params base_dir)
     else ()
         message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
     endif ()
+
+    if (CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+        set(CANN_SUPERBUILD OFF)
+    else()
+        set(CANN_SUPERBUILD ON)
+    endif()
 endmacro()
 
 # 设置rts参数
