@@ -170,55 +170,5 @@ rtError_t DeviceErrMsgHandler::HandleMsgInHostBuf(const char_t * const msgBuff, 
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceStreamSnapshotHandler::HandleMsgInHostBuf(const char_t * const msgBuff, const uint32_t msgBuffSize)
-{
-    if ((msgBuffSize % sizeof(rtStreamSnapshot_t)) != 0U) {
-        RT_LOG(RT_LOG_ERROR, "msgBuffSize=%u (bytes) is not an integer multiple of "
-               "sizeof(rtStreamSnapshot_t)=%zu (bytes).", msgBuffSize, sizeof(rtStreamSnapshot_t));
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    const auto streamSnapshots = RtPtrToPtr<const rtStreamSnapshot_t *, const char_t *>(msgBuff);
-    const uint32_t streamSnapshotCount = msgBuffSize / static_cast<uint32_t>(sizeof(rtStreamSnapshot_t));
-    const std::string snapshotMsg = GetActiveStreamSnapshot(streamSnapshots, streamSnapshotCount);
-    MsgNotify(snapshotMsg.c_str(), static_cast<uint32_t>(snapshotMsg.length()));
-    return RT_ERROR_NONE;
-}
-
-std::string DeviceStreamSnapshotHandler::GetActiveStreamSnapshot(const rtStreamSnapshot_t * const streamSnapshots,
-                                                                 const uint32_t cnt) const
-{
-    std::ostringstream outStream;
-    uint32_t realDeviceId = dev_->Id_();
-    (void)Runtime::Instance()->GetUserDevIdByDeviceId(dev_->Id_(), &realDeviceId);
-    outStream << "Device[" << realDeviceId << "] total running stream num=" << cnt << std::endl;
-    for (uint32_t i = 0U; i < cnt; ++i) {
-        auto &streamSnapshot = streamSnapshots[i];
-        TaskInfo *tsk = GetTaskInfo(
-            dev_, static_cast<uint32_t>(streamSnapshot.streamId), static_cast<uint32_t>(streamSnapshot.taskId));
-        outStream << "\t"
-                  << "[" << i << "] streamId=" << streamSnapshot.streamId << ", " << TaskIdCamelbackNaming() << "="
-                  << streamSnapshot.taskId;
-        if (tsk == nullptr) {
-            outStream << ", no task info found in runtime." << std::endl;
-            continue;
-        }
-        outStream << ", taskType=" << tsk->type;
-        if (Runtime::Instance()->ChipIsHaveStars()) {
-            outStream << ", sq_id=" << streamSnapshot.sqId << ", sq_fsm=" << streamSnapshot.sqFsm
-                << ", acsq_id=" << streamSnapshot.acsqId << ", acsq_fsm=" << streamSnapshot.acsqFsm
-                << ", is_swap_in=" << streamSnapshot.isSwapIn;
-        }
-
-        std::string taskTag = tsk->stream->GetTaskTag(tsk->id);
-        if (taskTag.empty()) {
-            outStream << ", no task tag is set." << std::endl;
-            continue;
-        }
-        outStream << ", taskTag=" << taskTag << "." << std::endl;
-    }
-    return outStream.str();
-}
-
 }
 }
