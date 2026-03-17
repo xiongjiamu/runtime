@@ -2827,7 +2827,7 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     ccuSqe[0].resv.ccuResvDesc1.dieId = 1U;
     ccuSqe[0].instStartId = 2U;
     ccuSqe[0].resv.ccuResvDesc1.missionId = 4U;
-    errorInfo->u.ccuErrorInfo.dfxInfo[0].status = 0x2;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x2;
     for (uint8_t idx = 0U; idx < 10; idx++) {
         ccuSqe[0].usrData[idx] = 0xFFFFFFFF;
     }
@@ -2838,13 +2838,13 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
 
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
-    errorInfo->u.ccuErrorInfo.dfxInfo[0].status = 0x3;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
     taskInfo.stream->Device_()->SetDeviceRas(false);
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
 
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
-    errorInfo->u.ccuErrorInfo.dfxInfo[0].status = 0x5;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x5;
     taskInfo.stream->Device_()->SetDeviceRas(true);
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
