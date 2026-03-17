@@ -2799,6 +2799,68 @@ TEST_F(DavidTaskTest, ccu_task_dev_error_proc)
     delete errorProc;
 }
 
+TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
+{
+    rtError_t ret;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Model *model;
+    Stream *stream;
+    Notify *notify;
+
+    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelCreate((rtModel_t *)&model, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify->SetEndGraphModel(model);
+
+    TaskInfo taskInfo = {0};
+    taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
+    taskInfo.stream = stream;
+    taskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+
+    StarsDeviceErrorInfo errorInfo = {};
+    errorInfo.u.ccuErrorInfo.comm.coreNum = 1U;
+    rtDavidSqe_t *sqe = const_cast<rtDavidSqe_t *>(errorInfo.u.ccuErrorInfo.davidSqe);
+    RtDavidStarsCcuSqe *ccuSqe = reinterpret_cast<RtDavidStarsCcuSqe *>(sqe);
+    ccuSqe[0].resv.ccuResvDesc1.dieId = 1U;
+    ccuSqe[0].instStartId = 2U;
+    ccuSqe[0].resv.ccuResvDesc1.missionId = 4U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x2;
+    for (uint8_t idx = 0U; idx < 10; idx++) {
+        ccuSqe[0].usrData[idx] = 0xFFFFFFFF;
+    }
+    
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
+    taskInfo.stream->Device_()->SetDeviceRas(false);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x5;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 0;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
+
+    ret = rtNotifyDestroy(notify);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
 TEST_F(DavidTaskTest, base_task_ubdma_direct)
 {
     TaskInfo task = {};
