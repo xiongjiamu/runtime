@@ -6260,7 +6260,7 @@ rtError_t ApiErrorDecorator::LaunchHostFunc(Stream * const stm, const rtCallback
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_USER), RT_ERROR_SUBSCRIBE_STREAM,
         "The stream is in the subscribe callback process and cannot call rtsLaunchHostFunc, flag=SUBSCRIBE_USER, stream_id=%d, device_id=%d",
         stm->Id_(), stm->Device_()->Id_());
-    return impl_->LaunchHostFunc(stm, callBackFunc, fnData, isNeedClearFnData);
+    return impl_->LaunchHostFunc(stm, callBackFunc, fnData);
 }
 
 rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize)
