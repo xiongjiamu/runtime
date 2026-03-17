@@ -48,16 +48,12 @@ TIMESTAMP_EXTERN(rtDvppFree);
 TIMESTAMP_EXTERN(rtDvppMallocWithFlag);
 TIMESTAMP_EXTERN(rtMallocHostSharedMemory);
 TIMESTAMP_EXTERN(rtFreeHostSharedMemory);
-TIMESTAMP_EXTERN(rtMemAllocManaged);
-TIMESTAMP_EXTERN(rtMemFreeManaged);
 TIMESTAMP_EXTERN(rtMemset);
 TIMESTAMP_EXTERN(rtMemsetAsync);
 TIMESTAMP_EXTERN(rtMemGetInfo);
 TIMESTAMP_EXTERN(rtMemGetInfoByType);
 TIMESTAMP_EXTERN(rtMemGetInfoEx);
 TIMESTAMP_EXTERN(rtPointerGetAttributes);
-TIMESTAMP_EXTERN(rtMemManagedGetAttr);
-TIMESTAMP_EXTERN(rtMemManagedGetAttrs);
 TIMESTAMP_EXTERN(rtMemPrefetchToDevice);
 TIMESTAMP_EXTERN(rtMallocCached);
 TIMESTAMP_EXTERN(rtMemcpy);
@@ -922,45 +918,6 @@ rtError_t rtFreeHostSharedMemory(rtFreeHostSharedMemoryIn *in)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemAllocManaged);
-    const rtError_t error = apiInstance->ManagedMemAlloc(ptr, size, flag, moduleId);
-    TIMESTAMP_END(rtMemAllocManaged);
-    if (unlikely(error != RT_ERROR_NONE)) {
-        return GetRtExtErrCodeAndSetGlobalErr(error);
-    }
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemFreeManaged(void *ptr)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemFreeManaged);
-    const rtError_t error = apiInstance->ManagedMemFree(ptr);
-    TIMESTAMP_END(rtMemFreeManaged);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MemManagedAdvise(ptr, size, advise, location);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtMemset(void *devPtr, uint64_t destMax, uint32_t val, uint64_t cnt)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -1038,31 +995,6 @@ rtError_t rtPointerGetAttributes(rtPointerAttributes_t *attributes, const void *
     TIMESTAMP_BEGIN(rtPointerGetAttributes);
     const rtError_t error = apiInstance->PointerGetAttributes(attributes, ptr);
     TIMESTAMP_END(rtPointerGetAttributes);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemManagedGetAttr);
-    const rtError_t error = apiInstance->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
-    TIMESTAMP_END(rtMemManagedGetAttr);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
-                                size_t size, void **data, size_t *dataSizes)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemManagedGetAttrs);
-    const rtError_t error = apiInstance->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
-    TIMESTAMP_END(rtMemManagedGetAttrs);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
