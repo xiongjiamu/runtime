@@ -149,8 +149,8 @@ int32_t stubRtsDeviceTaskAbortCallback(uint32_t devId, rtDeviceTaskAbortStage st
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify,
                                         rtNotifyPhyInfo *notifyInfo);
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify, rtNotifyPhyInfo *notifyInfo);
-rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool isNeedClearFnData);
-rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool isNeedClearFnData);
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len);
 drvError_t stubHalGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value);
 void initData(uint32_t *hostPtr, uint32_t count, uint32_t data);
