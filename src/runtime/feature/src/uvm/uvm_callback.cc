@@ -24,8 +24,6 @@ void UvmCallback::MemsetAsyncCallback(void *fnData)
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemSetAsync failed when calling MemSetSync, ret is %u.", static_cast<uint32_t>(ret));
     }
-    uint8_t *fnData_ = RtPtrToPtr<uint8_t*>(fnData);
-    DELETE_A(fnData_);
     return;
 }
 
