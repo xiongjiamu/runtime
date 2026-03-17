@@ -28,7 +28,6 @@ public:
     rtError_t AddTaskToList(const TaskInfo * const tsk) override;
     rtError_t CreateStreamTaskRes(void) override;
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
-    bool IsSeparateSendAndRecycle() override;
     virtual rtError_t SetupByFlagAndCheck(void);
     rtError_t Setup(void) override;
     void StarsShowPublicQueueDfxInfo(void) override;
@@ -43,11 +42,13 @@ public:
     rtError_t ResClear(uint64_t timeout = 0) override;
     uint32_t StarsGetMaxTryCount() const override;
     void DebugDotPrintForModelStm() override;
+    void DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm) override;
     uint32_t GetDelayRecycleTaskSqeNum(void) const override;
     rtError_t QueryWaitTask(bool &isWaitFlag, const uint32_t taskId) override;
     rtError_t JudgeTaskFinish(uint16_t taskPos, bool &isFinished) override;
     rtError_t JudgeHeadTailPos(rtEventStatus_t * const status, uint16_t eventPos) override;
     rtError_t GetLastTaskIdFromRtsq(uint32_t &lastTaskId) override;
+    rtError_t CreateStreamArgRes() override;
 
     // use for fast recover
     void ResetDavidStreamConstruct();
@@ -66,6 +67,9 @@ public:
     uint32_t GetTaskPosTail() const override;
     bool IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t taskId) override;
     bool SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead) override;
+    void EraseCacheStream() override;
+    void RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum);
+    void ExpandStreamRecycleModelBindStreamAllTask() override;
 
     bool GetIsHasArgPool() const
     {
@@ -91,7 +95,8 @@ public:
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
-    Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
+
+    void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
 protected:
     bool isHasArgPool_{false};
 
@@ -103,8 +108,6 @@ private:
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
     DavidArgManage *argManage_{nullptr};
-
-    rtError_t CreateStreamArgRes();
     void ReleaseStreamArgRes();
 };
 

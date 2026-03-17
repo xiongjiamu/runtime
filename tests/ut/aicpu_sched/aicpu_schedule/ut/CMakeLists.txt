@@ -269,6 +269,7 @@ set(LOCAL_SRC_FILES
     ${AICPU_SCHED_PATH}/aicpu_sharder/aicpu_context.cc
     ${AICPU_SCHED_PATH}/aicpu_sharder/aicpu_async_event.cc
     ${AICPU_SCHED_PATH}/aicpu_sharder/aicpu_timer.cpp
+    ${AICPU_SCHED_PATH}/stub/stackcore_stub.cpp
 
     ${RUNTIME_DIR}/tests/ut/aicpu_sched/aicpu_schedule/stub/aicpusd_context.cpp
     ${RUNTIME_DIR}/tests/ut/aicpu_sched/aicpu_schedule/stub/stub_driver.cpp
@@ -277,6 +278,8 @@ set(LOCAL_SRC_FILES
 
     testcase/aicpu_context.cc
     testcase/aicpu_schedule_test.cc
+    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_test.cc
+    testcase/ts_to_aicpu_message_adapter/sqe_message_adapter_test.cc
     testcase/aicpusd_args_parser_test.cc
     testcase/aicpusd_queue_event_process_test.cc
     testcase/aicpusd_drv_manager_test.cc
@@ -410,6 +413,7 @@ add_executable(aicpu_thread_datadump_utest
     ${SRC_PATH}/common/feature_ctrl_common.cpp
     ${SRC_PATH}/stub/stub_transfer_dump.cpp
     ${SRC_PATH}/stub/stub_thread_datadump.cpp
+    ${RUNTIME_DIR}/src/aicpu_sched/stub/stackcore_stub.cpp
     ${RUNTIME_DIR}/tests/ut/aicpu_sched/aicpu_schedule/stub/slog_stub.cpp
     ${RUNTIME_DIR}/tests/ut/aicpu_sched/aicpu_schedule/stub/stub_driver.cpp
     testcase/c_stub.c

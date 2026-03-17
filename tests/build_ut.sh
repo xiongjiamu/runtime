@@ -23,7 +23,9 @@ ut_path_map["runtime"]="tests/ut/runtime/runtime"
 ut_path_map["runtime_c"]="tests/ut/runtime/runtime_c/testcase"
 ut_path_map["platform"]="tests/ut/platform/ut"
 ut_path_map["qs"]="tests/ut/queue_schedule"
+ut_path_map["queue_schedule"]="tests/ut/queue_schedule"
 ut_path_map["aicpusd"]="tests/ut/aicpu_sched"
+ut_path_map["aicpu_sched"]="tests/ut/aicpu_sched"
 ut_path_map["slog"]="tests/ut/slog"
 ut_path_map["atrace"]="tests/ut/atrace"
 ut_path_map["msprof"]="tests/ut/msprof"
@@ -267,7 +269,6 @@ run_ut() {
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else

@@ -15,11 +15,13 @@
 #include "error_manager.h"
 #endif
 #include "context_data_manage.h"
+#include "xpu_task_fail_callback_data_manager.h"
 #include "task_fail_callback_data_manager.h"
 #include "prof_ctrl_callback_manager.hpp"
 #include "thread_local_container.hpp"
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
+#include "stream_mem_pool.hpp"
 #ifdef XPU_UT
 #include "tprt.hpp"
 #endif
@@ -91,9 +93,9 @@ static Runtime *CreateRuntimeImpl(void **soHandle)
 {
     UNUSED(soHandle);
     cce::runtime::Runtime* rt = new (std::nothrow) cce::runtime::Runtime();
-    #ifdef XPU_UT
-        cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
-    #endif
+#ifdef XPU_UT
+    cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
+#endif
     return rt;
 }
 
@@ -101,15 +103,24 @@ static void DestroyRuntimeImpl(Runtime *rt, const void *soHandle)
 {
     UNUSED(soHandle);
     DELETE_O(rt);
-    #ifdef XPU_UT
-        DELETE_O(cce::tprt::TprtManage::tprt_);
-        cce::tprt::TprtManage::tprt_ = nullptr;
-    #endif
+#ifdef XPU_UT
+    DELETE_O(cce::tprt::TprtManage::tprt_);
+    cce::tprt::TprtManage::tprt_ = nullptr;
+#endif
 }
+
+static void DestroyPoolRegistryImpl(void *soHandle)
+{
+    UNUSED(soHandle);
+    PoolRegistry::DestroyPoolRegistry();
+    return;
+}
+
 #else
 static const std::string LIBRUNTIME_SO_NAME = "libruntime_v100.so";  // default so name
 using ConstructFunc = Runtime *(*)();
 using DesConstructFunc = void (*)(Runtime *);
+using DesConstructPool = void (*)();
 
 static rtChipType_t g_chipType = CHIP_BEGIN;
 rtChipType_t Runtime::GetChipType()
@@ -174,6 +185,23 @@ static Runtime *CreateRuntimeImpl(void **soHandle)
     return rt;
 }
 
+static void DestroyPoolRegistryImpl(void *soHandle)
+{
+    if (soHandle == nullptr) {
+        RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
+        return;
+    }
+    DesConstructPool const func = RtPtrToPtr<DesConstructPool, void *>(mmDlsym(soHandle, "DestroyPoolRegistryImpl"));
+    if (func == nullptr) {
+        const std::string libSoName = GetLibRuntimeSoName();
+        RT_LOG(RT_LOG_ERROR, "No symbol found in %s.", libSoName.c_str());
+        return;
+    }
+    func();
+    RT_LOG(RT_LOG_INFO, "Destroy PoolRegistry success.");
+    return;
+}
+
 static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 {
     if ((soHandle == nullptr) || (rt == nullptr)) {
@@ -210,6 +238,7 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 #endif
     (void)ProfCtrlCallbackManager::Instance();
     (void)TaskFailCallBackManager::Instance();
+    (void)XpuTaskFailCallBackManager::Instance();
     (void)ContextDataManage::Instance();
     (void)DevInfoManage::Instance();
 }
@@ -218,6 +247,7 @@ RuntimeKeeper::~RuntimeKeeper()
 {
     g_isRuntimeKeeperExiting = true;
     try {
+        DestroyPoolRegistryImpl(soHandle_);
         DestroyRuntimeImpl(runtime_, soHandle_);
     } catch (...) {}
 

@@ -371,30 +371,6 @@ TEST_F(CloudV2NpuDriverTest, DrvEschedManage_stub_swapout_waitEvent_ReportRecv)
     delete rawDrv;
 }
 
-TEST_F(CloudV2NpuDriverTest, host_register)
-{
-    rtError_t error;
-    int ptr = 10;
-    void **devPtr;
-    NpuDriver *rawDrv = new NpuDriver();
-
-    MOCKER(halHostRegister)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-
-    MOCKER(halHostUnregisterEx)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-
-    error = rawDrv->HostRegister(&ptr, 100 ,RT_HOST_REGISTER_MAPPED, devPtr, 0);
-    EXPECT_EQ(error, DRV_ERROR_NONE);
-
-    error = rawDrv->HostUnregister(&ptr, 0);
-    EXPECT_EQ(error, DRV_ERROR_NONE);
-
-    delete rawDrv;
-}
-
 TEST_F(CloudV2NpuDriverTest, memcpy_all_type)
 {
     rtError_t error;
@@ -1275,6 +1251,25 @@ TEST_F(CloudV2NpuDriverTest, buffer_allocator_error3)
     EXPECT_TRUE(id==-1||id>=0);
 }
 
+TEST_F(CloudV2NpuDriverTest, buffer_allocator_error_initCount_zero)
+{
+    BufferAllocator alloc(sizeof(uint32_t), 0, 100);
+
+    // 验证对象处于半构造状态
+    EXPECT_EQ(alloc.initCount_, 0);
+    EXPECT_EQ(alloc.pool_, nullptr);
+
+    auto item = alloc.GetItemById(0);
+    EXPECT_EQ(item, nullptr);
+
+    auto idByItem = alloc.GetIdByItem(nullptr);
+    EXPECT_EQ(idByItem, -1);
+
+    // 测试AllocItem
+    auto allocItem = alloc.AllocItem();
+    EXPECT_EQ(allocItem, nullptr);
+}
+
 TEST_F(CloudV2NpuDriverTest, bitmap_occypy_test1)
 {
     Bitmap bitmap(128);
@@ -1342,43 +1337,6 @@ TEST_F(CloudV2NpuDriverTest, driver_memory_fail_01)
     error = rawDrv->DestroyIpcMem("mem2");
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
-    GlobalMockObject::verify();
-
-    delete rawDrv;
-}
-
-TEST_F(CloudV2NpuDriverTest, driver_memory_fail_02)
-{
-    rtError_t error;
-    uint64_t ptr1 = 0x00;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(halMemFree)
-        .stubs()
-        .will(returnValue(DRV_ERROR_RESERVED));
-
-    error = rawDrv->CloseIpcMem(0x1000000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rawDrv->CreateIpcMem((void *)0x2000000, 0x00, "mem1", 4);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rawDrv->CreateIpcMem((void *)0x2000000, 0x00, "mem2", 4);
-
-    error = rawDrv->CreateIpcMem((void *)0x1000000, 0x00, "mem2", 4);
-
-    error = rawDrv->OpenIpcMem("mem3", &ptr1, 0);
-
-    error = rawDrv->DevMemFree((void*)0x2000000, 0);
-
-    error = rawDrv->ManagedMemFree((void*)0x2000000);
-    EXPECT_EQ(error, RT_ERROR_DRV_ERR);
-
-    error = rawDrv->CloseIpcMem(0x2000000);
-
-    error = rawDrv->DestroyIpcMem("mem1");
-
-    error = rawDrv->DestroyIpcMem("mem2");
     GlobalMockObject::verify();
 
     delete rawDrv;
@@ -2903,7 +2861,8 @@ TEST_F(CloudV2NpuDriverTest, host_register_02)
 {
     rtError_t error;
     int ptr = 10;
-    void **devPtr;
+    void *tmp = nullptr;
+    void **devPtr = &tmp;
     NpuDriver *rawDrv = new NpuDriver();
  
     MOCKER(halHostRegister)
@@ -2968,5 +2927,19 @@ TEST_F(CloudV2NpuDriverTest, CheckIsSupportFeature_invalid)
     feature += 1;
     ret = rawDrv->CheckIsSupportFeature(0, feature);
     EXPECT_FALSE(ret);
+    delete rawDrv;
+}
+
+TEST_F(CloudV2NpuDriverTest, get_topology_type_device_id)
+{
+    rtError_t error;
+    MOCKER_CPP(&NpuDriver::CheckIsSupportFeature)
+        .stubs()
+        .will(returnValue(false));
+
+    int64_t val;
+    NpuDriver * rawDrv = new NpuDriver();
+    error = rawDrv->GetTopologyType(0, 0, 0, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     delete rawDrv;
 }

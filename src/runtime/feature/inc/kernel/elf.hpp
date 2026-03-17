@@ -50,7 +50,7 @@ constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_MINI_V3 = 7864320U; // 7680KB
 constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX_DAVID = 131072U; // 128KB
 
 constexpr uint32_t PRINT_SIMD = 0U;
-constexpr uint32_t PRINT_SIMT = 1U;
+constexpr uint32_t PRINT_SIMT = 2U;
 
 #define MAX_BUF_NUM 2048
 #define DEFAULT_TASK_RATION 2U
@@ -134,7 +134,7 @@ enum Ratio {
     RATION_TYPE_MAX                   = 5,
 };
 
-enum KernelFunctionEntryType {
+enum class KernelFunctionEntryType {
     KERNEL_TYPE_TILING_KEY = 0,                 // legacy tiling key flow
     KERNEL_TYPE_FUNCTION_ENTRY = 1,             // replace tiling key with function entry
     KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY = 2, // neither function-entry nor tiling-key supported
@@ -418,7 +418,11 @@ rtError_t UpdateKernelsMinStackSizeInfo(
 rtError_t RefreshSymbolAddress(rtElfData *elfData);
 void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const psym,
     const uint64_t numSyms, rtElfData * const elfData);
-rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type, void *data, const uint32_t length);
+rtError_t GetBinaryMetaNum(const rtElfData * const elfData, const uint16_t type, size_t *numOfMeta);
+rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type, const size_t numOfMeta, void **data,
+                            const size_t *dataSize);
+std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * const elfData,
+    const Elf_Internal_Shdr * const metaSection, const uint16_t type);
 rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
                               void *data, const uint32_t length);
 }

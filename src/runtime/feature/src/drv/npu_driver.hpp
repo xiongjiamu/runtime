@@ -205,7 +205,8 @@ public:
     rtError_t NormalSqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                                  uint32_t * const sqId, uint32_t * const cqId,
                                  uint32_t * const info, const uint32_t len,
-                                 uint32_t * const msg, const uint32_t msgLen) override;
+                                 uint32_t * const msg, const uint32_t msgLen,
+                                 const int32_t retryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT) override;
     rtError_t NormalSqCqFree(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                              const uint32_t sqId, const uint32_t cqId) override;
 
@@ -662,9 +663,14 @@ public:
     static rtError_t SqRestore(const uint32_t deviceId, uint32_t *sqIdGroup, const size_t sqIdCnt);
 
     rtError_t GetCentreNotify(int32_t index, int32_t *value) override;
-    virtual rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
+    rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
         struct halTsegInfo *tsegInfo) override;
-    virtual rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
+    rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
+
+    // soma
+    rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) override;
+    rtError_t StreamMemPoolDestroy(const uint32_t deviceId, const uint64_t poolId) override;
+
     rtError_t GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                              int64_t &chipId, int64_t &dieId) override;
     rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) override;

@@ -305,6 +305,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_MEMORY_FREE] = {ACL_ERROR_RT_MEMORY_FREE, "free memory error"};
     rtErrMap_[RT_ERROR_INVALID_MEMORY_TYPE] = {ACL_ERROR_RT_INVALID_MEMORY_TYPE, "invalid memory type"};
     rtErrMap_[RT_ERROR_NOT_SET_SYSPARAMOPT] = {ACL_ERROR_RT_SYSPARAMOPT_NOT_SET, "not set sysparamopt"};
+    rtErrMap_[RT_ERROR_INSUFFICIENT_INPUT_ARRAY] = {ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY, "The array space is insufficient."};
 
     // debug error
     rtErrMap_[RT_ERROR_DEBUG_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "debug base error"};
@@ -695,7 +696,7 @@ static const std::unordered_map<uint16_t, std::string> moduleNameMap = {
     {HCCP_SCHE_MODULE_ID, "HCCP_SCHEDULE"}
 };
 
-const std::string& ErrorcodeManage::GetModuleName(const uint16_t moduleId) {
+const std::string& ErrorcodeManage::GetModuleName(const uint16_t moduleId) const {
     static const std::string unknown = "UNKNOWN";
     auto it = moduleNameMap.find(moduleId);
     return it != moduleNameMap.end() ? it->second : unknown;

@@ -10,7 +10,6 @@
 #ifndef __CCE_RUNTIME_RUNTIME_HPP__
 #define __CCE_RUNTIME_RUNTIME_HPP__
 
-#include "runtime/rt.h"
 #include "base.hpp"
 #include "osal.hpp"
 #include "reference.hpp"
@@ -27,6 +26,7 @@
 #include "capability.hpp"
 #include "runtime_intf.hpp"
 #include "dev_info.h"
+#include "rt_mem_queue.h"
 
 extern "C" {
 drvError_t __attribute__((weak)) halTsdrvCtl(uint32_t devId, int cmd, void *param, size_t paramSize,
@@ -57,7 +57,6 @@ constexpr uint8_t PREFETCH_CNT_CLOUD_V2 = 8U;
 constexpr uint8_t PREFETCH_CNT_CHIP_DC = 10U;
 constexpr uint32_t RECYCLE_POOL_ISOLATION_WIDTH = 1;
 
-constexpr uint32_t SOFT_STREAM_MAX_NUM = 33792U;
 constexpr uint32_t LOG_SAVE_MODE_DEF_RUN = 33792U;
 
 constexpr uint32_t UB_POISON_ERROR_EVENT_ID = 0x81AF8009U;
@@ -71,16 +70,16 @@ constexpr size_t NON_CPU_KERNEL_ARGS_ALIGN_SIZE = sizeof(uint64_t);
 constexpr size_t CPU_KERNEL_ARGS_ALIGN_SIZE = 1U;
 constexpr size_t SINGLE_NON_CPU_SYS_PARAM_SIZE = sizeof(uint64_t);
 
-constexpr float64_t RT_HWTS_610LITE_TASK_KERNEL_CREDIT_SCALE_US = 9320.676F;    // 2^23 / 900M *1000*1000(us)
+constexpr float64_t RT_HWTS_610LITE_TASK_KERNEL_CREDIT_SCALE_US = 9320.676;    // 2^23 / 900M *1000*1000(us)
 constexpr uint32_t RT_HWTS_BS9SX1AB_DEFAULT_KERNEL_CREDIT_UINT32 = 143U;        // The TS BS9SX1AB reference time is 2665713.209 us.
-constexpr float64_t RT_HWTS_BS9SX1AB_TASK_KERNEL_CREDIT_SCALE_US = 18641.351F;  // 2^24 / 900M *1000*1000(us)
+constexpr float64_t RT_HWTS_BS9SX1AB_TASK_KERNEL_CREDIT_SCALE_US = 18641.351;  // 2^24 / 900M *1000*1000(us)
 constexpr uint32_t RT_HWTS_610_DEFAULT_KERNEL_CREDIT_UINT32 = 72U;              // The TS 610 reference time is 2415919.104 us.
-constexpr float64_t RT_HWTS_610_TASK_KERNEL_CREDIT_SCALE_US = 33554.432F;       // 2^25 / 1000M *1000*1000(us)
-constexpr float64_t RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US = 2147483.648F;    // 2^31 / 1000M *1000*1000(us)
-constexpr float64_t RT_HWTS_910A_TASK_KERNEL_CREDIT_SCALE_US = 68719476.736F;   // 2^36 / 1000M *1000*1000(us)
+constexpr float64_t RT_HWTS_610_TASK_KERNEL_CREDIT_SCALE_US = 33554.432;       // 2^25 / 1000M *1000*1000(us)
+constexpr float64_t RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US = 2147483.648;    // 2^31 / 1000M *1000*1000(us)
+constexpr float64_t RT_HWTS_910A_TASK_KERNEL_CREDIT_SCALE_US = 68719476.736;   // 2^36 / 1000M *1000*1000(us)
 
-constexpr float64_t RT_STARS_AS31XM1X_TASK_KERNEL_CREDIT_SCALE_US = 33554.432F;  // 2^24 / 500M *1000*1000(us)
-constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296F;  // 2^32 / 1000M *1000*1000(us)
+constexpr float64_t RT_STARS_AS31XM1X_TASK_KERNEL_CREDIT_SCALE_US = 33554.432;  // 2^24 / 500M *1000*1000(us)
+constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296;  // 2^32 / 1000M *1000*1000(us)
 constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN = 0.001F;  // 0.001(us) = 1ns
 
 constexpr float64_t RT_STARS_OP_TIMEOUT_THRESHOLD = 100000.0F;  // 小于100ms则开启故障快速上报，单位：us

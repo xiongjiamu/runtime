@@ -966,7 +966,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV1ReportErrLogTest) {
     info.cmd_type = TS_AICPU_TASK_REPORT;
     AicpuSqeAdapter adapter(info, 1U);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncreporterrlogV1Success));
-    const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, &adapter);
+    const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
@@ -975,7 +975,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV0ReportErrLogTest) {
     ErrLogRptInfo reportInfo = {};
     AicpuSqeAdapter adapter(info, 0U);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncModelreporterrlogV0Success));
-    const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, &adapter);
+    const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
@@ -4771,22 +4771,6 @@ TEST_F(AICPUScheduleTEST, AddToCgroup_ERROR_001)
     EXPECT_EQ(ret, -1);
 }
 
-TEST_F(AICPUScheduleTEST, GetLogLevel_001)
-{
-    char processName[] = "aicpu_scheduler";
-    char paramCcecpuLogLevel[] = "--ccecpuLogLevel=1";
-    char paramAicpuLogLevel[] = "--aicpuLogLevel=1";
-    MOCKER_CPP(&ArgsParser::CheckRequiredParas).stubs().will(returnValue(true));
-    MOCKER_CPP(&ArgsParser::GetCcecpuLogLevel).stubs().will(returnValue(0));
-    MOCKER_CPP(&ArgsParser::GetAicpuLogLevel).stubs().will(returnValue(0));
-    MOCKER(dlog_setlevel).stubs().will(returnValue(0)).then(returnValue(-1)).then(returnValue(-1));
-    MOCKER_CPP(&AicpuSchedule::AddToCgroup).stubs().will(returnValue(-1));
-    char *argv[] = {processName, paramCcecpuLogLevel, paramAicpuLogLevel};
-    int32_t argc = 3;
-    auto ret = ComputeProcessMain(argc, argv);
-    EXPECT_EQ(ret, -1);
-}
-
 TEST_F(AICPUScheduleTEST, AddToCgroup_Adc)
 {
 
@@ -5653,7 +5637,6 @@ TEST_F(AICPUScheduleTEST, Start_002) {
     MOCKER_CPP(&ComputeProcess::StartTdtServer)
         .stubs()
         .will(returnValue(0));
-    MOCKER_CPP(&FeatureCtrl::LoadKernelSo).stubs().will(returnValue(true));;
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
     int ret = ComputeProcess::GetInstance().Start(deviceVec, 100, ch, PROFILING_OPEN, 0, aicpu::PROCESS_PCIE_MODE, schedMode);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);

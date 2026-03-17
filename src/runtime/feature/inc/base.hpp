@@ -15,11 +15,9 @@
 #include <cinttypes>
 #include <sstream>
 #include "soc_define.hpp"
-#include "mmpa/mmpa_api.h"
 #include "osal.hpp"
 #include "error_codes/rt_error_codes.h"
 #include "runtime/base.h"
-#include "runtime/config.h"
 #include "rts.h"
 #include "rts_dqs.h"
 #include "dlog_pub.h"
@@ -390,6 +388,16 @@ void ErrorCodeProcess(ErrorCode errorCode, const char *file,
         ERROR = (ERRCODE);                                                 \
         goto LABEL;                                                        \
     }
+
+// Checks a condition and returns an error code with an optional warning log
+#define COND_RETURN_WARN_WITH_NOLOG_SWITCH(COND, NO_LOG, ERRCODE, format, ...) \
+    do {                                                                       \
+        if (NO_LOG) {                                                          \
+            COND_RETURN_WITH_NOLOG(COND, ERRCODE);                             \
+        } else {                                                               \
+            COND_RETURN_WARN(COND, ERRCODE, format, ##__VA_ARGS__);            \
+        }                                                                      \
+    } while (false)
 
 // delete an object
 #define DELETE_O(p)  \

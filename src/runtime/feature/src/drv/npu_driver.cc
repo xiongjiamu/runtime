@@ -412,7 +412,7 @@ rtError_t NpuDriver::DeviceOpen(const uint32_t deviceId, const uint32_t tsId, ui
 {
     TIMESTAMP_NAME(__func__);
 
-    bool sentinelMode = Runtime::Instance()->GetSentinelMode();
+    const bool sentinelMode = Runtime::Instance()->GetSentinelMode();
     if (tsId == static_cast<uint32_t>(RT_TSV_ID)) {
         RT_LOG(RT_LOG_INFO, "Open device success, device_id=%u, tsId=%u.", deviceId, tsId);
         isTsvOpen_ = true;
@@ -1554,7 +1554,7 @@ rtError_t NpuDriver::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
         DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetAddressRange failed: ptr=%p, drvRetCode=%d", ptr, static_cast<int32_t>(drvRet));
     }
     if (pbase != nullptr) {
-        *pbase = (void*)drv_base;
+        *pbase = RtPtrToPtr<void*>(drv_base);
     }
     return RT_GET_DRV_ERRCODE(drvRet);
 }
@@ -1582,12 +1582,18 @@ rtError_t NpuDriver::GetTopologyType(const uint32_t devId, const uint32_t remote
 {
     rtError_t error = RT_ERROR_NONE;
     if (CheckIsSupportFeature(devId, FEATURE_DMS_QUERY_CHIP_DIE_ID)) {
-        error = GetPairDevicesInfo(devId, remotePhyId, DEVS_INFO_TYPE_TOPOLOGY, val, true);
+        uint32_t phyDevId;
+        error = GetDevicePhyIdByIndex(devId, &phyDevId);
+        ERROR_RETURN_MSG_INNER(error, "GetDevicePhyIdByIndex failed, retCode=%#x, devId=%u",
+            error, devId);
+        error = GetPairDevicesInfo(phyDevId, remotePhyId, DEVS_INFO_TYPE_TOPOLOGY, val, true);
+        ERROR_RETURN_MSG_INNER(error, "Get topology type failed, retCode=%#x, phyDevId=%u, remotePhyId=%u",
+            error, phyDevId, remotePhyId);
     } else {
         error = GetPairDevicesInfo(devId, remoteDevId, DEVS_INFO_TYPE_TOPOLOGY, val, false);
+        ERROR_RETURN_MSG_INNER(error, "Get topology type failed, retCode=%#x, devId=%u, remoteDevId=%u",
+            error, devId, remoteDevId);
     }
-    ERROR_RETURN_MSG_INNER(error, "Get topology type fail, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
-        error, remoteDevId, remotePhyId);
     return RT_ERROR_NONE;
 }
 }  // namespace runtime

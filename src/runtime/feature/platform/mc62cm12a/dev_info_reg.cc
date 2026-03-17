@@ -92,7 +92,9 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_MC62CM12A_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_MEM_POOL_ALIGN,
     RtOptionalFeatureType::RT_FEATURE_STREAM_DQS_INTER_CHIP,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_MEM_COPY_DOT_D2D_ONLY,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL
+    RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL,
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_GROUP,
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_GROUP_THREAD_LOCAL
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_MC62CM12A, CHIP_MC62CM12A_FEATURE);
@@ -109,7 +111,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .sqTailOffset = DAVID_SIMPLE_SQ_TAIL_OFFSET,
     .maxGroupId = MAX_GROUP_ID,
     .reduceOverflow = ReduceOverflowType::REDUCE_NO_OVERFLOW,
-    .isSupportSetDeviceSatMode = false,
+    .supportOverflowMode = OVERFLOW_MODE_SATURATION,
     .sdmaReduceKind = 0x7C00U,
     .starsResourceAddrCalculateMethod = StarsResourceAddrCalculateMethod::STARS_RESOURCE_ADDR_CALCULATE_STATIC,
     .eventBase = RT_STARS_BASE_ADDR_520000000 + STARS_EVENT_BASE_ADDR,
@@ -179,7 +181,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .taskPoolSizeFromMacroValue = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
-    .enabledTSNum = ENABLED_TS_NUM_1,
+    .enabledTSNum = ENABLED_TS_NUM_2,
     .deviceSatStatus = DeviceSatStatus::DEVICE_SAT_STATUS_OTHER,
     .ringBufferMemCopyCycleTimes = 1U,
     .tsOverflowHandling = TsOverflowHandling::TS_OVER_FLOW_HANDING_DEFAULT,

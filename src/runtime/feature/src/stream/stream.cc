@@ -9,6 +9,7 @@
  */
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
+#include "cond_c.hpp"
 #include "runtime.hpp"
 #include "context.hpp"
 #include "group_device.hpp"
@@ -17,7 +18,6 @@
 #include "npu_driver.hpp"
 #include "task.hpp"
 #include "error_message_manage.hpp"
-#include "mmpa/mmpa_api.h"
 #ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
 #endif
@@ -77,6 +77,8 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       drvErr_(0U),
       dvppGrp_(dvppGrp),
       sqRegVirtualAddr_(0ULL),
+      taskPersistentHead_(0U),
+      taskPersistentTail_(0U),
       l2BaseVaddr_(nullptr),
       pteVA_(nullptr),
       needSubmitTask_(true),
@@ -90,8 +92,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       countingNum_(0U),
       davinciTaskHead_(0U),
       davinciTaskTail_(0U),
-      taskPersistentHead_(0U),
-      taskPersistentTail_(0U),
       countingPersistentNum_(0U),
       bindFlag_(false),
       subscribeFlag_(StreamSubscribeFlag::SUBSCRIBE_NONE),
@@ -656,6 +656,10 @@ rtError_t Stream::Setup()
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
             if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
                 error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
@@ -755,6 +759,11 @@ void Stream::ResetSqCq(void)
     return;
 }
 
+rtError_t Stream::CreateStreamArgRes()
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t Stream::SetupWithoutBindSq()
 {
     rtError_t error;
@@ -770,6 +779,9 @@ rtError_t Stream::SetupWithoutBindSq()
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
     COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+
+    error = CreateStreamArgRes(); // only for stars v2
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
 
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
     error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
@@ -810,7 +822,6 @@ rtError_t Stream::SetupWithoutBindSq()
         "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
 
     SetSqIdMemAddr(sqIdMemAddr);
-
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
@@ -1679,8 +1690,9 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
         if (!IsSeparateSendAndRecycle() || GetBindFlag()) {
             error = StarsWaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
         } else {
-            RT_LOG(RT_LOG_DEBUG, "lastTaskId_=%u, latestConcernedTaskId=%u", static_cast<uint16_t>(lastTaskId_), latestConcernedTaskId.Value());
-            error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            if (!IsSyncFinished()) {
+                error = SynchronizeImpl(lastTaskId_, latestConcernedTaskId.Value(), timeout);
+            }
         }
         if (context_ != nullptr) {
             context_->PopContextErrMsg();
@@ -2570,6 +2582,9 @@ uint32_t Stream::GetMaxTryCount() const
 
 bool Stream::IsSyncFinished()
 {
+    if (unlikely(GetBindFlag() || !Runtime::Instance()->GetDisableThread())) {
+        return false;
+    }
     if (IsSeparateSendAndRecycle()) {
         return IsTaskExcuted(executeEndTaskid_.Value(), lastTaskId_) &&
             (latestConcernedTaskId.Value() == MAX_UINT16_NUM);
@@ -3696,9 +3711,10 @@ void Stream::EnterFailureAbort()
         eventTaskList.clear();
     }
 }
-bool Stream::IsSeparateSendAndRecycle()
+bool Stream::IsSeparateSendAndRecycle() const
 {
-    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() && !IsBindDvppGrp() && !IsSoftwareSqEnable();
+    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
+         !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
 }
 
 void Stream::EraseEventTask(TaskInfo* const tsk)
@@ -4090,9 +4106,14 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
     UpdateCaptureStream(newCaptureStream);
 }
 
-rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
+rtError_t Stream::AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
 {
     std::unique_lock<std::mutex> lk(captureLock_);
+    return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
+}
+
+rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
+{
     Stream *curCaptureStream = GetCaptureStream();
     if (curCaptureStream == nullptr) {
         /* stm exit capture mode */
@@ -4102,7 +4123,8 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
     COND_PROC_RETURN_ERROR(IsTaskGroupBreak(), RT_ERROR_STREAM_TASKGRP_INTR,
         SetTaskGroupErrCode(RT_ERROR_STREAM_TASKGRP_INTR), "the task group interrupted.");
 
-    if ((curCaptureStream->GetCaptureSqeNum() + CAPTURE_TASK_RESERVED_NUM) >= curCaptureStream->GetSqDepth()) {
+    if ((curCaptureStream->GetCaptureSqeNum() + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) >=
+         curCaptureStream->GetSqDepth()) {
         Stream *newCaptureStream = nullptr;
         Context * const ctx = Context_();
         if (ctx == nullptr) {
@@ -4113,12 +4135,11 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
         }
         rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = ctx->StreamActive(newCaptureStream, curCaptureStream);
+        error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.",
-                device_->Id_(), Id_());
+            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
             return error;
         }
         UpdateCascadeCaptureStreamInfo(newCaptureStream, curCaptureStream);
@@ -4131,14 +4152,29 @@ rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskI
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
+        Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
+        Model *m = curCaptureStream->Model_();
+        if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
+            (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
+        }
     } else {
         SingleStreamTerminateCapture();
         return errCode;
     }
+
     RT_LOG(RT_LOG_INFO,
-        "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
-        device_->Id_(), Id_(), curCaptureStream->Id_());
+        "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
+        "task sequence id=%u.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
     return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock)
+{
+    if (isNeedLock) {
+        return AllocCaptureTaskWithLock(taskType, sqeNum, task);
+    } else {
+        return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
+    }
 }
 
 rtError_t Stream::UpdateTask(TaskInfo** updateTask)
@@ -4356,7 +4392,10 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
         SetSqMemOrderType(memOrderType);
-        SetSqDepth(sqDepthAfterUpdate);
+
+        // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
+        // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
+        SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
     }
 
     return ret;
@@ -4473,7 +4512,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
     std::vector<uint16_t>::iterator it;
     std::vector<TraceEvent> recordArray;
     pid_t pid = getpid();
-    uint32_t taskDur = 0;
+    uint32_t taskDur = 0U;
     for (it = delayRecycleTaskid_.begin(); it != delayRecycleTaskid_.end(); ++it) {
         TraceEvent record;
         const uint16_t taskId = *it;
@@ -4527,17 +4566,17 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
         if (taskType == "NOP") {
-            record.dur = 0.5f;
-            taskDur += 1;
+            record.dur = NOP_TASK_DURATION;
+            taskDur += NOP_TASK_E2E_DURATION;
         } else if (taskType.find("RECORD") != std::string::npos) {
-            record.dur = 4.5f;
-            taskDur += 5;
+            record.dur = RECORD_TASK_DURATION;
+            taskDur += RECORD_TASK_E2E_DURATION;
         } else if (taskType.find("WAIT") != std::string::npos) {
-            record.dur = 14.5f;
-            taskDur += 15;
+            record.dur = WAIT_TASK_DURATION;
+            taskDur += WAIT_TASK_E2E_DURATION;
         } else {
-            record.dur = 9.5f;
-            taskDur += 10;
+            record.dur = DEFAULT_TASK_DURATION;
+            taskDur += DEFAULT_TASK_E2E_DURATION;
         }
         record.ph =  "X";	
         record.args.modelId = modelId;
@@ -4752,5 +4791,107 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }
+
+rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
+{
+    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, deviceId=%u, input numTasks=%u.",
+        streamId_, device_->Id_(), *numTasks);
+    std::vector<uint16_t> taskIdList;
+    {
+        const std::lock_guard<std::mutex> stmLock(streamMutex_);
+        taskIdList = delayRecycleTaskid_;
+    }
+    const uint32_t taskNum = static_cast<uint32_t>(taskIdList.size());
+    if (tasks == nullptr) {
+        *numTasks = taskNum;
+        RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u, deviceId=%u, streamId=%d.",
+            *numTasks, device_->Id_(), streamId_);
+        return RT_ERROR_NONE;
+    }
+    const uint32_t retTaskNum = std::min(*numTasks, taskNum);
+    TaskFactory *taskFactory = device_->GetTaskFactory();
+    for (uint32_t i = 0U; i < retTaskNum; i++) {
+        const uint16_t taskId = taskIdList[i];
+        TaskInfo *task = taskFactory->GetTask(streamId_, taskId);
+        if (task == nullptr) {
+            RT_LOG(RT_LOG_ERROR, "task is nullptr, deviceId=%u, streamId=%d.", device_->Id_(), streamId_);
+            return RT_ERROR_INVALID_VALUE;
+        }
+        tasks[i] = reinterpret_cast<void *>(task);
+    }
+    // 如果numTasks大于实际task数量，剩余空间填充null
+    for (uint32_t i = retTaskNum; i < *numTasks; i++) {
+        tasks[i] = nullptr;
+    }
+    *numTasks = retTaskNum;
+    COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
+        *numTasks, "numTasks",
+        "The array space is insufficient. The array size is less than the total number of tasks in model streams " +
+        std::to_string(taskNum));
+    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, deviceId=%u, output numTasks=%u, streamNumTasks=%u.",
+        streamId_, device_->Id_(), *numTasks, taskNum);
+    return RT_ERROR_NONE;
+}
+
+void Stream::ExpandStreamRecycleModelBindStreamAllTask()
+{
+    return;
+}
+
+rtError_t Stream::RestoreForSoftwareSq()
+{
+    RT_LOG(RT_LOG_INFO, "Begin restore capture stream, StreamId=%u.", Id_());
+    const Device *dev = Device_();
+    Driver *drv = dev->Driver_();
+    const int32_t deviceId = dev->Id_();
+    const uint32_t tsId = dev->DevGetTsId();
+    const uint32_t drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
+
+    // streamID 重申请
+    rtError_t error = drv->ReAllocResourceId(deviceId, tsId, priority_,
+        static_cast<uint32_t>(streamId_), DRV_STREAM_ID);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Realloc stream id from driver failed, streamId=%d, deviceId=%u, ret=%d.",
+        streamId_, deviceId, error);
+
+    // logicCqID 重申请
+    error = drv->LogicCqAllocateV2(deviceId, tsId, streamId_, logicalCqId_, IsBindDvppGrp(), drvFlag);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Alloc logicCq from driver failed, streamId=%u, logicCqId=%u, retCode=%d.", streamId_, logicalCqId_, error);
+    error = drv->StreamBindLogicCq(deviceId, tsId, streamId_, logicalCqId_);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Bind logicCq to stream failed, streamId=%d, deviceId=%u, logicCqId=%u, ret=%d.",
+        streamId_, deviceId, logicalCqId_, error);
+
+    // SqId_恢复默认值、cqId_恢复默认值、sqRegVirtualAddr恢复默认值
+    ResetSqCq();
+
+    // sqIdMemAddr内存重置
+    error = drv->MemSetSync(RtValueToPtr<void *>(sqIdMemAddr_), sizeof(uint64_t), 0U, sizeof(uint64_t));
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+            "Set sq id to invalid value failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+
+    // sqDepth_恢复默认值
+    SetSqDepth(STREAM_SQ_MAX_DEPTH);
+
+    // sqAddr还回池子，并恢复为默认值
+    if (sqAddr_ != 0U) {
+        SqAddrMemoryOrder *sqAddrMemoryManage = dev->GetSqAddrMemoryManage();
+        if (sqAddrMemoryManage != nullptr) {
+            error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(sqAddr_), sqMemOrderType_);
+            COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+                "Free sq addr failed, streamId=%d, deviceId=%u, ret=%d.", streamId_, deviceId, error);
+            SetSqBaseAddr(0ULL);
+        }
+    }
+
+    if (executedTimesSvm_ != nullptr) {
+        error = drv->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+            "Set stream executed times SVM to invalid value failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
+
+    return RT_ERROR_NONE;
+}
+ 	 
 }  // namespace runtime
 }  // namespace cce

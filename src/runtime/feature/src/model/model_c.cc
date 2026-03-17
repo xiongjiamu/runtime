@@ -559,7 +559,10 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
             (streamIn->Device_()->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), break);
     } while (static_cast<uint16_t>(tail) != devTail);
 
-    mdl->ModelRemoveStream(streamIn);
+    if (!(streamIn->IsSoftwareSqEnable())) {
+        mdl->ModelRemoveStream(streamIn);
+    }
+
     Context * const context = mdl->Context_();
     Stream * const defaultStream = context->DefaultStream_();
     error = CheckTaskCanSend(defaultStream);
@@ -660,8 +663,7 @@ rtError_t MdlAddEndGraph(Model * const mdl, Stream * const stm, const uint32_t f
                 "Add end graph of model failed, new notify failed.");
 
             error = notify->Setup();
-            ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(notify);,
-                                        "Notify setup failed, retCode=%#x.", static_cast<uint32_t>(error));
+            COND_PROC_RETURN_WARN(error != RT_ERROR_NONE, error, DELETE_O(notify), "Notify setup, retCode=%#x", error);
         }
 
         error = NtyRecord(notify, stm);

@@ -55,6 +55,7 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "../../rt_utest_api.hpp"
+#include "cond_c.hpp"
 #undef protected
 #undef private
 
@@ -275,9 +276,7 @@ TEST_F(RtApiTest, capture_api_09)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::StreamActive)
-                .stubs()
-                .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP(&CondStreamActive).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
     Runtime::macroValue_.rtsqDepth = 32;
@@ -1143,6 +1142,47 @@ TEST_F(RtApiTest, pin_memory_attribute)
 
     error = rtsHostUnregister(ptr.get()); 
     EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+bool g_modelDestroyCallBack = false;
+static void rtModelDestroyCallBackUt(void *args)
+{
+    std::cout << "model destory call back" << std::endl;
+    g_modelDestroyCallBack = true;
+}
+
+TEST_F(RtApiTest, ModelDestroyRegisterCallback_test)
+{
+    rtModel_t model;
+    rtModelCreate(&model, 0);
+    char args[] = "0x100";
+    rtError_t ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt, args);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt, args);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt, args);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(g_modelDestroyCallBack, true);
+    g_modelDestroyCallBack =false;
+
+    rtModelCreate(&model, 0);
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), rtModelDestroyCallBackUt);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(g_modelDestroyCallBack, false);
 }
 
 TEST_F(RtApiTest, model_json_print_record_wait)

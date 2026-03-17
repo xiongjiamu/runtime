@@ -11,6 +11,9 @@
 #ifndef RUNTIME_THREAD_LOCAL_CONTAINER_HPP
 #define RUNTIME_THREAD_LOCAL_CONTAINER_HPP
 
+#include <string>
+#include <mutex>
+#include <unordered_map>
 #include "base.hpp"
 #include "osal.hpp"
 #include "api.hpp"
@@ -87,7 +90,7 @@ private:
     static std::string userSocVersion_;
     static std::mutex socVersionMutex_;
 };
-bool IsProcessTimeout(const mmTimespec &beginTime, int32_t totalTime, int32_t *remainTime = nullptr);
+bool IsProcessTimeout(const mmTimespec &beginTime, int32_t timeout, int32_t *remainTime = nullptr);
 
 }  // namespace runtime
 }  // namespace cce

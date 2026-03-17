@@ -38,6 +38,8 @@
 #include "event_pool.hpp"
 #include "stub_task.hpp"
 #include "task_manager_david.h"
+#include "rt_inner_model.h"
+#include "inner_kernel.h"
 #undef protected
 #undef private
 
@@ -177,6 +179,8 @@ TEST_F(TinyStubTest, api_c_stub)
     ret = rtCacheLastTaskOpInfo(nullptr, 0U);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ret = rtFunctionGetAttribute(nullptr, RT_FUNCTION_ATTR_MAX, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ret = rtFuncGetSize(nullptr, nullptr, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ret = rtLaunchDqsTask(nullptr, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -383,6 +387,10 @@ TEST_F(TinyStubTest, api_profile_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = api.GetXpuDevCount(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ret = api.XpuSetTaskFailCallback(RT_DEV_TYPE_DPU, nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ret = api.XpuProfilingCommandHandle(0, nullptr, 0);
+    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(TinyStubTest, api_profile_log_stub)
@@ -528,8 +536,6 @@ TEST_F(TinyStubTest, task_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = TaskReclaimByStream(nullptr, true, true);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = StreamLaunchCpuKernel(nullptr, 0, nullptr, nullptr, 0);
-    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = SetTimeoutConfigTaskSubmitDavid(nullptr, RT_TIMEOUT_TYPE_OP_WAIT, 0);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = AicpuMdlDestroy(nullptr);
@@ -626,6 +632,14 @@ TEST_F(TinyStubTest, easy_model_stub)
     rtTaskCfgInfo_t *cfgInfo = nullptr;
     ret = rtReduceAsyncWithCfgV2(dst, destMax, src, cnt, kind, dataType, stream, cfgInfo);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    rtModelCreate(&model, 0);
+    rtCallback_t stub_func = (rtCallback_t)0x12345;
+    ret = rtModelDestroyRegisterCallback(static_cast<Model*>(model), stub_func, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    ret = rtModelDestroyUnregisterCallback(static_cast<Model*>(model), stub_func);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(TinyStubTest, npu_snapshot_stub)
@@ -687,9 +701,6 @@ TEST_F(TinyStubTest, binary_stub)
     BinaryLoader binaryLoader1(nullptr, 0, nullptr);
     ret = binaryLoader1.Load(nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    BinaryLoader binaryLoaderXpu(nullptr, 0, nullptr);
-    ret = binaryLoaderXpu.XpuLoad(nullptr);
-    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(TinyStubTest, ipc_event_stub)
@@ -732,6 +743,8 @@ TEST_F(TinyStubTest, event_expanding_stub)
 {
     EventExpandingPool eventExpandingPool(nullptr);
     rtError_t ret = eventExpandingPool.AllocAndInsertEvent(nullptr, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = eventExpandingPool.ResetBufferForEvent();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     eventExpandingPool.FreeEventId(MAX_INT32_NUM);
 }

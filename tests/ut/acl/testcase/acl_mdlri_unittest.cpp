@@ -242,3 +242,62 @@ TEST_F(UTEST_ACL_Modelri, TestaclmdlRICaptureTaskUpdateEnd)
     ret = aclmdlRICaptureTaskUpdateEnd(stream);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
+
+TEST_F(UTEST_ACL_Modelri, TestaclmdlRIGetStreams)
+{
+	aclmdlRI modelRI = (aclmdlRI)0x01;
+	aclrtStream streams = nullptr;
+	uint32_t numStreams = 0;
+	auto ret = aclmdlRIGetStreams(modelRI, &streams, &numStreams);
+	EXPECT_EQ(ret, ACL_SUCCESS);
+
+        EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelGetStreams(_,_,_))
+				.WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+        ret = aclmdlRIGetStreams(modelRI, &streams, &numStreams);
+        EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Modelri, TestaclmdlRIGetTasksByStream)
+{
+	aclrtStream stream = (aclrtStream)0x01;
+	aclmdlRITask tasks = nullptr;
+	uint32_t numTasks = 0;
+	auto ret = aclmdlRIGetTasksByStream(stream, &tasks, &numTasks);
+	EXPECT_EQ(ret, ACL_SUCCESS);
+
+	EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamGetTasks(_,_,_))
+				.WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+        ret = aclmdlRIGetTasksByStream(stream, &tasks, &numTasks);
+	EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+	EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamGetTasks(_,_,_))
+				.WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+        ret = aclmdlRIGetTasksByStream(stream, &tasks, &numTasks);
+	EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskGetType)
+{
+	aclmdlRITask task = (aclmdlRITask)0x01;
+	aclmdlRITaskType type{};
+	auto ret = aclmdlRITaskGetType(task, &type);
+	EXPECT_EQ(ret, ACL_SUCCESS);
+
+        EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtTaskGetType(_,_))
+				.WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+        ret = aclmdlRITaskGetType(task, &type);
+        EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Modelri, TestaclrtTaskGetSeqId)
+{
+    aclmdlRITask task = (aclmdlRITask)0x01;
+    uint32_t id;
+    auto ret = aclmdlRITaskGetSeqId(task, &id);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtTaskGetSeqId(_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRITaskGetSeqId(task, &id);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}

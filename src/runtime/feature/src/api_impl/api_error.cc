@@ -513,12 +513,21 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
+rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
+                                              size_t *numOfMeta)
+{
+    NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
+}
+
 rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                               void *data, const uint32_t length)
+                                               const size_t numOfMeta, void **data, const size_t *dataSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
-    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
+    NULL_PTR_RETURN_MSG_OUTER(dataSize, RT_ERROR_INVALID_VALUE);
+    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
@@ -583,6 +592,19 @@ rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void *
         ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
     const rtError_t error = impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
     ERROR_RETURN(error, "Get func addr by function handle failed.");
+    return error;
+}
+
+rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
+    const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
+    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
+    ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
 }
 
@@ -705,7 +727,7 @@ rtError_t ApiErrorDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsE
 }
 
 rtError_t ApiErrorDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
@@ -717,13 +739,13 @@ rtError_t ApiErrorDecorator::KernelLaunch(const void * const stubFunc, const uin
     ERROR_RETURN(error, "check argsInfo failed, retCode=%#x.", error);
     error = CheckCfg(cfgInfo);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
-    error = impl_->KernelLaunch(stubFunc, coreDim, argsInfo, l2ctrl, stm, flag, cfgInfo, isLaunchVec);
+    error = impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, flag, cfgInfo, isLaunchVec);
     ERROR_RETURN(error, "Launch kernel failed, dim=%u.", coreDim);
     return error;
 }
 
 rtError_t ApiErrorDecorator::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey,
-    const uint32_t coreDim, const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl,
+    const uint32_t coreDim, const rtArgsEx_t * const argsInfo,
     Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     ZERO_RETURN_AND_MSG_OUTER(coreDim);
@@ -731,7 +753,7 @@ rtError_t ApiErrorDecorator::KernelLaunchWithHandle(void * const hdl, const uint
     ERROR_RETURN(error, "check argsInfo failed, retCode=%#x.", error);
     error = CheckCfg(cfgInfo);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
-    error = impl_->KernelLaunchWithHandle(hdl, tilingKey, coreDim, argsInfo, l2ctrl, stm, cfgInfo, isLaunchVec);
+    error = impl_->KernelLaunchWithHandle(hdl, tilingKey, coreDim, argsInfo, stm, cfgInfo, isLaunchVec);
     ERROR_RETURN(error, "Launch kernel with hdl failed, dim=%u.", coreDim);
     return error;
 }
@@ -750,7 +772,7 @@ rtError_t ApiErrorDecorator::KernelLaunchEx(const char_t * const opName, const v
 }
 
 rtError_t ApiErrorDecorator::CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag)
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
 {
     // So name of control task is null. No need to check.
     NULL_PTR_RETURN_MSG_OUTER(launchNames, RT_ERROR_INVALID_VALUE);
@@ -762,7 +784,7 @@ rtError_t ApiErrorDecorator::CpuKernelLaunch(const rtKernelLaunchNames_t * const
     rtError_t error = CheckArgs(argsInfo);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    error = impl_->CpuKernelLaunch(launchNames, coreDim, argsInfo, l2ctrl, stm, flag);
+    error = impl_->CpuKernelLaunch(launchNames, coreDim, argsInfo, stm, flag);
     const char_t *soName = (launchNames->soName == nullptr) ? "" : launchNames->soName;
     ERROR_RETURN(error, "Launch cpu kernel failed, soName=%s, kernel_name=%s, opName=%s, coreDim=%u,"
         " argsSize=%u(bytes), hostInputLen=%hu, flag=%u.", soName, launchNames->kernelName,
@@ -828,7 +850,7 @@ rtError_t ApiErrorDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t *
 }
 
 rtError_t ApiErrorDecorator::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-    const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const uint32_t kernelType)
 {
     // So name of control task is null. No need to check.
@@ -845,7 +867,7 @@ rtError_t ApiErrorDecorator::CpuKernelLaunchExWithArgs(const char_t * const opNa
     NULL_PTR_RETURN_MSG_OUTER(argsInfo->args, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsInfo->argsSize);
 
-    const rtError_t error = impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, l2ctrl, stm, flag, kernelType);
+    const rtError_t error = impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, stm, flag, kernelType);
     ERROR_RETURN(error, "Launch cpu kernel ex failed, coreDim=%u,"
         " argsSize=%u(bytes), hostInputLen=%hu, flag=%u, kernelType=%u.",  coreDim, argsInfo->argsSize,
         argsInfo->hostInputInfoNum, flag, kernelType);
@@ -1217,12 +1239,6 @@ rtError_t ApiErrorDecorator::EventCreateEx(Event ** const evt, const uint64_t fl
     return error;
 }
 
-rtError_t ApiErrorDecorator::EventCreateForNotify(Event ** const evt)
-{
-    NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    return impl_->EventCreateForNotify(evt);
-}
-
 rtError_t ApiErrorDecorator::EventDestroy(Event *evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
@@ -1251,12 +1267,6 @@ rtError_t ApiErrorDecorator::EventRecord(Event * const evt, Stream * const stm)
     COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
         error, "Record event failed.");
     return error;
-}
-
-rtError_t ApiErrorDecorator::EventRecordForNotify(Event * const evt, Stream * const stm)
-{
-    NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    return impl_->EventRecordForNotify(evt, stm);
 }
 
 rtError_t ApiErrorDecorator::GetEventID(Event * const evt, uint32_t * const evtId)
@@ -2433,7 +2443,7 @@ rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, siz
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_HBM_P2P_HUGE1G),
+    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G),
         RT_ERROR_INVALID_MEMORY_TYPE, "Invalid memInfoType=%d.", memInfoType);
     const rtError_t error = impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
     ERROR_RETURN(error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.",
@@ -2823,6 +2833,13 @@ rtError_t ApiErrorDecorator::DeviceSetTsId(const uint32_t tsId)
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(tsId > RT_MAX_TS_ID, RT_ERROR_INVALID_VALUE, 
         tsId, "[0, " + std::to_string(RT_MAX_TS_ID) + "]");    
     return impl_->DeviceSetTsId(tsId);
+}
+
+rtError_t ApiErrorDecorator::DeviceGetTsId(uint32_t *tsId)
+{
+    NULL_PTR_RETURN_MSG_OUTER(tsId, RT_ERROR_INVALID_VALUE);
+
+    return impl_->DeviceGetTsId(tsId);
 }
 
 rtError_t ApiErrorDecorator::ContextCreate(Context ** const inCtx, const int32_t devId)
@@ -3707,7 +3724,8 @@ rtError_t ApiErrorDecorator::RegTaskFailCallbackByModule(const char_t *regName, 
 rtError_t ApiErrorDecorator::SubscribeReport(const uint64_t threadId, Stream * const stm)
 {
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtSubscribeReport. flag=SUBSCRIBE_RUNTIME, stream_id=%d", stm->Id_());
+        "The stream is in the host callback process and cannot call rtSubscribeReport. flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+        stm->Id_(), stm->Device_()->Id_());
     return impl_->SubscribeReport(threadId, stm);
 }
 
@@ -3716,7 +3734,8 @@ rtError_t ApiErrorDecorator::CallbackLaunch(const rtCallback_t callBackFunc, voi
 {
     NULL_PTR_RETURN_MSG_OUTER(callBackFunc, RT_ERROR_INVALID_VALUE);
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtCallbackLaunch, flag=SUBSCRIBE_RUNTIME, stream_id=%d", stm->Id_());
+        "The stream is in the host callback process and cannot call rtCallbackLaunch, flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+        stm->Id_(), stm->Device_()->Id_());
     return impl_->CallbackLaunch(callBackFunc, fnData, stm, isBlock);
 }
 
@@ -3731,7 +3750,8 @@ rtError_t ApiErrorDecorator::ProcessReport(const int32_t timeout, const bool noL
 rtError_t ApiErrorDecorator::UnSubscribeReport(const uint64_t threadId, Stream * const stm)
 {
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtUnSubscribeReport, flag=SUBSCRIBE_RUNTIME, stream_id=%d", stm->Id_());
+        "The stream is in the host callback process and cannot call rtUnSubscribeReport, flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+        stm->Id_(), stm->Device_()->Id_());
     return impl_->UnSubscribeReport(threadId, stm);
 }
 
@@ -4001,7 +4021,7 @@ rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
 {
     NULL_PTR_RETURN_MSG_OUTER(omSocVersion, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(canCompatible, RT_ERROR_INVALID_VALUE);
@@ -4009,7 +4029,7 @@ rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *omSocVersion, 
         RT_LOG(RT_LOG_ERROR, "Input omSocVersion is null, please check.");
         return RT_ERROR_INVALID_VALUE;
     }
-    const rtError_t error = impl_->CheckArchCompatibility(omSocVersion, canCompatible);
+    const rtError_t error = impl_->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN(error, "Check ArchType Compatibility failed, omSocVersion=%s.", omSocVersion);
     return error;
 }
@@ -4870,7 +4890,7 @@ rtError_t ApiErrorDecorator::SetDeviceSatMode(const rtFloatOverflowMode_t floatO
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (floatOverflowMode >= RT_OVERFLOW_MODE_UNDEF) || (floatOverflowMode < RT_OVERFLOW_MODE_SATURATION),
-        RT_ERROR_INVALID_VALUE, floatOverflowMode, 
+        RT_ERROR_INVALID_VALUE, floatOverflowMode,
         "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
     return impl_->SetDeviceSatMode(floatOverflowMode);
 }
@@ -5174,12 +5194,6 @@ rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccess
 {
     NULL_PTR_RETURN_MSG(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(desc, RT_ERROR_INVALID_VALUE);
-    // convert acl location type to drv side
-    for (size_t i = 0; i < count; ++i) {
-        if (desc[i].location.type == NUMA_TYPE) {
-            desc[i].location.type = static_cast<rtMemLocationType>(DRV_MEM_HOST_NUMA_SIDE);
-        }
-    }
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
@@ -5802,6 +5816,20 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiErrorDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
+}
+
+rtError_t ApiErrorDecorator::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelDestroyUnregisterCallback(mdl, fn);
+}
+
 rtError_t ApiErrorDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     NULL_PTR_RETURN_MSG_OUTER(mode, RT_ERROR_INVALID_VALUE);
@@ -6227,7 +6255,8 @@ rtError_t ApiErrorDecorator::LaunchHostFunc(Stream * const stm, const rtCallback
 {
     NULL_PTR_RETURN_MSG_OUTER(callBackFunc, RT_ERROR_INVALID_VALUE);
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_USER), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the subscribe callback process and cannot call rtsLaunchHostFunc, flag=SUBSCRIBE_USER, stream_id=%d", stm->Id_());
+        "The stream is in the subscribe callback process and cannot call rtsLaunchHostFunc, flag=SUBSCRIBE_USER, stream_id=%d, device_id=%d",
+        stm->Id_(), stm->Device_()->Id_());
     return impl_->LaunchHostFunc(stm, callBackFunc, fnData);
 }
 
@@ -6247,6 +6276,19 @@ rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFun
         (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)), RT_ERROR_INVALID_VALUE, 
         attrType, "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
 
+    if (attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
+        const Runtime * const rtInstance = Runtime::Instance();
+        NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
+        const rtChipType_t chipType = rtInstance->GetChipType();
+        COND_RETURN_WARN(
+            !IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH),
+            ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support rtFunctionGetAttribute api, return.", 
+            static_cast<int32_t>(chipType));
+        const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+        const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
+        COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+            ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
@@ -6283,6 +6325,42 @@ rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInf
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
+}
+
+rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
+{
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type < RT_KERNEL_DFX_INFO_DEFAULT || type > RT_KERNEL_DFX_INFO_BLOCK_INFO),
+        RT_ERROR_INVALID_VALUE, type, "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
+    NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
+    return impl_->SetKernelDfxInfoCallback(type, func);
+}
+
+rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiErrorDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(id, RT_ERROR_INVALID_VALUE);
+    return impl_->TaskGetSeqId(task, id);
 }
 
 }  // namespace runtime

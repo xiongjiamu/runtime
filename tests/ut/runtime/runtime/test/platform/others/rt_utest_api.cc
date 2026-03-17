@@ -116,11 +116,11 @@ TEST_F(ApiTest, testRtDevBinaryRegisterAllApiTest)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = apiDec.KernelLaunchWithHandle(NULL, 1, 1, NULL, NULL, NULL, NULL, false);
+    error = apiDec.KernelLaunchWithHandle(NULL, 1, 1, NULL, NULL, NULL, false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CpuKernelLaunchExWithArgs).stubs().will(returnValue(RT_ERROR_NONE));
-    error = apiDec.CpuKernelLaunchExWithArgs(NULL, 1, NULL, NULL, NULL, 1, 1);
+    error = apiDec.CpuKernelLaunchExWithArgs(NULL, 1, NULL, NULL, 1, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::MultipleTaskInfoLaunch).stubs().will(returnValue(RT_ERROR_NONE));
@@ -3314,7 +3314,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
     void *args[] = {&error, NULL};
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::KernelTaskConfig).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4284,15 +4283,7 @@ TEST_F(ApiTest, memcpy2d_async_success_d2d)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream * const exeStream = static_cast<Stream *>(stm);
 
-    uint64_t size = 10;
-    uint64_t* realSize = &size;
-    MOCKER_CPP(&Context::MemCopy2DAsync)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(),
-         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), 
-         outBoundP(realSize), mockcpp::any(), mockcpp::any())
-         .will(returnValue(RT_ERROR_NONE));
-    error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 10, 2, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
+    error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 0, 0, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stm);
@@ -6988,6 +6979,8 @@ TEST_F(ApiTest, rts_get_bin_and_stack_buffer)
  
     const void *stack = nullptr;
     uint32_t stackSize = 0U;
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), RT_ERROR_FEATURE_NOT_SUPPORT);
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIC, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
@@ -7304,4 +7297,24 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocType(socType);
+}
+
+TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage) 
+{
+    ApiImpl api;  
+    char d_obj = 0;
+    char s_obj = 0;
+    void* dst_ptr = &d_obj;
+    void* src_ptr = &s_obj;
+    rtMemcpyBatchAttr memAttr{}; 
+    rtPtrAttributes_t dstAttr_actual{};
+    rtPtrAttributes_t srcAttr_actual{};
+    memAttr.dstLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.dstLoc.id = 1;
+    memAttr.srcLoc.type = RT_MEMORY_LOC_HOST_NUMA;
+    memAttr.srcLoc.id =1;
+    MOCKER(drvMemGetAttribute).stubs().will(invoke(drvMemGetAttribute_2));
+    rtError_t error = api.CheckMemCpyAttr(dst_ptr, src_ptr, memAttr, dstAttr_actual, srcAttr_actual);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    GlobalMockObject::verify();
 }

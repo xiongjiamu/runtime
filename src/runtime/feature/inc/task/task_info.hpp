@@ -13,7 +13,6 @@
 #include "rt_model.h"
 #include "task_info_struct.hpp"
 #include "task_info_struct_cond.hpp"
-#include "event.h"
 
 namespace cce {
 namespace runtime {
@@ -35,6 +34,7 @@ typedef struct tagTaskInfoStru {
     uint32_t pos;
     uint32_t stmArgPos;
     uint32_t liteStreamResId;
+    uint32_t modelSeqId;
     uint16_t liteTaskResId;
     uint16_t mte_error;
     uint16_t id;
@@ -183,19 +183,16 @@ rtError_t WaitAsyncCopyComplete(TaskInfo* taskInfo);
 
 void UpdateFlipNum(TaskInfo *taskInfo, const bool isDisableThread);
 void InitByStream(TaskInfo *const taskInfo, Stream *stream);
-void ShowTaskResult(TaskInfo* taskInfo, const uint32_t devId);
+void DoTaskComplete(TaskInfo* taskInfo, const uint32_t devId);
 
 void SetPcTrace(TaskInfo *taskInfo, std::shared_ptr<PCTrace> pcTracePtr);
-inline void SetAicoreArgs(TaskInfo *taskInfo, const void * const dataArgs, const uint32_t dataArgsSize,
-    const void * const descData, const uint32_t memorySize, void *const dataArgHandle)
+inline void SetAicoreArgs(TaskInfo *taskInfo, const void * const dataArgs, const uint32_t dataArgsSize, void *const dataArgHandle)
 {
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
 
     aicTaskInfo->comm.args = const_cast<void*>(dataArgs);
     aicTaskInfo->comm.argsSize = dataArgsSize;
     aicTaskInfo->comm.argHandle = dataArgHandle;
-    aicTaskInfo->smDescData = RtPtrToValue(descData);
-    aicTaskInfo->smSize = memorySize;
 }
 
 inline void SetAicpuArgs(TaskInfo *taskInfo, const void * const dataArgs, const uint32_t dataArgsSize,
@@ -208,12 +205,11 @@ inline void SetAicpuArgs(TaskInfo *taskInfo, const void * const dataArgs, const 
     aicpuTaskInfo->comm.argHandle = dataArgHandle;
 }
 
-inline void SetArgs(TaskInfo *taskInfo, const void * const dataArgs, const uint32_t dataArgsSize,
-             const void * const descData, const uint32_t memorySize, void *const dataArgHandle)
+inline void SetArgs(TaskInfo *taskInfo, const void * const dataArgs, const uint32_t dataArgsSize, void *const dataArgHandle)
 {
     const tsTaskType_t tskType = taskInfo->type;
     if ((tskType == TS_TASK_TYPE_KERNEL_AICORE) || (tskType == TS_TASK_TYPE_KERNEL_AIVEC)) {
-        SetAicoreArgs(taskInfo, dataArgs, dataArgsSize, descData, memorySize, dataArgHandle);
+        SetAicoreArgs(taskInfo, dataArgs, dataArgsSize, dataArgHandle);
     } else if (tskType == TS_TASK_TYPE_KERNEL_AICPU) {
         SetAicpuArgs(taskInfo, dataArgs, dataArgsSize, dataArgHandle);
     } else {
@@ -383,6 +379,7 @@ void SetMultipleTaskCqeErrorInfo(TaskInfo *taskInfo, uint8_t sqeType, uint8_t er
 void GetMultipleTaskCqeErrorInfo(TaskInfo * const taskInfo, volatile uint8_t &sqeType,
     volatile uint8_t &errorType, volatile uint32_t &errorCode);
 void SetSqPos(TaskInfo* taskInfo, const uint32_t pos);
+void SetEndGraphNotifyWaitSqPos(TaskInfo* taskInfo, const uint32_t pos);
 
 void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId);
 rtError_t WaitExecFinishForModelExecuteTask(const TaskInfo *const taskInfo);

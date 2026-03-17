@@ -65,6 +65,7 @@ typedef enum tagRtFeatureType {
     FEATURE_TYPE_MEMCPY = 0,
     FEATURE_TYPE_MEMORY,
     FEATURE_TYPE_UPDATE_SQE,
+    FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH,
     FEATURE_TYPE_RSV
 } rtFeatureType_t;
 
@@ -482,6 +483,15 @@ RTS_API rtError_t rtDeviceGetStreamPriorityRange(int32_t *leastPriority, int32_t
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtSetTSDevice(uint32_t tsId);
+
+/**
+ * @ingroup dvrt_dev
+ * @brief Setting Scheduling Type of Graph
+ * @param [out] tsId   the ts id
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetTSDevice(uint32_t *tsId);
 
 /**
  * @ingroup dvrt_dev

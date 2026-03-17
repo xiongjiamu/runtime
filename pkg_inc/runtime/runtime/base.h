@@ -344,6 +344,12 @@ typedef void *rtStream_t;
 
 /**
  * @ingroup dvrt_base
+ * @brief task handle.
+ */
+typedef void *rtTask_t;
+
+/**
+ * @ingroup dvrt_base
  * @brief stream list
  */
 #define RT_MAX_STREAM_NUM (2048U)
@@ -363,6 +369,8 @@ typedef void (*rtDeviceStateCallback)(uint32_t devId, bool isOpen);
 typedef void (*rtStreamStateCallback)(rtStream_t stm, const bool isCreate);
 
 typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t *exceptionInfo, void *userData);
+
+typedef void (*rtCallback_t)(void *fnData);
 
 /**
  * @ingroup profiling_base

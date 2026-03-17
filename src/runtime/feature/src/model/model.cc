@@ -161,7 +161,7 @@ rtError_t Model::Setup(Context * const contextIn)
     NULL_PTR_RETURN_MSG(notifier_, RT_ERROR_NOTIFY_NULL);
 
     const uint32_t tsVersion = dev->GetTschVersion();
-    if ((tsVersion >= static_cast<uint32_t>(TS_VERSION_MORE_LABEL)) || (dev->GetType_() == Device::STUB_DEVICE)) {
+    if ((tsVersion >= static_cast<uint32_t>(TS_VERSION_MORE_LABEL))) {
         labelAllocator_ = new (std::nothrow) LabelAllocator(MAX_UINT16_NUM);
     } else {
         labelAllocator_ = new (std::nothrow) LabelAllocator(static_cast<uint16_t>(RT_MAX_LABEL_NUM));
@@ -243,7 +243,7 @@ rtError_t Model::TearDown()
         }
         labelMap_.clear();
     }
-    return RT_ERROR_NONE;
+    return ModelDestroyCallback();
 }
 
 void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle)
@@ -641,7 +641,7 @@ rtError_t Model::DelStream(Stream * const streamIn)
 
 rtError_t Model::BindSqPerStream(Stream * const streamIn, const uint32_t flag)
 {
-    Stream * execStream = context_->GetCtrlSQStream();
+    Stream *execStream = context_->GetCtrlSQStream();
     rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
     ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, model_id=%d, stream_id=%d, sq_id=%u.",
         id_, streamIn->Id_(), streamIn->GetSqId());
@@ -668,7 +668,7 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     const rtError_t syncRet = streamIn->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, "Synchronize failed.");
-    Stream * execStream = context_->GetCtrlSQStream();
+    Stream *execStream = context_->GetCtrlSQStream();
     TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -1092,7 +1092,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
         if (modelType_ == RT_MODEL_CAPTURE_MODEL) {
             const CaptureModel * const captureMdl = dynamic_cast<CaptureModel const *>(this);
             if (captureMdl->IsSoftwareSqEnable()) {
-                error = endGraphNotify_->Wait(stm, MAX_UINT32_NUM, true, this);
+                error = NtyWait(endGraphNotify_, stm, MAX_UINT32_NUM, true, this);
             } else {
                 error = NtyWait(endGraphNotify_, stm, MAX_UINT32_NUM);
             }
@@ -1853,7 +1853,7 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     rtError_t retErr = devArgLdr->LoadCpuKernelArgs(&argsInfo, stm, &result);
     ERROR_RETURN(retErr, "Failed to load cpu Kernel args , retCode=%d.", retErr);
 
-    SetArgs(kernTask, result.kerArgs, argsSize, nullptr, 0U, result.handle);
+    SetArgs(kernTask, result.kerArgs, argsSize, result.handle);
     result.handle = nullptr;
 
     retErr = FillKernelLaunchPara(launchNames, kernTask, dev->ArgLoader_());
@@ -1970,5 +1970,82 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
     return RT_ERROR_NONE;
 }
 
+rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
+{
+    RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, deviceId=%u, input numStreams=%u.",
+        id_, context_->Device_()->Id_(), *numStreams);
+    if (!isModelComplete_) {
+        RT_LOG(RT_LOG_WARNING, "model is not load complete, modelId=%u.", id_);
+    }
+    const uint32_t mdlStreamNum = static_cast<uint32_t>(streams_.size());
+    if (streams == nullptr) {
+        *numStreams = mdlStreamNum;
+        RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u, deviceId=%u, modelId=%u.",
+            *numStreams, context_->Device_()->Id_(), id_);
+        return RT_ERROR_NONE;
+    }
+    const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
+    uint32_t count = 0U;
+    for (Stream * const stm : streams_) {
+        if (count >= retStreamNum) {
+            break;
+        }
+        streams[count++] = stm;
+    }
+    // 如果numStreams大于实际stm数量，剩余空间填充null
+    for (uint32_t i = retStreamNum; i < *numStreams; i++) {
+        streams[i] = nullptr;
+    }
+    *numStreams = retStreamNum;
+    COND_RETURN_AND_MSG_OUTER(*numStreams < mdlStreamNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
+        *numStreams, "numStreams",
+        "The array space is insufficient. The array size is less than the total number of model streams " +
+        std::to_string(mdlStreamNum));
+    RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, deviceId=%u, output numStreams=%u, mdlNumStreams=%u.",
+        id_, context_->Device_()->Id_(), *numStreams, mdlStreamNum);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr)
+{
+    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+    MdlDestroyCallbackInfo info{fn, ptr};
+    const auto callBackIter = mdlDestroyCallbackSet_.find(info);
+    if (callBackIter != mdlDestroyCallbackSet_.end()) {
+        RT_LOG(RT_LOG_ERROR,
+            "this callback function already registered , callback=%p.",
+            fn);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    (void)mdlDestroyCallbackSet_.insert(info);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
+{
+    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+    MdlDestroyCallbackInfo info{fn, nullptr};
+    const auto callBackIter = mdlDestroyCallbackSet_.find(info);
+    if (callBackIter == mdlDestroyCallbackSet_.end()) {
+        RT_LOG(RT_LOG_ERROR,
+            "this callback function was not registered , callback=%p.",
+            fn);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    (void)mdlDestroyCallbackSet_.erase(callBackIter);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ModelDestroyCallback()
+{
+    const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
+    for (const auto& CallBackInfo : mdlDestroyCallbackSet_) {
+        if (CallBackInfo.callback != nullptr) {
+            RT_LOG(RT_LOG_DEBUG, "func [%p] mdlDestroy callback start.", CallBackInfo.callback);
+            CallBackInfo.callback(CallBackInfo.ptr);
+        }
+    }
+    return RT_ERROR_NONE;
+}
 }
 }

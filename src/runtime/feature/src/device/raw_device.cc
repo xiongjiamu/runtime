@@ -46,7 +46,6 @@ namespace cce {
 namespace runtime {
 constexpr uint32_t FREE_EVENT_QUEUE_SIZE = 64U * 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_INIT_COUNT = 1024U;
-constexpr uint32_t SQ_ID_MEM_POOL_MAX_COUNT = 32U * 1024U; /* stream is 32k */
 constexpr uint32_t WAIT_PRINTF_THREAD_TIME_MAX = 10U;
 
 RawDevice::RawDevice(const uint32_t devId)
@@ -252,6 +251,13 @@ rtError_t RawDevice::ResourceRestore()
     ret = RegisterAndLaunchDcacheLockOp(ctx);
     ERROR_RETURN(ret, "RegisterAndLaunchDcacheLockOp failed, ret=%#x, deviceId=%u", ret, deviceId_);
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::EventExpandingPoolRestore(void)
+{
+    rtError_t ret = eventExpandingPool_->ResetBufferForEvent();
+    ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    return ret;
 }
 
 rtError_t RawDevice::ReOpen()
@@ -1111,7 +1117,8 @@ uint64_t RawDevice::AllocSqIdMemAddr(void)
 {
     if (sqIdMemAddrPool_ == nullptr) {
         sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT,
-                                                              SQ_ID_MEM_POOL_MAX_COUNT, BufferAllocator::LINEAR,
+                                                              Runtime::macroValue_.maxAllocStreamNum,
+                                                              BufferAllocator::LINEAR,
                                                               &MallocBufferForSqIdMem,
                                                               &FreeBufferForSqIdMem, this);
         COND_RETURN_WARN(sqIdMemAddrPool_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, "alloc sq mem pool failed");
@@ -2210,9 +2217,9 @@ rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t m
     return ret;
 }
 
-rtError_t RawDevice::StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos)
+rtError_t RawDevice::StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos)
 {
-    auto key = std::make_tuple(exeStream, captureModel);
+    auto key = std::make_tuple(streamId, captureModel);
     uint32_t numOfPos = 0;
 
     captureModelExeInfoLock_.lock();
@@ -2230,13 +2237,13 @@ rtError_t RawDevice::StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureMo
     captureModelExeInfoLock_.unlock();
 
     RT_LOG(RT_LOG_INFO, "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
-        exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
+        streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;    
 }
 
-rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos)
+rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos)
 {
-    auto key = std::make_tuple(exeStream, captureModel);
+    auto key = std::make_tuple(streamId, captureModel);
     uint32_t numOfPos = 0;
 
     captureModelExeInfoLock_.lock();
@@ -2263,7 +2270,7 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureM
     captureModelExeInfoLock_.unlock();
 
     RT_LOG(RT_LOG_INFO, "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
-        exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
+        streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;
 }
 
@@ -2272,9 +2279,9 @@ rtError_t RawDevice::ClearEndGraphNotifyInfoByModel(Model* captureModel)
     captureModelExeInfoLock_.lock();
 
     for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
-        Stream* exeStream;
+        uint32_t streamId = 0U;
         Model* model;
-        std::tie(exeStream, model) = it->first;
+        std::tie(streamId, model) = it->first;
         
         if (model == captureModel) {
             it = captureModelExeInfoMap_.erase(it);
@@ -2347,14 +2354,19 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
 void RawDevice::PollEndGraphNotifyInfo()
 {
     captureModelExeInfoLock_.lock();
-
+    std::shared_ptr<Stream> exeStream = nullptr;
+    uint32_t streamId = 0U;
     for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
-        Stream* exeStream;
         Model* model;
-        std::tie(exeStream, model) = it->first;
-        
+        std::tie(streamId, model) = it->first;
+        rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
+            it = captureModelExeInfoMap_.erase(it);
+            continue;);
+
         std::list<uint32_t>& sqePosList = it->second;
-        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream, model, sqePosList);
+        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
+        exeStream.reset();
         if (isAlreadyExecuted) {
             it = captureModelExeInfoMap_.erase(it);
         } else {
@@ -2427,5 +2439,18 @@ rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t in
 
     return RT_ERROR_NONE;
 }
+
+rtError_t RawDevice::RestoreSqCqPool()
+{
+    RT_LOG(RT_LOG_INFO, "Begin restore deviceSqCqPool_, deviceId=%u.", Id_());
+    deviceSqCqPool_->FreeOccupyList();
+    rtError_t err = deviceSqCqPool_->ReAllocSqCqForFreeList();
+
+    COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "Realloc sqcq in deviceSqCqFreeList_ failed, deviceId=%u, retCode=%#x",
+        deviceId_, static_cast<uint32_t>(err));
+
+    return RT_ERROR_NONE;
+}
+
 }  // namespace runtime
 }

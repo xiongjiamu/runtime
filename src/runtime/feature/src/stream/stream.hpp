@@ -26,6 +26,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
+#include "event.h"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -44,6 +45,14 @@ constexpr uint32_t STREAM_TO_FULL_CNT = 64U;
 constexpr uint32_t CAPTURE_TASK_RESERVED_NUM = 32U;
 constexpr uint32_t STREAM_SQE_BUFFER_MAX_SIZE = 2 * 1024 * 1024;  // 2M, max sq depth 32768
 constexpr uint32_t STREAM_SQ_MAX_DEPTH = 32768U;
+constexpr float NOP_TASK_DURATION = 0.5f;
+constexpr float RECORD_TASK_DURATION = 4.5f;
+constexpr float WAIT_TASK_DURATION = 14.5f;
+constexpr float DEFAULT_TASK_DURATION = 9.5f;
+constexpr uint32_t NOP_TASK_E2E_DURATION = 1U;
+constexpr uint32_t RECORD_TASK_E2E_DURATION = 5U;
+constexpr uint32_t WAIT_TASK_E2E_DURATION = 15U;
+constexpr uint32_t DEFAULT_TASK_E2E_DURATION = 10U;
 
 namespace cce {
 namespace runtime {
@@ -151,6 +160,7 @@ public:
     virtual rtError_t Setup();
 
     virtual rtError_t SetupWithoutBindSq();
+    virtual rtError_t CreateStreamArgRes();
 
     // init L2 addr
     rtError_t SetL2Addr();
@@ -193,7 +203,7 @@ public:
     virtual rtError_t TearDown(const bool terminal = false, bool flag = true);
 
     virtual void EnterFailureAbort();
-    virtual bool IsSeparateSendAndRecycle();
+    bool IsSeparateSendAndRecycle() const;
     // use ctrlsq to recycle task in stream
     rtError_t RecycleTaskWithCtrlsq(Device * const dev, const uint32_t logicCqId, const uint32_t recycleCnt);
 
@@ -528,7 +538,8 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
-    void CacheBindTrackTaskId(const uint16_t taskId){
+    void CacheBindTrackTaskId(const uint16_t taskId)
+    {
         cacheTrackTaskid_.push_back(taskId);
     }
 
@@ -539,8 +550,18 @@ public:
         cacheTrackTaskid_.clear();
     }
 
+    void CacheCaptureTaskId(const uint16_t taskId)
+    {
+        cacheCaptureTaskid_.push_back(taskId);
+    }
+
+    const std::list<uint16_t> &GetCacheCaptureTaskId() const
+    {
+        return cacheCaptureTaskid_;
+    }
+
     void InsertCacheStream();
-    void EraseCacheStream();
+    virtual void EraseCacheStream();
 
     bool IsStreamFull(const uint32_t head, const uint32_t tail, const uint32_t depth, const uint32_t addCnt);
 
@@ -838,7 +859,7 @@ public:
         isForceRecycle_ = flag;
     }
 
-    bool GetIsForceRecycle()
+    bool GetIsForceRecycle() const
     {
         return isForceRecycle_;
     }
@@ -897,6 +918,7 @@ public:
         int32_t timeout);
     virtual bool IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t taskId);
     virtual bool SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead);
+    virtual void ExpandStreamRecycleModelBindStreamAllTask();
     rtError_t SynchronizeImpl(const uint32_t syncTaskId, const uint16_t concernedTaskId, int32_t timeout=-1);
     virtual rtError_t SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec &beginTime, int32_t timeout);
     rtError_t WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimespec &beginTime, int32_t timeout);
@@ -1191,7 +1213,9 @@ public:
     TaskInfo* AllocTask(TaskInfo* pTask, tsTaskType_t taskType, rtError_t& errorReason,
         uint32_t sqeNum = 1U, UpdateTaskFlag flag = UpdateTaskFlag::NOT_SUPPORT);
     rtError_t TaskReclaim(void);
-    rtError_t AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task);
+    rtError_t AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task);
+    rtError_t AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task);
+    rtError_t AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock = true);
     void GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &notifyId, uint64_t &devAddr) const;
     rtError_t AllocSoftwareSqAddr(uint32_t additionalSqeNum);
 
@@ -1339,6 +1363,8 @@ public:
     {
         return argsHandle_;
     }
+    rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
+    rtError_t RestoreForSoftwareSq();
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
@@ -1375,6 +1401,13 @@ protected:
     std::set<Model *> models_;
     int32_t latestModelId_{MAX_INT32_NUM};
     std::vector<std::pair<uint32_t, std::string>> errorMsg_;
+    Atomic<uint32_t> taskPersistentHead_;
+    Atomic<uint32_t> taskPersistentTail_;
+    uint16_t taskPersistentBuff_[STREAM_TASK_BUFF_SIZE] = {0};
+    std::vector<uint16_t> delayRecycleTaskid_;  // save delay recycle task id, thread unsafe
+    std::mutex posToTaskIdMapLock_;
+    uint16_t *posToTaskIdMap_{nullptr};
+    uint32_t posToTaskIdMapSize_{0U};
 private:
     uint32_t poolId_;
     void *l2BaseVaddr_;
@@ -1404,16 +1437,13 @@ private:
     uint16_t davinciTaskListSize_{0};
     std::mutex davinciTaskMutex_;
 
-    Atomic<uint32_t> taskPersistentHead_;
-    Atomic<uint32_t> taskPersistentTail_;
     Atomic<uint32_t> countingPersistentNum_;
-    uint16_t taskPersistentBuff_[STREAM_TASK_BUFF_SIZE] = {0};
-    std::vector<uint16_t> delayRecycleTaskid_;  // save delay recycle task id, thread unsafe
     Atomic<bool> bindFlag_;
     Atomic<StreamSubscribeFlag> subscribeFlag_{StreamSubscribeFlag::SUBSCRIBE_NONE};
     Atomic<uint32_t> countingActiveNum_;
     // save not report track task for bind stream, clean when stream destroy or reported
     std::list<uint16_t> cacheTrackTaskid_;
+    std::list<uint16_t> cacheCaptureTaskid_;
     uint32_t lastEventId_{MAX_UINT32_NUM};
     std::vector<uint32_t> waitTaskList_;
 
@@ -1435,9 +1465,6 @@ private:
     uint32_t tid_;
     Atomic<bool> limitFlag_;
     uint32_t logicalCqId_{MAX_UINT32_NUM};
-    std::mutex posToTaskIdMapLock_;
-    uint16_t *posToTaskIdMap_{nullptr};
-    uint32_t posToTaskIdMapSize_{0U};
     RtStarsRecordQueue wrRecordQueue_{};
     std::mutex eventTaskListLock_;
     std::set<TaskInfo*> eventTaskList;

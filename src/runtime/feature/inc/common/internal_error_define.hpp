@@ -293,6 +293,7 @@ constexpr int32_t RT_ERROR_SOCKET_CLOSE             = 0x07110011;
 constexpr int32_t RT_ERROR_DEVICE_OOM               = 0x07110012;
 constexpr int32_t RT_ERROR_SEND_MSG                 = 0x07110013;
 constexpr int32_t RT_ERROR_NOT_SET_SYSPARAMOPT      = 0x07110014;
+constexpr int32_t RT_ERROR_INSUFFICIENT_INPUT_ARRAY = 0x07110015;
 
 constexpr int32_t RT_ERROR_DEBUG_BASE               = 0x07120000;
 constexpr int32_t RT_ERROR_DEBUG_NULL               = 0x07120001;
@@ -485,6 +486,14 @@ constexpr int32_t RT_ERROR_HOST_MEMORY_ALREADY_REGISTERED              = 0x071E0
 constexpr int32_t RT_ERROR_HOST_MEMORY_NOT_REGISTERED                  = 0x071E0002;
 
 constexpr int32_t RT_ERROR_PLATFORM_PARSE_FILE_FAILED                  = 0x071F0001;
+
+constexpr int32_t RT_ERROR_MEM_POOL_NULL                               = 0x07200000;
+constexpr int32_t RT_ERROR_POOL_OP_INVALID                             = 0x07200001;
+constexpr int32_t RT_ERROR_POOL_PROP_INVALID                           = 0x07200002;
+constexpr int32_t RT_ERROR_POOL_UNSUPPORTED                            = 0x07200003;
+constexpr int32_t RT_ERROR_POOL_PTR_NOTFOUND                           = 0x07200004;
+constexpr int32_t RT_ERROR_POOL_DOUBLE_REGISTED                        = 0x07200005;
+constexpr int32_t RT_ERROR_MEM_POOL_ALLOC                              = 0x07200006;
 
 enum class DeviceFaultType : uint8_t {
     L2_BUFFER_ERROR,

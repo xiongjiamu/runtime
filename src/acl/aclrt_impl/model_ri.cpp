@@ -10,8 +10,10 @@
 
 #include "acl_rt_impl.h"
 #include "runtime/rt_model.h"
+#include "runtime/rt_inner_model.h"
 #include "runtime/stream.h"
 #include "runtime/rts/rts_model.h"
+#include "runtime/rt_inner_model.h"
 #include "runtime/rts/rts_stream.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
@@ -396,5 +398,41 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
     }
 
     ACL_LOG_INFO("successfully execute aclmdlRIAbort");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetStreams);
+
+    const rtError_t rtErr = rtModelGetStreams(static_cast<rtModel_t>(modelRI),  static_cast<rtStream_t *>(streams), numStreams);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelGetStreams failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void *userData) {
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyRegisterCallback);
+    const rtError_t rtErr = rtModelDestroyRegisterCallback(static_cast<rtModel_t>(modelRI),
+        reinterpret_cast<rtCallback_t>(func), userData);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelDestroyRegisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func) {
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyUnregisterCallback);
+    const rtError_t rtErr = rtModelDestroyUnregisterCallback(static_cast<rtModel_t>(modelRI),
+        reinterpret_cast<rtCallback_t>(func));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelDestroyUnregisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
     return ACL_SUCCESS;
 }

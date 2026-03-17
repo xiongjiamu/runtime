@@ -64,14 +64,9 @@ private:
 TEST_F(CloudV2DcacheDeviceTest, GetDriverPath_01)
 {
     std::string driverPath;
-    auto ret = GetDriverPath(driverPath);
-    EXPECT_EQ(ret, false);
-}
-
-TEST_F(CloudV2DcacheDeviceTest, GetDriverPath_02)
-{
-    std::string driverPath;
-    MOCKER_CPP(&ifstream::is_open, bool(ifstream::*)()).stubs().will(returnValue(true));
+    MOCKER_CPP(&std::string::find, size_t(std::string::*)(const std::string&, size_t) const)
+        .stubs()
+        .will(returnValue(std::string::npos));
     auto ret = GetDriverPath(driverPath);
     EXPECT_EQ(ret, false);
 }
@@ -227,61 +222,6 @@ TEST_F(CloudV2DcacheDeviceTest, FreeStackPhyBase_03)
     delete dev;
 }
 
-TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_01)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-    MOCKER_CPP_VIRTUAL(dev, &RawDevice::CheckFeatureSupport).stubs().will(returnValue(true));
-    Context *ctx = nullptr;
-    dev->dCacheLockFlag_ = true;
-    rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    delete dev;
-}
-
-TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_02)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-    MOCKER_CPP_VIRTUAL(dev, &RawDevice::CheckFeatureSupport).stubs().will(returnValue(true));
-    MOCKER(QueryDcacheLockStatus).stubs().will(returnValue(RT_ERROR_DRV_NO_DEVICE));
-    Context *ctx = nullptr;
-    dev->stackAddrIsDcache_ = true;
-    rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    delete dev;
-}
-
-TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_03)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-    MOCKER_CPP_VIRTUAL(dev, &RawDevice::CheckFeatureSupport).stubs().will(returnValue(true));
-    MOCKER(QueryDcacheLockStatus).stubs().will(returnValue(RT_ERROR_NONE));
-    Context *ctx = nullptr;
-    dev->stackAddrIsDcache_ = true;
-    rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    delete dev;
-}
-
-TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_04)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-    MOCKER_CPP_VIRTUAL(dev, &RawDevice::CheckFeatureSupport).stubs().will(returnValue(true));
-    MOCKER(QueryDcacheLockStatus).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(true)).will(returnValue(RT_ERROR_NONE));
-    Context *ctx = nullptr;
-    dev->stackAddrIsDcache_ = true;
-    rtError_t ret = dev->RegisterAndLaunchDcacheLockOp(ctx);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    delete dev;
-}
-
 TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_05)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -302,7 +242,6 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_05)
         int(Context::*)(const void *const,
             const uint32_t,
             const rtArgsEx_t *,
-            rtL2Ctrl_t *,
             Stream *,
             const uint32_t,
             const TaskCfg *const,
@@ -336,7 +275,6 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_06)
         int(Context::*)(const void *const,
             const uint32_t,
             const rtArgsEx_t *,
-            rtL2Ctrl_t *,
             Stream *,
             const uint32_t,
             const TaskCfg *const,
@@ -373,7 +311,6 @@ TEST_F(CloudV2DcacheDeviceTest, LaunchDcacheLockOp_07)
         int(Context::*)(const void *const,
             const uint32_t,
             const rtArgsEx_t *,
-            rtL2Ctrl_t *,
             Stream *,
             const uint32_t,
             const TaskCfg *const,
@@ -535,14 +472,23 @@ TEST_F(CloudV2DcacheDeviceTest, RegisterDcacheLockOp_03)
 TEST_F(CloudV2DcacheDeviceTest, FindAndRegisterDcacheLockOp_01)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    MOCKER_CPP(&Runtime::GetDcacheLockMixOpPath).stubs().will(returnValue(1));
     rtInstance->FindDcacheLockOp();
     EXPECT_EQ(rtInstance->dcacheLockMixOpData_.size(), 0);
+}
+
+int32_t invokeStat_02(const char *path, struct stat *buf)
+{
+    if (buf != nullptr) {
+        buf->st_size = 0; 
+    }
+    return 0;
 }
 
 TEST_F(CloudV2DcacheDeviceTest, FindAndRegisterDcacheLockOp_02)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    MOCKER(stat).stubs().will(returnValue(0));
+    MOCKER(stat).stubs().with(mockcpp::any(), mockcpp::any()).will(mockcpp::invoke(invokeStat_02));
     rtInstance->FindDcacheLockOp();
     EXPECT_EQ(rtInstance->dcacheLockMixOpData_.size(), 0);
 }
@@ -560,7 +506,7 @@ TEST_F(CloudV2DcacheDeviceTest, FindAndRegisterDcacheLockOp_06)
 int32_t invokeStat(const char *path, struct stat *buf)
 {
     if (path != nullptr && !strcmp(path, "/usr/local/Ascend/driver/lib64/common/dcache_lock_mix.o")) {
-        buf->st_size = 1;
+        buf->st_size = 10485760;
     }
     return 0;
 }

@@ -190,6 +190,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_MEM_H2D_MANAGER_POLICY_SYNC_FORCE,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL,
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
+    RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
+    RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -197,7 +199,7 @@ REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
 constexpr uint32_t TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP = 23;
 static constexpr uint32_t RT_STARS_MAX_KERNEL_CREDIT_UINT32 = 254U; // STARS MAX KERNEL_CREDIT = 255.
 static constexpr uint32_t RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32 = 254U; // The STARS reference time is 1090921693.184 us.
-static constexpr double RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296F; // 2^32 / 1000M *1000*1000(us)
+static constexpr double RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296; // 2^32 / 1000M *1000*1000(us)
 static constexpr int32_t KERNEL_CUSTOM_STACK_SIZE_MAX = 131072U; // 128KB
 static constexpr size_t MEMCPY_DESC_SIZE_V2 = 64U;
 
@@ -211,7 +213,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .sqTailOffset = DAVID_SIMPLE_SQ_TAIL_OFFSET,
     .maxGroupId = MAX_GROUP_ID,
     .reduceOverflow = ReduceOverflowType::REDUCE_NO_OVERFLOW,
-    .isSupportSetDeviceSatMode = true,
+    .supportOverflowMode = OVERFLOW_MODE_INFNAN,
     .sdmaReduceKind = 0x7C00U,
     .starsResourceAddrCalculateMethod = StarsResourceAddrCalculateMethod::STARS_RESOURCE_ADDR_CALCULATE_STATIC,
     .eventBase = RT_STARS_BASE_ADDR_520000000 + STARS_EVENT_BASE_ADDR,

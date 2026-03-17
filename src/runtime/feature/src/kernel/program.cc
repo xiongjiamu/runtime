@@ -833,11 +833,20 @@ void PlainProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kerne
     return;
 }
 
-rtError_t PlainProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length)
+rtError_t PlainProgram::BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta)
 {
     UNUSED(type);
+    UNUSED(numOfMeta);
+    return RT_ERROR_NONE;
+}
+
+rtError_t PlainProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
+                                          const size_t *dataSize)
+{
+    UNUSED(type);
+    UNUSED(numOfMeta);
     UNUSED(data);
-    UNUSED(length);
+    UNUSED(dataSize);
     return RT_ERROR_NONE;
 }
 
@@ -1439,7 +1448,7 @@ rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
     // 1. not support function entry info but support old tilingKey process
     rtError_t tilingKeyParseRet = ParseTilingKey(kernelName, tilingKey);
     // 2. support function entry info
-    if (kernel->funcEntryType == KERNEL_TYPE_FUNCTION_ENTRY) {
+    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
         RT_LOG(RT_LOG_INFO, "support function entry mode.");
         tilingKey = kernel->functionEntry;
         tilingKeyParseRet = RT_ERROR_NONE;
@@ -1454,7 +1463,7 @@ rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
     (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
 
     // 3. not support tilingKey and not support function entry
-    if (kernel->funcEntryType == KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
+    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
         // add to program kernel map, key is kernel name
         const rtError_t error = MixKernelAdd(kernelObj);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
@@ -1493,9 +1502,15 @@ rtError_t ElfProgram::RefreshSymbolAddr()
     return RefreshSymbolAddress(elfData_);
 }
 
-rtError_t ElfProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, void *data, const uint32_t length)
+rtError_t ElfProgram::BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta)
 {
-    return GetBinaryMetaInfo(elfData_, type, data, length);
+    return GetBinaryMetaNum(elfData_, type, numOfMeta);
+}
+
+rtError_t ElfProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
+                                        const size_t *dataSize)
+{
+    return GetBinaryMetaInfo(elfData_, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ElfProgram::FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
@@ -1688,7 +1703,7 @@ void Program::SetProgramInvalidToDevice(const uint32_t deviceId)
             devValidMutex_[deviceId].unlock();
             break;
         }
-        Device * dev =  devicePtr_[deviceId];
+        Device *dev =  devicePtr_[deviceId];
         if (dev->ProgramSetMutexTryLock()) {
             dev->UnRegisterProgram(this);
             devicePtr_[deviceId] = nullptr;

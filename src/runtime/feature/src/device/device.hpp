@@ -182,11 +182,6 @@ class CtrlSQ;
 // Management of a Davinci device.
 class Device : public NoCopy { // Interface
 public:
-    enum DevType {
-        RAW_DEVICE,
-        STUB_DEVICE
-    };
-
     ~Device() noexcept override
     {
         RT_LOG(RT_LOG_INFO, "device destructor.");
@@ -209,6 +204,7 @@ public:
     virtual void PushNotify(Notify *const nty) = 0;
     virtual void RemoveNotify(Notify *const nty) = 0;
     virtual rtError_t NotifiesReAllocId(void) = 0;
+    virtual rtError_t EventExpandingPoolRestore(void) = 0;
 
     virtual Module *ModuleAlloc(Program * const prog) = 0;
     virtual bool ModuleRetain(Module * const mdl) = 0;
@@ -245,7 +241,6 @@ public:
     virtual uint64_t GetTCR_() const = 0;
     virtual void *GetL2Buffer_() const = 0;
     virtual void *GetSqVirtualArrBaseAddr_() const = 0;
-    virtual DevType GetType_() const = 0;
     virtual rtError_t AllocSPM(void **dptr, uint64_t size) = 0;
     virtual rtError_t FreeSPM(const void * const dptr) = 0;
     virtual bool IsSPM(const void *dptr) = 0;
@@ -497,8 +492,8 @@ public:
     virtual rtError_t ParseSimdPrintInfo() = 0;
     virtual void WaitForParsePrintf() const = 0;
     virtual rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) = 0;
-    virtual rtError_t StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
-    virtual rtError_t DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
+    virtual rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
+    virtual rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
     virtual uint64_t AllocSqIdMemAddr() = 0;
     virtual void FreeSqIdMemAddr(const uint64_t sqIdAddr) = 0;
@@ -507,6 +502,7 @@ public:
     virtual void UnRegisterProgram(Program *prog) = 0;
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
+    virtual rtError_t RestoreSqCqPool() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {

@@ -12,10 +12,12 @@
 
 #include <cmath>
 #include "bitmap.hpp"
+#include "securec.h"
 
 namespace cce {
 namespace runtime {
 
+class Device;
 constexpr int32_t BUFF_SLIP_NUMBER = 4U * 1024U * 1024U;
 
 class BufferAllocator : public NoCopy {
@@ -58,6 +60,7 @@ public:
         openHugeBuff_ = true;
     }
 
+    rtError_t MemsetBuffers(Device *device, uint32_t value);
 private:
     static void *DefaultAlloc(size_t size, void *para)
     {
@@ -108,7 +111,7 @@ private:
     const uint32_t itemSize_;
     const uint32_t initCount_;
     const uint32_t maxCount_;
-    const uint32_t poolSize_;
+    uint32_t poolSize_;
     Bitmap bitmap_;
     void *const para_;
     uint8_t *volatile *pool_;

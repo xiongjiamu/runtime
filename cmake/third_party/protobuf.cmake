@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if (ENABLE_OPEN_SRC)
   if(POLICY CMP0135)
       cmake_policy(SET CMP0135 NEW)
   endif()
@@ -45,14 +45,23 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   set(CMAKE_C_COMPILER_ ${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc)
   set(SOURCE_DIR ${PROTOBUF_SRC_DIR})
 
-  if (EXISTS ${OPEN_SOURCE_DIR}/protobuf/protobuf-all-25.1.tar.gz)
+  if (EXISTS ${OPEN_SOURCE_DIR}/protobuf-all-25.1.tar.gz)
+    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf-all-25.1.tar.gz)
+  elseif (EXISTS ${OPEN_SOURCE_DIR}/protobuf-25.1.tar.gz)
+    set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf-25.1.tar.gz)
+  elseif (EXISTS ${OPEN_SOURCE_DIR}/protobuf/protobuf-all-25.1.tar.gz)
     set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf/protobuf-all-25.1.tar.gz)
   else ()
     set(PROTOBUF_PATH ${OPEN_SOURCE_DIR}/protobuf/protobuf-25.1.tar.gz)
   endif ()
 
-  set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz)
-  if (NOT EXISTS "${ABSEIL_PATH}")
+  if (EXISTS ${OPEN_SOURCE_DIR}/abseil-cpp-20230802.1.tar.gz)
+    set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp-20230802.1.tar.gz)
+  else()
+    set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz)
+  endif()
+
+  if (NOT EXISTS "${ABSEIL_PATH}" OR NOT EXISTS "${PROTOBUF_PATH}")
     message(STATUS "protobuf-all-25.1.tar.gz not exists or abseil-cpp-20230802.1.tar.gz not exists")
     set(REQ_URL "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
     set(ABS_REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
@@ -210,7 +219,7 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   )
   add_dependencies(host_protoc protobuf_host_build)
 
-  # if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG_COMMUNITY)
+  # if (ENABLE_OPEN_SRC)
   #   ExternalProject_Add(protobuf_static_build
   #     DEPENDS protobuf_src
   #     SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -287,4 +296,11 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
   target_include_directories(protobuf_static INTERFACE ${PROTOBUF_HOST_STATIC_PKG_DIR}/include)
   target_link_libraries(protobuf_static INTERFACE host_protobuf_static_lib)
   add_dependencies(protobuf_static protobuf_host_static_build)
+
+  if(PRODUCT_SIDE STREQUAL "device")
+    install(FILES
+        ${PROTOBUF_STATIC_PKG_DIR}/lib/libascend_protobuf.a
+        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+    )
+  endif()
 endif()

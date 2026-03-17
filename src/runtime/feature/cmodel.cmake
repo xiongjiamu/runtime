@@ -45,6 +45,8 @@ set(libruntime_cmodel_v100_task_src_files
     src/task/v100/task_proc_func_register.cc
     src/task/v100/task_checker.cc
     src/task/v100/memory_task.cc
+    src/launch/memcpy_stars.cc
+    src/launch/dvpp_stars.cc
 )
 
 set(david_series_common_task_src_file_cmodel
@@ -104,6 +106,7 @@ set(libruntime_cmodel_v200_task_src_files
     src/task/v200_base/task_proc_func_register.cc
     src/task/v200/memcpy_task_to_sqe.cc
     src/task/v200/task_checker.cc
+    src/task/v200/aicpu_task_to_sqe.cc
 )
 
 set(libruntime_cmodel_api_src_files_cmodel
@@ -113,6 +116,7 @@ set(libruntime_cmodel_api_src_files_cmodel
     src/api/api_c_kernel.cc
     src/api/api_c_memory.cc
     src/api/api_c_stream.cc
+    src/api/api_c_task.cc
     src/api/api_c_model.cc
     src/api/api_c_event.cc
     src/api/api_c_mbuf.cc
@@ -132,12 +136,15 @@ set(common_src_files_cmodel
     src/common/errcode_manage.cc
     src/common/error_message_manage.cc
     src/common/task_fail_callback_data_manager.cc
+    src/common/xpu_task_fail_callback_data_manager.cc
     src/common/performance_record.cc
     src/common/prof_ctrl_callback_manager.cc
     src/common/rt_log.cc
     src/common/dev_info_manage.cc
     src/common/global_state_manager.cc
     src/common/register_memory.cc
+    src/launch/label_common.cc
+    src/launch/cmo_barrier_common.cc
 )
 
 set(libruntime_cmodel_context_src_files
@@ -198,6 +205,7 @@ set(libruntime_cmodel_src_files_optional
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
     src/dfx/printf.cc
+    src/dfx/kernel_dfx_info.cc
     src/drv/npu_driver_standard_soc.cc
     src/engine/hwts/direct_hwts_engine.cc
     src/engine/hwts/hwts_engine.cc
@@ -205,7 +213,6 @@ set(libruntime_cmodel_src_files_optional
     src/engine/hwts/shm_cq.cc
     src/engine/engine_factory.cc
     src/kernel/binary_loader.cc
-    src/kernel/v100/binary_loader_c.cc
     src/kernel/json_parse.cc
     src/profiler/api_profile_decorator_standard_soc.cc
     src/profiler/api_profile_log_decoratoc_standard_soc.cc
@@ -235,6 +242,7 @@ set(xpu_tprt_api_file
 set(libruntime_cmodel_src_files
     src/common/inner_thread_local.cpp
     src/api/api.cc
+    src/api/api_global_err.cc
     src/api_impl/api_decorator.cc
     src/api_impl/api_error.cc
     src/api_impl/api_impl.cc
@@ -267,17 +275,21 @@ set(libruntime_cmodel_src_files
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/model/v100/capture_adapt.cc
+    src/model/v100/capture_model_adapt.cc
     src/kernel/args/args_handle_allocator.cc
     src/kernel/args/para_convertor.cc
     src/kernel/v100/kernel.cc
     src/kernel/v100/program_plat.cc
-    src/kernel/v100/binary_loader_plat.cc
     src/kernel/elf.cc
     src/kernel/kernel.cc
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/kernel/kernel_utils.cc
+    src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/label.cc
+    src/launch/aicpu_stars.cc
     src/event/event.cc
     src/notify/notify.cc
     src/engine/logger.cc
@@ -312,17 +324,20 @@ set(libruntime_cmodel_src_files
     src/task/host_task.cc
     src/task/stars_cond_isa_helper.cc
     src/task/v100/stub_task.cc
+    src/launch/cond_stars.cc
+    src/launch/label_stars.cc
+    src/launch/cmo_barrier_stars.cc
     src/memory/mem_type.cc
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
-    ${libruntime_cmodel_stream_src_files_cmodel}
+    ${libruntime_cmodel_stream_src_files}
     ${libruntime_cmodel_profile_src_files}
     ${libruntime_cmodel_arg_loader_files}
     ${libruntime_cmodel_callback_files}
     ${common_src_files_cmodel}
     ${libruntime_cmodel_src_files_optional}
-    ${libruntime_cmodel_api_src_files}
+    ${libruntime_cmodel_api_src_files_cmodel}
     ${xpu_tprt_api_file}
 )
 
@@ -363,6 +378,7 @@ set(libruntime_cmodel_v200_src_files
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/model/v200/capture_adapt.cc
+    src/model/v200/capture_model_adapt.cc
     src/kernel/arg_loader/arg_loader_ub.cc
     src/kernel/arg_loader/arg_manage_david.cc
     src/kernel/arg_loader/arg_manage_pcie.cc
@@ -373,10 +389,12 @@ set(libruntime_cmodel_v200_src_files
     src/kernel/elf.cc
     src/kernel/kernel.cc
     src/kernel/v100/program_plat.cc
-    src/kernel/v100/binary_loader_plat.cc
     src/kernel/module.cc
     src/kernel/program.cc
     src/kernel/program_common.cc
+    src/kernel/kernel_utils.cc
+    src/memory/soma.cc
+    src/memory/stream_mem_pool.cc
     src/launch/label.cc
     src/event/event.cc
     src/event/event_david.cc
@@ -417,13 +435,15 @@ set(libruntime_cmodel_v200_src_files
     src/task/v200_base/stars_david.cc
     src/notify/count_notify.cc
     src/launch/aix_c.cc
-    src/launch/aicpu_c.cc
+    src/launch/aicpu_starsv2.cc
     src/launch/fusion_c.cc
-    src/launch/dvpp_c.cc
-    src/launch/cond_c.cc
+    src/launch/dvpp_starsv2.cc
+    src/launch/cond_starsv2.cc
+    src/launch/label_starsv2.cc
+    src/launch/cmo_barrier_starsv2.cc
     src/device/v200_base/device_error_proc_c.cc
     src/event/event_c.cc
-    src/launch/memcpy_c.cc
+    src/launch/memcpy_starsv2.cc
     src/model/model_c.cc
     src/notify/notify_c.cc
     src/profiler/profiler_c.cc
@@ -431,7 +451,7 @@ set(libruntime_cmodel_v200_src_files
     ${libruntime_cmodel_v200_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
-    ${libruntime_cmodel_v200_stream_src_files_cmodel}
+    ${libruntime_cmodel_v200_stream_src_files}
     ${libruntime_cmodel_profile_src_files}
     ${libruntime_cmodel_arg_loader_files}
     ${libruntime_cmodel_callback_files}
@@ -441,7 +461,7 @@ set(libruntime_cmodel_v200_src_files
     src/api_impl/v201/api_impl_v200_adapt.cc
     ${xpu_tprt_api_file}
     ${libruntime_cmodel_src_files_optional}
- 	${libruntime_cmodel_api_src_files}
+ 	${libruntime_cmodel_api_src_files_cmodel}
 )
 
 set(RUNTIME_CMODEL_INC_DIR_COMMON

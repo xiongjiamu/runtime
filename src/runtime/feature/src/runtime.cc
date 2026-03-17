@@ -52,6 +52,7 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "kernel.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -1324,6 +1325,10 @@ rtError_t Runtime::Init()
     error = InitSetRuntimeVersion();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
+    
+    error = PoolRegistry::Instance().Init();
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
+        error, "Failed to Init PoolRegistry.");
 
     TsdClientInit();
     excptCallBack_ = nullptr;
@@ -3134,7 +3139,12 @@ RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
 
     COND_RETURN_ERROR_MSG_INNER((tsNum_ == 0U) || (tsNum_ > RT_MAX_TS_NUM), nullptr,
         "Primary context retain failed, tsNum=%u, valid range is [1,%u]", tsNum_, RT_MAX_TS_NUM);
-    bool sentinelMode = Runtime::Instance()->GetSentinelMode();
+    const bool sentinelMode = Runtime::Instance()->GetSentinelMode();
+    if (sentinelMode) {
+        RT_LOG(RT_LOG_EVENT, "sentinel mode or single f, set ts id[1]");
+        InnerThreadLocalContainer::SetTsId(RT_TSV_ID);
+    }
+
     for (uint32_t i = 0U; i < tsNum_; i++) {
         if((sentinelMode) && (i == RT_TSC_ID)) {
  	            continue;
@@ -3254,7 +3264,7 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
     if (dev != nullptr) {
         dev->WaitForParsePrintf();
     }
-    bool sentinelMode = Runtime::Instance()->GetSentinelMode();
+    const bool sentinelMode = Runtime::Instance()->GetSentinelMode();
     for (uint32_t i = tsNum_; i > 0U; i--) {
         const uint32_t ts_id = i - 1U;
         bool reset = false;  // must be false.
@@ -5388,6 +5398,7 @@ rtError_t Runtime::BinaryGetFunction(const Program * const prog, const uint64_t 
 rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, const char *kernelName,
                                            Kernel ** const funcHandle) const
 {
+    rtError_t ret;
     const Program * const prog = binHandle;
     Program * const progTmp = const_cast<Program *>(prog);
 
@@ -5396,14 +5407,20 @@ rtError_t Runtime::BinaryGetFunctionByName(const Program * const binHandle, cons
     const Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     if (!IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
-        rtError_t ret = progTmp->CopySoAndNameToCurrentDevice();
+        ret = progTmp->CopySoAndNameToCurrentDevice();
         ERROR_RETURN(ret, "copy program to, failed retCode=%#x.", ret);
     }
 
-    const Kernel *kernel = progTmp->GetKernelByName(kernelName);
+    Kernel *kernel = const_cast<Kernel*>(progTmp->GetKernelByName(kernelName));
+    const uint32_t devId = static_cast<uint32_t>(dev->Id_());
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
-        "Can not find kernel by name = %s.", kernelName);
-    *funcHandle = const_cast<Kernel *>(kernel);
+                                "Can not find kernel by name = %s.", kernelName);
+
+    *funcHandle = kernel;
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        ret = progTmp->XpuSetKernelLiteralNameDevAddr(kernel, devId);
+        ERROR_RETURN(ret, "Set xpu kernel litera name dev addr failed, retCode=%#x.", ret);
+    }
     return RT_ERROR_NONE;
 }
 
@@ -6186,8 +6203,8 @@ uint32_t GetRuntimeStreamNum(void)
 {
     Runtime *rt = Runtime::Instance();
     if ((rt != nullptr) && IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION)) {
-        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", SOFT_STREAM_MAX_NUM);
-        return SOFT_STREAM_MAX_NUM;
+        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", Runtime::macroValue_.rsvAicpuStreamNum);
+        return Runtime::macroValue_.maxAllocStreamNum + Runtime::macroValue_.rsvAicpuStreamNum;
     }
     RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", 3U * 1024U);
     return 3072U;

@@ -7,17 +7,22 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if (ENABLE_OPEN_SRC)
 
     include(ExternalProject)
 
     set(JSON_SRC_DIR ${OPEN_SOURCE_DIR}/json) 
     if (NOT EXISTS "${JSON_SRC_DIR}")
-        message("json not use cache.")
         set(JSON_DOWNLOAD_DIR "${CMAKE_BINARY_DIR}/json")
         set(JSON_INCLUDE "${CMAKE_BINARY_DIR}/json/include")
         set(JSON_SOURCE "${CMAKE_BINARY_DIR}/json/include/nlohmann")
-        set(REQ_URL "https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip")
+        if (EXISTS "${OPEN_SOURCE_DIR}/include.zip")
+            message("json use local include.zip")
+            set(REQ_URL "${OPEN_SOURCE_DIR}/include.zip")
+        else()
+            message("json not use cache.")
+            set(REQ_URL "https://gitcode.com/cann-src-third-party/json/releases/download/v3.11.3/include.zip")
+        endif()
         include(ExternalProject)
         ExternalProject_Add(third_party_json
             URL ${REQ_URL}

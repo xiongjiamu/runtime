@@ -16,7 +16,6 @@
 #include "npu_driver.hpp"
 #include "task.hpp"
 #include "error_message_manage.hpp"
-#include "mmpa/mmpa_api.h"
 #include "dvpp_grp.hpp"
 #include "thread_local_container.hpp"
 #include "task_res_da.hpp"
@@ -29,6 +28,7 @@
 #include "stream_c.hpp"
 #include "stream_state_callback_manager.hpp"
 #include <thread>
+#include "raw_device.hpp"
 
 namespace cce {
 namespace runtime {
@@ -95,6 +95,17 @@ DavidStream::~DavidStream()
         for (void * const addr : devTilingTblAddr) {
             RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
             (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
+        }
+
+        if (IsSoftwareSqEnable() && (GetSqBaseAddr() != 0U)) {
+            SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+            if (sqAddrMemoryManage != nullptr) {
+                (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+            }
+        }
+
+        if (GetSqIdMemAddr() != 0UL) {
+            device_->FreeSqIdMemAddr(GetSqIdMemAddr());
         }
         ReleaseStreamArgRes();
         devTilingTblAddr.clear();
@@ -175,30 +186,39 @@ rtError_t DavidStream::SubmitMaintenanceTask(const MtType type, bool isForceRecy
     return error;
 }
 
+static void ProcessEventRecordTask(TaskInfo *taskInfo, int32_t &eventId, uint32_t &isCountNotify, uint32_t &countValue) {
+    DavidEventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.davidEventRecordTaskInfo);
+    eventId = eventRecordTaskInfo->eventId;
+    if (eventRecordTaskInfo->isCountNotify == 1U) {
+        isCountNotify = 1U;
+        countValue = eventRecordTaskInfo->countValue;
+    }
+}
+
+static void ProcessEventWaitTask(TaskInfo *taskInfo, int32_t &eventId, uint32_t &isCountNotify, uint32_t &countValue) {
+    DavidEventWaitTaskInfo *eventWaitTaskInfo = &(taskInfo->u.davidEventWaitTaskInfo);
+    eventId = eventWaitTaskInfo->eventId;
+    if (eventWaitTaskInfo->isCountNotify == 1U) {
+        isCountNotify = 1U;
+        countValue = eventWaitTaskInfo->countValue;
+    }
+}
+
 static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &isCountNotify, uint32_t &countValue,
-    uint32_t &notifyId)
+    uint32_t &notifyId, uint64_t &devAddr)
 {
-    DavidEventRecordTaskInfo *eventRecordTaskInfo = nullptr;
-    DavidEventWaitTaskInfo *eventWaitTaskInfo = nullptr;
     DavidEventResetTaskInfo *eventResetTaskInfo = nullptr;
     NotifyWaitTaskInfo* notifyWaitTask = nullptr;
     NotifyRecordTaskInfo *notifyRecord = nullptr;
+    MemWriteValueTaskInfo *memWriteValueTask = nullptr;
+    MemWaitValueTaskInfo *memWaitValueTask = nullptr;
+
     switch (taskInfo->type) {
         case TS_TASK_TYPE_DAVID_EVENT_RECORD:
-            eventRecordTaskInfo = &(taskInfo->u.davidEventRecordTaskInfo);
-            eventId = eventRecordTaskInfo->eventId;
-            if (eventRecordTaskInfo->isCountNotify == 1U) {
-                isCountNotify = 1U;
-                countValue = eventRecordTaskInfo->countValue;
-            }
+            ProcessEventRecordTask(taskInfo, eventId, isCountNotify, countValue);
             break;
         case TS_TASK_TYPE_DAVID_EVENT_WAIT:
-            eventWaitTaskInfo = &(taskInfo->u.davidEventWaitTaskInfo);
-            eventId = eventWaitTaskInfo->eventId;
-            if (eventWaitTaskInfo->isCountNotify == 1U) {
-                isCountNotify = 1U;
-                countValue = eventWaitTaskInfo->countValue;
-            }
+            ProcessEventWaitTask(taskInfo, eventId, isCountNotify, countValue);
             break;
         case TS_TASK_TYPE_DAVID_EVENT_RESET:
             eventResetTaskInfo = &(taskInfo->u.davidEventResetTaskInfo);
@@ -212,7 +232,16 @@ static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t 
             notifyRecord = &(taskInfo->u.notifyrecordTask);
             notifyId = notifyRecord->notifyId;
             break;
-
+        case TS_TASK_TYPE_CAPTURE_RECORD:
+        case TS_TASK_TYPE_MEM_WRITE_VALUE:
+            memWriteValueTask = &(taskInfo->u.memWriteValueTask);
+            devAddr = memWriteValueTask->devAddr;
+            break;
+        case TS_TASK_TYPE_CAPTURE_WAIT:
+        case TS_TASK_TYPE_MEM_WAIT_VALUE:
+            memWaitValueTask = &(taskInfo->u.memWaitValueTask);
+            devAddr = memWaitValueTask->devAddr;
+            break;
         default:
             break;
     }
@@ -220,27 +249,30 @@ static void GetEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t 
 
 void DavidStream::DebugDotPrintForModelStm()
 {
-    if (!GetBindFlag() || (taskResMang_ == nullptr)) {
+    if (!GetBindFlag()) {
         RT_LOG(RT_LOG_DEBUG, " device_id=%u, stream_id=%d.", device_->Id_(), Id_());
         return;
     }
     uint16_t head = 0U;
     uint16_t tail = 0U;
-    (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+    GetTaskQueueHeadTail(head, tail);
+
     RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
     TaskInfo* nextTask = nullptr;
     for (uint32_t i = head; i < tail;) {
-        nextTask = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(i);
+        nextTask = GetTaskInfo(this->Device_(), Id_(), i);
         if (unlikely(nextTask == nullptr)) {
             i++;
             continue;
         }
-        i = static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum;
+        i = IsSoftwareSqEnable() ? (static_cast<uint32_t>(nextTask->id) + 1U) :
+            (static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum);
         int32_t eventId = INVALID_EVENT_ID;
         uint32_t notifyId = MAX_UINT32_NUM;
         uint32_t countValue = MAX_UINT32_NUM;
         uint32_t isCountNotify= 0U;
-        GetEventIdOrNotifyId(nextTask, eventId, isCountNotify, countValue, notifyId);
+        uint64_t devAddr = MAX_UINT64_NUM;
+        GetEventIdOrNotifyId(nextTask, eventId, isCountNotify, countValue, notifyId, devAddr);  
 
         if (eventId != INVALID_EVENT_ID) {
             if (isCountNotify == 1U) {
@@ -258,6 +290,12 @@ void DavidStream::DebugDotPrintForModelStm()
                 device_->Id_(), Id_(), nextTask->id, nextTask->typeName, notifyId);
             continue;
         }
+
+        if (devAddr != MAX_UINT64_NUM) {
+            RT_LOG(RT_LOG_EVENT, "device_id=%u, stream_id=%d, task_id=%hu, task_type=%s, dev_addr=0x%llx.",
+                device_->Id_(), Id_(), nextTask->id, nextTask->typeName, devAddr);
+            continue;
+        } 
 
         if ((nextTask->type == TS_TASK_TYPE_KERNEL_AICORE) || (nextTask->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
             std::string mixTypeName = "NO_MIX";
@@ -281,6 +319,147 @@ void DavidStream::DebugDotPrintForModelStm()
     }
 }
 
+static std::string BuildFusionKernelTaskName(FusionTaskInfo* fusionTaskInfo)
+{
+    std::string taskName = "FUSION_KERNEL";
+    uint8_t sqeSubType = fusionTaskInfo->sqeSubType;
+
+    std::vector<std::string> subTaskNames;
+    if ((sqeSubType & (1U << RT_FUSION_AICPU)) != 0U) {
+        subTaskNames.push_back("AICPU");
+    }
+    if ((sqeSubType & (1U << RT_FUSION_HCOM_CPU)) != 0U) {
+        subTaskNames.push_back("HCOM_CPU");
+    }
+    if ((sqeSubType & (3U << RT_FUSION_CCU)) != 0U) {
+        subTaskNames.push_back("CCU");
+    }
+    if ((sqeSubType & (1U << RT_FUSION_AICORE)) != 0U) {
+        FusionTaskInfoAicPart* aicPart = &(fusionTaskInfo->aicPart);
+        const Kernel *kernel = aicPart->kernel;
+        std::string aicName = (kernel != nullptr) ? kernel->Name_() : "AICORE";
+        subTaskNames.push_back(aicName);
+    }
+
+    if (!subTaskNames.empty()) {
+        for (size_t i = 0; i < subTaskNames.size(); ++i) {
+            taskName += "_" + subTaskNames[i];
+        }
+    }
+
+    return taskName;
+}
+
+static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& taskDur, const uint32_t modelId, const int32_t streamId)
+{
+    std::string taskName;
+    const Kernel *kernel = nullptr;
+    
+    // 获取任务名称
+    if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
+        AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
+        kernel = aicTaskInfo->kernel;
+        std::string kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
+        taskName = kernelNameStr;
+    } else if (task->type == TS_TASK_TYPE_KERNEL_AICPU) {
+        AicpuTaskInfo *aicpuTaskInfo = &(task->u.aicpuTaskInfo);
+        kernel = aicpuTaskInfo->kernel;
+        std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
+        taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
+    }  else if (task->type == TS_TASK_TYPE_FUSION_KERNEL) {
+        FusionTaskInfo* fusionTaskInfo = &(task->u.fusionKernelTask);
+        taskName = BuildFusionKernelTaskName(fusionTaskInfo);
+    } else {
+        taskName = task->typeName;
+    }
+
+    // 获取事件ID和通知ID
+    int32_t eventId = INVALID_EVENT_ID;
+    uint32_t notifyId = MAX_UINT32_NUM;
+    uint32_t countValue = MAX_UINT32_NUM;
+    uint32_t isCountNotify = 0U;
+    uint64_t devAddr = MAX_UINT64_NUM;
+    GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId, devAddr);  
+    
+    // 构建完整的任务名称
+    if (eventId != INVALID_EVENT_ID) {
+        if (isCountNotify == 1U) {
+            taskName += "_" + std::to_string(eventId) + "_" + std::to_string(countValue);
+        } else {
+            taskName += "_" + std::to_string(eventId);
+        }
+    } else if (notifyId != MAX_UINT32_NUM) {
+        taskName += "_" + std::to_string(notifyId);
+    } else if (devAddr != MAX_UINT64_NUM) {
+        taskName += "_" + std::to_string(devAddr);
+    } else  {
+        // no op
+    }
+
+    // 构建TraceEvent记录
+    TraceEvent record;
+    record.name = taskName;
+    record.pid = std::to_string(pid) + " aclGraph";
+    record.tid = "stream" + std::to_string(streamId);
+    record.ts = taskDur;
+    taskDur += 10;
+    record.dur = 9.5;
+    record.ph = "X";
+    record.args.modelId = modelId;
+    record.args.streamId = streamId;
+    record.args.taskId = task->id;
+    
+    return record;
+}
+
+void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
+{
+    if (!GetBindFlag()) {
+        RT_LOG(RT_LOG_DEBUG, "Model debug json print unmatch, bindFlag=%d, device_id=%u, stream_id=%d.", 
+            GetBindFlag(), device_->Id_(), Id_());
+        return;
+    }
+    
+    // 获取任务队列的头尾指针
+    uint16_t head = 0U;
+    uint16_t tail = 0U;
+    GetTaskQueueHeadTail(head, tail);
+
+    RT_LOG(RT_LOG_DEBUG, "Model debug json print, device_id=%u, stream_id=%d, head=%hu, tail=%hu.", 
+        device_->Id_(), Id_(), head, tail);
+    
+    // 构建TraceEvent记录数组
+    std::vector<TraceEvent> recordArray;
+    pid_t pid = getpid();
+    uint32_t taskDur = 0;
+    
+    for (uint32_t i = head; i < tail;) {
+        TaskInfo* nextTask = GetTaskInfo(this->Device_(), Id_(), i);
+        if (unlikely(nextTask == nullptr)) {
+            i++;
+            continue;
+        }
+        i = IsSoftwareSqEnable() ? (static_cast<uint32_t>(nextTask->id) + 1U) :
+            (static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum);
+        
+        // 构建并添加TraceEvent记录
+        TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_);
+        recordArray.emplace_back(record);
+    }
+
+    // 转换为JSON并写入文件
+    std::ostringstream json_array;
+    for (size_t i = 0; i < recordArray.size(); ++i) {
+        json_array << TraceEventToJson(recordArray[i]);
+        if ((i < recordArray.size() - 1) || (isLastStm == false)) {
+            json_array << ",";
+        }
+        json_array << "\n";
+    }
+
+    outputFile << json_array.str();
+}
+
 rtError_t DavidStream::TearDown(const bool terminal, bool flag)
 {
     (void)terminal;
@@ -292,12 +471,12 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     uint16_t tail = 0U;
     uint32_t tryWaitCnt = 0U;
 
-    if (taskResMang_ == nullptr) {
+    if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
+        RecycleModelBindStreamAllTask(this, false);
         return RT_ERROR_NONE;
     }
 
-    if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
-        RecycleModelBindStreamAllTask(this, false);
+    if (taskResMang_ == nullptr) {
         return RT_ERROR_NONE;
     }
 
@@ -334,7 +513,10 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
         (void)TaskReclaimByStream(this, false);
         StreamSyncUnLock();
     }
-    
+
+    RawDevice* const rawDev = dynamic_cast<RawDevice *>(device_);
+    rawDev->PollEndGraphNotifyInfo();
+
     dev->DelStreamFromMessageQueue(this);
     while (isRecycleThreadProc_) {
         (void)mmSleep(1U);
@@ -391,6 +573,19 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     /**** alloc sq cq id *****/
     const auto stmSqCqManage = RtPtrToUnConstPtr<StreamSqCqManage *>(device_->GetStreamSqCqManage());
     error = stmSqCqManage->AllocDavidStreamSqCq(this, priority_, 0U, sqId_, cqId_, sqAddr_);
+    if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
+        if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
+            if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
+                error = stmSqCqManage->AllocDavidStreamSqCq(this, priority_, 0U, sqId_, cqId_, sqAddr_);
+            }
+        }
+    }
+
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
             static_cast<uint32_t>(error));
@@ -457,6 +652,23 @@ rtError_t DavidStream::AddTaskToList(const TaskInfo * const tsk)
     return RT_ERROR_NONE;
 }
 
+void DavidStream::RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum)
+{
+    const uint32_t rtsqDepth = GetSqDepth();
+    // 正常不会翻转，申请task的地方，如果task超规格会申请级联流
+    const uint32_t posTail = taskPersistentTail_.Value();
+    const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
+    taskPersistentTail_.Set(newPosTail);
+
+    posToTaskIdMapLock_.lock();
+    for (uint32_t i = 0U; i < sendSqeNum; ++i) {
+        posToTaskIdMap_[((posTail + i) % rtsqDepth)] = tsk->id;
+    }
+    posToTaskIdMapLock_.unlock();
+    tsk->pos = posTail;
+    return;
+}
+
 rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
     NULL_PTR_RETURN_MSG(tsk, RT_ERROR_TASK_NULL);
@@ -472,6 +684,7 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
         if ((this->Model_()!= nullptr) && (tsk->type != TS_TASK_TYPE_MODEL_MAINTAINCE)) {
             this->Model_()->SetKernelTaskId(tsk->taskSn, streamId_);
         }
+        delayRecycleTaskid_.push_back(tsk->id);
     }
     RT_LOG(RT_LOG_INFO, "%s stream, stream_id=%d, task_id=%hu, task_sn=%u, type=%d(%s), "
         "sqe_num=%u, device_id=%u", GetBindFlag() ? "model" : "single-operator", streamId_, tsk->id,
@@ -481,6 +694,13 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
         ((tsk->type == TS_TASK_TYPE_MEMCPY) && (tsk->u.memcpyAsyncTaskInfo.isConcernedRecycle))) {
         tsk->stream->latestConcernedTaskId.Set(tsk->id);
     }
+
+    if (IsSoftwareSqEnable()) {
+        RecordPosToTaskIdMap(tsk, sendSqeNum);
+    } else {
+        SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // 非aclgraph模型流，task->id就是pos
+    }
+
     return RT_ERROR_NONE;
 }
 
@@ -533,6 +753,10 @@ void DavidStream::GetCntNotifyId(int32_t &newEventId)
 
 uint32_t DavidStream::GetCurSqPos() const
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetCurSqPos();
+    }
+
     TaskResManageDavid *taskRes = RtPtrToPtr<TaskResManageDavid *>(taskResMang_);
     return static_cast<uint32_t>(taskRes->GetTaskPosTail());
 }
@@ -813,6 +1037,10 @@ void DavidStream::ResetDavidStreamConstruct()
 
 uint32_t DavidStream::GetDelayRecycleTaskSqeNum(void) const
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetDelayRecycleTaskSqeNum();
+    }
+
     if (taskResMang_ != nullptr) {
         return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskPosTail();
     }
@@ -1105,12 +1333,6 @@ uint32_t DavidStream::GetArgPos()
     return UINT32_MAX;
 }
 
-bool DavidStream::IsSeparateSendAndRecycle()
-{
-    return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
-        !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
-}
-
 bool DavidStream::IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t taskId)
 {
     return IsWaitFinish(executeEndTaskid, taskId);
@@ -1118,6 +1340,10 @@ bool DavidStream::IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t 
 
 rtError_t DavidStream::GetTaskIdByPos(const uint16_t pos, uint32_t &taskId)
 {
+    if (IsSoftwareSqEnable()) {
+        return Stream::GetTaskIdByPos(pos, taskId);
+    }
+
     COND_RETURN_DEBUG(taskResMang_ == nullptr, RT_ERROR_NONE, "taskResMang_ is null");
 
     TaskInfo *taskInfo = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(pos);
@@ -1171,6 +1397,58 @@ bool DavidStream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t
     }
 
     return false;
+}
+
+void DavidStream::EraseCacheStream()
+{
+    Profiler * const profilerPtr = Runtime::Instance()->Profiler_();
+    if (profilerPtr != nullptr) {
+        profilerPtr->EraseStream(this);
+    }
+}
+
+void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
+{
+    TaskFactory* factory = device_->GetTaskFactory();
+    NULL_PTR_RETURN_DIRECTLY(factory);
+
+    StreamSyncLock();
+    for (const uint16_t taskId : delayRecycleTaskid_) {
+        TaskInfo* recycleTask = factory->GetTask(streamId_, taskId);
+        if (recycleTask == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "can't find task from factory, stream_id=%d task_id=%u", streamId_, taskId);
+            continue;
+        }
+        (void)factory->Recycle(recycleTask);
+    }
+
+    delayRecycleTaskid_.clear();
+    taskPersistentHead_.Set(0U);
+    taskPersistentTail_.Set(0U);
+    StreamSyncUnLock();
+    posToTaskIdMapLock_.lock();
+    (void)memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0xFFU,
+        posToTaskIdMapSize_ * sizeof(uint16_t));
+    posToTaskIdMapLock_.unlock();
+    SetLastTaskId(0);
+
+    return;
+}
+
+void DavidStream::GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) {
+    if (IsSoftwareSqEnable()) {
+        if (!delayRecycleTaskid_.empty()) {
+            head = *delayRecycleTaskid_.begin();
+            tail = *(delayRecycleTaskid_.end() - 1);
+        }
+    } else {
+        if(taskResMang_ == nullptr) {
+            RT_LOG(RT_LOG_WARNING, " taskResMang_ is null, device_id=%u, stream_id=%d.", 
+            device_->Id_(), Id_());
+            return;
+        }
+        (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+    }
 }
 
 }  // namespace runtime

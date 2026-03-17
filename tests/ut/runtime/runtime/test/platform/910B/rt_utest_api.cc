@@ -1197,6 +1197,196 @@ TEST_F(CloudV2ApiTest2, set_device_by_default_device_id_02)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiTest2, rtMemPoolCreate)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    auto memPool1 = memPool;
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    poolProps.maxSize = 0;
+    error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // invalid param
+    ApiImpl impl;
+    ApiErrorDecorator api(&impl);
+    error = api.StreamMemPoolCreate(nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::StreamMemPoolCreate)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    poolProps.maxSize = (10UL << 30);
+    error = api.StreamMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolDestroy(memPool1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rtMemPoolCreateAndDestroy)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (100UL << 30),
+        .reserve = 0
+    };
+    size_t totalSize = (128UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    poolProps.maxSize = (30UL << 30);
+    error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rtMemPoolDestroy)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // invalid param
+    ApiImpl impl;
+    ApiErrorDecorator api(&impl);
+    error = api.StreamMemPoolDestroy(nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rtMemPoolSetAttr)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve= 0
+    };
+    rtError_t error= rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t waterMark = (2UL << 30);
+    error = rtMemPoolSetAttr(memPool, rtMemPoolAttrReleaseThreshold, (void *)&waterMark);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // invalid param
+    ApiImpl impl;
+    ApiErrorDecorator api(&impl);
+    size_t size = 1;
+    error = api.StreamMemPoolSetAttr(memPool, rtMemPoolAttrReservedMemHigh, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    error = api.StreamMemPoolSetAttr(memPool, rtMemPoolAttrReservedMemHigh, (void *)&size);
+    EXPECT_EQ(error, RT_ERROR_POOL_PROP_INVALID);
+    error = api.StreamMemPoolSetAttr(memPool, rtMemPoolAttrReservedMemCurrent, (void *)&size);
+    EXPECT_EQ(error, RT_ERROR_POOL_OP_INVALID);
+    int32_t numTen = 10;
+    error = api.StreamMemPoolSetAttr(memPool, static_cast<rtMemPoolAttr>(numTen), (void *)&size);
+    EXPECT_EQ(error, RT_ERROR_POOL_PROP_INVALID);
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
+TEST_F(CloudV2ApiTest2, rtMemPoolGetAttr)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYP_POSIX,
+        .maxSize = (10UL << 30),
+        .reserve = 0
+    };
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t waterMark = (2UL << 30);
+    error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReleaseThreshold, (void *)&waterMark);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(waterMark, 0);
+
+    // invalid param
+    ApiImpl impl;
+    ApiErrorDecorator api(&impl);
+    int32_t numTen = 10;
+    error = api.StreamMemPoolGetAttr(memPool, static_cast<rtMemPoolAttr>(numTen), (void *)&waterMark);
+    EXPECT_EQ(error, RT_ERROR_POOL_PROP_INVALID);
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
 class CloudV2ApiTest3 : public testing::Test
 {
 protected:
@@ -2704,24 +2894,19 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
     error = rtsStreamGetAttribute(stream, RT_STREAM_ATTR_CACHE_OP_INFO, &stmModeRet);
     EXPECT_EQ(stmModeRet.cacheOpInfoSwitch, 1);
 
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-    Profiler* profiler = rt->profiler_;
-    profiler->ReportCacheShapeInfo();
-
-    MOCKER(MsprofReportAdditionalInfo).stubs().will(returnValue((int)1));
-    profiler->ReportCacheShapeInfo();
-
     const size_t totalSize = sizeof(MsprofShapeInfo) + sizeof(MsprofShapeHeader) + infoSize;
     auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
     shapeInfo->dataLen = 0U;
     Model* mdl = captureStream->Model_();
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
-    captureMdl->AddShapeInfo(rawMemPtr);
-    profiler->ReportCacheShapeInfo();
+    captureMdl->SetShapeInfo(captureStream, 0U, rawMemPtr.get(), totalSize);
+    captureMdl->ReportShapeInfoForProfiling();
 
     error = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    captureMdl->ClearShapeInfo(captureStream->Id_(), 0U);
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);

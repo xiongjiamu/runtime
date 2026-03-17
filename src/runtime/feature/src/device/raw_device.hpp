@@ -20,7 +20,7 @@
 #include "event_expanding.hpp"
 #include "ctrl_sq.hpp"
 #include "program.hpp"
-
+#include "soma.hpp"
 namespace cce {
 namespace runtime {
 
@@ -35,6 +35,7 @@ public:
     rtError_t Stop() override;
     rtError_t ReOpen() override;
     rtError_t ResourceRestore() override;
+    rtError_t EventExpandingPoolRestore(void) override;
 
     void PushEvent(Event *const evt) override;
     void RemoveEvent(Event *const evt) override;
@@ -195,11 +196,6 @@ public:
     void *GetL2Buffer_() const override
     {
         return l2buffer_;
-    }
-
-    DevType GetType_() const override
-    {
-        return RAW_DEVICE;
     }
 
     const void *GetStackPhyBase32k() const override
@@ -783,8 +779,8 @@ public:
     void WaitForParsePrintf() const override;
     rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) override;
 
-    rtError_t StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos) override;
-    rtError_t DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos) override;
+    rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
+    rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) override;
     void PollEndGraphNotifyInfo();
 
@@ -858,6 +854,8 @@ public:
     {
         return aicoreQosCfgs_;
     }
+
+    rtError_t RestoreSqCqPool() override;
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
@@ -1001,7 +999,7 @@ private:
      * 支持的场景：exeStream多次执行相同的captureModel，exeStream执行多个不同的captureModel
      * 不支持的场景：不同的exestream执行相同的captureModel
      */
-    std::map<std::tuple<Stream*, Model*>, std::list<uint32_t>> captureModelExeInfoMap_;     // key: tuple<exeStream, captureModel>, value: endGraphNotifyPosList
+    std::map<std::tuple<uint32_t, Model*>, std::list<uint32_t>> captureModelExeInfoMap_;     // key: tuple<exeStreamId, captureModel>, value: endGraphNotifyPosList
     std::mutex captureModelExeInfoLock_;
     DeviceSqCqPool *deviceSqCqPool_;
     SqAddrMemoryOrder *sqAddrMemoryOrder_;

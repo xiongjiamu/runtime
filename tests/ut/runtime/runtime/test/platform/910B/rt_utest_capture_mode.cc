@@ -1244,22 +1244,23 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     RawDevice* rawDevice = RtPtrToPtr<RawDevice *>(device);
 
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5000);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 10);
+    uint32_t streamId = (RtPtrToPtr<Stream *>(streamExe))->Id_();
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 100);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model2), 2);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model2), 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model2), 20);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model2), 20);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 3);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 3);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 30);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 30);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 3);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 3);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 30);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 30);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rawDevice->ClearEndGraphNotifyInfoByModel(RtPtrToPtr<Model *>(model2));
@@ -1274,20 +1275,20 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     rawDevice->PollEndGraphNotifyInfo();
 
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 10);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 100);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rawDevice->PollEndGraphNotifyInfo();
 
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 120);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 120);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 49);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
     EXPECT_EQ(error, RT_ERROR_NONE);
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(50);
     rawDevice->PollEndGraphNotifyInfo();
 
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 49);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model1);
@@ -1381,4 +1382,364 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
+}
+
+rtStream_t *createModelAndGetStreams(rtModel_t *model, rtStream_t *stream)
+{
+    rtError_t error;
+    rtStreamCaptureStatus status;
+
+    rtContext_t current = NULL;
+    error = rtCtxGetCurrent(&current);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtCtxSetCurrent(static_cast<Context *>(current));
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamBeginCapture(*stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamGetCaptureInfo(*stream, &status, model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(status, RT_STREAM_CAPTURE_STATUS_ACTIVE);
+
+    // get model streams before end capture
+    uint32_t numStreams = 0;
+    error = rtModelGetStreams(*model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 1);
+
+    rtStream_t addStream;
+    error = rtStreamCreate(&addStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamAddToModel(addStream, *model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamEndCapture(*stream, model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // get model streams after end capture
+    error = rtModelGetStreams(*model, nullptr, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreams);
+    error = rtModelGetStreams(*model, inputStreams, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    return inputStreams;
+}
+
+TEST_F(CloudV2CaptureModelTest, model_get_streams_abnormal)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
+
+    uint32_t numStreams = 0;
+    error = rtModelGetStreams(nullptr, inputStreams, &numStreams);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelGetStreams(model, inputStreams, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+}
+
+TEST_F(CloudV2CaptureModelTest, model_get_streams_normal)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
+
+    // input numStreams = actual stream num
+    uint32_t numStreams = 2;
+    error = rtModelGetStreams(model, inputStreams, &numStreams);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 2);
+
+    // input numStreams < actual stream num
+    uint32_t numStreamsLess = 1;
+    rtStream_t *inputStreamsLess = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreamsLess);
+    error = rtModelGetStreams(model, inputStreamsLess, &numStreamsLess);
+    EXPECT_EQ(error, ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY);
+    EXPECT_EQ(numStreamsLess, 1);
+
+    // input numStreams > actual stream num
+    uint32_t numStreamsLarger = 5;
+    rtStream_t *inputLargerStreams = (rtStream_t *)malloc(sizeof(rtStream_t) * numStreamsLarger);
+    error = rtModelGetStreams(model, inputLargerStreams, &numStreamsLarger);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numStreamsLarger, 2);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(inputStreamsLess);
+    free(inputLargerStreams);
+}
+
+TEST_F(CloudV2CaptureModelTest, stream_get_tasks_abnormal)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // The stream is not bound to a model.
+    uint32_t numTasks = 0;
+    error = rtStreamGetTasks(stream, nullptr, &numTasks);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
+
+    rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t));
+    error = rtStreamGetTasks(nullptr, tasks, &numTasks);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtStreamGetTasks(inputStreams[1], tasks, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(tasks);
+}
+
+TEST_F(CloudV2CaptureModelTest, stream_get_tasks_normal)
+{
+    rtError_t error;
+    rtModel_t model;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtStream_t *inputStreams = createModelAndGetStreams(&model, &stream);
+
+    uint32_t numTasks = 0;
+    error = rtStreamGetTasks(inputStreams[1], nullptr, &numTasks);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasks, 1);
+
+    // input numTasks = actual task num
+    rtTask_t *tasks = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasks);
+    error = rtStreamGetTasks(inputStreams[1], tasks, &numTasks);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasks, 1);
+    
+    // input numTasks < actual task num
+    uint32_t numTasksLess = 0;
+    rtTask_t *inputTasksLess = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasksLess);
+    error = rtStreamGetTasks(inputStreams[1], inputTasksLess, &numTasksLess);
+    EXPECT_EQ(error, ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY);
+    EXPECT_EQ(numTasksLess, 0);
+
+    // input numTasks > actual task num
+    uint32_t numTasksLarger = 5;
+    rtTask_t *inputTasksLarger = (rtTask_t *)malloc(sizeof(rtTask_t) * numTasksLarger);
+    error = rtStreamGetTasks(inputStreams[1], inputTasksLarger, &numTasksLarger);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(numTasksLarger, 1);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    free(inputStreams);
+    free(tasks);
+    free(inputTasksLess);
+    free(inputTasksLarger);
+}
+
+TaskInfo *createTaskInfo()
+{
+    rtError_t error;
+    rtContext_t current = NULL;
+    rtStream_t stream;
+
+    error = rtCtxGetCurrent(&current);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtCtxSetCurrent(static_cast<Context *>(current));
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    TaskInfo *taskInfo = (TaskInfo *)malloc(sizeof(TaskInfo));
+    taskInfo->id = 0;
+    taskInfo->stream = static_cast<Stream *>(stream);
+
+    return taskInfo;
+}
+
+TEST_F(CloudV2CaptureModelTest, task_get_type_abnormal)
+{
+    rtError_t error;
+    rtTaskType *type = (rtTaskType *)malloc(sizeof(rtTaskType));
+
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->type = TS_TASK_TYPE_KERNEL_AICORE;
+    taskInfo->typeName = "KERNEL_AICORE";
+
+    rtTask_t task = (rtTask_t)taskInfo;
+
+    error = rtTaskGetType(nullptr, type);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtTaskGetType(task, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    free(type);
+    free(taskInfo);
+}
+
+TEST_F(CloudV2CaptureModelTest, task_get_type_normal_01)
+{
+    rtError_t error;
+    rtTaskType *type = (rtTaskType *)malloc(sizeof(rtTaskType));
+    
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->type = TS_TASK_TYPE_KERNEL_AICORE;
+    taskInfo->typeName = "KERNEL_AICORE";
+
+    rtTask_t task = (rtTask_t)taskInfo;
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_KERNEL);
+
+    taskInfo->type = TS_TASK_TYPE_KERNEL_AIVEC;
+    taskInfo->typeName = "KERNEL_AIVEC";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_KERNEL);
+
+    taskInfo->type = TS_TASK_TYPE_CAPTURE_WAIT;
+    taskInfo->typeName = "CAPTURE_WAIT";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_WAIT);
+
+    taskInfo->type = TS_TASK_TYPE_STREAM_WAIT_EVENT;
+    taskInfo->typeName = "EVENT_WAIT";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_WAIT);
+
+    taskInfo->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
+    taskInfo->typeName = "MEM_WAIT_VALUE";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_VALUE_WAIT);
+
+    free(type);
+    free(taskInfo);
+}
+
+TEST_F(CloudV2CaptureModelTest, task_get_type_normal_02)
+{
+    rtError_t error;
+    rtTaskType *type = (rtTaskType *)malloc(sizeof(rtTaskType));
+    
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->type = TS_TASK_TYPE_EVENT_RECORD;
+    taskInfo->typeName = "EVENT_RECORD";
+
+    rtTask_t task = (rtTask_t)taskInfo;
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_RECORD);
+
+    taskInfo->type = TS_TASK_TYPE_CAPTURE_RECORD;
+    taskInfo->typeName = "CAPTURE_RECORD";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_RECORD);
+
+    taskInfo->type = TS_TASK_TYPE_EVENT_RESET;
+    taskInfo->typeName = "EVENT_RESET";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_RESET);
+
+    taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
+    taskInfo->typeName = "EVENT_RESET";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_EVENT_RESET);
+
+    taskInfo->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
+    taskInfo->typeName = "MEM_WRITE_VALUE";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_VALUE_WRITE);
+
+    taskInfo->type = TS_TASK_TYPE_KERNEL_AICPU;
+    taskInfo->typeName = "KERNEL_AICPU";
+    error = rtTaskGetType(task, type);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(*type, RT_TASK_DEFAULT);
+
+    free(type);
+    free(taskInfo);
+}
+
+TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
+{
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->modelSeqId = 2;
+
+    rtStream_t stream;
+    EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+    taskInfo->stream = stm;
+
+    Model model(RT_MODEL_CAPTURE_MODEL);
+    stm->SetModel(&model);
+
+    uint32_t id = 0;
+    auto error = rtTaskGetSeqId(nullptr, &id);
+    EXPECT_EQ(error,  ACL_ERROR_RT_PARAM_INVALID);
+
+    rtTask_t task = (rtTask_t)taskInfo;
+    error = rtTaskGetSeqId(task, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtTaskGetSeqId(task, &id);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(id, 2);
+
+    free(taskInfo);
+    stm->DelModel(&model);
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }

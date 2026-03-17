@@ -21,7 +21,11 @@
 #include "runtime/event.h"
 #include "runtime/rts/rts_event.h"
 #include "runtime/mem.h"
+#include "runtime/rt_inner_mem.h"
 #include "runtime/rts/rts_mem.h"
+#include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_task.h"
 #include "runtime/kernel.h"
 #include "runtime/base.h"
 #include "runtime/config.h"
@@ -29,12 +33,12 @@
 #include "runtime/rt_preload_task.h"
 #include "runtime/rt_stars.h"
 #include "runtime/rt_model.h"
+#include "runtime/rt_inner_model.h"
 #include "runtime/rts/rts_model.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rt_ras.h"
 #include "runtime/rts/rts_snapshot.h"
-
 #include "adx_datadump_server.h"
 #include "adump_pub.h"
 #include "mmpa/mmpa_api.h"
@@ -66,6 +70,7 @@ public:
     virtual bool GetPlatformResWithLock(const string &label, const string &key, string &val);
 
     // runtime function
+    virtual rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId);
     virtual rtError_t rtSubscribeReport(uint64_t threadId, rtStream_t stream);
     virtual rtError_t rtRegTaskFailCallbackByModule(const char *moduleName, rtTaskFailCallback callback);
     virtual rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock);
@@ -253,6 +258,11 @@ public:
     virtual rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
     virtual rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags);
     virtual rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+    virtual rtError_t rtMemPrefetchToDevice(void *devPtr, uint64_t len, int32_t devId);
+    virtual rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
+    virtual rtError_t rtMemPoolDestroy(const rtMemPool_t memPool);
+    virtual rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
+    virtual rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
     virtual rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags);
     virtual rtError_t rtFreePhysical(rtDrvMemHandle handle);
@@ -311,10 +321,17 @@ public:
     virtual rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode *mode);
     virtual rtError_t rtModelExecute(rtModel_t mdl, rtStream_t stm, uint32_t flag);
     virtual rtError_t rtModelDestroy(rtModel_t mdl);
+    virtual rtError_t rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr);
+    virtual rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn);
     virtual rtError_t rtsStreamBeginTaskGrp(rtStream_t stm);
     virtual rtError_t rtsStreamEndTaskGrp(rtStream_t stm, rtTaskGrp_t *handle);
     virtual rtError_t rtsStreamBeginTaskUpdate(rtStream_t stm, rtTaskGrp_t handle);
     virtual rtError_t rtsStreamEndTaskUpdate(rtStream_t stm);
+    
+    virtual rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams);
+    virtual rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks);
+    virtual rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
+    virtual rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
 
     virtual rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config, rtStream_t stream);
     virtual rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataOffset, const void **src,
@@ -325,6 +342,7 @@ public:
     virtual rtError_t rtsBinaryGetDevAddress(const rtBinHandle binHandle, void **bin, uint32_t *binSize);
     virtual rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntry, rtFuncHandle *funcHandle);
     virtual rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr);
+    virtual rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
 
     virtual rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg, rtArgsHandle argsHandle, void* reserve);
     virtual rtError_t rtsKernelArgsInit(rtFuncHandle funcHandle, rtArgsHandle *handle);
@@ -540,6 +558,7 @@ public:
     MOCK_METHOD3(TdtHostPushData, int32_t(const std::string &channelName, const std::vector<tdt::DataItem> &item, uint32_t deviceId));
     MOCK_METHOD2(TdtHostPopData, int32_t(const std::string &channelName, std::vector<tdt::DataItem> &item));
     // runtime function stub
+    MOCK_METHOD4(rtMemAllocManaged, rtError_t(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId));
     MOCK_METHOD2(rtSubscribeReport, rtError_t(uint64_t threadId, rtStream_t stream));
     MOCK_METHOD2(rtRegTaskFailCallbackByModule, rtError_t(const char *moduleName, rtTaskFailCallback callback));
     MOCK_METHOD4(rtCallbackLaunch, rtError_t(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock));
@@ -703,6 +722,7 @@ public:
     MOCK_METHOD2(rtMemGetAllocationPropertiesFromHandle, rtError_t(rtDrvMemHandle handle, rtDrvMemProp_t* prop));
     MOCK_METHOD5(rtReserveMemAddress, rtError_t(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags));
     MOCK_METHOD3(rtMemGetAddressRange, rtError_t(void *ptr, void **pbase, size_t *psize));
+    MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));
     MOCK_METHOD4(rtMallocPhysical, rtError_t(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags));
     MOCK_METHOD1(rtFreePhysical, rtError_t(rtDrvMemHandle handle));
@@ -761,10 +781,16 @@ public:
     MOCK_METHOD1(rtThreadExchangeCaptureMode, rtError_t(rtStreamCaptureMode *mode));
     MOCK_METHOD3(rtModelExecute, rtError_t(rtModel_t mdl, rtStream_t stm, uint32_t flag));
     MOCK_METHOD1(rtModelDestroy, rtError_t(rtModel_t mdl));
+    MOCK_METHOD3(rtModelDestroyRegisterCallback, rtError_t(rtModel_t const mdl, rtCallback_t fn, void *ptr));
+    MOCK_METHOD2(rtModelDestroyUnregisterCallback, rtError_t(rtModel_t const mdl, rtCallback_t fn));
     MOCK_METHOD1(rtsStreamBeginTaskGrp, rtError_t(rtStream_t stm));
     MOCK_METHOD2(rtsStreamEndTaskGrp, rtError_t(rtStream_t stm, rtTaskGrp_t *handle));
     MOCK_METHOD2(rtsStreamBeginTaskUpdate, rtError_t(rtStream_t stm, rtTaskGrp_t handle));
     MOCK_METHOD1(rtsStreamEndTaskUpdate, rtError_t(rtStream_t stm));
+    MOCK_METHOD3(rtModelGetStreams, rtError_t(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams));
+    MOCK_METHOD3(rtStreamGetTasks, rtError_t(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks));
+    MOCK_METHOD2(rtTaskGetType, rtError_t(rtTask_t task, rtTaskType *type));
+    MOCK_METHOD2(rtTaskGetSeqId, rtError_t(rtTask_t task, uint32_t *id));
 
     MOCK_METHOD4(rtsMemcpyAsyncWithDesc, rtError_t(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config,
                                                    rtStream_t stream));
@@ -779,6 +805,7 @@ public:
     MOCK_METHOD3(rtsFuncGetByEntry, rtError_t(const rtBinHandle binHandle, const uint64_t funcEntry,
                                               rtFuncHandle *funcHandle));
     MOCK_METHOD3(rtsFuncGetAddr, rtError_t(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr));
+    MOCK_METHOD3(rtFuncGetSize, rtError_t(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize));
     MOCK_METHOD6(rtsLaunchKernelWithConfig, rtError_t(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
                                                       rtKernelLaunchCfg_t *cfg, rtArgsHandle argsHandle,
                                                       void* reserve));

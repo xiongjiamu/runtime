@@ -272,6 +272,18 @@ namespace acl {
         {AclProfType::AclrtGetMemUsageInfo,                     "aclrtGetMemUsageInfo"},
         {AclProfType::AclrtReserveMemAddressNoUCMemory,         "aclrtReserveMemAddressNoUCMemory"},
         {AclProfType::AclrtMemGetAddressRange,                  "aclrtMemGetAddressRange"},
+        {AclProfType::aclrtMemP2PMap,                           "aclrtMemP2PMap"},
+        {AclProfType::AclrtMemAllocManaged,                     "aclrtMemAllocManaged"},
+        {AclProfType::AclrtMemPoolCreate,                       "aclrtMemPoolCreate"},
+        {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
+        {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
+        {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
+        {AclProfType::AclmdlRITaskGetSeqId,                     "aclmdlRITaskGetSeqId"},
+        {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
+        {AclProfType::AclmdlRIGetTasksByStream,                 "aclmdlRIGetTasksByStream"},
+        {AclProfType::AclmdlRITaskGetType,                      "aclmdlRITaskGetType"},
+        {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
+        {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
 };
 
 aclError RegisterType(const uint32_t index) {

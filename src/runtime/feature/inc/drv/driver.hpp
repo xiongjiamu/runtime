@@ -108,12 +108,15 @@ struct IpcNotifyOpenPara {
     uint32_t localTsId;
 };
 
+constexpr int32_t PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT = 10;
+
 // facade interface for driver.
 class Driver : public NoCopy {
 public:
     enum ManagedMemFlag {
         MANAGED_MEM_RW = 0,
         MANAGED_MEM_EX = 1,
+        MANAGED_MEM_UVM = 2,
     };
 
     Driver();
@@ -308,7 +311,8 @@ public:
     virtual rtError_t NormalSqCqAllocate(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                                          uint32_t * const sqId, uint32_t * const cqId,
                                          uint32_t * const info, const uint32_t len,
-                                         uint32_t * const msg, const uint32_t msgLen) = 0;
+                                         uint32_t * const msg, const uint32_t msgLen,
+                                         const int32_t retryCount = PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT) = 0;
     virtual rtError_t NormalSqCqFree(const uint32_t deviceId, const uint32_t tsId, const uint32_t drvFlag,
                                      const uint32_t sqId, const uint32_t cqId) = 0;
 
@@ -591,6 +595,9 @@ public:
                                      int64_t &chipId, int64_t &dieId) = 0;
     virtual rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) = 0;
     uint32_t vfId_{MAX_UINT32_NUM};
+    // soma
+    virtual rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) = 0;
+    virtual rtError_t StreamMemPoolDestroy(const uint32_t deviceId, const uint64_t poolId) = 0;
 protected:
     // CallBack
     rtKernelReportCallback callBack_;
@@ -629,7 +636,7 @@ private:
 rtError_t GetConnectUbFlagFromDrv(const uint32_t deviceId, bool &connectUbFlag);
 rtError_t InitDrvEventThread(const uint32_t deviceId);
 rtError_t GetDrvSentinelMode(void);
-bool IsOfflineSupportMemType(const rtMemType_t &type);
+bool IsOfflineNotSupportMemType(const rtMemType_t &type);
 }  // namespace runtime
 }  // namespace cce
 

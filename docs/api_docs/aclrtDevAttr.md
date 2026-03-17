@@ -10,12 +10,12 @@ typedef enum {
     ACL_DEV_ATTR_VECTOR_CORE_NUM = 201,      
     ACL_DEV_ATTR_WARP_SIZE = 202,
     ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE,
-    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE,
+    ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE,
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,
     ACL_DEV_ATTR_L2_CACHE_SIZE,
     ACL_DEV_ATTR_SMP_ID = 401U,
     ACL_DEV_ATTR_PHY_CHIP_ID = 402U,
-    ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID = 403U,
+    ACL_DEV_ATTR_SUPER_POD_DEVICE_ID = 403U,
     ACL_DEV_ATTR_SUPER_POD_SERVER_ID = 404U,
     ACL_DEV_ATTR_SUPER_POD_ID = 405U, 
     ACL_DEV_ATTR_CUST_OP_PRIVILEGE = 406U,
@@ -35,12 +35,12 @@ typedef enum {
 | ACL_DEV_ATTR_VECTOR_CORE_NUM | Vector Core数量。 |
 | ACL_DEV_ATTR_WARP_SIZE | 一个Warp里的线程数，在SIMT（单指令多线程，Single Instruction Multiple Thread）编程模型中，Warp是指执行相同指令的线程集合。<br>当前不支持该类型。 |
 | ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE | 每个VECTOR_CORE上可同时驻留的最大线程数。<br>当前不支持该类型。 |
-| ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE | 每个VECTOR_CORE上可以使用的最大本地内存，单位Byte。<br>当前不支持该类型。 |
+| ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE | 每个VECTOR_CORE上可以使用的最大本地内存，单位Byte。<br>当前不支持该类型。 |
 | ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE | Device上的可用总内存，单位Byte。 |
 | ACL_DEV_ATTR_L2_CACHE_SIZE | L2 Cache（二级缓存）大小，单位Byte。 |
 | ACL_DEV_ATTR_SMP_ID | SMP（Symmetric Multiprocessing） ID，用于标识设备是否运行在同一操作系统上。 |
 | ACL_DEV_ATTR_PHY_CHIP_ID | 芯片物理ID。 |
-| ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID | SuperPOD Device ID表示超节点产品中的Device标识。 |
+| ACL_DEV_ATTR_SUPER_POD_DEVICE_ID | SuperPOD Device ID表示超节点产品中的Device标识。 |
 | ACL_DEV_ATTR_SUPER_POD_SERVER_ID | SuperPOD Server ID表示超节点产品中的服务器标识。 |
 | ACL_DEV_ATTR_SUPER_POD_ID | SuperPOD ID表示集群中的超节点ID。 |
 | ACL_DEV_ATTR_CUST_OP_PRIVILEGE | 表示查询自定义算是否可以执行更多的系统调用权限。<br>取值如下：<br><br>  - 0：自定义算子执行系统调用权限受控（例如不能执行Write操作）。<br>  - 1：自定义算子可以执行更多的系统调用权限。 |

@@ -239,7 +239,7 @@ rtError_t rtKernelGetAddrAndPrefCntV2(void *hdl, const uint64_t tilingKey,
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_ADDR_PREFETCH_CNT)) {
-        RT_LOG(RT_LOG_DEBUG, "chip type(%d) does not support, return.", static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(RT_LOG_DEBUG, "chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return ACL_RT_SUCCESS;
     }
     Api * const apiInstance = Api::Instance();
@@ -280,6 +280,7 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
                          rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
@@ -314,7 +315,7 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
     argsInfo.isNoNeedH2DCopy = (curStm->NonSupportModelCompile()) || (curStm->GetModelNum() == 0U) ? 0U : 1U;
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo, smDesc, exeStream, 0U, nullptr);
+    const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo,exeStream, 0U, nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
@@ -327,6 +328,7 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     rtSmDesc_t *smDesc, rtStream_t stm, const void* kernelInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     UNUSED(kernelInfo);
     Api * const apiInstance = Api::Instance();
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
@@ -343,7 +345,7 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunchWithHandle(
-        hdl, tilingKey, numBlocks, argsInfo, smDesc, static_cast<Stream *>(stm), nullptr);
+        hdl, tilingKey, numBlocks, argsInfo, static_cast<Stream *>(stm), nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -355,6 +357,7 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     rtSmDesc_t *smDesc, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Api * const apiInstance = Api::Instance();
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
@@ -370,7 +373,7 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunchWithHandle(
-        hdl, tilingKey, numBlocks, argsInfo, smDesc, static_cast<Stream *>(stm), cfgInfo);
+        hdl, tilingKey, numBlocks, argsInfo, static_cast<Stream *>(stm), cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandleV2);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -382,6 +385,7 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
                                  rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -396,7 +400,7 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
     Stream * const exeStream = static_cast<Stream *>(stm);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, smDesc, exeStream, flags, nullptr);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
@@ -409,6 +413,7 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
                                    rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -423,7 +428,7 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
     Stream * const exeStream = static_cast<Stream *>(stm);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, smDesc, exeStream, flags, cfgInfo);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithFlagV2);
     launchArg.argCount = 0U;
@@ -458,6 +463,7 @@ rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kernelName, 
                                     rtStream_t stm, uint32_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Stream * const exeStream = static_cast<Stream *>(stm);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -465,7 +471,7 @@ rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kernelName, 
         static_cast<const char_t *>(kernelName), ""};
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->CpuKernelLaunch(&launchName, numBlocks, argsInfo, smDesc, exeStream, flags);
+    const rtError_t ret = apiInstance->CpuKernelLaunch(&launchName, numBlocks, argsInfo, exeStream, flags);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -476,12 +482,13 @@ rtError_t rtAicpuKernelLaunchWithFlag(const rtKernelLaunchNames_t *launchNames, 
     const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Stream * const exeStream = static_cast<Stream *>(stm);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->CpuKernelLaunch(launchNames, numBlocks, argsInfo, smDesc, exeStream, flags);
+    const rtError_t ret = apiInstance->CpuKernelLaunch(launchNames, numBlocks, argsInfo, exeStream, flags);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -493,6 +500,7 @@ rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t 
     const rtStream_t stm, const uint32_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     RT_LOG(RT_LOG_INFO, "kernel_type=%u, flags=%u", kernelType, flags);
     if ((kernelType != KERNEL_TYPE_FWK) &&
         (kernelType != KERNEL_TYPE_AICPU) &&
@@ -507,7 +515,7 @@ rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->CpuKernelLaunchExWithArgs(opName, numBlocks, argsInfo, smDesc,
+    const rtError_t ret = apiInstance->CpuKernelLaunchExWithArgs(opName, numBlocks, argsInfo,
                                                                  exeStream, flags, kernelType);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -1553,7 +1561,6 @@ rtError_t rtSetMsprofReporterCallback(MsprofReporterCallback callback)
 VISIBILITY_DEFAULT
 rtError_t rtProfSetProSwitch(void *data, uint32_t len)
 {
-    RT_LOG(RT_LOG_DEBUG, "len:%u.", len);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(data, RT_ERROR_INVALID_VALUE);
  
     if (len != sizeof(rtProfCommandHandle_t)) {
@@ -3209,23 +3216,33 @@ rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    if (!prop.isSupportSetDeviceSatMode) {
-        if (floatOverflowMode == RT_OVERFLOW_MODE_SATURATION) {
-            RT_LOG(RT_LOG_INFO, "Set mode saturation, chip type(%d) does not support, return success.",
-                   static_cast<int32_t>(rtInstance->GetChipType()));
+
+    if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && 
+        (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
+        uint32_t mode = 1 << floatOverflowMode;
+        const char* errorMsg = (floatOverflowMode == RT_OVERFLOW_MODE_INFNAN) ?
+                                "the Inf/NaN mode; only the saturation mode can be set" :
+                                "the saturation mode; only the Inf/NaN mode can be set";
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+            ((mode & prop.supportOverflowMode) == 0), 
+            RT_ERROR_FEATURE_NOT_SUPPORT, 
+            ErrorCode::EE1005, 
+            errorMsg);
+
+        if ((mode == OVERFLOW_MODE_SATURATION) && 
+            (prop.supportOverflowMode == OVERFLOW_MODE_SATURATION)) {
+            RT_LOG(RT_LOG_INFO, "Chip type(%d) supports only saturation mode.",
+                static_cast<int32_t>(rtInstance->GetChipType()));
             return ACL_RT_SUCCESS;
-        } else {
-            RT_LOG(RT_LOG_WARNING, "Set mode inf/nan, chip type(%d) does not support, return error.",
-                   static_cast<int32_t>(rtInstance->GetChipType()));
-            return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
         }
     }
-    Api * const apiInstance = Api::Instance();
+
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t ret = apiInstance->SetDeviceSatMode(floatOverflowMode);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -3472,7 +3489,7 @@ rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, 
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_LOAD_DOT_WITHOUT_TILING)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(chipType));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
@@ -3492,7 +3509,7 @@ rtError_t rtBinaryGetFunctionByName(rtBinHandle binHandle, const char *kernelNam
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_LOAD_DOT_WITHOUT_TILING)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(chipType));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
@@ -3501,18 +3518,6 @@ rtError_t rtBinaryGetFunctionByName(rtBinHandle binHandle, const char *kernelNam
     const rtError_t ret = apiInstance->BinaryGetFunctionByName(RtPtrToPtr<Program *>(binHandle),
                                                                kernelName,
                                                                RtPtrToPtr<Kernel **>(funcHandle));
-    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, void *data, const uint32_t length)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetMetaInfo(RtPtrToPtr<Program *>(binHandle), type, data, length);
-
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3714,7 +3719,12 @@ RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *
 {
     Api *const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CheckArchCompatibility(omSocVersion, canCompatible);
+    char_t socVersion[SOC_VERSION_LEN] = {0};
+    rtError_t error = rtGetSocVersion(socVersion, SOC_VERSION_LEN);
+    if (error != RT_ERROR_NONE) {
+        socVersion[0] = '\0';
+    }
+    error = apiInstance->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -3944,6 +3954,7 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
     rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Api * const apiInstance = Api::Instance();
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
 
@@ -3960,7 +3971,7 @@ rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunchWithHandle(
-        hdl, tilingKey, numBlocks, argsInfo, smDesc, static_cast<Stream *>(stm), cfgInfo, true);
+        hdl, tilingKey, numBlocks, argsInfo, static_cast<Stream *>(stm), cfgInfo, true);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -3972,6 +3983,7 @@ rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtA
     rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    UNUSED(smDesc);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
@@ -3986,7 +3998,7 @@ rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtA
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks,
-        argsInfo, smDesc, exeStream, flags, cfgInfo, true);
+        argsInfo, exeStream, flags, cfgInfo, true);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;

@@ -12,6 +12,7 @@
 #include "task.hpp"
 #include "profiler.hpp"
 #include "stream_factory.hpp"
+#include "notify_record_task.h"
 
 namespace cce {
 namespace runtime {
@@ -26,17 +27,6 @@ rtError_t TaskReclaimByStream(Stream *const stm, const bool limited, const bool 
     UNUSED(stm);
     UNUSED(limited);
     UNUSED(needLog);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
-rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t *const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t *const argsInfo, Stream *const stm, const uint32_t flag)
-{
-    UNUSED(launchNames);
-    UNUSED(coreDim);
-    UNUSED(argsInfo);
-    UNUSED(stm);
-    UNUSED(flag);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
@@ -97,9 +87,10 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t NtyWait(Notify * const inNotify, Stream * const streamIn, const uint32_t timeOut)
+rtError_t NtyWait(Notify * const inNotify, Stream * const streamIn, const uint32_t timeOut, const bool isEndGraphNotify,
+    Model* const captureModel)
 {
-    return inNotify->Wait(streamIn, timeOut);
+    return inNotify->Wait(streamIn, timeOut, isEndGraphNotify, captureModel);
 }
 
 rtError_t SyncGetDevMsg(Device * const dev, const void * const devMemAddr, const uint32_t devMemSize,
@@ -212,5 +203,11 @@ void RecycleThreadDoForStarsV2(Device *deviceInfo)
     UNUSED(deviceInfo);
     return;
 }
+
+void ConstructStarsSqeForNotifyRecordTask(TaskInfo *taskInfo, uint8_t *const command)
+{
+    ConstructSqeForNotifyRecordTask(taskInfo, RtPtrToPtr<rtStarsSqe_t *>(command));
+}
+
 }  // namespace runtime
 }  // namespace cce

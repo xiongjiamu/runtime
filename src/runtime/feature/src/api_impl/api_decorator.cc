@@ -119,17 +119,17 @@ rtError_t ApiDecorator::QueryFunctionRegistered(const char_t * const stubName)
 }
 
 rtError_t ApiDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    return impl_->KernelLaunch(stubFunc, coreDim, argsInfo, l2ctrl, stm, flag, cfgInfo, isLaunchVec);
+    return impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, flag, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiDecorator::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey,
-    const uint32_t coreDim, const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+    const uint32_t coreDim, const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    return impl_->KernelLaunchWithHandle(hdl, tilingKey, coreDim, argsInfo, l2ctrl, stm, cfgInfo, isLaunchVec);
+    return impl_->KernelLaunchWithHandle(hdl, tilingKey, coreDim, argsInfo, stm, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiDecorator::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -139,9 +139,9 @@ rtError_t ApiDecorator::KernelLaunchEx(const char_t * const opName, const void *
 }
 
 rtError_t ApiDecorator::CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag)
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
 {
-    return impl_->CpuKernelLaunch(launchNames, coreDim, argsInfo, l2ctrl, stm, flag);
+    return impl_->CpuKernelLaunch(launchNames, coreDim, argsInfo, stm, flag);
 }
 
 rtError_t ApiDecorator::CalcLaunchArgsSize(size_t const argsSize, size_t const hostInfoTotalSize,
@@ -178,10 +178,10 @@ rtError_t ApiDecorator::AppendLaunchHostInfo(rtLaunchArgs_t* const hdl, size_t c
 }
 
 rtError_t ApiDecorator::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-    const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+    const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const uint32_t kernelType)
 {
-    return impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, l2ctrl, stm, flag, kernelType);
+    return impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, stm, flag, kernelType);
 }
 
 rtError_t ApiDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
@@ -223,10 +223,15 @@ rtError_t ApiDecorator::BinaryGetFunctionByEntry(const Program * const binHandle
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
-rtError_t ApiDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                          void *data, const uint32_t length)
+rtError_t ApiDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
 {
-    return impl_->BinaryGetMetaInfo(binHandle, type, data, length);
+    return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
+}
+
+rtError_t ApiDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
+                                          const size_t numOfMeta, void **data, const size_t *dataSize)
+{
+    return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
 rtError_t ApiDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
@@ -261,6 +266,11 @@ rtError_t ApiDecorator::BinaryLoadFromData(const void * const data, const uint64
 rtError_t ApiDecorator::FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr)
 {
     return impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
+}
+
+rtError_t ApiDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    return impl_->FuncGetSize(funcHandle, aicSize, aivSize);
 }
 
 rtError_t ApiDecorator::LaunchKernel(Kernel * const kernel, const uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -418,11 +428,6 @@ rtError_t ApiDecorator::EventCreateEx(Event ** const evt, const uint64_t flag)
     return impl_->EventCreateEx(evt, flag);
 }
 
-rtError_t ApiDecorator::EventCreateForNotify(Event ** const evt)
-{
-    return impl_->EventCreateForNotify(evt);
-}
-
 rtError_t ApiDecorator::EventDestroy(Event *evt)
 {
     return impl_->EventDestroy(evt);
@@ -436,11 +441,6 @@ rtError_t ApiDecorator::EventDestroySync(Event *evt)
 rtError_t ApiDecorator::EventRecord(Event * const evt, Stream * const stm)
 {
     return impl_->EventRecord(evt, stm);
-}
-
-rtError_t ApiDecorator::EventRecordForNotify(Event * const evt, Stream * const stm)
-{
-    return impl_->EventRecordForNotify(evt, stm);
 }
 
 rtError_t ApiDecorator::EventReset(Event * const evt, Stream * const stm)
@@ -617,6 +617,26 @@ rtError_t ApiDecorator::MemcpyAsync(void * const dst, const uint64_t destMax, co
     const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
 {
     return impl_->MemcpyAsync(dst, destMax, src, cnt, kind, stm, cfgInfo, addrCfg, checkKind, memcpyConfig);
+}
+
+rtError_t ApiDecorator::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+{
+    return impl_->StreamMemPoolCreate(memPool, poolProps);
+}
+
+rtError_t ApiDecorator::StreamMemPoolDestroy(const rtMemPool_t memPool)
+{
+    return impl_->StreamMemPoolDestroy(memPool);
+}
+
+rtError_t ApiDecorator::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    return impl_->StreamMemPoolSetAttr(memPool, attr, value);
+}
+
+rtError_t ApiDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    return impl_->StreamMemPoolGetAttr(memPool, attr, value);
 }
 
 rtError_t ApiDecorator::LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
@@ -870,6 +890,11 @@ rtError_t ApiDecorator::GetPhyDeviceInfo(const uint32_t phyId, const int32_t mod
 rtError_t ApiDecorator::DeviceSetTsId(const uint32_t tsId)
 {
     return impl_->DeviceSetTsId(tsId);
+}
+
+rtError_t ApiDecorator::DeviceGetTsId(uint32_t *tsId)
+{
+    return impl_->DeviceGetTsId(tsId);
 }
 
 rtError_t ApiDecorator::SetDeviceFailureMode(uint64_t failureMode)
@@ -1373,9 +1398,9 @@ rtError_t ApiDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return impl_->GetOpExecuteTimeoutV2(timeout);
 }
 
-rtError_t ApiDecorator::CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiDecorator::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
 {
-    return impl_->CheckArchCompatibility(omSocVersion, canCompatible);
+    return impl_->CheckArchCompatibility(socVersion, omSocVersion, canCompatible);
 }
 
 rtError_t ApiDecorator::GetOpTimeOutInterval(uint64_t *interval)
@@ -2209,6 +2234,16 @@ rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captu
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
+rtError_t ApiDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+{
+    return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
+}
+
+rtError_t ApiDecorator::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+{
+    return impl_->ModelDestroyUnregisterCallback(mdl, fn);
+}
+
 rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
 {
     return impl_->ThreadExchangeCaptureMode(mode);
@@ -2517,5 +2552,29 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
+rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
+{
+    return impl_->SetKernelDfxInfoCallback(type, func);
+}
+
+rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+{
+    return impl_->ModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+{
+    return impl_->StreamGetTasks(stm, tasks, numTasks);
+}
+
+rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+{
+    return impl_->TaskGetType(task, type);
+}
+
+rtError_t ApiDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+{
+    return impl_->TaskGetSeqId(task, id);
+}
 }  // namespace runtime
 }  // namespace cce

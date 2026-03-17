@@ -14,6 +14,8 @@
 #include "driver/ascend_hal.h"
 #include "runtime/dev.h"
 
+static const int32_t PHYSICAL_ID = 15;
+
 pid_t drvDeviceGetBareTgid(void)
 {
     return getpid();
@@ -27,13 +29,13 @@ drvError_t drvDeviceGetIndexByPhyId(uint32_t phyId, uint32_t *devIndex)
 
 drvError_t drvDeviceGetPhyIdByIndex(uint32_t devIndex, uint32_t *phyId)
 {
-    *phyId = devIndex;
+    *phyId = PHYSICAL_ID;
     return DRV_ERROR_NONE;
 }
 
 drvError_t drvGetProcessSign(struct process_sign *sign)
 {
-    sign->tgid = 1000;
+    sign->tgid = getpid();
     sign->sign[0] = 'a';
     sign->sign[1] = '\0';
     sign->resv[0] = '\0';

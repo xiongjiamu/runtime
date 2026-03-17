@@ -12,9 +12,11 @@
 #include <map>
 #include "runtime/kernel.h"
 #include "runtime/rts/rts_kernel.h"
+#include "runtime/inner_kernel.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rts/rts_model.h"
+#include "runtime/rt_inner_task.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -195,6 +197,16 @@ aclError aclrtGetFunctionAddrImpl(aclrtFuncHandle funcHandle, void **aicAddr, vo
     const auto rtErr = rtsFuncGetAddr(funcHandle, aicAddr, aivAddr);
     if (rtErr != RT_ERROR_NONE) {
        ACL_LOG_CALL_ERROR("Get function addr Failed, runtime result = %d", rtErr);
+       return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtGetFunctionSizeImpl(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    const auto rtErr = rtFuncGetSize(funcHandle, aicSize, aivSize);
+    if (rtErr != RT_ERROR_NONE) {
+       ACL_LOG_CALL_ERROR("Get function size failed, runtime result = %d", rtErr);
        return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
@@ -659,5 +671,30 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
     }
 
     ACL_LOG_INFO("successfully execute aclrtGetFunctionAttribute");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetSeqIdImpl(aclmdlRITask task, uint32_t *id)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetSeqId);
+
+    const rtError_t rtErr = rtTaskGetSeqId(static_cast<rtTask_t>(task), id);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelTaskGetSeqId failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetTypeImpl(aclmdlRITask task, aclmdlRITaskType *type)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetType);
+    
+    const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtTaskGetType failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
     return ACL_SUCCESS;
 }

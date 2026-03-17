@@ -18,6 +18,7 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rt_stars.h"
 #include "runtime/rt_mem_queue.h"
+#include "runtime/rt_inner_mem.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -521,6 +522,23 @@ aclError aclrtMallocHostImpl(void **hostPtr, size_t size)
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemAllocManaged);
+    ACL_LOG_DEBUG("start to execute aclrtMemAllocManaged");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    if (flag != ACL_RT_MEM_ATTACH_GLOBAL) {
+        ACL_LOG_INNER_ERROR("flag must be ACL_RT_MEM_ATTACH_GLOBAL");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtMemAllocManaged(ptr, size, RT_MEMORY_ATTACH_GLOBAL, acl::APP_MODE_ID_U16);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("alloc uvm memory failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtFreeHostImpl(void *hostPtr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtFreeHost);
@@ -966,7 +984,6 @@ aclError aclrtMallocPhysicalImpl(aclrtDrvMemHandle *handle,
         it->second(rtProp, isHostAlloc, isDeviceAlloc);
     } else {
         ACL_LOG_ERROR("memAttr [%d] not support. "
-                      "Note that ACL_HBM_MEM_HUGE1G is only supported on certain products. "
                       "For details, please refer to the manual.",
                       static_cast<int32_t>(prop->memAttr));
         return ACL_ERROR_INVALID_PARAM;
@@ -1202,7 +1219,6 @@ aclError aclrtMemGetAllocationGranularityImpl(aclrtPhysicalMemProp *prop, aclrtM
         it->second(rtProp1, isHostAlloc, isDeviceAlloc);
     } else {
         ACL_LOG_ERROR("memAttr [%d] not support. "
-                      "Note that ACL_HBM_MEM_HUGE1G is only supported on certain products. "
                       "For details, please refer to the manual.",
                       static_cast<int32_t>(prop->memAttr));
         return ACL_ERROR_INVALID_PARAM;
@@ -1794,7 +1810,11 @@ aclError aclrtMemSetAccessImpl(void *virPtr, size_t size, aclrtMemAccessDesc *de
     
     const rtError_t rtErr = rtMemSetAccess(virPtr, size, reinterpret_cast<rtMemAccessDesc*>(desc), count);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call aclrtMemSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("call aclrtMemSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        } else {
+            ACL_LOG_CALL_ERROR("call aclrtMemSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        }   
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtMemSetAccess");
@@ -1847,7 +1867,6 @@ aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrtDrvMemHandle handle,
 
     rtDrvMemProp_t rtProp = {};
     const rtError_t rtErr = rtMemGetAllocationPropertiesFromHandle(reinterpret_cast<rtDrvMemHandle>(handle), &rtProp);
-
     if (rtErr != ACL_RT_SUCCESS) {
         ACL_LOG_CALL_ERROR("get handle failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -1900,7 +1919,7 @@ aclError aclrtReserveMemAddressNoUCMemoryImpl(void **virPtr, size_t size, size_t
         ACL_LOG_ERROR("flags is [%lu], flags of page type must be 0 or 1", flags);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
             std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(flags).c_str(), "flags of page type must be 0 or 1"}));
+            std::vector<const char *>({"flags", std::to_string(flags).c_str(), "flags of page type must be 0 or 1"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1928,5 +1947,110 @@ aclError aclrtMemGetAddressRangeImpl(void *ptr, void **pbase, size_t *psize)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtMemGetAddressRange");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemP2PMapImpl(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags)
+{
+    ACL_PROFILING_REG(acl::AclProfType::aclrtMemP2PMap);
+    ACL_LOG_INFO("start to execute aclrtMemP2PMap");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
+    ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM, "size in aclrtMemP2PMap must be large than 0 !");
+    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemP2PMap must be 0 !");
+    uint32_t phyId = 0U;
+    rtError_t rtErr = rtGetDevicePhyIdByIndex(static_cast<uint32_t>(dstDevId), &phyId);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtGetDevicePhyIdByIndex failed, dstDevId = %u, runtime result = %d",
+            dstDevId, static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    rtErr = rtMemPrefetchToDevice(devPtr, size, phyId);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call  aclrtMemP2PMap failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtMemP2PMap");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *poolProps)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolCreate);
+    ACL_LOG_INFO("start to execute aclrtMemPoolCreate.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(poolProps);
+
+    if (poolProps->allocType != aclrtMemAllocationType::ACL_MEM_ALLOCATION_TYPE_PINNED) {
+        ACL_LOG_ERROR("[Check]param:poolProp.allocType must be ACL_MEM_ALLOCATION_TYPE_PINNED, but got: %d.",
+            poolProps->allocType);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (poolProps->location.type != aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE) {
+        ACL_LOG_ERROR("[Check]param:poolProp.location.type must be ACL_MEM_LOCATION_TYPE_DEVICE, but got: %d.",
+            poolProps->location.type);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    rtMemPoolProps rtPoolProps;
+    rtPoolProps.side = ACL_MEM_LOCATION_TYPE_DEVICE;
+    rtPoolProps.devId = poolProps->location.id;
+    rtPoolProps.handleType = static_cast<rtDrvMemHandleType>(poolProps->handleType);
+    rtPoolProps.maxSize = poolProps->maxSize;
+    rtPoolProps.reserve = 0;
+
+    uint8_t zeros[sizeof(poolProps->reserved)] = {0};
+    if (memcmp(poolProps->reserved, zeros, sizeof(poolProps->reserved)) != 0) {
+        ACL_LOG_CALL_ERROR("poolProps reserve invaild.");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const auto rtErr = rtMemPoolCreate(reinterpret_cast<rtMemPool_t*>(memPool), &rtPoolProps);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemPoolCreate failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolDestroyImpl(const aclrtMemPool memPool)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolDestroy);
+    ACL_LOG_INFO("start to execute aclrtMemPoolDestroy.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
+    const auto rtErr = rtMemPoolDestroy(static_cast<rtMemPool_t>(memPool));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemPoolDestroy failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolSetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolSetAttr);
+    ACL_LOG_INFO("start to execute aclrtMemPoolSetAttr.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
+    const auto rtErr = rtMemPoolSetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemPoolSetAttr failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolGetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAttr);
+    ACL_LOG_INFO("start to execute aclrtMemPoolGetAttr.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
+    const auto rtErr = rtMemPoolGetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtMemPoolGetAttr failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
     return ACL_SUCCESS;
 }

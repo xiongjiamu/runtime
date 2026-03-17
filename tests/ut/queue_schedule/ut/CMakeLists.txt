@@ -22,14 +22,6 @@ protobuf_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
 
 set(common_compile_options
     -rdynamic
-    -fpermissive
-    -Wall
-)
-
-list(APPEND common_compile_options
-    -fsanitize=undefined
-    -static-libubsan
-    -fno-sanitize=alignment
 )
 
 set(LOCAL_SRC_FILES
@@ -68,6 +60,7 @@ set(LOCAL_SRC_FILES
     ../stub/msprof_stub.cpp
     ../stub/slog_stub.cpp
     ../stub/queue_schedule_stub.cpp
+    ${SRC_PATH}/stub/stub_tsd_event_client.cpp
     ${SRC_PATH}/client/bqs_client.cpp
     ${SRC_PATH}/client/ezcom_client.cpp
     ${SRC_PATH}/server/bqs_server.cpp
@@ -154,15 +147,12 @@ target_link_libraries(queue_schedule_ut PRIVATE
     c_sec
     ascend_protobuf
     -rdynamic
-    $<BUILD_INTERFACE:intf_pub_cxx17>
+    $<BUILD_INTERFACE:intf_qs_llt_pub>
     $<BUILD_INTERFACE:slog_headers>
     -lrt
     -ldl
-    GTest::gtest
-    GTest::gtest_main
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
-    -fsanitize=undefined
     c_sec_headers
+    -lpthread
 )
 target_compile_options(queue_schedule_ut PRIVATE
     ${common_compile_options}

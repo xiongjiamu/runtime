@@ -10,16 +10,18 @@
 #ifndef CCE_RUNTIME_API_HPP
 #define CCE_RUNTIME_API_HPP
 
-#include "rts/rts.h"
 #include "runtime.hpp"
 #include "ipc_event.hpp"
 #include "model.hpp"
 #include "runtime/event.h"
 #include "runtime/base.h"
-#include "runtime/mem.h"
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_preload_task.h"
-#include "runtime/elf_base.h"
+#include "runtime/rt_inner_dfx.h"
+#include "runtime/rt_inner_mem.h"
+#include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
 
 namespace cce {
@@ -134,8 +136,10 @@ public:
                                               Kernel ** const funcHandle) = 0;
     virtual rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                                Kernel ** const funcHandle) = 0;
-    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,  
-                                        void *data, const uint32_t length) = 0;
+    virtual rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,  
+                                       size_t *numOfMeta) = 0;
+    virtual rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                        void **data, const size_t *dataSize) = 0;
     virtual rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
                                           void *data, const uint32_t length) = 0;
     virtual rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
@@ -152,6 +156,7 @@ public:
     virtual rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                          const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) = 0;
     virtual rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) = 0;
+    virtual rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) = 0;
     virtual rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) = 0;
     virtual rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) = 0;
     virtual rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) = 0;
@@ -167,17 +172,17 @@ public:
         const void * const stubFunc, const uint32_t flag, rtKernelDetailInfo_t * const kernelInfo) = 0;
     virtual rtError_t QueryFunctionRegistered(const char_t * const stubName) = 0;
     virtual rtError_t KernelLaunch(const void * const stubFunc, uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, uint32_t flag,
+        const rtArgsEx_t * const argsInfo, Stream * const stm, uint32_t flag,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) = 0;
     virtual rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) = 0;
     virtual rtError_t KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
         const uint32_t flags, Stream * const stm) = 0;
     virtual rtError_t CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag) = 0;
+        const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag) = 0;
     virtual rtError_t CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-        const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+        const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
         const uint32_t kernelType) = 0;
     virtual rtError_t MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
         const uint32_t flag) = 0;
@@ -242,8 +247,6 @@ public:
     virtual rtError_t EventDestroy(Event *evt) = 0;
     virtual rtError_t EventDestroySync(Event *evt) = 0;
     virtual rtError_t EventRecord(Event * const evt, Stream * const stm) = 0;
-    virtual rtError_t EventCreateForNotify(Event ** const evt) = 0;
-    virtual rtError_t EventRecordForNotify(Event * const evt, Stream * const stm) = 0;
     virtual rtError_t EventReset(Event * const evt, Stream * const stm) = 0;
     virtual rtError_t EventSynchronize(Event * const evt, const int32_t timeout = -1) = 0;
     virtual rtError_t EventQuery(Event * const evt) = 0;
@@ -289,6 +292,10 @@ public:
     virtual rtError_t MemcpyAsync(void * const dst, uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true, const rtMemcpyConfig_t * const memcpyConfig = nullptr) = 0;
+    virtual rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) = 0;
+    virtual rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) = 0;
+    virtual rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
+    virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                           Stream * const stm, bool needCpuTask = false) = 0;
     virtual rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -406,6 +413,7 @@ public:
     virtual rtError_t GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) = 0;
     virtual rtError_t DeviceSetTsId(const uint32_t tsId) = 0;
+    virtual rtError_t DeviceGetTsId(uint32_t *tsId) = 0;
     virtual rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag) = 0;
     virtual rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc) = 0;
     virtual rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,
@@ -512,6 +520,12 @@ public:
     virtual rtError_t ModelDebugDotPrint(const Model * const mdl) = 0;
     virtual rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) = 0;
     virtual rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) = 0;
+    virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
+    virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
+    virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
+    virtual rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) = 0;
+    virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
+    virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;
@@ -533,6 +547,9 @@ public:
         TaskFailCallbackType type) = 0;
     virtual rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) = 0;
+    virtual rtError_t XpuSetTaskFailCallback(
+        const rtXpuDevType devType, const char_t *regName, void *callback) = 0;
+
     // IPC API
     virtual rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
         const uint32_t len, const uint64_t flags = 0UL) = 0;
@@ -607,6 +624,7 @@ public:
     virtual rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) = 0;
     virtual rtError_t GetRunMode(rtRunMode * const runMode) = 0;
     virtual rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) = 0;
+    virtual rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) = 0;
 
     // stream label func
     virtual ::rtError_t LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
@@ -626,7 +644,7 @@ public:
     virtual rtError_t SetOpExecuteTimeOut(const uint32_t timeout, const RtTaskTimeUnitType timeUnitType) = 0;
     virtual rtError_t GetOpExecuteTimeOut(uint32_t * const timeout) = 0;
     virtual rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout) = 0;
-    virtual rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) = 0;
+    virtual rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) = 0;
     virtual rtError_t GetOpTimeOutInterval(uint64_t *interval) = 0;
     virtual rtError_t SetOpExecuteTimeOutV2(uint64_t timeout, uint64_t *actualTimeout) = 0;
 
@@ -798,6 +816,8 @@ public:
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+
+    virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };
 }
 }

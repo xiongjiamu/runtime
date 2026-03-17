@@ -26,7 +26,7 @@ BufferAllocator::BufferAllocator(const uint32_t size, const uint32_t initCnt, co
       itemSize_(size),
       initCount_((initCnt < maxCnt) ? initCnt : maxCnt),
       maxCount_(maxCnt),
-      poolSize_(GetPoolIndex(maxCount_ - 1U) + 1U),
+      poolSize_(0),
       bitmap_(maxCnt <= BUFF_SLIP_NUMBER ? maxCnt : BUFF_SLIP_NUMBER),
       para_(allocParam),
       pool_(nullptr),
@@ -40,6 +40,7 @@ BufferAllocator::BufferAllocator(const uint32_t size, const uint32_t initCnt, co
         return;
     }
 
+    poolSize_ = GetPoolIndex(maxCount_ - 1U) + 1U;
     const uint32_t poolArraySize = (GetPoolIndex(maxCount_ - 1U) + 1U) * sizeof(uint8_t *);
     pool_ = RtPtrToPtr<uint8_t **>(malloc(static_cast<size_t>(poolArraySize)));
     if (pool_ == nullptr) {
@@ -190,6 +191,21 @@ int32_t BufferAllocator::GetIdByItem(const void * const item) const
         }
     }
     return -1;
+}
+
+rtError_t BufferAllocator::MemsetBuffers(Device *device, uint32_t value)
+{
+    NULL_PTR_RETURN_MSG(device, RT_ERROR_INVALID_VALUE);
+    const uint64_t memSize = initCount_ * itemSize_;
+
+    for (uint32_t bufIdx = 0U; bufIdx < poolSize_; ++bufIdx) {
+        if (pool_[bufIdx] != nullptr) {
+            const rtError_t error = device->Driver_()->MemSetSync(pool_[bufIdx], memSize, value, memSize);
+            ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64,
+                memSize, value, memSize);
+        }
+    }
+    return RT_ERROR_NONE;
 }
 
 }  // namespace runtime

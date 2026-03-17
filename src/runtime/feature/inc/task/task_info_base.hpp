@@ -18,6 +18,7 @@
 #include "module.hpp"
 #include "stars_base.hpp"
 #include "starsv2_base.hpp"
+#include "kernel.h"
 #define RTS_LITE_PCIE_BAR_COPY_SIZE (1024U)
 #define UB_DIRECT_WQE_MIN_LEN (64)
 #define UB_DIRECT_WQE_MAX_LEN (128)
@@ -110,8 +111,8 @@ struct AicTaskInfo {
     uint64_t tilingKey;
     uint64_t funcAddr;    /* only for 1910 or 1980 virtual (because of sending thread) */
     uint64_t funcAddr1;
-    uint64_t smDescData;
-    uint32_t smSize;
+    uint64_t smDescData; // unused
+    uint32_t smSize; // unused
     uint16_t groupDim;
     uint16_t groupBlockDim;
     uint8_t kernelTaskMode;

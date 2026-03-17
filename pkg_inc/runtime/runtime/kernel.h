@@ -286,7 +286,8 @@ typedef enum tagRtBinBufferType {
 
 typedef union rtLaunchAttributeValue_union {
     uint32_t blockDim;
-    uint32_t dynamicShareMemSize;
+    uint32_t dynamicShareMemSize; // DEPRECATED: Use dynUBufSize
+    uint32_t dynUBufSize;
     struct {
         uint32_t groupDim;
         uint32_t groupBlockDim;
@@ -300,7 +301,8 @@ typedef union rtLaunchAttributeValue_union {
 
 typedef enum rtLaunchAttributeId {
     RT_LAUNCH_ATTRIBUTE_BLOCKDIM = 0,
-    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE = 1,
+    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE = 1, // DEPRECATED: Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE
+    RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE = 1,
     RT_LAUNCH_ATTRIBUTE_GROUP = 2,
     RT_LAUNCH_ATTRIBUTE_QOS = 3,
     RT_LAUNCH_ATTRIBUTE_PARTID = 4,
@@ -404,7 +406,8 @@ typedef struct tagRtFunsionTaskInfo {
 
 typedef enum {
     RT_FUNCTION_ATTR_KERNEL_TYPE = 1,
-    RT_FUNCTION_ATTR_MAX = 2,
+    RT_FUNCTION_ATTR_KERNEL_RATIO,
+    RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
 typedef enum {
@@ -420,12 +423,6 @@ typedef enum {
  * @brief report callback
  */
 typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kernelInfo);
-
-/**
- * @ingroup rt_kernel
- * @brief stream report callback
- */
-typedef void (*rtCallback_t)(void *fnData);
 
 /**
  * @ingroup rt_kernel
@@ -1173,15 +1170,28 @@ rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
 
 /**
  * @ingroup rt_kernel
- * @brief get binary meta info
+ * @brief get binary meta num
  * @param [in] binHandle  binary handle
  * @param [in] type       binary meta info type
- * @param [out] data      binary meta info addr
- * @param [in] length     binary meta info length
+ * @param [out] numOfMeta  num of binary meta info
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, void *data, const uint32_t length);
+RTS_API rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta);
+
+/**
+ * @ingroup rt_kernel
+ * @brief get binary meta info
+ * @param [in] binHandle  binary handle
+ * @param [in] type       binary meta info type
+ * @param [in] numOfMeta  num of binary meta info
+ * @param [out] data      binary meta info addr
+ * @param [in] dataSize   binary meta info length
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+    void **data, const size_t *dataSize);
 
 /**
  * @ingroup rt_kernel

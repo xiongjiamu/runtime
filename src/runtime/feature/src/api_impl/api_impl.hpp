@@ -45,8 +45,9 @@ public:
                                       Kernel ** const funcHandle) override;
     rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                        Kernel ** const funcHandle) override;
-    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                void *data, const uint32_t length) override;
+    rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta) override;
+    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                void **data, const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t *const funcName,
@@ -57,6 +58,7 @@ public:
     rtError_t BinaryLoadFromData(const void * const data, const uint64_t length,
                                  const rtLoadBinaryConfig_t * const optionalCfg, Program **handle) override;
     rtError_t FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr) override;
+    rtError_t FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize) override;
     rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) override;
     rtError_t LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
         Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
@@ -78,18 +80,18 @@ public:
         const void * const stubFunc, const uint32_t flag, rtKernelDetailInfo_t * const kernelInfo) override;
     rtError_t QueryFunctionRegistered(const char_t * const stubName) override;
     rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
     rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
     rtError_t KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
         const uint32_t flags, Stream * const stm) override;
     rtError_t CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const uint32_t flag) override;
     rtError_t CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-        const rtAicpuArgsEx_t * const argsInfo, rtL2Ctrl_t * const l2ctrl, Stream * const stm, const uint32_t flag,
+        const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
         const uint32_t kernelType) override;
     rtError_t MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
         const uint32_t flag) override;
@@ -155,8 +157,6 @@ public:
     rtError_t EventDestroy(Event *evt) override;
     rtError_t EventDestroySync(Event *evt) override;
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventCreateForNotify(Event ** const evt) override;
-    rtError_t EventRecordForNotify(Event * const evt, Stream * const stm) override;
     rtError_t EventReset(Event * const evt, Stream * const stm) override;
     rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
     rtError_t EventQuery(Event * const evt) override;
@@ -202,6 +202,10 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
+    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
+    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
+    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
+    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -310,6 +314,7 @@ public:
     rtError_t GetDevicePhyIdByIndex(const uint32_t devIndex, uint32_t * const phyId) override;
     rtError_t GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex) override;
     rtError_t DeviceSetTsId(const uint32_t tsId) override;
+    rtError_t DeviceGetTsId(uint32_t *tsId) override;
     rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag) override;
     rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc) override;
     rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,
@@ -326,7 +331,7 @@ public:
         int32_t * const val) override;
 
     rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
-    rtError_t CheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible) override;
+    rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
         uint32_t len, uint32_t *eventCount) override;
@@ -425,6 +430,12 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
+    rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
+    rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
+    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
+    rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
+    rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
+    rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
     /* hardware Info */
     rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;
@@ -446,6 +457,7 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
 
     // IPC API
     rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
@@ -530,7 +542,7 @@ public:
     rtError_t LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm) override;
     rtError_t LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
-
+    rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // group info
     rtError_t SetGroup(const int32_t groupId) override;
     rtError_t GetGroupCount(uint32_t * const cnt) override;
@@ -700,7 +712,7 @@ public:
 
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
-    rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
+    virtual rtError_t StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
         void * const fnData, const bool needSubscribe, const uint64_t threadId);
     rtError_t StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId);
 
@@ -714,6 +726,7 @@ public:
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
 
+    rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 protected:
     virtual rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val);
     virtual rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback);
@@ -742,7 +755,7 @@ private:
     Atomic<bool> procFlag{false};
     rtError_t ResetDeviceForce(const int32_t devId);
     rtError_t CheckCurCtxValid(const int32_t devId);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
+    virtual rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
         const bool isNewEvt = false);
     rtError_t CaptureEventRecord(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);

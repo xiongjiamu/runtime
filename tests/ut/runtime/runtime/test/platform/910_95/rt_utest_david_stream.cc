@@ -763,9 +763,7 @@ TEST_F(DavidStreamTest, IsTaskExcuted_Test)
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
 {
     DavidStream *stream = (DavidStream *)stream_;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
 
     rtError_t error = stream->ResClear();
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -774,9 +772,7 @@ TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
 TEST_F(DavidStreamTest, TestSeparateSendAndRecycle3) {
     DavidStream *stream = (DavidStream *)stream_;
     rtError_t ret;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     stream->SetBindFlag(false);
     ret = SubmitTaskPostProc(stream, 0, true, 100);
 
@@ -802,9 +798,7 @@ TEST_F(DavidStreamTest, GetTaskPosTail_taskResMangIsNull)
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError2)
 {
     DavidStream *stream = (DavidStream *)stream_;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     
     rtError_t error = stream->ResClear();
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -814,9 +808,7 @@ TEST_F(DavidStreamTest, TestSeparateSendAndRecycle4)
 {
     DavidStream *stream = (DavidStream *)stream_;
     rtError_t ret;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsSeparateSendAndRecycle)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     stream->SetBindFlag(false);
     ret = SubmitTaskPostProc(stream, 0, true, 100);
     EXPECT_EQ(ret, RT_ERROR_NONE); 
@@ -842,4 +834,37 @@ TEST_F(DavidStreamTest, TestSyncDelayTime)
         .will(returnValue(false));
     isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
     EXPECT_EQ(isFinish, false); 
+}
+
+TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+
+    Stream *stream_var = static_cast<Stream *>(stream);
+    stream_var->pendingNum_.Set(0);
+    stream_var->delayRecycleTaskid_.push_back(0);
+    std::cout<<"stream create success."<<std::endl;
+
+    stream->ExpandStreamRecycleModelBindStreamAllTask();
+}
+
+TEST_F(DavidStreamTest, RecordPosToTaskIdMap)
+{
+    DavidStream *stream = (DavidStream *)stream_;
+    stream->publicQueueHead_ = 0U;
+    stream->publicQueueTail_ = 0U;
+    stream->StarsShowPublicQueueDfxInfo();
+    stream->publicQueueHead_ = 20U;
+    stream->publicQueueTail_ = 40U;
+    stream->StarsShowPublicQueueDfxInfo();
+    stream->StarsShowStmDfxInfo();
+    TaskInfo taskInfo = {};
+    TaskInfo *task = &taskInfo;
+
+    InitByStream(task, stream_);
+    AicpuTaskInit(task, 1, 0);
+
+    task->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint32_t>(TS_AICPU_KERNEL_AICPU);
+    stream->RecordPosToTaskIdMap(task, 0);
+    EXPECT_NE(stream, nullptr);
 }

@@ -219,6 +219,7 @@ void StarsEngine::WakeUpRecycleThread(void)
 {
     int32_t val = 0;
     (void)sem_getvalue(&recycleThreadSem_, &val);
+    // < 2的作用是以安全的方式唤醒回收线程，确保信号量值不超过1，避免重复唤醒或计数溢出
     if (val < 2) {
         (void)mmSemPost(&recycleThreadSem_);
     }
@@ -236,7 +237,7 @@ void StarsEngine::StarsCqeReceive(const rtLogicCqReport_t &logicCq, TaskInfo * c
 {
     runTask->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].receivePackage++;
     SetStarsResult(runTask, logicCq);
-    ShowTaskResult(runTask, GetDevice()->Id_());
+    DoTaskComplete(runTask, GetDevice()->Id_());
 
     if (runTask->isCqeNeedConcern != 0U) {
         runTask->isCqeNeedConcern = false;
