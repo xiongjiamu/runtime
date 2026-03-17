@@ -16,19 +16,20 @@ int main() {
     } ArgsInfo;
 
     void *ptr0 = nullptr;
+    aclrtStream stream1;
 
     // 申请内存
-    aclrtMalloc(&ptr0, sizeof(ArgsInfo), testReusePool, stream1);
+    aclrtMalloc(&ptr0, sizeof(ArgsInfo), ACL_MEM_MALLOC_HUGE_FIRST);
     ......
 
     // 配置任务下发
-    ArgsInfo usrAgrs;
+    ArgsInfo usrArgs;
     // 拷贝信息到device侧申请内存
-    error = aclrtMemcpyAsync(devPtr, sizeof(ArgsInfo), (void *)&usrAgrs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
+    error = aclrtMemcpyAsync(ptr0, sizeof(ArgsInfo), (void *)&usrArgs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
 
     // 下发任务
     uint32_t blockDim = 32;
-    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrAgrs, sizeof(ArgsInfo), nullptr, stream1);
+    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrArgs, sizeof(ArgsInfo), nullptr, stream1);
 
     // 流同步以同步释放申请内存
     aclrtSynchronizeStream(stream1);
@@ -56,19 +57,20 @@ int main() {
     } ArgsInfo;
 
     void *ptr0 = nullptr;
+    aclrtStream stream1;
 
-    // 异步申请内存
+    // 异步申请内存, testReusePool为用户创建的内存池
     aclrtMemPoolMallocAsync(&ptr0, sizeof(ArgsInfo), testReusePool, stream1);
     ......
 
     // 配置任务下发
-    ArgsInfo usrAgrs;
+    ArgsInfo usrArgs;
     // 拷贝信息到device侧申请内存
-    error = aclrtMemcpyAsync(devPtr, sizeof(ArgsInfo), (void *)&usrAgrs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
+    error = aclrtMemcpyAsync(ptr0, sizeof(ArgsInfo), (void *)&usrArgs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
 
     // 下发任务
     uint32_t blockDim = 32;
-    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrAgrs, sizeof(ArgsInfo), nullptr, stream1);
+    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrArgs, sizeof(ArgsInfo), nullptr, stream1);
 
     // 异步释放内存，无需进行流同步
     aclrtMemPoolFreeAsync(ptr0, stream1);
@@ -165,16 +167,16 @@ int main() {
     aclrtMemPoolMallocAsync(&ptr0, sizeof(ArgsInfo), testReusePool, stream1);
 
     // 配置任务下发
-    ArgsInfo usrAgrs;
+    ArgsInfo usrArgs;
     usrAgrs.input_x = ptr1
     usrAgrs.input_y = ptr2;
     usrAgrs.output_z = ptr3;
 
-    error = aclrtMemcpyAsync(devPtr, sizeof(ArgsInfo), (void *)&usrAgrs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
+    error = aclrtMemcpyAsync(devPtr, sizeof(ArgsInfo), (void *)&usrArgs, sizeof(ArgsInfo), ACL_MEMCPY_HOST_TO_DEVICE, stream1);
 
     // 下发任务
     uint32_t blockDim = 32;
-    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrAgrs, sizeof(ArgsInfo), nullptr, stream1);
+    aclrtLaunchKernelV2(funcHandle, blockDim, (void *)&usrArgs, sizeof(ArgsInfo), nullptr, stream1);
 
     // 异步释放内存，此前无需进行流同步
     aclrtMemPoolFreeAsync(ptr0, stream1);
