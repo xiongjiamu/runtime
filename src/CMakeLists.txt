@@ -85,3 +85,7 @@ if (ENABLE_COV OR ENABLE_UT)
 
     add_subdirectory(../tests tests)
 endif()
+
+if(NOT CANN_SUPERBUILD)
+    set_subprj_package()
+endif()
