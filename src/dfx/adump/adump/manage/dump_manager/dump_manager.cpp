@@ -246,6 +246,13 @@ int32_t DumpManager::SetDumpConfig(DumpType dumpType, const DumpConfig& dumpConf
             return ADUMP_FAILED;
         }
     }
+
+    OperatorDumper opDumper("", "");
+    ret = opDumper.SetDumpSetting(dumpSetting_).SetDevMemDumpSwitch();
+    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
+        "Update device dump switch failed! dumpType=%s[%d]",
+        DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType);
+
     IDE_RUN_LOGI(
         "Set %s[%d] dump setting, status: %s, mode: %s, data: %s, dump switch: %llu, path:%s, dump stats:%s.",
         DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType, dumpConfig.dumpStatus.c_str(),
@@ -378,32 +385,11 @@ bool DumpManager::IsEnableDump(DumpType dumpType)
     return false;
 }
 
-int32_t DumpManager::DumpOperator(
-    const std::string& opType, const std::string& opName, const std::vector<TensorInfo>& tensors, aclrtStream stream)
+template <typename T>
+int32_t DumpManager::GetInputOutputTensors(
+    const std::string& opType, const std::string& opName, const std::vector<T>& tensors,
+    std::vector<DumpTensor>& inputTensors,std::vector<DumpTensor>& outputTensors)
 {
-    return DumpOperatorV2(opType, opName, ConvertTensorInfoToDumpTensorV2(tensors), stream);
-}
-
-int32_t DumpManager::DumpOperatorV2(
-    const std::string& opType, const std::string& opName, const std::vector<TensorInfoV2>& tensors, aclrtStream stream)
-{
-    std::lock_guard<std::mutex> lk(resourceMtx_);
-    if (!dumpSetting_.GetDumpStatus() && !dumpSetting_.GetDumpDebugStatus()) {
-        IDE_LOGW("Operator or overflow dump is not enable, can't dump.");
-        return ADUMP_SUCCESS;
-    }
-
-    rtStreamCaptureStatus status = RT_STREAM_CAPTURE_STATUS_MAX;
-    rtModel_t* captureMdl = nullptr;
-    int32_t ret = rtStreamGetCaptureInfo(stream, &status, captureMdl);
-    if (ret != ACL_SUCCESS) {
-        IDE_LOGE("Get stream capture info error: %d", ret);
-        return ret;
-    }
-    IDE_LOGI("%s[%s] : stream capture status: %d", opName.c_str(), opType.c_str(), status);
-
-    std::vector<DumpTensor> inputTensors;
-    std::vector<DumpTensor> outputTensors;
     for (const auto& tensorInfo : tensors) {
         if (tensorInfo.tensorAddr == nullptr || tensorInfo.tensorSize == 0) {
             IDE_LOGE("Tensor is nullptr.");
@@ -421,8 +407,79 @@ int32_t DumpManager::DumpOperatorV2(
             outputTensors.emplace_back(tensorInfo);
         }
     }
+    return ADUMP_SUCCESS;
+}
 
-    if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
+bool DumpManager::IsEnableDumpOperatorWithCapture(const std::string& opType, const std::string& opName, aclrtStream stream)
+{
+    rtStreamCaptureStatus status = RT_STREAM_CAPTURE_STATUS_MAX;
+    rtModel_t* captureMdl = nullptr;
+    int32_t ret = rtStreamGetCaptureInfo(stream, &status, captureMdl);
+    if (ret != ACL_SUCCESS) {
+        IDE_LOGW("Get stream capture info error: %d, will switch to common dump", ret);
+        return false;
+    }
+    IDE_LOGI("%s[%s] : stream capture status: %d", opName.c_str(), opType.c_str(), status);
+    return status == RT_STREAM_CAPTURE_STATUS_ACTIVE;
+}
+
+int32_t DumpManager::DumpOperatorWithCfg(const std::string &opType, const std::string &opName,
+    const std::vector<TensorInfo> &tensors, aclrtStream stream, const DumpCfg &dumpCfg)
+{
+    std::lock_guard<std::mutex> lk(resourceMtx_);
+    if (!dumpSetting_.GetDumpStatus() && !dumpSetting_.GetDumpDebugStatus()) {
+        IDE_LOGW("Operator or overflow dump is not enable, can't dump data.");
+        return ADUMP_SUCCESS;
+    }
+
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+    int32_t ret = GetInputOutputTensors(opType, opName, tensors, inputTensors, outputTensors);
+    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
+        "Get input and output tensors failed! opName: %s, opType: %s.", opName.c_str(), opType.c_str());
+    bool invalidDumpCfg = dumpCfg.numAttrs != 0UL && dumpCfg.attrs == nullptr;
+    IDE_CTRL_VALUE_FAILED(!invalidDumpCfg, return ADUMP_FAILED,
+        "The dump cfg attrs is null! opName: %s, opType: %s.", opName.c_str(), opType.c_str());
+
+    if (IsEnableDumpOperatorWithCapture(opType, opName, stream)) {
+        return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
+    }
+
+    OperatorDumper opDumper(opType, opName);
+    ret = opDumper.SetDumpSetting(dumpSetting_)
+              .RuntimeStream(stream)
+              .InputDumpTensor(inputTensors)
+              .OutputDumpTensor(outputTensors)
+              .LaunchWithCfg(dumpCfg);
+    if (ret != ADUMP_SUCCESS) {
+        IDE_LOGE("Launch dump operator with dump cfg failed.");
+        return ret;
+    }
+    return ADUMP_SUCCESS;
+}
+
+int32_t DumpManager::DumpOperator(
+    const std::string& opType, const std::string& opName, const std::vector<TensorInfo>& tensors, aclrtStream stream)
+{
+    return DumpOperatorV2(opType, opName, ConvertTensorInfoToDumpTensorV2(tensors), stream);
+}
+
+int32_t DumpManager::DumpOperatorV2(
+    const std::string& opType, const std::string& opName, const std::vector<TensorInfoV2>& tensors, aclrtStream stream)
+{
+    std::lock_guard<std::mutex> lk(resourceMtx_);
+    if (!dumpSetting_.GetDumpStatus() && !dumpSetting_.GetDumpDebugStatus()) {
+        IDE_LOGW("Operator or overflow dump is not enable, can't dump.");
+        return ADUMP_SUCCESS;
+    }
+
+    std::vector<DumpTensor> inputTensors;
+    std::vector<DumpTensor> outputTensors;
+    int32_t ret = GetInputOutputTensors(opType, opName, tensors, inputTensors, outputTensors);
+    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
+        "Get input and output tensors failed! opName: %s, opType: %s", opName.c_str(), opType.c_str());
+
+    if (IsEnableDumpOperatorWithCapture(opType, opName, stream)) {
         return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
 
