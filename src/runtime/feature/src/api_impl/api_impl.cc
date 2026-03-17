@@ -9229,6 +9229,5 @@ rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
     return RT_ERROR_NONE;
 }
-
 }  // namespace runtime
 }  // namespace cce
