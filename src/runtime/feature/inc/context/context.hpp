@@ -150,9 +150,11 @@ public:
         Stream * const stm, const uint64_t fixedSize);
 
     virtual rtError_t StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp = nullptr,
-        const bool isSoftWareSqEnable = false);
+        const bool isSoftWareSqEnable = false, const bool isAutoSplitEnable = false);
 
     virtual rtError_t StreamDestroy(Stream * const stm, bool flag = true);
+
+    rtError_t CreateAutoSplitSlaveStream(Stream * const masterStm, Stream **newSlaveStream);
 
     void SetStreamsStatus(rtError_t status);
 

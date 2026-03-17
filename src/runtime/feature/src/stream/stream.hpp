@@ -47,9 +47,8 @@ constexpr uint32_t STREAM_SQE_BUFFER_MAX_SIZE = 2 * 1024 * 1024;  // 2M, max sq 
 constexpr uint32_t STREAM_SQ_MAX_DEPTH = 32768U;
 
 // 自动切分SQ相关常量
-constexpr uint32_t HOST_SQ_INITIAL_CAPACITY = 2048U;  // 初始2K SQEs
-constexpr uint32_t HOST_SQ_EXPAND_UNIT = 2048U;        // 每次扩容2K
-constexpr uint32_t HOST_SQ_MAX_COUNT = 32767U;         // 32K-1后创建slave stream
+constexpr uint32_t STREAM_SQE_BUFFER_INIT_SIZE = 2U * 1024U * 64U;  // host sq buffer初始化大小 128K (128 * 1024)
+constexpr uint32_t HOST_SQ_MAX_COUNT = 32767U;          // 32K-1后创建slave stream
 
 constexpr float NOP_TASK_DURATION = 0.5f;
 constexpr float RECORD_TASK_DURATION = 4.5f;
@@ -139,11 +138,9 @@ struct TaskGroup {
 struct AutoSplitSqContext {
     Stream *masterStream{nullptr};            // slave stream指向master
     std::vector<Stream *> slaveStreams;       // master stream的slave列表
-    bool isSlaveStream{false};                // 是否为slave stream
     int32_t exposedStreamId{-1};              // 对外暴露的streamId (master的)
-    uint32_t hostSqeCapacity{0U};             // 当前host SQ容量
-    uint32_t hostSqeCount{0U};                // 当前host SQE数量
-    uint8_t *hostSqeBuffer{nullptr};          // host SQ buffer
+    uint32_t curStreamSqeCount{0U};           // 当前stream已分配的SQE数量
+    std::mutex mutex;                         // 保护共享数据的互斥锁
 };
 
 enum class StreamInfoExHeaderType : uint8_t {
@@ -1265,9 +1262,8 @@ public:
     void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
     AutoSplitSqContext* GetAutoSplitCtx() const { return autoSplitCtx_; }
     void SetAutoSplitCtx(AutoSplitSqContext * ctx) { autoSplitCtx_ = ctx; }
-    bool IsSlaveStream() const {
-        return (autoSplitCtx_ != nullptr) && autoSplitCtx_->isSlaveStream;
-    }
+    bool IsSlaveStream() const { return isSlaveStream_; }
+    void SetIsSlaveStream(bool isSlave) { isSlaveStream_ = isSlave; }
     Stream* GetMasterStream() const {
         return (autoSplitCtx_ != nullptr) ? autoSplitCtx_->masterStream : nullptr;
     }
@@ -1275,17 +1271,14 @@ public:
         return (autoSplitCtx_ != nullptr) ? autoSplitCtx_->exposedStreamId : streamId_;
     }
     uint32_t GetHostSqeCount() const {
-        return (autoSplitCtx_ != nullptr) ? autoSplitCtx_->hostSqeCount : 0U;
-    }
-    uint32_t GetHostSqeCapacity() const {
-        return (autoSplitCtx_ != nullptr) ? autoSplitCtx_->hostSqeCapacity : 0U;
+        return (autoSplitCtx_ != nullptr) ? autoSplitCtx_->curStreamSqeCount : 0U;
     }
     std::vector<Stream*>& GetSlaveStreams() {
         return autoSplitCtx_->slaveStreams;
     }
-    void IncHostSqeCount(uint32_t sqeNum) {
+    void IncHostSqeCount(uint32_t num) {
         if (autoSplitCtx_ != nullptr) {
-            autoSplitCtx_->hostSqeCount += sqeNum;
+            autoSplitCtx_->curStreamSqeCount += num;
         }
     }
 
@@ -1302,6 +1295,21 @@ public:
     uint8_t* GetSqeBuffer(void)
     {
         return sqeBuffer_;
+    }
+
+    uint32_t GetSqeBufferSize(void) const
+    {
+        return sqeBufferSize_;
+    }
+
+    void SetSqeBufferSize(uint32_t size)
+    {
+        sqeBufferSize_ = size;
+    }
+
+    void SetSqeBuffer(uint8_t *buffer)
+    {
+        sqeBuffer_ = buffer;
     }
 
     void UpdateSqCq(const rtDeviceSqCqInfo_t * const sqCqInfo);
@@ -1543,6 +1551,7 @@ private:
     uint32_t sqMemOrderType_{SQ_ADDR_MEM_ORDER_TYPE_MAX};
     bool isSoftwareSqEnable_{false};
     bool isAutoSplitSq_{false};                // 是否为自动切分SQ模式
+    bool isSlaveStream_{false};                // 是否为slave stream
     AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
     uint32_t sqDepth_;
     uint8_t *sqeBuffer_{nullptr};
