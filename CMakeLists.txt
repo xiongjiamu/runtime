@@ -35,6 +35,8 @@ include(${RUNTIME_DIR}/cmake/func.cmake)
 set_common_params("${RUNTIME_DIR}")
 set_runtime_params()
 
+set(CANN_3RD_LIB_PATH "${OPEN_SOURCE_DIR}")
+
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
