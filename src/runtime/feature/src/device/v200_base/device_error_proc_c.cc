@@ -857,7 +857,7 @@ static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandIn
         const rtMultiCCUExDetailInfo_t * const multiCcuInfo = &(expandInfo->u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg);
         for (uint8_t idx = 0U; idx < multiCcuInfo->ccuMissionNum; idx++) {
             uint8_t ccuStatus = multiCcuInfo->missionInfo[idx].status;
-            MapFusionCcuErrorCodeForFastRecovery(ccuStatus, taskInfo);
+            MapFusionCcuErrorCodeForFastRecovery(ccuStatus, RtPtrToUnConstPtr<TaskInfo *>(taskInfo));
         }
     }
 }

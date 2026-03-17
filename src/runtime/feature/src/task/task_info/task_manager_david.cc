@@ -45,7 +45,6 @@ namespace cce {
 namespace runtime {
 constexpr uint32_t CCU_TASK_LOCAL_MEM_ERROR = 0x02U;
 constexpr uint32_t CCU_TASK_REMOTE_MEM_ERROR = 0x03U;
-constexpr uint32_t HCCL_TASK_LINK_ERROR = 0x05U;
 constexpr uint32_t CCU_TASK_LOCAL_MEM_ERROR_SUBSTATUS = 0x0U;   
 
 rtError_t DavidModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType,
