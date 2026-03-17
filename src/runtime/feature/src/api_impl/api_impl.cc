@@ -3088,7 +3088,7 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
 rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
     Stream * const stm)
 {
-    RT_LOG(RT_LOG_ERROR, "MemsetAsync, ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", ptr, destMax, val, cnt);
+    RT_LOG(RT_LOG_DEBUG, "destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", ptr, destMax, val, cnt);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -3100,11 +3100,14 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
     
-    uintptr_t ptrEx = RtPtrToPtr<uintptr_t>(ptr);
-    bool isUvmPtr = (ptrEx >= DEVMM_UVM_MEM_START) && (ptrEx < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
-                    (ptrEx + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE);
-    
-    if (isUvmPtr) {
+
+    rtMemLocationType location;
+    rtMemLocationType realLocation;
+    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(ptr, location, realLocation);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to get mem location, ret = %u.", static_cast<uint32_t>(ret));
+    }
+    if (location == RT_MEMORY_LOC_UVM_MANAGED) {
         uint8_t paramSize = sizeof(MemsetCallbackStruct);
         uint8_t *params = new (std::nothrow) uint8_t[paramSize];
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
@@ -3113,8 +3116,6 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         memsetCallbackParams->destMax = destMax;
         memsetCallbackParams->val = val;
         memsetCallbackParams->cnt = cnt;
-        RT_LOG(RT_LOG_ERROR, "MemsetAsync, ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", memsetCallbackParams->ptr, 
-            memsetCallbackParams->destMax, memsetCallbackParams->val, memsetCallbackParams->cnt);
         const bool isNeedClearFnData = true;
         const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams), isNeedClearFnData);
         if (error != RT_ERROR_NONE) {
