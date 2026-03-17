@@ -29,7 +29,6 @@
 
 namespace cce {
 namespace runtime {
-constexpr uint32_t HCCL_TASK_LINK_ERROR = 0x05U;
 namespace {
 bool IsSdmaMteErrorCode(const int32_t errCode)
 {
