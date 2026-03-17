@@ -18,7 +18,6 @@ void UvmCallback::MemsetAsyncCallback(void *fnData)
 {
     NULL_PTR_RETURN_DIRECTLY(fnData);
     auto *params = static_cast<MemsetCallbackStruct*>(fnData);
-    RT_LOG(RT_LOG_ERROR, "ptr = %p, destMax=%" PRIu64 ", value=%u, count=%" PRIu64, params->ptr, params->destMax, params->val, params->cnt);
     rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->
         MemSetSync(params->ptr, params->destMax, params->val, params->cnt);
     if (ret != RT_ERROR_NONE) {
