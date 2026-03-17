@@ -50,17 +50,20 @@ SchedMode ClientManager::aicpuSchedMode_ =  AICPU_SCHED_MODE_INTERRUPT;
 
 bool ClientManager::CheckDestructFlag(const uint32_t &logicDevId)
 {
-    // logicDevId is actually user device id
-    if (!g_hadGetPlatformInfo && (ClientManager::GetPlatformInfo(logicDevId) != TSD_OK)) {
+    const uint32_t inputDeviceId = logicDevId;
+    uint32_t logicDeviceId = logicDevId;
+    const auto ret = ChangeUserDeviceIdToLogicDeviceId(logicDevId, logicDeviceId);
+    if (ret != TSD_OK) {
         return false;
     }
 
-    uint32_t logicDeviceId = logicDevId;
-    if (IsSupportSetVisibleDevices()) {
-        const auto ret = ChangeUserDeviceIdToLogicDeviceId(logicDevId, logicDeviceId);
-        if (ret != TSD_OK) {
-            return false;
-        }
+    // logicDevId is actually user device id
+    if (!g_hadGetPlatformInfo && (ClientManager::GetPlatformInfo(logicDeviceId) != TSD_OK)) {
+        return false;
+    }
+
+    if (!IsSupportSetVisibleDevices()) {
+        logicDeviceId = inputDeviceId;
     }
 
     const std::lock_guard<std::mutex> lk(g_destructFlagMut);
@@ -110,16 +113,23 @@ TSD_StatusT ClientManager::GetHdcConctStatus(int32_t &hdcSessStat)
 
 std::shared_ptr<ClientManager> ClientManager::GetInstance(const uint32_t &deviceId, const uint32_t deviceMode, const bool transDevIdFlag)
 {
-    if (!g_hadGetPlatformInfo && (ClientManager::GetPlatformInfo(deviceId) != TSD_OK)) {
-        return nullptr;
-    }
+    const uint32_t inputDeviceId = deviceId;
     uint32_t logicDeviceId = deviceId;
-    if (IsSupportSetVisibleDevices() && transDevIdFlag) {
+    if (transDevIdFlag) {
         const auto ret = ChangeUserDeviceIdToLogicDeviceId(deviceId, logicDeviceId);
         if (ret != TSD_OK) {
             return nullptr;
         }
     }
+
+    if (!g_hadGetPlatformInfo && (ClientManager::GetPlatformInfo(logicDeviceId) != TSD_OK)) {
+        return nullptr;
+    }
+
+    if (!IsSupportSetVisibleDevices()) {
+        logicDeviceId = inputDeviceId;
+    }
+
     const std::lock_guard<std::mutex> lk(g_tsdClientMut);
     std::shared_ptr<ClientManager> clientManager = nullptr;
     const std::map<const uint32_t, std::shared_ptr<ClientManager>>::const_iterator iter =
@@ -570,6 +580,7 @@ void ClientManager::SplitString(const std::string &str, std::vector<std::string>
 
 bool ClientManager::GetVisibleDevices()
 {
+    TSD_INFO("[TsdClient] testpt6");
     // 标记hadGetVisibleDevices表示即将完成ASCEND_RT_VISIBLE_DEVICES解析
     g_hadGetVisibleDevices = true;
     // 获取并校验ASCEND_RT_VISIBLE_DEVICES环境变量配置
@@ -578,6 +589,7 @@ bool ClientManager::GetVisibleDevices()
     TSD_INFO("[TsdClient] Get env ASCEND_RT_VISIBLE_DEVICES [%s].", inputStr.c_str());
     // 未设置环境变量和设置为空两种情况都认为是没有设置环境变量
     if (inputStr.empty()) {
+        TSD_INFO("[TsdClient] testpt7");
         return false;
     }
     std::vector<uint32_t> userDeviceInfo;
@@ -622,14 +634,18 @@ bool ClientManager::GetVisibleDevices()
 
 TSD_StatusT ClientManager::ChangeUserDeviceIdToLogicDeviceId(const uint32_t userDevId, uint32_t &logicDevId)
 {
+    TSD_INFO("[TsdClient] testpt1");
     if (!g_hadGetVisibleDevices && !GetVisibleDevices()) {
+        TSD_INFO("[TsdClient] testpt2");
         return TSD_OK;
     }
-
+    TSD_INFO("[TsdClient] testpt3");
     // user device id匹配logic id
     if (g_userDeviceInfo == nullptr || g_userDeviceInfo->empty()) {
+        TSD_INFO("[TsdClient] testpt4");
         return TSD_OK;
     }
+    TSD_INFO("[TsdClient] testpt5");
     const std::map<const uint32_t, uint32_t>::const_iterator iter = g_userDeviceInfo->find(userDevId);
     if (iter != g_userDeviceInfo->end()) {
         logicDevId = iter->second;

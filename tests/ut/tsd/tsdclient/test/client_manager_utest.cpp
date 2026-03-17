@@ -441,6 +441,7 @@ TEST_F(ClientManagerTest, TestChangeUserDeviceIdToLogicDeviceIdSuccess002)
  
 TEST_F(ClientManagerTest, TestChangeUserDeviceIdToLogicDeviceIdSuccess001)
 {
+    g_hadGetVisibleDevices = false;
     MOCKER_CPP(&ClientManager::IsSupportSetVisibleDevices).stubs().will(returnValue(true));
     char_t env[] = "7,6,5,4";
     MOCKER(mmSysGetEnv).stubs().will(returnValue(&env[0U]));
