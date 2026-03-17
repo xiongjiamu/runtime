@@ -197,6 +197,7 @@ public:
     static void StreamStateCallback(rtStream_t stm, rtStreamState type, void *args);
     static void EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args);
     rtError_t RegisterSomaCallBack();
+    bool InMemPoolRegion(uint64_t ptr);
     SegmentManager* FindMemPoolByPtr(uint64_t ptr);
     std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
 
