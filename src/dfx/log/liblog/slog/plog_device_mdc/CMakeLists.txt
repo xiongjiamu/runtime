@@ -44,6 +44,74 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 11)
 
 ############################# libalog.so #################################################################
+add_library(slog
+    SHARED
+        ${libslogSrcFiles})
+
+target_include_directories(slog
+    PRIVATE
+        ${libslogHeaderDir})
+
+target_compile_definitions(slog
+    PRIVATE
+        OS_TYPE_DEF=0
+        OS_TYPE=0
+        IAM
+        LINUX_ETC_CONF
+        GETCLOCK_VIRTUAL
+        WRITE_TO_SYSLOG
+    PUBLIC
+        $<$<STREQUAL:${SLOG_NAME},alog>:LOG_CPP>
+)
+
+target_compile_definitions(slog PRIVATE
+    $<$<STREQUAL:${PRODUCT},as31xm1>:BUF_SIZE>
+)
+
+target_compile_options(slog
+    PRIVATE
+        -Werror
+        -Wfloat-equal -Wextra
+        -Wunused
+        -Wshadow
+        -Wundef
+        -fvisibility=hidden
+        $<$<CONFIG:Debug>:-g -O0>
+        $<$<CONFIG:Release>:-Os -D_FORTIFY_SOURCE=2>
+        -fPIC
+        -fstack-protector-strong
+        -fno-common
+        -fsigned-char
+        -fno-strict-aliasing
+        -fdata-sections
+        -ffunction-sections
+)
+
+target_link_options(slog
+    PRIVATE
+        -Wl,-z,relro,-z,now,-z,noexecstack
+        -Wl,--gc-sections
+)
+
+target_link_directories(slog
+    PRIVATE
+        ${MDC_LINUX_SDK_DIR}/lib64>
+        ${MDC_LINUX_SDK_DIR}/lib64/mdc/base-plat>
+)
+
+target_link_libraries(slog
+    PRIVATE
+        $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:intf_pub_optimization>
+        $<BUILD_INTERFACE:mmpa_headers>
+        iam
+        -lrt
+        c_sec
+    PUBLIC
+        $<BUILD_INTERFACE:slog_headers>
+)
+
+############################# libalog.so #################################################################
 add_library(alog
     SHARED
         ${libslogSrcFiles})
@@ -109,7 +177,7 @@ target_link_libraries(alog
         -lrt
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(alog
@@ -190,7 +258,7 @@ target_link_libraries(unified_slog
         -lrt
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(unified_slog
@@ -272,7 +340,7 @@ target_link_libraries(unified_dlog
         -lrt
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(unified_dlog
