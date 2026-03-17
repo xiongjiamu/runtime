@@ -61,10 +61,10 @@ if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
     set(PKG_NAME ascend_hal)
     install(TARGETS ascend_hal_stub ascend_hal_headers
         EXPORT ${PKG_NAME}-targets
-        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/stub OPTIONAL
+        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/stub ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     )
     install(TARGETS ascend_hal_stub ascend_hal_headers
-        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub OPTIONAL
+        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     )
     install(FILES   ${RUNTIME_DIR}/include/driver/ascend_hal_define.h
                     ${RUNTIME_DIR}/include/driver/ascend_hal_error.h

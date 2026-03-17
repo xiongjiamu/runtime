@@ -95,7 +95,7 @@ set_target_properties(static_plog_cpp
 
 ###################################################################
 install(TARGETS static_plog_cpp 
-    ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+    ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 ############################unified_npu_log_plog##############################
@@ -156,5 +156,5 @@ set_target_properties(static_plog
 
 ###################################################################
 install(TARGETS static_plog 
-    ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+    ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )

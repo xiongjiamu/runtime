@@ -85,3 +85,5 @@ if (ENABLE_COV OR ENABLE_UT)
 
     add_subdirectory(../tests tests)
 endif()
+
+set_subprj_package()
