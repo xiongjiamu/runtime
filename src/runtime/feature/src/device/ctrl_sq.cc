@@ -105,7 +105,10 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
                                 stream_->StreamUnLock();,
                                 "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
     stream_->StreamUnLock();
-    *msgId = taskInfo->taskSn;
+    if (msgId != nullptr && taskInfo != nullptr) {
+        *msgId = taskInfo->taskSn;
+    }
+
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
     return error;
 }
