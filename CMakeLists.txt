@@ -12,9 +12,6 @@ cmake_minimum_required(VERSION 3.14)
 project (rts)
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
-include(cmake/func.cmake)
-set_common_params("${RUNTIME_DIR}")
-set_runtime_params()
 
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
@@ -26,11 +23,7 @@ if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "${DEFAULT_BUILD_TYPE}" CACHE STRING "Choose the build type: Release/Debug" FORCE)
 endif()
 
-# third_party
-include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 
 add_subdirectory(src)
 
@@ -41,27 +34,6 @@ set(NPU_DEPENDENCIES platform runtime_v100 runtime runtime_common acl_rt_impl ac
         xpu_tprt runtime_v200 runtime_model runtime_platform_910B
         runtime_v201 runtime_model_v200 copy_acl_headers_and_libs version_npu-runtime_info
 )
-
-if (ENABLE_COV OR ENABLE_UT)
-
-    set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
-        ${OPEN_SOURCE_DIR}/cmake/modules
-    )
-    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
-        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
-        ${ASCEND_INSTALL_PATH}
-        ${RUNTIME_DIR}/cmake
-    )
-
-    include(CMakePrintHelpers)
-    find_package(Threads)
-    include(cmake/third_party/boost.cmake)
-    include(cmake/third_party/mockcpp.cmake)
-    include(cmake/third_party/gtest_shared.cmake)
-    add_dependencies(GTest::gtest mockcpp)
-
-    add_subdirectory(tests)
-endif()
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
     message(STATUS "start build device")
@@ -86,9 +58,6 @@ if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
             -DCMAKE_C_AR=${CMAKE_C_AR}
             -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER_}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}
-            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-            -DINSTALL_LIBRARY_DIR=${INSTALL_LIBRARY_DIR}
             -DENABLE_SIGN=${ENABLE_SIGN}
             -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -DVERSION_INFO=${VERSION_INFO}
