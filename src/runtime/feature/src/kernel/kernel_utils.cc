@@ -109,11 +109,11 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     kernelTaskParams->numBlocks = aicTaskInfo->comm.dim;
 
     Stream* stm = taskInfo->stream;
-    const Model* mdl = stm->Model_();
+    Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
     COND_RETURN_ERROR(
         mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
-    const CaptureModel* captureModel = dynamic_cast<const CaptureModel*>(mdl);
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
     params->taskGrp = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
     params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);

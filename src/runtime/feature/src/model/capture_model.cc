@@ -302,7 +302,7 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
     return RT_ERROR_NONE;
 }
 
-const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId) const
+const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId)
 {
     const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
     for (const auto& taskGroup : taskGroupList_) {
@@ -319,7 +319,6 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
 {
     uint16_t taskGroupId = 0U;
 
-    const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
     for (const auto &taskGroup : taskGroupList_) {
         uint16_t preTaskId = UINT16_MAX;
         uint16_t preStreamId = UINT16_MAX;

@@ -188,7 +188,7 @@ public:
         return taskGroupErrCode_;
     }
 
-    void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
+    void DebugDotPrintTaskGroups(const uint32_t deviceId);
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
     rtError_t SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
@@ -256,7 +256,7 @@ public:
         return seqId_++;
     }
 
-    const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId) const;
+    const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId);
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
 

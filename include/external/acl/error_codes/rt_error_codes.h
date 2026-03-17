@@ -60,7 +60,7 @@ extern "C" {
 #define  ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY   107039 // input array capacity insufficient
 #define  ACL_ERROR_RT_MODEL_UPDATING             107040
 #define  ACL_ERROR_RT_MODEL_NOT_READY_FOR_UPDATE 107041
-#define  ACL_ERROR_RT_MODEL_NOT_FINISH           107042
+#define  ACL_ERROR_RT_MODEL_NOT_READY            107042
 
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT        207000 // feature not support
 #define  ACL_ERROR_RT_MEMORY_ALLOCATION          207001 // memory allocation error, only used by out of memory
