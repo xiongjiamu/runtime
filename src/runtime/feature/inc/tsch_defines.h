@@ -492,6 +492,7 @@ enum OPERATION_TYPE {
     OP_QUERY_RECOVER_STATUS,
     OP_QUERY_OP_EXEC_TIMEOUT_INTERVAL,
     OP_STOP_STREAM,
+    OP_QUERY_QOS_INFO,
     OP_INVALID
 };
 #pragma pack(push)
@@ -604,6 +605,17 @@ typedef struct {
     volatile uint8_t resv[32];
 } ts_query_op_exec_timeout_ack_info_t;
 
+typedef struct ts_query_qos_cfg {
+    uint64_t bitmap;
+    uint32_t mpam_id;
+    uint32_t qos;
+    uint32_t pmg;
+    uint8_t type;
+    uint8_t replace_en : 1;
+    uint8_t vf_en : 1;
+    uint8_t Status: 6;
+} ts_query_qos_cfg_t;
+
 typedef struct {
     volatile uint32_t type;
     union {
@@ -624,6 +636,7 @@ typedef struct {
 		ts_query_dcache_lock_info_t query_dcache_lock_info;
         ts_query_dcache_lock_ack_info_t query_dcache_lock_ack_info;
         ts_query_op_exec_timeout_ack_info_t query_op_exec_timeout_ack_info;
+        ts_query_qos_cfg_t query_qos_cfg_info;
     } u; // 40 bytes
 } ts_ctrl_msg_body_t; // 44 bytes
 #pragma pack(pop)
