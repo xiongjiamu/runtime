@@ -188,7 +188,7 @@ public:
         return taskGroupErrCode_;
     }
 
-    void DebugDotPrintTaskGroups(const uint32_t deviceId);
+    void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
     rtError_t SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
