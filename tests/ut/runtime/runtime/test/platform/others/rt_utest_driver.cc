@@ -71,3 +71,18 @@ TEST_F(ChipDriverTest, Test_GetAvailEventNum)
     error = npu.GetAvailEventNum(0, 0, &count);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(ChipDriverTest, test_HostGetDevPointer)
+{
+    rtError_t error;
+    NpuDriver drv;
+    drv.chipType_ = CHIP_CLOUD_V2;
+    MOCKER(halMemHostGetDevPointer).stubs().will(returnValue(DRV_ERROR_NONE));
+
+    error = drv.HostGetDevPointer(nullptr, 0, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(halMemHostGetDevPointer).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    error = drv.HostGetDevPointer(nullptr, 0, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
