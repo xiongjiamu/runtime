@@ -87,15 +87,6 @@ public:
     rtError_t StreamSetMode(Stream * const stm, const uint64_t stmMode) override;
     rtError_t StreamGetMode(const Stream * const stm, uint64_t * const stmMode) override;
 
-    // event API
-    rtError_t EventCreate(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventDestroy(Event *evt) override;
-    rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
-    rtError_t GetEventID(Event * const evt, uint32_t * const evtId) override;
-    rtError_t IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle) override;
-    rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) override;
     // memory API
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
