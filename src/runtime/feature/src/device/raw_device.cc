@@ -559,19 +559,17 @@ rtError_t RawDevice::Init()
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
     SetRunMode(runMode);
-    
+    // todo 在此之前是否能拦截住没有真实device的场景
     int64_t hardwareVersion = 0;
-    error = GetHardVerBySocVer(deviceId_, hardwareVersion);
+    error = GetHardVerBySocVer(deviceId_, hardwareVersion); 
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to get device info, device id=%u.", deviceId_);
     RT_LOG(RT_LOG_INFO, "GetDevInfo, device_id=%u, hardwareVersion=%#x.", deviceId_, hardwareVersion);
+
     driver_->SetAllocNumaTsSupported();
 
-    platformConfig_ = static_cast<uint32_t>(hardwareVersion);
-    platformType_ = Runtime::Instance()->Config_()->GetPlatformTypeByConfig(platformConfig_);
-    if (platformType_ == PLATFORM_END) {
-        RT_LOG(RT_LOG_WARNING, "fail to get platform type, platformConfig_ = 0x%x", platformConfig_);
-    }
-    GlobalContainer::SetHardwareChipType(GetChipType());
+    chipType_ = chipType;
+    socVersion_ = Runtime::Instance()->GetSocVersion();
+    GlobalContainer::SetHardwareSocVersion(socVersion_);
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",

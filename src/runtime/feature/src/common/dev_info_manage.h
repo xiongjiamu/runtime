@@ -62,8 +62,6 @@ public:
     bool RegisterSocInfo(const rtSocInfo_t &conf);
     bool BatchRegSocInfo(const rtSocInfo_t *conf, size_t size);
     rtError_t GetSocInfo(const char_t *const socName, rtSocInfo_t &info);
-    rtError_t GetSocInfo(const rtSocType_t socType, rtSocInfo_t &info);
-    rtError_t GetSocInfo(rtChipType_t chipType, rtArchType_t archType, rtSocInfo_t &info);
 
     bool RegisterDevInfo(const RtDevInfo &conf);
     bool BatchRegDevInfo(const RtDevInfo *conf, size_t size);

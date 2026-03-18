@@ -1868,9 +1868,9 @@ rtError_t ApiDecorator::EschedQueryInfo(const uint32_t devId, const rtEschedQuer
     return impl_->EschedQueryInfo(devId, type, inPut, outPut);
 }
 
-rtError_t ApiDecorator::ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType)
+rtError_t ApiDecorator::ModelCheckArchVersion(const char_t *socVersion, const char_t *omsocVersion)
 {
-    return impl_->ModelCheckArchVersion(omArchVersion, archType);
+    return impl_->ModelCheckArchVersion(socVersion, omsocVersion);
 }
 
 rtError_t ApiDecorator::ReserveMemAddress(void** devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags)

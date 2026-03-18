@@ -35,7 +35,7 @@ struct RtMacroValue {
     uint32_t rsvAicpuStreamNum;
 };
 
-using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);
+using MACRO_VALUE_INIT_FUNC = void (*)(const std::string &, RtMacroValue &);
 
 // Dynamic attribute processing, which is registered in the SO opened in dlopen mode,
 struct DevDynInfoProcFunc {
