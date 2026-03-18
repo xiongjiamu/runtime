@@ -33,8 +33,8 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     
     rtError_t error = driver->MemCopySync(params->dst, params->destMax, params->src, params->cnt, kindCov);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u %u", static_cast<uint32_t>(error), 
-            params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov), params->checkKind);
+        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u", static_cast<uint32_t>(error), 
+            params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov));
     }
     delete params;
 }
@@ -65,15 +65,15 @@ bool UvmCallback::IsUvmMem(const void * const ptr, const uint64_t cnt)
     return false;
 }
 
-void UvmCallback::CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam)
+void UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+    const rtMemcpyKind_t kind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam)
 {
-    memcpyCallbackParam->dst = config.dst;
-    memcpyCallbackParam->destMax = config.destMax;
-    memcpyCallbackParam->src = config.src;
-    memcpyCallbackParam->cnt = config.cnt;
-    memcpyCallbackParam->kind = config.kind;
-    memcpyCallbackParam->checkKind = config.checkKind;
-    memcpyCallbackParam->stm = config.curStm;
+    memcpyCallbackParam->dst = dst;
+    memcpyCallbackParam->destMax = destMax;
+    memcpyCallbackParam->src = src;
+    memcpyCallbackParam->cnt = cnt;
+    memcpyCallbackParam->kind = kind;
+    memcpyCallbackParam->stm = curStm;
 }
 
 }

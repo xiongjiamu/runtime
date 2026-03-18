@@ -26,23 +26,8 @@ typedef struct rtMemcpyCallbackParam {
     const void * src;
     uint64_t cnt;
     rtMemcpyKind_t kind;
-    uint32_t checkKind;
     Stream* stm;
 } rtMemcpyCallbackParam;
-
-typedef struct MemcpyParaConfig {
-    void * const dst;
-    const uint64_t destMax;
-    const void * const src;
-    const uint64_t cnt;
-    const rtMemcpyKind_t kind;
-    bool checkKind;
-    Stream * const curStm;
-
-    MemcpyParaConfig(void * const d, const uint64_t max, const void * const s, const uint64_t c, 
-        const rtMemcpyKind_t k, bool ck, Stream * const stream)
-    : dst(d), destMax(max), src(s), cnt(c), kind(k), checkKind(ck), curStm(stream) {}
-} MemcpyParaConfig;
 
 class UvmCallback {
 public :
@@ -57,7 +42,8 @@ public :
     // UVM Callback
     static void MemcpyAsyncCallback(void *userData);
     static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
-    static void CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam);
+    static void CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
+    const rtMemcpyKind_t kind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam);
 };    
 }
 }

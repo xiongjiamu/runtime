@@ -2786,9 +2786,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
  	if (UvmCallback::IsUvmMem(src, cnt)||UvmCallback::IsUvmMem(dst, cnt)) {
         rtMemcpyCallbackParam *params = new (std::nothrow) rtMemcpyCallbackParam;
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-        // 需要日志打印关键信息
-        MemcpyParaConfig config(dst, destMax, src, cnt, kind, checkKind, curStm);
-        UvmCallback::CreateMemcpyCallbackParam(config, params);
+        UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, curStm, params);
         rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params));
         ERROR_PROC_RETURN_MSG_INNER(error, delete params, "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
@@ -2798,8 +2796,6 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         Device* device = curStm->Device_();
         NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
         RT_LOG(RT_LOG_INFO, "device_id=%u, tsch version=%u",  device->Id_(), device->GetTschVersion());
-        COND_RETURN_OUT_ERROR_MSG_CALL(!device->CheckFeatureSupport(TS_FEATURE_D2D_ADDR_ASYNC), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "The curStm parameter should be a single-operator flow stream.");
         if (!device->CheckFeatureSupport(TS_FEATURE_D2D_ADDR_ASYNC)) {
             RT_LOG(RT_LOG_WARNING, "current ts version does not support d2d addr MemcpyAsync");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -2816,7 +2812,10 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         error = MemcopyAsync(
             (static_cast<char_t*>(dst)) + doneSize, destMax - doneSize, (static_cast<const char_t*>(src)) + doneSize,
             doingSize, kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
-        COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
+            return error;
+        }
         doneSize += realSize;
         remainSize -= realSize;
     }
