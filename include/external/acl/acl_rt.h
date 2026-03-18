@@ -1779,8 +1779,8 @@ ACL_FUNC_VISIBILITY aclError aclrtPointerGetAttributes(const void *ptr,
  * @param attribute [IN]    The type of the attribute
  * @param ptr [IN]          memory pointer
  * @param size [IN]         memory size
- * @param dataSize [IN]     the size of the buffer where the query result are stored
  * @param data [OUT]        the result of the query
+ * @param dataSize [IN]     the size of the buffer where the query result are stored
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -1791,12 +1791,12 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedGetAttr(aclrtMemManagedRangeAttribut
  * @ingroup AscendCL
  * @brief query the attributes of UVM memory
  *
- * @param attribute [IN]        The type of the attributes
+ * @param attributes [IN]        The type of the attributes
  * @param numAttributes [IN]    The number of the attributes
  * @param ptr [IN]              memory pointer
  * @param size [IN]             memory size
- * @param dataSize [IN]         the size of the buffer where the query results are stored
  * @param data [OUT]            the result of the query
+ * @param dataSizes [IN]         the size of the buffer where the query results are stored
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
