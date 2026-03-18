@@ -151,6 +151,46 @@ rtError_t StubCheckSupportPcieBarCopy(Driver *that, const uint32_t deviceId, uin
     return RT_ERROR_NONE;
 }
 
+TEST_F(ArgLoaderTest, uma_arg_loader_mix_illegal_size)
+{
+    int32_t devId = -1;
+    rtError_t error;
+    Device *device;
+    uint32_t supportPcieBar = 1;
+    void * args[] = {NULL, NULL, NULL, NULL};
+    ArgLoaderResult results;
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    device = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
+
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::CheckSupportPcieBarCopy)
+        .stubs()
+        .will(invoke(StubCheckSupportPcieBarCopy));
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetRunMode)
+        .stubs()
+        .will(returnValue(static_cast<uint32_t>(RT_RUN_MODE_ONLINE)));
+
+    UmaArgLoader *loader = new UmaArgLoader(device);
+    loader->Init();
+    rtArgsEx_t argsInfo = {};
+    argsInfo.args = &args;
+    argsInfo.argsSize = 40900U;
+    bool mixOpt = false;
+    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
+
+    argsInfo.argsSize = 128U;
+    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+
+    delete loader;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
 TEST_F(ArgLoaderTest, uma_arg_loader_init_of_chip_as31xm1x)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
