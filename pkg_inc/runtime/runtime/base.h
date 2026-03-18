@@ -520,12 +520,6 @@ typedef int32_t (*rtTaskAbortCallBack)(uint32_t devId, rtTaskAbortStage_t stage,
 
 /**
  * @ingroup profiling_base
- * @brief runtime handle.
- */
-RTS_API rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx);
-
-/**
- * @ingroup profiling_base
  * @brief init profiler object.
  */
 RTS_API rtError_t rtProfilerInit(const char_t *profDir, const char_t *address, const char_t *jobCtx);
@@ -614,14 +608,6 @@ RTS_API rtError_t rtProfRegisterCtrlCallback(uint32_t moduleId, rtProfCtrlHandle
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
 RTS_API rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
-
-/**
- * @ingroup dvrt_base
- * @brief register callback for error code
- * @param [out] NA
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtSetExceptCallback(rtErrorCallback callback);
 
 /**
  * @ingroup profiling_base
@@ -736,16 +722,6 @@ RTS_API rtError_t rtLabelDestroy(rtLabel_t lbl);
 
 /**
  * @ingroup dvrt_base
- * @brief goto label instance
- * @param [in] lbl   goto label
- * @param [in] stm  to submit label_goto task
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm);
-
-/**
- * @ingroup dvrt_base
  * @brief label switch by index
  * @param [in] ptr  index value ptr
  * @param [in] maxValue  index max value
@@ -755,16 +731,6 @@ RTS_API rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtLabelSwitchByIndex(void *ptr, uint32_t maxValue, void *labelInfoPtr, rtStream_t stm);
-
-/**
- * @ingroup dvrt_base
- * @brief stream goto label
- * @param [in] lbl  goto label
- * @param [in] stm  stream  to submit label_goto task
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtLabelGotoEx(rtLabel_t lbl, rtStream_t stm);
 
 /**
  * @ingroup dvrt_base
@@ -808,15 +774,6 @@ RTS_API rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t st
  * @return RT_ERROR_INVALID_VALUE for input null ptr
  */
 RTS_API rtError_t rtGetTaskIdAndStreamID(uint32_t *taskId, uint32_t *streamId);
-
-/**
- * @ingroup dvrt_base
- * @brief get max model num
- * @param [out] max model num
- * @param [in] null
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtGetMaxModelNum(uint32_t *maxModelCount);
 
 /**
  * @ingroup dvrt_base

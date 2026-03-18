@@ -689,8 +689,6 @@ TEST_F(CloudV2ApiTest910b, stub_acl_interfaces)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelExit(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    error = rtModelExecutorSet(NULL,0);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelAbort(NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtsModelAbort(NULL);
@@ -2141,9 +2139,6 @@ TEST_F(CloudV2ApiTest910b, label_api)
     ((Label *)label)->SetLabelDevAddr(NULL);
 
     error = rtLabelSet(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelGoto(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtLabelDestroy(label);

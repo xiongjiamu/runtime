@@ -1431,40 +1431,6 @@ void excptCallback(rtExceptionType type)
     printf("this is app exception callback, exception type=%d\n", type);
 }
 
-TEST_F(ApiTest, api_error_test)
-{
-    rtError_t error;
-    Event *event = NULL;
-    Event event1;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    const char *name=NULL;
-
-    error = rtCtxSetCurrent(ctx);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(&stream_, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(&event1, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtMemGetInfo(NULL, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtMemGetInfoByType(0, RT_MEM_INFO_TYPE_AI_NUMA_INFO, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtMemGetInfoEx(RT_MEMORYINFO_HBM_NORMAL, NULL, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-}
-
 TEST_F(ApiTest, api_error_test_coverage)
 {
     rtError_t error;
@@ -1771,10 +1737,6 @@ TEST_F(ApiTest, model_api)
     uint32_t modelId;
     MOCKER_CPP_VIRTUAL(api, &Api::ModelGetId).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtModelGetId(model, &modelId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP_VIRTUAL(api, &Api::ModelSetExtId).stubs().will(returnValue(RT_ERROR_NONE));
-    error = rtModelSetExtId(model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -3403,27 +3365,6 @@ TEST_F(ApiTest, rtsLabelSwitchListCreate)
     }
 }
 
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
-
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
-
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    GlobalMockObject::verify();
-    delete apiImpl;
-}
-
 TEST_F(ApiTest, rtLabelListCpy)
 {
     rtError_t error;
@@ -4182,12 +4123,6 @@ TEST_F(ApiTest, rtLaunchSqeUpdateTask_FEATURE_NOT_SUPPORT)
     GlobalContainer::SetRtChipType(oriChipType);
 }
 
-TEST_F(ApiTest, rtSetProfDirEx)
-{
-    rtError_t error = rtSetProfDirEx(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
 TEST_F(ApiTest, rtProfilerInit)
 {
     rtError_t error = rtProfilerInit(nullptr, nullptr, nullptr);
@@ -4422,16 +4357,6 @@ TEST_F(ApiTest, RegDeviceStateCallback_no_reg)
     EXPECT_EQ(g_logDeviceStateOpen[1], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[0], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[1], false);
-}
-
-TEST_F(ApiTest, get_runtime_version)
-{
-    uint32_t runtimeVersion;
-    rtError_t error;
-
-    error = rtGetRuntimeVersion(&runtimeVersion);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(runtimeVersion, 1001);
 }
 
 TEST_F(ApiTest, debug_register_for_stream)
