@@ -241,22 +241,6 @@ public:
     virtual rtError_t StreamGetPriority(Stream * const stm, uint32_t * const priority) = 0;
     virtual rtError_t StreamGetFlags(Stream * const stm, uint32_t * const flags) = 0;
 
-    // event API
-    virtual rtError_t EventCreate(Event ** const evt, const uint64_t flag) = 0;
-    virtual rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) = 0;
-    virtual rtError_t EventDestroy(Event *evt) = 0;
-    virtual rtError_t EventDestroySync(Event *evt) = 0;
-    virtual rtError_t EventRecord(Event * const evt, Stream * const stm) = 0;
-    virtual rtError_t EventReset(Event * const evt, Stream * const stm) = 0;
-    virtual rtError_t EventSynchronize(Event * const evt, const int32_t timeout = -1) = 0;
-    virtual rtError_t EventQuery(Event * const evt) = 0;
-    virtual rtError_t EventQueryStatus(Event * const evt, rtEventStatus_t * const status) = 0;
-    virtual rtError_t EventQueryWaitStatus(Event * const evt, rtEventWaitStatus_t * const status) = 0;
-    virtual rtError_t EventElapsedTime(float32_t * const retTime, Event * const startEvt, Event * const endEvt) = 0;
-    virtual rtError_t EventGetTimeStamp(uint64_t * const retTime, Event * const evt) = 0;
-    virtual rtError_t GetEventID(Event * const evt, uint32_t * const evtId) = 0;
-    virtual rtError_t IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle) = 0;
-    virtual rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) = 0;
     // memory API
     virtual rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) = 0;

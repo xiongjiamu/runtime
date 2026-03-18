@@ -134,9 +134,11 @@ static inline bool IsAbortError(rtError_t error)
 }
 
 class Api;
+class ApiEvent;
 class Context;
 class Device;
 class ApiErrorDecorator;
+class ApiEventErrorDecorator;
 class Logger;
 class Profiler;
 class EngineObserver;
@@ -209,6 +211,12 @@ public:
     ApiSoma *ApiSoma_() const override
     {
         return apiSoma_;
+    }
+
+    // Get apiEvent implement.
+    ApiEvent *ApiEvent_() const override
+    {
+        return apiEvent_;
     }
 
     Api *ApiImpl_() const override
@@ -856,8 +864,8 @@ private:
     rtError_t InitChipAndSocType();
     rtError_t InitApiImplies();
     rtError_t InitLogger();
-    rtError_t InitApiProfiler(Api * const apiObj);
-    rtError_t InitApiErrorDecorator(Api * const apiObj);
+    rtError_t InitProfiler();
+    rtError_t InitErrorDecorator();
     rtError_t InitThreadGuard();
     rtError_t InitStreamObserver();
     rtError_t InitAicpuStreamIdBitmap();
@@ -986,10 +994,12 @@ private:
     Api *api_;
     ApiMbuf *apiMbuf_;
     ApiSoma *apiSoma_;
+    ApiEvent *apiEvent_;
 
     Api *apiImpl_;
     ApiMbuf *apiImplMbuf_;
     ApiSoma *apiImplSoma_;
+    ApiEvent *apiImplEvent_;
 
     RefObject<Context *> priCtxs_[RT_MAX_DEV_NUM][RT_MAX_TS_NUM];
     RefObject<Device *> devices_[RT_MAX_DEV_NUM + 1][RT_MAX_TS_NUM];  // Last one is stub device
@@ -1001,6 +1011,7 @@ private:
     Context *xpuCtxt_{nullptr};
 
     ApiErrorDecorator *apiError_;
+    ApiEventErrorDecorator *apiEventError_;
     Logger *logger_;
     Profiler *profiler_;
     EngineObserver *streamObserver_;
