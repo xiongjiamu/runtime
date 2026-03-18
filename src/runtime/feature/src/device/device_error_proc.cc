@@ -524,6 +524,63 @@ DeviceErrorProc::~DeviceErrorProc() noexcept
     }
 }
 
+rtError_t DeviceErrorProc::GetQosInfo(const void *devMem) const
+{
+    // xxxx  这里要做一下2、3包兼容性判断
+
+    constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN + QOS_INFO_LEN;
+    COND_RETURN_ERROR(len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
+        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
+        ringBufferSize_, len);
+    const uint32_t qosOffset = ringBufferSize_ - len;
+    RtsQos_t *devRtsQos = RtValueToPtr<RtsQos_t *>(RtPtrToValue<const void *>(devMem) + qosOffset);
+    
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtsQos_t)]);
+    NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
+    Driver * const devDrv = device_->Driver_();
+    rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(RtsQos_t), devRtsQos,
+        sizeof(RtsQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
+    ERROR_RETURN(error, "Failed to Memcpy from dev to host, len=%u(bytes)", sizeof(RtsQos_t));
+
+    RtsQos_t *hostRtsQos = RtPtrToPtr<RtsQos_t *, char_t *>(hostAddr.get());
+    if ((hostRtsQos->header.magic != RINGBUFFER_QOS_MAGIC) ||
+        (hostRtsQos->header.len != sizeof(hostRtsQos->qos)) || 
+        ((hostRtsQos->header.depth * sizeof(ts_qos_cfg_t)) > hostRtsQos->header.len)) {
+        RT_LOG(RT_LOG_EVENT, "Tsch not support write qos to ringbuffer, use ipc channel.");
+        if (NpuDriver::CheckIsSupportFeature(device_->Id_(), FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
+            error = device_->InitQosCfg();
+            ERROR_RETURN(error, "Failed to get qos info by ipc, retCode=%#x, drv deviceId=%u.",
+                static_cast<uint32_t>(error), device_->Id_());
+        } else {
+            RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
+        }
+        return RT_ERROR_NONE;
+    }
+
+    ts_qos_cfg_t tsQosCfgArray[hostRtsQos->header.depth];
+    memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtsQos->qos, hostRtsQos->header.depth * sizeof(ts_qos_cfg_t));
+    // ts_qos_cfg_t *tsQosCfg = static_cast<ts_qos_cfg_t *>(hostRtsQos->qos);
+    uint32_t index = 0;
+    qos_master_config_type_t aicoreQosCfg = {};
+    for(int i = 0; i < hostRtsQos->header.depth; i++) {
+        if(tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT) 
+            && tsQosCfgArray[i].type <= static_cast<uint8_t>(QosMasterType::MASTER_AIV_INS)) {
+            aicoreQosCfg.type = static_cast<QosMasterType>(tsQosCfgArray[i].type);
+            aicoreQosCfg.mpamId = tsQosCfgArray[i].mpam_id;
+            aicoreQosCfg.qos = tsQosCfgArray[i].qos;
+            aicoreQosCfg.pmg = tsQosCfgArray[i].pmg;
+            if (tsQosCfgArray[i].replace_en == 1) {
+                aicoreQosCfg.mode = 0;
+            }
+            index = static_cast<uint32_t>(tsQosCfgArray[i].type) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
+            RT_LOG(RT_LOG_ERROR, "xxxxxx The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u, index=%u.",
+                aicoreQosCfg.type, aicoreQosCfg.mpamId, aicoreQosCfg.qos, aicoreQosCfg.pmg, aicoreQosCfg.mode, index);
+            device_->SetQosCfg(aicoreQosCfg, index);
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t DeviceErrorProc::GetTschCapability(const void *devMem) const
 {
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TSCH_PACAGE_COMPATABLE)) {
@@ -691,6 +748,10 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
         const std::lock_guard<std::mutex> mutexLock(mutex_);
         deviceRingBufferAddr_ = devMem;
     }
+
+    error = GetQosInfo(devMem);
+    ERROR_GOTO(error, ERROR_FREE, "Failed to get qos info, errorcode=%u.", error);
+
     RT_LOG(RT_LOG_DEBUG, "End to Create device ringbuffer and send task, ringbuffer size=%u(bytes).", ringBufferSize_);
     return RT_ERROR_NONE;
 ERROR_FREE:
