@@ -139,6 +139,25 @@ TEST_F(ApiDCDisableThreadTest, kernel_launch_unsupport_mc2)
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
+TEST_F(ApiDCDisableThreadTest, creat_event_with_mc2)
+{
+    rtError_t error;
+    rtEvent_t event;
+ 
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    int32_t version = device->GetTschVersion();
+    device->SetTschVersion(TS_VERSION_MC2_RTS_SUPPORT_HCCL_DC);
+ 
+    error = rtEventCreateWithFlag(&event, RT_EVENT_MC2);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+ 
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+ 
+    device->SetTschVersion(version);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
 TEST_F(ApiDCDisableThreadTest, creat_event_mc2_or_other_flags)
 {
     rtError_t error;

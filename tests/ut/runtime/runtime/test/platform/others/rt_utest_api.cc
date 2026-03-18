@@ -2640,6 +2640,7 @@ TEST_F(ApiTest, memory_attritue_fail)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+
 TEST_F(ApiTest, memory_attritue_1)
 {
     rtError_t error;
@@ -2686,6 +2687,7 @@ TEST_F(ApiTest, memory_attritue_1)
 
     error = rtFreeHost(hostPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    
 }
 
 TEST_F(ApiTest, memory_attritue_apiDec)
