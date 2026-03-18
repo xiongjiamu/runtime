@@ -69,7 +69,7 @@ rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advi
     (void)size;
     (void)advise;
     (void)location;
-    return ACL_RT_SUCCESS;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
 VISIBILITY_DEFAULT
@@ -80,7 +80,7 @@ rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *
     (void)size;
     (void)data;
     (void)dataSize;
-    return ACL_RT_SUCCESS;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
 VISIBILITY_DEFAULT
@@ -93,7 +93,7 @@ rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t nu
     (void)size;
     (void)data;
     (void)dataSizes;
-    return ACL_RT_SUCCESS;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
 VISIBILITY_DEFAULT

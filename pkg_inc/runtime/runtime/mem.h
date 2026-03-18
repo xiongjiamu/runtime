@@ -837,7 +837,6 @@ RTS_API rtError_t rtDebugReadAICore(rtDebugMemoryParam_t *const param);
  * @return others for error
  */
 RTS_API rtError_t rtMemAdvise(void *devPtr, uint64_t count, uint32_t advise);
-
 /**
  * @ingroup dvrt_mem
  * @brief set memory with uint32_t value
