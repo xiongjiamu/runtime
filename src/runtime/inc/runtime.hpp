@@ -211,6 +211,12 @@ public:
         return apiSoma_;
     }
 
+    // Get apiEvent implement.
+    ApiEvent *ApiEvent_() const override
+    {
+        return apiEvent_;
+    }
+
     Api *ApiImpl_() const override
     {
         return apiImpl_;
@@ -858,6 +864,8 @@ private:
     rtError_t InitLogger();
     rtError_t InitApiProfiler(Api * const apiObj);
     rtError_t InitApiErrorDecorator(Api * const apiObj);
+    rtError_t InitApiEventProfiler(ApiEvent * const apiObj);
+    rtError_t InitApiEventErrorDecorator(ApiEvent * const apiObj);
     rtError_t InitThreadGuard();
     rtError_t InitStreamObserver();
     rtError_t InitAicpuStreamIdBitmap();
@@ -986,10 +994,12 @@ private:
     Api *api_;
     ApiMbuf *apiMbuf_;
     ApiSoma *apiSoma_;
+    ApiEvent *apiEvent_;
 
     Api *apiImpl_;
     ApiMbuf *apiImplMbuf_;
     ApiSoma *apiImplSoma_;
+    ApiEvent *apiImplEvent_;
 
     RefObject<Context *> priCtxs_[RT_MAX_DEV_NUM][RT_MAX_TS_NUM];
     RefObject<Device *> devices_[RT_MAX_DEV_NUM + 1][RT_MAX_TS_NUM];  // Last one is stub device
