@@ -334,7 +334,7 @@ public:
 #endif
     bool ChipIsHaveStars() const override;
 
-    rtSocType_t GetSocType() const override;
+    std::string GetSocVersion() const override;
 
     rtArchType_t GetArchType() const override
     {
@@ -997,7 +997,7 @@ private:
     Bitmap *aicpuStreamIdBitmap_;
     CbSubscribe *cbSubscribe_;
     rtChipType_t chipType_;
-    rtSocType_t socType_;
+    std::string socVersion_;
     int64_t aicpuCnt_ = DEFAULT_AICPU_INVALID_NUM;
     rtArchType_t archType_;
     rtFloatOverflowMode_t satMode_ = RT_OVERFLOW_MODE_SATURATION;
