@@ -206,10 +206,25 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
     error = WaitAsyncCopyComplete(taskInfo);
     ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
-    
+
     /* update profling shape info */
     taskInfo->infoPtr = params->opInfoPtr;
     taskInfo->infoSize = params->opInfoSize;
+
+    Stream* stm = taskInfo->stream;
+    Model* mdl = stm->Model_();
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+    COND_RETURN_ERROR(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
+    NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+
+    if (taskInfo->infoPtr != nullptr && taskInfo->infoSize != 0) {
+        error = captureModel->SetShapeInfo(stm, taskInfo->id, taskInfo->infoPtr, taskInfo->infoSize);
+        ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", stm->Id_(), taskInfo->id);
+    } else {
+        captureModel->ClearShapeInfo(stm->Id_(), taskInfo->id);
+    }
 
     return RT_ERROR_NONE;
 }

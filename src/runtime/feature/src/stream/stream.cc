@@ -3154,12 +3154,6 @@ rtError_t Stream::HandleTaskUpdate(
         "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     Complete(workTask, device_->Id_());
-    if (workTask->infoPtr != nullptr && workTask->infoSize != 0) {
-        error = model->SetShapeInfo(this, workTask->id, workTask->infoPtr, workTask->infoSize);
-    } else {
-        model->ClearShapeInfo(streamId_, workTask->id);
-    }
-    ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", streamId_, workTask->id);
     RT_LOG(
         RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s), infoPtr=%p, infoSize=%zu.",
         streamId_, workTask->id, workTask->type, workTask->typeName, workTask->infoPtr, workTask->infoSize);
