@@ -18,6 +18,7 @@ namespace runtime {
 Api *CreateImplAndGet();
 ApiMbuf *CreateImplMbufAndGet();
 ApiSoma *CreateImplSomaAndGet();
+ApiEvent *CreateImplEventAndGet();
 }  // namespace runtime
 }  // namespace cce
 

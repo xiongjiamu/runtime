@@ -47,10 +47,10 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     if (flag == RT_EVENT_FLAG_DEFAULT) {
         flag = RT_EVENT_DEFAULT;
     }
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    ApiEvent * const apiEventInstance = ApiEvent::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiEventInstance);
     TIMESTAMP_BEGIN(rtsEventCreate);
-    const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
+    const rtError_t error = apiEventInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -64,9 +64,9 @@ rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
         RT_LOG_OUTER_MSG_INVALID_PARAM(flag, "exclusive OR value with RT_EVENT_FLAG and cannot be 0");
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
+    ApiEvent * const apiEventInstance = ApiEvent::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiEventInstance);
+    const rtError_t error = apiEventInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
