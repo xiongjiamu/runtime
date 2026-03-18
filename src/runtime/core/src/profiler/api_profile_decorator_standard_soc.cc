@@ -105,15 +105,6 @@ rtError_t ApiProfileDecorator::FusionLaunch(void * const fusionInfo, Stream * co
     return error;
 }
 
-rtError_t ApiProfileDecorator::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo,
-    Stream * const stm, const uint32_t flag)
-{
-    CallApiBegin(RT_PROF_API_FFTS_PLUS_TASK_LAUNCH);
-    const rtError_t error = impl_->FftsPlusTaskLaunch(fftsPlusTaskInfo, stm, flag);
-    CallApiEnd(error);
-    return error;
-}
-
 rtError_t ApiProfileDecorator::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream * const stm)
 {
     CallApiBegin(RT_PROF_API_RDMASend);

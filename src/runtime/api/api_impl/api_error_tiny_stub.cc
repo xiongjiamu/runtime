@@ -178,15 +178,6 @@ rtError_t ApiErrorDecorator::GetBinaryDeviceBaseAddr(const Program * const prog,
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiErrorDecorator::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo,
-    Stream * const stm, const uint32_t flag)
-{
-    UNUSED(fftsPlusTaskInfo);
-    UNUSED(stm);
-    UNUSED(flag);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
 // dqs
 rtError_t ApiErrorDecorator::LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg)
 {

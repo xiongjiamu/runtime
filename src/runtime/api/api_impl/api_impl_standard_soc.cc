@@ -227,19 +227,6 @@ rtError_t ApiImpl::GetBinaryDeviceBaseAddr(const Program * const prog, void **de
     }
 }
 
-rtError_t ApiImpl::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo, Stream * const stm,
-    const uint32_t flag)
-{
-    RT_LOG(RT_LOG_DEBUG, "FFTS plus launch.");
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
-
-    return curCtx->FftsPlusTaskLaunch(fftsPlusTaskInfo, curStm, flag);
-}
-
 rtError_t ApiImpl::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream * const stm)
 {
     Context * const curCtx = CurrentContext();

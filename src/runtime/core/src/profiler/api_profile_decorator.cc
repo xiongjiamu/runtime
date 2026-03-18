@@ -643,15 +643,6 @@ rtError_t ApiProfileDecorator::MemcpyAsync(void * const dst, const uint64_t dest
     CallApiEnd(error);
     return error;
 }
-rtError_t ApiProfileDecorator::GetDevArgsAddr(Stream * const stm, rtArgsEx_t * const argsInfo,
-    void ** const devArgsAddr, void ** const argsHandle)
-{
-    CallApiBegin(RT_PROF_API_GET_DEV_ARG_ADDR);
-    const rtError_t error = impl_->GetDevArgsAddr(stm, argsInfo, devArgsAddr, argsHandle);
-    CallApiEnd(error);
-    return error;
-}
-
 rtError_t ApiProfileDecorator::ReduceAsync(void * const dst, const void * const src, const uint64_t cnt,
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo)

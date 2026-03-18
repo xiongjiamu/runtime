@@ -9,7 +9,6 @@
 # -----------------------------------------------------------------------------------------------------------
 include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
 include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
-include_directories(${TOP_DIR}/src/runtime/feature/snapshot)
 
 set_source_files_properties(
     ${TOP_DIR}/src/runtime/feature/soma/api_c_soma.cc
@@ -27,7 +26,10 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_submit/v100/task_submit.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_manager.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_info.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_davinci_kernel_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_memory_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_rdma_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_execute_task_info.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event_task.cc
@@ -64,7 +66,11 @@ set(runtimeut_src_task_list
 
 set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/api/api/api_c.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_dev_args_api_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api.cc
     ${TOP_DIR}/src/runtime/api/api/api_c_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_inner.cc
     ${TOP_DIR}/src/runtime/api/api/api_david.cc
     ${TOP_DIR}/src/runtime/api/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/api/api/api_c_context.cc
@@ -85,13 +91,18 @@ set(runtimeut_src_api_list
 
 set(runtimeut_snapshot_impl_list
     ${TOP_DIR}/src/runtime/feature/snapshot/api_impl_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/api_impl_msg_snapshot.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/runtime_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/device_error_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/device_msg_snapshot.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/device_snapshot.cc
 )
 
 set(runtimeut_src_context_list
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_manage.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_protect.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/context_snapshot.cc
@@ -117,6 +128,7 @@ set(runtimeut_src_profile_list
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_decorator.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_log_decorator.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_decorator_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_profile_decorator_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/prof_map_ge_model_device.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/profile_log_record.cc
@@ -217,13 +229,17 @@ set(runtimeut_910b_src_list
     ${runtimeut_snapshot_impl_list}
     ${TOP_DIR}/src/runtime/api/api/api.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_decorator.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_dev_args_api_impl.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_impl.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_impl.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_impl_standard_soc.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/api/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/standard/src/ffts_context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
     ${TOP_DIR}/src/runtime/core/src/device/raw_device.cc
@@ -268,6 +284,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/v100/plugin_old_arch.cc
+    ${TOP_DIR}/src/runtime/core/src/runtime.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
     ${TOP_DIR}/src/runtime/core/src/task/ctrl_res_pool.cpp
     ${TOP_DIR}/src/runtime/core/src/utils/osal.cc
@@ -400,6 +417,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/dfx
     ${TOP_DIR}/src/runtime/core/src/stream
     ${TOP_DIR}/src/runtime/core/src/task/inc
+    ${TOP_DIR}/src/runtime/feature/ffts/inc
     ${TOP_DIR}/src/runtime/core/src/profiler
     ${TOP_DIR}/src/runtime/core/src/pool
     ${TOP_DIR}/src/runtime/core/src/ttlv
@@ -445,6 +463,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
 
 set(RUNTIME_TEST_INC_DIR
     ${RUNTIME_TEST_INC_DIR_COMMON}
+    ${TOP_DIR}/src/runtime/feature/snapshot
     ${TOP_DIR}/src/runtime/core/inc/sqe/v200
     ${TOP_DIR}/src/runtime/core/inc/cond_isa/v100
 )
