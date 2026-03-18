@@ -17,6 +17,8 @@
 #include "task_info.hpp"
 #include "api_profile_decorator.hpp"
 #include "api_profile_log_decorator.hpp"
+#include "api_event_profile_decorator.hpp"
+#include "api_event_profile_log_decorator.hpp"
 #include "capture_model.hpp"
 #include "stub_task.hpp"
 
@@ -54,9 +56,18 @@ inline uint64_t GetKernelNameId(TaskInfo &taskInfo)
 __THREAD_LOCAL__ uint32_t Profiler::threadId_ = 0U;
 __THREAD_LOCAL__ uint32_t Profiler::seq_ = 0U;
 
-Profiler::Profiler(Api *const apiObj)
-    : NoCopy(), api_(apiObj), apiProfileDecorator_(nullptr), apiProfileLogDecorator_(nullptr), trackProfEnable_(false),
-      apiProfEnable_(false), apiProfLogEnable_(false), processId_(PidTidFetcher::GetCurrentPid())
+Profiler::Profiler()
+    : NoCopy(),
+      api_(nullptr),
+      apiEvent_(nullptr),
+      apiProfileDecorator_(nullptr),
+      apiEventProfileDecorator_(nullptr),
+      apiProfileLogDecorator_(nullptr),
+      apiEventProfileLogDecorator_(nullptr),
+      trackProfEnable_(false),
+      apiProfEnable_(false),
+      apiProfLogEnable_(false),
+      processId_(PidTidFetcher::GetCurrentPid())
 {
     const errno_t rc = memset_s(&profCfg_, sizeof(rtProfCfg_t), 0, sizeof(rtProfCfg_t));
     if (rc != EOK) {
@@ -70,11 +81,37 @@ Profiler::Profiler(Api *const apiObj)
 Profiler::~Profiler()
 {
     DELETE_O(apiProfileDecorator_);
+    DELETE_O(apiEventProfileDecorator_);
     DELETE_O(apiProfileLogDecorator_);
+    DELETE_O(apiEventProfileLogDecorator_);
 }
 
-rtError_t Profiler::Init()
+rtError_t Profiler::InitApiEventProfiler(ApiEvent * const apiEventObj)
 {
+    apiEvent_ = apiEventObj;
+    apiEventProfileDecorator_ = new (std::nothrow) ApiEventProfileDecorator(apiEvent_, this);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
+        apiEventProfileDecorator_ == nullptr,
+        RT_ERROR_PROF_NEW,
+        "Init profiler failed, new apiEventProfileDecorator_ failed.");
+    RT_LOG(RT_LOG_DEBUG, "new apiEventProfileDecorator_ ok, size=%zu", sizeof(apiEventProfileDecorator_));
+
+    apiEventProfileLogDecorator_ = new (std::nothrow) ApiEventProfileLogDecorator(apiEvent_, this);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
+        apiEventProfileLogDecorator_ == nullptr,
+        RT_ERROR_PROF_NEW,
+        "Init profiler failed, new apiEventProfileLogDecorator_ failed.");
+    RT_LOG(RT_LOG_DEBUG, "new apiEventProfileLogDecorator_ ok, size=%zu", sizeof(apiEventProfileLogDecorator_));
+
+    RT_LOG(
+        RT_LOG_INFO, "Init ok, Runtime_alloc_size %zu", sizeof(ApiEventProfileDecorator) + sizeof(ApiEventProfileLogDecorator));
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Profiler::InitApiProfiler(Api * const apiObj)
+{
+    api_ = apiObj;
     apiProfileDecorator_ = new (std::nothrow) ApiProfileDecorator(api_, this);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         apiProfileDecorator_ == nullptr,

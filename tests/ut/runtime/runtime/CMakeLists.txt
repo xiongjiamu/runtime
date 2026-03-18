@@ -230,6 +230,8 @@ set(runtimeut_src_profile_list
     ${TOP_DIR}/src/runtime/core/src/profiler/profiler.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_decorator.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_log_decorator.cc
+    ${TOP_DIR}/src/runtime/core/src/profiler/api_event_profile_decorator.cc
+    ${TOP_DIR}/src/runtime/core/src/profiler/api_event_profile_log_decorator.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_decorator_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/prof_map_ge_model_device.cc
@@ -362,13 +364,16 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/api/api.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_decorator.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/api_event_decorator.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_soma.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_event.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/api_event_error.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
