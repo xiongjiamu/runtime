@@ -1122,8 +1122,8 @@ rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const a
     funcHandle->GetKernelLength(funcSize1, funcSize2);
     if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
         // there is only one size, and the kernel is for vector core
-        *aivSize = RtValueToPtr<size_t>(funcSize1);
-        *aicSize = RtValueToPtr<size_t>(funcSize2);
+        *aivSize = RtValueToPtr<size_t>(funcSize1); 
+        *aicSize = RtValueToPtr<size_t>(funcSize2);	
     } else {
         *aicSize = RtValueToPtr<size_t>(funcSize1);
         *aivSize = RtValueToPtr<size_t>(funcSize2);
@@ -5445,6 +5445,26 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
         return RT_ERROR_NONE;
     }
 
+    if (featureType == FEATURE_TYPE_OVERFLOW_DETECTION) {
+        Context * const curCtx = CurrentContext();
+        if (curCtx == nullptr) {
+            if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION)) {
+                *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+            } else {
+                *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+            }
+        } else {
+            Device * const dev = curCtx->Device_();
+            if (dev->CheckFeatureSupport(TS_FEATURE_AICPU_OVER_FLOW) && 
+            IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION)) {
+                *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+            } else {
+                *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+            }
+        }
+        return RT_ERROR_NONE;
+    }
+
     DevProperties props;
     rtError_t error = GET_DEV_PROPERTIES(chipType, props);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
@@ -8997,7 +9017,7 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     return GetTaskType(task, type);
 }
 
-rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id) 
 {
     const Stream* stm = task->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
