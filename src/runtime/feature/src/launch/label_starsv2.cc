@@ -21,18 +21,19 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
     const int32_t streamId = stm->Id_();
     TaskInfo* rtStreamLabelSwitchIndexTask = nullptr;
     uint32_t pos = 0xFFFFU;
+    Stream *dstStm = stm;
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    std::function<void()> const errRecycle = [&rtStreamLabelSwitchIndexTask, &stm, &pos]() {
+    std::function<void()> const errRecycle = [&rtStreamLabelSwitchIndexTask, &dstStm, &pos]() {
         TaskUnInitProc(rtStreamLabelSwitchIndexTask);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
+        TaskRollBack(dstStm, pos);
+        dstStm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfo(&rtStreamLabelSwitchIndexTask, stm, pos);
+    error = AllocTaskInfoForCapture(&rtStreamLabelSwitchIndexTask, stm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                                            streamId, static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtStreamLabelSwitchIndexTask, stm, pos);
+    SaveTaskCommonInfo(rtStreamLabelSwitchIndexTask, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     error = StreamLabelSwitchByIndexTaskInit(
         rtStreamLabelSwitchIndexTask, RtPtrToUnConstPtr<void* const>(ptr), maxIndex, labelInfoPtr);
@@ -42,14 +43,14 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
         "retCode=%#x.",
         streamId, pos, static_cast<uint32_t>(error));
 
-    error = DavidSendTask(rtStreamLabelSwitchIndexTask, stm);
+    error = DavidSendTask(rtStreamLabelSwitchIndexTask, dstStm);
     ERROR_RETURN_MSG_INNER(
-        error, "Stream label switch submit failed, stream_id=%d, pos=%u, retCode=%#x.", stm->Id_(), pos,
+        error, "Stream label switch submit failed, stream_id=%d, pos=%u, retCode=%#x.", dstStm->Id_(), pos,
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
 
-    stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(streamId, rtStreamLabelSwitchIndexTask->taskSn);
+    dstStm->StreamUnLock();
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtStreamLabelSwitchIndexTask->taskSn);
     return error;
 }
 
