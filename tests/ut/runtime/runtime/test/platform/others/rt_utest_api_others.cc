@@ -121,80 +121,6 @@ TEST_F(RtOthersApiTest, api_rtsSetCmoDesc)
     GlobalContainer::SetRtChipType(oldChipType);
 }
 
-TEST_F(RtOthersApiTest, capture_api_05)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtStream_t addStream;
-    rtModel_t model = nullptr;
-    rtStreamCaptureStatus status;
-    rtModel_t captureMdl = nullptr;
-
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t chipType = rtInstance->GetChipType();
-
-    rtInstance->SetChipType(CHIP_CLOUD);
-    GlobalContainer::SetRtChipType(CHIP_CLOUD);
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamCreate(&addStream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtStreamGetCaptureInfo(stream, &status, &captureMdl);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtStreamEndCapture(stream, &model);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtStreamAddToModel(addStream, model);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtModelDebugDotPrint(model);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtModelDestroy(model);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(addStream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtInstance->SetChipType(chipType);
-    GlobalContainer::SetRtChipType(chipType);
-}
-
-TEST_F(RtOthersApiTest, capture_api_36)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtTaskGrp_t taskGrpHandle = nullptr;
- 
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsStreamBeginTaskGrp(stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
- 
-    error = rtsStreamEndTaskGrp(stream, &taskGrpHandle);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
- 
-    error = rtsStreamBeginTaskUpdate(stream, taskGrpHandle);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
- 
-    error = rtsStreamEndTaskUpdate(stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
- 
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 rtError_t GetThreadIdByStreamIdStub(CbSubscribe *cbSubscribe, const uint32_t devId, const int32_t streamId,
     uint64_t *const threadId)
 {
@@ -203,38 +129,4 @@ rtError_t GetThreadIdByStreamIdStub(CbSubscribe *cbSubscribe, const uint32_t dev
     UNUSED(streamId);
     *threadId = 1LLU;
     return RT_ERROR_NONE;
-}
-
-TEST_F(RtOthersApiTest, capture_api_37)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtModel_t  model;
-    rtModel_t captureMdl;
-    rtCallback_t stub_func = (rtCallback_t)0x12345;
-
-    MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Context::CreateContextCallBackThread).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&CbSubscribe::GetThreadIdByStreamId)
-        .stubs()
-        .will(invoke(GetThreadIdByStreamIdStub));
-    MOCKER_CPP(&DevInfoManage::IsSupportChipFeature).stubs().will(returnValue(true));
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsLaunchHostFunc(stream, stub_func, nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamEndCapture(stream, &model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }

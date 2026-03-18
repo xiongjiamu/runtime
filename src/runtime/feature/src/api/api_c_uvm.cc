@@ -16,8 +16,6 @@
 using namespace cce::runtime;
 namespace cce {
 namespace runtime {
-TIMESTAMP_EXTERN(rtMemAllocManaged);
-TIMESTAMP_EXTERN(rtMemFreeManaged);
 TIMESTAMP_EXTERN(rtMemManagedGetAttr);
 TIMESTAMP_EXTERN(rtMemManagedGetAttrs);
 }
@@ -28,40 +26,13 @@ extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemAllocManaged);
-    const rtError_t error = apiInstance->ManagedMemAlloc(ptr, size, flag, moduleId);
-    TIMESTAMP_END(rtMemAllocManaged);
-    if (unlikely(error != RT_ERROR_NONE)) {
-        return GetRtExtErrCodeAndSetGlobalErr(error);
-    }
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemFreeManaged(void *ptr)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemFreeManaged);
-    const rtError_t error = apiInstance->ManagedMemFree(ptr);
-    TIMESTAMP_END(rtMemFreeManaged);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemManagedAdvise(ptr, size, advise, location);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_DRV_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -74,6 +45,7 @@ rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *
     TIMESTAMP_BEGIN(rtMemManagedGetAttr);
     const rtError_t error = apiInstance->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
     TIMESTAMP_END(rtMemManagedGetAttr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_DRV_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -87,6 +59,7 @@ rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t nu
     TIMESTAMP_BEGIN(rtMemManagedGetAttrs);
     const rtError_t error = apiInstance->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
     TIMESTAMP_END(rtMemManagedGetAttrs);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_DRV_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
