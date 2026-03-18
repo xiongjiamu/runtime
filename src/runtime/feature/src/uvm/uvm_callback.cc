@@ -39,15 +39,29 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     delete params;
 }
 
-bool UvmCallback::IsUvmAddr(const void * const src, void * const dst, const uint64_t cnt)
+bool UvmCallback::IsUvmMem(void * const ptr, const uint64_t cnt)
 {
-    uintptr_t srcPtr = reinterpret_cast<uintptr_t>(src);
-    uintptr_t dstPtr = reinterpret_cast<uintptr_t>(dst);
- 	bool isUvmPtr = (((srcPtr >= DEVMM_UVM_MEM_START) && (srcPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
- 	    (srcPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)) || ((dstPtr >= DEVMM_UVM_MEM_START) && 
-        (dstPtr < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE) && 
- 	    (dstPtr + cnt < DEVMM_UVM_MEM_START + DEVMM_UVM_MEM_RANGE)));
-    return isUvmPtr;
+    rtMemLocationType locationStart;
+    rtMemLocationType realLocationStart;
+    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(ptr, locationStart, realLocationStart);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to get mem start location, ret = %u.", static_cast<uint32_t>(ret));
+        return false;
+    }
+
+    rtMemLocationType locationEnd;
+    rtMemLocationType realLocationEnd;
+    ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(ptr + cnt, locationEnd, realLocationEnd);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to get mem end location, ret = %u.", static_cast<uint32_t>(ret));
+        return false;
+    }
+
+    if ((locationStart == RT_MEMORY_LOC_UVM_MANAGED) && (locationEnd == RT_MEMORY_LOC_UVM_MANAGED)) {
+        return true;
+    }
+
+    return false;
 }
 
 void UvmCallback::CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam)
