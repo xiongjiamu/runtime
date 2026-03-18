@@ -2782,8 +2782,8 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
- 	
- 	if (UvmCallback::IsUvmAddr(src, dst, cnt)) {
+
+ 	if (UvmCallback::IsUvmMem(src, cnt)||UvmCallback::IsUvmMem(dst, cnt)) {
         rtMemcpyCallbackParam *params = new (std::nothrow) rtMemcpyCallbackParam;
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
         // 需要日志打印关键信息
