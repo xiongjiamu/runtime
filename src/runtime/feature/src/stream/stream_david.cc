@@ -721,7 +721,7 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
         tsk->stream->latestConcernedTaskId.Set(tsk->id);
     }
 
-    if (IsSoftwareSqEnable()) {
+    if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         RecordPosToTaskIdMap(tsk, sendSqeNum);
     } else {
         SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // 非aclgraph模型流，task->id就是pos
@@ -1063,7 +1063,7 @@ void DavidStream::ResetDavidStreamConstruct()
 
 uint32_t DavidStream::GetDelayRecycleTaskSqeNum(void) const
 {
-    if (IsSoftwareSqEnable()) {
+    if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         return Stream::GetDelayRecycleTaskSqeNum();
     }
 
@@ -1366,7 +1366,7 @@ bool DavidStream::IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t 
 
 rtError_t DavidStream::GetTaskIdByPos(const uint16_t pos, uint32_t &taskId)
 {
-    if (IsSoftwareSqEnable()) {
+    if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         return Stream::GetTaskIdByPos(pos, taskId);
     }
 
@@ -1462,7 +1462,7 @@ void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
 }
 
 void DavidStream::GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) {
-    if (IsSoftwareSqEnable()) {
+    if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         if (!delayRecycleTaskid_.empty()) {
             head = *delayRecycleTaskid_.begin();
             tail = *(delayRecycleTaskid_.end() - 1);
