@@ -1496,10 +1496,6 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_invaild_ptr)
     ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    // ptr = (void*)0x290040700000;
-    // ret = rtMemPoolFreeAsync(ptr, stream1);
-    // EXPECT_NE(ret, RT_ERROR_NONE);
-
     error = rtMemPoolDestroy(memPoolId);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
