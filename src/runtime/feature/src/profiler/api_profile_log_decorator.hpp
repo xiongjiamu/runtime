@@ -78,14 +78,6 @@ public:
     rtError_t StreamGetMode(const Stream * const stm, uint64_t * const stmMode) override;
     rtError_t StreamClear(Stream * const stm, rtClearStep_t step) override;
 
-    // event API
-    rtError_t EventCreate(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventDestroy(Event *evt) override;
-    rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
-    rtError_t GetEventID(Event * const evt, uint32_t * const evtId) override;
-
     // memory API
     using ApiDecorator::DevMalloc; // avoid hidden
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
