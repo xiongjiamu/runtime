@@ -56,7 +56,7 @@ public :
 
     // UVM Callback
     static void MemcpyAsyncCallback(void *userData);
-    static bool IsUvmMem(void * const ptr, const uint64_t cnt);
+    static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
     static void CreateMemcpyCallbackParam(const MemcpyParaConfig& config, rtMemcpyCallbackParam* memcpyCallbackParam);
 };    
 }
