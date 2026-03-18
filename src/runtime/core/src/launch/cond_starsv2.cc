@@ -120,7 +120,7 @@ rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t conditi
         streamId, pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     dstStm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtStreamSwitchTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtStreamSwitchTask->taskSn);
     return error;
 }
 
@@ -171,7 +171,7 @@ rtError_t CondMemWaitValue(const void * const devAddr, const uint64_t value,
         streamId, pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtMemWaitValueTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtMemWaitValueTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
