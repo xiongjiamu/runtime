@@ -425,7 +425,7 @@ TEST_F(RtMemoryApiTest, memcpy_async_uvm_to_uvm)
     error = rtMemAllocManaged(&devPtr, count, 1, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(UvmCallback::IsUvmAddr).stubs().will(returnValue(true));
+    MOCKER(UvmCallback::IsUvmMem).stubs().will(returnValue(true));
 
     ApiImpl apiImpl_;
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
