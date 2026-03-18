@@ -19,12 +19,12 @@ PoolRegistry* PoolRegistry::poolRegistry_ = nullptr;
 
 Segment::Segment(uint64_t base, uint64_t size) :
     basePtr(base), size(size), prev(nullptr), next(nullptr), streamId(INVALID_STREAM_ID),
-    graphId(MODEL_ID_INVALID), eventId(INVALID_EVENT_ID), inUse(false)
+    graphId(MODEL_ID_INVALID), eventId(INVALID_EVENT_ID), seqId(INVALID_SEQ_ID), inUse(false)
 {}
 
 Segment::Segment(uint64_t base, uint64_t size, Segment *prev, Segment *next) :
     basePtr(base), size(size), prev(prev), next(next), streamId(INVALID_STREAM_ID),
-    graphId(MODEL_ID_INVALID), eventId(INVALID_EVENT_ID), inUse(false)
+    graphId(MODEL_ID_INVALID), eventId(INVALID_EVENT_ID), seqId(INVALID_SEQ_ID), inUse(false)
 {}
 
 Segment* Segment::SplitLeft(uint64_t splitedSize, bool mustSplit)
@@ -38,6 +38,7 @@ Segment* Segment::SplitLeft(uint64_t splitedSize, bool mustSplit)
         COND_RETURN_ERROR(splitedSeg == nullptr, nullptr, "Failed to allocate New Segment: Host out of memory.");
         splitedSeg->eventId = eventId;
         splitedSeg->streamId = streamId;
+        splitedSeg->seqId = seqId;
         if (prev != nullptr) {
             prev->next = splitedSeg;
         }
@@ -71,6 +72,16 @@ Segment* SegmentManager::CreateSegment(uint64_t base, uint64_t size, Segment *ne
     return new (std::nothrow) Segment(base, size, next, prev);
 }
 
+void SegmentManager::DeleteSegment(Segment*& segment)
+{
+    rtError_t error = NpuDriver::ReleaseMemAddress(RtPtrToPtr<void*>(segment->basePtr));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Release mem address failed, devptr=%" PRIx64 ", reCode=%#x", segment->basePtr, error);
+    }
+    delete segment;
+    segment = nullptr;
+}
+
 SegmentManager::~SegmentManager()
 {
     RT_LOG(RT_LOG_DEBUG, "SegmentManager destroy.");
@@ -91,7 +102,29 @@ SegmentManager::~SegmentManager()
     }
 }
 
-rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamId)
+Segment* SegmentManager::TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag)
+{
+    Segment* reuseSeg = nullptr;
+    if (state.singleDependencies != 0) {
+        reuseSeg = SingleStreamReuse(size, streamId, flag);
+        if (reuseSeg != nullptr) return reuseSeg;
+    }
+    if (state.eventDependencies != 0) {
+        reuseSeg = StreamEventReuse(size, streamId, flag);
+        if (reuseSeg != nullptr) return reuseSeg;
+    }
+    if (state.opportunistic != 0) {
+        reuseSeg = StreamInternalReuse(size, streamId, true, flag);
+        if (reuseSeg != nullptr) return reuseSeg;
+    }
+    if (state.internalDependencies != 0) {
+        reuseSeg = StreamInternalReuse(size, streamId, false, flag);
+        if (reuseSeg != nullptr) return reuseSeg;
+    }
+    return reuseSeg;
+}
+
+rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag)
 {
     COND_RETURN_ERROR(tail_ == nullptr, RT_ERROR_MEM_POOL_ALLOC,
         "Segment not properly initialized, memPoolID=%" PRIx64 ".", MemPoolId());
@@ -100,8 +133,7 @@ rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamI
         "Memory allocation from a IPC pool denied. The IPC pool is read-only.");
     
     std::lock_guard<std::mutex> lock(mutex_);
-    ReuseFlag flag;
-    Segment* reuseSegment = StreamOpportReuse(size, streamId, flag);
+    Segment* reuseSegment = TryToReuse(size, streamId, state_, flag);
     if (reuseSegment == nullptr) {
         RT_LOG(RT_LOG_DEBUG, "Allocating new segment from tail, size=%" PRIx64 ".", size);
         ret = tail_->SplitLeft(size, true);
@@ -123,6 +155,8 @@ rtError_t SegmentManager::SegmentAlloc(Segment* &ret, uint64_t size, int streamI
         RT_LOG(RT_LOG_DEBUG,
             "Allocating new segment from cached segments, size=" PRIx64 ", cached block size=" PRIx64 ".",
             size, reuseSegment->size);
+        reuseSegment->streamId = streamId;
+        RT_LOG(RT_LOG_DEBUG, "Update reuseSegment streamId to %d.", streamId);
         (void)cachedSegs_.erase(reuseSegment);
         ret = reuseSegment->SplitLeft(size);
         COND_RETURN_ERROR(ret == nullptr, RT_ERROR_MEM_POOL_ALLOC,
@@ -149,6 +183,7 @@ rtError_t SegmentManager::SegmentFree(uint64_t ptr)
     Segment *seg = it->second;
     (void)allocedMap_.erase(it);
     seg->inUse = false;
+    seg->seqId = PoolRegistry::Instance().GetStreamSeqId()[seg->streamId];
     MaintainList(seg);
     (void)cachedSegs_.insert(seg);
     busySize_ -= seg->size;
@@ -204,14 +239,10 @@ void SegmentManager::mergeSegToTail()
     }
 }
 
-Segment* SegmentManager::StreamOpportReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag)
+Segment* SegmentManager::SingleStreamReuse(size_t size, const int32_t streamId, ReuseFlag &flag)
 {
-    RT_LOG(RT_LOG_DEBUG, "Find block by stream opportunistic reuse, size=" PRIx64 ", streamId=%d.",
-        size, streamId);
-
+    RT_LOG(RT_LOG_DEBUG, "Find segment by single stream reuse, size=%zu, streamId=%d.", size, streamId);
     Segment* curStmSeg = nullptr;
-    Segment* otherStmSeg = nullptr;
-    Segment* newSeg = nullptr;
 
     auto it = std::lower_bound(cachedSegs_.begin(), cachedSegs_.end(), size,
         [](const Segment* seg, size_t targetSize) {
@@ -223,21 +254,77 @@ Segment* SegmentManager::StreamOpportReuse(uint64_t size, const int32_t streamId
         if (segment->streamId == streamId) {
             curStmSeg = segment;
             break;
-        } else if (otherStmSeg == nullptr && segment->streamId != INVALID_STREAM_ID) {
-            otherStmSeg = segment;
         }
     }
 
     if (curStmSeg != nullptr) {
-        flag = ReuseFlag::REUSE_FLAG_SINGLE_STREAM;
+        flag = ReuseFlag::REUSE_FLAG_STANDARD;
+        RT_LOG(RT_LOG_DEBUG, "Single stream reuse successfully, flag=%d, segPtr=%" PRIx64 ".",
+        static_cast<int32_t>(flag), curStmSeg->basePtr);
         return curStmSeg;
-    } else if (otherStmSeg != nullptr) {
-        flag = ReuseFlag::REUSE_FLAG_OPPOR;
+    }
+
+    flag = ReuseFlag::REUSE_FLAG_NONE;
+    RT_LOG(RT_LOG_DEBUG, "Single stream do not reuse any segment, flag=%d.", static_cast<int32_t>(flag));
+    return curStmSeg;
+}
+
+Segment* SegmentManager::StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag)
+{
+    RT_LOG(RT_LOG_DEBUG, "Find segment by multiple stream event reuse, size=%zu, streamId=%d.", size, streamId);
+    std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> sequenceMap = PoolRegistry::Instance().GetSequenceMap();
+    Segment* eventStmSeg = nullptr;
+
+    auto it = std::lower_bound(cachedSegs_.begin(), cachedSegs_.end(), size,
+        [](const Segment* seg, size_t targetSize) {
+            return seg->size < targetSize;
+        });
+
+    for (; it != cachedSegs_.end(); ++it) {
+        Segment* segment = *it;
+        auto mapIt = sequenceMap.find({streamId, segment->streamId});
+        if (mapIt != sequenceMap.end() && mapIt->second >= segment->seqId) {
+            eventStmSeg = segment;
+            break;
+        }
+    }
+
+    if (eventStmSeg != nullptr) {
+        flag = ReuseFlag::REUSE_FLAG_STANDARD;
+        RT_LOG(RT_LOG_DEBUG, "Stream event reuse successfully, flag=%d, segPtr=%" PRIx64 ".",
+            static_cast<int32_t>(flag), eventStmSeg->basePtr);
+        return eventStmSeg;
+    }
+
+    flag = ReuseFlag::REUSE_FLAG_NONE;
+    RT_LOG(RT_LOG_DEBUG, "Stream event do not reuse any segment, flag=%d.", static_cast<int32_t>(flag));
+    return eventStmSeg;
+}
+
+Segment* SegmentManager::StreamInternalReuse(size_t size, const int32_t streamId, bool reuseType, ReuseFlag &flag)
+{
+    RT_LOG(RT_LOG_DEBUG, "Find segment by stream internal reuse, size=%zu, streamId=%d.", size, streamId);
+    Segment* otherStmSeg = nullptr;
+    
+    auto it = std::lower_bound(cachedSegs_.begin(), cachedSegs_.end(), size,
+        [](const Segment* seg, size_t targetSize) {
+            return seg->size < targetSize;
+        });
+
+    if (it != cachedSegs_.end()) {
+        otherStmSeg = *it;
+    }
+
+    if (otherStmSeg != nullptr) {
+        flag = reuseType ? ReuseFlag::REUSE_FLAG_STANDARD : ReuseFlag::REUSE_FLAG_INTERNAL;
+        RT_LOG(RT_LOG_DEBUG, "Stream internal reuse successfully, flag=%d, segPtr=%" PRIx64 ".",
+            static_cast<int32_t>(flag), otherStmSeg->basePtr);
         return otherStmSeg;
     }
 
     flag = ReuseFlag::REUSE_FLAG_NONE;
-    return newSeg;
+    RT_LOG(RT_LOG_DEBUG, "Stream do not reuse any segment internally, flag=%d.", static_cast<int32_t>(flag));
+    return otherStmSeg;
 }
 
 bool SegmentManager::CheckMergeRules(const Segment *segLeft, const Segment *segRight) const
@@ -245,10 +332,11 @@ bool SegmentManager::CheckMergeRules(const Segment *segLeft, const Segment *segR
     if (segLeft == tail_ || segRight == tail_) {
         return false;
     }
-    return segLeft->inUse == segRight->inUse &&
-    segLeft->streamId == segRight->streamId &&
-    segLeft->graphId == segRight->graphId &&
-    segLeft->eventId == segRight->eventId;
+    return (segLeft->inUse == segRight->inUse) &&
+    (segLeft->streamId == segRight->streamId) &&
+    (segLeft->graphId == segRight->graphId) &&
+    (segLeft->eventId == segRight->eventId) &&
+    (segLeft->seqId == segRight->seqId);
 }
 
 rtError_t SegmentManager::GetAttribute(rtMemPoolAttr attr, void* value)
@@ -283,16 +371,6 @@ rtError_t SegmentManager::GetAttribute(rtMemPoolAttr attr, void* value)
             return RT_ERROR_POOL_PROP_INVALID;
     }
     return RT_ERROR_NONE;
-}
-
-void SegmentManager::AddEventIdToSegment(const int32_t streamId, const int32_t eventId)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto &segment : cachedSegs_) {
-        if (segment->streamId == streamId) {
-            segment->freeEventsMap_.insert(eventId);
-        }
-    }
 }
 
 rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
@@ -368,10 +446,17 @@ rtError_t PoolRegistry::Init()
     poolAllocator_ = CreateManager(globalSegment_, 0U, false);
     if (poolAllocator_ == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Failed to allocate New SegmentManager: Host out of memory.");
-        delete globalSegment_;
+        SegmentManager::DeleteSegment(globalSegment_);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     RT_LOG(RT_LOG_DEBUG, "Init mem address success, devptr=%" PRIx64 ".", globalSegment_->basePtr);
+    error = RegisterSomaCallBack();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Soma Callback register failed, reCode=%#x.", error);
+        SegmentManager::DeleteSegment(globalSegment_);
+        DeleteManager(poolAllocator_);
+        return error;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -380,14 +465,10 @@ PoolRegistry::~PoolRegistry()
     RT_LOG(RT_LOG_EVENT, "SOMA PoolRegistry destructor.");
     std::lock_guard<std::mutex> lock(mutex_);
     if (poolAllocator_ != nullptr) {
-        delete poolAllocator_;
+        DeleteManager(poolAllocator_);
     }
     if (globalSegment_ != nullptr) {
-        rtError_t error = NpuDriver::ReleaseMemAddress(RtPtrToPtr<void*>(globalSegment_->basePtr));
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Release mem address failed, devptr=%" PRIx64 ", reCode=%#x", globalSegment_->basePtr, error);
-        }
-        delete globalSegment_;
+        SegmentManager::DeleteSegment(globalSegment_);
     }
 }
 
@@ -396,13 +477,20 @@ SegmentManager* PoolRegistry::CreateManager(Segment *seg, uint32_t deviceId, boo
     return new (std::nothrow) SegmentManager(seg, deviceId, canDeleteOutsideDestruction);
 }
 
+void PoolRegistry::DeleteManager(SegmentManager*& manager)
+{
+    delete manager;
+    manager = nullptr;
+}
+
 rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool)
 {
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
         "PoolRegistry used before init, or poolAllocator init failed.");
     
     Segment *seg = nullptr;
-    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size));
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
     ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
 
     memPool = CreateManager(seg, device, canDelete);
@@ -463,6 +551,104 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
     std::lock_guard<std::mutex> lock(mutex_);
     return entries_.find(p) != entries_.end();
 }
+
+std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> PoolRegistry::GetSequenceMap() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return sequenceMap_;
+}
+
+std::unordered_map<int32_t, uint64_t> PoolRegistry::GetStreamSeqId() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return streamSeqId_;
+}
+
+void PoolRegistry::UpdateSeqMap(const int32_t streamId, const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = eventsMap_.find(eventId);
+    if (it == eventsMap_.end()) {
+        RT_LOG(RT_LOG_WARNING, "EventId=%d not found in eventsMap.", eventId);
+        return;
+    }
+    std::pair<int32_t, uint64_t>& record = it->second;
+    int32_t recordStreamId = record.first;   // the stream that recorded this event
+    uint64_t recordSeqId = record.second;  // the index of the event record in stream
+    sequenceMap_[{streamId, recordStreamId}] = max(sequenceMap_[{streamId, recordStreamId}], recordSeqId);
+}
+
+void PoolRegistry::UpdateEventMap(const int32_t streamId, const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    uint64_t seqId = streamSeqId_[streamId];
+    eventsMap_[eventId] = {streamId, seqId};
+    streamSeqId_[streamId] += 1; // update the number of event records on the stream
+}
+
+void PoolRegistry::RemoveFromEventMap(const int32_t eventId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    eventsMap_.erase(eventId);
+}
+
+void PoolRegistry::RemoveSeqMap(rtStream_t stm)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    Stream *stream = static_cast<Stream *>(stm);
+    int32_t streamId = stream->Id_();
+    streamSeqId_.erase(streamId);
+    for (auto it = sequenceMap_.begin(); it != sequenceMap_.end();) {
+        const auto& [streamId1, streamId2] = it->first;
+        if (streamId1 == streamId || streamId2 == streamId) {
+            it = sequenceMap_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void PoolRegistry::StreamStateCallback(rtStream_t stm, rtStreamState type, void *args)
+{
+    UNUSED(args);
+    if (type == RT_STREAM_STATE_DESTROY_PRE) {
+        PoolRegistry::Instance().RemoveSeqMap(stm);
+    }
+}
+
+void PoolRegistry::EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args)
+{
+    RT_LOG(RT_LOG_DEBUG, "PoolRegistry event callback start, period %u.", static_cast<uint32_t>(period));
+    UNUSED(args);
+
+    COND_RETURN_VOID(event == nullptr, "PoolRegistry event callback event nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_DESTROY) {
+        PoolRegistry::Instance().RemoveFromEventMap(event->EventId_());
+    }
+
+    COND_RETURN_VOID(stream == nullptr, "PoolRegistry event callback stream nullptr.");
+    if (period == EventStatePeriod::EVENT_STATE_PERIOD_RECORD) {
+        PoolRegistry::Instance().UpdateEventMap(stream->Id_(), event->EventId_());
+    } else if (period == EventStatePeriod::EVENT_STATE_PERIOD_WAIT) {
+        PoolRegistry::Instance().UpdateSeqMap(stream->Id_(), event->EventId_());
+    } else {
+        RT_LOG(RT_LOG_ERROR, "EventStatePeriod period err, period=%u.", period);
+    }
+}
+
+rtError_t PoolRegistry::RegisterSomaCallBack()
+{
+    rtError_t error = StreamStateCallbackManager::Instance().RegStreamStateCallback("Inner#SomaStreamCallback",
+        RtPtrToPtr<void *>(StreamStateCallback), nullptr, StreamStateCallback::RTS_STREAM_STATE_CALLBACK);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
+        "Soma stream state callback register failed, reCode=%#x", error);
+    error = EventStateCallbackManager::Instance().RegEventStateCallback("Inner#SomaEventCallback",
+        RtPtrToPtr<void *>(PoolRegistry::EventStateCallbackWrapper), nullptr,
+        EventStateCallbackType::RT_EVENT_STATE_CALLBACK);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
+        "Soma event state callback register failed, reCode=%#x", error);
+    return RT_ERROR_NONE;
+}
+
 
 }  // namespace runtime
 }  // namespace cce
