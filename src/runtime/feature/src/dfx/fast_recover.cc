@@ -197,7 +197,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint32_t timeRemain)
 rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
 {
     Runtime * const rtInstance = Runtime::Instance();
-    const uint64_t timeoutMs = static_cast<uint64_t>(time);
+    const uint64_t timeout = static_cast<uint64_t>(time);
     uint64_t timeCost[10U] = {0U}; // 10 step
     uint8_t index = 0U;
     const uint64_t startTime = ClockGetTimeUs();
@@ -208,67 +208,61 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     };
     ScopeGuard abortInfo(abortTimeoutInfo);
     /* 1. Stop host/device sq task send */
-    uint64_t remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    rtError_t error = DeviceTaskSendStop(devId, remainUs);
+    rtError_t error = DeviceTaskSendStop(devId, timeout);
     ERROR_RETURN_MSG_INNER(error, "DeviceStop, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceStop timeout, device_id=%d.", devId);
 
     /* 2. Callback HCCL to stop MC2 expand */
-    uint64_t remainMs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) / 1000 : 0;
-    error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_PRE, remainMs);
+    error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_PRE,
+        ((timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout) / RT_US_TO_MS);
     ERROR_RETURN_MSG_INNER(error, "ABORT_PRE, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_PRE timeout, device_id=%d.", devId);
 
     /* 3. Notice TS terminate all sq */
-    remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    error = DavidDeviceKill(devId, OP_ABORT_APP, remainUs);
+    error = DavidDeviceKill(devId, OP_ABORT_APP, (timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout);
     ERROR_RETURN_MSG_INNER(error, "Abort app, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Abort app timeout, device_id=%d.", devId);
 
     /* 4. Query all single and model stream terminate/stop succ */
-    remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    error = DavidDeviceQuery(devId, OP_QUERY_ABORT_STATUS, remainUs);
+    error = DavidDeviceQuery(devId, OP_QUERY_ABORT_STATUS, (timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout);
     ERROR_RETURN_MSG_INNER(error, "Query abort, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Query abort timeout, device_id=%d.", devId);
 
     /* 5. Callback HCCL to clean all communication domain */
-    remainMs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) / 1000 : 0;
-    error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST, remainMs);
+    error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST,
+        ((timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout) / RT_US_TO_MS);
     ERROR_RETURN_MSG_INNER(error, "ABORT_POST, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_POST timeout, device_id=%d.", devId);
 
     /* 6. Notice TS recover all stop sq */
-    remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    error = DavidDeviceKill(devId, OP_RECOVER_APP, remainUs);
+    error = DavidDeviceKill(devId, OP_RECOVER_APP, (timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout);
     ERROR_RETURN_MSG_INNER(error, "Recover app, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Recover app timeout, device_id=%d.", devId);
 
     /* 7. Query all sq terminate succ */
-    remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    error = DavidDeviceQuery(devId, OP_QUERY_RECOVER_STATUS, remainUs);
+    error = DavidDeviceQuery(devId, OP_QUERY_RECOVER_STATUS, (timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout);
     ERROR_RETURN_MSG_INNER(error, "Query recover, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Query recover timeout, device_id=%d.", devId);
 
     /* 8. Resume device send */
-    remainUs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index]) : 0;
-    error = DeviceTaskSendResume(devId, remainUs);
+    error = DeviceTaskSendResume(devId, (timeout != 0U) ? (timeout - timeCost[index] * 1000) : timeout);
     ERROR_RETURN_MSG_INNER(error, "DeviceResume, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] * 1000 > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceResume timeout, device_id=%d.", devId);
     return error;
 }
