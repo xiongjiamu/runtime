@@ -1455,6 +1455,12 @@ private:
     rtError_t HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
     rtError_t HandleTaskDisable(TaskInfo* workTask, CaptureModel* model);
     rtError_t HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
+
+    // Auto Split 辅助方法
+    rtError_t InitAutoSplitBasicParams();
+    rtError_t AllocPosToTaskIdMap();
+    rtError_t AllocAutoSplitContext();
+    rtError_t AllocSqeBufferForAutoSplit();
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
