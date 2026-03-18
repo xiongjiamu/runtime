@@ -47,11 +47,14 @@ rtError_t CtxStreamTaskClean(Context *const ctx)
     return error;
 }
 
-rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
+rtError_t DeviceTaskSendStop(const int32_t devId, const uint32_t timeoutMs)
 {
     RT_LOG(RT_LOG_INFO, "DeviceStop[%u] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    const uint64_t startTime = ClockGetTimeUs();
+    mmTimeval startTv, endTv;
+    mmGetTimeOfDay(&startTv, nullptr);
+    const uint64_t startMs = (startTv.tv_sec * RT_MS_PER_S) + (startTv.tv_usec / RT_US_TO_MS);
+
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
@@ -60,20 +63,25 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
         error = ctx->Device_()->Driver_()->StopSqSend(static_cast<uint32_t>(devId), ctx->Device_()->DevGetTsId());
         ERROR_RETURN(error, "ctx clean fail, retCode=%#x.", error);
-        const uint64_t count = ClockGetTimeIntervalUs(startTime);
-        COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
-            "Abort kill timeout, device_id=%u, time=%luus", devId, count);
+
+        mmGetTimeOfDay(&endTv, nullptr);
+        const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+        const uint64_t elapsedMs = endMs - startMs;
+        COND_RETURN_ERROR(((timeoutMs != 0U) && (elapsedMs > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+            "Abort kill timeout, device_id=%u, time=%llums", devId, elapsedMs);
     }
     RT_LOG(RT_LOG_INFO, "DeviceStop[%u] end", devId);
     return error;
 }
 
-rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t timeRemain)
+rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint32_t timeoutMs)
 {
     RT_LOG(RT_LOG_INFO, "DeviceKill[%u] op=%u start", devId, op);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    const uint64_t startTime = ClockGetTimeUs();
-    uint64_t count = 0U;
+    mmTimeval startTv, endTv;
+    mmGetTimeOfDay(&startTv, nullptr);
+    const uint64_t startMs = (startTv.tv_sec * RT_MS_PER_S) + (startTv.tv_usec / RT_US_TO_MS);
+
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
@@ -89,8 +97,8 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
             } else {
                 // no operation
             }
-            ERROR_RETURN(error, "Failed to notice device, op=%u, device_id=%d,"
-                " retCode=%#x.", op, devId, error);
+            ERROR_RETURN(error, "Failed to notice device, op=%u, device_id=%d, retCode=%#x.",
+                         op, devId, error);
             if (result == TS_SUCCESS) {
                 break;
             }
@@ -98,27 +106,34 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
                 (result == TS_ERROR_ABORT_UNFINISHED), RT_ERROR_TSFW_ILLEGAL_PARAM,
                 "TS param invalid or proc unfinished, device_id=%u, op=%u, result=%u.", devId, op, result);
 
-            count = ClockGetTimeIntervalUs(startTime);
-            COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
-                "Abort kill timeout, device_id=%u, op=%u, time=%luus", devId, op, count);
-            (void)mmSleep(1U);
+            mmGetTimeOfDay(&endTv, nullptr);
+            const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+            const uint64_t elapsedMs = endMs - startMs;
+            COND_RETURN_ERROR(((timeoutMs != 0U) && (elapsedMs > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+                "Abort kill timeout, device_id=%u, op=%u, time=%llums", devId, op, elapsedMs);
+            (void)mmSleep(1U); // 等待1毫秒
         }
 
-        RT_LOG(RT_LOG_INFO, "DeviceKill[%u] op=%u, time=%luus, end", devId, op, count);
+        mmGetTimeOfDay(&endTv, nullptr);
+        const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+        RT_LOG(RT_LOG_INFO, "DeviceKill[%u] op=%u, time=%llums, end", devId, op, endMs - startMs);
         return error; // one pid kill once
     }
     return error;
 }
 
-rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_t timeRemain)
+rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint32_t timeoutMs)
 {
     RT_LOG(RT_LOG_INFO, "DeviceQuery[%u] op=%u start.", devId, op);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    const uint64_t startTime = ClockGetTimeUs();
+    mmTimeval startTv, endTv;
+    mmGetTimeOfDay(&startTv, nullptr);
+    const uint64_t startMs = (startTv.tv_sec * RT_MS_PER_S) + (startTv.tv_usec / RT_US_TO_MS);
+
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
-        uint64_t count = 0U;
+        uint64_t elapsedMs = 0U;
         uint32_t status = 0U;
         while (true) {
             if (op == OP_QUERY_ABORT_STATUS) {
@@ -143,25 +158,31 @@ rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_
             COND_RETURN_ERROR((status == DAVID_ABORT_TERMINATE_FAIL), RT_ERROR_TSFW_ILLEGAL_PARAM,
                 "TS param invalid, device_id=%u, op=%u, result=%u.", devId, op, status);
 
-            count = ClockGetTimeIntervalUs(startTime);
-            COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)),
-                RT_ERROR_WAIT_TIMEOUT, "Abort query timeout, device_id=%u, op=%u, time=%luus.", devId, op, count);
-            (void)mmSleep(5U);
+            mmGetTimeOfDay(&endTv, nullptr);
+            const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+            elapsedMs = endMs - startMs;
+            COND_RETURN_ERROR(((timeoutMs != 0U) && (elapsedMs > timeoutMs)),
+                RT_ERROR_WAIT_TIMEOUT, "Abort query timeout, device_id=%u, op=%u, time=%llums.", devId, op, elapsedMs);
+            (void)mmSleep(5U); // 等待5毫秒
         }
 
-        RT_LOG(RT_LOG_INFO, "DeviceQuery[%u] op=%u end, time=%luus.", devId, op, count);
+        mmGetTimeOfDay(&endTv, nullptr);
+        const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+        RT_LOG(RT_LOG_INFO, "DeviceQuery[%u] op=%u end, time=%llums.", devId, op, endMs - startMs);
         return error; // one pid kill once
     }
     return error;
 }
 
-rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
+rtError_t DeviceTaskSendResume(const int32_t devId, const uint32_t timeoutMs)
 {
     RT_LOG(RT_LOG_INFO, "DeviceResume[%u] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    uint64_t count = 0U;
     Device *dev = nullptr;
-    const uint64_t startTime = ClockGetTimeUs();
+    mmTimeval startTv, endTv;
+    mmGetTimeOfDay(&startTv, nullptr);
+    const uint64_t startMs = (startTv.tv_sec * RT_MS_PER_S) + (startTv.tv_usec / RT_US_TO_MS);
+
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
@@ -187,82 +208,113 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);
     }
-    count = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)),
-        RT_ERROR_WAIT_TIMEOUT, "DeviceResume timeout, device_id=%u, time=%lu us", devId, count);
-    RT_LOG(RT_LOG_INFO, "DeviceResume[%u] end, time=%lu us.", devId, count);
+    mmGetTimeOfDay(&endTv, nullptr);
+    const uint64_t endMs = (endTv.tv_sec * RT_MS_PER_S) + (endTv.tv_usec / RT_US_TO_MS);
+    const uint64_t elapsedMs = endMs - startMs;
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (elapsedMs > timeoutMs)),
+        RT_ERROR_WAIT_TIMEOUT, "DeviceResume timeout, device_id=%u, time=%llu ms", devId, elapsedMs);
+    RT_LOG(RT_LOG_INFO, "DeviceResume[%u] end, time=%llu ms.", devId, elapsedMs);
     return error;
 }
 
-rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
+rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t timeout)
 {
-    Runtime * const rtInstance = Runtime::Instance();
-    const uint64_t timeout = static_cast<uint64_t>(time) * 1000ULL;
-    uint64_t timeCost[10U] = {0U}; // 10 step
-    uint8_t index = 0U;
-    const uint64_t startTime = ClockGetTimeUs();
-    std::function<void()> const abortTimeoutInfo = [&devId, &index, &timeCost]() {
-        for (int32_t i = 1U; i <= index; ++i) {
-            RT_LOG(RT_LOG_EVENT, "device_id=%d, step %d: time cost=%llu us", devId, i, (timeCost[i] - timeCost[i-1]));
+    mmTimeval tv[20] = {};
+    int32_t index = 0;       
+    uint64_t startMs;
+    uint64_t currentMs;
+    Runtime *const rtInstance = Runtime::Instance();
+
+    mmGetTimeOfDay(&tv[index], nullptr);
+    startMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+
+    static const char* stepDesc[] = {
+        "Unknown step",
+        "DeviceTaskSendStop: Stop host/device sq task send",
+        "TaskAbortCallBack pre: Notify HCCL to stop MC2 expand",
+        "DavidDeviceKill: Notice TS terminate all sq",
+        "DavidDeviceQuery: Query all single and model stream terminate/stop succ",
+        "TaskAbortCallBack post: Notify HCCL to clean all communication domain",
+        "DavidDeviceKill: Notice TS recover all stop sq",
+        "DavidDeviceQuery: Query all sq terminate succ",
+        "DeviceTaskSendResume: Resume device send"
+    };
+
+    std::function<void()> const abortTimeoutInfo = [&devId, &tv, &index, &stepDesc]() {
+        for (int32_t i = 1; i <= index; ++i) {
+            const char* desc = (static_cast<size_t>(i) < sizeof(stepDesc) / sizeof(stepDesc[0])) ? stepDesc[i] : "Unknown step";
+            uint64_t costUs = (tv[i].tv_sec - tv[i - 1].tv_sec) * RT_MS_PER_S * RT_US_TO_MS +
+                              (tv[i].tv_usec - tv[i - 1].tv_usec);
+            RT_LOG(RT_LOG_EVENT, "device %d, step %d (%s): time cost: %llu us",
+                   devId, i, desc, costUs);
         }
     };
     ScopeGuard abortInfo(abortTimeoutInfo);
+
     /* 1. Stop host/device sq task send */
     rtError_t error = DeviceTaskSendStop(devId, timeout);
     ERROR_RETURN_MSG_INNER(error, "DeviceStop, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceStop timeout, device_id=%d.", devId);
 
     /* 2. Callback HCCL to stop MC2 expand */
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_PRE,
-        ((timeout != 0U) ? (timeout - timeCost[index]) : timeout) / RT_US_TO_MS);
+        (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "ABORT_PRE, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_PRE timeout, device_id=%d.", devId);
 
     /* 3. Notice TS terminate all sq */
-    error = DavidDeviceKill(devId, OP_ABORT_APP, (timeout != 0U) ? (timeout - timeCost[index]) : timeout);
+    error = DavidDeviceKill(devId, OP_ABORT_APP, (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "Abort app, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Abort app timeout, device_id=%d.", devId);
 
     /* 4. Query all single and model stream terminate/stop succ */
-    error = DavidDeviceQuery(devId, OP_QUERY_ABORT_STATUS, (timeout != 0U) ? (timeout - timeCost[index]) : timeout);
+    error = DavidDeviceQuery(devId, OP_QUERY_ABORT_STATUS, (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "Query abort, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Query abort timeout, device_id=%d.", devId);
 
     /* 5. Callback HCCL to clean all communication domain */
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST,
-        ((timeout != 0U) ? (timeout - timeCost[index]) : timeout) / RT_US_TO_MS);
+        (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "ABORT_POST, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_POST timeout, device_id=%d.", devId);
 
     /* 6. Notice TS recover all stop sq */
-    error = DavidDeviceKill(devId, OP_RECOVER_APP, (timeout != 0U) ? (timeout - timeCost[index]) : timeout);
+    error = DavidDeviceKill(devId, OP_RECOVER_APP, (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "Recover app, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Recover app timeout, device_id=%d.", devId);
 
     /* 7. Query all sq terminate succ */
-    error = DavidDeviceQuery(devId, OP_QUERY_RECOVER_STATUS, (timeout != 0U) ? (timeout - timeCost[index]) : timeout);
+    error = DavidDeviceQuery(devId, OP_QUERY_RECOVER_STATUS, (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "Query recover, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "Query recover timeout, device_id=%d.", devId);
 
     /* 8. Resume device send */
-    error = DeviceTaskSendResume(devId, (timeout != 0U) ? (timeout - timeCost[index]) : timeout);
+    error = DeviceTaskSendResume(devId, (timeout != 0U) ? (timeout - (currentMs - startMs)) : 0U);
     ERROR_RETURN_MSG_INNER(error, "DeviceResume, retCode=%#x", static_cast<uint32_t>(error));
-    timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeout != 0U) && (timeCost[index] > timeout)), RT_ERROR_WAIT_TIMEOUT,
+    mmGetTimeOfDay(&tv[++index], nullptr);
+    currentMs = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
+    COND_RETURN_ERROR(((timeout != 0U) && ((currentMs - startMs) > timeout)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceResume timeout, device_id=%d.", devId);
     return error;
 }
