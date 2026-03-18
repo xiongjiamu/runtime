@@ -6456,9 +6456,9 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_01)
     MOCKER(halTsdrvCtl)
     .stubs()
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
-    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
 }
 
@@ -6473,7 +6473,7 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_02)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&queryAck, sizeof(queryAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_ABORT_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtCtxDestroy(&ctx);
 }
@@ -6489,7 +6489,7 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_09)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&queryAck, sizeof(queryAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 500 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 500);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
     rtCtxDestroy(&ctx);
 }
@@ -6505,7 +6505,7 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_10)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&queryAck, sizeof(queryAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(10, OP_QUERY_RECOVER_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(10, OP_QUERY_RECOVER_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
     rtCtxDestroy(&ctx);
 }
@@ -6521,7 +6521,7 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_03)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&queryAck, sizeof(queryAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtCtxDestroy(&ctx);
 }
@@ -6538,7 +6538,7 @@ TEST_F(ApiDavidTest, DavidDeviceQuery_04)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&queryAck, sizeof(queryAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 100 / 1000);
+    error = DavidDeviceQuery(0, OP_QUERY_RECOVER_STATUS, 100);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
     rtCtxDestroy(&ctx);
 }
@@ -6554,7 +6554,7 @@ TEST_F(ApiDavidTest, DavidDeviceKill_01)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&killAck, sizeof(killAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceKill(0, OP_ABORT_APP, 100 / 1000);
+    error = DavidDeviceKill(0, OP_ABORT_APP, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtCtxDestroy(&ctx);
 }
@@ -6570,7 +6570,7 @@ TEST_F(ApiDavidTest, DavidDeviceKill_02)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&killAck, sizeof(killAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceKill(0, OP_RECOVER_APP, 100 / 1000);
+    error = DavidDeviceKill(0, OP_RECOVER_APP, 100);
     EXPECT_EQ(error, RT_ERROR_TSFW_ILLEGAL_PARAM);
     rtCtxDestroy(&ctx);
 }
@@ -6586,7 +6586,7 @@ TEST_F(ApiDavidTest, DavidDeviceKill_03)
     .stubs()
     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&killAck, sizeof(killAck)))
     .will(returnValue(DRV_ERROR_NONE));
-    error = DavidDeviceKill(0, OP_RECOVER_APP, 100 / 1000);
+    error = DavidDeviceKill(0, OP_RECOVER_APP, 100);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
     rtCtxDestroy(&ctx);
 }
