@@ -1056,7 +1056,7 @@ TEST_F(ProfilerLogFunctionTest, kernel_launch_config)
     rtError_t error;
     void *args[] = {(void*)100, (void*)200};
 
-    //MOCKER(rtKernelLaunch).stubs().will(invoke(kernel_launch_stub))
+    //MOCKER(rtKernelLaunch).stubs().will(invoke(kernel_launch_stub));
 
     desc.size = 128;
 
@@ -1188,8 +1188,8 @@ TEST_F(ProfilerLogFunctionTest, memcpy_host_to_device)
     error = rtMemcpy(devPtr, 64, hostPtr, 64, RT_MEMCPY_HOST_TO_DEVICE);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    //error = rtMemcpy(devPtr, 64, hostPtr, 64, RT_MEMCPY_HOST_TO_DEVICE)
-    //EXPECT_EQ(error, RT_ERROR_NONE)
+    //error = rtMemcpy(devPtr, 64, hostPtr, 64, RT_MEMCPY_HOST_TO_DEVICE);
+    //EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1211,7 +1211,7 @@ TEST_F(ProfilerLogFunctionTest, memcpy_async_host_to_device)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemcpyAsync(devPtr, 64, hostPtr, 64, RT_MEMCPY_HOST_TO_DEVICE, stream_);
-    //EXPECT_EQ(error, RT_ERROR_NONE)
+    //EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemsetAsync(hostPtr, 64, 1, 64, stream_);
 
@@ -1238,7 +1238,7 @@ TEST_F(ProfilerLogFunctionTest, memcpy_async_host_to_device_default_stream)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemcpyAsync(devPtr, 64, hostPtr, 64, RT_MEMCPY_HOST_TO_DEVICE, NULL);
-    //EXPECT_EQ(error, RT_ERROR_NONE)
+    //EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1266,10 +1266,10 @@ TEST_F(ProfilerLogFunctionTest, dev_sync_null)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDeviceSynchronizeWithTimeout(1);
-    // EXPECT_EQ(error, RT_ERROR_NONE)
+    // EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsDeviceSynchronize(2);
-    // EXPECT_EQ(error, RT_ERROR_NONE)
+    // EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtSetDevice(devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
