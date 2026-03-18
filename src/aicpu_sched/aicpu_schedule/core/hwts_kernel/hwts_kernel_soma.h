@@ -13,9 +13,9 @@
 
 #include "hwts_kernel.h"
 
-namespace AicpuSchedule {
+namespace AicpuSchedule { 
 
-class SomaMemMngTsKernel : public HwTsKernelHandler {
+class SomaMemMngTsKernel final : public HwTsKernelHandler {
 public:
     SomaMemMngTsKernel() = default;
     ~SomaMemMngTsKernel() override = default;

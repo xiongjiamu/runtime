@@ -26,22 +26,12 @@
 using namespace AicpuSchedule;
 using namespace aicpu;
 
-extern "C" drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
-{
-    return DRV_ERROR_NONE;
-}
-
-extern "C" drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
-{
-    return DRV_ERROR_NONE;
-}
-
 class SomaMemMngTsKernelTest : public EventProcessKernelTest {
 protected:
     SomaMemMngTsKernel kernel_;
 };
 
-TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success01)
+TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_mallocsuccess)
 {
     aicpu::HwtsTsKernel tsKernelInfo;
     aicpu::HwtsCceKernel cceKernel;
@@ -67,7 +57,7 @@ TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success01)
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success02)
+TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_freesuccess)
 {
     aicpu::HwtsTsKernel tsKernelInfo;
     aicpu::HwtsCceKernel cceKernel;
@@ -93,7 +83,7 @@ TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_success02)
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_failed)
+TEST_F(SomaMemMngTsKernelTest, TsKernelSomaMemMng_freefailed)
 {
     aicpu::HwtsTsKernel tsKernelInfo;
     aicpu::HwtsCceKernel cceKernel;

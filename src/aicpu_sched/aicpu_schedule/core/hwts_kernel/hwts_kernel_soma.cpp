@@ -25,7 +25,6 @@ enum class SomaOpType : int32_t {
 
 int32_t SomaMemMngTsKernel::Compute(const aicpu::HwtsTsKernel &tsKernelInfo)
 {
-    aicpusd_debug("Begin to process ts kernel stream pool event.");
     const aicpu::HwtsCceKernel &kernel = tsKernelInfo.kernelBase.cceKernel;
     const auto Mng = PtrToPtr<void, SomaMemMng>(ValueToPtr(kernel.paramBase));
     auto op = static_cast<SomaOpType>(Mng->memAsyncOpType);
@@ -36,20 +35,21 @@ int32_t SomaMemMngTsKernel::Compute(const aicpu::HwtsTsKernel &tsKernelInfo)
     drvError_t ret = DRV_ERROR_NONE;
     switch (op) {
         case SomaOpType::SOMA_OP_MALLOC:
-            aicpusd_debug("SOMA: malloc deviceId=%u,mempoolId=%llx,va=%llx,size=%llu,memAsyncSubCMD=%u.");
+            aicpusd_info("SOMA: malloc deviceId=%u,mempoolId=%llx,va=%llx,size=%llu,memAsyncSubCMD=%u.", Mng->deviceId, Mng->mempoolId, Mng->va, Mng->size, Mng->memAsyncSubCMD);
             ret = halMemPoolMalloc(pool, Mng->va, Mng->size, Mng->memAsyncSubCMD);
             break;
         case SomaOpType::SOMA_OP_FREE:
-            aicpusd_debug("SOMA: free deviceId=%u,mempoolId=%llx,va=%llx,memAsyncSubCMD=%u.");
+            aicpusd_info("SOMA: free deviceId=%u,mempoolId=%llx,va=%llx,memAsyncSubCMD=%u.", Mng->deviceId, Mng->mempoolId, Mng->va, Mng->memAsyncSubCMD);
             ret = halMemPoolFree(pool, Mng->va, Mng->memAsyncSubCMD);
             break;
         default:
-            aicpusd_err("Ts Kernel SomaMemMng Optype is invalid.");
+            aicpusd_err("Ts Kernel SomaMemMng OpType [%d] is invalid.", static_cast<int32_t>(op));
             ret = DRV_ERROR_INVALID_VALUE;
             break;
     }
     if (ret != DRV_ERROR_NONE) {
-        aicpusd_err("Ts Kernel SomaMemMng Compute failed, OpType [%d] had been processed.", static_cast<int32_t>(op));
+        aicpusd_err("Ts Kernel SomaMemMng Compute failed, OpType [%d] had been processed, malloc deviceId=%u,mempoolId=%llx,va=%llx,size=%llu,memAsyncSubCMD=%u, errcode=%d", 
+            static_cast<int32_t>(op), Mng->deviceId, Mng->mempoolId, Mng->va, Mng->size, Mng->memAsyncSubCMD, static_cast<int32_t>(ret));
         return AICPU_SCHEDULE_FAIL;
     }
     aicpusd_debug(

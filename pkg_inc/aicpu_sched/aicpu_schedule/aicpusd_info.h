@@ -275,8 +275,8 @@ struct __attribute__((visibility("default"))) DataFlowExceptionNotify {
 
 struct __attribute__((visibility("default"))) SomaMemMng {
     uint64_t size;
-    uint64_t va;
-    uint64_t mempoolId;
+    uint64_t va; // Virtual address
+    uint64_t mempoolId; // Id of memory pool
     uint32_t deviceId;
     int32_t memAsyncOpType;  // Malloc(0) Free(1)
     int32_t memAsyncSubCMD;  // Distinguish between Malloc reuse strategies and Free explicit/implicit reuse methods
