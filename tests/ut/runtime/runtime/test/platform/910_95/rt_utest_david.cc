@@ -2812,6 +2812,7 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
     taskInfo.stream = stream;
     taskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    taskInfo.u.fusionKernelTask.ccuSqeNum = 1u;
 
     StarsDeviceErrorInfo errorInfo = {};
     errorInfo.u.ccuErrorInfo.comm.coreNum = 1U;
