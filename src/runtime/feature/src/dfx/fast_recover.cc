@@ -216,7 +216,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
         "DeviceStop timeout, device_id=%d.", devId);
 
     /* 2. Callback HCCL to stop MC2 expand */
-    uint64_t remainMs = (timeoutMs != 0) ? (timeoutMs - timeCost[index] / 1000) : 0;
+    uint64_t remainMs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index] / 1000) : 0;
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_PRE, remainMs);
     ERROR_RETURN_MSG_INNER(error, "ABORT_PRE, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
@@ -240,7 +240,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
         "Query abort timeout, device_id=%d.", devId);
 
     /* 5. Callback HCCL to clean all communication domain */
-    remainMs = (timeoutMs != 0) ? (timeoutMs - timeCost[index] / 1000) : 0;
+    remainMs = (timeoutMs != 0) ? (timeoutMs * 1000 - timeCost[index] / 1000) : 0;
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST, remainMs);
     ERROR_RETURN_MSG_INNER(error, "ABORT_POST, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
