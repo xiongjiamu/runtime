@@ -498,7 +498,7 @@ rtError_t PoolRegistry::Init()
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     RT_LOG(RT_LOG_DEBUG, "Init mem address success, devptr=%" PRIx64 ".", globalSegment_->basePtr);
-    error = RegisterSomaCallBack();
+    rtError_t error = RegisterSomaCallBack();
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID, "Soma Callback register failed, reCode=%#x",
         error);
     return RT_ERROR_NONE;
