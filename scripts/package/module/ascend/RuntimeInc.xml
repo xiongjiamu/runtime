@@ -273,9 +273,6 @@
         <file value="qs_client.h" install_mod="440" entity="true"/>
     </file_info>
     <file_info copy_type="source" src_path="" dst_path="pkg_inc/tsd" install_path="$(TARGET_ENV)/pkg_inc/aicpu/tsd" install_type="all">
-        <file value="status.h" install_mod="440" entity="true"/>
-        <file value="tsd_client.h" install_mod="440" entity="true"/>
-        <file value="tsd.h" install_mod="440" entity="true"/>
     </file_info>
     <file_info copy_type="source" src_path="" dst_path="data/ascendcl_config" install_path="$(TARGET_ENV)/data/ascendcl_config" install_type="all">
         <file value="swFeatureList.json" install_mod="440" entity="true"/>
