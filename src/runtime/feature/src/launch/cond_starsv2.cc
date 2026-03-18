@@ -98,28 +98,29 @@ rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t conditi
     const int32_t streamId = stm->Id_();
     TaskInfo *rtStreamSwitchTask = nullptr;
     uint32_t pos = 0xFFFFU;
+    Stream *dstStm = stm;
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    std::function<void()> const errRecycle = [&rtStreamSwitchTask, &stm, &pos]() {
+    std::function<void()> const errRecycle = [&rtStreamSwitchTask, &dstStm, &pos]() {
         TaskUnInitProc(rtStreamSwitchTask);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
+        TaskRollBack(dstStm, pos);
+        dstStm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfo(&rtStreamSwitchTask, stm, pos);
+    error = AllocTaskInfoForCapture(&rtStreamSwitchTask, stm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtStreamSwitchTask, stm, pos);
+    SaveTaskCommonInfo(rtStreamSwitchTask, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     error = StreamSwitchTaskInitV2(rtStreamSwitchTask, ptr, condition, trueStream, valuePtr, dataType);
     ERROR_RETURN_MSG_INNER(error, "Stream switch task init failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
-    error = DavidSendTask(rtStreamSwitchTask, stm);
+    error = DavidSendTask(rtStreamSwitchTask, dstStm);
     ERROR_RETURN_MSG_INNER(error, "Active task submit task failed, stream_id=%d, pos=%u, retCode=%#x.",
         streamId, pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
-    stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(streamId, rtStreamSwitchTask->taskSn);
+    dstStm->StreamUnLock();
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtStreamSwitchTask->taskSn);
     return error;
 }
 
