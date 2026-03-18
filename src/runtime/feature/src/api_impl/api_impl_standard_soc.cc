@@ -439,24 +439,28 @@ rtError_t ApiImpl::EventWorkModeGet(uint8_t *mode)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle)
+rtError_t ApiImpl::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
-    return evt->IpcGetEventHandle(handle);
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool create.");
+    return SomaApi::StreamMemPoolCreate(memPool, poolProps);
 }
 
-rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
+rtError_t ApiImpl::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    *event = new (std::nothrow) IpcEvent(dev, RT_EVENT_IPC, curCtx);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *event == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-    RT_LOG(RT_LOG_INFO, "new event success");
-    const rtError_t error = (*event)->IpcOpenEventHandle(handle);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*event);,
-        "IpcOpenEventHandle failed, retCode=%#x", error);
-    return RT_ERROR_NONE;
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool destroy, poolId=%#" PRIx64 ".", RtPtrToValue(memPool));
+    return SomaApi::StreamMemPoolDestroy(memPool);
 }
 
+rtError_t ApiImpl::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool set attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
+    return SomaApi::StreamMemPoolSetAttr(memPool, attr, value);
+}
+
+rtError_t ApiImpl::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    RT_LOG(RT_LOG_DEBUG, "Stream memory pool get attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
+    return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
+}
 }
 }

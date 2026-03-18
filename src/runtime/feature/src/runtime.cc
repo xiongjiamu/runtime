@@ -118,10 +118,11 @@ Runtime::Runtime() : RuntimeIntf()
     excptCallBack_ = nullptr;
     api_ = nullptr;
     apiMbuf_ = nullptr;
-    apiSoma_ = nullptr;
+    apiEvent_ = nullptr;
     apiImpl_ = nullptr;
     apiImplMbuf_ = nullptr;
     apiImplSoma_ = nullptr;
+    apiImplEvent_ = nullptr;
     logger_ = nullptr;
     apiError_ = nullptr;
     profiler_ = nullptr;
@@ -885,6 +886,24 @@ rtError_t Runtime::InitApiImplies()
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiImplSoma:Runtime_alloc_size %zu", sizeof(ApiImplSoma));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiImplEvent failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
+
+    return RT_ERROR_NONE;
+}
+    RT_LOG(RT_LOG_INFO, "ApiImplMbuf:Runtime_alloc_size %zu", sizeof(ApiImplMbuf));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiImplEvent failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
     return RT_ERROR_NONE;
 }
 
@@ -898,29 +917,45 @@ rtError_t Runtime::InitLogger()
     return RT_ERROR_NONE;
 }
 
-rtError_t Runtime::InitApiProfiler(Api * const apiObj)
+rtError_t Runtime::InitProfiler()
 {
-    profiler_ = new (std::nothrow) Profiler(apiObj);
+    profiler_ = new (std::nothrow) Profiler();
     if (profiler_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create Profiler failed");
         return RT_ERROR_PROF_NEW;
     }
-    RT_LOG(RT_LOG_INFO, "RProfiler:Runtime_alloc_size %zu", sizeof(Profiler));
+    RT_LOG(RT_LOG_INFO, "Profiler:Runtime_alloc_size %zu", sizeof(Profiler));
 
-    const rtError_t error = profiler_->Init();
+    rtError_t error = profiler_->InitApiProfiler(apiImpl_);
     if (error != RT_ERROR_NONE) {
         DELETE_O(profiler_);
-        RT_LOG(RT_LOG_WARNING, "profiler_ init failed.");
+        RT_LOG(RT_LOG_WARNING, "profiler_ init api failed.");
     }
+    error = profiler_->InitApiEventProfiler(apiImplEvent_);
+    if (error != RT_ERROR_NONE) {
+        DELETE_O(profiler_);
+        RT_LOG(RT_LOG_WARNING, "profiler_ init apiEvent failed.");
+    }
+
     return RT_ERROR_NONE;
 }
 
-rtError_t Runtime::InitApiErrorDecorator(Api * const apiObj)
+rtError_t Runtime::InitErrorDecorator()
 {
-    apiError_ = new (std::nothrow) ApiErrorDecorator(apiObj);
+    apiError_ = new (std::nothrow) ApiErrorDecorator(apiImpl_);
     if (apiError_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiErrorDecorator failed");
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiErrorDecorator:Runtime_alloc_size %zu.", sizeof(ApiErrorDecorator));
+
+
+    apiEventError_ = new (std::nothrow) ApiEventErrorDecorator(apiEventImpl_);
+    if (apiError_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiEventErrorDecorator failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ErrorDecorator:Runtime_alloc_size %zu.", sizeof(ApiErrorDecorator) + sizeof(ApiEventErrorDecorator));
     return RT_ERROR_NONE;
 }
 
@@ -1293,21 +1328,22 @@ rtError_t Runtime::Init()
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiImpl.");
 
-    api = apiImpl_;
     error = InitLogger();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new Logger.");
 
-    error = InitApiProfiler(api);
+    error = InitProfiler();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new Profiler.");
 
-    error = InitApiErrorDecorator(api);
+    error = InitErrorDecorator();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
+
     api_ = apiError_;
     apiMbuf_ = apiImplMbuf_; // apiImplMbuf_ no Profiler and Decorator
     apiSoma_ = apiImplSoma_; // apiImplSoma_ no Profiler and Decorator
+    apiEvent_ = apiEventError_; 
 
     error = InitThreadGuard();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
@@ -1363,7 +1399,11 @@ INIT_FAIL:
     DELETE_O(logger_);
     DELETE_O(apiImpl_);
     DELETE_O(apiImplMbuf_);
+<<<<<<< HEAD
     DELETE_O(apiImplSoma_);
+=======
+    DELETE_O(apiImplEvent_);
+>>>>>>> a0869d01 (Split ApiEvent from Api)
     return error;
 }
 
