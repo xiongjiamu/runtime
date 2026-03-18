@@ -212,7 +212,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     rtError_t error = DeviceTaskSendStop(devId, remainUs);
     ERROR_RETURN_MSG_INNER(error, "DeviceStop, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceStop timeout, device_id=%d.", devId);
 
     /* 2. Callback HCCL to stop MC2 expand */
@@ -220,7 +220,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_PRE, remainMs);
     ERROR_RETURN_MSG_INNER(error, "ABORT_PRE, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_PRE timeout, device_id=%d.", devId);
 
     /* 3. Notice TS terminate all sq */
@@ -228,7 +228,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = DavidDeviceKill(devId, OP_ABORT_APP, remainUs);
     ERROR_RETURN_MSG_INNER(error, "Abort app, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "Abort app timeout, device_id=%d.", devId);
 
     /* 4. Query all single and model stream terminate/stop succ */
@@ -236,7 +236,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = DavidDeviceQuery(devId, OP_QUERY_ABORT_STATUS, remainUs);
     ERROR_RETURN_MSG_INNER(error, "Query abort, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "Query abort timeout, device_id=%d.", devId);
 
     /* 5. Callback HCCL to clean all communication domain */
@@ -244,7 +244,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST, remainMs);
     ERROR_RETURN_MSG_INNER(error, "ABORT_POST, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "ABORT_POST timeout, device_id=%d.", devId);
 
     /* 6. Notice TS recover all stop sq */
@@ -252,7 +252,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = DavidDeviceKill(devId, OP_RECOVER_APP, remainUs);
     ERROR_RETURN_MSG_INNER(error, "Recover app, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "Recover app timeout, device_id=%d.", devId);
 
     /* 7. Query all sq terminate succ */
@@ -260,7 +260,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = DavidDeviceQuery(devId, OP_QUERY_RECOVER_STATUS, remainUs);
     ERROR_RETURN_MSG_INNER(error, "Query recover, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "Query recover timeout, device_id=%d.", devId);
 
     /* 8. Resume device send */
@@ -268,7 +268,7 @@ rtError_t DavidDeviceTaskAbort(const int32_t devId, const uint32_t time)
     error = DeviceTaskSendResume(devId, remainUs);
     ERROR_RETURN_MSG_INNER(error, "DeviceResume, retCode=%#x", static_cast<uint32_t>(error));
     timeCost[++index] = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] / 1000 > timeoutMs)), RT_ERROR_WAIT_TIMEOUT,
+    COND_RETURN_ERROR(((timeoutMs != 0U) && (timeCost[index] > timeoutMs * 1000)), RT_ERROR_WAIT_TIMEOUT,
         "DeviceResume timeout, device_id=%d.", devId);
     return error;
 }
