@@ -2627,11 +2627,9 @@ rtError_t ApiImpl::ManagedMemFree(const void * const ptr)
 {
     RT_LOG(RT_LOG_INFO, "managed memory free.");
     TIMESTAMP_NAME(__func__);
-
     Context * const curCtx = CurrentContext();
     Driver *curDrv = nullptr;
-    const bool isContextInvalid = ContextManage::CheckContextIsValid(curCtx, true);
-    if (!isContextInvalid) {
+    if (!ContextManage::CheckContextIsValid(curCtx, true)) {
         curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
     } else {
         const ContextProtect cp(curCtx);
@@ -2639,7 +2637,7 @@ rtError_t ApiImpl::ManagedMemFree(const void * const ptr)
     }
     NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
 
-    if (isContextInvalid) {
+    if (ContextManage::CheckContextIsValid(curCtx, true)) {
         const ContextProtect cp(curCtx);
         if (curCtx->Device_()->IsSPM(ptr)) {
             return curCtx->Device_()->FreeSPM(ptr);
