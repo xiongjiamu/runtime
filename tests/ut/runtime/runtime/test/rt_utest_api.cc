@@ -4154,6 +4154,34 @@ TEST_F(ApiTest, get_runtime_milan_capability)
     GlobalContainer::SetRtChipType(oriChipType);
 }
 
+TEST_F(ApiTest, get_overflow_capability_david)
+{
+    rtError_t error;
+    int64_t value = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t oriChipType = rtInstance->GetChipType();
+    rtInstance->SetChipType(CHIP_DAVID);
+    GlobalContainer::SetRtChipType(CHIP_DAVID);
+    error = rtGetRtCapability(FEATURE_TYPE_OVERFLOW_DETECTION, 0, &value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtInstance->SetChipType(oriChipType);
+    GlobalContainer::SetRtChipType(oriChipType);
+}
+
+TEST_F(ApiTest, get_overflow_capability_cloud)
+{
+    rtError_t error;
+    int64_t value = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t oriChipType = rtInstance->GetChipType();
+    rtInstance->SetChipType(CHIP_CLOUD);
+    GlobalContainer::SetRtChipType(CHIP_CLOUD);
+    error = rtGetRtCapability(FEATURE_TYPE_OVERFLOW_DETECTION, 0, &value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtInstance->SetChipType(oriChipType);
+    GlobalContainer::SetRtChipType(oriChipType);
+}
+
 TEST_F(ApiTest, rtLaunchSqeUpdateTask_FEATURE_NOT_SUPPORT)
 {
     rtError_t error;
