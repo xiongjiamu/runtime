@@ -2588,6 +2588,16 @@ rtError_t ApiImpl::HostUnregister(void *ptr)
 rtError_t ApiImpl::HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
 {
     (void)flag;
+    TIMESTAMP_NAME(__func__);
+    Context * const curCtx = CurrentContext();
+    NULL_PTR_RETURN_MSG(curCtx, RT_ERROR_CONTEXT_NULL);
+    rtError_t ret = curCtx->Device_()->Driver_()->HostGetDevPointer(pHost, curCtx->Device_()->Id_(), pDevice);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    }
+
+    RT_LOG(RT_LOG_WARNING, "HostGetDevicePointer failed, try to get mapped device pointer, hostPtr=%#" PRIx64 ", error=%#x.",
+        RtPtrToValue(pHost), ret);
     *pDevice = GetMappedDevicePointer(pHost);
     return RT_ERROR_NONE;
 }
