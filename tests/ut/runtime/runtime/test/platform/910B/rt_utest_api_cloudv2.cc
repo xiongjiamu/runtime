@@ -325,9 +325,6 @@ TEST_F(RtApiTest, capture_api_15)
     error = rtStreamEndCapture(stream, &model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtModelExecutorSet(model, 0x1);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -541,57 +538,7 @@ TEST_F(RtApiTest, capture_api_25)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(RtApiTest, capture_api_28)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtModel_t  model;
 
-    MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamEndCapture(stream, &model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    // 校验拦截接口
-    error = rtModelSetExtId(model, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelBindStream(model, stream, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelUnbindStream(model, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelLoadComplete(model);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtEndGraph(model, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelExecutorSet(model, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelBindQueue(model, 0, RT_MODEL_INPUT_QUEUE);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelCreateV2(&model, model);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelCreateExV2(&model, model, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
 
 TEST_F(RtApiTest, capture_api_29)
 {

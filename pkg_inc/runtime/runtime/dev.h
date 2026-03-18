@@ -700,13 +700,6 @@ RTS_API rtError_t rtSetDefaultDeviceId(const int32_t deviceId);
 RTS_API rtError_t rtDeviceResetForce(int32_t devId);
 
 /**
- * @ingroup
- * @brief set failure mode for current device
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtSetDeviceFailureMode(uint64_t failureMode);
-
-/**
  * @ingroup 
  * @brief get system param option's value
  * @param [in] configOpt system option to be get value
