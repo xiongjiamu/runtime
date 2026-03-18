@@ -34,6 +34,7 @@ namespace runtime {
     constexpr uint16_t RINGBUFFER_VEC_ERROR_1_OFFSET = 352;
     constexpr uint32_t MAX_RECORD_CORE_NUM  = 32U;
     constexpr uint32_t MAX_RECORD_DHA_NUM = 8U;
+    constexpr uint32_t HCCL_TASK_LINK_ERROR = 0x05U;
 
 enum rtErrorType : std::uint8_t {
     AICORE_ERROR = 0,
@@ -67,6 +68,8 @@ extern const std::map<uint32_t, std::string> g_mulBitEccEventIdBlkList;
 extern const std::map<uint32_t, std::string> g_l2MulBitEccEventIdBlkList;
 
 extern const std::map<uint32_t, std::string> g_ubMemTimeoutEventIdBlkList;
+
+extern const std::map<uint32_t, std::string> g_ccuTimeoutEventIdBlkList;
 
 enum rtSdmaErrorType : std::uint32_t {
     // Submission Descriptor read response error
