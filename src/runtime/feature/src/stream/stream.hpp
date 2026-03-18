@@ -147,6 +147,11 @@ enum class UpdateTaskFlag : int32_t {
     NOT_SUPPORT_AND_SKIP,
 };
 
+enum class StreamStatus : uint8_t {
+    NORMAL = 0U,
+    ABNORMAL = 1U
+};
+
 // A stream is a sequence of task that execute in order.
 class Stream : public NoCopy {
 public:
@@ -538,7 +543,8 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
-    void CacheBindTrackTaskId(const uint16_t taskId){
+    void CacheBindTrackTaskId(const uint16_t taskId)
+    {
         cacheTrackTaskid_.push_back(taskId);
     }
 
@@ -547,6 +553,16 @@ public:
     void ClearCacheTrackTaskList()
     {
         cacheTrackTaskid_.clear();
+    }
+
+    void CacheCaptureTaskId(const uint16_t taskId)
+    {
+        cacheCaptureTaskid_.push_back(taskId);
+    }
+
+    const std::list<uint16_t> &GetCacheCaptureTaskId() const
+    {
+        return cacheCaptureTaskid_;
     }
 
     void InsertCacheStream();
@@ -1352,6 +1368,16 @@ public:
     {
         return argsHandle_;
     }
+
+    void SetStreamStatus(StreamStatus status)
+    {
+        streamStatus_ = status;
+    }
+
+    StreamStatus GetStreamStatus() const
+    {
+        return streamStatus_;
+    }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
 private:
@@ -1432,6 +1458,7 @@ private:
     Atomic<uint32_t> countingActiveNum_;
     // save not report track task for bind stream, clean when stream destroy or reported
     std::list<uint16_t> cacheTrackTaskid_;
+    std::list<uint16_t> cacheCaptureTaskid_;
     uint32_t lastEventId_{MAX_UINT32_NUM};
     std::vector<uint32_t> waitTaskList_;
 
@@ -1502,6 +1529,7 @@ private:
     uint32_t beginCaptureThreadId_{UINT32_MAX};
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
+    StreamStatus streamStatus_{StreamStatus::NORMAL};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};

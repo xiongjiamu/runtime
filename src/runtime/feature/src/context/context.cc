@@ -477,8 +477,7 @@ rtError_t Context::Setup()
     const bool syncFlag = ((defaultStream_->Flags() & RT_STREAM_PRIMARY_FIRST_DEFAULT) != 0U) && (!(device_->IsStarsPlatform()));
     if (syncFlag) {
         error = defaultStream_->Synchronize(true);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "Set up failed, failed to synchronize primaryStream.");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set up failed, failed to synchronize primaryStream.");
     }
 
     return OnlineStreamInit(chipType);
@@ -1126,14 +1125,14 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     COND_RETURN_ERROR(rtNotifyRecord->type != TS_TASK_TYPE_NOTIFY_RECORD, RT_ERROR_STREAM_INVALID,
         "EndGraph task type=%u", rtNotifyRecord->type);
     rtNotifyRecord->u.notifyrecordTask.notifyId = ntf->GetNotifyId();
-    rtStarsSqe_t sqeMem = {};
-    ConstructSqeForNotifyRecordTask(rtNotifyRecord, &sqeMem);
+    uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
+    ConstructStarsSqeForNotifyRecordTask(rtNotifyRecord, sqeMem);
 
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(origCaptureStream->GetSqBaseAddr() +
         (rtNotifyRecord->pos * sizeof(rtStarsSqe_t)));
     uint64_t realSize = 0U;
     auto error = MemcopyAsync(
-        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), &sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
+        targetAddrOfUpdatedSqe, sizeof(rtStarsSqe_t), sqeMem, sizeof(sqeMem), RT_MEMCPY_HOST_TO_DEVICE_EX, exeStream,
         &realSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "update task fail error=0x%x", error);
     RT_LOG(RT_LOG_WARNING, "exec stream_id=%d target stream_id=%u pos=%u",
@@ -2777,8 +2776,7 @@ rtError_t Context::ModelAddEndGraph(Model * const mdl, Stream * const stm, const
             COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, notify == nullptr, RT_ERROR_NOTIFY_NEW,
                 "Add end graph of model failed, new notify failed.");
             error = notify->Setup();
-            COND_PROC_RETURN_WARN(error != RT_ERROR_NONE, error,
-                DELETE_O(notify), "Notify setup failed, retCode=%#x", error);
+            COND_PROC_RETURN_WARN(error != RT_ERROR_NONE, error, DELETE_O(notify), "Notify setup, retCode=%#x", error);
         }
 
         error = notify->Record(stm);
@@ -4413,13 +4411,6 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
             "capture model load complete failed, device_id=%u, origin stream_id=%d, "
             "capture model_id=%u, stream_id=%d, retCode=%#x.",
             device_->Id_(), stm->Id_(), captureModel->Id_(), captureStream->Id_(), error);
-    }
-
-    Profiler *profilerPtr = Runtime::Instance()->Profiler_();
-    if (profilerPtr != nullptr) {
-        if (profilerPtr->GetTrackProfEnable()) {
-            captureModelTmp->ReportedStreamInfoForProfiling();
-        }
     }
 
     (void)captureModel->ModelExecuteType();
