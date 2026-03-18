@@ -2582,12 +2582,12 @@ rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_
     return impl_->StreamGetTasks(stm, tasks, numTasks);
 }
 
-rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+rtError_t ApiDecorator::TaskGetType(rtTask_t task, rtTaskType *type)
 {
     return impl_->TaskGetType(task, type);
 }
 
-rtError_t ApiDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+rtError_t ApiDecorator::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
     return impl_->TaskGetSeqId(task, id);
 }
