@@ -74,8 +74,12 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     AicpuOpType opType = AicpuOpType::MALLOC;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
     error = SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPoolId, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
-    RT_LOG(RT_LOG_INFO, "Memory allocated from pool, size=%" PRIu64 ", memPoolId=%" PRIx64,
-           size, RtPtrToValue<void *> (memPoolId));
+    RT_LOG(RT_LOG_INFO, "Memory allocated from pool, size=%" PRIu64 ", memPoolId=%" PRIx64, size, RtPtrToValue<void *> (memPoolId));
+    if (error != RT_ERROR_NONE) {
+        (void)SomaApi::FreeToMemPool(RtValueToPtr<void*>(va));
+        RT_LOG(RT_LOG_ERROR, "Soma malloc aicpu kernel launch failed, size=%" PRIu64 ", memPoolId=%" PRIx64, size,
+            RtPtrToValue<void*>(memPoolId));
+    }
     return error;
 }
  
@@ -102,7 +106,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     AicpuOpType opType = AicpuOpType::FREE;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
     error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
-    
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%" PRIx64, va, RtPtrToValue<void*>(memPool));
     return error;
 }
  
@@ -160,17 +165,13 @@ rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint6
     rtArgs.args = &args;
     rtArgs.argsSize = sizeof(args);
     rtError_t error;
-    rtError_t validation_error = SomaAicpuLaunchValidation(&launchNames, 1U, &rtArgs, stm, 0U);
-    ERROR_GOTO_MSG_INNER(validation_error, ERROR_RECYCLE, "Soma aicpu kernel validation failed.");
- 
+    error = SomaAicpuLaunchValidation(&launchNames, 1U, &rtArgs, stm, 0U);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Soma aicpu launch param validation failed, error code=[%d]", error);
+    
     error = StreamLaunchCpuKernel(&launchNames, 1U, &rtArgs, stm, 0U);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Soma aicpu kernel StreamLaunchCpuKernel failed.");
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Soma aicpu launch failed error code=[%d]", error);
  
     return RT_ERROR_NONE;
- 
-ERROR_RECYCLE:
-    opType == 1 ? (void)0 : (void)SomaApi::FreeToMemPool(RtValueToPtr<void*>(va));
-    return error;
 }
  
 }  // namespace runtime
