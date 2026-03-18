@@ -31,11 +31,12 @@ class ApiProfileLogDecorator;
 
 class Profiler : public NoCopy {
 public:
-    explicit Profiler(Api * const apiObj);
+    explicit Profiler();
     ~Profiler() override;
 
-    rtError_t Init();
-
+    rtError_t InitApiProfiler(Api * const apiObj);
+    rtError_t InitApiEventProfiler(ApiEvent * const apiEventObj);
+    
     bool IsEnabled(const uint32_t devId) const;
 
     const ApiProfileDecorator *GetApiProfileDecorator() const
@@ -46,6 +47,16 @@ public:
     const ApiProfileLogDecorator *GetApiProfileLogDecorator_() const
     {
         return apiProfileLogDecorator_;
+    }
+
+    const ApiEventProfileDecorator *GetApiEventProfileDecorator() const
+    {
+        return apiEventProfileDecorator_;
+    }
+
+    const ApiEventProfileLogDecorator *GetApiEventProfileLogDecorator_() const
+    {
+        return apiEventProfileLogDecorator_;
     }
 
     rtProfCfg_t *ProfCfgPtr()
@@ -141,8 +152,11 @@ public:
 
 private:
     Api *api_;
+    ApiEvent *apiEvent_;
     ApiProfileDecorator *apiProfileDecorator_;
+    ApiEventProfileDecorator *apiEventProfileDecorator_;
     ApiProfileLogDecorator *apiProfileLogDecorator_;
+    ApiEventProfileLogDecorator *apiEventProfileLogDecorator_;
     rtProfCfg_t profCfg_;
 
     bool trackProfEnable_;
