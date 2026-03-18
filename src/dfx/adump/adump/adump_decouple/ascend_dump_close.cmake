@@ -76,7 +76,7 @@ set(ascendDumpHeaderList
     ${ADUMP_ADUMP_DIR}/printf/dump_printf/
     ${LIBC_SEC_HEADER}
     ${PROJECT_TOP_DIR}/pkg_inc
-    ${PROJECT_TOP_DIR}/pkg_inc/base
+    ${PROJECT_TOP_DIR}/include/dfx
     ${ADUMP_DEPENDENCE_INC}/aicpu/
 )
 
