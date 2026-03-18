@@ -109,6 +109,7 @@ public:
     rtError_t SegmentFree(uint64_t ptr);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size);
     static inline Segment* CreateSegment(uint64_t base, uint64_t size, Segment *next, Segment *prev);
+    static inline void DeleteSegment(Segment*& segment);
     uint64_t MemPoolId() const { return RtPtrToValue(this); }
     uint64_t PoolSegAddr() const { return base_; }
     uint64_t PoolSize() const { return static_cast<uint64_t>(size_); }
@@ -166,12 +167,13 @@ public:
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
     rtError_t RemoveMemPool(SegmentManager* memPool);
     static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
+    static inline void DeleteManager(SegmentManager*& manager);
     void CleanupDevice(uint32_t deviceId);
     bool QueryMemPool(SegmentManager *p);
-    std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const {return sequenceMap_;}
-    std::unordered_map<int32_t, uint64_t> GetStreamSeqId() const {return streamSeqId_;}
+    std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const;
+    std::unordered_map<int32_t, uint64_t> GetStreamSeqId() const;
     void UpdateSeqMap(const int32_t streamId, const int32_t eventId);
-    void UpdateEventsMap(const int32_t streamId, const int32_t eventId);
+    void UpdateEventMap(const int32_t streamId, const int32_t eventId);
     void RemoveFromEventMap(const int32_t eventId);
     void RemoveSeqMap(rtStream_t stream);
     static void StreamStateCallback(rtStream_t stm, rtStreamState type, void *args);
