@@ -2822,6 +2822,8 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     ccuSqe[0].instStartId = 2U;
     ccuSqe[0].resv.ccuResvDesc1.missionId = 4U;
     errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x2;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].dieId = 1U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].missionId = 4U;
     for (uint8_t idx = 0U; idx < 10; idx++) {
         ccuSqe[0].usrData[idx] = 0xFFFFFFFF;
     }
