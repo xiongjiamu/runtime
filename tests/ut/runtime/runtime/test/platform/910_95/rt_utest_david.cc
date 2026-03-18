@@ -2803,17 +2803,10 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
 {
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    Model *model;
     Stream *stream;
-    Notify *notify;
 
     ret = rtStreamCreate((rtStream_t *)&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelCreate((rtModel_t *)&model, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    notify->SetEndGraphModel(model);
 
     TaskInfo taskInfo = {0};
     taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
@@ -2852,11 +2845,7 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
 
-    ret = rtNotifyDestroy(notify);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
