@@ -152,86 +152,6 @@ public:
     rtError_t StreamGetFlags(Stream * const stm, uint32_t * const flags) override;
 
     // event API
-    rtError_t EventCreate(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventDestroy(Event *evt) override;
-    rtError_t EventDestroySync(Event *evt) override;
-    rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventReset(Event * const evt, Stream * const stm) override;
-    rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
-    rtError_t EventQuery(Event * const evt) override;
-    rtError_t EventQueryStatus(Event * const evt, rtEventStatus_t * const status) override;
-    rtError_t EventQueryWaitStatus(Event * const evt, rtEventWaitStatus_t * const status) override;
-    rtError_t EventElapsedTime(float32_t * const retTime, Event * const startEvt, Event * const endEvt) override;
-    rtError_t EventGetTimeStamp(uint64_t * const retTime, Event * const evt) override;
-    rtError_t GetEventID(Event * const evt, uint32_t * const evtId) override;
-    rtError_t IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle) override;
-    rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) override;
-    // memory API
-    rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
-        const uint16_t moduleId = MODULEID_RUNTIME) override;
-    rtError_t DevFree(void * const devPtr) override;
-    rtError_t DevDvppMalloc(void ** const devPtr, const uint64_t size, const uint32_t flag,
-        const uint16_t moduleId = MODULEID_RUNTIME) override;
-    rtError_t DevDvppFree(void * const devPtr) override;
-    rtError_t HostMalloc(void ** const hostPtr, const uint64_t size, const uint16_t moduleId = MODULEID_RUNTIME) override;
-    rtError_t HostMallocWithCfg(void ** const hostPtr, const uint64_t size,
-        const rtMallocConfig_t *cfg = nullptr) override;
-    rtError_t HostFree(void * const hostPtr) override;
-    rtError_t MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const in,
-        rtMallocHostSharedMemoryOut * const out) override;
-    rtError_t FreeHostSharedMemory(rtFreeHostSharedMemoryIn * const in) override;
-    rtError_t HostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr) override;
-    rtError_t HostRegisterV2(void *ptr, uint64_t size, uint32_t flag) override;
-    rtError_t HostUnregister(void *ptr) override;
-    rtError_t HostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities) override;
-    rtError_t HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag) override;
-    rtError_t ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
-        const uint16_t moduleId = MODULEID_RUNTIME) override;
-    rtError_t ManagedMemFree(const void * const ptr) override;
-    rtError_t MemAdvise(void *devPtr, uint64_t count, uint32_t advise) override;
-    rtError_t DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
-        const uint16_t moduleId = MODULEID_RUNTIME) override;
-    rtError_t FlushCache(const uint64_t base, const size_t len) override;
-    rtError_t InvalidCache(const uint64_t base, const size_t len) override;
-    rtError_t MemCopySync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-        const rtMemcpyKind_t kind, const uint32_t checkKind = INVALID_CHECK_KIND) override;
-    rtError_t MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-                            const rtMemcpyKind_t kind) override;
-    rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-        const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
-        const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
-        const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
-    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
-    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
-    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
-    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
-    rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
-                                  Stream * const stm, bool needCpuTask = false) override;
-    rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
-        Stream *stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isMemcpyDesc = false) override;
-    rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t cnt, const rtRecudeKind_t kind,
-        const rtDataType_t type, Stream * const stm,
-        const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
-    rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cnt, const rtRecudeKind_t kind,
-        const rtDataType_t type, Stream * const stm, void * const overflowAddr) override;
-    rtError_t MemSetSync(const void * const devPtr, const uint64_t destMax, const uint32_t val,
-        const uint64_t cnt) override;
-    rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
-        Stream * const stm) override;
-    rtError_t MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize) override;
-    rtError_t MemGetInfo(size_t * const freeSize, size_t * const totalSize) override;
-    rtError_t MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t * const info) override;
-    rtError_t CheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve) override;
-    rtError_t GetMemUsageInfo(const uint32_t deviceId, rtMemUsageInfo_t * const memUsageInfo,
-                              const size_t inputNum, size_t * const outputNum) override;
-    rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
-        size_t * const totalSize) override;
-    rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
-    rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
-    rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
-    rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
-        const uint64_t width, const uint64_t height,
         const rtMemcpyKind_t kind = RT_MEMCPY_RESERVED, const rtMemcpyKind newKind = RT_MEMCPY_KIND_MAX) override;
     rtError_t MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height, Stream * const stm,
@@ -430,12 +350,10 @@ public:
     rtError_t ModelDebugDotPrint(const Model * const mdl) override;
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;
-    rtError_t ModelUpdate(Model* mdl) override;
     rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
     rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
-    rtError_t ModelTaskDisable(TaskInfo* const task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -785,10 +703,6 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
-
-    // task
-    rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
-    rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
 };
 }
 }
