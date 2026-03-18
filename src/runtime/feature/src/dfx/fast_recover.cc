@@ -47,7 +47,7 @@ rtError_t CtxStreamTaskClean(Context *const ctx)
     return error;
 }
 
-rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
+rtError_t DeviceTaskSendStop(const int32_t devId, const uint32_t timeRemain)
 {
     RT_LOG(RT_LOG_INFO, "DeviceStop[%u] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
@@ -61,14 +61,14 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
         error = ctx->Device_()->Driver_()->StopSqSend(static_cast<uint32_t>(devId), ctx->Device_()->DevGetTsId());
         ERROR_RETURN(error, "ctx clean fail, retCode=%#x.", error);
         const uint64_t count = ClockGetTimeIntervalUs(startTime);
-        COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
+        COND_RETURN_ERROR(((timeRemain != 0U) && (count / 1000 >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
             "Abort kill timeout, device_id=%u, time=%luus", devId, count);
     }
     RT_LOG(RT_LOG_INFO, "DeviceStop[%u] end", devId);
     return error;
 }
 
-rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t timeRemain)
+rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint32_t timeRemain)
 {
     RT_LOG(RT_LOG_INFO, "DeviceKill[%u] op=%u start", devId, op);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
@@ -99,7 +99,7 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
                 "TS param invalid or proc unfinished, device_id=%u, op=%u, result=%u.", devId, op, result);
 
             count = ClockGetTimeIntervalUs(startTime);
-            COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
+            COND_RETURN_ERROR(((timeRemain != 0U) && (count / 1000 >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
                 "Abort kill timeout, device_id=%u, op=%u, time=%luus", devId, op, count);
             (void)mmSleep(1U);
         }
@@ -110,7 +110,7 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
     return error;
 }
 
-rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_t timeRemain)
+rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint32_t timeRemain)
 {
     RT_LOG(RT_LOG_INFO, "DeviceQuery[%u] op=%u start.", devId, op);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
@@ -144,7 +144,7 @@ rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_
                 "TS param invalid, device_id=%u, op=%u, result=%u.", devId, op, status);
 
             count = ClockGetTimeIntervalUs(startTime);
-            COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)),
+            COND_RETURN_ERROR(((timeRemain != 0U) && (count / 1000 >= timeRemain)),
                 RT_ERROR_WAIT_TIMEOUT, "Abort query timeout, device_id=%u, op=%u, time=%luus.", devId, op, count);
             (void)mmSleep(5U);
         }
@@ -155,7 +155,7 @@ rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_
     return error;
 }
 
-rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
+rtError_t DeviceTaskSendResume(const int32_t devId, const uint32_t timeRemain)
 {
     RT_LOG(RT_LOG_INFO, "DeviceResume[%u] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
@@ -188,7 +188,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         ctx->SetFailureError(RT_ERROR_NONE);
     }
     count = ClockGetTimeIntervalUs(startTime);
-    COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)),
+    COND_RETURN_ERROR(((timeRemain != 0U) && (count / 1000 >= timeRemain)),
         RT_ERROR_WAIT_TIMEOUT, "DeviceResume timeout, device_id=%u, time=%lu us", devId, count);
     RT_LOG(RT_LOG_INFO, "DeviceResume[%u] end, time=%lu us.", devId, count);
     return error;
