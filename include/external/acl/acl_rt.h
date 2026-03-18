@@ -3650,7 +3650,7 @@ ACL_FUNC_VISIBILITY aclError aclrtActiveStream(aclrtStream activeStream, aclrtSt
  * @param rightValue [in]  pointer of target value
  * @param dataType [in]    data type of target value
  * @param trueStream [in]  stream to be activated when condition is met
- * @param falseStream [in] stream to be activated when condition is not met
+ * @param falseStream [in] reserved parameter
  * @param stream [in]      stream to send task
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4319,6 +4319,16 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdl
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type);
+
+/**
+ * @ingroup AscendCL
+ * @brief get sequence id of the task
+ * @param [in] task: task handle
+ * @param [out] id: sequence id of the task
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetSeqId(aclmdlRITask task, uint32_t *id);
 
 /**
  * @ingroup AscendCL

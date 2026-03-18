@@ -1615,6 +1615,8 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         COND_RETURN_ERROR((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "stream_id=%d is abort.", streamId_);
         error = CheckContextStatus(false);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR((GetStreamStatus() != StreamStatus::NORMAL), RT_ERROR_STREAM_SYNC,
+            "stream status is %u, device_id=%u, stream_id=%d.", GetStreamStatus(), device_->Id_(), Id_());
         if ((IsTaskExcuted(GetExecuteEndTaskId(), taskId)) || (sqHead == GetTaskPosTail())) {
             return RT_ERROR_NONE;
         }
@@ -3956,6 +3958,7 @@ void Stream::ResetStreamConstruct()
     errorMsg_.clear();
     taskIdToTaskTagMap_.clear();
     latestConcernedTaskId.Set(MAX_UINT16_NUM);
+    SetStreamStatus(StreamStatus::NORMAL);
     if (taskResMang_ != nullptr) {
         taskResMang_->ResetTaskRes();
     }
@@ -4139,8 +4142,7 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         if (error != RT_ERROR_NONE) {
             ctx->FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.",
-                device_->Id_(), Id_());
+            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
             return error;
         }
         UpdateCascadeCaptureStreamInfo(newCaptureStream, curCaptureStream);
@@ -4154,14 +4156,18 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
         Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
+        Model *m = curCaptureStream->Model_();
+        if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
+            (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
+        }
     } else {
         SingleStreamTerminateCapture();
         return errCode;
     }
 
     RT_LOG(RT_LOG_INFO,
-        "Alloc task in capture stream successfully, device id = %u, origin stream_id=%d, capture stream_id=%d.",
-        device_->Id_(), Id_(), curCaptureStream->Id_());
+        "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
+        "task sequence id=%u.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
     return RT_ERROR_NONE;
 }
 
