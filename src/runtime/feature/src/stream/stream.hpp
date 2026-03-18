@@ -1427,6 +1427,12 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+
+    // Auto Split 辅助方法
+    rtError_t InitAutoSplitBasicParams();
+    rtError_t AllocPosToTaskIdMap();
+    rtError_t AllocAutoSplitContext();
+    rtError_t AllocSqeBufferForAutoSplit();
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
