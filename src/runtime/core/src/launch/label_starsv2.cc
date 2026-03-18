@@ -50,7 +50,7 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
     tskErrRecycle.ReleaseGuard();
 
     dstStm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtStreamLabelSwitchIndexTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtStreamLabelSwitchIndexTask->taskSn);
     return error;
 }
 
