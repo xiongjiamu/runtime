@@ -12,7 +12,6 @@ project(tsdclient)
 
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-include(${RUNTIME_DIR}/cmake/third_party/openssl.cmake)
 include(${RUNTIME_DIR}/cmake/intf_pub_linux.cmake)
 
 set(PROTO_LIST
