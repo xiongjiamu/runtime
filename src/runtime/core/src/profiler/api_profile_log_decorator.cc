@@ -289,54 +289,6 @@ rtError_t ApiProfileLogDecorator::StreamGetMode(const Stream * const stm, uint64
     return error;
 }
 
-rtError_t ApiProfileLogDecorator::EventCreate(Event ** const evt, const uint64_t flag)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_EVENT_CREATE, profiler_);
-    const rtError_t error = impl_->EventCreate(evt, flag);
-    record.SaveRecord();
-    return error;
-}
-
-rtError_t ApiProfileLogDecorator::EventCreateEx(Event ** const evt, const uint64_t flag)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_EVENT_CREATE_EX, profiler_);
-    const rtError_t error = impl_->EventCreateEx(evt, flag);
-    record.SaveRecord();
-    return error;
-}
-
-rtError_t ApiProfileLogDecorator::GetEventID(Event * const evt, uint32_t * const evtId)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_GetEventID, profiler_);
-    const rtError_t error = impl_->GetEventID(evt, evtId);
-    record.SaveRecord();
-    return error;
-}
-
-rtError_t ApiProfileLogDecorator::EventDestroy(Event * evt)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_EVENT_DESTROY, profiler_);
-    const rtError_t error = impl_->EventDestroy(evt);
-    record.SaveRecord();
-    return error;
-}
-
-rtError_t ApiProfileLogDecorator::EventRecord(Event * const evt, Stream * const stm)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_EVENT_RECORD, profiler_);
-    const rtError_t error = impl_->EventRecord(evt, stm);
-    record.SaveRecord();
-    return error;
-}
-
-rtError_t ApiProfileLogDecorator::EventSynchronize(Event * const evt, const int32_t timeout)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_EVENT_SYNCHRONIZE, profiler_);
-    const rtError_t error = impl_->EventSynchronize(evt, timeout);
-    record.SaveRecord();
-    return error;
-}
-
 rtError_t ApiProfileLogDecorator::DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
 {
