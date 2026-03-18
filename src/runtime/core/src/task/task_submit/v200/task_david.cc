@@ -78,7 +78,7 @@ void TaskRollBack(Stream * const stm, uint32_t pos)
         return;
     }
 
-    if (stm->IsSoftwareSqEnable()) {
+    if (stm->IsSoftwareSqEnable() || stm->IsAutoSplitSq()) {
         Device *dev = stm->Device_();
         TaskInfo *taskInfo = dev->GetTaskFactory()->GetTask(stm->Id_(), static_cast<uint16_t>(pos));
         if (taskInfo == nullptr) {
@@ -193,7 +193,7 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, std::un
 
     // 释放锁执行 stream active
     lock.unlock();
-    error = CondStreamActive(newSlaveStream, prevStream);
+    error = CondStreamActive(newSlaveStream, prevStream, nullptr, true);
     lock.lock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
@@ -608,7 +608,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
         profilerPtr->ReportTaskTrack(taskInfo, devId);
     }
 
-    if (stm->IsSoftwareSqEnable()) {
+    if (stm->IsSoftwareSqEnable() || stm->IsAutoSplitSq()) {
         dev->GetTaskFactory()->SetSerialId(stm, taskInfo);
         sqBaseAddr = 0ULL;
     } else {
@@ -717,7 +717,7 @@ rtError_t CheckTaskCanSend(Stream * const stm)
         stm->Device_()->Id_(), stm->Id_());
 
     TaskResManageDavid *taskResManag = RtPtrToPtr<TaskResManageDavid *, TaskResManage *>(stm->taskResMang_);
-    if (unlikely(taskResManag == nullptr) && (!stm->IsSoftwareSqEnable())) {
+    if (unlikely(taskResManag == nullptr) && (!stm->IsSoftwareSqEnable()) && (!stm->IsAutoSplitSq())) {
         RT_LOG(RT_LOG_WARNING, "device_id=%u stream_id=%d(flags=0x%x) does not support send task.",
             stm->Device_()->Id_(), stm->Id_(), stm->Flags());
         return RT_ERROR_STREAM_INVALID;
