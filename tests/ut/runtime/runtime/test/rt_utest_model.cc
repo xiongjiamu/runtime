@@ -1392,10 +1392,6 @@ uint32_t headStreamFlags, bool exeStreamIsNull = false)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamCreateWithFlags(&streamTs, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (executorFlags != EXECUTOR_NONE) {
-        error = rtModelExecutorSet(model, executorFlags);
-        EXPECT_EQ(error, RT_ERROR_NONE);
-    }
     error = rtModelBindStream(model, streamTs, RT_INVALID_FLAG);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelBindStream(model, streamHead, RT_HEAD_STREAM);
@@ -1586,9 +1582,6 @@ TEST_F(ModelTest, acl_010_sink_model_coverage)
     error = rtStreamCreateWithFlags(&streamHead, 0, RT_STREAM_AICPU);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamCreateWithFlags(&streamTs, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtModelExecutorSet(model, EXECUTOR_AICPU);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelBindStream(model, streamTs, RT_INVALID_FLAG);

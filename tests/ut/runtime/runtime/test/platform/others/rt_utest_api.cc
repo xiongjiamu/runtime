@@ -630,8 +630,6 @@ TEST_F(ApiTest, stub_acl_interfaces)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelExit(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    error = rtModelExecutorSet(NULL,0);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelAbort(NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtsModelAbort(NULL);
@@ -2325,9 +2323,6 @@ TEST_F(ApiTest, label_api)
     ((Label *)label)->SetLabelDevAddr(NULL);
 
     error = rtLabelSet(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelGoto(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtLabelDestroy(label);
@@ -4886,11 +4881,6 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
     error = rtsLabelSwitchByIndex((void *)memPtr.devAddr, labelMax, labelList, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSet(label[2], stream[0]);
@@ -5081,12 +5071,7 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->LabelSwitchByIndex((void *)memPtr.devAddr, labelMax,
                                                                (void *)labelPtr.devAddr, (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtLabelGotoEx(label[2], stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
+    
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSet(label[2], stream[0]);
@@ -6152,25 +6137,6 @@ TEST_F(ApiTest, rts_st_notify_with_flag_notsupport)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
  
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
- 
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
- 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
- 
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
- 
-    GlobalMockObject::verify();
-    delete apiImpl;
-}
- 
 TEST_F(ApiTest, rtLabelListCpy)
 {
     rtError_t error;
@@ -7194,38 +7160,6 @@ TEST_F(ApiTest, get_taskid_streamid)
     error = rtGetTaskIdAndStreamID(&taskid, NULL);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-}
-
-TEST_F(ApiTest, rtGetMaxModelNum)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    MOCKER_CPP(&ApiImpl::CurrentContext)
-        .stubs()
-        .will(invoke(CurrentContextStub));
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtGetMaxModelNum2)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    bool oldHaveDevice = rtInstance->isHaveDevice_;
-    bool oldOffline = rtInstance->GetIsUserSetSocVersion();
-    rtInstance->isHaveDevice_ = false;
-    rtInstance->SetIsUserSetSocVersion(false);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->isHaveDevice_ = true;
-    rtInstance->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->isHaveDevice_ = oldHaveDevice;
-    rtInstance->SetIsUserSetSocVersion(oldOffline);
 }
 
 TEST_F(ApiTest, rts_api_get_taskid)

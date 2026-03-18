@@ -643,17 +643,6 @@ rtError_t rtGetAvailEventNum(uint32_t * const eventCount)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtGetMaxModelNum(uint32_t *maxModelCount)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->GetMaxModelNum(maxModelCount);
-    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtEventCreateWithFlag(rtEvent_t *evt, uint32_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -1383,17 +1372,6 @@ rtError_t rtCtxGetDevice(int32_t *devId)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtNameStream(rtStream_t stm, const char_t *name)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream * const exeStream = static_cast<Stream *>(stm);
-    const rtError_t error = apiInstance->NameStream(exeStream, name);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtNameEvent(rtEvent_t evt, const char_t *name)
 {
     Event * const namedEvent = static_cast<Event *>(evt);
@@ -1645,22 +1623,6 @@ rtError_t rtSetKernelReportCallback(rtKernelReportCallback callBack)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtModelSetExtId(rtModel_t mdl, uint32_t extId)
-{
-    Runtime *rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_MODEL_ID_FOR_AICPU)) {
-        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support.", rtInstance->GetChipType());
-        return RT_GET_EXT_ERRCODE(RT_ERROR_FEATURE_NOT_SUPPORT);
-    }
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelSetExtId(RtPtrToPtr<Model *>(mdl), extId);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtModelDestroy(rtModel_t mdl)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -1743,16 +1705,6 @@ rtError_t rtEndGraphEx(rtModel_t mdl, rtStream_t stm, uint32_t flags)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->ModelEndGraph(static_cast<Model *>(mdl), static_cast<Stream *>(stm), flags);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtModelExecutorSet(rtModel_t mdl, uint8_t flags)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecutorSet(static_cast<Model *>(mdl), flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2128,22 +2080,6 @@ rtError_t rtLabelSet(rtLabel_t lbl, rtStream_t stm)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm)
-{
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_LABEL_GOTO)) {
-        Api * const apiInstance = Api::Instance();
-        NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-        const rtError_t error = apiInstance->LabelGoto(static_cast<Label *>(lbl), static_cast<Stream *>(stm));
-        ERROR_RETURN_WITH_EXT_ERRCODE(error);
-        return ACL_RT_SUCCESS;
-    }
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtCtxCreateEx(rtContext_t *createCtx, uint32_t flags, int32_t devId)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -2246,18 +2182,6 @@ rtError_t rtLabelSwitchByIndex(void *ptr, uint32_t maxValue, void *labelInfoPtr,
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->LabelSwitchByIndex(ptr, maxValue, labelInfoPtr, static_cast<Stream *>(stm));
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtLabelGotoEx(rtLabel_t lbl, rtStream_t stm)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->LabelGotoEx(static_cast<Label *>(lbl), static_cast<Stream *>(stm));
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
