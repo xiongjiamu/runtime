@@ -208,7 +208,7 @@ TEST_F(SomaTest, StreamEventReuseTest_Event_Reuse)
     EXPECT_EQ(error, RT_ERROR_NONE);
     const int eventId = 0;
     const int streamId1 = 1;
-    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
+    PoolRegistry::Instance().UpdateEventMap(streamId, eventId);
     PoolRegistry::Instance().UpdateSeqMap(streamId1, eventId);
     Segment *segManager = memPool->StreamEventReuse(5U, 1, flag);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
@@ -230,9 +230,9 @@ TEST_F(SomaTest, StreamEventReuseTest_Reuse_None)
     error = memPool->SegmentAlloc(ptr, size, streamId, flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
-    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
+    PoolRegistry::Instance().UpdateEventMap(streamId, eventId);
     PoolRegistry::Instance().UpdateSeqMap(streamId1, eventId);
-    PoolRegistry::Instance().UpdateEventsMap(streamId, eventId);
+    PoolRegistry::Instance().UpdateEventMap(streamId, eventId);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Segment *ret = memPool->StreamEventReuse(5U, 1, flag);
