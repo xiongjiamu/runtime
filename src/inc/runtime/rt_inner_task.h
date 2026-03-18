@@ -97,7 +97,7 @@ RTS_API rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
 
 /**
  * @ingroup rt_task
- * @brief set the updateflag of the task
+ * @brief Set the task to disabled
  * @param [in, out] task: task handle
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input

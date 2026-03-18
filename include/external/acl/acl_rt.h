@@ -3302,7 +3302,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
 
 /**
  * @ingroup AscendCL
- * @brief Set task updateflag is disable
+ * @brief Set the task update flag to disabled
  * @param [in] task  task handle
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
