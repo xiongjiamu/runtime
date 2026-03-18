@@ -78,6 +78,11 @@ public:
         return (captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_READY);
     }
 
+    bool IsCaptureFinish() const
+    {
+        return (captureModelStatus_ > RT_CAPTURE_MODEL_STATUS_CAPTURE_INVALIDATED);
+    }
+
     bool IsCapturing() const
     {
         return ((captureModelStatus_ == RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE) ||
