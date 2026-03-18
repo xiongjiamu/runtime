@@ -109,24 +109,25 @@ rtError_t MdlTaskUpdate(const Stream * const desStm, uint32_t desTaskId, Stream 
     ERROR_PROC_RETURN_MSG_INNER(error, (void)dev->Driver_()->DevMemFree(devCopyMem, sinkStm->Device_()->Id_());,
         "stream_id=%d check fail, retCode=%#x.", sinkStm->Id_(), static_cast<uint32_t>(error));
     sinkStm->StreamLock();
-    error = AllocTaskInfo(&tsk, sinkStm, pos);
+    Stream *dstStm = sinkStm;  // 用于存储实际发送任务的 stream
+    error = AllocTaskInfoForCapture(&tsk, sinkStm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 sinkStm->StreamUnLock();
                                 (void)dev->Driver_()->DevMemFree(devCopyMem, sinkStm->Device_()->Id_());,
                                 "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                 sinkStm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(tsk, sinkStm, pos);
+    SaveTaskCommonInfo(tsk, dstStm, pos);
     (void)ModelTaskUpdateInit(tsk, static_cast<uint16_t>(desStm->Id_()), desTaskId,
-                              static_cast<uint16_t>(sinkStm->Id_()), devCopyMem, tilingTabLen, para);
-    error = DavidSendTask(tsk, sinkStm);
+                              static_cast<uint16_t>(dstStm->Id_()), devCopyMem, tilingTabLen, para);
+    error = DavidSendTask(tsk, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 TaskUnInitProc(tsk);
-                                TaskRollBack(sinkStm, pos);
+                                TaskRollBack(dstStm, pos);
                                 sinkStm->StreamUnLock();
                                 (void)dev->Driver_()->DevMemFree(devCopyMem, dev->Id_());,
                                 "Failed to submit model update task, error=%#x.", static_cast<uint32_t>(error));
     sinkStm->StreamUnLock();
-    sinkStm->PushbackTilingTblAddr(devCopyMem);
+    dstStm->PushbackTilingTblAddr(devCopyMem);
     RT_LOG(RT_LOG_INFO, "device_id=%u, devCopyMem=%p, stream_id=%d pos=%u.",
         dev->Id_(), devCopyMem, sinkStm->Id_(),pos);
     return RT_ERROR_NONE;
