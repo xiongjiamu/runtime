@@ -27,6 +27,7 @@
 #include "hwts.hpp"
 #include "stars.hpp"
 #include "device_properties.h"
+#include "rt_inner_mem.h"
 
 namespace cce {
 namespace runtime {
