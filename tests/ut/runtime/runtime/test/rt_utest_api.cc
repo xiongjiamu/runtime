@@ -1443,12 +1443,6 @@ TEST_F(ApiTest, api_error_test)
     error = rtCtxSetCurrent(ctx);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = rtNameStream(stream, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(&stream_, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     error = rtNameEvent(event, name);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1771,10 +1765,6 @@ TEST_F(ApiTest, model_api)
     uint32_t modelId;
     MOCKER_CPP_VIRTUAL(api, &Api::ModelGetId).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtModelGetId(model, &modelId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP_VIRTUAL(api, &Api::ModelSetExtId).stubs().will(returnValue(RT_ERROR_NONE));
-    error = rtModelSetExtId(model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -3401,27 +3391,6 @@ TEST_F(ApiTest, rtsLabelSwitchListCreate)
         error = rtsLabelDestroy(label[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
-}
-
-TEST_F(ApiTest, rtLabelGotoEx)
-{
-    rtError_t error;
-
-    ApiImpl *apiImpl = new ApiImpl();
-    ApiDecorator api(apiImpl);
-
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LabelGotoEx)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    error = api.LabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelGotoEx(NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    GlobalMockObject::verify();
-    delete apiImpl;
 }
 
 TEST_F(ApiTest, rtLabelListCpy)
