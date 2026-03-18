@@ -238,8 +238,11 @@ int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo,
         msTensor.tensorType = tensor.type;
         msTensor.format = tensor.format;
         msTensor.dataType = tensor.dataType;
-        for (size_t j = 0; j < tensor.shapeDim; ++j) {
+        for (size_t j = 0; j < tensor.shapeDim && j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
             msTensor.shape[j] = tensor.shape[j];
+        }
+        for (size_t k = tensor.shapeDim; k < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++k) {
+            msTensor.shape[k] = 0;
         }
         err = memcpy_s(dest + destOffset, sizeof(MsrofTensorData), &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
@@ -282,8 +285,11 @@ int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
         msTensor.tensorType = tensor.type;
         msTensor.format = tensor.format;
         msTensor.dataType = tensor.dataType;
-        for (size_t j = 0; j < tensor.shapeDim; ++j) {
+        for (size_t j = 0; j < tensor.shapeDim && j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
             msTensor.shape[j] = tensor.shape[j];
+        }
+        for (size_t k = tensor.shapeDim; k < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++k) {
+            msTensor.shape[k] = 0;
         }
         err = memcpy_s(dest + destOffset, infoSize - destOffset, &msTensor, sizeof(MsrofTensorData));
         if (err != EOK) {
