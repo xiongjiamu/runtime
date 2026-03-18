@@ -140,7 +140,7 @@ rtError_t StreamCCULaunch(Stream *stm, rtCcuTaskInfo_t *taskInfo)
                                 "ccuLaunchTask submit failed, stream_id=%d, retCode=%#x.",
                                 stm->Id_(), static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), ccuLaunchTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), ccuLaunchTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -351,7 +351,7 @@ rtError_t StreamNpuGetFloatStatus(void * const outputAddrPtr, const uint64_t out
                                 "NpuGetFloatStatus submit failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtNpuGetFloatStatusTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtNpuGetFloatStatusTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
@@ -385,7 +385,7 @@ rtError_t StreamNpuClearFloatStatus(const uint32_t checkMode, Stream * const stm
                                 "rtNpuClearFloatStatusTask submit failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtNpuClearFloatStatusTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtNpuClearFloatStatusTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
@@ -491,7 +491,7 @@ rtError_t SetOverflowSwitchOnStream(Stream * const stm, const uint32_t flags)
                                        stm->Id_(), static_cast<uint32_t>(error));
     stm->StreamUnLock();
     stm->SetOverflowSwitch(flags != 0U);
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), tsk->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -551,7 +551,7 @@ rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm)
                                        "Ub Doorbell submit failed, stream_id=%d, retCode=%#x",
                                        streamId, static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtUbSendTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtUbSendTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
@@ -614,7 +614,7 @@ rtError_t StreamNopTask(Stream * const stm)
                                 "nop task submit task submit failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtNopTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtNopTask->taskSn);
     error = SubmitTaskPostProc(stm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
@@ -806,7 +806,7 @@ static rtError_t CallbackLaunchForDavid(const rtCallback_t callBackFunc, void * 
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), rtCbLaunchTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtCbLaunchTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
@@ -853,7 +853,7 @@ rtError_t StreamWriteValue(rtWriteValueInfo_t * const info, Stream * const stm)
                                        "WriteValue task submit failed, retCode=%#x.",
                                        static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), writeValTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), writeValTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
@@ -904,7 +904,7 @@ rtError_t StreamWriteValuePtr(const rtWriteValueInfo_t * const writeValueInfo, S
                                        "WriteValuePtr task submit failed, retCode=%#x.",
                                        static_cast<uint32_t>(error));
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), writeValPtrTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), writeValPtrTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
