@@ -372,15 +372,6 @@ rtError_t ApiProfileLogDecorator::DevDvppMalloc(void ** const devPtr, const uint
     return error;
 }
 
-rtError_t ApiProfileLogDecorator::GetDevArgsAddr(Stream * const stm, rtArgsEx_t * const argsInfo,
-    void ** const devArgsAddr, void ** const argsHandle)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_GET_DEV_ARG_ADDR, profiler_);
-    const rtError_t error = impl_->GetDevArgsAddr(stm, argsInfo, devArgsAddr, argsHandle);
-    record.SaveRecord();
-    return error;
-}
-
 rtError_t ApiProfileLogDecorator::DevDvppFree(void * const devPtr)
 {
     ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_DEV_FREE, profiler_);

@@ -21,15 +21,6 @@ void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint
     UNUSED(devId);
 }
 
-rtError_t SubmitRdmaPiValueModifyTask(
-    Stream *const stm, const rtFftsPlusTaskInfo_t *const fftsPlusTaskInfo, const void *deviceDescAlignBuf)
-{
-    UNUSED(stm);
-    UNUSED(fftsPlusTaskInfo);
-    UNUSED(deviceDescAlignBuf);
-    return RT_ERROR_NONE;
-}
-
 void ConstructSqeRdmaPiValueModifyTask(TaskInfo *taskInfo, rtStarsSqe_t *const command)
 {
     UNUSED(taskInfo);

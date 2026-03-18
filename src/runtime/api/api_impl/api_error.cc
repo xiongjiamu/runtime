@@ -137,24 +137,6 @@ rtError_t ApiErrorDecorator::GetAddrByFun(const void * const stubFunc, void ** c
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
-                                                         void ** const addr, uint32_t * const prefetchCnt)
-{
-    NULL_PTR_RETURN_MSG_OUTER(hdl, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(kernelInfoExt, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(prefetchCnt, RT_ERROR_INVALID_VALUE);
-
-    const auto name = reinterpret_cast<const char_t *>(kernelInfoExt);
-    const auto len = strnlen(name, static_cast<size_t>(NAME_MAX_LENGTH));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= NAME_MAX_LENGTH, RT_ERROR_INVALID_VALUE, len, 
-        "less than " + std::to_string(NAME_MAX_LENGTH));
-
-    const rtError_t error = impl_->GetAddrAndPrefCntWithHandle(hdl, kernelInfoExt, addr, prefetchCnt);
-    ERROR_RETURN(error, "get addr and prefCnt failed");
-    return error;
-}
-
 rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
@@ -1916,18 +1898,6 @@ rtError_t ApiErrorDecorator::MemcpyAsyncWithDesc(rtMemcpyDesc_t desc, Stream *st
     (void)memset_s(&cfgInfo, sizeof(rtTaskCfgInfo_t), 0, sizeof(rtTaskCfgInfo_t));
 
      return MemcpyAsyncPtr(reinterpret_cast<rtMemcpyAddrInfo *>(desc), UINT32_MAX, UINT32_MAX, stm, &cfgInfo, true);
-}
-
-rtError_t ApiErrorDecorator::GetDevArgsAddr(Stream *stm, rtArgsEx_t *argsInfo, void **devArgsAddr, void **argsHandle)
-{
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
-    NULL_PTR_RETURN_MSG(curStm, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(argsInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(devArgsAddr, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(argsHandle, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = impl_->GetDevArgsAddr(curStm, argsInfo, devArgsAddr, argsHandle);
-    ERROR_RETURN_MSG_INNER(error, "GetDevArgsAddr failed, stream_id=%d.", curStm->Id_());
-    return error;
 }
 
 rtError_t ApiErrorDecorator::MemcpyAsyncCheckParam(const rtMemcpyKind_t kind, const Stream * const stm) const

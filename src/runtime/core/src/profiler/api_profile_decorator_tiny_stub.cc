@@ -97,15 +97,6 @@ rtError_t ApiProfileDecorator::FusionLaunch(void * const fusionInfo, Stream * co
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiProfileDecorator::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo,
-    Stream * const stm, const uint32_t flag)
-{
-    UNUSED(fftsPlusTaskInfo);
-    UNUSED(stm);
-    UNUSED(flag);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
 rtError_t ApiProfileDecorator::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream * const stm)
 {
     UNUSED(sqIndex);

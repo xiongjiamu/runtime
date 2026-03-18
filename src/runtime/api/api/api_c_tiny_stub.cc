@@ -108,16 +108,6 @@ rtError_t rtNpuGetFloatStatus(void * outputAddrPtr, uint64_t outputSize, uint32_
 }
 
 VISIBILITY_DEFAULT
-RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **devArgsAddr, void **argsHandle)
-{
-    (void)stm;
-    (void)argsInfo;
-    (void)devArgsAddr;
-    (void)argsHandle;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtSetIpcNotifySuperPodPid(const char *name, uint32_t sdid, int32_t pid)
 {
     (void)name;
@@ -420,21 +410,6 @@ rtError_t rtGetBinaryDeviceBaseAddr(void *handle, void **deviceBase)
 {
     (void)handle;
     (void)deviceBase;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
-
-rtError_t rtFftsPlusTaskLaunch(rtFftsPlusTaskInfo_t *fftsPlusTaskInfo, rtStream_t stm)
-{
-    (void)fftsPlusTaskInfo;
-    (void)stm;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
-
-rtError_t rtFftsPlusTaskLaunchWithFlag(rtFftsPlusTaskInfo_t *fftsPlusTaskInfo, rtStream_t stm, uint32_t flag)
-{
-    (void)fftsPlusTaskInfo;
-    (void)stm;
-    (void)flag;
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 

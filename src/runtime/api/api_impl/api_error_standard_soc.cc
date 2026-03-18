@@ -371,26 +371,6 @@ rtError_t ApiErrorDecorator::GetBinaryDeviceBaseAddr(const Program * const prog,
     return impl_->GetBinaryDeviceBaseAddr(prog, deviceBase);
 }
 
-rtError_t ApiErrorDecorator::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo,
-    Stream * const stm, const uint32_t flag)
-{
-    NULL_PTR_RETURN_MSG_OUTER(fftsPlusTaskInfo, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(fftsPlusTaskInfo->fftsPlusSqe, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(fftsPlusTaskInfo->fftsPlusSqe->readyContextNum);
-    NULL_PTR_RETURN_MSG_OUTER(fftsPlusTaskInfo->descBuf, RT_ERROR_INVALID_VALUE);
-    const rtFftsPlusSqe_t * const sqe = fftsPlusTaskInfo->fftsPlusSqe;
-
-    COND_RETURN_OUT_ERROR_MSG_CALL(
-        ((CONTEXT_LEN) * (static_cast<uint32_t>(sqe->totalContextNum)) !=
-        (static_cast<uint32_t>(fftsPlusTaskInfo->descBufLen))),
-        RT_ERROR_INVALID_VALUE, "Invalid task information. descBufLen=%u(bytes), totalContextNum=%u.",
-        static_cast<uint32_t>(fftsPlusTaskInfo->descBufLen), static_cast<uint32_t>(sqe->totalContextNum));
-
-    const rtError_t error = impl_->FftsPlusTaskLaunch(fftsPlusTaskInfo, stm, flag);
-    ERROR_RETURN(error, "FFTS plus launch failed");
-    return error;
-}
-
 rtError_t ApiErrorDecorator::LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg)
 {
     return impl_->LaunchDqsTask(stm, taskCfg);

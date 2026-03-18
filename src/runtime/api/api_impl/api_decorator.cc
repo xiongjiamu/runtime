@@ -95,12 +95,6 @@ rtError_t ApiDecorator::GetAddrByFun(const void * const stubFunc, void ** const 
     return impl_->GetAddrByFun(stubFunc, addr);
 }
 
-rtError_t ApiDecorator::GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
-    void ** const addr, uint32_t * const prefetchCnt)
-{
-    return impl_->GetAddrAndPrefCntWithHandle(hdl, kernelInfoExt, addr, prefetchCnt);
-}
-
 rtError_t ApiDecorator::KernelGetAddrAndPrefCnt(void * const hdl, const uint64_t tilingKey,
     const void * const stubFunc, const uint32_t flag,  void ** const addr, uint32_t * const prefetchCnt)
 {
@@ -670,11 +664,6 @@ rtError_t ApiDecorator::MemcpyAsyncWithDesc(rtMemcpyDesc_t desc, Stream *stm, co
     UNUSED(kind);
     UNUSED(config);
     return RT_ERROR_NONE;
-}
-
-rtError_t ApiDecorator::GetDevArgsAddr(Stream *stm, rtArgsEx_t *argsInfo, void **devArgsAddr, void **argsHandle)
-{
-    return impl_->GetDevArgsAddr(static_cast<Stream *>(stm), argsInfo, devArgsAddr, argsHandle);
 }
 
 rtError_t ApiDecorator::ReduceAsync(void * const dst, const void * const src, const uint64_t cnt,
@@ -1422,12 +1411,6 @@ rtError_t ApiDecorator::StarsTaskLaunch(const void * const sqe, const uint32_t s
 rtError_t ApiDecorator::GetC2cCtrlAddr(uint64_t * const addr, uint32_t * const len)
 {
     return impl_->GetC2cCtrlAddr(addr, len);
-}
-
-rtError_t ApiDecorator::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo, Stream * const stm,
-    const uint32_t flag)
-{
-    return impl_->FftsPlusTaskLaunch(fftsPlusTaskInfo, stm, flag);
 }
 
 rtError_t ApiDecorator::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize,
