@@ -391,6 +391,10 @@ struct StarsDeviceErrorInfo {
         StarsCoreTimeoutDfxInfo      coreTimeoutDfxInfo;
     }u;
 };
+
+static_assert(sizeof(StarsDeviceErrorInfo) <= RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID,
+ 	          "Struct StarsDeviceErrorInfo size exceeds ringbuffer capacity.");
+
 /*********************************** ringbuffer for STARS ***********************************/
 
 // it is control info in device ringbuffer.
