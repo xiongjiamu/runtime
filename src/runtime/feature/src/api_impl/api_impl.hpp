@@ -783,6 +783,7 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t GetOverflowDetectionCapability(rtChipType_t chipType, int64_t *val);
 };
 }
 }
