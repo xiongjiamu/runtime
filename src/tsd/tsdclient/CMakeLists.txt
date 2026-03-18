@@ -61,7 +61,6 @@ target_include_directories(tsdclient PRIVATE
     ${RUNTIME_DIR}/pkg_inc/profiling
     ${RUNTIME_DIR}/pkg_inc/platform
     ${RUNTIME_DIR}/src/inc/
-    ${CRYPTO_INCLUDE_DIR}
 )
 
 target_compile_options(tsdclient PRIVATE
@@ -97,7 +96,6 @@ target_link_libraries(tsdclient PRIVATE
     ascendalog
     -Wl,--as-needed
     error_manager
-    crypto
     $<BUILD_INTERFACE:c_sec_headers>
     platform
 )
@@ -153,7 +151,6 @@ target_include_directories(tsdclient PRIVATE
     ${RUNTIME_DIR}/pkg_inc/platform
     ${RUNTIME_DIR}/src/dfx/error_manager/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
-    ${CRYPTO_INCLUDE_DIR}
 )
 
 target_compile_options(tsdclient PRIVATE
@@ -196,7 +193,6 @@ target_link_libraries(tsdclient PRIVATE
     unified_dlog
     -Wl,--as-needed
     error_manager
-    crypto_static
     $<BUILD_INTERFACE:c_sec_headers>
     platform
 )
