@@ -742,7 +742,7 @@ rtError_t NpuDriver::MemManagedAdvise(const void *const ptr, uint64_t size, uint
     const drvError_t drvRet = halMemManagedAdvise(RtPtrToPtr<DVdeviceptr>(ptr),
         static_cast<size_t>(size), advise, drvUvmLocation);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] MemManagedAdvise failed: size=%" PRIu64 ", advise=%u, drvRetCode=%u", size,
+        DRV_ERROR_PROCESS(drvRet, "[drv api] MemManagedAdvise failed: size=%" PRIu64 ", advise=%hu, drvRetCode=%u", size,
                         advise, static_cast<uint32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
