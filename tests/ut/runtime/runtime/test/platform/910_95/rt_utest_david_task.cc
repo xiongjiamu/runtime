@@ -1322,10 +1322,9 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclLinkDavinciTask)
     rtLogicCqReport_t logicCq = {};
     taskInfo.stream->Device_()->SetDeviceRas(false);
     logicCq.errorCode = HCCL_TASK_LINK_ERROR;
-    faultEventFlag = 7;
+    faultEventFlag = 0;
     SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_LINK_ERROR);
-    faultEventFlag = 0;
 
     ret = rtStreamDestroy(newStream);
     EXPECT_EQ(ret, RT_ERROR_NONE);

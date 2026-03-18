@@ -2834,18 +2834,21 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
     taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 7;
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
 
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
     errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
     taskInfo.stream->Device_()->SetDeviceRas(false);
+    faultEventFlag = 7;
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
 
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
     errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x5;
     taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 0;
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
 
