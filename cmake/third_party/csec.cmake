@@ -10,7 +10,8 @@
 
 include(ExternalProject)
 set(ABL_CSEC ${RUNTIME_DIR}/../abl/libc_sec)
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if (ENABLE_OPEN_SRC)
+    add_library(c_sec_headers INTERFACE)
     if (EXISTS "${ABL_CSEC}" AND IS_DIRECTORY "${ABL_CSEC}")
         message(STATUS "abl/libc_sec detected")
         add_subdirectory(${ABL_CSEC} ${CMAKE_BINARY_DIR}/libc_sec)
@@ -22,7 +23,11 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
         target_link_options(shared_c_sec PRIVATE -s)
         set(LIBC_SEC_HEADER ${ABL_CSEC}/include)
         add_library(c_sec ALIAS shared_c_sec)
-        install(TARGETS static_c_sec OPTIONAL DESTINATION runtime/lib)
+        if(PRODUCT_SIDE STREQUAL "host")
+            install(TARGETS static_c_sec DESTINATION runtime/lib COMPONENT npu-runtime)
+        else()
+            install(TARGETS shared_c_sec DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime)
+        endif()
     else()
         set(LOCAL_SRC_DIR "${OPEN_SOURCE_DIR}/libboundscheck-v1.1.16")
         if(EXISTS "${OPEN_SOURCE_DIR}/libboundscheck-v1.1.16.tar.gz")
@@ -92,22 +97,22 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
         add_library(shared_c_sec INTERFACE)
         target_link_libraries(shared_c_sec INTERFACE shared_c_sec_lib)
         add_dependencies(shared_c_sec csec_src)
+        add_dependencies(c_sec_headers csec_src)
         add_custom_target(csec_build DEPENDS csec_src)
         add_library(c_sec ALIAS shared_c_sec)
         if(PRODUCT_SIDE STREQUAL "device")
             install(FILES
-                ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION lib
+                ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME}
+                DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
             )
         else()
             install(FILES
                 ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION runtime/lib
+                DESTINATION runtime/lib COMPONENT npu-runtime
             )
         endif()    
         set(LIBC_SEC_HEADER ${CSEC_SOURCE_DIR}/include)
     endif()
-    add_library(c_sec_headers INTERFACE)
     target_include_directories(c_sec_headers INTERFACE
         $<BUILD_INTERFACE:${LIBC_SEC_HEADER}>
     )

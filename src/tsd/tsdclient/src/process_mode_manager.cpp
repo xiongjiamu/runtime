@@ -31,7 +31,6 @@
 #include "inc/process_util_common.h"
 #include "platform_info.h"
 
-
 namespace {
 // 每个OS上的1980芯片数目,每个芯片上每一种类型的进程都要创建一个，所以以芯片数为依据
 constexpr uint32_t PER_OS_CHIP_NUM(4U);
@@ -67,9 +66,9 @@ constexpr uint32_t SOC_VERSION_LEN = 50U;
 const std::map<std::string, std::vector<tsd::ChipType_t>> PKG_CHIP_SUPPORT_MAP = {
     {"aicpu_hccl.tar.gz", {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
     {"aicpu_hcomm.tar.gz", {tsd::CHIP_DC, tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
-    {"cann-hcomm-compat.tar.gz", {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
+    {"cann-hcomm-compat.tar.gz", {tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
     {HCCD_PKG_NAME, {tsd::CHIP_ASCEND_910B}},
-    {"cann-tsch-compat.tar.gz", {tsd::CHIP_ASCEND_910B}},
+    {"cann-tsch-compat.tar.gz", {}},
     {UDF_PKG_NAME, {tsd::CHIP_ASCEND_910B}},
     {HIXL_PKG_NAME, {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}}
 };
@@ -2240,6 +2239,7 @@ TSD_StatusT ProcessModeManager::CompareAndSendCommonSinkPkg(const std::string &p
         if (this->IsCommonSinkHostAndDevicePkgSame(pkgPureName)) {
             TSD_INFO("checksum of driver package[%s] is same as device[%u], idle[%d], skip send",
                 this->GetHostCommonSinkPackHashValue(pkgPureName).c_str(),
+                this->logicDeviceId_,
                 this->deviceIdle_);
             return true;
         }
@@ -2274,7 +2274,7 @@ bool ProcessModeManager::SupportLoadPkg(const std::string &pkgName) const
         }
     }
 
-    TSD_INFO("current device chip:%u dose not support package:%s", currentChipType, pkgName.c_str());
+    TSD_RUN_INFO("current device chip:%u does not support package:%s", currentChipType, pkgName.c_str());
     return false;
 }
 
@@ -2380,12 +2380,16 @@ bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
         return false;
     }
     TSD_INFO("get soc_version:%s", socVersion);
-    fe::PlatformInfoManager::Instance().InitializePlatformInfo();
-    fe::OptionalInfos optionalInfos;
-    fe::PlatFormInfos platformInfos;
-    fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);
-    auto ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+    fe::PlatformInfoManager::Instance().InitializePlatformInfo();	 
+    fe::OptionalInfos optionalInfos;	 
+    fe::PlatFormInfos platformInfos;	 
+    fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);	 
+    bool ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+    if (!ret) {
+        TSD_RUN_WARN("get short_soc_version by fe::PlatFormInfos::GetPlatformRes failed.");
+        return false;
+    } 
     TSD_RUN_INFO("get short_soc_version:%s", shortSocVersion.c_str());
-    return ret;
+    return true;
 }
 }  // namespace tsd

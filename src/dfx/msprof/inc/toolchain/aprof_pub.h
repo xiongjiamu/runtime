@@ -121,6 +121,7 @@ typedef void* VOID_PTR;
 #define ADPROF_TASK_TIME_L0 0x00000008ULL
 #define ADPROF_TASK_TIME_L1 0x00000010ULL
 #define ADPROF_TASK_TIME_L2 0x00000020ULL
+#define ADPROF_TASK_TIME_L3 0x00000040ULL
 
 /* Msprof report type of profiling(4500) */
 #define MSPROF_REPORT_DIAGNOSTIC_INFO_TYPE       0x010000U
@@ -600,6 +601,23 @@ MSVP_PROF_API uint64_t MsprofGetHashId(const char *hashInfo, size_t length);
  * @return hash id
  */
 MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length);
+
+/**
+ * @ingroup libprofapi
+ * @name  MsprofId2Str
+ * @brief Return the corresponding hash info of the input id.
+ * @param[in] Id  hash id
+ * @return hash info
+ */
+MSVP_PROF_API char *MsprofId2Str(const uint64_t Id);
+
+/**
+ * @ingroup libprofapi
+ * @name  MsprofGetPath
+ * @brief Return the mindstudio_profiler_output path.
+ * @return output path
+ */
+MSVP_PROF_API char *MsprofGetPath();
 
 /**
  * @ingroup libprofapi

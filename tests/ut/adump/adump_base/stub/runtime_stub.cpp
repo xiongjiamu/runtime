@@ -20,6 +20,7 @@
 #include "rts/rts_device.h"
 #include "rts/rts_stream.h"
 #include "rts/rts_kernel.h"
+#include "rts/rts_snapshot.h"
 #include "rt_inner_dfx.h"
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
@@ -525,18 +526,6 @@ extern "C" rtError_t rtGetStackBuffer(
     return RT_ERROR_STUB_FAILURE;
 }
 
-rtError_t rtsGetThreadLastTaskId(uint32_t* taskId)
-{
-    *taskId = 12345;
-    return RT_ERROR_NONE;
-}
-
-rtError_t rtsStreamGetId(rtStream_t stm, int32_t* streamId)
-{
-    *streamId = 54321;
-    return RT_ERROR_NONE;
-}
-
 rtError_t rtsDeviceGetCapability(int32_t deviceId, int32_t devFeatureType, int32_t* val)
 {
     if (devFeatureType == RT_FEATURE_SYSTEM_TASKID_BIT_WIDTH) {
@@ -666,4 +655,81 @@ aclError aclrtDestroyStream(rtStream_t stream)
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
+}
+
+// RT Stream operations stubs
+rtError_t rtsStreamGetId(rtStream_t stm, int32_t* streamId)
+{
+    if (streamId == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *streamId = 1;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtsGetThreadLastTaskId(uint32_t* taskId)
+{
+    if (taskId == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *taskId = 1;
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventCreateExWithFlag(rtEvent_t* evt, uint32_t flag)
+{
+    (void)flag;
+    if (evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *evt = reinterpret_cast<rtEvent_t>(0x1);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamCreate(rtStream_t* stm, int32_t priority)
+{
+    (void)priority;
+    if (stm == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *stm = reinterpret_cast<rtStream_t>(0x1);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventRecord(rtEvent_t evt, rtStream_t stm)
+{
+    if (evt == nullptr || stm == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtStreamWaitEvent(rtStream_t stm, rtEvent_t evt)
+{
+    if (stm == nullptr || evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    if (stm == nullptr || callBackFunc == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtEventDestroy(rtEvent_t evt)
+{
+    if (evt == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+{
+    return RT_ERROR_NONE;
 }

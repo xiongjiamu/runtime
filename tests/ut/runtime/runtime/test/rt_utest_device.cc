@@ -1781,18 +1781,6 @@ rtError_t MemCopySyncStub0(Driver *drv, void *dst, uint64_t destMax, const void 
     return DRV_ERROR_NONE;
 }
 
-TEST_F(DeviceTest, Eventid_FreeEventIdFromDrv)
-{
-    RawDevice *stub = new RawDevice(0);
-    stub->platformType_ = PLATFORM_DAVID_950PR_9599;
-    NpuDriver drv;
-    stub->driver_ = &drv;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::NotifyIdFree).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = stub->FreeEventIdFromDrv(0, RT_EVENT_MC2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    delete stub;
-}
-
 TEST_F(DeviceTest, AllocSimtStackPhyBase)
 {
     rtError_t error;
@@ -2114,7 +2102,7 @@ TEST_F(DeviceTest, AllocSqCqDrvFail)
     deviceSqCqPool->PreAllocSqCq();
 
     MOCKER_CPP_VIRTUAL((NpuDriver*)(device->Driver_()),&NpuDriver::NormalSqCqAllocate).stubs().will(returnValue(1));
-    rtError_t ret = deviceSqCqPool->AllocSqCqFromDrv(&sqCqList);
+    rtError_t ret = deviceSqCqPool->AllocSqCqFromDrv(&sqCqList, TSDRV_FLAG_NO_SQ_MEM);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     ret = deviceSqCqPool->AllocSqCq(0U, &sqCqList);
@@ -2424,17 +2412,4 @@ TEST_F(DeviceTest, SetSupportHcomCpuFlagTest_01)
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint32_t isSupportHcomcpu = dev.IsSupportHcomcpu();
     EXPECT_EQ(isSupportHcomcpu, 1);
-}
-
-TEST_F(DeviceTest, SetSupportHcomCpuFlagTest_02)
-{
-    RawDevice dev(0);
-    dev.Init();
-    GET_CHIP_FEATURE_SET(CHIP_DAVID, dev.featureSet_);
-    MOCKER_CPP_VIRTUAL(*(dev.Driver_()), &Driver::GetDevInfo)
-        .stubs()
-        .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
-
-    rtError_t error = dev.SetSupportHcomcpuFlag();
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }

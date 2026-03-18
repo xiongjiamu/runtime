@@ -31,12 +31,12 @@ set(SRC_FILES
     "${BASE_DIR}/src/acl/aclrt_c/common/model_config_rt.c"
 )
 set(SRC_CBASE_FILES
-    "${BASE_DIR}/src/runtime/c/c_base/src/error_manager.c"
-    "${BASE_DIR}/src/runtime/c/c_base/src/json_parser.c"
-    "${BASE_DIR}/src/runtime/c/c_base/src/mem_pool.c"
-    "${BASE_DIR}/src/runtime/c/c_base/src/ref_obj.c"
-    "${BASE_DIR}/src/runtime/c/c_base/src/sort_vector.c"
-    "${BASE_DIR}/src/runtime/c/c_base/src/vector.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/error_manager.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/json_parser.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/mem_pool.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/ref_obj.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/sort_vector.c"
+    "${BASE_DIR}/src/runtime_compact/c_base/src/vector.c"
 )
 
 ############ ascendcl_c_utest ############
@@ -58,7 +58,7 @@ target_include_directories(ascendcl_c_utest PRIVATE
     ${BASE_DIR}/src/acl/aclrt_c/common
     ${BASE_DIR}/pkg_inc/runtime # runtime/mem.h，runtime/base.h
     ${BASE_DIR}/pkg_inc/runtime/runtime # base.h
-    ${BASE_DIR}/src/runtime/c/c_base/inc
+    ${BASE_DIR}/src/runtime_compact/c_base/inc
     ${BASE_DIR}/src/acl/aclrt_c/common  # ge_executor_rt.h
     ${BASE_DIR}/tests/ut/acl/testcase_c/
     ${BASE_DIR}/tests/ut/acl/testcase_c/gmock_executor
@@ -69,9 +69,9 @@ target_include_directories(ascendcl_c_utest PRIVATE
 )
 
 target_compile_options(ascendcl_c_utest PRIVATE
-    -fsanitize=address -fsanitize=leak
-    -g --coverage -fprofile-arcs -ftest-coverage
-    -Wall -Wextra -Wfloat-equal -Werror
+    -g -Wall -Wextra -Wfloat-equal -Werror
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+    $<$<BOOL:${ENABLE_GCOV}>:--coverage,-fprofile-arcs,-ftest-coverage>
 )
 
 target_compile_definitions(ascendcl_c_utest PRIVATE
@@ -82,7 +82,8 @@ target_compile_definitions(ascendcl_c_utest PRIVATE
 )
 
 target_link_libraries(ascendcl_c_utest PRIVATE
-    -fsanitize=address -fsanitize=leak
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+    $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:c_sec_headers>
     c_sec
@@ -93,5 +94,4 @@ target_link_libraries(ascendcl_c_utest PRIVATE
     -lrt
     -ldl
     -lpthread
-    -lgcov
 )

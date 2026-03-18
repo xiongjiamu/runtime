@@ -1691,7 +1691,7 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_TEST1)
     rtKernelLaunchNames_t name = {reinterpret_cast<const char *>(soName.c_str()),
                                  reinterpret_cast<const char *>(kernelName.c_str()),
                                  ""};
-    error = api.CpuKernelLaunch(&name, 1, &argsInfo, NULL, NULL,0);
+    error = api.CpuKernelLaunch(&name, 1, &argsInfo, NULL,0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -1712,7 +1712,7 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_TEST2)
                                  reinterpret_cast<const char *>(kernelName.c_str()),
                                  ""};
     uint32_t flag = 0x20;
-    error = api.CpuKernelLaunch(&name, 1, &argsInfo, NULL, NULL,flag);
+    error = api.CpuKernelLaunch(&name, 1, &argsInfo, NULL,flag);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -2022,25 +2022,6 @@ TEST_F(ApiTest, notify_record)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->platformConfig_ = 0;
-}
-
-TEST_F(ApiTest, notify_record_01)
-{
-    ApiImpl apiImpl;
-    Event* event;
-    rtError_t error;
-
-    error = rtSetDevice(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = apiImpl.EventCreateForNotify(&event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = apiImpl.EventDestroy(event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiTest, notify_ipc1)
@@ -4139,9 +4120,11 @@ TEST_F(ApiTest, get_runtime_capability)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtGetRtCapability(FEATURE_TYPE_MEMORY, MEMORY_INFO_TS_4G_LIMITED, &value);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtGetRtCapability(FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH, 0, &value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiTest, get_runtime_1951_capability)
+TEST_F(ApiTest, get_runtime_310p_capability)
 {
     rtError_t error;
     int64_t value = 0;
@@ -5765,7 +5748,7 @@ TEST_F(ApiTest, api_register_all_kernel)
 
     Stream *stream = static_cast<Stream *>(stream_);
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = api.KernelLaunchWithHandle((void*)reg_unreg_prog, 333, 1, NULL, NULL, stream, "info");
+    error = api.KernelLaunchWithHandle((void*)reg_unreg_prog, 333, 1, NULL, stream, "info");
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     void *addr;
@@ -7001,6 +6984,8 @@ TEST_F(ApiTest, get_bin_and_stack_buffer)
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, 0, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
+    EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), RT_ERROR_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
 }
 

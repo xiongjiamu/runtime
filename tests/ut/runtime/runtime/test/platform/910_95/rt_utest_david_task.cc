@@ -1038,6 +1038,8 @@ TEST_F(TaskTestDavid, get_stack_buffer)
     ApiImplDavid apiImpl;
     const void *stack = nullptr;
     uint32_t stackSize = 0U;
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(apiImpl.GetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), RT_ERROR_FEATURE_NOT_SUPPORT);
     EXPECT_EQ(apiImpl.GetStackBuffer(bin_handle, 0, 0, 0, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(apiImpl.GetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(apiImpl.GetStackBuffer(bin_handle, 0, 0, 1, 0, &stack, &stackSize), RT_ERROR_NONE);
@@ -1675,4 +1677,32 @@ TEST_F(TaskTestDavid, AllocCaptureStreamNotify)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete rawDrv;
+}
+
+TEST_F(TaskTestDavid, StreamSetupTryAlloc)
+{
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    EXPECT_EQ(curCtx != nullptr, true);
+    Device * const device = curCtx->Device_();
+    EXPECT_EQ(device != nullptr, true);
+
+    MOCKER_CPP(&StreamSqCqManage::AllocDavidStreamSqCq).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    rtStream_t stream;
+    rtError_t error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_ERROR_RT_RESOURCE_ALLOC_FAIL);
+
+    DeviceSqCqPool *deviceSqCqPool = device->GetDeviceSqCqManage();
+    uint32_t allcocNum = 1U;
+    rtDeviceSqCqInfo_t sqCqList = {};
+    deviceSqCqPool->PreAllocSqCq();
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_ERROR_RT_RESOURCE_ALLOC_FAIL);
+
+    error = deviceSqCqPool->GetSqCqPoolFreeResNum();
+    EXPECT_EQ(error, 0U);
+    MOCKER(ConstructDavidSqeForNotifyRecordTask).stubs().will(returnValue(RT_ERROR_NONE));
+    TaskInfo taskInfo = {0};
+    uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
+    ConstructStarsSqeForNotifyRecordTask(&taskInfo, sqeMem);
 }

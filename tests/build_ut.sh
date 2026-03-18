@@ -23,7 +23,9 @@ ut_path_map["runtime"]="tests/ut/runtime/runtime"
 ut_path_map["runtime_c"]="tests/ut/runtime/runtime_c/testcase"
 ut_path_map["platform"]="tests/ut/platform/ut"
 ut_path_map["qs"]="tests/ut/queue_schedule"
+ut_path_map["queue_schedule"]="tests/ut/queue_schedule"
 ut_path_map["aicpusd"]="tests/ut/aicpu_sched"
+ut_path_map["aicpu_sched"]="tests/ut/aicpu_sched"
 ut_path_map["slog"]="tests/ut/slog"
 ut_path_map["atrace"]="tests/ut/atrace"
 ut_path_map["msprof"]="tests/ut/msprof"
@@ -36,7 +38,7 @@ ut_path_map["mmpa"]="tests/ut/mmpa"
 usage() {
   echo "Usage:"
   echo "  sh build_ut.sh --pkg [-h | --help] [-v | --verbose] [-j<N>]"
-  echo "                 [-t | --target <target1> <target2> ...]"
+  echo "                 [-t | --target <target1> <target2> ...] [--asan]"
   echo "                 [-u | --ut] [-c | --cov] [--cann_3rd_lib_path=<PATH>]"
   echo ""
   echo "Options:"
@@ -46,6 +48,10 @@ usage() {
   echo "    -u, --ut [specific_ut]"
   echo "                   Build and execute ut, if specific_ut is provided, run only the specified unit test"
   echo "    -c, --cov      Build ut with coverage tag"
+  echo "    --asan         Enable AddressSanitizer (requires libasan.so, libubsan.so, libtsan.so)"
+  echo "                   Asan libraries are usually integrated with gcc. If not found, install them:"
+  echo "                   Ubuntu/Debian: sudo apt install libasan6 libubsan1 libtsan2"
+  echo "                   Ensure the version matches your gcc (e.g., gcc 9.5.0 -> libasan6)"
   echo "    -t, --target   Build only the selected target and run"
   echo "    --cann_3rd_lib_path=<PATH>"
   echo "                   Set ascend third_party package install path, default ./output/third_party"
@@ -57,6 +63,7 @@ checkopts() {
   VERBOSE=""
   THREAD_NUM=8
   ENABLE_UT="off"
+  ENABLE_ASAN="off"
   ENABLE_COV="off"
   MAKE_PKG="off"
   ASCEND_3RD_LIB_PATH="$BASEPATH/output/third_party"
@@ -65,7 +72,7 @@ checkopts() {
   TARGETS=()
 
   # Process the options
-  parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,target:, -- "$@") || {
+  parsed_args=$(getopt -o j:hvu::ct:f: -l help,cann_3rd_lib_path:,ut::,verbose,asan,target:, -- "$@") || {
     usage
     exit 1
   }
@@ -106,6 +113,10 @@ checkopts() {
       -c | --cov)
         ENABLE_UT="on"
         ENABLE_COV="on"
+        shift
+        ;;
+      --asan)
+        ENABLE_ASAN="on"
         shift
         ;;
       -t | --target)
@@ -193,6 +204,44 @@ mk_dir() {
   echo "created ${create_dir}"
 }
 
+# validate sanitizer libraries
+validate_sanitizer_libs() {
+  if [[ "X$ENABLE_ASAN" = "Xon" ]]; then
+    echo "Validating sanitizer libraries..."
+    
+    local libs=("libasan.so" "libubsan.so" "libtsan.so")
+    local preload_libs=""
+    local missing_libs=()
+    
+    for lib in "${libs[@]}"; do
+      local lib_path=$(gcc -print-file-name=$lib)
+      if [ -f "$lib_path" ]; then
+        preload_libs="$preload_libs:$lib_path"
+        echo "  ✓ $lib found at: $lib_path"
+      else
+        echo "  ✗ $lib not found"
+        missing_libs+=("$lib")
+      fi
+    done
+    
+    if [ ${#missing_libs[@]} -ne 0 ]; then
+      echo ""
+      echo "ERROR: Missing sanitizer libraries: ${missing_libs[*]}"
+      echo ""
+      echo "Please install the missing sanitizer libraries:"
+      echo "  Ubuntu/Debian: sudo apt install libasan6 libubsan1 libtsan2"
+      echo "  CentOS/EulerOS: sudo yum install libasan libubsan libtsan"
+      echo ""
+      echo "Note: Ensure the library version matches your gcc version."
+      echo "  For example: gcc 9.5.0 requires libasan6"
+      echo "  Check your gcc version with: gcc --version"
+      exit 1
+    fi
+
+    export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$preload_libs"
+  fi
+}
+
 # create build path
 build_rts() {
   echo "create build directory and build";
@@ -203,6 +252,7 @@ build_rts() {
               -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
               -DCMAKE_INSTALL_PREFIX=${OUTPUT_PATH} \
               -DOPEN_SOURCE_DIR=${ASCEND_3RD_LIB_PATH} \
+              -DENABLE_ASAN=${ENABLE_ASAN} \
               -DENABLE_COV=${ENABLE_COV} \
               -DENABLE_UT=${ENABLE_UT}"
 
@@ -243,13 +293,8 @@ run_ut() {
     fi
 
     ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
-    LIBASAN_PATH=$(gcc -print-file-name=libasan.so)
-    if [ -f "$LIBASAN_PATH" ]; then
-      export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
-      echo "preload libasan from $LIBASAN_PATH"
-    else
-      echo "libasan not found for the current gcc version."
-    fi
+    # validate sanitizer libraries if ASAN is enabled
+    validate_sanitizer_libs
 
     local report_dir="${OUTPUT_PATH}/report/ut" && mk_dir "${report_dir}"
     echo "${UT_TARGET}"
@@ -267,7 +312,6 @@ run_ut() {
       echo "ERROR: No executable UT file found! Please check if the parameters for --ut / --target are correct"
       exit 1
     fi
-
     if [ -n "$ORIGINAL_LD_PRELOAD" ]; then
       export LD_PRLOAD="$ORIGINAL_LD_PRELOAD"
     else

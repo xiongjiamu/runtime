@@ -9,14 +9,14 @@
 # -----------------------------------------------------------------------------------------------------------
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
-set(C_BASE_TESTED_SRC_DIR ${TOP_DIR}/src/runtime/c/c_base)
-set(C_MMPA_TESTED_SRC_DIR ${TOP_DIR}/src/runtime/c/c_mmpa)
+set(C_BASE_TESTED_SRC_DIR ${TOP_DIR}/src/runtime_compact/c_base)
+set(C_MMPA_TESTED_SRC_DIR ${TOP_DIR}/src/runtime_compact/c_mmpa)
 
 set(C_FEATURE_INCLUDE_DIR
-    ${TOP_DIR}/src/runtime/c/stub/inc
-    ${TOP_DIR}/src/runtime/c/feature/inc
-    ${TOP_DIR}/src/runtime/c/c_mmpa/inc
-    ${TOP_DIR}/src/runtime/c/c_base/inc
+    ${TOP_DIR}/src/runtime_compact/stub/inc
+    ${TOP_DIR}/src/runtime_compact/feature/inc
+    ${TOP_DIR}/src/runtime_compact/c_mmpa/inc
+    ${TOP_DIR}/src/runtime_compact/c_base/inc
     ${TOP_DIR}/include/external/acl
 )
 
@@ -28,7 +28,7 @@ set(C_BASE_TESTED_FILES
     ${C_BASE_TESTED_SRC_DIR}/src/mem_pool.c
 )
 
-set(C_FEATURE_TESTED_SRC_DIR ${TOP_DIR}/src/runtime/c/feature)
+set(C_FEATURE_TESTED_SRC_DIR ${TOP_DIR}/src/runtime_compact/feature)
 
 set(C_FEATURE_TESTED_COMMON_FILES
     ${C_FEATURE_TESTED_SRC_DIR}/src/api.c
@@ -68,8 +68,9 @@ add_executable(c_feature_linux_utest
 )
 
 target_compile_options(c_feature_linux_utest PRIVATE
-    -fsanitize=address -fsanitize=leak
-    -g --coverage -fprofile-arcs -ftest-coverage
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+    $<$<BOOL:${ENABLE_GCOV}>:--coverage,-fprofile-arcs,-ftest-coverage>
+    -g
     -Wall
     -Wextra
     -Werror
@@ -88,7 +89,8 @@ target_compile_definitions(c_feature_linux_utest PRIVATE
 
 target_link_libraries(c_feature_linux_utest
     PRIVATE
-        -fsanitize=address -fsanitize=leak
+        $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+        $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
         -Wl,--whole-archive
         -Wl,--no-whole-archive
         $<BUILD_INTERFACE:intf_llt_pub>
@@ -98,7 +100,6 @@ target_link_libraries(c_feature_linux_utest
         $<BUILD_INTERFACE:npu_runtime_headers>
         $<BUILD_INTERFACE:npu_runtime_inner_headers>
         c_sec
-        -lgcov
     PUBLIC
 )
 
@@ -121,8 +122,9 @@ add_executable(c_feature_liteos_utest
 )
 
 target_compile_options(c_feature_liteos_utest PRIVATE
-    -fsanitize=address -fsanitize=leak
-    -g --coverage -fprofile-arcs -ftest-coverage
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+    $<$<BOOL:${ENABLE_GCOV}>:--coverage,-fprofile-arcs,-ftest-coverage>
+    -g
     -Wall
     -Wextra
     -Werror
@@ -141,7 +143,8 @@ target_compile_definitions(c_feature_liteos_utest PRIVATE
 
 target_link_libraries(c_feature_liteos_utest
     PRIVATE
-        -fsanitize=address -fsanitize=leak
+        $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
+        $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
         -Wl,--whole-archive
         -Wl,--no-whole-archive
         $<BUILD_INTERFACE:intf_llt_pub>
@@ -151,7 +154,6 @@ target_link_libraries(c_feature_liteos_utest
         $<BUILD_INTERFACE:npu_runtime_headers>
         $<BUILD_INTERFACE:npu_runtime_inner_headers>
         c_sec
-        -lgcov
     PUBLIC
 )
 

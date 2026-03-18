@@ -30,18 +30,17 @@ enum class DumpEnableAction : int32_t {
 
 class DumpManager {
 public:
-    static DumpManager& Instance();
-    int32_t SetDumpConfig(DumpType dumpType, const DumpConfig& dumpConfig);
-    int32_t SetDumpConfig(const char* dumpConfigData, size_t dumpConfigSize);
+    static DumpManager &Instance();
+    int32_t SetDumpConfig(DumpType dumpType, const DumpConfig &dumpConfig);
+    int32_t SetDumpConfig(const char *dumpConfigData, size_t dumpConfigSize, const char *dumpConfigPath = "null");
     int32_t UnSetDumpConfig();
     bool IsEnableDump(DumpType dumpType);
-    int32_t DumpOpertorWithCapture(
+    int32_t DumpOperatorWithCapture(
         const std::string& opType, const std::string& opName, const std::vector<DumpTensor>& inputTensors,
         const std::vector<DumpTensor>& outputTensors, aclrtStream mainStream);
     int32_t DumpOperator(
         const std::string& opType, const std::string& opName, const std::vector<TensorInfo>& tensors,
         aclrtStream stream);
-    int32_t GetDumpInfoFromMap(const DumpInfoParams& params);
     void AddExceptionOp(const OperatorInfo& opInfo);
     int32_t DelExceptionOp(uint32_t deviceId, uint32_t streamId);
     int32_t DumpExceptionInfo(const rtExceptionInfo& exception);
@@ -61,6 +60,8 @@ public:
     std::vector<TensorInfoV2> ConvertTensorInfoToDumpTensorV2(const std::vector<TensorInfo>& tensorInfos) const;
     const char* GetExceptionDumpPath();
     const char* GetDataDumpPath();
+    bool StartDataDumpServer();
+    bool StopDataDumpServer();
 
 public:
     static std::vector<std::shared_ptr<OperatorPreliminary>> operatorMap_;
@@ -83,6 +84,9 @@ private:
     void ConvertTensorInfo(const TensorInfo& tensorInfo, TensorInfoV2& tensor) const;
     int32_t HandleDumpEvent(uint32_t moduleId, DumpEnableAction action);
     int32_t CallbackEnvExceptionDumpEvent(AdumpCallback callbackFunc);
+    void RegisterSnapShotCallback();
+    void EnableExceptionDumpWithEnv();
+    bool snapCbkRegistered_ = false;
     bool registered_ = false;
     bool isKFCInit_ = false;
     ExceptionDumper exceptionDumper_;
@@ -95,6 +99,7 @@ private:
     std::map<uint32_t, AdumpCallback> disableCallbackFunc_;
     std::string dumpConfigInfo_;
     bool isEnvExceptionDump_ = false;
+    bool isCaptureDumpServerInit_ = false;
 };
 } // namespace Adx
 #endif // DUMP_MANAGER_H

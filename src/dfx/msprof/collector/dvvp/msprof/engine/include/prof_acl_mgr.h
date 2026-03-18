@@ -194,6 +194,7 @@ public:
 
     // api ctrl
     int32_t ProfAclInit(const std::string& profResultPath);
+    int32_t InitParams();
     bool IsInited();
     bool EnableRpcHelperMode(std::string msprofPath);
     int32_t InitUploader(const std::string& devIdStr);
@@ -266,6 +267,7 @@ public:
     void ResetProfWarmup();
     bool IsProfWarmup() const;
     void ChangeProfWarmupToStart(const std::vector<uint32_t> &devIds) const;
+    std::string GetOutputPath() const;
 
 private:
     int32_t MsprofTxSwitchPrecheck();
@@ -365,6 +367,7 @@ private:
     WorkMode mode_;
     std::string resultPath_;
     std::string baseDir_;
+    std::string outputPath_ = "mindstudio_profiler_output";
     std::string storageLimit_;
     std::string masterPid_;
     int64_t curDevId_;

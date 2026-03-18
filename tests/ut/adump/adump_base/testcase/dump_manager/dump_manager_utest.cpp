@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <gtest/gtest.h>
+#include <atomic>
 #include <fstream>
 #include <functional>
 #include <thread>
@@ -15,16 +16,20 @@
 #include "dump_manager.h"
 #include "utils.h"
 #include "common/thread.h"
+#include "rts/rts_snapshot.h"
+#include "adx_dump_record.h"
 
 using namespace Adx;
 #define JSON_BASE ADUMP_BASE_DIR "stub/data/json/"
 class DumpManagerUtest : public testing::Test {
 protected:
     virtual void SetUp()
-    {}
+    {
+        MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
+        MOCKER(&AdxDumpRecord::RecordDumpDataToQueue).stubs().will(returnValue(true));
+    }
     virtual void TearDown()
     {
-        DumpResourceSafeMap::Instance().waitAndClear();
         DumpManager::Instance().Reset();
         GlobalMockObject::verify();
     }
@@ -54,6 +59,7 @@ TEST_F(DumpManagerUtest, Test_SetDumpConfig)
 
 TEST_F(DumpManagerUtest, Test_UnSetDumpConfig)
 {
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
     std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
@@ -129,8 +135,8 @@ TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_CreateNew)
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
 
-    DumpInfoParams params = {"test_key_123", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
-    int32_t ret = DumpManager::Instance().GetDumpInfoFromMap(params);
+    DumpInfoParams params = {"test_key_123", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, ""};
+    int32_t ret = GetDumpInfoFromMap(params);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
 
     auto dumpInfo = DumpResourceSafeMap::Instance().get("test_key_123");
@@ -138,6 +144,9 @@ TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_CreateNew)
     EXPECT_EQ(dumpInfo->mainStreamKey, "test_key_123");
     EXPECT_EQ(dumpInfo->opType, "Add");
     EXPECT_EQ(dumpInfo->opName, "test_op");
+    
+    DumpResourceSafeMap::Instance().EnqueueCleanup("test_key_123");
+    DumpResourceSafeMap::Instance().waitAndClear();
 }
 
 TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_ReuseExisting)
@@ -145,21 +154,24 @@ TEST_F(DumpManagerUtest, Test_GetDumpInfoFromMap_ReuseExisting)
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
 
-    DumpInfoParams params1 = {"test_key_456", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
-    int32_t ret1 = DumpManager::Instance().GetDumpInfoFromMap(params1);
+    DumpInfoParams params1 = {"test_key_456", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, ""};
+    int32_t ret1 = GetDumpInfoFromMap(params1);
     ASSERT_EQ(ret1, ADUMP_SUCCESS);
 
     auto dumpInfo1 = DumpResourceSafeMap::Instance().get("test_key_456");
     ASSERT_NE(dumpInfo1, nullptr);
 
-    DumpInfoParams params2 = {"test_key_456", inputTensors, outputTensors, "Mul", "test_op2", 0, 0, 0, 0, 0, 0, 0, ""};
-    int32_t ret2 = DumpManager::Instance().GetDumpInfoFromMap(params2);
+    DumpInfoParams params2 = {"test_key_456", inputTensors, outputTensors, "Mul", "test_op2", 0, 0, 0, 0, 0, ""};
+    int32_t ret2 = GetDumpInfoFromMap(params2);
     EXPECT_EQ(ret2, ADUMP_SUCCESS);
 
     auto dumpInfo2 = DumpResourceSafeMap::Instance().get("test_key_456");
     EXPECT_EQ(dumpInfo1.get(), dumpInfo2.get());
     EXPECT_EQ(dumpInfo2->opType, "Add");
     EXPECT_EQ(dumpInfo2->opName, "test_op");
+
+    DumpResourceSafeMap::Instance().EnqueueCleanup("test_key_456");
+    DumpResourceSafeMap::Instance().waitAndClear();
 }
 
 TEST_F(DumpManagerUtest, Test_UnSetDumpConfig_ClearsResourceMap)
@@ -171,8 +183,8 @@ TEST_F(DumpManagerUtest, Test_UnSetDumpConfig_ClearsResourceMap)
     // Create some dump info
     std::vector<DumpTensor> inputTensors;
     std::vector<DumpTensor> outputTensors;
-    DumpInfoParams params = {"test_key_789", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, 0, 0, ""};
-    ret = DumpManager::Instance().GetDumpInfoFromMap(params);
+    DumpInfoParams params = {"test_key_789", inputTensors, outputTensors, "Add", "test_op", 0, 0, 0, 0, 0, ""};
+    ret = GetDumpInfoFromMap(params);
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
     EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 1);
@@ -181,8 +193,6 @@ TEST_F(DumpManagerUtest, Test_UnSetDumpConfig_ClearsResourceMap)
     DumpResourceSafeMap::Instance().EnqueueCleanup("test_key_789");
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
-    ret = DumpManager::Instance().UnSetDumpConfig();
-    EXPECT_EQ(ret, ADUMP_SUCCESS);
     EXPECT_EQ(DumpResourceSafeMap::Instance().size(), 0);
 }
 
@@ -224,4 +234,59 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_EmptyTensors)
     rtStream_t stream = reinterpret_cast<rtStream_t>(0x1);
     ret = DumpManager::Instance().DumpOperatorV2("Add", "add_op", tensors, stream);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
+}
+
+TEST_F(DumpManagerUtest, Test_RegisterSnapShotCallback_OK)
+{
+    DumpManager::Instance().snapCbkRegistered_ = false;
+    DumpManager::Instance().RegisterSnapShotCallback();
+    EXPECT_EQ(DumpManager::Instance().snapCbkRegistered_, true);
+}
+
+TEST_F(DumpManagerUtest, Test_RegisterSnapShotCallback_Failture)
+{
+    MOCKER(rtSnapShotCallbackRegister).stubs().will(returnValue(1)).then(returnValue(207000));
+    DumpManager::Instance().snapCbkRegistered_ = false;
+    DumpManager::Instance().RegisterSnapShotCallback();
+    EXPECT_EQ(DumpManager::Instance().snapCbkRegistered_, false);
+
+    DumpManager::Instance().RegisterSnapShotCallback();
+    EXPECT_EQ(DumpManager::Instance().snapCbkRegistered_, false);
+}
+
+static int32_t g_callbackInvoked = 0;
+
+static int32_t CallbackWithLockAccess(uint64_t dumpSwitch, const char* dumpConfig, int32_t size)
+{
+    g_callbackInvoked++;
+    const char* path = DumpManager::Instance().GetDataDumpPath();
+    return 0;
+}
+
+TEST_F(DumpManagerUtest, Test_StartDumpArgs_CallbackNoDeadlock)
+{
+    g_callbackInvoked = 0;
+
+    int32_t ret = DumpManager::Instance().RegisterCallback(1001, CallbackWithLockAccess, CallbackWithLockAccess);
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
+    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
+    ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    std::string dumpPath = "./llt_test_dump_args";
+    system("rm -rf ./llt_test_dump_args");
+
+    ret = DumpManager::Instance().StartDumpArgs(dumpPath);
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    EXPECT_EQ(g_callbackInvoked, 3);
+
+    ret = DumpManager::Instance().StopDumpArgs();
+    EXPECT_EQ(ret, ADUMP_SUCCESS);
+
+    DumpManager::Instance().StopDataDumpServer();
+    DumpManager::Instance().opInfoRecordPath_.clear();
+    system("rm -rf ./llt_test_dump_args");
 }

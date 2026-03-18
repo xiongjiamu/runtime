@@ -116,11 +116,11 @@ TEST_F(ApiTest, testRtDevBinaryRegisterAllApiTest)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = apiDec.KernelLaunchWithHandle(NULL, 1, 1, NULL, NULL, NULL, NULL, false);
+    error = apiDec.KernelLaunchWithHandle(NULL, 1, 1, NULL, NULL, NULL, false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CpuKernelLaunchExWithArgs).stubs().will(returnValue(RT_ERROR_NONE));
-    error = apiDec.CpuKernelLaunchExWithArgs(NULL, 1, NULL, NULL, NULL, 1, 1);
+    error = apiDec.CpuKernelLaunchExWithArgs(NULL, 1, NULL, NULL, 1, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::MultipleTaskInfoLaunch).stubs().will(returnValue(RT_ERROR_NONE));
@@ -3314,7 +3314,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
     void *args[] = {&error, NULL};
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::KernelTaskConfig).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4114,7 +4113,7 @@ TEST_F(ApiTest, ADCProfiler)
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 //changed
-TEST_F(ApiTest, memcpy_async_device_to_host_1911)
+TEST_F(ApiTest, memcpy_async_device_to_host_310b)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t oriChipType = rtInstance->GetChipType();
@@ -4284,15 +4283,7 @@ TEST_F(ApiTest, memcpy2d_async_success_d2d)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream * const exeStream = static_cast<Stream *>(stm);
 
-    uint64_t size = 10;
-    uint64_t* realSize = &size;
-    MOCKER_CPP(&Context::MemCopy2DAsync)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(),
-         mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), 
-         outBoundP(realSize), mockcpp::any(), mockcpp::any())
-         .will(returnValue(RT_ERROR_NONE));
-    error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 10, 2, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
+    error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 0, 0, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stm);
@@ -4696,7 +4687,7 @@ TEST_F(ApiTest, ipc_set_notify_pid3)
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     error = rtsNotifySetImportPid(notify, pid,num);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
@@ -6988,6 +6979,8 @@ TEST_F(ApiTest, rts_get_bin_and_stack_buffer)
  
     const void *stack = nullptr;
     uint32_t stackSize = 0U;
+    EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 1, 0, 0, &stack, &stackSize), RT_ERROR_FEATURE_NOT_SUPPORT);
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIC, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(rtGetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);
     EXPECT_EQ(api.GetStackBuffer(bin_handle, 0, 0, RT_CORE_TYPE_AIV, 0, &stack, &stackSize), RT_ERROR_NONE);

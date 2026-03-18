@@ -1244,22 +1244,23 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     RawDevice* rawDevice = RtPtrToPtr<RawDevice *>(device);
 
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5000);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 10);
+    uint32_t streamId = (RtPtrToPtr<Stream *>(streamExe))->Id_();
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 100);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model2), 2);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model2), 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model2), 20);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model2), 20);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 3);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 3);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 30);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 30);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 3);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 3);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model3), 30);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model3), 30);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rawDevice->ClearEndGraphNotifyInfoByModel(RtPtrToPtr<Model *>(model2));
@@ -1274,20 +1275,23 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     rawDevice->PollEndGraphNotifyInfo();
 
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 10);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 100);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rawDevice->PollEndGraphNotifyInfo();
 
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 120);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 120);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rawDevice->StoreEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 49);
+    error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
     EXPECT_EQ(error, RT_ERROR_NONE);
     RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(50);
     rawDevice->PollEndGraphNotifyInfo();
 
-    error = rawDevice->DeleteEndGraphNotifyInfo(RtPtrToPtr<Stream *>(streamExe), RtPtrToPtr<CaptureModel *>(model1), 49);
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model1);
@@ -1711,4 +1715,34 @@ TEST_F(CloudV2CaptureModelTest, task_get_type_normal_02)
 
     free(type);
     free(taskInfo);
+}
+
+TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
+{
+    TaskInfo *taskInfo = createTaskInfo();
+    taskInfo->modelSeqId = 2;
+
+    rtStream_t stream;
+    EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
+    Stream* stm = static_cast<Stream*>(stream);
+    taskInfo->stream = stm;
+
+    Model model(RT_MODEL_CAPTURE_MODEL);
+    stm->SetModel(&model);
+
+    uint32_t id = 0;
+    auto error = rtTaskGetSeqId(nullptr, &id);
+    EXPECT_EQ(error,  ACL_ERROR_RT_PARAM_INVALID);
+
+    rtTask_t task = (rtTask_t)taskInfo;
+    error = rtTaskGetSeqId(task, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtTaskGetSeqId(task, &id);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(id, 2);
+
+    free(taskInfo);
+    stm->DelModel(&model);
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }

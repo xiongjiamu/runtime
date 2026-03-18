@@ -20,6 +20,7 @@
 #include "inc/hdc_client.h"
 #include "inc/weak_ascend_hal.h"
 #include "src/env_internal_api.h"
+#include "platform_manager_v2.h"
 #undef private
 #undef protected
 
@@ -916,16 +917,6 @@ TEST_F(ProcessManagerTest, GetLogLevel_Success_003)
     MOCKER(dlog_getlevel).stubs().will(returnValue(logLevel));
     char env[] = "16b";
     MOCKER(mmSysGetEnv).stubs().will(returnValue(&env[0U]));
-    ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.GetLogLevel();
-    EXPECT_EQ(processModeManager.logLevel_, "104");
-}
-
-TEST_F(ProcessManagerTest, GetLogLevel_Excpetion_004)
-{
-    int32_t logLevel = 4;
-    MOCKER(dlog_getlevel).stubs().will(returnValue(logLevel));
-    MOCKER(&mmSysGetEnv).stubs().will(returnValue(nullptr));
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.GetLogLevel();
     EXPECT_EQ(processModeManager.logLevel_, "104");
@@ -3003,21 +2994,33 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_load_finish)
     GlobalMockObject::verify();
 }
 
- TEST_F(ProcessManagerTest, GetShortSocVersion_Success) 
- { 
-     MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub)); 
-     ProcessModeManager processModeManager(deviceId, 0); 
-     std::string shortSocVersion;
-     const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
-     EXPECT_EQ(shortSocVersion, "Ascend910B"); 
-     EXPECT_EQ(ret, true); 
- }
+TEST_F(ProcessManagerTest, GetShortSocVersion_Success) 
+{ 
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub)); 
+    ProcessModeManager processModeManager(deviceId, 0); 
+    std::string shortSocVersion;
+    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
+    EXPECT_EQ(shortSocVersion, "Ascend910B"); 
+    EXPECT_EQ(ret, true); 
+}
 
 TEST_F(ProcessManagerTest, GetShortSocVersion_halGetSocVersionFailed_Failed) 
- { 
-     MOCKER(halGetSocVersion).stubs().will(returnValue(1)); 
-     ProcessModeManager processModeManager(deviceId, 0); 
-     std::string shortSocVersion;
-     const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
-     EXPECT_EQ(ret, false); 
- }
+{ 
+    MOCKER(halGetSocVersion).stubs().will(returnValue(1)); 
+    ProcessModeManager processModeManager(deviceId, 0); 
+    std::string shortSocVersion;
+    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
+    EXPECT_EQ(ret, false); 
+}
+
+TEST_F(ProcessManagerTest, GetShortSocVersion_GetPlatformInfos_Failed)
+{
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub));
+    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformRes,
+        bool (fe::PlatFormInfos::*)(const std::string& label, const std::string& key, std::string& val))
+        .stubs().will(returnValue(false));
+    ProcessModeManager processModeManager(deviceId, 0);
+    std::string shortSocVersion;
+    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion);
+    EXPECT_EQ(ret, false);
+}

@@ -7,7 +7,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+if (ENABLE_OPEN_SRC)
     message(STATUS "openssl libpath: ${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9")
     find_file(CRYPTO_LIB_PATH
         NAMES libcrypto.a
@@ -69,13 +69,14 @@ if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
         find_program(PERL_PATH perl REQUIRED)
 
         # ========== 构建命令 ==========
-        set(OPENSSL_MAKE_CMD make)
-        set(OPENSSL_INSTALL_CMD make install_dev)
+        set(OPENSSL_MAKE_CMD $(MAKE))
+        set(OPENSSL_INSTALL_CMD $(MAKE) install_dev)
         # ========== ExternalProject_Add ==========
         if (NOT EXISTS "${OPEN_SOURCE_DIR}/openssl/Configure")
             message("openssl:not use cache")
             ExternalProject_Add(openssl_project
                 URL ${OPENSSL_TARBALL}                        # 从本地 tar.gz 获取源码
+                DOWNLOAD_EXTRACT_TIMESTAMP TRUE
                 #URL_HASH SHA256=SKIP                          # 可加校验哈希，也可用 SKIP
                 DOWNLOAD_DIR ${CMAKE_BINARY_DIR}/downloads
                 SOURCE_DIR ${OPENSSL_SRC_DIR}                 # 解压后的源码目录

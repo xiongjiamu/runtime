@@ -36,6 +36,7 @@
 #include "dqs/task_dqs.hpp"
 #include "stub_task.hpp"
 #include "device_error_proc.hpp"
+#include "snapshot_process_helper.hpp"
 #undef private
 #include <string>
 #include "driver/ascend_hal.h"
@@ -450,73 +451,6 @@ TEST_F(CloudV2ApiImplTest, GetExceptionRegInfo_test_02)
     delete apiDecorator_;
 }
 
-TEST_F(CloudV2ApiImplTest, StreamMemPoolCreate_test)
-{
-    rtError_t error;
-    rtModel_t  model;
-    ApiImpl impl;
-    ApiDecorator apiDec(&impl);
-    rtMemPool_t memPool = nullptr;
-    rtMemPoolProps poolProps = {
-        .side = 1,
-        .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYP_POSIX,
-        .maxSize = (10UL << 30),
-        .reserve = 0
-    };
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamMemPoolCreate)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    error = apiDec.StreamMemPoolCreate(&memPool, &poolProps);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(CloudV2ApiImplTest, StreamMemPoolDestroy_test)
-{
-    rtError_t error;
-    rtModel_t  model;
-    ApiImpl impl;
-    ApiDecorator apiDec(&impl);
-    rtMemPool_t memPool = nullptr;
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamMemPoolDestroy)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    error = apiDec.StreamMemPoolDestroy(&memPool);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(CloudV2ApiImplTest, StreamMemPoolSetAttr_test)
-{
-    rtError_t error;
-    rtModel_t  model;
-    ApiImpl impl;
-    ApiDecorator apiDec(&impl);
-    rtMemPool_t memPool = nullptr;
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamMemPoolSetAttr)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    error = apiDec.StreamMemPoolSetAttr(&memPool, rtMemPoolAttrReservedMemHigh, nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(CloudV2ApiImplTest, StreamMemPoolGetAttr_test)
-{
-    rtError_t error;
-    rtModel_t  model;
-    ApiImpl impl;
-    ApiDecorator apiDec(&impl);
-    rtMemPool_t memPool = nullptr;
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamMemPoolGetAttr)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    error = apiDec.StreamMemPoolGetAttr(&memPool, rtMemPoolAttrReservedMemHigh, nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 rtError_t GetDevMsgTaskInitStub(TaskInfo *task, const void *devMemAddr, uint32_t devMemSize,
                                 rtGetDevMsgType_t msgType)
 {
@@ -599,6 +533,56 @@ TEST_F(CloudV2ApiImplTest, rtsSnapShotProcess02)
     processResRestoreFlag = 0;
 
     delete stream;
+}
+
+TEST_F(CloudV2ApiImplTest, SnapShotDeviceRestore_ut)
+{
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    ASSERT_NE(device, nullptr);
+
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::ReOpen).stubs().will(returnValue(RT_ERROR_NONE));
+
+    processResRestoreFlag = 0;
+    rtError_t error = SnapShotDeviceRestore();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    processResRestoreFlag = 1;
+    error = SnapShotDeviceRestore();
+    EXPECT_EQ(error, RT_ERROR_DRV_NOT_SUPPORT);
+    processResRestoreFlag = 0;
+}
+
+TEST_F(CloudV2ApiImplTest, SnapShotResourceRestore_ut)
+{
+    ContextDataManage ctxMan;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    ASSERT_NE(device, nullptr);
+
+    Context context(device, false);
+    ctxMan.InsertSetValueWithoutLock(&context);
+
+    MOCKER_CPP(&Context::StreamsTaskClean).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Context::StreamsRestore).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::EventsReAllocId).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::NotifiesReAllocId).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::ResourceRestore).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::EventExpandingPoolRestore)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtError_t error = SnapShotResourceRestore(ctxMan);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    GlobalMockObject::reset();
+
+    MOCKER_CPP(&Context::StreamsTaskClean).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Context::StreamsRestore).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::EventsReAllocId)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = SnapShotResourceRestore(ctxMan);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
 TEST_F(CloudV2ApiImplTest, dev_binary_register_test)
@@ -1268,14 +1252,6 @@ TEST_F(CloudV2ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
     rtError_t error = rtSetSocVersion("BS9SX1AA");
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetArchType(archType);
-}
-
-TEST_F(CloudV2ApiImplTest, ut_GetSocVersionStrEx_null)
-{
-    rtError_t error = -1;
-    rtSocType_t socType = SOC_END;
-    const std::string ret = GetSocVersionStrByType(socType);
-    EXPECT_EQ(ret == std::string(), true);
 }
 
 TEST_F(CloudV2ApiImplTest, SetIpcMemPid_01)

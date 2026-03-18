@@ -540,6 +540,28 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "WE0001",
+      "ErrMessage": "Failed to %s because %s is not supported.",
+      "Arglist": "function, type",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1012",
+      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
+      "Arglist": "func, value, param, reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Profiling_Enable_Errors",
       "ErrCode": "EE4004",
       "ErrMessage": "Failed to enable profiling.  %s",
@@ -1266,13 +1288,13 @@
     },
     {
       "errClass": "DUMP Errors",
-      "errTitle": "Config_Error_Invalid_Environment_Variable",
-      "ErrCode": "WP0001",
-      "ErrMessage": "Value %s for environment variable %s is invalid. Reason: %s.",
-      "Arglist": "value,env,reason",
+      "errTitle": "File_Operation_Error_Parse",
+      "ErrCode": "EP0004",
+      "ErrMessage": "Failed to parse file %s. Reason: %s.",
+      "Arglist": "path,reason",
       "suggestion": {
         "Possible Cause": "N/A",
-        "Solution": "Reset the environment variable by referring to the Environment Variable Reference."
+        "Solution": "N/A"
       }
     },
     {
