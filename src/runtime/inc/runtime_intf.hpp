@@ -22,6 +22,7 @@ namespace runtime {
 class Api;
 class ApiMbuf;
 class ApiSoma;
+class ApiEvent;
 class Context;
 
 struct RtTimeoutConfig {
