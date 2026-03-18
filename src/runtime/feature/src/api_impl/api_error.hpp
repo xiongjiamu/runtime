@@ -440,7 +440,7 @@ public:
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
     rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
     rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
-    rtError_t ModelTaskDisable(TaskInfo* const task) override;
+    rtError_t ModelTaskDisable(rtTask_t task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 

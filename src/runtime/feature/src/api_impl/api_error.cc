@@ -6385,7 +6385,7 @@ rtError_t ApiErrorDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t 
     return impl_->TaskGetSeqId(task, id);
 }
 
-rtError_t ApiErrorDecorator::ModelTaskDisable(TaskInfo* const task)
+rtError_t ApiErrorDecorator::ModelTaskDisable(rtTask_t task)
 {
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     return impl_->ModelTaskDisable(task);
