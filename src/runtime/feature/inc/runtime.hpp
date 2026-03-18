@@ -203,6 +203,12 @@ public:
         return apiMbuf_;
     }
 
+    // Get apiEvent implement.
+    ApiEvent *ApiEvent_() const override
+    {
+        return apiEvent_;
+    }
+
     Api *ApiImpl_() const override
     {
         return apiImpl_;
@@ -893,6 +899,11 @@ private:
     rtError_t RuntimeApiProfilerStop(const uint64_t profConfig, int32_t numsDev, const uint32_t * const deviceList);
     rtError_t TsProfilerStart(const uint64_t profConfig, int32_t numsDev, const uint32_t * const deviceList);
     rtError_t TsProfilerStop(const uint64_t profConfig, int32_t numsDev, const uint32_t * const deviceList);
+
+    // Event API initialization methods
+    rtError_t CreateImplEventAndGet();
+    rtError_t InitApiEventErrorDecorator(ApiEvent * const apiObj);
+    rtError_t InitApiEventProfiler(ApiEvent * const apiObj);
     rtError_t AiCpuProfilerStart(
         const uint64_t profConfig, int32_t numsDev, const uint32_t *const deviceList, const uint64_t profSwitchHi = 0);
     rtError_t AiCpuProfilerStop(
@@ -977,9 +988,11 @@ private:
 
     Api *api_;
     ApiMbuf *apiMbuf_;
+    ApiEvent *apiEvent_;
 
     Api *apiImpl_;
     ApiMbuf *apiImplMbuf_;
+    ApiEvent *apiImplEvent_;
 
     RefObject<Context *> priCtxs_[RT_MAX_DEV_NUM][RT_MAX_TS_NUM];
     RefObject<Device *> devices_[RT_MAX_DEV_NUM + 1][RT_MAX_TS_NUM];  // Last one is stub device

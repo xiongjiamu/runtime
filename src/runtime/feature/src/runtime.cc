@@ -117,8 +117,10 @@ Runtime::Runtime() : RuntimeIntf()
     excptCallBack_ = nullptr;
     api_ = nullptr;
     apiMbuf_ = nullptr;
+    apiEvent_ = nullptr;
     apiImpl_ = nullptr;
     apiImplMbuf_ = nullptr;
+    apiImplEvent_ = nullptr;
     logger_ = nullptr;
     apiError_ = nullptr;
     profiler_ = nullptr;
@@ -875,6 +877,24 @@ rtError_t Runtime::InitApiImplies()
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiImplMbuf:Runtime_alloc_size %zu", sizeof(ApiImplMbuf));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiImplEvent failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
+
+    return RT_ERROR_NONE;
+}
+    RT_LOG(RT_LOG_INFO, "ApiImplMbuf:Runtime_alloc_size %zu", sizeof(ApiImplMbuf));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create ApiImplEvent failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
     return RT_ERROR_NONE;
 }
 
@@ -911,6 +931,16 @@ rtError_t Runtime::InitApiErrorDecorator(Api * const apiObj)
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiErrorDecorator:Runtime_alloc_size %zu.", sizeof(ApiErrorDecorator));
+    return RT_ERROR_NONE;
+}
+
+rtError_t Runtime::InitApiEventErrorDecorator(ApiEvent * const apiObj)
+{
+    apiEventError_ = new (std::nothrow) ApiEventErrorDecorator(apiObj);
+    if (apiEventError_ == nullptr) {
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiEventErrorDecorator:Runtime_alloc_size %zu.", sizeof(ApiEventErrorDecorator));
     return RT_ERROR_NONE;
 }
 
@@ -1352,6 +1382,7 @@ INIT_FAIL:
     DELETE_O(logger_);
     DELETE_O(apiImpl_);
     DELETE_O(apiImplMbuf_);
+    DELETE_O(apiImplEvent_);
     return error;
 }
 
