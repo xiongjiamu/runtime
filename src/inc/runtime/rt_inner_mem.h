@@ -175,28 +175,6 @@ RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rt
 RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
 
 /**
-* @ingroup rt_mem
-* @brief Allocating memory from memory pool asynchronously.
-* @param [OUT] ptr The pointer pointing to the memory to be allocated.
-* @param [IN] size The size of memory to be allocated.
-* @param [IN] memPoolId Id of the target memory pool.
-* @param [IN] stm The stream to perform memory allocation task.
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm);
- 
-/**
- * @ingroup rt_mem
- * @brief Free memory from memory pool asynchronously.
- * @param [IN] ptr The pointer to the memory to be released.
- * @param [IN] stm The stream to perform memory releasing task.
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
-
-/**
  * @ingroup dvrt_mem
  * @brief Set/cancel the properties of a section of UVM memory
  * @param [in] Ptr      memory pointer
