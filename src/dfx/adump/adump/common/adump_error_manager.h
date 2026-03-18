@@ -9,7 +9,7 @@
  */
 #ifndef ADUMP_ERROR_MANAGER_H
 #define ADUMP_ERROR_MANAGER_H
-#include "err_mgr.h"
+#include "base/err_mgr.h"
 
 namespace Adx {
 
