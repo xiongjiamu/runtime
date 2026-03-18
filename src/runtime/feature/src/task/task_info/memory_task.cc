@@ -540,9 +540,8 @@ rtError_t MemcpyAsyncTaskInitV2(TaskInfo * const taskInfo, void *const dst, cons
         ERROR_RETURN_MSG_INNER(error, "invoke rtMemcpy2DAsync failed, retCode=%#x.", error);
         memcpyAsyncTaskInfo->isConcernedRecycle = true;
         memcpyAsyncTaskInfo->size = memcpyAsyncTaskInfo->dmaAddr.fixed_size;
-        if (stream->Device_()->IsDavidPlatform() && !(memcpyAsyncTaskInfo->isSqeUpdateH2D) &&
-            !(Runtime::Instance()->GetConnectUbFlag()) && 
-            IsPcieDma(memcpyAsyncTaskInfo->copyType)) {
+        if (stream->Device_()->IsDavidPlatform() && IsPcieDma(memcpyAsyncTaskInfo->copyType) &&
+            !(Runtime::Instance()->GetConnectUbFlag()) && !(memcpyAsyncTaskInfo->isSqeUpdateH2D)) {
             memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
         }
         RT_LOG(RT_LOG_DEBUG, "MemcpyAsync2dTask Init, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
