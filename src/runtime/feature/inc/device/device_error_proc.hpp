@@ -199,6 +199,7 @@ private:
 
     rtError_t WriteRuntimeCapability(const void *hostAddr) const;
     rtError_t GetTschCapability(const void *devMem) const;
+    rtError_t GetQosInfo(const void *devMem) const;
 
 private:
     using ErrorInfoProc = rtError_t (*)(const DeviceErrorInfo * const info,
