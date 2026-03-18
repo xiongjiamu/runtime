@@ -5445,6 +5445,10 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
         return RT_ERROR_NONE;
     }
 
+    if (featureType == FEATURE_TYPE_OVERFLOW_DETECTION) {
+        return GetOverflowDetectionCapability(chipType, val);
+    }
+
     DevProperties props;
     rtError_t error = GET_DEV_PROPERTIES(chipType, props);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
@@ -5477,6 +5481,22 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
         return RT_ERROR_NONE;
     }
     return RT_ERROR_INVALID_VALUE;
+}
+
+rtError_t ApiImpl::GetOverflowDetectionCapability(rtChipType_t chipType, int64_t *val)
+{
+    Context * const curCtx = CurrentContext();
+    if (curCtx == nullptr) {
+        *val = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION) ？
+            static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+        return RT_ERROR_NONE;
+    }
+    
+    Device * const dev = curCtx->Device_();
+    const bool isSupport = dev->CheckFeatureSupport(TS_FEATURE_AICPU_OVER_FLOW) && 
+        IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION);
+    *val = isSupport ? static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::SetGroup(const int32_t groupId)
