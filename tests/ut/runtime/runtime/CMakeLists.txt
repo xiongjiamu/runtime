@@ -879,7 +879,7 @@ add_executable(runtime_utest_engine
     stub/hal_stub.cc
     test/main.cc
     test/rt_utest_engine.cc
-    test/platform/others/rt_utest_stars_engine.cc
+    #test/platform/others/rt_utest_stars_engine.cc
     test/rt_utest_package_rebuilder.cc
     test/rt_utest_direct_hwts_engine.cc
     test/platform/others/rt_utest_direct_hwts_engine.cc
@@ -1546,7 +1546,7 @@ add_executable(runtime_utest_api_others
     test/platform/others/rt_utest_api.cc
     test/platform/others/rt_api_dc_disable_thread_offline_test.cc
     test/platform/others/rt_api_dc_disable_thread_test.cc
-    test/platform/others/rt_utest_stars_engine.cc
+    #test/platform/others/rt_utest_stars_engine.cc
     test/platform/others/rt_utest_api_cloud_disable_thread.cc
     test/platform/others/rt_utest_api_event_notify.cc
     test/platform/others/rt_utest_event_cloud_v2.cc

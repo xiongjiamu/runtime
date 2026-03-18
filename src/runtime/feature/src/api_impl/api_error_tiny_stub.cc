@@ -283,19 +283,32 @@ rtError_t ApiErrorDecorator::XpuProfilingCommandHandle(uint32_t type, void *data
     UNUSED(len);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
-
-rtError_t ApiErrorDecorator::ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
-    const uint16_t moduleId)
+rtError_t ApiErrorDecorator::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
-    UNUSED(ptr);
-    UNUSED(size);
-    UNUSED(flag);
+    UNUSED(memPool);
+    UNUSED(poolProps);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiErrorDecorator::ManagedMemFree(const void * const ptr)
+rtError_t ApiErrorDecorator::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
-    UNUSED(ptr);
+    UNUSED(memPool);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    UNUSED(memPool);
+    UNUSED(attr);
+    UNUSED(value);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiErrorDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+{
+    UNUSED(memPool);
+    UNUSED(attr);
+    UNUSED(value);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 

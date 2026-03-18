@@ -63,23 +63,6 @@ rtError_t rtMemAdvise(void* devPtr, uint64_t count, uint32_t advise)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
-{
-    (void)ptr;
-    (void)size;
-    (void)flag;
-    (void)moduleId;
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMemFreeManaged(void *ptr)
-{
-    (void)ptr;
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
 {
     (void)ptr;

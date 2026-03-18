@@ -1562,6 +1562,25 @@ rtError_t ApiErrorDecorator::HostMemMapCapabilities(uint32_t deviceId, rtHacType
     return error;
 }
 
+rtError_t ApiErrorDecorator::ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
+    const uint16_t moduleId)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(size);
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const rtError_t error = impl_->ManagedMemAlloc(ptr, size, flag, moduleIdCov);
+    RT_LOG(RT_LOG_INFO, "managed memory alloc, size=%" PRIu64 "(bytes), flag=%u", size, flag);
+    return error;
+}
+
+rtError_t ApiErrorDecorator::ManagedMemFree(const void * const ptr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
+    const rtError_t error = impl_->ManagedMemFree(ptr);
+    ERROR_RETURN(error, "Free managed memory failed");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::MemAdvise(void *devPtr, uint64_t count, uint32_t advise)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
