@@ -164,6 +164,7 @@ public:
     // init stream
     virtual rtError_t Setup();
 
+
     virtual rtError_t SetupWithoutBindSq();
     virtual rtError_t CreateStreamArgRes();
 
