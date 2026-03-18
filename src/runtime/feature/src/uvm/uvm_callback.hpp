@@ -34,6 +34,8 @@ public :
 
     // UVM Callback
     static void MemsetAsyncCallback(void *fnData);
+
+    static bool UvmCallback::IsUvmMem(void * const ptr, const uint64_t cnt);
 };    
 }
 }
