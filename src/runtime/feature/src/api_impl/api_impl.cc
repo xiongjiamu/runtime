@@ -1122,10 +1122,10 @@ rtError_t ApiImpl::FuncGetSize(const Kernel * const funcHandle, size_t * const a
     funcHandle->GetKernelLength(funcSize1, funcSize2);
     if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
         // there is only one size, and the kernel is for vector core
-        *aivSize = RtValueToPtr<size_t>(funcSize1);
-        *aicSize = RtValueToPtr<size_t>(funcSize2);
-    } else {
-        *aicSize = RtValueToPtr<size_t>(funcSize1);
+        *aivSize = RtValueToPtr<size_t>(funcSize1);	 
+        *aicSize = RtValueToPtr<size_t>(funcSize2);	 
+     } else {	 
+        *aicSize = RtValueToPtr<size_t>(funcSize1);	 
         *aivSize = RtValueToPtr<size_t>(funcSize2);
     }
     return RT_ERROR_NONE;
@@ -3847,8 +3847,8 @@ rtError_t ApiImpl::NewContext(const uint32_t deviceId, const uint32_t tsId, Cont
             "Failed to new context, device_id=%u.", deviceId);
     RT_LOG(RT_LOG_INFO, "curCtx=%p, device_id=%d, ts_id=%u, Runtime_alloc_size %zu", curCtx, deviceId, tsId, sizeof(Context));
     rtError_t error = curCtx->Setup();
-    ERROR_PROC_RETURN_MSG_INNER(error, curCtx->TearDown(); DELETE_O(curCtx);, "Failed to setup context, retCode=%#x",
-        static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, curCtx->TearDown(); DELETE_O(curCtx);, "Failed to setup context, retCode=%#x",	 
+         static_cast<uint32_t>(error));
 
     *ctx = curCtx;
     return error;
@@ -5331,6 +5331,7 @@ rtError_t ApiImpl::LabelGotoEx(Label * const lbl, Stream * const stm)
         "Label goto(extend) failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
     COND_RETURN_ERROR_MSG_INNER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
                                 "Label is not in current ctx");
+
 #ifndef CFG_DEV_PLATFORM_PC
     const uint32_t ver = curCtx->Device_()->GetTschVersion();
     COND_RETURN_ERROR_MSG_INNER(ver >= TS_VERSION_MORE_LABEL, RT_ERROR_FEATURE_NOT_SUPPORT,
@@ -5442,6 +5443,26 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
 
     if ((featureType == FEATURE_TYPE_MEMCPY) && (featureInfo == static_cast<int32_t>(MEMCPY_INFO_SUPPORT_ZEROCOPY))) {
         *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+        return RT_ERROR_NONE;
+    }
+
+    if (featureType == FEATURE_TYPE_OVERFLOW_DETECTION) {
+        Context * const curCtx = CurrentContext();
+        if (curCtx == nullptr) {
+            if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION)) {
+                *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+            } else {
+                *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+            }
+        } else {
+            Device * const dev = curCtx->Device_();
+            if (dev->CheckFeatureSupport(TS_FEATURE_AICPU_OVER_FLOW) && 
+            IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TYPE_OVERFLOW_DETECTION)) {
+                *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+            } else {
+                *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+            }
+        }
         return RT_ERROR_NONE;
     }
 
@@ -7358,9 +7379,9 @@ rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId
     RT_LOG(RT_LOG_INFO, "Get stack buffer, bin handle %p, coreType %u, coreId %u", binHandle, coreType, coreId);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    if (stackType == RT_STACK_TYPE_SIMT) {
-        RT_LOG(RT_LOG_WARNING, "stackType=%u is not supported.", stackType);
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    if (stackType == RT_STACK_TYPE_SIMT) {	 
+        RT_LOG(RT_LOG_WARNING, "stackType=%u is not supported.", stackType);	 
+        return RT_ERROR_FEATURE_NOT_SUPPORT;	 
     }
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((stackType > RT_STACK_TYPE_SIMT)), RT_ERROR_INVALID_VALUE,
         stackType, "[0, " + std::to_string(RT_STACK_TYPE_SIMT) + "]");
@@ -8997,17 +9018,17 @@ rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
     return GetTaskType(task, type);
 }
 
-rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
-{
-    const Stream* stm = task->stream;
-    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
-    const Model* mdl = stm->Model_();
-    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
-        "Now only support aclGraph to get sequence id");
-    *id = task->modelSeqId;
-    RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
-    return RT_ERROR_NONE;
+rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id) 
+{ 
+    const Stream* stm = task->stream; 
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL); 
+    const Model* mdl = stm->Model_(); 
+    NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL); 
+    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+        "Now only support aclGraph to get sequence id"); 
+    *id = task->modelSeqId; 
+    RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id); 
+    return RT_ERROR_NONE; 
 }
 }  // namespace runtime
 }  // namespace cce
