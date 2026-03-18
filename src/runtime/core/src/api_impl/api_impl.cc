@@ -2028,7 +2028,7 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
 
 rtError_t ApiImpl::EventDestroy(Event *evt)
 {
-    EventStateCallbackManager::Instance().Notify(nullptr, evt, EventStatePeriod::EVENT_STATE_PERIOD_DESTROY);
+    TIMESTAMP_NAME(__func__);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
         IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
@@ -2041,6 +2041,7 @@ rtError_t ApiImpl::EventDestroy(Event *evt)
 
 rtError_t ApiImpl::EventDestroySync(Event *evt)
 {
+    TIMESTAMP_NAME(__func__);
     const bool isDisableThreadFlag = Runtime::Instance()->GetDisableThread();
     if (!isDisableThreadFlag) {
         return EventDestroy(evt);
@@ -2100,55 +2101,6 @@ rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, St
     return error;
 }
 
-rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
-{
-    RT_LOG(RT_LOG_DEBUG, "event record.");
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    const bool supportFlag = (evt->IsNewMode() || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
-        (curStm->GetModelNum() != 0);
-    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Event record failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    if (evt->ToBeCaptured(curStm)) {
-        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
-            evt->IsNewMode());
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
-            "A disallowed implicit dependency from default stream.");
-        COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->ToBeCaptured(curStm)) {
-            const rtError_t retCode = CaptureEventRecord(curCtx, evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
-            return RT_ERROR_NONE;
-        }
-    }
-    if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecord(curStm);
-    } else {
-        return evt->Record(curStm, true);
-    }
-}
-
-rtError_t ApiImpl::GetEventID(Event * const evt, uint32_t * const evtId)
-{
-    return evt->GetEventID(evtId);
-}
-
 rtError_t ApiImpl::CaptureEventReset(const Event * const evt, Stream * const stm)
 {
     Event * const captureEvt = evt->GetCaptureEvent();
@@ -2170,136 +2122,6 @@ rtError_t ApiImpl::CaptureEventReset(const Event * const evt, Stream * const stm
             stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     }
     return error;
-}
-
-rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
-{
-    RT_LOG(RT_LOG_DEBUG, "event reset.");
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    const bool supportFlag = (evt->IsNewMode()) || ((!evt->IsNotify())
-        && (evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0));
-    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Event reset failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    if (evt->IsCapturing()) {
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
-            "A disallowed implicit dependency from default stream.");
-        COND_RETURN_ERROR_MSG_INNER(evt->IsEventWithoutWaitTask(),
-            RT_ERROR_INVALID_VALUE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->IsCapturing()) {
-            const rtError_t retCode = CaptureEventReset(evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
-            return RT_ERROR_NONE;
-        }
-    } else {
-        if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG(RT_LOG_WARNING,  "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-    }
-
-    return evt->Reset(curStm);
-}
-
-rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
-{
-    Context *eventCtx = evt->Context_();
-    rtError_t error = RT_ERROR_NONE;
-    if (eventCtx != nullptr) {
-        error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
-    RT_LOG(RT_LOG_DEBUG, "Event synchronize entry, timeout=%dms.", timeout);
-    if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        error = (dynamic_cast<IpcEvent *>(evt))->IpcEventSync(timeout);
-    } else {
-        error = evt->Synchronize(timeout);
-    }
-    ERROR_RETURN(error, "Synchronize event failed.");
-    RT_LOG(RT_LOG_INFO, "Event synchronize success, trigger implicit mempool trim (exclude graph pool).");
-    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
-    if (trimRet != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
-    }
-
-    return error;
-}
-
-rtError_t ApiImpl::EventQuery(Event * const evt)
-{
-    Context *eventCtx = evt->Context_();
-    if (eventCtx != nullptr) {
-        const rtError_t error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
-    return evt->Query();
-}
-
-rtError_t ApiImpl::EventQueryStatus(Event * const evt, rtEventStatus_t * const status)
-{
-    Context *eventCtx = evt->Context_();
-    if (eventCtx != nullptr) {
-        const rtError_t error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
-    *status = RT_EVENT_INIT;
-    if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        return (dynamic_cast<IpcEvent *>(evt))->IpcEventQuery(status);
-    } else {
-        return evt->QueryEventStatus(status);
-    }
-}
-
-rtError_t ApiImpl::EventQueryWaitStatus(Event * const evt, rtEventWaitStatus_t * const status)
-{
-    Context *const curCtx = CurrentContext();
-    rtError_t error = RT_ERROR_NONE;
-
-    if ((curCtx != nullptr)) {
-        Device *device = curCtx->Device_();
-        (void)device->GetDevRunningState();
-        error = device->GetDevStatus();
-        COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error != RT_ERROR_NONE, error,
-                                        RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(device->Id_())});,
-                                        "Device[%u] fault, ret=%#x.", device->Id_(), error);
-        error = device->GetDeviceStatus();
-        ERROR_RETURN(error, "device_id=%d status=%d is abnormal.", device->Id_(), error);
-        error = curCtx->GetFailureError();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
-    *status = EVENT_STATUS_NOT_READY;
-    bool waitStatus = false;
-    const bool isDisableThreadFlag = Runtime::Instance()->GetDisableThread();
-    error = evt->QueryEventWaitStatus(isDisableThreadFlag, waitStatus);
-    if (waitStatus) {
-        *status = EVENT_STATUS_COMPLETE;
-    }
-    return error;
-}
-
-rtError_t ApiImpl::EventElapsedTime(float32_t * const retTime, Event * const startEvt, Event * const endEvt)
-{
-    return endEvt->ElapsedTime(retTime, startEvt);
-}
-
-rtError_t ApiImpl::EventGetTimeStamp(uint64_t * const retTime, Event * const evt)
-{
-    return evt->GetTimeStamp(retTime);
 }
 
 rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,

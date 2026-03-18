@@ -64,11 +64,11 @@ public:
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) override;
     // event API
-    rtError_t EventCreate(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) override;
-    rtError_t EventDestroy(Event *evt) override;
-    rtError_t EventRecord(Event * const evt, Stream * const stm) override;
-    rtError_t EventReset(Event * const evt, Stream * const stm) override;
+    rtError_t EventCreate(Event ** const evt, const uint64_t flag);
+    rtError_t EventCreateEx(Event ** const evt, const uint64_t flag);
+    rtError_t EventDestroy(Event *evt);
+    rtError_t EventRecord(Event * const evt, Stream * const stm);
+    rtError_t EventReset(Event * const evt, Stream * const stm);
     rtError_t StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout) override;
 
     rtError_t CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify,
@@ -176,7 +176,7 @@ protected:
 private:
     rtError_t CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureResetEvent(const Event * const evt, Stream * const stm);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false) override;
+    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false);
     rtError_t CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
     rtError_t LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
         const RtArgsWithType * const argsWithType, const TaskCfg &taskCfg);

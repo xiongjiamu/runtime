@@ -497,13 +497,13 @@ rtError_t ApiProfileDecorator::EventCreateEx(Event ** const evt, const uint64_t 
     return error;
 }
 
-rtError_t ApiProfileDecorator::GetEventID(Event * const evt, uint32_t * const evtId)
-{
-    CallApiBegin(RT_PROF_API_GetEventID);
-    const rtError_t error = impl_->GetEventID(evt, evtId);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::GetEventID(Event * const evt, uint32_t * const evtId)
+// {
+//     CallApiBegin(RT_PROF_API_GetEventID);
+//     const rtError_t error = impl_->GetEventID(evt, evtId);
+//     CallApiEnd(error);
+//     return error;
+// }
 
 rtError_t ApiProfileDecorator::EventDestroy(Event *evt)
 {
@@ -513,21 +513,21 @@ rtError_t ApiProfileDecorator::EventDestroy(Event *evt)
     return error;
 }
 
-rtError_t ApiProfileDecorator::EventRecord(Event * const evt, Stream * const stm)
-{
-    CallApiBegin(RT_PROF_API_EVENT_RECORD);
-    const rtError_t error = impl_->EventRecord(evt, stm);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::EventRecord(Event * const evt, Stream * const stm)
+// {
+//     CallApiBegin(RT_PROF_API_EVENT_RECORD);
+//     const rtError_t error = impl_->EventRecord(evt, stm);
+//     CallApiEnd(error);
+//     return error;
+// }
 
-rtError_t ApiProfileDecorator::EventSynchronize(Event * const evt, const int32_t timeout)
-{
-    CallApiBegin(RT_PROF_API_EVENT_SYNCHRONIZE);
-    const rtError_t error = impl_->EventSynchronize(evt, timeout);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::EventSynchronize(Event * const evt, const int32_t timeout)
+// {
+//     CallApiBegin(RT_PROF_API_EVENT_SYNCHRONIZE);
+//     const rtError_t error = impl_->EventSynchronize(evt, timeout);
+//     CallApiEnd(error);
+//     return error;
+// }
 
 rtError_t ApiProfileDecorator::DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
@@ -1315,21 +1315,21 @@ rtError_t ApiProfileDecorator::CacheLastTaskOpInfo(const void * const infoPtr, c
     return error;
 }
 
-rtError_t ApiProfileDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle)
-{
-    CallApiBegin(RT_PROF_API_GET_EVENT_HANDLE);
-    const rtError_t error = impl_->IpcGetEventHandle(evt, handle);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle)
+// {
+//     CallApiBegin(RT_PROF_API_GET_EVENT_HANDLE);
+//     const rtError_t error = impl_->IpcGetEventHandle(evt, handle);
+//     CallApiEnd(error);
+//     return error;
+// }
 
-rtError_t ApiProfileDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
-{
-    CallApiBegin(RT_PROF_API_OPEN_EVENT_HANDLE);
-    const rtError_t error = impl_->IpcOpenEventHandle(handle, event);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
+// {
+//     CallApiBegin(RT_PROF_API_OPEN_EVENT_HANDLE);
+//     const rtError_t error = impl_->IpcOpenEventHandle(handle, event);
+//     CallApiEnd(error);
+//     return error;
+// }
 
 }  // namespace runtime
 }  // namespace cce
