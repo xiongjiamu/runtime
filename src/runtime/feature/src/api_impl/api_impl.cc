@@ -4582,44 +4582,24 @@ rtError_t ApiImpl::SetIpcMemPid(const char_t * const name, int32_t pid[], const 
 rtError_t ApiImpl::GetAiCoreCount(uint32_t * const aiCoreCnt)
 {
     const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice()) {
-        RT_LOG(RT_LOG_WARNING, "Aicore count cannot be gotten in no device scenarios.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    std::string socVersion = rt->GetSocversion();
+    if (socVersion.empty()) {
+        RT_LOG(RT_LOG_ERROR, "socVersion is null, get socVersion failed.");
+        return RT_ERROR_INVALID_VALUE;
     }
-    Context * const curCtx = CurrentContext();
-    int64_t val = 0;
-    rtError_t error = RT_ERROR_NONE;
-    uint32_t curDrvDeviceId = RT_DEV_ZERO;
-
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_DOT_GET_GROUP_AIC_NUM)) {
-        error = DavidGetGroupAccNum(static_cast<int32_t>(MODULE_TYPE_AICORE),
-            static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-        if (error == RT_ERROR_NONE) {
-            *aiCoreCnt = static_cast<uint32_t>(val);
-            RT_LOG(RT_LOG_DEBUG, "aicore cnt is %u.", *aiCoreCnt);
-            return RT_ERROR_NONE;
-        }
+    rtError_t ret = GetAiCoreCountByName(socVersion.c_str(), aiCoreCnt);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "get aicore count by name failed, please check socVersion=%s.", socVersion);
+        return RT_ERROR_INVALID_VALUE;
     }
 
-    if (ContextManage::CheckContextIsValid(curCtx, true)) {
-        const ContextProtect cp(curCtx);
-        curDrvDeviceId = curCtx->Device_()->Id_();
-    }
-    Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    error = curDrv->GetDevInfo(curDrvDeviceId, static_cast<int32_t>(MODULE_TYPE_AICORE),
-        static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
-
-    if ((val < 0) || (val > static_cast<int64_t>(UINT32_MAX))) {
-        error = RT_ERROR_DRV_ERR;
+    if ((*aiCoreCnt < 0) || (*aiCoreCnt > static_cast<int64_t>(UINT32_MAX))) {
+        ret = RT_ERROR_DRV_ERR;
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Get aicore cnt failed, cnt=%" PRId64 " is out of range[0, %#x]",
-                         val, UINT32_MAX);
+                         *aiCoreCnt, UINT32_MAX);
     } else {
-        *aiCoreCnt = static_cast<uint32_t>(val);
+        Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER); // 离线场景是否有drv？
+        NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
         if (curDrv->GetDevProperties().reduceAicNum && (*aiCoreCnt == RT_AICORE_NUM_25)) {
             *aiCoreCnt = RT_AICORE_NUM_25 - 1U;
         } else {
@@ -4627,39 +4607,28 @@ rtError_t ApiImpl::GetAiCoreCount(uint32_t * const aiCoreCnt)
         }
         RT_LOG(RT_LOG_DEBUG, "aicore cnt is %u.", *aiCoreCnt);
     }
-    return error;
+    return ret;
 }
 
 rtError_t ApiImpl::GetAiCpuCount(uint32_t * const aiCpuCnt)
 {
     const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice()) {
-        RT_LOG(RT_LOG_WARNING, "Aicpu count cannot be gotten in offline or no device scenarios.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    std::string socVersion = rt->GetSocversion();
+    if (socVersion.empty()) {
+        RT_LOG(RT_LOG_ERROR, "socVersion is null, get socVersion failed.");
+        return RT_ERROR_INVALID_VALUE;
     }
-    int64_t val = 0;
-    Context * const curContext = CurrentContext();
-    uint32_t deviceId = RT_DEV_ZERO;
-    if (ContextManage::CheckContextIsValid(curContext, true)) {
-        const ContextProtect cp(curContext);
-        deviceId = curContext->Device_()->Id_();
-    }
-
-    Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    rtError_t error = curDrv->GetDevInfo(deviceId, static_cast<int32_t>(MODULE_TYPE_AICPU),
-        static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-    if (error != RT_ERROR_NONE) {
-        return error;
+    rtError_t ret = GetAiCpuCountByName(socVersion.c_str(), aiCpuCnt);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "get aicpu count by name failed, please check socVersion=%s.", socVersion);
+        return RT_ERROR_INVALID_VALUE;
     }
 
-    if ((val < 0) || (val > static_cast<int64_t>(UINT32_MAX))) {
+    if ((aiCpuCnt < 0) || (aiCpuCnt > static_cast<int64_t>(UINT32_MAX))) {
         error = RT_ERROR_DRV_ERR;
         RT_LOG_OUTER_MSG_INVALID_PARAM(val, "[0, " + std::to_string(static_cast<int64_t>(UINT32_MAX)) + "]");
-    } else {
-        *aiCpuCnt = static_cast<uint32_t>(val);
     }
-    return error;
+    return ret;
 }
 
 rtError_t ApiImpl::NotifyCreate(const int32_t deviceId, Notify ** const retNotify, uint64_t flag)

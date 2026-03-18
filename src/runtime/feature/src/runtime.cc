@@ -128,8 +128,6 @@ Runtime::Runtime() : RuntimeIntf()
     threadGuard_ = nullptr;
 
     SetChipType(CHIP_BEGIN);
-    socType_ = SOC_BEGIN;
-    archType_ = ARCH_BEGIN;
     tsNum_ = 1U;
     apiProfilingType_ = 0U;
     trackProfilingType_ = 0U;
@@ -184,36 +182,36 @@ void Runtime::SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreq
     switch (aicoreNumLevel) {
         case AICORE_NUM_LEVEL_AG:
             if (aicoreFreqLevel == AICORE_FREQ_LEVEL_BASE) {
-                socType_ = SOC_ASCEND910A;
+                socVersion_ = SOC_ASCEND910A; // TODO 对应两个socversion  "Ascend910A" "Ascend910"
             } else if (aicoreFreqLevel == AICORE_FREQ_LEVEL_PRO) {
-                socType_ = SOC_ASCEND910ProA;
+                socVersion_ = "Ascend910ProA";
             } else if (aicoreFreqLevel == AICORE_FREQ_LEVEL_PREMIUM) {
-                socType_ = SOC_ASCEND910PremiumA;
+                socVersion_ = "Ascend910PremiumA";
             } else {
-                socType_ = SOC_END;
+                socVersion_ = "";
             }
             break;
         case AICORE_NUM_LEVEL_PG:
             if (aicoreFreqLevel == AICORE_FREQ_LEVEL_BASE) {
-                socType_ = SOC_ASCEND910B;
+                socVersion_ = "Ascend910B";
             } else if (aicoreFreqLevel == AICORE_FREQ_LEVEL_PRO) {
-                socType_ = SOC_ASCEND910ProB;
+                socVersion_ = "Ascend910ProB";
             } else {
-                socType_ = SOC_END;
+                socVersion_ = "";
             }
             break;
         default:
-            socType_ = SOC_END;
+            socVersion_ = "";
             break;
     }
 }
 
-rtSocType_t Runtime::GetSocType() const
+std::string Runtime::GetSocVersion() const
 {
-    if (GlobalContainer::GetSocType() != SOC_BEGIN) {
-        return GlobalContainer::GetSocType();
+    if (!GlobalContainer::GetSocVersion().empty()) {
+        return GlobalContainer::GetSocVersion();
     }
-    return socType_;
+    return socVersion_;
 }
 
 rtChipType_t Runtime::GetChipType() const
@@ -460,103 +458,103 @@ void Runtime::InitSocTypeFrom910Version(const int64_t hardwareVersion)
     const RtPGVersion pgVer = static_cast<RtPGVersion>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
     switch (pgVer) {
         case PG_VER_BIN0:
- 	        socType_ = SOC_ASCEND950PR_9599;
+ 	        socVersion_ = "Ascend950PR_9599";
  	        break;
  	    case PG_VER_BIN1:
- 	        socType_ = SOC_ASCEND950PR_9589;
+ 	        socVersion_ = "Ascend950PR_9589";
  	        break;
  	    case PG_VER_BIN2:
- 	        socType_ = SOC_ASCEND950PR_958A;
+ 	        socVersion_ = "Ascend950PR_958a";
  	        break;
  	    case PG_VER_BIN3:
- 	        socType_ = SOC_ASCEND950PR_958B;
+ 	        socVersion_ = "Ascend950PR_958b";
  	        break;
  	    case PG_VER_BIN4:
- 	        socType_ = SOC_ASCEND950PR_957B;
+ 	        socVersion_ = "Ascend950PR_957b";
  	        break;
  	    case PG_VER_BIN5:
- 	        socType_ = SOC_ASCEND950PR_957D;
+ 	        socVersion_ = "Ascend950PR_957d";
  	        break;
  	    case PG_VER_BIN6:
- 	        socType_ = SOC_ASCEND950PR_950Z;
+ 	        socVersion_ = "Ascend950PR_950z";
  	        break;
  	    case PG_VER_BIN7:
- 	        socType_ = SOC_ASCEND950PR_9579;
+ 	        socVersion_ = "Ascend950PR_9579";
  	        break;
  	    case PG_VER_BIN11:
- 	        socType_ = SOC_ASCEND950DT_9591;
+ 	        socVersion_ = "Ascend950DT_9591";
  	        break;
  	    case PG_VER_BIN12:
- 	        socType_ = SOC_ASCEND950DT_9592;
+ 	        socVersion_ = "Ascend950DT_9592";
  	        break;
  	    case PG_VER_BIN13:
- 	        socType_ = SOC_ASCEND950DT_9581;
+ 	        socVersion_ = "Ascend950DT_9581";
  	        break;
  	    case PG_VER_BIN14:
- 	        socType_ = SOC_ASCEND950DT_9582;
+ 	        socVersion_ = "Ascend950DT_9582";
  	        break;
  	    case PG_VER_BIN15:
- 	        socType_ = SOC_ASCEND950DT_9584;
+ 	        socVersion_ = "Ascend950DT_9584";
  	        break;
  	    case PG_VER_BIN16:
- 	        socType_ = SOC_ASCEND950DT_9587;
+ 	        socVersion_ = "Ascend950DT_9587";
  	        break;
  	    case PG_VER_BIN17:
- 	        socType_ = SOC_ASCEND950DT_9588;
+ 	        socVersion_ = "Ascend950DT_9588";
  	        break;
  	    case PG_VER_BIN18:
- 	        socType_ = SOC_ASCEND950DT_9572;
+ 	        socVersion_ = "Ascend950DT_9572";
  	        break;
  	    case PG_VER_BIN19:
- 	        socType_ = SOC_ASCEND950DT_9575;
+ 	        socVersion_ = "Ascend950DT_9575";
  	        break;
  	    case PG_VER_BIN20:
- 	        socType_ = SOC_ASCEND950DT_9576;
+ 	        socVersion_ = "Ascend950DT_9576";
  	        break;
  	    case PG_VER_BIN21:
- 	        socType_ = SOC_ASCEND950DT_9574;
+ 	        socVersion_ = "Ascend950DT_9574";
  	        break;
  	    case PG_VER_BIN22:
- 	        socType_ = SOC_ASCEND950DT_9577;
+ 	        socVersion_ = "Ascend950DT_9577";
  	        break;
  	    case PG_VER_BIN23:
- 	        socType_ = SOC_ASCEND950DT_9578;
+ 	        socVersion_ = "Ascend950DT_9578";
  	        break;
  	    case PG_VER_BIN24:
- 	        socType_ = SOC_ASCEND950PR_957C;
+ 	        socVersion_ = "Ascend950PR_957c";
  	        break;
  	    case PG_VER_BIN25:
- 	        socType_ = SOC_ASCEND950DT_95A1;
+ 	        socVersion_ = "Ascend950DT_95A1";
  	        break;
  	    case PG_VER_BIN26:
- 	        socType_ = SOC_ASCEND950DT_95A2;
+ 	        socVersion_ = "Ascend950DT_95A2";
  	        break;
  	    case PG_VER_BIN27:
- 	        socType_ = SOC_ASCEND950DT_9595;
+ 	        socVersion_ = "Ascend950DT_9595";
  	        break;
  	    case PG_VER_BIN28:
- 	        socType_ = SOC_ASCEND950DT_9596;
+ 	        socVersion_ = "Ascend950DT_9596";
  	        break;
  	    case PG_VER_BIN29:
- 	        socType_ = SOC_ASCEND950DT_9585;
+ 	        socVersion_ = "Ascend950DT_9585";
  	        break;
  	    case PG_VER_BIN30:
- 	        socType_ = SOC_ASCEND950DT_9586;
+ 	        socVersion_ = "Ascend950DT_9586";
  	        break;
  	    case PG_VER_BIN31:
- 	        socType_ = SOC_ASCEND950DT_9583;
+ 	        socVersion_ = "Ascend950DT_9583";
  	        break;
  	    case PG_VER_BIN32:
- 	        socType_ = SOC_ASCEND950DT_9571;
+ 	        socVersion_ = "Ascend950DT_9571";
  	        break;
  	    case PG_VER_BIN33:
- 	        socType_ = SOC_ASCEND950DT_9573;
+ 	        socVersion_ = "Ascend950DT_9573";
  	        break;
  	    case PG_VER_BIN34:
- 	        socType_ = SOC_ASCEND950DT_950X;
+ 	        socVersion_ = "Ascend950DT_950x";
  	        break;
  	    case PG_VER_BIN35:
- 	        socType_ = SOC_ASCEND950DT_950Y;
+ 	        socVersion_ = "Ascend950DT_950y";
             break;
         default:
             socType_ = SOC_END;
@@ -568,13 +566,13 @@ void Runtime::InitSocTypeFrom310BVersion(const int64_t hardwareVersion)
 {
     const rtPGVersion_t pgVer = static_cast<rtPGVersion_t>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
     if ((pgVer == RT_VER_BIN1) || (pgVer == RT_VER_NA)) {
-        socType_ = SOC_ASCEND310B1;
+        socVersion_ = "Ascend310B1";
     } else if (pgVer == RT_VER_BIN2) {
-        socType_ = SOC_ASCEND310B2;
+        socVersion_ = "Ascend310B2";
     } else if (pgVer == RT_VER_BIN3) {
-        socType_ = SOC_ASCEND310B3;
+        socVersion_ = "Ascend310B3";
     } else if (pgVer == RT_VER_BIN4) {
-        socType_ = SOC_ASCEND310B4;
+        socVersion_ = "Ascend310B4";
     } else {
         RT_LOG_CALL_MSG(ERR_MODULE_GE, "faultVersion(%#" PRIx64 ") from driver", static_cast<uint64_t>(hardwareVersion));
     }
@@ -584,17 +582,17 @@ void Runtime::InitSocTypeFrom910BVersion(int64_t hardwareVersion)
 {
     const rtPGVersion_t pgVer = static_cast<rtPGVersion_t>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
     if (pgVer == RT_VER_NA) {
-        socType_ = SOC_ASCEND910B4;
+        socVersion_ = "Ascend910B4";
     } else if (pgVer == RT_VER_BIN1) {
-        socType_ = SOC_ASCEND910B1;
+        socVersion_ = "Ascend910B1";
     } else if (pgVer == RT_VER_BIN2) {
-        socType_ = SOC_ASCEND910B2;
+        socVersion_ = "Ascend910B2";
     } else if (pgVer == RT_VER_BIN3) {
-        socType_ = SOC_ASCEND910B3;
+        socVersion_ = "Ascend910B3";
     } else if (pgVer == RT_VER_BIN8) {
-        socType_ = SOC_ASCEND910B2C;
+        socVersion_ = "Ascend910B2C";
     } else if (pgVer == RT_VER_BIN10) {
-        socType_ = SOC_ASCEND910B4_1;
+        socVersion_ = "Ascend910B4-1";
     } else {
         RT_LOG_CALL_MSG(ERR_MODULE_GE, "faultVersion(%#" PRIx64 ") from driver, cann and hdk may not compatible", static_cast<uint64_t>(hardwareVersion));
     }
@@ -625,11 +623,11 @@ void Runtime::InitSocTypeFromBS9SX1AXVersion()
 
     if (((aicNum == RT_BS9SX1AA_AICORE_NUM_AG) && (aivNum == RT_BS9SX1AA_AIVECTOR_NUM_AG)) ||
         ((aicNum == RT_BS9SX1AA_AICORE_NUM) && (aivNum == RT_BS9SX1AA_AIVECTOR_NUM))) {
-        socType_ = SOC_BS9SX1AA;
+        socVersion_ = "BS9SX1AA";
     } else if ((aicNum == RT_BS9SX1AB_AICORE_NUM) && (aivNum == RT_BS9SX1AB_AIVECTOR_NUM)) {
-        socType_ = SOC_BS9SX1AB;
+        socVersion_ = "BS9SX1AB";
     } else if ((aicNum == RT_BS9SX1AC_AICORE_NUM) && (aivNum == RT_BS9SX1AC_AIVECTOR_NUM)) {
-        socType_ = SOC_BS9SX1AC;
+        socVersion_ = "BS9SX1AC";
     } else {
         RT_LOG(RT_LOG_DEBUG, "other version.");
     }
@@ -638,7 +636,7 @@ void Runtime::InitSocTypeFromBS9SX1AXVersion()
 void Runtime::InitSocTypeFromADCVersion(const rtVersion_t ver, const int64_t hardwareVersion)
 {
     UNUSED(hardwareVersion);
-    socType_ = SOC_ASCEND610;
+    socVersion_ = "Ascend610";
     if (ver == VER_CS) {
         InitSocTypeFromBS9SX1AXVersion();
     } else {
@@ -649,7 +647,7 @@ void Runtime::InitSocTypeFromADCVersion(const rtVersion_t ver, const int64_t har
 void Runtime::Init310PSocType(const int64_t vmAicoreNum)
 {
     if (static_cast<uint32_t>(vmAicoreNum) == RT_AICORE_NUM_10) {
-        socType_ = SOC_ASCEND310P1;
+        socVersion_ = "Ascend310P1";
         return;
     }
     socType_ = SOC_ASCEND310P3;
@@ -663,16 +661,16 @@ void Runtime::Init310PSocType(const int64_t vmAicoreNum)
     const char* chipName = RtPtrToPtr<const char*>(chipInfo.name);
     RT_LOG(RT_LOG_DEBUG, "device %u get chipName is %s.", workingDev_, chipName);
     if (strncmp(chipName, "310P5", strlen("310P5")) == 0) {
-        socType_ = SOC_ASCEND310P5;
+        socVersion_ = "Ascend310P5";
     } else if (strncmp(chipName, "310P7", strlen("310P7")) == 0) {
-        socType_ = SOC_ASCEND310P7;
+        socVersion_ = "Ascend310P7";
     } else {
         // do nothing
     }
 #endif
 }
 
-rtError_t Runtime::SetSocTypeByChipType(int64_t hardwareVersion, int64_t aicoreNumLevel, int64_t vmAicoreNum)
+rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t aicoreNumLevel, int64_t vmAicoreNum)
 {
     int64_t aicoreFreqLevel = 0;
     drvError_t drvRet = DRV_ERROR_NONE;
@@ -685,13 +683,13 @@ rtError_t Runtime::SetSocTypeByChipType(int64_t hardwareVersion, int64_t aicoreN
             InitSocTypeFrom910Version(hardwareVersion);
             break;
         case CHIP_CLOUD_V5:
-            socType_ = SOC_ASCEND910_5591;
+            socVersion_ = "Ascend910_5591";
             break;
         case CHIP_MINI_V3:
             InitSocTypeFrom310BVersion(hardwareVersion);
             break;
         case CHIP_ASCEND_031:
-            socType_ = SOC_ASCEND320T;
+            socVersion_ = "Ascend031";
             break;
         case CHIP_CLOUD:
             drvRet = halGetDeviceInfo(workingDev_, MODULE_TYPE_AICORE, INFO_TYPE_FREQUE_LEVEL, &aicoreFreqLevel);
@@ -710,33 +708,31 @@ rtError_t Runtime::SetSocTypeByChipType(int64_t hardwareVersion, int64_t aicoreN
             Init310PSocType(vmAicoreNum);
             break;
         case CHIP_AS31XM1:
-            socType_ = SOC_AS31XM1X;
+            socVersion_ = "AS31XM1X";
             break;
         case CHIP_610LITE:
-            socType_ = SOC_ASCEND610Lite;
+            socVersion_ = "Ascend610Lite";
             break;
         case CHIP_MC62CM12A:
-            socType_ = SOC_MC62CM12A;
+            socVersion_ = "MC62CM12AA";
             break;
         case CHIP_X90:
-            socType_ = SOC_KIRINX90;
+            socVersion_ = "KirinX90";
             break;
         case CHIP_9030:
-            socType_ = SOC_KIRIN9030;
+            socVersion_ = "Kirin9030";
             break;
         default:
-            socType_ = SOC_END;
+            socVersion_ = "";
             break;
     }
 
-    if (GlobalContainer::GetSocType() == SOC_BEGIN) {
+    if (GlobalContainer::GetSocVersion().empty()) {
         GlobalContainer::SetRtChipType(chipType_);
-        GlobalContainer::SetSocType(socType_);
-        GlobalContainer::SetArchType(archType_);
+        GlobalContainer::SetSocVersion(socVersion_);
     } else {
-        RT_LOG(RT_LOG_DEBUG, "GlobalContainer socType_ = %u, chipType_ = %u, archType_ = %u",
-               GlobalContainer::GetSocType(), GlobalContainer::GetRtChipType(),
-               GlobalContainer::GetArchType());
+        RT_LOG(RT_LOG_DEBUG, "GlobalContainer socVersion_ = %s, chipType_ = %u",
+               GlobalContainer::GetSocVersion(), GlobalContainer::GetRtChipType());
     }
 
     return RT_ERROR_NONE;
@@ -779,6 +775,57 @@ rtError_t GetHardVerBySocVer(const uint32_t deviceId, int64_t &hardwareVersion)
     }
 
     return RT_ERROR_NONE;
+}
+
+rtError_t Runtime::InitSocVersionAndChipType(const uint32_t deviceId)
+{
+    drvError_t drvRet = DRV_ERROR_NONE;
+    if (&halGetSocVersion != nullptr) {
+        char_t socVersion[SOC_VERSION_LEN] = {0};
+        drvRet = halGetSocVersion(deviceId, socVersion, SOC_VERSION_LEN);
+        if ((drvRet != DRV_ERROR_NONE) && (drvRet != DRV_ERROR_NOT_SUPPORT)) {
+            RT_LOG(RT_LOG_ERROR, "[drv api] halGetSocVersion failed, device_id=%u, drv_ret=%d.", deviceId, drvRet);
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+
+        if (drvRet == DRV_ERROR_NONE) {
+            RtDevInfo info = {CHIP_END, ARCH_END, PG_VER_END, nullptr};
+            const rtError_t ret = DevInfoManage::Instance().GetDevInfo(socVersion, info);
+            if (ret == RT_ERROR_NONE) {
+                chipType_ = info.chipType;
+                socVersion_ = socVersion;
+                RT_LOG(RT_LOG_INFO,
+                    "socVersion=%s, chipType=%d" PRIx64, socVersion, chipType);
+                return RT_ERROR_NONE;
+            }
+            RT_LOG(RT_LOG_INFO, "not find socVersion=%s in DEV_INFO", socVersion);
+        }
+    }
+
+    RT_LOG(RT_LOG_INFO, "drv_ret=%d", drvRet);
+    int64_t hardwareVersion = 0;
+    drvRet = halGetDeviceInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_VERSION, &hardwareVersion);
+    if (drvRet != DRV_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[drv api] halGetDeviceInfo failed, device_id=%u, drv_ret=%d", deviceId, drvRet);
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(hardwareVersion)));
+
+    int64_t vmAicoreNum = 0;
+    drvRet = halGetDeviceInfo(workingDev_, MODULE_TYPE_AICORE, INFO_TYPE_CORE_NUM, &vmAicoreNum);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "Call halGetDeviceInfo failed: drvRetCode=%u, module type=%d, info type=%d.",
+            static_cast<uint32_t>(drvRet), MODULE_TYPE_AICORE, INFO_TYPE_CORE_NUM);
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    uint32_t aicoreNum = 0U;
+    int64_t aicoreNumLevel = 0;
+    const rtError_t ret = GetAicoreNumByLevel(chipType_, aicoreNumLevel, aicoreNum);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, ret != RT_ERROR_NONE, RT_ERROR_DRV_ERR,
+        "Get aicore number by level failed: aicore numer level=%u", static_cast<uint32_t>(aicoreNumLevel));
+    return GetSocVersionByHardwareVer(hardwareVersion, aicoreNumLevel, vmAicoreNum);
 }
 
 rtError_t Runtime::InitSocType()
@@ -838,8 +885,7 @@ rtError_t Runtime::InitChipAndSocType()
 {
     if (!CheckHaveDevice()) {
         chipType_ = GlobalContainer::GetRtChipType();
-        socType_ = GlobalContainer::GetSocType();
-        archType_ = GlobalContainer::GetArchType();
+        socVersion_ = GlobalContainer::GetSocVersion();
         isHaveDevice_ = false;
     } else {
         rtError_t error = InitSocType();
