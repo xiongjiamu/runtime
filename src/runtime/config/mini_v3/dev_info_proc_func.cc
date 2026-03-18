@@ -16,9 +16,9 @@ constexpr int32_t MAX_REPORT_TIMEOUT_CNT_STARS = 360;
 
 namespace cce {
 namespace runtime {
-static void MacroInitMiniV3(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitMiniV3(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     value.maxPersistTaskNum = 65535U;
     value.maxTaskNumPerStream = 2010U;
     value.maxSinkTaskNum = 1000000U;

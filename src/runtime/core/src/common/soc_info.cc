@@ -14,6 +14,9 @@
 #include "platform_manager_v2.h"
 namespace cce {
 namespace runtime {
+<<<<<<< HEAD
+rtError_t GetSocInfoFromRuntimeByName(const char_t * const socName, rtSocInfo_t &info)
+=======
 std::string GetSocVersionStrByType(const rtSocType_t socType)
 {
     rtSocInfo_t socInfo = {SOC_END, CHIP_END, ARCH_END, nullptr};
@@ -26,6 +29,7 @@ std::string GetSocVersionStrByType(const rtSocType_t socType)
 }
 
 static rtError_t GetSocInfoFromRuntimeByName(const char_t * const socName, rtSocInfo_t &info)
+>>>>>>> dfeacb39c6d2114a57661fa8bec8d7aaebfd11ea
 {
     if ((strncmp(socName, "Ascend910_9391", strlen("Ascend910_9391")) == 0 ||
         strncmp(socName, "Ascend910_9381", strlen("Ascend910_9381")) == 0 ||
@@ -35,14 +39,20 @@ static rtError_t GetSocInfoFromRuntimeByName(const char_t * const socName, rtSoc
         strncmp(socName, "Ascend910_9362", strlen("Ascend910_9362")) == 0) &&
         (strlen(socName) == strlen("Ascend910_9391"))) {
         info.socName = "Ascend910_B4";
+<<<<<<< HEAD
+        info.chipType = CHIP_910_B_93;
+=======
         info.archType = ARCH_C220;
         info.chipType = CHIP_910_B_93;
         info.socType = SOC_ASCEND910B4;
+>>>>>>> dfeacb39c6d2114a57661fa8bec8d7aaebfd11ea
         return RT_ERROR_NONE;
     }
     return DevInfoManage::Instance().GetSocInfo(socName, info);
 }
 
+<<<<<<< HEAD
+=======
 static rtError_t GetSocInfoFromRuntimeByChipArchType(rtChipType_t chipType, rtArchType_t archType, rtSocInfo_t& info)
 {
     return DevInfoManage::Instance().GetSocInfo(chipType, archType, info);
@@ -88,6 +98,7 @@ rtError_t GetSocInfoByName(const char_t* const socName, rtSocInfo_t& info)
     }
 }
 
+>>>>>>> dfeacb39c6d2114a57661fa8bec8d7aaebfd11ea
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
 {
     std::string result = "";
@@ -108,5 +119,51 @@ rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch
     }
     return RT_ERROR_NONE;
 }
+<<<<<<< HEAD
+
+rtError_t GetAiCoreCountByName(const char_t* const socName, uint32_t * const aiCoreCnt)
+{
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_core_cnt";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
+        key, result);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    try {
+        *aiCoreCnt = std::stoi(result);
+    } catch (...) {
+        *aiCoreCnt = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_ERROR, "ai_core_cnt [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetAiCpuCountByName(const char_t* const socName, uint32_t * const aiCpuCnt)
+{
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_cpu_cnt";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
+        key, result);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    try {
+        *aiCpuCnt = std::stoi(result);
+    } catch (...) {
+        *aiCpuCnt = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_ERROR, "ai_cpu_cnt [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+=======
+>>>>>>> dfeacb39c6d2114a57661fa8bec8d7aaebfd11ea
 }
 }
