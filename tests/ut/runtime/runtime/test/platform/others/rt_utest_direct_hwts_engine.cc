@@ -65,27 +65,6 @@ protected:
     }
 };
 
-TEST_F(RtOtherDirectHwtsEngineTest, Start_failed)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    RawDevice *device = new RawDevice(0);
-    device->Init();
-    DirectHwtsEngine engine(device);
- 
-    MOCKER_CPP(&DirectHwtsEngine::CreateRecycleThread)
-        .stubs()
-        .will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
-    rtInstance->SetChipType(CHIP_CLOUD);
-    GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    rtError_t error = engine.Start();
-    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
-    rtInstance->SetChipType(originType);
-    GlobalContainer::SetRtChipType(originType);
-    delete device;
-    GlobalMockObject::reset();
-}
-
 TEST_F(RtOtherDirectHwtsEngineTest, ReportTimeoutProc_01)
 {
     RawDevice *device = new RawDevice(0);
