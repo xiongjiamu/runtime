@@ -15,6 +15,7 @@
 #include "runtime/kernel.h"
 #include "api_c.h"
 #include "global_state_manager.hpp"
+#include "rt_ffts_plus_inner.h"
 
 using namespace cce::runtime;
 
@@ -71,21 +72,6 @@ rtError_t rtReduceAsyncWithCfgCtrl(uintptr_t * const ctl, const uint32_t num)
                                 static_cast<rtDataType_t>(ctl[GNL_CTRL_PARAM_5]),
                                 RtPtrToPtr<rtStream_t>(ctl[GNL_CTRL_PARAM_6]),
                                 static_cast<uint32_t>(ctl[GNL_CTRL_PARAM_7]));
-}
-
-rtError_t rtFftsPlusTaskLaunchWithFlagCtrl(uintptr_t * const ctl, const uint32_t num)
-{
-    UNUSED(num);
-    return rtFftsPlusTaskLaunchWithFlag(RtPtrToPtr<rtFftsPlusTaskInfo_t *>(ctl[GNL_CTRL_PARAM_0]),
-                                        RtPtrToPtr<rtStream_t>(ctl[GNL_CTRL_PARAM_1]),
-                                        static_cast<uint32_t>(ctl[GNL_CTRL_PARAM_2]));
-}
-
-rtError_t rtFftsPlusTaskLaunchCtrl(uintptr_t * const ctl, const uint32_t num)
-{
-    UNUSED(num);
-    return rtFftsPlusTaskLaunch(RtPtrToPtr<rtFftsPlusTaskInfo_t *>(ctl[GNL_CTRL_PARAM_0]),
-                                RtPtrToPtr<rtStream_t>(ctl[GNL_CTRL_PARAM_1]));
 }
 
 rtError_t rtNpuGetFloatStatusCtrl(uintptr_t * const ctl, const uint32_t num)

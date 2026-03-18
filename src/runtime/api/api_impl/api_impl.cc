@@ -414,15 +414,6 @@ rtError_t ApiImpl::GetAddrByFun(const void * const stubFunc, void ** const addr)
     return Runtime::Instance()->LookupAddrByFun(stubFunc, curCtx, addr);
 }
 
-rtError_t ApiImpl::GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
-                                               void ** const addr, uint32_t * const prefetchCnt)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    return Runtime::Instance()->LookupAddrAndPrefCntWithHandle(hdl, kernelInfoExt, curCtx,
-        addr, prefetchCnt);
-}
-
 rtError_t ApiImpl::KernelGetAddrAndPrefCntV2(void * const hdl, const uint64_t tilingKey,
                                              const void * const stubFunc, const uint32_t flag,
                                              rtKernelDetailInfo_t * const kernelInfo)
@@ -6093,29 +6084,6 @@ rtError_t ApiImpl::GetDevErrMsg(const rtGetMsgCallback callback)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback)
-{
-    const std::function<rtError_t(Device * const dev)> getDevHangMsgForDev =
-        [callback, this](Device * const dev) -> rtError_t {
-        const bool isSupport = IsDevSupportGetDevMsg(dev);
-        COND_RETURN_ERROR_MSG_INNER(!isSupport, RT_ERROR_FEATURE_NOT_SUPPORT,
-                                    "Device does not support get device msg, deviceId=%u.", dev->Id_());
-
-        DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
-        rtError_t error = devStreamSnapshotHandler.Init();
-        ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
-
-        error = SyncGetDevMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
-            devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
-        ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
-
-        error = devStreamSnapshotHandler.HandleMsg();
-        ERROR_RETURN_MSG_INNER(error, "Failed to handle get stream snapshot msg, retCode=%#x.", static_cast<uint32_t>(error));
-        return RT_ERROR_NONE;
-    };
-    return Runtime::Instance()->ProcessForAllOpenDevice(getDevHangMsgForDev, false);
-}
-
 rtError_t ApiImpl::ProcError(rtError_t error)
 {
     // all thread return HBM_MULTI_BIT_ECC_ERROR
@@ -6963,14 +6931,6 @@ rtError_t ApiImpl::EschedQueryInfo(const uint32_t devId, const rtEschedQueryType
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
                       "Current Context is null, drv devId[%lu].", devId);
     return NpuDriver::EschedQueryInfo(devId, type, inPut, outPut);
-}
-
-rtError_t ApiImpl::GetDevArgsAddr(Stream * const stm, rtArgsEx_t * const argsInfo,
-    void **devArgsAddr, void **argsHandle)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    return curCtx->GetDevArgsAddr(stm, argsInfo, devArgsAddr, argsHandle);
 }
 
 rtError_t ApiImpl::ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType)

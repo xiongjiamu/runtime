@@ -1163,27 +1163,6 @@ rtError_t ApiImplDavid::DebugUnRegisterForStream(Stream * const stm)
     return StreamDebugUnRegister(stm);
 }
 
-rtError_t ApiImplDavid::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback)
-{
-    const std::function<rtError_t(Device * const dev)> getDevHangMsgForDev =
-        [callback, this](Device * const dev) -> rtError_t {    
-        DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
-        rtError_t error = devStreamSnapshotHandler.Init();
-        ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
-
-        error = SyncGetDeviceMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
-            devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
-
-        ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
-
-        error = devStreamSnapshotHandler.HandleMsg();
-        ERROR_RETURN_MSG_INNER(error, "Failed to handle get stream snapshot msg, retCode=%#x.",
-            static_cast<uint32_t>(error));
-        return RT_ERROR_NONE;
-    };
-    return Runtime::Instance()->ProcessForAllOpenDevice(getDevHangMsgForDev, false);
-}
-
 rtError_t ApiImplDavid::NpuClearFloatStatus(const uint32_t checkMode, Stream * const stm)
 {
     NULL_STREAM_PTR_RETURN_MSG(stm);

@@ -19,6 +19,8 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_res_manage/task_res.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/src/ffts_davinci_kernel_task.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/src/ffts_memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
@@ -52,6 +54,9 @@ set(libruntime_v100_task_src_files
 
 set(libruntime_api_src_files
     ${RUNTIME_DIR}/src/runtime/api/api/api_c.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_dev_args_api_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_inner.cc
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_context.cc
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_device.cc
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_kernel.cc
@@ -87,6 +92,7 @@ set(common_src_files
 
 set(libruntime_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/src/ffts_context.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
 )
@@ -128,9 +134,11 @@ set(libruntime_callback_files
 
 set(libruntime_src_files_include_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_error_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/api/rt_ffts_plus_api_impl_tiny_stub.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_impl_tiny_stub.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/v100/api_impl_v100.cc
     ${RUNTIME_CORE_DIR}/src/context/context_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/src/ffts_context_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/dfx/printf_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/event/ipc_event_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_pool_tiny_stub.cc
@@ -140,14 +148,18 @@ set(libruntime_src_files_include_for_tiny
     ${RUNTIME_CORE_DIR}/src/kernel/binary_loader.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
     ${RUNTIME_CORE_DIR}/src/task/tiny/rdma_task_tiny_stub.cc
-    ${RUNTIME_CORE_DIR}/src/task/tiny/ffts_task_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/src/ffts_rdma_task_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/src/ffts_task_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/task/tiny/task_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_decorator_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/api/rt_ffts_plus_api_profile_decorator_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_tiny_stub.cc
 )
 
 set(libruntime_api_src_files_exclude_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_dev_args_api_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_standard_soc.cc
     ${RUNTIME_SOMA_API_SRC_FILES}
     ${RUNTIME_DIR}/src/runtime/api/api/api_preload_task.cc
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_dqs.cc
@@ -157,12 +169,16 @@ set(libruntime_api_src_files_exclude_for_tiny
 
 set(libruntime_api_src_files_include_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api/api_c_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/api/rt_ffts_dev_args_api_tiny_stub.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/tiny/api/rt_ffts_plus_api_tiny_stub.cc
 )
 
 set(libruntime_common_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
     ${RUNTIME_DIR}/src/runtime/api/api/api.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_decorator.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_dev_args_api_impl.cc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/standard/api/rt_ffts_plus_api_impl.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_error.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_impl.cc
     ${RUNTIME_DIR}/src/runtime/api/api_impl/api_impl_mbuf.cc
@@ -401,6 +417,7 @@ set(RUNTIME_INC_DIR_TINY
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_DIR}/src/runtime/feature/ffts/inc
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
