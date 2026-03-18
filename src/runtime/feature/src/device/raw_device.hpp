@@ -848,7 +848,7 @@ public:
         programMtx_.unlock();
     }
 
-    rtError_t SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index);
+    rtError_t SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index) override;
 
     const qos_master_config_t& GetQosCfg()
     {
@@ -856,6 +856,7 @@ public:
     }
 
     rtError_t RestoreSqCqPool() override;
+    rtError_t InitQosCfg() override;
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
@@ -880,7 +881,6 @@ private:
     rtError_t InitPrintInfo();
     rtError_t InitSimtPrintInfo();
     rtError_t InitCtrlSQ();
-    rtError_t InitQosCfg();
 
     Stream *primaryStream_;
     Stream *tsFftsDsaStream_;
