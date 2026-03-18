@@ -10,7 +10,6 @@
 #include "adump_pub.h"
 #include "log/adx_log.h"
 #include "json_parser.h"
-#include "adump_error_manager.h"
 #include "common/str_utils.h"
 
 #include <fstream>

@@ -296,24 +296,24 @@ bool DumpConfigConverter::CheckDumpPath() const
     if (!JsonParser::ContainKey(dumpJs_, ADUMP_DUMP_PATH)) {
         IDE_LOGE("the configuration item %s in configuration file %s cannot be found.", ADUMP_DUMP_PATH.c_str(), configPath_);
         std::string errReason = "The configuration item is not found";
-        ADUMP_INPUT_ERROR("EP0001", std::vector<std::string>({"item", "path", "reason"}),
-            std::vector<std::string>({ADUMP_DUMP_PATH, configPath_, errReason}));
+        ADUMP_INPUT_ERROR("EP0001", std::vector<const char *>({"item", "path", "reason"}),
+            std::vector<const char *>({ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
         return false;
     }
     std::string dumpPath = JsonParser::GetCfgStrByKey(dumpJs_, ADUMP_DUMP_PATH);
     if (dumpPath.empty()) {
         IDE_LOGE("the content of configuration item %s in configuration file %s is empty.", ADUMP_DUMP_PATH.c_str(), configPath_);
         std::string errReason = "The configuration item value is empty";
-        ADUMP_INPUT_ERROR("EP0001", std::vector<std::string>({"item", "path", "reason"}),
-            std::vector<std::string>({ADUMP_DUMP_PATH, configPath_, errReason}));
+        ADUMP_INPUT_ERROR("EP0001", std::vector<const char *>({"item", "path", "reason"}),
+            std::vector<const char *>({ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
         return false;
     }
     if (dumpPath.length() > static_cast<size_t>(MAX_DUMP_PATH_LENGTH)) {
         IDE_LOGE("value %s for configuration item %s is invalid, the length %zu exceeds the range (0, %zu].",
             dumpPath.c_str(), ADUMP_DUMP_PATH.c_str(), dumpPath.length(), MAX_DUMP_PATH_LENGTH);
         std::string errReason = StrUtils::Format("The value length %zu exceeds the upper limit %zu", dumpPath.length(), MAX_DUMP_PATH_LENGTH);
-        ADUMP_INPUT_ERROR("EP0003", std::vector<std::string>({"value", "item", "path", "reason"}),
-            std::vector<std::string>({dumpPath, ADUMP_DUMP_PATH, configPath_, errReason}));
+        ADUMP_INPUT_ERROR("EP0003", std::vector<const char *>({"value", "item", "path", "reason"}),
+            std::vector<const char *>({dumpPath.c_str(), ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
         return false;
     }
     const size_t colonPos = dumpPath.find_first_of(":");
@@ -323,8 +323,8 @@ bool DumpConfigConverter::CheckDumpPath() const
         if (!FileUtils::IsValidDirChar(dumpPath)) {
             IDE_LOGE("value %s for configuration item %s is invalid, contains invalid characters.", dumpPath.c_str(), ADUMP_DUMP_PATH.c_str());
             std::string errReason = "The value contains invalid characters";
-            ADUMP_INPUT_ERROR("EP0003", std::vector<std::string>({"value", "item", "path", "reason"}),
-                std::vector<std::string>({dumpPath, ADUMP_DUMP_PATH, configPath_, errReason}));
+            ADUMP_INPUT_ERROR("EP0003", std::vector<const char *>({"value", "item", "path", "reason"}),
+                std::vector<const char *>({dumpPath.c_str(), ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
             return false;
         }
     } else {
@@ -332,8 +332,8 @@ bool DumpConfigConverter::CheckDumpPath() const
         if (!FileUtils::IsPathHasPermission(dumpPath, errorMsg)) {
             IDE_LOGE("%s", errorMsg.c_str());
             std::string errReason = "The value is a path without read and write permissions";
-            ADUMP_INPUT_ERROR("EP0003", std::vector<std::string>({"value", "item", "path", "reason"}),
-                std::vector<std::string>({dumpPath, ADUMP_DUMP_PATH, configPath_, errReason}));
+            ADUMP_INPUT_ERROR("EP0003", std::vector<const char *>({"value", "item", "path", "reason"}),
+                std::vector<const char *>({dumpPath.c_str(), ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
             return false;
         }
     }
@@ -627,8 +627,8 @@ bool DumpConfigConverter::IsValueValid(const std::string key, const std::string 
     std::string validOptionStr = TransOptionsToStr(dumpValidOptions.at(key));
     IDE_LOGE("value %s for configuration item %s in file %s is invalid, must be selected from [%s].",
         value.c_str(), key.c_str(), configPath_, validOptionStr.c_str());
-    ADUMP_INPUT_ERROR("EP0002", std::vector<std::string>({"value", "item", "path", "expected_value"}),
-        std::vector<std::string>({value, key, configPath_, validOptionStr}));
+    ADUMP_INPUT_ERROR("EP0002", std::vector<const char *>({"value", "item", "path", "expected_value"}),
+        std::vector<const char *>({value.c_str(), key.c_str(), configPath_, validOptionStr.c_str()}));
     return false;
 }
 
@@ -661,8 +661,8 @@ bool DumpConfigConverter::CheckIpAddress(const std::string dumpPath) const
         IDE_LOGI("dump_path field contains ip address.");
         if ((colonPos + 1U) == dumpPath.size()) {
             std::string errReason = "The value is an invalid path";
-            ADUMP_INPUT_ERROR("EP0003", std::vector<std::string>({"value", "item", "path", "reason"}),
-                std::vector<std::string>({dumpPath, ADUMP_DUMP_PATH, configPath_, errReason}));
+            ADUMP_INPUT_ERROR("EP0003", std::vector<const char *>({"value", "item", "path", "reason"}),
+                std::vector<const char *>({dumpPath.c_str(), ADUMP_DUMP_PATH.c_str(), configPath_, errReason.c_str()}));
             return false;
         }
         const std::string ipAddress = dumpPath.substr(0U, colonPos);
@@ -895,8 +895,8 @@ void DumpConfigConverter::LoadDumpEnvVariables(DumpEnvVariable &dumpEnvVariable)
             IDE_LOGW("Value[%s] of Env[ASCEND_DUMP_SCENE] is invalid, it must be %s",
                 envAscendDumpScene.c_str(), optionStr.c_str());
             std::string warnReason = StrUtils::Format("The dump scene must be selected form[%s]", optionStr.c_str());
-            ADUMP_INPUT_ERROR("EW0001", std::vector<std::string>({"value", "env", "reason"}),
-                std::vector<std::string>({envAscendDumpScene, ADUMP_ENV_ASCEND_DUMP_SCENE, warnReason}));
+            ADUMP_INPUT_ERROR("EW0001", std::vector<const char *>({"value", "env", "reason"}),
+                std::vector<const char *>({envAscendDumpScene.c_str(), ADUMP_ENV_ASCEND_DUMP_SCENE.c_str(), warnReason.c_str()}));
         }
     }
 
