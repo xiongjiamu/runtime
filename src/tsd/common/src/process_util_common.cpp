@@ -10,9 +10,6 @@
 #include "inc/process_util_common.h"
 #include <fstream>
 #include <vector>
-#ifdef TSD_HOST_LIB
-#include <openssl/sha.h>
-#endif
 #include <fstream>
 #include <sstream>
 #include <iomanip>
@@ -209,7 +206,6 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
 {
     uint32_t w[64];
     uint32_t a, b, c, d, e, f, g, h, temp1, temp2;
-
     // 将512位块转换为64个32位字（前16个直接转换，后48个通过公式生成）
     for (int i = 0; i < 16; ++i) {
         w[i] = (uint32_t)block[i * 4] << 24 |
@@ -222,7 +218,6 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
         uint32_t s1 = ProcessUtilCommon::rotr(w[i-2], 17) ^ ProcessUtilCommon::rotr(w[i-2], 19) ^ (w[i-2] >> 10);
         w[i] = w[i-16] + s0 + w[i-7] + s1;
     }
-
     // 初始化工作变量
     a = state[0];
     b = state[1];
@@ -232,7 +227,6 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
     f = state[5];
     g = state[6];
     h = state[7];
-
     // 64轮压缩
     for (int i = 0; i < 64; ++i) {
         uint32_t S1 = ProcessUtilCommon::rotr(e, 6) ^ ProcessUtilCommon::rotr(e, 11) ^ ProcessUtilCommon::rotr(e, 25);
@@ -241,7 +235,6 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
         uint32_t S0 = ProcessUtilCommon::rotr(a, 2) ^ ProcessUtilCommon::rotr(a, 13) ^ ProcessUtilCommon::rotr(a, 22);
         uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         uint32_t temp2 = S0 + maj;
-
         h = g;
         g = f;
         f = e;
@@ -251,7 +244,6 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
         b = a;
         a = temp1 + temp2;
     }
-
     // 更新状态
     state[0] += a;
     state[1] += b;

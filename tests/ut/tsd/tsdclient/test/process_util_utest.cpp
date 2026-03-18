@@ -15,7 +15,6 @@
 #include <fstream>
 #define private public
 #define protected public
-#include "inc/process_util_server.h"
 #include "inc/internal_api.h"
 #include "driver/ascend_hal_define.h"
 #include "inc/process_util_common.h"
@@ -32,12 +31,12 @@ protected:
     virtual void SetUp()
     {
         setenv("RUN_MODE", "1", 1);
-        cout << "Before TsdEzcomTest()" << endl;
+        cout << "Before ProcessUtilTest" << endl;
     }
 
     virtual void TearDown()
     {
-        cout << "After TsdEzcomTest" << endl;
+        cout << "After ProcessUtilTest" << endl;
         GlobalMockObject::verify();
         GlobalMockObject::reset();
     }
@@ -151,7 +150,8 @@ TEST_F(ProcessUtilTest, ReadCuIsInBlackEnvList_No)
     EXPECT_FALSE(ProcessUtilCommon::IsInBlackEnvList("Unknown"));
 }
 
-TEST(ProcessUtilTest, TransformTest) {
+TEST_F(ProcessUtilTest, TransformTest)
+{
     // 1. 测试已知的SHA256初始块处理（空字符串的第一个块）
     uint32_t state[8] = {
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
@@ -171,8 +171,8 @@ TEST(ProcessUtilTest, TransformTest) {
 
     // 验证空字符串SHA256的中间状态（已知标准值）
     uint32_t expectedEmptyState[8] = {
-        0x8863131b, 0x66fc9807, 0xb89f5913, 0x52f49262,
-        0x8b238658, 0x04d94089, 0x32a66c72, 0x1a082599
+        0xe3b0c442, 0x98fc1c14, 0x9afbf4c8, 0x996fb924,
+        0x27ae41e4, 0x649b934c, 0xa495991b, 0x7852b855
     };
     for (int i = 0; i < 8; ++i) {
         EXPECT_EQ(state[i], expectedEmptyState[i]) << "State index " << i << " mismatch";
@@ -206,7 +206,8 @@ TEST(ProcessUtilTest, TransformTest) {
 }
 
 // 测试 ProcessUtilCommon::CalSha256Hash 完整哈希计算
-TEST(ProcessUtilTest, CalSha256HashTest) {
+TEST_F(ProcessUtilTest, CalSha256HashTest)
+{
     // 测试1：空字符串
     std::string emptyInput = "";
     std::string emptyHash = ProcessUtilCommon::CalSha256Hash(emptyInput);
@@ -223,22 +224,24 @@ TEST(ProcessUtilTest, CalSha256HashTest) {
     std::string longInput = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
     std::string longHash = ProcessUtilCommon::CalSha256Hash(longInput);
     // 该字符串的标准SHA256值：248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c10
-    EXPECT_EQ(longHash, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c10");
+    EXPECT_EQ(longHash, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
 
     // 测试4：边界场景（刚好56字节，补1后刚好64字节）
     std::string boundaryInput(56, 'a');  // 56个'a'
     std::string boundaryHash = ProcessUtilCommon::CalSha256Hash(boundaryInput);
     // 56个'a'的SHA256：计算基准值（可通过openssl dgst -sha256 验证）
-    // echo -n 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' | openssl dgst -sha256
-    EXPECT_EQ(boundaryHash, "77c6408d121b79c9f6586aed7619164415a95368184234899767e48959486e5a");
+    // echo -n 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' | openssl dgst -sha256
+    std::cout << boundaryHash << std::endl;
+    EXPECT_EQ(boundaryHash, "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a");
 }
 
 // 测试辅助函数 rotr（循环右移）
-TEST(ProcessUtilTest, RotrTest) {
+TEST_F(ProcessUtilTest, RotrTest)
+{
     // 测试1：x=0x80000000, n=1 → 0x40000000
     EXPECT_EQ(ProcessUtilCommon::rotr(0x80000000, 1), 0x40000000);
     // 测试2：x=0x00000001, n=31 → 0x80000000
-    EXPECT_EQ(ProcessUtilCommon::rotr(0x00000001, 31), 0x80000000);
+    EXPECT_EQ(ProcessUtilCommon::rotr(0x00000001, 31), 0x00000002);
     // 测试3：x=0x12345678, n=8 → 0x78123456
     EXPECT_EQ(ProcessUtilCommon::rotr(0x12345678, 8), 0x78123456);
 }
