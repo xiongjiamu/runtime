@@ -1016,6 +1016,10 @@ TEST_F(RtApiTest, host_register_pinned)
     uintptr_t value = 0x123U;
     void **devPtr = (void **)&value;
 
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
+
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -1049,6 +1053,14 @@ drvError_t halHostRegister_stub(void *hostPtr, UINT64 size, UINT32 flag, UINT32 
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemHostGetDevPointer_not_support_stub(void *srcPtr, uint32_t devid, void **dstPtr)
+{
+    UNUSED(srcPtr);
+    UNUSED(devid);
+    UNUSED(dstPtr);
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
 TEST_F(RtApiTest, host_register_pinned_mapped)
 {
     rtError_t error;
@@ -1059,6 +1071,9 @@ TEST_F(RtApiTest, host_register_pinned_mapped)
     MOCKER(&halHostRegister)
         .stubs()
         .will(invoke(halHostRegister_stub));
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1114,6 +1129,9 @@ TEST_F(RtApiTest, host_register_atomic)
     MOCKER(&halHostRegister)
         .stubs()
         .will(invoke(halHostRegister_stub));
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
