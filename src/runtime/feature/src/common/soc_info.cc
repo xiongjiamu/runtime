@@ -108,5 +108,48 @@ rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch
     }
     return RT_ERROR_NONE;
 }
+
+rtError_t GetAiCoreCountByName(const char_t* const socName, uint32_t * const aiCoreCnt)
+{
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_core_cnt";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
+        key, result);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    try {
+        *aiCoreCnt = std::stoi(result);
+    } catch (...) {
+        *aiCoreCnt = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_ERROR, "ai_core_cnt [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetAiCpuCountByName(const char_t* const socName, uint32_t * const aiCpuCnt)
+{
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_cpu_cnt";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socName), label,
+        key, result);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    try {
+        *aiCpuCnt = std::stoi(result);
+    } catch (...) {
+        *aiCpuCnt = MAX_INT32_NUM;
+        RT_LOG(RT_LOG_ERROR, "ai_cpu_cnt [%s] is inValid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
 }
 }
