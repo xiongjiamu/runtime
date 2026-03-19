@@ -263,19 +263,6 @@ rtError_t rtQueryFunctionRegistered(const char_t *stubName)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void **dumpBaseAddr,
-                             rtStream_t stm)
-{
-    UNUSED(kind);
-    UNUSED(dumpSizePerBlock);
-    UNUSED(blockDim);
-    UNUSED(dumpBaseAddr);
-    UNUSED(stm);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, uint32_t argsSize, rtSmDesc_t *smDesc,
                          rtStream_t stm)
 {
@@ -1634,14 +1621,6 @@ rtError_t rtGetL2CacheOffset(uint32_t deviceId, uint64_t *offset)
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtSetKernelReportCallback(rtKernelReportCallback callBack)
-{
-    UNUSED(callBack);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
 VISIBILITY_DEFAULT
