@@ -1071,11 +1071,17 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
 {
     // copy element
     const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID) : \
+        static_cast<size_t>(tmpCtrlInfo->elementSize) : \
         static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
     constexpr size_t copySize  = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
     std::unique_ptr<char[]> elementHostAddr(new (std::nothrow) char[copySize]);
     NULL_PTR_RETURN(elementHostAddr, RT_ERROR_MEMORY_ALLOCATION);
+
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(tmpCtrlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     uint32_t head = tmpCtrlInfo->head;
     const uint32_t tail = tmpCtrlInfo->tail;
@@ -2062,7 +2068,13 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
 {
     constexpr size_t headSize = sizeof(DevRingBufferCtlInfo);
     const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+        ctlInfo->elementSize : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(ctlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     RT_LOG(RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
         (tail + ctlInfo->ringBufferLen - head) % ctlInfo->ringBufferLen, headSize, elementSize);
