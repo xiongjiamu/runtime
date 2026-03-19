@@ -358,7 +358,6 @@ typedef enum {
     MODULE_TYPE_CC,                 /**< confidential computing info */
     MODULE_TYPE_UB = 15,            /**< ub info */
     MODULE_TYPE_HCOM_CPU,           /**< hcom cpu info */
-    MODULE_TYPE_FAULT_MANAGER,      /**< fault resume */
 
     /* The following types are used by the product */
     MODULE_TYPE_COMPUTING = 0x8000, /**< computing power info */

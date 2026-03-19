@@ -1991,7 +1991,7 @@ static rtError_t UBMemErrorResume(Device * const dev, const uint32_t deviceId)
     buf_context.event_id = dev->GetFaultEventId();
     buf_context.node_type = dev->GetFaultNodeType();
     buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
-    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_FAULT_MANAGER, INFO_TYPE_EVENT_RESUME,
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
         static_cast<void *>(&buf_context), sizeof(buf_context));
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
         "Not support UBMem resume.");
