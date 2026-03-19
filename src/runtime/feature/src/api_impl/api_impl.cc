@@ -9021,7 +9021,7 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
 
 rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
@@ -9073,7 +9073,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 
 rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo*>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9169,17 +9169,21 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
 <<<<<<< HEAD
+<<<<<<< HEAD
     const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
     return ConvertTaskType(taskInfo, type);
 =======
     const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
+=======
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+>>>>>>> 7672bba1 (fix: 修复 const_cast 和 static_cast 的 const 正确性)
     return GetTaskType(taskInfo, type);
 >>>>>>> 042830d2 (fix: 修复 -Wignored-qualifiers 编译警告)
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo*>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
  	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9196,7 +9200,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 
 rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const Model* mdl = stm->Model_();
