@@ -856,7 +856,6 @@ public:
     }
 
     rtError_t RestoreSqCqPool() override;
-    rtError_t InitQosCfg() override;
 
 private:
     bool JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
@@ -881,6 +880,8 @@ private:
     rtError_t InitPrintInfo();
     rtError_t InitSimtPrintInfo();
     rtError_t InitCtrlSQ();
+    rtError_t InitQosCfg();
+    rtError_t GetQosInfoByIpc();
 
     Stream *primaryStream_;
     Stream *tsFftsDsaStream_;

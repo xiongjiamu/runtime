@@ -524,19 +524,21 @@ DeviceErrorProc::~DeviceErrorProc() noexcept
     }
 }
 
-rtError_t DeviceErrorProc::GetQosInfo(const void *devMem) const
+rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
 {
-    // xxxx  这里要做一下2、3包兼容性判断
+    NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
+    NULL_PTR_RETURN(deviceRingBufferAddr_, RT_ERROR_DRV_MEMORY);
 
     constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN + QOS_INFO_LEN;
     COND_RETURN_ERROR(len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
         "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
         ringBufferSize_, len);
     const uint32_t qosOffset = ringBufferSize_ - len;
-    RtsQos_t *devRtsQos = RtValueToPtr<RtsQos_t *>(RtPtrToValue<const void *>(devMem) + qosOffset);
+    RtsQos_t *devRtsQos = RtValueToPtr<RtsQos_t *>(RtPtrToValue<const void *>(deviceRingBufferAddr_) + qosOffset);
     
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtsQos_t)]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
+
     Driver * const devDrv = device_->Driver_();
     rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(RtsQos_t), devRtsQos,
         sizeof(RtsQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
@@ -546,20 +548,13 @@ rtError_t DeviceErrorProc::GetQosInfo(const void *devMem) const
     if ((hostRtsQos->header.magic != RINGBUFFER_QOS_MAGIC) ||
         (hostRtsQos->header.len != sizeof(hostRtsQos->qos)) || 
         ((hostRtsQos->header.depth * sizeof(ts_qos_cfg_t)) > hostRtsQos->header.len)) {
-        RT_LOG(RT_LOG_EVENT, "Tsch not support write qos to ringbuffer, use ipc channel.");
-        if (NpuDriver::CheckIsSupportFeature(device_->Id_(), FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
-            error = device_->InitQosCfg();
-            ERROR_RETURN(error, "Failed to get qos info by ipc, retCode=%#x, drv deviceId=%u.",
-                static_cast<uint32_t>(error), device_->Id_());
-        } else {
-            RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
-        }
-        return RT_ERROR_NONE;
+        // 二包不兼容或者ringbuffer中的数据异常
+        RT_LOG(RT_LOG_WARNING, "The qosinfo in ringbuffer is invalid, use ipc channel.");
+        return RT_ERROR_INVALID_VALUE;
     }
 
     ts_qos_cfg_t tsQosCfgArray[hostRtsQos->header.depth];
     memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtsQos->qos, hostRtsQos->header.depth * sizeof(ts_qos_cfg_t));
-    // ts_qos_cfg_t *tsQosCfg = static_cast<ts_qos_cfg_t *>(hostRtsQos->qos);
     uint32_t index = 0;
     qos_master_config_type_t aicoreQosCfg = {};
     for(int i = 0; i < hostRtsQos->header.depth; i++) {
@@ -569,14 +564,16 @@ rtError_t DeviceErrorProc::GetQosInfo(const void *devMem) const
             aicoreQosCfg.mpamId = tsQosCfgArray[i].mpam_id;
             aicoreQosCfg.qos = tsQosCfgArray[i].qos;
             aicoreQosCfg.pmg = tsQosCfgArray[i].pmg;
+            // replace_en、vf_en 和 mode 的映射关系维护在驱动中，这里值关注replace_en=1的场景，其他场景下mode继续保持非法值
             if (tsQosCfgArray[i].replace_en == 1) {
                 aicoreQosCfg.mode = 0;
             }
             index = static_cast<uint32_t>(tsQosCfgArray[i].type) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
-            RT_LOG(RT_LOG_ERROR, "xxxxxx The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u, index=%u.",
+            RT_LOG(RT_LOG_ERROR, "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
                 static_cast<QosMasterType>(tsQosCfgArray[i].type), tsQosCfgArray[i].mpam_id, tsQosCfgArray[i].qos, 
                 tsQosCfgArray[i].pmg, tsQosCfgArray[i].replace_en, index);
             device_->SetQosCfg(aicoreQosCfg, index);
+            aicoreQosCfg.mode = MAX_UINT32_NUM;
         }
     }
     return RT_ERROR_NONE;
@@ -749,9 +746,6 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
         const std::lock_guard<std::mutex> mutexLock(mutex_);
         deviceRingBufferAddr_ = devMem;
     }
-
-    error = GetQosInfo(devMem);
-    ERROR_GOTO(error, ERROR_FREE, "Failed to get qos info, errorcode=%u.", error);
 
     RT_LOG(RT_LOG_DEBUG, "End to Create device ringbuffer and send task, ringbuffer size=%u(bytes).", ringBufferSize_);
     return RT_ERROR_NONE;
