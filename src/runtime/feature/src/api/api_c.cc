@@ -263,19 +263,6 @@ rtError_t rtQueryFunctionRegistered(const char_t *stubName)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void **dumpBaseAddr,
-                             rtStream_t stm)
-{
-    UNUSED(kind);
-    UNUSED(dumpSizePerBlock);
-    UNUSED(blockDim);
-    UNUSED(dumpBaseAddr);
-    UNUSED(stm);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, uint32_t argsSize, rtSmDesc_t *smDesc,
                          rtStream_t stm)
 {
@@ -1394,17 +1381,6 @@ rtError_t rtNameStream(rtStream_t stm, const char_t *name)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtNameEvent(rtEvent_t evt, const char_t *name)
-{
-    Event * const namedEvent = static_cast<Event *>(evt);
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->NameEvent(namedEvent, name);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx)
 {
     UNUSED(profDir);
@@ -1637,14 +1613,6 @@ rtError_t rtGetL2CacheOffset(uint32_t deviceId, uint64_t *offset)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSetKernelReportCallback(rtKernelReportCallback callBack)
-{
-    UNUSED(callBack);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtModelSetExtId(rtModel_t mdl, uint32_t extId)
 {
     Runtime *rtInstance = Runtime::Instance();
@@ -1810,17 +1778,6 @@ rtError_t rtModelSetSchGroupId(rtModel_t mdl, const int16_t schGrpId)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
     const rtError_t error = apiInstance->ModelSetSchGroupId(static_cast<Model *>(mdl), schGrpId);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-
-VISIBILITY_DEFAULT
-rtError_t rtSetExceptCallback(rtErrorCallback callback)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->SetExceptCallback(callback);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -2439,14 +2396,6 @@ rtError_t rtSetDeviceWithoutTsd(int32_t devId)
     TIMESTAMP_NAME(__func__);
     const rtError_t error = apiInstance->SetDevice(devId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtGetRuntimeVersion(uint32_t *runtimeVersion)
-{
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(runtimeVersion, RT_ERROR_INVALID_VALUE);
-    *runtimeVersion = RUNTIME_PUBLIC_VERSION;
     return ACL_RT_SUCCESS;
 }
 
