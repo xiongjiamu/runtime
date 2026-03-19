@@ -1789,3 +1789,39 @@ TEST_F(TaskTestDavid, TaskFailCallBackNotify_MemoryCorruptionCheck)
     EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
     EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
 }
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_MemoryCorruptionCheck)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::MemCopySync)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
