@@ -383,29 +383,29 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_trim_part)
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
-    rtError_t error = PoolRegistry::Instance().CreateMemPool(100U, 0U, true, memPool);
+    rtError_t error = PoolRegistry::Instance().CreateMemPool(1000U, 0U, true, memPool);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     Segment *ptr = nullptr;
-    error = memPool->SegmentAlloc(ptr, 20U, streamId, flag);
+    error = memPool->SegmentAlloc(ptr, 200U, streamId, flag);
     ASSERT_EQ(error, RT_ERROR_NONE);
     {
         Segment *ptr = nullptr;
-        error = memPool->SegmentAlloc(ptr, 30U, streamId, flag);
+        error = memPool->SegmentAlloc(ptr, 300U, streamId, flag);
         ASSERT_EQ(error, RT_ERROR_NONE);
 
-        error = memPool->TrimTo(40U);
+        error = memPool->TrimTo(400U);
         ASSERT_NE(error, RT_ERROR_NONE);
 
         error = memPool->SegmentFree(ptr->basePtr);
         ASSERT_EQ(error, RT_ERROR_NONE);
     }
-    error = memPool->TrimTo(40U);
+    error = memPool->TrimTo(400U);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     uint64_t reservedSize = 0;
     memPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &reservedSize);
-    ASSERT_EQ(reservedSize, 40);
+    ASSERT_EQ(reservedSize, 400U);
 
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
@@ -420,37 +420,37 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_not_trim)
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
-    rtError_t error = PoolRegistry::Instance().CreateMemPool(100U, 0U, true, memPool);
+    rtError_t error = PoolRegistry::Instance().CreateMemPool((10UL << 20), 0U, true, memPool);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     Segment *ptr = nullptr;
-    error = memPool->SegmentAlloc(ptr, 20U, streamId, flag);
+    error = memPool->SegmentAlloc(ptr, (2UL << 20), streamId, flag);
     ASSERT_EQ(error, RT_ERROR_NONE);
     {
         Segment *ptr = nullptr;
-        error = memPool->SegmentAlloc(ptr, 30U, streamId, flag);
+        error = memPool->SegmentAlloc(ptr, (3UL << 20), streamId, flag);
         ASSERT_EQ(error, RT_ERROR_NONE);
         error = memPool->SegmentFree(ptr->basePtr);
         ASSERT_EQ(error, RT_ERROR_NONE);
 
         uint64_t usedSize = 0;
         memPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &usedSize);
-        ASSERT_EQ(usedSize, 20);
+        ASSERT_EQ(usedSize, (2UL << 20));
         uint64_t reservedSize = 0;
         memPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &reservedSize);
-        ASSERT_EQ(reservedSize, 50);
+        ASSERT_EQ(reservedSize, (5UL << 20));
 
-        error = memPool->TrimTo(60U);
+        error = memPool->TrimTo((6UL << 20));
         ASSERT_EQ(error, RT_ERROR_NONE);
 
-        error = memPool->TrimTo(100U);
+        error = memPool->TrimTo((10UL << 20));
         ASSERT_EQ(error, RT_ERROR_NONE);
 
-        error = memPool->TrimTo(120U);
+        error = memPool->TrimTo((12UL << 20));
         ASSERT_NE(error, RT_ERROR_NONE);
 
         memPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &reservedSize);
-        ASSERT_EQ(reservedSize, 50);
+        ASSERT_EQ(reservedSize, (5UL << 20));
     }
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
@@ -465,28 +465,28 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_trim_all)
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
-    rtError_t error = PoolRegistry::Instance().CreateMemPool(100U, 0U, true, memPool);
+    rtError_t error = PoolRegistry::Instance().CreateMemPool((100UL << 10), 0U, true, memPool);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     Segment *ptr = nullptr;
-    error = memPool->SegmentAlloc(ptr, 20U, streamId, flag);
+    error = memPool->SegmentAlloc(ptr, (20UL << 10), streamId, flag);
     ASSERT_EQ(error, RT_ERROR_NONE);
     {
         Segment *ptr = nullptr;
-        error = memPool->SegmentAlloc(ptr, 30U, streamId, flag);
+        error = memPool->SegmentAlloc(ptr, (30UL << 10), streamId, flag);
         ASSERT_EQ(error, RT_ERROR_NONE);
         error = memPool->SegmentFree(ptr->basePtr);
         ASSERT_EQ(error, RT_ERROR_NONE);
 
-        error = memPool->TrimTo(0U);
+        error = memPool->TrimTo(0UL);
         ASSERT_NE(error, RT_ERROR_NONE);
 
-        error = memPool->TrimTo(20U);
+        error = memPool->TrimTo((20UL << 10));
         ASSERT_EQ(error, RT_ERROR_NONE);
 
         uint64_t reservedSize = 0;
         memPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &reservedSize);
-        ASSERT_EQ(reservedSize, 20);
+        ASSERT_EQ(reservedSize, (20UL << 10));
     }
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
