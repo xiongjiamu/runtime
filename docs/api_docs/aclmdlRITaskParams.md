@@ -1,6 +1,10 @@
 # aclmdlRITaskParams
 
 ```
+    -   [aclmdlRITaskGetParams](api_docs/aclmdlRITaskGetParams.md)
+    -   [aclmdlRITaskSetParams](api_docs/aclmdlRITaskSetParams.md)
+    -   [aclmdlRITaskDisable](api_docs/aclmdlRITaskDisable.md)
+    -   [aclmdlRIUpdate](api_docs/aclmdlRIUpdate.md)
 typedef struct aclmdlRITaskParams {
     aclmdlRITaskType type;     // 任务类型
     uint32_t rsv0[3];          // 预留参数
