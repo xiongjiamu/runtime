@@ -9688,3 +9688,42 @@ TEST_F(ApiDavidTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(canCompatible, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(ApiDavidTest, rtGetMaxStreamAndTask)
+{
+    rtError_t error;
+    uint32_t MaxStrCount;
+    uint32_t MaxTaskCount;
+    ApiImplDavid apiImpl;
+
+    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiImpl.GetMaxStreamAndTask(RT_HUGE_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
+
+    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(ApiDavidTest, rtGetMaxModelNum)
+{
+    rtError_t error;
+    uint32_t maxModelCount;
+    ApiImplDavid apiImpl;
+
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(true));
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
