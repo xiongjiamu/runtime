@@ -787,6 +787,7 @@ private:
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     void HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t * const val);
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx);
 
     // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
