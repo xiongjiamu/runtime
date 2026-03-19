@@ -2720,7 +2720,9 @@ TEST_F(ContextTest, ReduceAsync_error_01)
 
     error = rtStreamCreate(&streamA, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = (Stream *)streamA;
+
+    Stream *stream = nullptr;
+ 	UT_UNWRAP(Stream, streamA, stream);
     MOCKER_CPP_VIRTUAL(*stream, &Stream::Setup)
         .stubs()
         .will(invoke(utest_ctx_stream_setup_sub));

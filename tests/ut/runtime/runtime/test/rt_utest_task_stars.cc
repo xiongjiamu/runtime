@@ -1156,6 +1156,8 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     rtStream_t stream = NULL;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream_var = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream_var);
     rtLabel_t label;
     rtModel_t model;
     error = rtModelCreate(&model, 0);
@@ -1171,7 +1173,7 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     uint32_t  max = 1;
     uint32_t  labelInfoPtr[16] = {0};
     rtStarsSqe_t sqe;
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, stream_var);
     error = StreamLabelSwitchByIndexTaskInit(&task, (void *)&ptr, max, (void *)labelInfoPtr);
     ToConstructSqe(&task, &sqe);
     error = rtLabelDestroy(label);
@@ -1201,12 +1203,15 @@ TEST_F(StarsTaskTest, stars_wait_env)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    Stream *streamVar = nullptr;
+ 	UT_UNWRAP(Stream, stream, streamVar);
+
     rtStarsSqe_t sqe;
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, streamVar);
     NotifyWaitTaskInit(&task, 0, 0, nullptr, nullptr, false);
     ToConstructSqe(&task, &sqe);
 
-    InitByStream(&waittask, (Stream *)stream);
+    InitByStream(&waittask, streamVar);
     EventWaitTaskInit(&waittask, &evt, event_id, 0, 0);
     ToConstructSqe(&waittask, &sqe);
     waittask.u.eventWaitTaskInfo.event->DeleteWaitFromMap(&waittask);

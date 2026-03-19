@@ -201,18 +201,22 @@ TEST_F(TaskTestDavid, TestNtyWaitNtyRecord)
     rtNotify_t notify;
     rtError_t ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     ret = rtNotifyCreate(0, &notify);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Notify *notifyPtr = nullptr;
+    UT_UNWRAP(Notify, notify, notifyPtr);
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(NotifyWaitTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     MOCKER(NotifyRecordTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    ret = NtyWait((Notify *)notify, (Stream *)stream, 0U);
+    ret = NtyWait(notifyPtr, stm, 0U);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    ret = NtyRecord(notifyPtr, stm);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
-    ((Notify *)notify)->isIpcNotify_ = true;
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    notifyPtr->isIpcNotify_ = true;
+    ret = NtyRecord(notifyPtr, stm);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
     ret = rtNotifyDestroy(notify);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -227,16 +231,20 @@ TEST_F(TaskTestDavid, AllocTaskAndSendIPCNotify)
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     rtError_t ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     ret = rtNotifyCreate(0, &notify);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Notify *notifyPtr = nullptr;
+    UT_UNWRAP(Notify, notify, notifyPtr);
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(halSqTaskSend).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-    ((Stream *)stream)->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
-    ((Notify *)notify)->isIpcNotify_ = true;
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    stm->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+    notifyPtr->isIpcNotify_ = true;
+    ret = NtyRecord(notifyPtr, stm);
     EXPECT_NE(ret, RT_ERROR_NONE);
     MOCKER(GetIpcSqeWriteAddrForNotifyRecordTask).stubs().will(returnValue(1));
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    ret = NtyRecord(notifyPtr, stm);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     ret = rtNotifyDestroy(notify);
@@ -343,9 +351,12 @@ TEST_F(TaskTestDavid, TestCondStreamActive)
     ret = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    Stream *stm1 = (Stream *)stream1;
+    Stream *stm1 = nullptr;
+    UT_UNWRAP(Stream, stream1, stm1);
+    Stream *stm2 = nullptr;
+    UT_UNWRAP(Stream, stream2, stm2);
+
     stm1->flags_ = RT_STREAM_DEFAULT;
-    Stream *stm2 = (Stream *)stream2;
     stm2->flags_ = RT_STREAM_AICPU;
     ret = CondStreamActive(stm2, stm1);
     EXPECT_EQ(ret, RT_ERROR_MODEL_NULL);

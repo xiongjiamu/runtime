@@ -209,14 +209,15 @@ TEST_F(ApiImplTest, notify_record_ctx_null)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamCreate(&stream, 0);
-    stream_ = (Stream *)stream;
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
 
     MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue((Context *)NULL));
 
-    error = apiImpl.NotifyRecord((Notify *)notify, stream_);
+    error = apiImpl.NotifyRecord((Notify *)notify, stream_var);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = apiImpl.NotifyWait((Notify *)notify, stream_);
+    error = apiImpl.NotifyWait((Notify *)notify, stream_var);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = apiImpl.NotifyDestroy((Notify *)notify);
@@ -410,7 +411,9 @@ TEST_F(ApiImplTest, CPU_KERNEL_LAUNCH_DUMP)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream0);
+
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 

@@ -1634,7 +1634,7 @@ TEST_F(ProfilerTest, RDMASend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RDMASend).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileLogDecorator_->RDMASend(0, 0, (Stream *)stream);
+    rtError_t error = profiler->apiProfileLogDecorator_->RDMASend(0, 0, );
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1652,7 +1652,7 @@ TEST_F(ProfilerTest, RdmaDbSend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RdmaDbSend).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileLogDecorator_->RdmaDbSend(0, 0, (Stream *)stream);
+    rtError_t error = profiler->apiProfileLogDecorator_->RdmaDbSend(0, 0, );
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1889,12 +1889,14 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
     Stream * stream = new Stream(device, 0);
 
     error = rtEventCreate(&event);
+    Event *evt = nullptr;
+ 	UT_UNWRAP(Event, event, evt);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamWaitEvent).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamWaitEvent((Stream *)stream, (Event *)event, 0);
+    error = profiler->apiProfileLogDecorator_->StreamWaitEvent((Stream *)stream, evt, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);

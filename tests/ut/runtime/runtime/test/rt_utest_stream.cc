@@ -273,7 +273,8 @@ TEST_F(StreamTest, stream_get_id_other_device)
     error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)streamHandle;
+    Stream *stream = nullptr;
+ 	UT_UNWRAP(Stream, streamHandle, stream);
 
     Context *tmp_ctx = stream->context_;
     stream->context_ = NULL;
@@ -511,8 +512,11 @@ TEST_F(StreamTest, stream_sync_fail)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    Stream *stream_var = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream_var);
+
     MOCKER_CPP(&Stream::IsPersistentTaskFull).stubs().will(returnValue(true));
-    ((Stream *)stream)->GetTaskRevFlag(true);
+    stream_var->GetTaskRevFlag(true);
 
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -521,7 +525,6 @@ TEST_F(StreamTest, stream_sync_fail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelBindStream(model, stream, 0);
-    Stream *stream_var = static_cast<Stream *>(stream);
 
     stream_var->SetErrCode(1);
     stream_var->SetNeedSyncFlag(false);
@@ -597,21 +600,24 @@ TEST_F(StreamTest, SubscribeReport_CB)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Stream *)stream)->GetCbRptCqid();
-    ((Stream *)stream)->IsHostFuncCbReg();
+    Stream *stream_var = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream_var);
+
+    stream_var->GetCbRptCqid();
+    stream_var->IsHostFuncCbReg();
 
     error = rtSubscribeReport((uint64_t)pthread_self(), stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Runtime *)Runtime::Instance())->GetCqIdByStreamId(((Stream *)stream)->Device_()->Id_(),
-        ((Stream *)stream)->Id_(), &cqId);
+    ((Runtime *)Runtime::Instance())->GetCqIdByStreamId(stream_var->Device_()->Id_(),
+        stream_var->Id_(), &cqId);
 
-    ((Runtime *)Runtime::Instance())->GetSqIdByStreamId(((Stream *)stream)->Device_()->Id_(),
-        ((Stream *)stream)->Id_(), &sqId);
+    ((Runtime *)Runtime::Instance())->GetSqIdByStreamId(stream_var->Device_()->Id_(),
+        stream_var->Id_(), &sqId);
 
     error = rtProcessReport(0);
 
-    error = rtStreamSynchronize(stream);
+    error = rtStreamSynchronize(stream_var);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtUnSubscribeReport((uint64_t)pthread_self(), stream);

@@ -606,11 +606,13 @@ TEST_F(DavidTaskRecycleTest, TryRecycleTaskAbort)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    static_cast<Stream *>(stream)->SetSqMemAttr(false);
-    static_cast<Stream *>(stream)->SetRecycleFlag(true);
-    static_cast<Stream *>(stream)->SetNeedRecvCqeFlag(true);
-    ((Stream *)stream)->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
-    static_cast<Stream *>(stream)->SetAbortStatus(RT_ERROR_STREAM_ABORT);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
+    stm->SetSqMemAttr(false);
+    stm->SetRecycleFlag(true);
+    stm->SetNeedRecvCqeFlag(true);
+    stm->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
+    stm->SetAbortStatus(RT_ERROR_STREAM_ABORT);
     Driver *driver;
     driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver, &Driver::LogicCqReportV2)
@@ -1148,7 +1150,9 @@ TEST_F(DavidTaskRecycleTest, RecycleModeLabel)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    static_cast<Stream *>(stream)->SetSqMemAttr(false);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
+    stm->SetSqMemAttr(false);
     rtModel_t model;
     rtLabel_t label;
     error = rtModelCreate(&model, 0);
@@ -1158,23 +1162,23 @@ TEST_F(DavidTaskRecycleTest, RecycleModeLabel)
 
     uint32_t val = 0x123;
     ((Label *)label)->SetLabelDevAddr((void *)(&val));
-    ((Stream *)stream)->models_.insert((Model *)model);
-    ((Stream *)stream)->SetLatestModlId(((Model *)model)->Id_());
-    static_cast<Stream *>(stream)->InsertLabelList(static_cast<Label *>(label));
+    stm->models_.insert((Model *)model);
+    stm->SetLatestModlId(((Model *)model)->Id_());
+    stm->InsertLabelList(static_cast<Label *>(label));
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stm->taskResMang_));
     error = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
-    task->stream = static_cast<Stream *>(stream);
+    task->stream = stm;
     task->sqeNum = 1U;
     task->type = TS_TASK_TYPE_LABEL_SET;
     task->u.labelSetTask.labelId = ((Label *)label)->Id_();
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(pos, 0);
 
-    RecycleModelBindStreamAllTask(static_cast<Stream *>(stream), true);
-    ((Stream *)stream)->models_.erase((Model *)model);
+    RecycleModelBindStreamAllTask(stm, true);
+    stm->models_.erase((Model *)model);
 
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
