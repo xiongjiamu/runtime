@@ -346,12 +346,11 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
 
 rtError_t PoolRegistry::Init()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     if (poolAllocator_ != nullptr) {
-        RT_LOG(RT_LOG_WARNING, "PoolRegistry already init. PoolAllocator address: %p.", poolAllocator_);
         return RT_ERROR_NONE;
     }
 
+    std::lock_guard<std::mutex> lock(mutex_);
     void *ptr = nullptr;
     rtError_t error = NpuDriver::ReserveMemAddress(&ptr, DEVICE_POOL_VADDR_SIZE, 0U, nullptr, 1U);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_NONE,
@@ -398,6 +397,7 @@ SegmentManager* PoolRegistry::CreateManager(Segment *seg, uint32_t deviceId, boo
 
 rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool)
 {
+    (void)PoolRegistry::Instance().Init();
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
         "PoolRegistry used before init, or poolAllocator init failed.");
     
