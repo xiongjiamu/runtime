@@ -8971,7 +8971,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
-    error = GetTaskType(taskInfo, &params->type);
+    error = ConvertTaskType(taskInfo, &params->type);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     switch (taskInfo->type) {
         case TS_TASK_TYPE_KERNEL_AICORE:
@@ -9075,7 +9075,7 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
     const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
-    return GetTaskType(taskInfo, type);
+    return ConvertTaskType(taskInfo, type);
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
