@@ -24,10 +24,10 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
     Stream *dstStm = stm;
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    std::function<void()> const errRecycle = [&rtStreamLabelSwitchIndexTask, &dstStm, &pos]() {
+    std::function<void()> const errRecycle = [&rtStreamLabelSwitchIndexTask, &stm, &pos, &dstStm]() {
         TaskUnInitProc(rtStreamLabelSwitchIndexTask);
         TaskRollBack(dstStm, pos);
-        dstStm->StreamUnLock();
+        stm->StreamUnLock();
     };
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&rtStreamLabelSwitchIndexTask, stm, pos, dstStm);
@@ -49,7 +49,7 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
 
-    dstStm->StreamUnLock();
+    stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtStreamLabelSwitchIndexTask->taskSn);
     return error;
 }
