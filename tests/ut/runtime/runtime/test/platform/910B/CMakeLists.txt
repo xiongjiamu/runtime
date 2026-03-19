@@ -1,4 +1,4 @@
-# -----------------------------------------------------------------------------------------------------------
+﻿# -----------------------------------------------------------------------------------------------------------
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
@@ -340,6 +340,7 @@ target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
     STATIC_RT_LIB
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
+    RT_UT_TEST
 )
 
 set(RUNTIME_TEST_INC_DIR_COMMON
@@ -403,6 +404,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/dfx/adump/inc/metadef
     ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/pkg_inc/aicpu_sched/common
+    ${TOP_DIR}/tests/ut/runtime/runtime/test/common
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/
     ${TOP_DIR}/include
     ${TOP_DIR}/pkg_inc/tsd
