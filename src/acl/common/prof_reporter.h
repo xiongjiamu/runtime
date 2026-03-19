@@ -294,6 +294,8 @@ namespace acl {
         AclmdlRITaskSetParams,
         AclmdlRIUpdate,
         AclmdlRITaskDisable,
+        AclrtMemcpyBatchV2,
+        AclrtMemcpyBatchAsyncV2,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
