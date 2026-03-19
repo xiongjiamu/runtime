@@ -101,10 +101,10 @@ rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t conditi
     Stream *dstStm = stm;
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    std::function<void()> const errRecycle = [&rtStreamSwitchTask, &dstStm, &pos]() {
+    std::function<void()> const errRecycle = [&rtStreamSwitchTask, &stm, &pos, &dstStm]() {
         TaskUnInitProc(rtStreamSwitchTask);
         TaskRollBack(dstStm, pos);
-        dstStm->StreamUnLock();
+        stm->StreamUnLock();
     };
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&rtStreamSwitchTask, stm, pos, dstStm);
@@ -119,7 +119,7 @@ rtError_t CondStreamSwitchEx(const void * const ptr, const rtCondition_t conditi
     ERROR_RETURN_MSG_INNER(error, "Active task submit task failed, stream_id=%d, pos=%u, retCode=%#x.",
         streamId, pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
-    dstStm->StreamUnLock();
+    stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), rtStreamSwitchTask->taskSn);
     return error;
 }
