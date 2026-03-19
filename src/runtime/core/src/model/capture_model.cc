@@ -625,20 +625,6 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::BindStreamToModel(void)
-{
-    rtError_t error = RT_ERROR_NONE;
-    /* bind stream to model */
-    for (auto stm : StreamList_()) {
-        uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
-        COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
-
-        error = BindSqPerStream(stm, streamFlag);
-        COND_PROC(error != RT_ERROR_NONE, break);
-    }
-    return error;
-}
-
 rtError_t CaptureModel::BindSqCq(void)
 {
     rtError_t error = RT_ERROR_NONE;
