@@ -16,40 +16,11 @@ namespace runtime {
 
 void UvmCallback::MemsetAsyncCallback(void *fnData)
 {
-    NULL_PTR_RETURN_DIRECTLY(fnData);
-    auto *params = static_cast<MemsetCallbackStruct*>(fnData);
-    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->
-        MemSetSync(params->ptr, params->destMax, params->val, params->cnt);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "MemSetAsync failed when calling MemSetSync, ret is %u.", static_cast<uint32_t>(ret));
-    }
-    delete params;
     return;
 }
 
 bool UvmCallback::IsUvmMem(const void * const ptr, const uint64_t cnt)
 {
-    rtMemLocationType locationStart;
-    rtMemLocationType realLocationStart;
-    rtError_t ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(ptr, locationStart, realLocationStart);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to get mem start location, ret = %u.", static_cast<uint32_t>(ret));
-        return false;
-    }
-
-    rtMemLocationType locationEnd;
-    rtMemLocationType realLocationEnd;
-    ret = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->PtrGetRealLocation(
-        static_cast<const void *>((static_cast<const char_t*>(ptr)) + cnt), locationEnd, realLocationEnd);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to get mem end location, ret = %u.", static_cast<uint32_t>(ret));
-        return false;
-    }
-
-    if ((locationStart == RT_MEMORY_LOC_UVM_MANAGED) && (locationEnd == RT_MEMORY_LOC_UVM_MANAGED)) {
-        return true;
-    }
-
     return false;
 }
 

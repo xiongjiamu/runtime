@@ -3101,21 +3101,6 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
-    if (UvmCallback::IsUvmMem(ptr, cnt)) {
-        MemsetCallbackStruct *memsetCallbackParams = new (std::nothrow) MemsetCallbackStruct;
-        COND_RETURN_ERROR(memsetCallbackParams == nullptr, RT_ERROR_MEMORY_ALLOCATION, "Alloc memsetCallbackParams failed.");
-        memsetCallbackParams->ptr = ptr;
-        memsetCallbackParams->destMax = destMax;
-        memsetCallbackParams->val = val;
-        memsetCallbackParams->cnt = cnt;
-        const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams));
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemsetAsync with error code %#x.", error);
-            delete memsetCallbackParams;
-        }
-        return error;
-    }
-
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
