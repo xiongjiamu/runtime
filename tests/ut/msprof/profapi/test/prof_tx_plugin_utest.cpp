@@ -125,14 +125,6 @@ TEST_F(PROF_TX_UTTEST, RuntimePluginBase)
     plugin->runtimeApiInfoMap_.clear();
 }
 
-int32_t MsprofReportAdditionalInfoStub(uint32_t nonPersistantFlag, const VOID_PTR data, uint32_t length)
-{
-    (void)nonPersistantFlag;
-    (void)data;
-    (void)length;
-    return PROFILING_SUCCESS;
-}
-
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
 {
     aclprofTensor tensors[5];
