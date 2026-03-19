@@ -3224,7 +3224,7 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
 
     if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && 
         (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
-        uint32_t mode = 1 << floatOverflowMode;
+        const uint32_t mode = 1U << floatOverflowMode;
         const char* errorMsg = (floatOverflowMode == RT_OVERFLOW_MODE_INFNAN) ?
                                 "the Inf/NaN mode; only the saturation mode can be set" :
                                 "the saturation mode; only the Inf/NaN mode can be set";
@@ -3518,18 +3518,6 @@ rtError_t rtBinaryGetFunctionByName(rtBinHandle binHandle, const char *kernelNam
     const rtError_t ret = apiInstance->BinaryGetFunctionByName(RtPtrToPtr<Program *>(binHandle),
                                                                kernelName,
                                                                RtPtrToPtr<Kernel **>(funcHandle));
-    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, void *data, const uint32_t length)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetMetaInfo(RtPtrToPtr<Program *>(binHandle), type, data, length);
-
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }

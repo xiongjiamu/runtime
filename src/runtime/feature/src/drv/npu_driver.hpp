@@ -165,6 +165,9 @@ public:
     rtError_t StreamIdFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId,
                            const uint32_t streamFlag = 0) override;
 
+    rtError_t StreamIdReservedFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId) override;
+
+
     // Alloc event ID.
     rtError_t EventIdAlloc(int32_t * const id, const uint32_t deviceId, const uint32_t tsId,
                            const uint32_t eventFlag = 0, const bool createFlag = false) override;
@@ -663,9 +666,9 @@ public:
     static rtError_t SqRestore(const uint32_t deviceId, uint32_t *sqIdGroup, const size_t sqIdCnt);
 
     rtError_t GetCentreNotify(int32_t index, int32_t *value) override;
-    virtual rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
+    rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
         struct halTsegInfo *tsegInfo) override;
-    virtual rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
+    rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
 
     // soma
     rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) override;

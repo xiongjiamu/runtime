@@ -679,7 +679,7 @@ rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char* path, uint32_t flags)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr)
+rtError_t rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr)
 {
     (void)mdl;
     (void)fn;
@@ -688,7 +688,7 @@ rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *p
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn)
+rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn)
 {
     (void)mdl;
     (void)fn;
@@ -971,6 +971,36 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    UNUSED(mdl);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    UNUSED(task);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
 {
     UNUSED(funcHandle);
@@ -1030,7 +1060,7 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
+rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams)
 {
     UNUSED(mdl);
     UNUSED(streams);
@@ -1039,7 +1069,7 @@ rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStr
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
+rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks)
 {
     UNUSED(stm);
     UNUSED(tasks);
@@ -1052,6 +1082,35 @@ rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 {
     UNUSED(task);
     UNUSED(type);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    UNUSED(task);
+    UNUSED(id);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
+{
+    UNUSED(binHandle);
+    UNUSED(type);
+    UNUSED(numOfMeta);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+    void **data, const size_t *dataSize)
+{
+    UNUSED(binHandle);
+    UNUSED(type);
+    UNUSED(numOfMeta);
+    UNUSED(data);
+    UNUSED(dataSize);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 

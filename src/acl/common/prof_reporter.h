@@ -282,11 +282,16 @@ namespace acl {
         AclrtMemPoolDestroy,
         AclrtMemPoolSetAttr,
         AclrtMemPoolGetAttr,
+        AclmdlRITaskGetSeqId,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,
         AclmdlRITaskGetType,
         AclmdlRIDestroyRegisterCallback,
         AclmdlRIDestroyUnregisterCallback,
+        AclmdlRITaskGetParams,
+        AclmdlRITaskSetParams,
+        AclmdlRIUpdate,
+        AclmdlRITaskDisable,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

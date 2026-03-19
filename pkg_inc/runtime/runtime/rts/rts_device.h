@@ -32,7 +32,8 @@ typedef enum {
     RT_DEV_ATTR_VECTOR_CORE_NUM = 201U,
     RT_DEV_ATTR_WARP_SIZE       = 202U,
     RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE  = 203U,  
-    RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE   = 204U, // DEPRECATED: Use RT_DEV_ATTR_UBUF_PER_VECTOR_CORE
+    RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
+        RT_DEPRECATED_MESSAGE("Use RT_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204U, // DEPRECATED: Use RT_DEV_ATTR_UBUF_PER_VECTOR_CORE
     RT_DEV_ATTR_UBUF_PER_VECTOR_CORE   = 204U,
 
     RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE   = 301U,     /* total available global mem */
@@ -515,6 +516,33 @@ typedef int32_t (*rtsDeviceTaskAbortCallback)(uint32_t devId, rtDeviceTaskAbortS
  * @return RT_ERROR_NONE for ok
  */
 RTS_API rtError_t rtsSetDeviceTaskAbortCallback(const char_t *regName, rtsDeviceTaskAbortCallback callback, void *args);
+
+/**
+ * @ingroup xpu dev
+ * @brief get xpu device count
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [out] count Currently count=1
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtGetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount);
+
+/**
+ * @ingroup xpu dev
+ * @brief set xpu device
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [in] devId Currently devId=0 is supported
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtSetXpuDevice(rtXpuDevType devType, const uint32_t devId);
+
+/**
+ * @ingroup xpu dev
+ * @brief reset xpu device
+ * @param [in] devType Currently, only the DPU type is supported. 
+ * @param [in] devId Currently devId=0 is supported
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtResetXpuDevice(rtXpuDevType devType, const uint32_t devId);
 #if defined(__cplusplus)
 }
 #endif
