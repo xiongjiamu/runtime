@@ -1380,8 +1380,6 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
-    Context * const curCtx = CurrentContext();
-    Device * const dev = curCtx->Device_();
     bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
 
     bool isAutoSplitEnable = false;
@@ -4122,6 +4120,20 @@ rtError_t ApiImpl::ModelBindStream(Model * const mdl, Stream * const stm, const 
     return curCtx->ModelBindStream(mdl, stm, flag);
 }
 
+rtError_t ApiImpl::UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx)
+{
+    for (Stream *slave : autoSplitCtx->slaveStreams) {
+        if (slave != nullptr) {
+            rtError_t slaveErr = ctx->ModelUnbindStream(mdl, slave);
+            if (slaveErr != RT_ERROR_NONE) {
+                RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
+                    slave->Id_(), slaveErr);
+            }
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
 {
     Context * const curCtx = CurrentContext();
@@ -4135,16 +4147,7 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
     if (mdl->IsAutoSplitSq()) {
         AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
         if (autoSplitCtx != nullptr) {
-            // 解绑 slave streams
-            for (Stream *slave : autoSplitCtx->slaveStreams) {
-                if (slave != nullptr) {
-                    rtError_t slaveErr = curCtx->ModelUnbindStream(mdl, slave);
-                    if (slaveErr != RT_ERROR_NONE) {
-                        RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
-                            slave->Id_(), slaveErr);
-                    }
-                }
-            }
+            (void)UnbindSlaveStreams(curCtx, mdl, autoSplitCtx);
         }
     }
 
@@ -9044,7 +9047,7 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
 
 rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
@@ -9071,7 +9074,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 
 rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo*>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9154,13 +9157,13 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
     return GetTaskType(taskInfo, type);
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo*>(task);
  	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9177,7 +9180,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 
 rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const Model* mdl = stm->Model_();
