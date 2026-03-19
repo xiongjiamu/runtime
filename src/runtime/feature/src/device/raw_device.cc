@@ -958,7 +958,7 @@ static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_t
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::InitQosCfg()
+rtError_t RawDevice::GetQosInfoByIpc()
 {
     std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
@@ -982,6 +982,15 @@ rtError_t RawDevice::InitQosCfg()
         }
     }
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::InitQosCfg()
+{
+    rtError_t error = deviceErrorProc_->GetQosInfoFromRingbuffer();
+    if (error != RT_ERROR_NONE) {
+        error = GetQosInfoByIpc();
+    }
+    return error;
 }
 
 rtError_t RawDevice::Start()
@@ -1019,14 +1028,6 @@ rtError_t RawDevice::Start()
             error, ERROR_FREE, "alloc customer stack phy failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
-    // if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
-    //     error = InitQosCfg();
-    //     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
-    //         static_cast<uint32_t>(error), deviceId_);
-    // } else {
-    //     RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
-    // }
-
     error = engine_->Start();
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Start runtime engine failed, retCode=%#x.", static_cast<uint32_t>(error));
 
@@ -1059,6 +1060,13 @@ rtError_t RawDevice::Start()
         error = deviceErrorProc_->CreateFastRingbuffer();
         COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;,
             "Failed to create fast ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
+        if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
+            error = InitQosCfg();
+            ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
+                static_cast<uint32_t>(error), deviceId_);
+        } else {
+            RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
+        }
     }
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
         error = SendTopicMsgVersionToAicpu();
