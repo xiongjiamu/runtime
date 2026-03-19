@@ -274,6 +274,12 @@ public:
     {
         return "EE" + std::to_string(errCode);
     }
+    static inline void SetFailIndex(size_t *failIdx, size_t value)
+    {
+        if (failIdx != nullptr) {
+            *failIdx = value;
+        }
+    }
     ErrorMessageUtils() = delete;
     ~ErrorMessageUtils() = delete;
 };
