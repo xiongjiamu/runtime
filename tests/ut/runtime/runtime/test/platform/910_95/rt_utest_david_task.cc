@@ -1706,3 +1706,60 @@ TEST_F(TaskTestDavid, StreamSetupTryAlloc)
     uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
     ConstructStarsSqeForNotifyRecordTask(&taskInfo, sqeMem);
 }
+
+TEST_F(TaskTestDavid, GetMaxStreamAndTask)
+{
+    rtError_t error;
+    uint32_t MaxStrCount;
+    uint32_t MaxTaskCount;
+    ApiImplDavid apiImpl;
+
+    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiImpl.GetMaxStreamAndTask(RT_HUGE_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
+
+    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(TaskTestDavid, rtGetMaxStreamAndTask)
+{
+    rtError_t error;
+    uint32_t MaxStrCount;
+    uint32_t MaxTaskCount;
+
+    error = rtGetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtGetMaxStreamAndTask(RT_HUGE_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
+    error = rtGetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(TaskTestDavid, rtGetMaxModelNum)
+{
+    rtError_t error;
+    uint32_t maxModelCount;
+    ApiImplDavid apiImpl;
+
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(true));
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
+    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
+    error = apiImpl.GetMaxModelNum(&maxModelCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
