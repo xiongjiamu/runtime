@@ -2581,14 +2581,15 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
-    Context * const curCtx = CurrentContext();
-    Device * const dev = curCtx->Device_();
-    bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+    {
+        const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+        bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+        Device * const dev = this->Device_();
+        bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
 
-    if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
-        newModel->SetAutoSplitSq(true);
+        if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
+            newModel->SetAutoSplitSq(true);
+        }
     }
     modelLock_.Lock();
     models_.push_back(newModel);
