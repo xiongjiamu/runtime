@@ -154,7 +154,7 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
 }
 
 // 获取 auto-split stream 的当前活跃 stream（可能是 master 或最新的 slave）
-// 注意：调用此函数前必须持有 masterCtx->mutex 锁
+// 注意：调用此函数前必须持有 StreamLock()
 static Stream *GetAutoSplitCurStream(AutoSplitSqContext *masterCtx) noexcept
 {
     if (!masterCtx->slaveStreams.empty()) {
@@ -165,10 +165,10 @@ static Stream *GetAutoSplitCurStream(AutoSplitSqContext *masterCtx) noexcept
 
 // 检查容量并在需要时创建新的 slave stream
 // 返回值：RT_ERROR_NONE 成功，其他值失败
-// 锁约定：函数入口时 lock 必须被持有，函数出口时（包括错误路径）lock 仍被持有
+// 注意: 调用方已持有 StreamLock()，保护了对 slaveStreams 的访问
 // 输出参数：curStream 更新后的当前 stream，curCtx 更新后的当前 context
-static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, std::unique_lock<std::mutex> &lock,
-    uint32_t sqeNum, Stream *&curStream, AutoSplitSqContext *&curCtx)
+static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_t sqeNum,
+    Stream *&curStream, AutoSplitSqContext *&curCtx)
 {
     if ((curCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
         return RT_ERROR_NONE;  // 容量充足，无需创建
@@ -178,29 +178,29 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, std::un
     Context *ctx = masterStm->Context_();
 
     // 释放锁创建新 stream
-    lock.unlock();
+    masterStm->StreamUnLock();
     Stream *newSlaveStream = nullptr;
     rtError_t error = ctx->CreateAutoSplitSlaveStream(masterStm, &newSlaveStream);
-    lock.lock();  // 立即重新获取锁
+    masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Create slave stream failed, retCode=%#x.", error);
         return error;  // 返回时锁被持有
     }
 
-    // 添加到列表（在锁保护下）
-    masterCtx->slaveStreams.push_back(newSlaveStream);
+    // 添加到列表
+    masterStm->GetSlaveStreams().push_back(newSlaveStream);
 
     // 释放锁执行 stream active
-    lock.unlock();
+    masterStm->StreamUnLock();
     error = CondStreamActive(newSlaveStream, prevStream, nullptr, true);
-    lock.lock();  // 立即重新获取锁
+    masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
-        masterCtx->slaveStreams.pop_back();
-        lock.unlock();
+        masterStm->GetSlaveStreams().pop_back();
+        masterStm->StreamUnLock();
         ctx->StreamDestroy(newSlaveStream, true);
-        lock.lock();  // 重新获取锁后再返回
+        masterStm->StreamLock();  // 重新获取锁后再返回
         RT_LOG(RT_LOG_ERROR, "CondStreamActive failed, slave_stream_id=%d, retCode=%#x.",
             newSlaveStream->Id_(), error);
         return error;  // 返回时锁被持有
@@ -246,9 +246,8 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
     COND_RETURN_ERROR(masterCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "AutoSplitSqContext is null, stream_id=%d", stm->Id_());
 
-    std::unique_lock<std::mutex> lock(masterCtx->mutex);
-
     // 获取当前活跃的 stream
+    // 注意: 调用方已持有 StreamLock()，保护了对 slaveStreams 的访问
     Stream *curStream = stm;
     Stream *slaveStream = GetAutoSplitCurStream(masterCtx);
     if (slaveStream != nullptr) {
@@ -260,7 +259,7 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
 
     // 检查容量并创建 slave stream
-    rtError_t error = TryCreateAutoSplitSlaveStream(stm, lock, sqeNum, curStream, curCtx);
+    rtError_t error = TryCreateAutoSplitSlaveStream(stm, sqeNum, curStream, curCtx);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Try create slave stream failed.");
 
     // 分配 TaskInfo

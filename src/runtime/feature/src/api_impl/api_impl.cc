@@ -1379,7 +1379,7 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
     }
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE);
+    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
     Context * const curCtx = CurrentContext();
     Device * const dev = curCtx->Device_();
     bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
@@ -4115,17 +4115,12 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
         "Model unbind to stream failed, model is not in current ctx.");
 
     // 自动切分场景需解绑 slave streams
+    // 注意: 假设此操作与任务提交不会并发执行
     if (mdl->IsAutoSplitSq()) {
         AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
         if (autoSplitCtx != nullptr) {
-            std::vector<Stream *> slavesCopy;
-            {
-                std::lock_guard<std::mutex> ctxLock(autoSplitCtx->mutex);
-                slavesCopy = autoSplitCtx->slaveStreams;
-            }
-
             // 解绑 slave streams
-            for (Stream *slave : slavesCopy) {
+            for (Stream *slave : autoSplitCtx->slaveStreams) {
                 if (slave != nullptr) {
                     rtError_t slaveErr = curCtx->ModelUnbindStream(mdl, slave);
                     if (slaveErr != RT_ERROR_NONE) {
