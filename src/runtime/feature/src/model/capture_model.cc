@@ -892,7 +892,7 @@ void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
     }
 }
 
-void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t const &infoSize)
+void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t &infoSize)
 {
     void *infoPtr = nullptr;
     infoSize = 0;
@@ -900,7 +900,7 @@ void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, 
     if (it != shapeInfos_.end()) {
         const auto &it2 = it->second.find(taskId);
         if (it2 != it->second.end()) {
-            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2.second.get());
+            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2->second.get());
             if (shapeInfo != nullptr) {
                 uint8_t *headerCursor = shapeInfo->data;
                 infoPtr = RtPtrToPtr<void *, uint8_t *>(headerCursor + MS_PROF_SHAPE_HEADER_SIZE);
