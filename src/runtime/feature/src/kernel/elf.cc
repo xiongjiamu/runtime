@@ -1609,7 +1609,7 @@ static rtError_t GetMetaSection(const rtElfData * const elfData, Elf_Internal_Sh
 
     if (section == nullptr) {
         RT_LOG(RT_LOG_WARNING, "Get meta section %s failed!", targetSection.c_str());
-        return RT_ERROR_INVALID_VALUE;
+        return RT_ERROR_METADATA;
     }
     return RT_ERROR_NONE;
 }
@@ -1651,6 +1651,11 @@ rtError_t GetBinaryMetaNum(const rtElfData * const elfData, const uint16_t type,
 
     Elf_Internal_Shdr *section = nullptr;
     const rtError_t error = GetMetaSection(elfData, section, ELF_SECTION_ASCEND_META);
+    // 不存在.ascend.meta段
+    if (error == RT_ERROR_METADATA) {
+        *numOfMeta = 0U;
+        return RT_ERROR_NONE;
+    }
     ERROR_RETURN(error, "Get meta section failed, ret=%d", error);
 
     auto metaInfo = GetMetaInfo(elfData, section, type);
@@ -1667,6 +1672,10 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
     Elf_Internal_Shdr *section = nullptr;
     const rtError_t error = GetMetaSection(elfData, section, ELF_SECTION_ASCEND_META);
+    // 不存在.ascend.meta段
+    if ((error == RT_ERROR_METADATA) && (numOfMeta == 0U)) {
+        return RT_ERROR_NONE;
+    }
     ERROR_RETURN(error, "Get meta section failed, ret=%d", error);
 
     auto metaInfo = GetMetaInfo(elfData, section, type);
