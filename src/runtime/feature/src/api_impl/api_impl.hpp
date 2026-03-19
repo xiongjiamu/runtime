@@ -782,6 +782,7 @@ private:
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx);
 
     // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
