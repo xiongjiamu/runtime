@@ -141,7 +141,6 @@ struct AutoSplitSqContext {
     std::vector<Stream *> slaveStreams;       // master stream的slave列表
     int32_t exposedStreamId{-1};              // 对外暴露的streamId (master的)
     uint32_t curStreamSqeCount{0U};           // 当前stream已分配的SQE数量
-    std::mutex mutex;                         // 保护共享数据的互斥锁
 };
 
 enum class StreamInfoExHeaderType : uint8_t {
