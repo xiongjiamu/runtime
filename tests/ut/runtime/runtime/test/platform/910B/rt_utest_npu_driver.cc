@@ -22,6 +22,7 @@
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
+#include "uvm_callback.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -127,34 +128,32 @@ TEST_F(CloudV2NpuDriverTest, DevMemAlloc1GHugePage_2)
 
 TEST_F(CloudV2NpuDriverTest, PrefetchCallbackWrapper)
 {
-    NpuDriver::PrefetchCallbackWrapper(nullptr);
+    UvmCallback::PrefetchCallbackWrapper(nullptr);
     struct drv_uvm_location drvLoc1 = { DRV_UVM_LOCATION_TYPE_INVALID, 0 };
     PrefetchParams *param1 = new PrefetchParams;
-    param1->paramSize = 0;
     param1->ptr = 0;
     param1->size = 0;
     param1->location = drvLoc1;
     param1->flags = 0;
-    NpuDriver::PrefetchCallbackWrapper(static_cast<void *>(param1));
+    UvmCallback::PrefetchCallbackWrapper(static_cast<void *>(param1));
     struct drv_uvm_location drvLoc2 = { DRV_UVM_LOCATION_TYPE_DEVICE, 0 };
     PrefetchParams *param2 = new PrefetchParams;
-    param2->paramSize = sizeof(PrefetchParams);
     param2->ptr = 0;
     param2->size = 0;
     param2->location = drvLoc1;
     param2->flags = 0;
-    NpuDriver::PrefetchCallbackWrapper(static_cast<void *>(param2));
-    NpuDriver::PrefetchBatchCallbackWrapper(nullptr);
+    UvmCallback::PrefetchCallbackWrapper(static_cast<void *>(param2));
+    UvmCallback::PrefetchBatchCallbackWrapper(nullptr);
 }
 
 TEST_F(CloudV2NpuDriverTest, ConvertUvmLocTypeToDrvUvmLocType)
 {
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_HOST), DRV_UVM_LOCATION_TYPE_HOST);
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_DEVICE), DRV_UVM_LOCATION_TYPE_DEVICE);
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_HOST_NUMA), DRV_UVM_LOCATION_TYPE_HOST_NUMA);
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_HOST_NUMA_CURRENT), DRV_UVM_LOCATION_TYPE_HOST_NUMA);
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_INVAILD), DRV_UVM_LOCATION_TYPE_INVALID);
-    EXPECT_EQ(NpuDriver::ConvertUvmLocTypeToDrvUvmLocType(RT_MEM_MANAGED_MAX), DRV_UVM_LOCATION_TYPE_INVALID);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeHost), DRV_UVM_LOCATION_TYPE_HOST);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeDevice), DRV_UVM_LOCATION_TYPE_DEVICE);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeHostNuma), DRV_UVM_LOCATION_TYPE_HOST_NUMA);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeHostNumaCurrent), DRV_UVM_LOCATION_TYPE_HOST_NUMA);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeInvalid), DRV_UVM_LOCATION_TYPE_INVALID);
+    EXPECT_EQ(UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemLocationTypeMax), DRV_UVM_LOCATION_TYPE_INVALID);
 }
 
 drvError_t halGetDeviceInfoStub_Cube(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
