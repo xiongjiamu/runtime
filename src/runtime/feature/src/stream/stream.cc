@@ -3155,8 +3155,8 @@ rtError_t Stream::HandleTaskUpdate(
         streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     Complete(workTask, device_->Id_());
     RT_LOG(
-        RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s), infoPtr=%p, infoSize=%zu.",
-        streamId_, workTask->id, workTask->type, workTask->typeName, workTask->infoPtr, workTask->infoSize);
+        RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).",
+        streamId_, workTask->id, workTask->type, workTask->typeName);
     return RT_ERROR_NONE;
 }
 

@@ -116,8 +116,9 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
     params->taskGrp = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
-    params->opInfoPtr = const_cast<void*>(taskInfo->infoPtr);
-    params->opInfoSize = taskInfo->infoSize;
+    size_t const infoSize = 0;
+    params->opInfoPtr = captureModel->GetShapeInfo(stm->Id_(), taskInfo->id, infoSize);
+    params->opInfoSize = infoSize;
 
     RT_LOG(
         RT_LOG_INFO,
