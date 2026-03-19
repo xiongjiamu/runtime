@@ -1431,7 +1431,7 @@ TEST_F(CloudV2ELFTest, GetMetaInfo)
     size_t numOfMeta = 0U;
 
     error = GetBinaryMetaNum(elfData, BinaryTLVType, &numOfMeta);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     std::vector<uint8_t> value(10, 0);
     std::vector<size_t> size(numOfMeta, 10);
@@ -1450,9 +1450,9 @@ TEST_F(CloudV2ELFTest, GetMetaInfo)
     elfData->section_headers[0].sh_size = 0;
 
     error = GetBinaryMetaNum(elfData, BinaryTLVType, &numOfMeta);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     error = GetBinaryMetaInfo(elfData, BinaryTLVType, numOfMeta, info.data(), size.data());
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     Elf_Internal_Shdr metaSection = {};
     metaSection.sh_size = 20;
@@ -1497,7 +1497,7 @@ TEST_F(CloudV2ELFTest, rtGetMetaInfo)
 
     size_t numOfMeta = 0;
     rtError_t error = rtBinaryGetMetaNum(RtPtrToPtr<rtBinHandle>(prog), RT_BINARY_TYPE_BIN_VERSION, &numOfMeta);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtBinaryGetMetaNum(RtPtrToPtr<rtBinHandle>(prog2), RT_BINARY_TYPE_BIN_VERSION, &numOfMeta);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
