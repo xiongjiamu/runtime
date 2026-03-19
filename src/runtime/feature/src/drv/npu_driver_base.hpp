@@ -191,6 +191,7 @@ drvError_t __attribute__((weak)) halMemPoolCreate(soma_mem_pool_t pool, soma_mem
 drvError_t __attribute__((weak)) halMemPoolDestroy(soma_mem_pool_t pool);
 drvError_t __attribute__((weak)) halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
+drvError_t __attribute__((weak)) halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
 };
 
 namespace cce {
