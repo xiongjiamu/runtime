@@ -22,7 +22,6 @@
 #include "profiler_c.hpp"
 #include "cond_c.hpp"
 #include "stream.hpp"
-#include "context.hpp"
 
 namespace cce {
 namespace runtime {
