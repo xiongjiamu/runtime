@@ -20,7 +20,10 @@ set(RUNTIME_SNAPSHOT_DIR ${RUNTIME_FEATURE_DIR}/snapshot)
 set(RUNTIME_CONFIG_DIR ${RUNTIME_DIR}/src/runtime/config)
 set(RUNTIME_CMODEL_DRIVER_DIR ${RUNTIME_DIR}/src/cmodel_driver)
 
-include_directories(${RUNTIME_SNAPSHOT_DIR})
+include_directories(
+    ${RUNTIME_SNAPSHOT_DIR}
+    ${RUNTIME_FEATURE_DIR}/soma
+)
 
 include(${RUNTIME_DIR}/src/runtime/cmake/platform.cmake)
 if ("${PRODUCT}" STREQUAL "ascend031")

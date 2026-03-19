@@ -14,6 +14,7 @@ set(RUNTIME_SOMA_API_SRC_FILES
 )
 
 set(RUNTIME_SOMA_SRC_FILES
+    ${RUNTIME_SOMA_DIR}/api_impl_soma.cc
     ${RUNTIME_SOMA_DIR}/soma.cc
     ${RUNTIME_SOMA_DIR}/stream_mem_pool.cc
 )

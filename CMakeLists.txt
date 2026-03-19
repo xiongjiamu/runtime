@@ -34,13 +34,17 @@ include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 
 add_subdirectory(src)
 
-set(NPU_DEPENDENCIES platform runtime_v100 runtime runtime_common acl_rt_impl acl_rt 
+set(NPU_DEPENDENCIES platform runtime_v100 runtime runtime_common acl_rt_impl acl_rt
         acl_tdt_queue acl_tdt_channel stub_acl_rt stub_acl_tdt_channel
         stub_acl_tdt_queue stub_acl_prof adump_server ascend_dump_static
-        mmpa static_mmpa error_manager stub_error_manager runtime_platform_others 
-        xpu_tprt runtime_v200 runtime_model runtime_platform_910B
+        mmpa static_mmpa error_manager stub_error_manager runtime_platform_others
+        runtime_v200 runtime_model runtime_platform_910B
         runtime_v201 runtime_model_v200 copy_acl_headers_and_libs version_npu-runtime_info
 )
+
+if(TARGET xpu_tprt)
+    list(APPEND NPU_DEPENDENCIES xpu_tprt)
+endif()
 
 if (ENABLE_COV OR ENABLE_UT)
 
