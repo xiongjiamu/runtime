@@ -37,6 +37,8 @@ namespace tsd {
     private:
         static std::string CalSha256Hash(const std::string &inputData);
 
+        static void PrepareMessageSchedule(uint32_t *w, const uint8_t *block);
+
         static uint32_t rotr(uint32_t x, uint32_t n);
 
         static void transform(uint32_t *state, const uint8_t *block);

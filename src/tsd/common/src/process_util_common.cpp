@@ -68,6 +68,10 @@ namespace {
     constexpr uint32_t BITS_PER_BYTE = 8;  // 每个字节的位数
     constexpr uint32_t BYTES_PER_WORD = 4;  // 每个32位字的字节数
 }
+
+namespace {
+
+}
 namespace tsd {
 TSD_StatusT ProcessUtilCommon::ReadCurMemCtrolType(const std::string &path, std::string &memCtrolType)
 {
@@ -193,7 +197,7 @@ std::string ProcessUtilCommon::CalSha256Hash(const std::string &inputData)
 {
     uint32_t state[SHA256_STATE_SIZE] = {0};
     // 初始化哈希状态
-    for (int i = 0; i < SHA256_STATE_SIZE; ++i) {
+    for (uint32_t i = 0; i < SHA256_STATE_SIZE; ++i) {
         state[i] = INIT_HASH_VALUE[i];
     }
 
@@ -210,7 +214,7 @@ std::string ProcessUtilCommon::CalSha256Hash(const std::string &inputData)
     }
 
     // 第三步：添加原始长度（64位大端序）
-    for (int i = UINT64_BYTES - 1; i >= 0; --i) {
+    for (int32_t i = UINT64_BYTES - 1; i >= 0; --i) {
         data.push_back((bit_length >> (i * BITS_PER_BYTE)) & 0xFF);
     }
 
@@ -221,7 +225,7 @@ std::string ProcessUtilCommon::CalSha256Hash(const std::string &inputData)
 
     // 将哈希状态转换为十六进制字符串
     std::stringstream ss;
-    for (int i = 0; i < SHA256_STATE_SIZE; ++i) {
+    for (uint32_t i = 0; i < SHA256_STATE_SIZE; ++i) {
         ss << std::hex << std::setfill('0') << std::setw(UINT32_HEX_WIDTH) << state[i];
     }
 
@@ -233,31 +237,40 @@ uint32_t ProcessUtilCommon::rotr(uint32_t x, uint32_t n)
     return (x >> n) | (x << (UINT32_BITS - n));
 }
 
+void ProcessUtilCommon::PrepareMessageSchedule(uint32_t *w, const uint8_t *block)
+{
+    if (w == nullptr || block == nullptr) {
+        TSD_ERROR("Input param of function [PrepareMessageSchedule] in CalSha256Hash is nullptr");
+        return;
+    }
+    // 将512位块转换为64个32位字（前16个直接转换，后48个通过公式生成）
+    for (uint32_t i = 0; i < BLOCK_WORDS_COUNT; ++i) {
+        w[i] = (uint32_t)block[i * BYTES_PER_WORD] << BYTE_SHIFT_24 |
+                (uint32_t)block[i * BYTES_PER_WORD + 1] << BYTE_SHIFT_16 |
+                (uint32_t)block[i * BYTES_PER_WORD + 2] << BYTE_SHIFT_8 |
+                (uint32_t)block[i * BYTES_PER_WORD + 3] << BYTE_SHIFT_0;
+    }
+    for (uint32_t i = BLOCK_WORDS_COUNT; i < MESSAGE_SCHEDULE_SIZE; ++i) {
+        uint32_t s0 = tsd::ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_15], SIGMA0_ROT1) ^ 
+                      tsd::ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_15], SIGMA0_ROT2) ^ 
+                      (w[i-WORD_INDEX_OFFSET_15] >> SIGMA0_SHIFT);
+        uint32_t s1 = tsd::ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_2], SIGMA1_ROT1) ^ 
+                      tsd::ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_2], SIGMA1_ROT2) ^ 
+                      (w[i-WORD_INDEX_OFFSET_2] >> SIGMA1_SHIFT);
+        w[i] = w[i-WORD_INDEX_OFFSET_16] + s0 + w[i-WORD_INDEX_OFFSET_7] + s1;
+    }
+}
+
 // SHA256 压缩函数核心操作
 void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
 {
     if (state == nullptr || block == nullptr) {
-        TSD_ERROR("Input param of function transform in CalSha256Hash is nullptr");
+        TSD_ERROR("Input param of function [transform] in CalSha256Hash is nullptr");
         return;
     }
     uint32_t w[MESSAGE_SCHEDULE_SIZE] = {0};
-    uint32_t a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, temp1 = 0, temp2 = 0;
-    // 将512位块转换为64个32位字（前16个直接转换，后48个通过公式生成）
-    for (int i = 0; i < BLOCK_WORDS_COUNT; ++i) {
-        w[i] = (uint32_t)block[i * BYTES_PER_WORD] << BYTE_SHIFT_24 |
-               (uint32_t)block[i * BYTES_PER_WORD + 1] << BYTE_SHIFT_16 |
-               (uint32_t)block[i * BYTES_PER_WORD + 2] << BYTE_SHIFT_8 |
-               (uint32_t)block[i * BYTES_PER_WORD + 3] << BYTE_SHIFT_0;
-    }
-    for (int i = BLOCK_WORDS_COUNT; i < MESSAGE_SCHEDULE_SIZE; ++i) {
-        uint32_t s0 = ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_15], SIGMA0_ROT1) ^
-                      ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_15], SIGMA0_ROT2) ^
-                      (w[i-WORD_INDEX_OFFSET_15] >> SIGMA0_SHIFT);
-        uint32_t s1 = ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_2], SIGMA1_ROT1) ^
-                      ProcessUtilCommon::rotr(w[i-WORD_INDEX_OFFSET_2], SIGMA1_ROT2) ^
-                      (w[i-WORD_INDEX_OFFSET_2] >> SIGMA1_SHIFT);
-        w[i] = w[i-WORD_INDEX_OFFSET_16] + s0 + w[i-WORD_INDEX_OFFSET_7] + s1;
-    }
+    uint32_t a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0;
+    PrepareMessageSchedule(w, block);
     // 初始化工作变量
     a = state[0];
     b = state[1];
@@ -268,7 +281,7 @@ void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
     g = state[6];
     h = state[7];
     // 64轮压缩
-    for (int i = 0; i < MESSAGE_SCHEDULE_SIZE; ++i) {
+    for (uint32_t i = 0; i < MESSAGE_SCHEDULE_SIZE; ++i) {
         uint32_t S1 = ProcessUtilCommon::rotr(e, ROT_E_1) ^
                       ProcessUtilCommon::rotr(e, ROT_E_2) ^
                       ProcessUtilCommon::rotr(e, ROT_E_3);
