@@ -74,6 +74,12 @@ CaptureModel::~CaptureModel() noexcept
          DELETE_O(notify);
     }
     executeNotifyList_.clear();
+
+    ArgLoader * const argLoaderObj = Context_()->Device_()->ArgLoader_();
+    for (auto argHandle : argLoaderBackup_) {
+        (void)argLoaderObj->Release(argHandle);
+    }
+    argLoaderBackup_.clear();
 }
 
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
@@ -154,6 +160,28 @@ bool CaptureModel::IsAddStream(const Stream *stm) const
     return false;
 }
 
+void CaptureModel::ReportCacheTrackData()
+{
+    if (trackDataReportFlag_) {
+        return;
+    }
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr == nullptr) || !(profilerPtr->GetTrackProfEnable())) {
+        return;
+    }
+    for (const auto &s : StreamList_()) {
+        if (s == nullptr) {
+            continue;
+        }
+        for (const auto &taskId : s->GetCacheCaptureTaskId()) {
+            profilerPtr->ReportTrackData(s, taskId);
+        }
+    }
+    ReportedStreamInfoForProfiling();
+    ReportShapeInfoForProfiling();
+    trackDataReportFlag_ = true;
+}
+
 rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());
@@ -161,6 +189,11 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     if (IsCapturing()) {
         RT_LOG(RT_LOG_ERROR, "model is capturing, can't execute, model_id=%u!", Id_());
         return RT_ERROR_MODEL_CAPTURED;
+    }
+
+    if (captureModelStatus_ != RT_CAPTURE_MODEL_STATUS_READY) {
+        RT_LOG(RT_LOG_ERROR, "model is not ready, can't execute, model_id=%u, status=%d", Id_(), captureModelStatus_);
+        return RT_ERROR_MODEL_NOT_READY;
     }
 
     rtError_t error;
@@ -173,6 +206,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
 
+    ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
         error = Model::Execute(stm, timeout);
     } else {
@@ -212,13 +246,13 @@ rtError_t CaptureModel::TearDown()
 
 void CaptureModel::EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId)
 {
-    SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_ACTIVE);
+    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     InsertSingleOperStmIdAndCaptureStmId(singleOperStmId, captureStmId);
 }
 
 void CaptureModel::ExitCaptureNotify()
 {
-    SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_FINISH);
+    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
 
     Device * const dev = Context_()->Device_();
     for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
@@ -266,6 +300,19 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
             "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, Context_()->Device_()->Id_(), Id_());
     }
     return RT_ERROR_NONE;
+}
+
+const TaskGroup* CaptureModel::GetTaskGroup(uint16_t streamId, uint16_t taskId)
+{
+    const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
+    for (const auto& taskGroup : taskGroupList_) {
+        for (const auto& streamIdAndTaskId : taskGroup->taskIds) {
+            if (streamIdAndTaskId.first == streamId && streamIdAndTaskId.second == taskId) {
+                return taskGroup.get();
+            }
+        }
+    }
+    return nullptr;
 }
 
 void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
@@ -785,6 +832,38 @@ rtError_t CaptureModel::SendSqe(void)
     return RT_ERROR_NONE;
 }
 
+void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
+{
+    void* argHandle = GetAndEraseArgHandle(streamId, taskId);
+    if (argHandle != nullptr) {
+        argLoaderBackup_.insert(argHandle);
+    }
+}
+
+rtError_t CaptureModel::Update(void)
+{
+    uint32_t releaseNum = 0U;
+    rtError_t error = ReleaseSqCq(releaseNum);
+    ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
+    for (Stream* stm : StreamList_()) {
+        const int32_t streamId = stm->Id_();
+        error = stm->ReBuildDriverStreamResource();
+        ERROR_RETURN(error, "free stream id and realloc stream id failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        error = stm->UpdateAllPersistentTask();
+        ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        if (stm->GetDelayRecycleTaskSqeNum() == 0U) {
+            error = Context_()->ModelDelStream(this, stm);
+            ERROR_RETURN(error, "remove stream from model failed, stream_id=%d, model_id=%d.", streamId, Id_());
+            error = Context_()->StreamDestroy(stm, true);
+            ERROR_RETURN(error, "destroy stream failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        }
+    }
+
+    isSqeSendFinish_ = false;
+    RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
+    return RT_ERROR_NONE;
+}
+
 void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
@@ -802,14 +881,33 @@ void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     }
 }
 
-rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * const infoPtr, const size_t infoSize,
-    MsprofShapeInfo * const shapeInfo) const
+void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
 {
+    const auto &it = shapeInfos_.find(streamId);
+    if (it != shapeInfos_.end()) {
+        const auto &it2 = it->second.find(taskId);
+        if (it2 != it->second.end()) {
+            it->second.erase(it2);
+        }
+    }
+}
+
+rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
+                                     const size_t infoSize)
+{
+    const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
+    auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
+    if (unlikely(rawMemPtr == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "New memory failed, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+    MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
+
     MsprofShapeHeader header;
-    header.modelId  = stm->Model_()->Id_();
+    header.modelId = stm->Model_()->Id_();
     header.deviceId = Context_()->Device_()->Id_();
-    header.streamId = InnerThreadLocalContainer::GetLastStreamId();
-    header.taskId   = InnerThreadLocalContainer::GetLastTaskId();
+    header.streamId = stm->Id_();
+    header.taskId = taskId;
 
     MsprofShapeInfo tempShape;
     shapeInfo->magicNumber = tempShape.magicNumber;
@@ -835,6 +933,7 @@ rtError_t CaptureModel::FillShapeInfo(const Stream* const stm, const VOID * cons
 
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
 
+    shapeInfos_[stm->Id_()][taskId] = std::move(rawMemPtr);
     return RT_ERROR_NONE;
 }
 
@@ -846,53 +945,47 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
     }
 
     const uint32_t lastTaskId = InnerThreadLocalContainer::GetLastTaskId();
-    const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
-    auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
-    if (unlikely(rawMemPtr == nullptr)) {
-        RT_LOG(RT_LOG_ERROR, "New memory failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-
-    MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
-
-    const rtError_t ret = FillShapeInfo(stm, infoPtr, infoSize, shapeInfo);
-    ERROR_RETURN(ret, "FillShapeInfo failed, stream_id=%d, task_id=%u.", stm->Id_(), lastTaskId);
- 
-    AddShapeInfo(rawMemPtr);
+    const rtError_t ret = SetShapeInfo(stm, lastTaskId, infoPtr, infoSize);
+    ERROR_RETURN(ret, "SetShapeInfo failed, streamId=%d, taskId=%u.", stm->Id_(), lastTaskId);
     return RT_ERROR_NONE;
 }
 
 void CaptureModel::ReportShapeInfoForProfiling() const
 {
-    for (const auto& shapeInfoPtr : shapeInfoList_) {
-        MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(shapeInfoPtr.get());
- 
-        if (shapeInfo->dataLen < MS_PROF_SHAPE_HEADER_SIZE) {
-            RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
-                shapeInfo->dataLen, MS_PROF_SHAPE_HEADER_SIZE);
-            continue;
+    for (const auto &it1 : shapeInfos_) {
+        for (const auto &it2 : it1.second) {
+            if (it2.second == nullptr) {
+                continue;
+            }
+            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2.second.get());
+
+            if (shapeInfo->dataLen < MS_PROF_SHAPE_HEADER_SIZE) {
+                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
+                    shapeInfo->dataLen, MS_PROF_SHAPE_HEADER_SIZE);
+                continue;
+            }
+
+            MsprofShapeHeader header = {};
+            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
+            if (err != EOK) {
+                RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
+                continue;
+            }
+            const uint32_t shapeSize = shapeInfo->dataLen - MS_PROF_SHAPE_HEADER_SIZE;
+
+            const uint32_t totalSize = MS_PROF_SHAPE_INFO_SIZE + shapeInfo->dataLen;
+            err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
+            if (err != MSPROF_ERROR_NONE) {
+                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
+                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
+                    header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
+                continue;
+            }
+
+            RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
+                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
+                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
         }
- 
-        MsprofShapeHeader header = {};
-        auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
-        if (err != EOK) {
-            RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
-            continue;
-        }
-        const uint32_t shapeSize = shapeInfo->dataLen - MS_PROF_SHAPE_HEADER_SIZE;
- 
-        const uint32_t totalSize = MS_PROF_SHAPE_INFO_SIZE + shapeInfo->dataLen;
-        err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
-        if (err != MSPROF_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
-                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
-            continue;
-        }
-        
-        RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
-            "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
-            header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
 }
 

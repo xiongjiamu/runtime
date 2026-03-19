@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api.hpp"
+
 using namespace cce::runtime;
 
 #ifdef __cplusplus
@@ -971,6 +972,36 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    UNUSED(mdl);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    UNUSED(task);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
 {
     UNUSED(funcHandle);
@@ -1030,6 +1061,26 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                const rtStream_t stm)
+{
+    UNUSED(devPtr);
+    UNUSED(size);
+    UNUSED(memPoolId);
+    UNUSED(stm);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
+{
+    UNUSED(ptr);
+    UNUSED(stm);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams)
 {
     UNUSED(mdl);
@@ -1052,6 +1103,35 @@ rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 {
     UNUSED(task);
     UNUSED(type);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    UNUSED(task);
+    UNUSED(id);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta)
+{
+    UNUSED(binHandle);
+    UNUSED(type);
+    UNUSED(numOfMeta);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+    void **data, const size_t *dataSize)
+{
+    UNUSED(binHandle);
+    UNUSED(type);
+    UNUSED(numOfMeta);
+    UNUSED(data);
+    UNUSED(dataSize);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 

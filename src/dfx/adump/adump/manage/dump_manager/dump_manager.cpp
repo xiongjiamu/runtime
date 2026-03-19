@@ -21,6 +21,7 @@
 #include "log/adx_log.h"
 #include "runtime/context.h"
 #include "rts/rts_snapshot.h"
+#include "error_codes/rt_error_codes.h"
 #include "adump_dsmi.h"
 #include "common_utils.h"
 #include "exception_info_common.h"
@@ -35,9 +36,8 @@
 namespace Adx {
 constexpr char EXCEPTION_CB_MODULE[] = "AdumpException";
 constexpr char COREDUMP_CB_MODULE[] = "AdumpCoredump";
-static const int32_t ADUMP_ACL_ERROR_RT_FEATURE_NOT_SUPPORT = 207000; // feature not support
-static const uint32_t ADUMP_ACL_ERROR_RT_AICORE_OVER_FLOW = 207003; // aicore over flow
-static const uint32_t ADUMP_ACL_ERROR_RT_AIVEC_OVER_FLOW = 207016;  // aivec over flow
+static const uint32_t ADUMP_ACL_ERROR_RT_AICORE_OVER_FLOW = 207003;   // aicore over flow
+static const uint32_t ADUMP_ACL_ERROR_RT_AIVEC_OVER_FLOW = 207016;    // aivec over flow
 
 std::vector<std::shared_ptr<OperatorPreliminary>> DumpManager::operatorMap_;
 
@@ -104,7 +104,6 @@ DumpManager& DumpManager::Instance()
     return instance;
 }
 
-
 DumpManager::DumpManager()
 {
     try {
@@ -112,8 +111,6 @@ DumpManager::DumpManager()
         EnableExceptionDumpWithEnv();
         // 2. 通过环境变量使能Kernel Dfx Dump
         KernelDfxDumper::Instance();
-        // 3. 注册快照回调：快照备份前关闭Data Dump Server
-        RegisterSnapShotCallback();
     } catch (...) {
         IDE_LOGW("Enable dump function with env variable failed!");
     }
@@ -121,7 +118,16 @@ DumpManager::DumpManager()
 
 bool DumpManager::StartDataDumpServer()
 {
-    return AdxDataDumpServerInit() == ADUMP_SUCCESS;
+    // 注册快照回调：快照备份前关闭Data Dump Server
+    RegisterSnapShotCallback();
+#if !defined(ADUMP_SOC_HOST) || ADUMP_SOC_HOST == 1
+    // 如果没有启动Data Dump Server，启动Data Dump Server
+    int32_t dumpNum = AdxDumpRecord::Instance().GetDumpInitNum();
+    if (dumpNum == 0) {
+        return AdxDataDumpServerInit() == ADUMP_SUCCESS;
+    }
+#endif
+    return true;
 }
 
 bool DumpManager::StopDataDumpServer()
@@ -129,8 +135,8 @@ bool DumpManager::StopDataDumpServer()
 #if !defined(ADUMP_SOC_HOST) || ADUMP_SOC_HOST == 1
     int32_t dumpNum = AdxDumpRecord::Instance().GetDumpInitNum();
     while (dumpNum > 0) {
-        IDE_CTRL_VALUE_FAILED(AdxDataDumpServerUnInit() == ADUMP_SUCCESS, return false,
-            "Stop data dump server failed!");
+        IDE_CTRL_VALUE_FAILED(
+            AdxDataDumpServerUnInit() == ADUMP_SUCCESS, return false, "Stop data dump server failed!");
         dumpNum = AdxDumpRecord::Instance().GetDumpInitNum();
     }
 #endif
@@ -141,12 +147,12 @@ void DumpManager::RegisterSnapShotCallback()
 {
     if (!snapCbkRegistered_) {
         rtError_t ret = rtSnapShotCallbackRegister(RT_SNAPSHOT_LOCK_PRE, DumpSnapShotLockPreCallback, nullptr);
-        if (ret == ADUMP_ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+        if (ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
             IDE_LOGI("RTS does not support snapshot feature. ret=%d", ret);
             return;
         }
-        IDE_CTRL_VALUE_WARN(ret == ACL_SUCCESS, return,
-            "Register DumpSnapShotLockPreCallback to RTS failed. ret=%d", ret);
+        IDE_CTRL_VALUE_WARN(
+            ret == ACL_SUCCESS, return, "Register DumpSnapShotLockPreCallback to RTS failed. ret=%d", ret);
         snapCbkRegistered_ = true;
         IDE_LOGI("Register DumpSnapShotLockPreCallback success.");
     }
@@ -201,9 +207,9 @@ int32_t DumpManager::ExceptionConfig(DumpType dumpType, const DumpConfig& dumpCo
         return ADUMP_FAILED;
     }
 
-    IDE_RUN_LOGI("Set %s[%d] dump setting, status: %s, dump switch: %llu",
-        DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType,
-        dumpConfig.dumpStatus.c_str(), dumpConfig.dumpSwitch);
+    IDE_RUN_LOGI(
+        "Set %s[%d] dump setting, status: %s, dump switch: %llu", DumpConfigConverter::DumpTypeToStr(dumpType).c_str(),
+        dumpType, dumpConfig.dumpStatus.c_str(), dumpConfig.dumpSwitch);
     if (exceptionDumper_.ExceptionDumperInit(dumpType, dumpConfig) != ADUMP_SUCCESS) {
         IDE_LOGW("Failed to initialize the exception dump.");
         return ADUMP_SUCCESS;
@@ -232,10 +238,12 @@ int32_t DumpManager::SetDumpConfig(DumpType dumpType, const DumpConfig& dumpConf
         return ret;
     }
 
-    // 启动data dump server
-    IDE_CTRL_VALUE_FAILED(StartDataDumpServer(), return ADUMP_FAILED,
-        "Start data dump server failed! dumpType=%s[%d]",
-        DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType);
+    // 启动Data Dump Server
+    if (dumpConfig.dumpStatus != ADUMP_DUMP_STATUS_SWITCH_OFF) {
+        IDE_CTRL_VALUE_FAILED(StartDataDumpServer(), return ADUMP_FAILED,
+            "Start data dump server failed! dumpType=%s[%d]",
+            DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType);
+    }
 
     if (CheckBinValidation() && (isKFCInit_ == false)) {
         auto kfcBind = std::bind(&DumpManager::KFCResourceInit, this);
@@ -247,10 +255,11 @@ int32_t DumpManager::SetDumpConfig(DumpType dumpType, const DumpConfig& dumpConf
             return ADUMP_FAILED;
         }
     }
-    IDE_RUN_LOGI("Set %s[%d] dump setting, status: %s, mode: %s, data: %s, dump switch: %llu, path:%s, dump stats:%s.",
+    IDE_RUN_LOGI(
+        "Set %s[%d] dump setting, status: %s, mode: %s, data: %s, dump switch: %llu, path:%s, dump stats:%s.",
         DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType, dumpConfig.dumpStatus.c_str(),
-        dumpConfig.dumpMode.c_str(), dumpConfig.dumpData.c_str(), dumpConfig.dumpSwitch,
-        dumpConfig.dumpPath.c_str(), StrUtils::ToString(dumpConfig.dumpStatsItem).c_str());
+        dumpConfig.dumpMode.c_str(), dumpConfig.dumpData.c_str(), dumpConfig.dumpSwitch, dumpConfig.dumpPath.c_str(),
+        StrUtils::ToString(dumpConfig.dumpStatsItem).c_str());
     return ADUMP_SUCCESS;
 }
 
@@ -310,10 +319,11 @@ int32_t DumpManager::UnSetDumpConfig()
     for (const auto dumpType : openedDump_) {
         if (IsEnableDump(dumpType)) {
             const auto ret = SetDumpConfig(dumpType, config);
-            IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
-                "[Set][Dump]Set dump off failed! dumpType=%s[%d], ret=%d",
+            IDE_CTRL_VALUE_FAILED(
+                ret == ADUMP_SUCCESS, return ADUMP_FAILED, "[Set][Dump]Set dump off failed! dumpType=%s[%d], ret=%d",
                 DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType, ret);
-            IDE_LOGI("[Set][Dump]Set dump off successfully, dumpType=%s[%d]",
+            IDE_LOGI(
+                "[Set][Dump]Set dump off successfully, dumpType=%s[%d]",
                 DumpConfigConverter::DumpTypeToStr(dumpType).c_str(), dumpType);
         }
     }
@@ -326,11 +336,11 @@ int32_t DumpManager::UnSetDumpConfig()
     dumpConfigInfo_.clear();
     IDE_LOGI("Dump config info cleared.");
 
-    // 停止data dump server
-    IDE_CTRL_VALUE_FAILED(StopDataDumpServer(), return ADUMP_FAILED, "Stop data dump server failed!");
-
     // 等待所有 dump 操作完成并清理资源
     DumpResourceSafeMap::Instance().waitAndClear();
+
+    // 停止data dump server
+    IDE_CTRL_VALUE_FAILED(StopDataDumpServer(), return ADUMP_FAILED, "Stop data dump server failed!");
 
     return ADUMP_SUCCESS;
 }
@@ -422,7 +432,7 @@ int32_t DumpManager::DumpOperatorV2(
     }
 
     if (status == RT_STREAM_CAPTURE_STATUS_ACTIVE) {
-        return DumpOpertorWithCapture(opType, opName, inputTensors, outputTensors, stream);
+        return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
 
     OperatorDumper opDumper(opType, opName);
@@ -438,13 +448,18 @@ int32_t DumpManager::DumpOperatorV2(
     return ADUMP_SUCCESS;
 }
 
-int32_t DumpManager::DumpOpertorWithCapture(
+int32_t DumpManager::DumpOperatorWithCapture(
     const std::string& opType, const std::string& opName, const std::vector<DumpTensor>& inputTensors,
     const std::vector<DumpTensor>& outputTensors, aclrtStream mainStream)
 {
     if (mainStream == nullptr) {
         IDE_LOGE("mainStream is nullptr.");
         return ADUMP_FAILED;
+    }
+
+    if (!isCaptureDumpServerInit_) {
+        IDE_CTRL_VALUE_FAILED(StartDataDumpServer(), return ADUMP_FAILED, "Start data dump server failed!");
+        isCaptureDumpServerInit_ = true;
     }
 
     uint32_t streamId = 0;

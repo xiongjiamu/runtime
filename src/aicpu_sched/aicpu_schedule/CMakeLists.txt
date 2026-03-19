@@ -126,6 +126,7 @@ set(hwts_kernel_src_file
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_cust_so.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_queue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_model_control.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_soma.cpp
 )
 
 
@@ -360,6 +361,16 @@ if(${PRODUCT_SIDE} STREQUAL host)
         PROPERTIES
         OUTPUT_NAME host_aicpu_scheduler
     )
+
+    if(ENABLE_OPEN_SRC)
+        install(TARGETS host_aicpu_scheduler_so
+            DESTINATION runtime/lib
+        )
+    else()
+        install(TARGETS host_aicpu_scheduler_so
+            DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+        )
+    endif()
 
 else()
     # PRODUCT_SIDE: device

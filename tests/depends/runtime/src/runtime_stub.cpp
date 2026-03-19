@@ -910,6 +910,14 @@ rtError_t aclStub::rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, voi
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
@@ -2337,6 +2345,39 @@ rtError_t aclStub::rtTaskGetType(rtTask_t task, rtTaskType *type)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    (void)task;
+    (void)id;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    (void)task;
+    (void)params;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    (void)task;
+    (void)params;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskDisable(rtTask_t task)
+{
+    (void)task;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelUpdate(rtModel_t mdl)
+{
+    (void)mdl;
+    return RT_ERROR_NONE;
+}
+
 MockFunctionTest& MockFunctionTest::aclStubInstance()
 {
     static MockFunctionTest stub;
@@ -3259,6 +3300,14 @@ rtError_t rtMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 
 rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) {
     return MockFunctionTest::aclStubInstance().rtMemPoolGetAttr(memPool, attr, value);
+}
+
+rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolFreeAsync(ptr, stm);
+}
+
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolMallocAsync(devPtr, size, memPoolId, stm);
 }
 
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
@@ -4225,4 +4274,29 @@ rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numT
 rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 {
     return MockFunctionTest::aclStubInstance().rtTaskGetType(task, type);
+}
+
+rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    return MockFunctionTest::aclStubInstance().rtTaskGetSeqId(task, id);
+}
+
+rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskGetParams(task, params);
+}
+
+rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskSetParams(task, params);
+}
+
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskDisable(task);
+}
+
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    return MockFunctionTest::aclStubInstance().rtModelUpdate(mdl);
 }
