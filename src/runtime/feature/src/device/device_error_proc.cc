@@ -1070,16 +1070,25 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
     Driver * const devDrv, uint16_t *errorStreamId)
 {
     // copy element
-    const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID) : \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
     constexpr size_t copySize  = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
     std::unique_ptr<char[]> elementHostAddr(new (std::nothrow) char[copySize]);
     NULL_PTR_RETURN(elementHostAddr, RT_ERROR_MEMORY_ALLOCATION);
 
+    const size_t elementSize = (device_->IsDavidPlatform()) ? \
+        static_cast<size_t>(tmpCtrlInfo->elementSize) : \
+        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(tmpCtrlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
+
     uint32_t head = tmpCtrlInfo->head;
     const uint32_t tail = tmpCtrlInfo->tail;
     const uint32_t depth = tmpCtrlInfo->ringBufferLen;
+    RT_LOG(RT_LOG_INFO, "head=%u, tail=%u, depth=%u, elementSize=%zu, copySize=%zu", 
+        head, tail, depth, elementSize, copySize);
+
     StreamTaskId sTaskId;
     std::shared_ptr<Stream> stm = nullptr;
     RingBufferElementInfo *info = nullptr;
@@ -1088,9 +1097,10 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
             static_cast<uint64_t>(head * elementSize);
         void * const copyBase = RtPtrToPtr<void *, uint8_t *>(RtPtrToPtr<uint8_t *, void *>(deviceRingBufferAddr_) +
             elementOffset);
-        rtError_t error = devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, copySize,
+        rtError_t error = devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, elementSize,
             RT_MEMCPY_DEVICE_TO_HOST, false);
-        ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), ret=%#x.", copySize, error);
+        ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), src size=%zu ret=%#x.", 
+            copySize, elementSize, error);
 
         stm = nullptr;
         info = RtPtrToPtr<RingBufferElementInfo *, char_t *>(elementHostAddr.get());
@@ -1148,17 +1158,13 @@ rtError_t DeviceErrorProc::ReportRingBuffer(uint16_t *errorStreamId)
     ERROR_RETURN(error, "failed to Memcpy, copy size=%" PRIu64 "(bytes), ret=%#x.", headSize, error);
     
     DevRingBufferCtlInfo *tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *, char_t *>(hostAddr.get());
-    if (tmpCtrlInfo->magic != RINGBUFFER_MAGIC) {
-        return RT_ERROR_NONE;
-    }
+    error = DeviceErrorProc::CheckValid(tmpCtrlInfo);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     
-    // 2. ringbuffer is not nullptr
+    // 2. ringbuffer is empty
     if (tmpCtrlInfo->tail == tmpCtrlInfo->head) {
         return RT_ERROR_NONE;
     }
-
-    error = DeviceErrorProc::CheckValid(tmpCtrlInfo);
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_TS_RING_BUFFER)) {
         return ProcessReportRingBuffer(tmpCtrlInfo, devDrv, errorStreamId);
@@ -2062,7 +2068,12 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
 {
     constexpr size_t headSize = sizeof(DevRingBufferCtlInfo);
     const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+        ctlInfo->elementSize : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(ctlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     RT_LOG(RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
         (tail + ctlInfo->ringBufferLen - head) % ctlInfo->ringBufferLen, headSize, elementSize);

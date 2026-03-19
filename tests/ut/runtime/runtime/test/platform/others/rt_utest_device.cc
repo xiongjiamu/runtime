@@ -85,7 +85,7 @@ public:
             tmpCtrlInfo->head = 0;
             return RT_ERROR_NONE;
         }
-        if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
+        if (destMax == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
             RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
             info->errorType = g_case_num;
             StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
@@ -352,6 +352,7 @@ TEST_F(ChipDeviceTest, device_error_report_ringbuffer_01)
     tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
     tmpCtrlInfo->head = 0;
     tmpCtrlInfo->tail = 1;
+    tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
 
     MOCKER_CPP_VIRTUAL((NpuDriver*)(device->Driver_()),&NpuDriver::MemCopySync)
         .stubs()

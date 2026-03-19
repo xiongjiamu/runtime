@@ -92,6 +92,7 @@ TEST_F(DeviceTestDavid, STARS_CORE_Normal_0)
         ctlInfo->head = 0;
         ctlInfo->magic = RINGBUFFER_MAGIC;
         ctlInfo->ringBufferLen  = RINGBUFFER_LEN;
+        ctlInfo->elementSize  = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
         uint64_t oneElementLen = sizeof(StarsDeviceErrorInfo) + sizeof(RingBufferElementInfo);
         uintptr_t infoAddr = reinterpret_cast<uintptr_t>(ctlInfo) +
                              sizeof(DevRingBufferCtlInfo) +
