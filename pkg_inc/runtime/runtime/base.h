@@ -616,14 +616,6 @@ RTS_API rtError_t rtProfRegisterCtrlCallback(uint32_t moduleId, rtProfCtrlHandle
 RTS_API rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
 
 /**
- * @ingroup dvrt_base
- * @brief register callback for error code
- * @param [out] NA
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtSetExceptCallback(rtErrorCallback callback);
-
-/**
  * @ingroup profiling_base
  * @brief get binary device base address, called by profiling
  * @param [in]  handle  program handle

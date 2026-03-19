@@ -613,18 +613,6 @@ RTS_API rtError_t rtGetAddrByFun(const void *stubFunc, void **addr);
 RTS_API rtError_t rtQueryFunctionRegistered(const char_t *stubName);
 
 /**
- * @ingroup rt_kernel
- * @brief config data dump
- * @param [in] dumpSizePerBlock  dump size
- * @param [in] blockDim   block dimensions
- * @param [in] dumpBaseAddr   dump base addr
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void **dumpBaseAddr,
-                                     rtStream_t stm);
-
-/**
 * @ingroup rt_kernel
 * @brief get kernel address and prefetchCnt
 * @param [in] hdl           program for dynamic shape
@@ -976,15 +964,6 @@ RTS_API rtError_t rtKernelFusionStart(rtStream_t stm);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtKernelFusionEnd(rtStream_t stm);
-
-/**
- * @ingroup rt_kernel
- * @brief set kernelinfo callback
- * @param [in] callback
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtSetKernelReportCallback(rtKernelReportCallback callBack);
 
 /**
  * @ingroup rt_kernel
