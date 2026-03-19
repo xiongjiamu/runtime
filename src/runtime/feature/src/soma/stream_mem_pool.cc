@@ -313,7 +313,7 @@ bool SegmentManager::CheckMergeRules(const Segment *segLeft, const Segment *segR
     if (segLeft == tail_ || segRight == tail_) {
         return false;
     }
-    return (segLeft->inUse == segRight->inUse) &&
+    return (segLeft->state == segRight->state) &&
     (segLeft->streamId == segRight->streamId) &&
     (segLeft->graphId == segRight->graphId) &&
     (segLeft->eventId == segRight->eventId) &&
