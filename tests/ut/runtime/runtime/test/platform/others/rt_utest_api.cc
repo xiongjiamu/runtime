@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "../../data/elf.h"
+#include "rt_unwrap.h"
 
 TEST_F(ApiTest, util_test)
 {
@@ -871,14 +872,16 @@ TEST_F(ApiTest, stream_sync)
     error = rtStreamWaitEvent(stream_, event);
     EXPECT_EQ(error, RT_ERROR_NONE);
     
-    TsStreamFailureMode old = ((Stream *)stream_)->Context_()->GetCtxMode();
-    ((Stream *)stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream_)->Device_()->SetIsRingbufferGetErr(true);
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream_, streamVar);
+    TsStreamFailureMode old = streamVar->Context_()->GetCtxMode();
+    streamVar->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    streamVar->Device_()->SetIsRingbufferGetErr(true);
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Stream *)stream_)->Device_()->SetIsRingbufferGetErr(false);
-    ((Stream *)stream_)->Context_()->SetCtxMode(old);
+    streamVar->Device_()->SetIsRingbufferGetErr(false);
+    streamVar->Context_()->SetCtxMode(old);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1217,15 +1220,17 @@ TEST_F(ApiTest, send_task_fail)
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    TsStreamFailureMode old = ((Stream *)stream_)->Context_()->GetCtxMode();
-    ((Stream *)stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream_)->Context_()->SetFailureError(TS_ERROR_AIVEC_OVERFLOW);
-    ((Stream *)stream_)->failureMode_ = ABORT_ON_FAILURE;
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream_, streamVar);
+    TsStreamFailureMode old = streamVar->Context_()->GetCtxMode();
+    streamVar->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    streamVar->Context_()->SetFailureError(TS_ERROR_AIVEC_OVERFLOW);
+    streamVar->failureMode_ = ABORT_ON_FAILURE;
     error = rtEventRecord(event, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Stream *)stream_)->failureMode_ = CONTINUE_ON_FAILURE;
-    ((Stream *)stream_)->Context_()->SetFailureError(0);
-    ((Stream *)stream_)->Context_()->SetCtxMode(old);
+    streamVar->failureMode_ = CONTINUE_ON_FAILURE;
+    streamVar->Context_()->SetFailureError(0);
+    streamVar->Context_()->SetCtxMode(old);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1326,12 +1331,14 @@ TEST_F(ApiTest, rtStreamSynchronizeWithTimeout)
     rtStream_t stream;
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var_t);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronizeWithTimeout(stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1350,7 +1357,8 @@ TEST_F(ApiTest, rtStreamSynchronize_ctx_switch)
     rtCtxGetCurrent(&oldCtx);
     rtContext_t ctx;
     rtCtxCreate(&ctx, 0, 1);
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var_t);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
     error = rtStreamSynchronize(stream);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -1371,7 +1379,8 @@ TEST_F(ApiTest, rtStreamSynchronize)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var_t);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronize(stream);
@@ -4033,13 +4042,15 @@ TEST_F(ApiTest, kernel_launch_ex_dump)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = nullptr;
+    UT_UNWRAP(Stream, stream, stream0);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
     error = rtKernelLaunchEx((void *)1, 1, 2, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     stream0->SetContext(context0);
 
@@ -4129,7 +4140,8 @@ TEST_F(ApiTest, memcpy_async_device_to_host_1911)
     error = rtMalloc(&devPtr, 64, RT_MEMORY_HBM, DEFAULT_MODULEID);//RT_MEMORY_TYPE_DEVICE
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = static_cast<Stream *>(stream_);
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, stream_, stream);
     error = rtMemcpyAsync(devPtr, 64, hostPtr, 64, RT_MEMCPY_DEVICE_TO_HOST_EX, stream_);
     error = rtFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4281,7 +4293,8 @@ TEST_F(ApiTest, memcpy2d_async_success_d2d)
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    Stream *exeStream = nullptr;
+    UT_UNWRAP(Stream, stm, exeStream);
 
     error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 0, 0, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4632,7 +4645,8 @@ TEST_F(ApiTest, mem_wait_record_task_02)
  
     error = rtsValueWait(devPtr, 0, 0, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4888,7 +4902,9 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
  
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    Stream *stream0 = nullptr;
+    UT_UNWRAP(Stream, stream[0], stream0);
+    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], stream0);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
@@ -5079,12 +5095,14 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSwitchByIndex((void *)memPtr.devAddr, labelMax, (void *)labelPtr.devAddr, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream0 = nullptr;
+    UT_UNWRAP(Stream, stream[0], stream0);
     error = profiler->apiProfileDecorator_->LabelSwitchByIndex((void *)memPtr.devAddr, labelMax,
-                                                               (void *)labelPtr.devAddr, (Stream *)stream[0]);
+                                                               (void *)labelPtr.devAddr, stream0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], stream0);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
@@ -6208,7 +6226,8 @@ TEST_F(ApiTest, rtLabelCreateEx)
  
     error = rtLabelDestroy(labelEx);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -6528,7 +6547,8 @@ TEST_F(ApiTest, rtLaunchSqeUpdateTask_FEATURE_NOT_SUPPORT)
  
     error = rtLaunchSqeUpdateTask(streamId, taskId, reinterpret_cast<void *>(src_addr), cnt, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7000,7 +7020,8 @@ TEST_F(ApiTest, rts_callback_subscribe_interface)
  
     error = rtsUnSubscribeReport(1, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream, stream_var);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);

@@ -22,6 +22,7 @@
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -198,7 +199,7 @@ TEST_F(CloudV2NpuDriverTest, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     TaskInfo task1 = {};
-    task1.stream = (Stream *)stream;
+    task1.stream = rt_ut::UnwrapOrNull<Stream>(stream);
     Notify *notify = new Notify(0, 0);
     notify->srvId_ = 20U;
     NotifyRecordTaskInfo *notifyRecord = &(task1.u.notifyrecordTask);

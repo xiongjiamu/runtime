@@ -46,6 +46,7 @@
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
 #include "cmo_barrier_c.hpp"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -136,7 +137,7 @@ TEST_F(CloudV2ContextTest, CONFIG_PCTRACE_TASK_TEST_2)
     MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
             .will(returnValue(true));
     Module module(dev);
-    error = ctx->ConfigPCTraceTask(kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(), task->id,
+    error = ctx->ConfigPCTraceTask(kernel, pctraceHandle, coreDim, ctx->DefaultStream_(), task->id,
                                    &module);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -177,7 +178,7 @@ TEST_F(CloudV2ContextTest, CONFIG_PCTRACE_TASK_TEST_3)
     MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
             .will(returnValue(true));
     Module module(dev);
-    error = ctx->ConfigPCTraceTask((const Kernel *) kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(),
+    error = ctx->ConfigPCTraceTask((const Kernel *) kernel, pctraceHandle, coreDim, ctx->DefaultStream_(),
                                    task->id, &module);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -233,7 +234,7 @@ TEST_F(CloudV2ContextTest, SYNCHRONIZE_TEST)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -275,7 +276,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_test_timeout)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -318,7 +319,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -361,7 +362,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -408,7 +409,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_test_error)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -448,7 +449,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -487,7 +488,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -520,7 +521,7 @@ TEST_F(CloudV2ContextTest, ModelAddEndGraph_Test)
     error = ctx->ModelCreate(&model);
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -716,7 +717,7 @@ TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
     error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -1092,7 +1093,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
      uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
     ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
     error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
@@ -1471,7 +1472,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
      uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
     ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
     error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
@@ -1851,7 +1852,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
     error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -2567,7 +2568,7 @@ TEST_F(CloudV2ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
@@ -2605,7 +2606,7 @@ TEST_F(CloudV2ContextTest, GetSatStatusForStars_test)
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
     MOCKER(MemcopyAsync).stubs().will(returnValue(1));
-    error = ctx->GetSatStatusForStars(0, (Stream *)stm);
+    error = ctx->GetSatStatusForStars(0, rt_ut::UnwrapOrNull<Stream>(stm));
     EXPECT_EQ(error, 1);
 
     error = rtStreamDestroy(stm);

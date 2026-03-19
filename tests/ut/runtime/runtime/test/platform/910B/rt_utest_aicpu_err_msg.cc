@@ -11,6 +11,7 @@
 #include "mockcpp/mockcpp.hpp"
 #include "base.hpp"
 #include "aicpu_err_msg.hpp"
+#include "rt_unwrap.h"
 #include "runtime.hpp"
 #include "aicpu_sched/common/aicpu_task_struct.h"
 #include "arg_loader.hpp"
@@ -59,7 +60,7 @@ TEST_F(CloudV2AicpuErrMsgTest, SetStarsResultForDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stream = static_cast<Stream *>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;

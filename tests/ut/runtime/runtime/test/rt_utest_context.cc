@@ -38,6 +38,7 @@
 #include "task_submit.hpp"
 #include "task.hpp"
 #include "task_res.hpp"
+#include "rt_unwrap.h"
 #include "thread_local_container.hpp"
 #include "async_hwts_engine.hpp"
 #include "runtime_keeper.h"
@@ -134,7 +135,8 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = nullptr;
+    UT_UNWRAP(Stream, liteStream, stm);
 
 
     TaskResManage taskResMng;
@@ -186,7 +188,8 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = nullptr;
+    UT_UNWRAP(Stream, liteStream, stm);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -238,7 +241,8 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = nullptr;
+    UT_UNWRAP(Stream, liteStream, stm);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -290,7 +294,8 @@ TEST_F(ContextTest, launch_update_sqe_anormal_002)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = nullptr;
+    UT_UNWRAP(Stream, liteStream, stm);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -348,7 +353,7 @@ TEST_F(ContextTest, CONFIG_PCTRACE_TASK_TEST_2)
     MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
             .will(returnValue(true));
     Module module(dev);
-    error = ctx->ConfigPCTraceTask(kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(), task->id,
+    error = ctx->ConfigPCTraceTask(kernel, pctraceHandle, coreDim, ctx->DefaultStream_(), task->id,
                                    &module);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -389,7 +394,7 @@ TEST_F(ContextTest, CONFIG_PCTRACE_TASK_TEST_3)
     MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
             .will(returnValue(true));
     Module module(dev);
-    error = ctx->ConfigPCTraceTask((const Kernel *) kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(),
+    error = ctx->ConfigPCTraceTask((const Kernel *) kernel, pctraceHandle, coreDim, ctx->DefaultStream_(),
                                    task->id, &module);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -431,7 +436,7 @@ TEST_F(ContextTest, CONFIG_PCTRACE_TASK_TEST_4)
     Engine *engine = new Engine(NULL);
     MOCKER_CPP_VIRTUAL(engine, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    error = ctx->ConfigPCTraceTask((const Kernel *)kernel, pctraceHandle, coreDim, (Stream *)ctx->DefaultStream_(), pctraceTask, task, rt, baseAddr);
+    error = ctx->ConfigPCTraceTask((const Kernel *)kernel, pctraceHandle, coreDim, ctx->DefaultStream_(), pctraceTask, task, rt, baseAddr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     GlobalMockObject::verify();
@@ -542,7 +547,8 @@ TEST_F(ContextTest, SYNCHRONIZE_TEST)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -584,7 +590,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_timeout)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -627,7 +634,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -670,7 +678,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -717,7 +726,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_error)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -756,7 +766,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -795,7 +806,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -825,7 +837,8 @@ TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
     ctx = refObject->GetVal();
     error = rtStreamCreate(&stm, 0);
     usleep(200000);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -859,7 +872,8 @@ TEST_F(ContextTest, SetStreamOverflowSwitch_Test)
     ctx = refObject->GetVal();
     error = rtStreamCreate(&stm, 0);
     usleep(100000);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -900,7 +914,8 @@ TEST_F(ContextTest, ModelAddEndGraph_Test)
     error = ctx->ModelCreate(&model);
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -1125,7 +1140,7 @@ TEST_F(ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
     error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -1501,7 +1516,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
      uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
     ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
     error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
@@ -1880,7 +1895,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
      uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
     ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
     error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
@@ -2260,7 +2275,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-    Stream *stream = (Stream *)ctx->DefaultStream_();
+    Stream *stream = ctx->DefaultStream_();
     error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -2279,7 +2294,7 @@ TEST_F(ContextTest, CPU_KERNEL_LAUNCH_CPY_FLAG_TEST)
     error = api->ContextGetCurrent(&ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    stream = (Stream *)ctx->DefaultStream_();
+    stream = ctx->DefaultStream_();
     char soName[] = "libDvpp.so";
     char kernelName[] = "DvppResize";
     rtKernelLaunchNames_t name = {soName, kernelName, ""};
@@ -2720,7 +2735,9 @@ TEST_F(ContextTest, ReduceAsync_error_01)
 
     error = rtStreamCreate(&streamA, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = (Stream *)streamA;
+
+    Stream *stream = nullptr;
+ 	UT_UNWRAP(Stream, streamA, stream);
     MOCKER_CPP_VIRTUAL(*stream, &Stream::Setup)
         .stubs()
         .will(invoke(utest_ctx_stream_setup_sub));
@@ -2778,7 +2795,7 @@ TEST_F(ContextTest, ReduceAsync_error_02)
                           buff_size,
                           RT_MEMCPY_SDMA_AUTOMATIC_ADD,
                           RT_DATA_TYPE_FP32,
-                          (Stream *)ctx->DefaultStream_(), false);
+                          ctx->DefaultStream_(), false);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtFree(devMem);
@@ -2857,7 +2874,11 @@ TEST_F(ContextTest, context_streamswitch)
     error = rtModelBindStream(model, streamB, RT_INVALID_FLAG);//1
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = CondStreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    Stream *streamBVar = nullptr;
+    UT_UNWRAP(Stream, streamB, streamBVar);
+    Stream *streamAVar = nullptr;
+    UT_UNWRAP(Stream, streamA, streamAVar);
+    error = CondStreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target, streamBVar, streamAVar, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2921,7 +2942,11 @@ TEST_F(ContextTest, context_streamactive)
     error = rtModelBindStream(model, streamB, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = CondStreamActive((Stream*)streamB,  (Stream*)streamA);
+    Stream *streamBVar = nullptr;
+    UT_UNWRAP(Stream, streamB, streamBVar);
+    Stream *streamAVar = nullptr;
+    UT_UNWRAP(Stream, streamA, streamAVar);
+    error = CondStreamActive(streamBVar, streamAVar);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -3327,7 +3352,8 @@ TEST_F(ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
@@ -3365,7 +3391,9 @@ TEST_F(ContextTest, GetSatStatusForStars_test)
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
     MOCKER(cce::runtime::MemcopyAsync).stubs().will(returnValue(1));
-    error = ctx->GetSatStatusForStars(0, (Stream *)stm);
+    Stream *stmPtr = nullptr;
+    UT_UNWRAP(Stream, stm, stmPtr);
+    error = ctx->GetSatStatusForStars(0, stmPtr);
     EXPECT_EQ(error, 1);
 
     error = rtStreamDestroy(stm);
@@ -4844,7 +4872,7 @@ TEST_F(ContextTest, LaunchAicpuKernelForCpuSo_David)
     error = api->ContextGetCurrent(&ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    stream = (Stream *)ctx->DefaultStream_();
+    stream = ctx->DefaultStream_();
     char soName[] = "libDvpp.so";
     char kernelName[] = "DvppResize";
     rtKernelLaunchNames_t name = {soName, kernelName, ""};

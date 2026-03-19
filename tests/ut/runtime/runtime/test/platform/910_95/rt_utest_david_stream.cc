@@ -48,6 +48,7 @@
 #include "aix_c.hpp"
 #include "aicpu_c.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #include "config_define.hpp"
 #include "event_c.hpp"
 #include "api_impl_david.hpp"
@@ -138,7 +139,7 @@ protected:
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+    stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         stream_->SetSqMemAttr(false);
 
@@ -372,9 +373,11 @@ TEST_F(DavidStreamTest, setup_normal_delete)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
-    ((Stream *)stream)->GetDvppRRTaskAddr();
-    ((Stream *)stream)->SetSubscribeFlag(StreamSubscribeFlag::SUBSCRIBE_USER);
+    stm->GetDvppRRTaskAddr();
+    stm->SetSubscribeFlag(StreamSubscribeFlag::SUBSCRIBE_USER);
     rtStreamDestroy(stream);
 }
 
@@ -383,8 +386,10 @@ TEST_F(DavidStreamTest, setup_normal_modelexe)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->GetDvppRRTaskAddr();
-    ((Stream *)stream)->SetSubscribeFlag(StreamSubscribeFlag::SUBSCRIBE_USER);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
+    stm->GetDvppRRTaskAddr();
+    stm->SetSubscribeFlag(StreamSubscribeFlag::SUBSCRIBE_USER);
     rtStreamDestroy(stream);
 }
 
@@ -406,30 +411,32 @@ TEST_F(DavidStreamTest, public_queue)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->taskPublicBuffSize_ = 0U;
-    res = ((DavidStream *)stream)->DavidUpdatePublicQueue();
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
+    stm->taskPublicBuffSize_ = 0U;
+    res = ((DavidStream *)stm)->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
-    ((Stream *)stream)->taskPublicBuffSize_ = Runtime::macroValue_.rtsqDepth;
-    res = ((DavidStream *)stream)->DavidUpdatePublicQueue();
+    stm->taskPublicBuffSize_ = Runtime::macroValue_.rtsqDepth;
+    res = ((DavidStream *)stm)->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
-    ((DavidStream *)stream)->publicQueueHead_ = 0;
-    ((DavidStream *)stream)->publicQueueTail_ = 1;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+    ((DavidStream *)stm)->publicQueueHead_ = 0;
+    ((DavidStream *)stm)->publicQueueTail_ = 1;
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stm->taskResMang_));
     taskResMang->taskResATail_.Set(10);
-    ((Stream *)stream)->taskPublicBuff_[0] = 6;
+    stm->taskPublicBuff_[0] = 6;
     uint16_t endRecylePos = 5;
     uint16_t delTaskPos;
-    res = ((DavidStream *)stream)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
+    res = ((DavidStream *)stm)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
     EXPECT_NE(res, RT_ERROR_NONE);
     endRecylePos = 15;
-    ((Stream *)stream)->taskPublicBuff_[0] = 11;
-    res = ((DavidStream *)stream)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
+    stm->taskPublicBuff_[0] = 11;
+    res = ((DavidStream *)stm)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->taskPublicBuff_[0] = 5;
-    res = ((DavidStream *)stream)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
+    stm->taskPublicBuff_[0] = 5;
+    res = ((DavidStream *)stm)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
     EXPECT_NE(res, RT_ERROR_NONE);
     endRecylePos = 10;
-    res = ((DavidStream *)stream)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
+    res = ((DavidStream *)stm)->StarsGetPublicTaskHead(nullptr, false, endRecylePos, &delTaskPos);
     EXPECT_NE(res, RT_ERROR_NONE);
     taskResMang->taskResATail_.Set(0);
     rtStreamDestroy(stream);
@@ -649,7 +656,7 @@ TEST_F(DavidStreamTest, maintence_task)
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] = stream_->Id_();
     stream_->SetSqBaseAddr(newSqAddr);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
     TaskInfo reportTask = {};
     reportTask.taskSn = 0U;
     reportTask.stream = stream_;
@@ -840,7 +847,7 @@ TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
     DavidStream *stream = (DavidStream *)stream_;
 
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
     std::cout<<"stream create success."<<std::endl;

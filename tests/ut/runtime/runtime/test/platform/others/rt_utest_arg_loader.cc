@@ -116,7 +116,7 @@ TEST_F(ChipArgLoaderTest, uma_arg_loader_with_kernel_info_rollback)
 
     for (uint32_t i = 0; i < 10; i++)
     {
-        error = loader->LoadCpuKernelArgsEx(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgsEx(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
     }
 
@@ -160,7 +160,7 @@ TEST_F(ChipArgLoaderTest, uma_arg_loader_rollback)
     loader->Init();
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     Stream *stream;
-    stream = (Stream *)device->PrimaryStream_();
+    stream = device->PrimaryStream_();
     stream->models_.clear();
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;

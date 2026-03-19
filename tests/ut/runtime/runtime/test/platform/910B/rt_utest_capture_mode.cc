@@ -33,6 +33,7 @@
 #include "profiler.hpp"
 #include "rdma_task.h"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #undef private
 #undef protected
 
@@ -92,6 +93,8 @@ TEST_F(CloudV2CaptureModelTest, SUBMIT_RDMA_PI_VALUE_MODIFY_TASK)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream, streamVar);
 
     ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -107,7 +110,7 @@ TEST_F(CloudV2CaptureModelTest, SUBMIT_RDMA_PI_VALUE_MODIFY_TASK)
     int32_t deviceDescAlignBuf = 1;
     Context *curCtx = static_cast<Context *>(ctx);
     MOCKER_CPP_VIRTUAL(curCtx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    ret = SubmitRdmaPiValueModifyTask(static_cast<Stream *>(stream), &fftsPlusTaskInfo, &deviceDescAlignBuf);
+    ret = SubmitRdmaPiValueModifyTask(streamVar, &fftsPlusTaskInfo, &deviceDescAlignBuf);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
@@ -140,7 +143,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
@@ -205,7 +209,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
@@ -261,7 +266,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO_FAIL)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     Model* captureModel = new Model();
     captureModel->modelType_ = RT_MODEL_CAPTURE_MODEL;
@@ -304,7 +310,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_NONE)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
@@ -350,7 +357,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_ZERO)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
@@ -400,7 +408,8 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_COPY_FAIL)
     rtStream_t stream;
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
 
     CaptureModel* captureModel = new CaptureModel();
     curCtx->models_.push_back(captureModel);
@@ -447,7 +456,8 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = static_cast<Stream *>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -470,7 +480,8 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_2)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = static_cast<Stream *>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -489,7 +500,8 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_3)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = static_cast<Stream *>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -509,7 +521,8 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_4)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = static_cast<Stream *>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -981,7 +994,7 @@ TEST_F(CloudV2CaptureModelTest, capture_mode_api_hardsq)
     error = rtStreamCreate(&stream1, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // ä¸æ”¯æŒ FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
+    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // ²»Ö§³Ö FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1064,7 +1077,9 @@ TEST_F(CloudV2CaptureModelTest, capture_mode_api_normal)
     captureMdl1->CaptureModelExecuteFinish();
     uint32_t releaseNum;
     captureMdl1->ReleaseSqCq(releaseNum);
-    captureMdl1->BuildSqCq(static_cast<Stream *>(streamExe));
+    Stream *streamExeVar = nullptr;
+    UT_UNWRAP(Stream, streamExe, streamExeVar);
+    captureMdl1->BuildSqCq(streamExeVar);
 
     error = rtModelDestroy(model1);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1094,21 +1109,23 @@ TEST_F(CloudV2CaptureModelTest, capture_activestream)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    streamActiveTask->activeStream = static_cast<Stream *>(stream);
-    task.stream = static_cast<Stream *>(stream);
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream, streamVar);
+    streamActiveTask->activeStream = streamVar;
+    task.stream = streamVar;
     streamActiveTask->activeStreamSqId = 0;
 
     MOCKER(InitFuncCallParaForStreamActiveTask).stubs().will(returnValue(0));
     cmodel.MarkStreamActiveTask(&task);
-    cmodel.context_ = static_cast<Stream *>(stream)->context_;
+    cmodel.context_ = streamVar->context_;
     cmodel.UpdateStreamActiveTaskFuncCallMem();
 
     MOCKER(ReConstructStreamActiveTaskFc).stubs().will(returnValue(1));
     cmodel.UpdateStreamActiveTaskFuncCallMem();
 
-    static_cast<Stream *>(stream)->StarsCheckSqeFull(1);
-    static_cast<Stream *>(stream)->StarsSqTailAdd();
-    static_cast<Stream *>(stream)->StarsSqHeadSet(0);
+    streamVar->StarsCheckSqeFull(1);
+    streamVar->StarsSqTailAdd();
+    streamVar->StarsSqHeadSet(0);
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1349,10 +1366,12 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     MOCKER_CPP_VIRTUAL(curCtx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     MOCKER_CPP(&Stream::AddCaptureSqeNum).stubs().will(invoke(StubAddCaptureSqeNum));
-    ret = SubmitRdmaPiValueModifyTask(static_cast<Stream *>(stream), &fftsPlusTaskInfo, &deviceDescAlignBuf);
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream, streamVar);
+    ret = SubmitRdmaPiValueModifyTask(streamVar, &fftsPlusTaskInfo, &deviceDescAlignBuf);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    ret = SubmitRdmaPiValueModifyTask(static_cast<Stream *>(stream), &fftsPlusTaskInfo, &deviceDescAlignBuf);
+    ret = SubmitRdmaPiValueModifyTask(streamVar, &fftsPlusTaskInfo, &deviceDescAlignBuf);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     rtModel_t model;
@@ -1363,7 +1382,9 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     MOCKER_CPP(&Model::DelStream).stubs().will(returnValue(RT_ERROR_NONE));
-    ret = curCtx->ModelDelStream((Model *)model, (Stream *)streamExe);
+    Stream *streamExeVar = nullptr;
+    UT_UNWRAP(Stream, streamExe, streamExeVar);
+    ret = curCtx->ModelDelStream((Model *)model, streamExeVar);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     CaptureModel *captureMdl = RtPtrToPtr<CaptureModel *>(model);
@@ -1598,7 +1619,9 @@ TaskInfo *createTaskInfo()
 
     TaskInfo *taskInfo = (TaskInfo *)malloc(sizeof(TaskInfo));
     taskInfo->id = 0;
-    taskInfo->stream = static_cast<Stream *>(stream);
+    Stream *streamVar = nullptr;
+    UT_UNWRAP(Stream, stream, streamVar);
+    taskInfo->stream = streamVar;
 
     return taskInfo;
 }
@@ -1721,7 +1744,8 @@ TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
 
     rtStream_t stream;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream *stm = nullptr;
+    UT_UNWRAP(Stream, stream, stm);
     taskInfo->stream = stm;
 
     Model model(RT_MODEL_CAPTURE_MODEL);
