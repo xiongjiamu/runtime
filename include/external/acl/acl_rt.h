@@ -131,6 +131,28 @@ typedef enum aclrtMemcpyKind {
     ACL_MEMCPY_INTER_DEVICE_TO_DEVICE,
 } aclrtMemcpyKind;
 
+typedef enum aclrtMemManagedAdviseType {
+    ACL_MEM_ADVISE_SET_READ_MOSTLY = 0,
+    ACL_MEM_ADVISE_UNSET_READ_MOSTLY,
+    ACL_MEM_ADVISE_SET_PREFERRED_LOCATION,
+    ACL_MEM_ADVISE_UNSET_PREFERRED_LOCATION,
+    ACL_MEM_ADVISE_SET_ACCESSED_BY,
+    ACL_MEM_ADVISE_UNSET_ACCESSED_BY,
+} aclrtMemManagedAdviseType;
+
+typedef enum aclrtMemManagedLocationType {
+    ACL_MEM_LOCATIONTYPE_INVALID = 0,
+    ACL_MEM_LOCATIONTYPE_DEVICE,
+    ACL_MEM_LOCATIONTYPE_HOST,
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA,
+    ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT,
+} aclrtMemManagedLocationType;
+
+typedef struct aclrtMemManagedLocation{
+    aclrtMemManagedLocationType type;
+    int32_t id;
+} aclrtMemManagedLocation;
+
 typedef enum aclrtMemMallocPolicy {
     ACL_MEM_MALLOC_HUGE_FIRST,
     ACL_MEM_MALLOC_HUGE_ONLY,
@@ -291,12 +313,26 @@ typedef struct aclrtMemUsageInfo {
     size_t reserved[8];
 } aclrtMemUsageInfo;
 
+typedef enum aclrtMemManagedRangeAttribute {
+    ACL_MEM_RANGE_ATTRIBUTE_READ_MOSTLY = 1,
+    ACL_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION,
+    ACL_MEM_RANGE_ATTRIBUTE_ACCESSED_BY,
+    ACL_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_TYPE,
+    ACL_MEM_RANGE_ATTRIBUTE_PREFERRED_LOCATION_ID,
+    ACL_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION,
+    ACL_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_TYPE,
+    ACL_MEM_RANGE_ATTRIBUTE_LAST_PREFETCH_LOCATION_ID,
+} aclrtMemManagedRangeAttribute;
+
 typedef enum aclrtMemAllocationType {
     ACL_MEM_ALLOCATION_TYPE_PINNED = 0,
 } aclrtMemAllocationType;
 
 typedef enum aclrtMemHandleType {
-    ACL_MEM_HANDLE_TYPE_NONE = 0,
+    ACL_MEM_HANDLE_TYPE_NONE = 0x0,
+    ACL_MEM_HANDLE_TYPE_FABRIC = 0x1,
+    ACL_MEM_HANDLE_TYPE_POSIX = 0x2,
+    ACL_MEM_HANDLE_TYPE_MAX = 0x3,
 } aclrtMemHandleType;
 
 typedef enum aclrtMemSharedHandleType {
@@ -447,7 +483,8 @@ typedef enum {
 
 typedef enum aclrtLaunchKernelAttrId {
     ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
-    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
+    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE 
+        ACL_DEPRECATED_MESSAGE("Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE instead") = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
     ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE = 3,
     ACL_RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET = 4,
@@ -469,6 +506,7 @@ typedef struct {
 
 typedef union aclrtLaunchKernelAttrValue {
     uint8_t schemMode;
+    ACL_DEPRECATED_MESSAGE("Use dynUbufSize instead")
     uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
     uint32_t dynUBufSize;
     aclrtEngineType engineType;
@@ -515,6 +553,30 @@ typedef enum aclmdlRITaskType {
     ACL_MODEL_RI_TASK_VALUE_WAIT,
 } aclmdlRITaskType;
 
+typedef struct aclmdlRIKernelTaskParams {
+    aclrtFuncHandle funcHandle;
+    aclrtLaunchKernelCfg* cfg;
+    void* args;
+    uint32_t isHostArgs;
+    size_t argsSize;
+    uint32_t numBlocks;
+    uint32_t rsv[10];
+} aclmdlRIKernelTaskParams;
+
+typedef struct aclmdlRITaskParams {
+    aclmdlRITaskType type;
+    uint32_t rsv0[3];
+    aclrtTaskGrp taskGrp;
+    void* opInfoPtr;
+    size_t opInfoSize;
+    uint8_t rsv1[32];
+
+    union {
+        uint8_t rsv2[128];
+        struct aclmdlRIKernelTaskParams kernelTaskParams;
+    };
+} aclmdlRITaskParams;
+
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -524,7 +586,8 @@ typedef enum {
     ACL_DEV_ATTR_VECTOR_CORE_NUM = 201,  // number of Vector Cores
     ACL_DEV_ATTR_WARP_SIZE       = 202,  // number of threads in a Warp
     ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE = 203,    // maximum number of concurrent threads per Vector Core
-    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE  = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
+    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
+        ACL_DEPRECATED_MESSAGE("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
@@ -1741,6 +1804,37 @@ ACL_FUNC_VISIBILITY aclError aclrtPointerGetAttributes(const void *ptr,
 
 /**
  * @ingroup AscendCL
+ * @brief query the attribute of UVM memory
+ *
+ * @param attribute [IN]    The type of the attribute
+ * @param ptr [IN]          memory pointer
+ * @param size [IN]         memory size
+ * @param data [OUT]        the result of the query
+ * @param dataSize [IN]     the size of the buffer where the query result are stored
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedGetAttr(aclrtMemManagedRangeAttribute attribute, const void *ptr, 
+                                                    size_t size, void *data, size_t dataSize);
+
+/**
+ * @ingroup AscendCL
+ * @brief query the attributes of UVM memory
+ *
+ * @param attributes [IN]        The type of the attributes
+ * @param numAttributes [IN]    The number of the attributes
+ * @param ptr [IN]              memory pointer
+ * @param size [IN]             memory size
+ * @param data [OUT]            the result of the query
+ * @param dataSizes [IN]         the size of the buffer where the query results are stored
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedGetAttrs(aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, 
+                                                     const void *ptr, size_t size, void **data, size_t *dataSizes);
+
+/**
+ * @ingroup AscendCL
  * @brief register host memory
  *
  * @param ptr [IN]     memory pointer
@@ -2131,6 +2225,20 @@ ACL_FUNC_VISIBILITY aclError aclrtMemsetAsync(void *devPtr,
                                               size_t count,
                                               aclrtStream stream);
 
+/**
+ * @ingroup AscendCL
+ * @brief Set/cancel the properties of a section of UVM memory
+ *
+ * @param ptr [IN]       destination address pointer
+ * @param size [IN]      the number of byte to set
+ * @param advise [IN]    advise type
+ * @param location [IN]  the location information of physical memory
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemManagedAdvise(const void *const ptr, uint64_t size,
+                                                    aclrtMemManagedAdviseType advise, aclrtMemManagedLocation location);
 /**
  * @ingroup AscendCL
  * @brief Allocate an address range reservation
@@ -3245,6 +3353,48 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHan
 
 /**
  * @ingroup AscendCL
+ * @brief Get task parameters
+ * @details Retrieve current parameter information from the specified task
+ * @note  This API only supports AclGraph
+ * @param task [in] task handle
+ * @param params [out] Output parameter to store the retrieved parameter information
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetParams(aclmdlRITask task, aclmdlRITaskParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief Set task parameters
+ * @details Update parameter information for the specified task
+ * @note  This API only supports AclGraph 
+ * @param task [in] task handle
+ * @param params [in] Input parameter containing parameter information to be set
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITaskParams* params);
+
+/**
+ * @ingroup AscendCL
+ * @brief update model
+ * @param modelRI [in] model runtime instance
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIUpdate(aclmdlRI modelRI);
+
+/**
+ * @ingroup AscendCL
+ * @brief Set the task update flag to disabled
+ * @param [in] task  task handle
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskDisable(aclmdlRITask task);
+
+/**
+ * @ingroup AscendCL
  * @brief Finalize kernel args
  * @param [in] argsHandle
  * @retval ACL_SUCCESS The function is successfully executed.
@@ -3650,7 +3800,7 @@ ACL_FUNC_VISIBILITY aclError aclrtActiveStream(aclrtStream activeStream, aclrtSt
  * @param rightValue [in]  pointer of target value
  * @param dataType [in]    data type of target value
  * @param trueStream [in]  stream to be activated when condition is met
- * @param falseStream [in] stream to be activated when condition is not met
+ * @param falseStream [in] reserved parameter
  * @param stream [in]      stream to send task
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4322,6 +4472,16 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITask
 
 /**
  * @ingroup AscendCL
+ * @brief get sequence id of the task
+ * @param [in] task: task handle
+ * @param [out] id: sequence id of the task
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetSeqId(aclmdlRITask task, uint32_t *id);
+
+/**
+ * @ingroup AscendCL
  * @brief query ACL interface version
  *
  * @param majorVersion[OUT] ACL interface major version
@@ -4916,6 +5076,18 @@ ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskOpInfo(const void * const infoPtr
  * @retval OtherValues Failure.
  */
 ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t *attrValue);
+
+/**
+ * @ingroup AscendCL
+ * @brief Find binHandle based on funcHandle
+ *
+ * @param [in] funcHandle   funcHandle
+ * @param [out] binHandle   binHandle
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle);
 
 /**
  * @ingroup AscendCL

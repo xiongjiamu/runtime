@@ -483,7 +483,8 @@ rtError_t NpuDriver::GetAvailStreamNum(const uint32_t deviceId, const uint32_t t
     }
 
     *streamCount = queryInfoInput.capacity - queryInfoInput.usedNum;
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availStreamCount=%u.", deviceId, tsId, *streamCount);
+    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availStreamCount=%u, used=%u.", 
+        deviceId, tsId, *streamCount, queryInfoInput.usedNum);
 
     return RT_ERROR_NONE;
 }
@@ -503,15 +504,14 @@ rtError_t NpuDriver::GetAvailEventNum(const uint32_t deviceId, const uint32_t ts
     }
 
     *eventCount = queryInfoInput.capacity - queryInfoInput.usedNum;
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availEventCount=%u", deviceId, tsId, *eventCount);
+    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availEventCount=%u, used=%u", 
+        deviceId, tsId, *eventCount, queryInfoInput.usedNum);
 
     return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::GetMaxModelNum(const uint32_t deviceId, const uint32_t tsId, uint32_t *maxModelCount)
 {
-    RT_LOG(RT_LOG_INFO, "get MaxModel. deviceId=%u, task=%u", deviceId, tsId);
-
     struct halResourceInfo queryInfoInput;
     queryInfoInput.capacity = 0U;
     COND_RETURN_INFO(halResourceInfoQuery == nullptr, RT_ERROR_NONE, "[drv api] halResourceInfoQuery does not exist.");
@@ -522,7 +522,7 @@ rtError_t NpuDriver::GetMaxModelNum(const uint32_t deviceId, const uint32_t tsId
         return RT_GET_DRV_ERRCODE(drvRet);
     }
     *maxModelCount = queryInfoInput.capacity;
-    RT_LOG(RT_LOG_DEBUG, "GetMaxModelNum=%u.", *maxModelCount);
+    RT_LOG(RT_LOG_DEBUG, "deviceId=%u, tsId=%u, maxModelNum=%u.", deviceId, tsId, *maxModelCount);
 
     return RT_ERROR_NONE;
 }
@@ -1158,6 +1158,29 @@ rtError_t NpuDriver::StreamIdFree(const int32_t id, const uint32_t deviceId, con
     return RT_ERROR_NONE;
 }
 
+rtError_t NpuDriver::StreamIdReservedFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId)
+{
+    struct halResourceIdInputInfo resFreeInput;
+
+    (void)memset_s(resFreeInput.res, sizeof(resFreeInput.res), 0U, sizeof(resFreeInput.res));
+    resFreeInput.type = DRV_STREAM_ID;
+    resFreeInput.tsId = tsId;
+    resFreeInput.resourceId = static_cast<uint32_t>(id);
+    resFreeInput.res[1U] = TSDRV_RES_RESERVED_ID;
+
+    RT_LOG(RT_LOG_INFO, "stream id free begin, device_id=%u, stream_id=%u, ts_id=%u, remote_stream_id=%u",
+        deviceId, resFreeInput.resourceId, resFreeInput.tsId, resFreeInput.res[1U]);
+    const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halResourceIdFree failed: stream_id=%d, device_id=%u, "
+            "ts_id=%u, drvRetCode=%d!", id, deviceId, tsId, static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    RT_LOG(RT_LOG_INFO, "Stream id free success, stream_id=%d, device_id=%u, tsId=%u", id, deviceId, tsId);
+    return RT_ERROR_NONE;
+}
+
 rtError_t NpuDriver::EventIdAlloc(int32_t * const id, const uint32_t deviceId, const uint32_t tsId,
                                   const uint32_t eventFlag, const bool createFlag)
 {
@@ -1290,8 +1313,8 @@ rtError_t NpuDriver::NotifyIdAlloc(const int32_t deviceId, uint32_t * const id, 
     resAllocInput.res[1U] = drvFlag;
     resAllocOutput.resourceId = 0U;
 
-    RT_LOG(RT_LOG_INFO, "notify id alloc begin, device_id=%u, ts_id=%u, remote_notify_id=%u",
-        deviceId, resAllocInput.tsId, resAllocInput.res[1U]);
+    RT_LOG(RT_LOG_INFO, "notify id alloc begin, device_id=%u, ts_id=%u, remote_notify_id=%u, type=%d.",
+        deviceId, resAllocInput.tsId, resAllocInput.res[1U], static_cast<int32_t>(resAllocInput.type));
     drvError_t drvRet = halResourceIdAlloc(static_cast<uint32_t>(deviceId), &resAllocInput, &resAllocOutput);
     if (drvRet != DRV_ERROR_NONE) {
         if ((drvRet == DRV_ERROR_NO_NOTIFY_RESOURCES) && isEvent) {
@@ -1493,7 +1516,7 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DRIVER_RESOURCE_SQCQ_ALLOC_EX)) {
         normalSqCqAllocInputInfo.cqeSize = RT_DAVID_VIRTUAL_CQE_SIZE;
         normalSqCqAllocInputInfo.sqeDepth = Runtime::macroValue_.rtsqDepth;
-        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtsqDepth;
+        normalSqCqAllocInputInfo.cqeDepth = Runtime::macroValue_.rtcqDepth;
     }
 
     normalSqCqAllocInputInfo.cqeDepth =

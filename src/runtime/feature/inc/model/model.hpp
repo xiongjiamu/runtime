@@ -121,6 +121,17 @@ public:
         return nullptr;
     }
 
+    void* GetAndEraseArgHandle(const uint16_t streamId, const uint16_t taskId)
+    {
+        const uint32_t key = (streamId << 16U) | taskId;
+        auto iter = argLoaderRecord_.find(key);
+        if (iter != argLoaderRecord_.end()) {
+            argLoaderRecord_.erase(iter);
+            return iter->second;
+        }
+        return nullptr;
+    }
+
     void ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle);
 
     void PushbackDmaAddr(struct DMA_ADDR &dmaAddr)
@@ -194,7 +205,7 @@ public:
     rtError_t BindSqPerStream(Stream * const streamIn, const uint32_t flag);
     rtError_t UnBindSqPerStream(Stream * const streamIn);
     rtError_t ModelGetStreams(Stream **streams, uint32_t *numStreams) const;
-    rtError_t ModelDestroyRegisterCallback(const rtCallback_t fn, void *ptr);
+    rtError_t ModelDestroyRegisterCallback(const rtCallback_t fn, const void *ptr);
     rtError_t ModelDestroyUnregisterCallback(const rtCallback_t fn);
 
     void SetModelExecutorType(uint32_t executorFlag)

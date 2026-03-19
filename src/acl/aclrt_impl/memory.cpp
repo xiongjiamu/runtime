@@ -9,6 +9,7 @@
  */
 
 #include <map>
+#include <mutex>
 #include <algorithm>
 #include <functional>
 #include "acl_rt_impl.h"
@@ -26,7 +27,9 @@
 
 namespace {
 constexpr uint32_t MEM_SIZE_MAX = 96U;
+constexpr uint32_t MAX_PADDING_SIZE_STR_LEN = 32U;
 constexpr size_t DATA_MEMORY_ALIGN_SIZE = 32UL;
+constexpr size_t DATA_MEMORY_PADDING_SIZE = 32UL;
 constexpr unsigned int FLAG_START_DYNAMIC_ALLOC_MEM = 0x200U;
 constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2U;
 
@@ -156,16 +159,41 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
 }
 
 namespace acl {
+void GetPaddingSize(size_t *paddingSize)
+{
+    const char* AI_CORE_SPEC_STR = "AICoreSpec";
+    const char* PADDING_SIZE_STR = "padding_size";
+    char paddingSizeStr[MAX_PADDING_SIZE_STR_LEN] = {0};
+    const rtError_t error = rtGetSocSpec(AI_CORE_SPEC_STR, PADDING_SIZE_STR, paddingSizeStr, sizeof(paddingSizeStr));
+    if (error != RT_ERROR_NONE) {
+        ACL_LOG_EVENT("rtGetSocSpec did not complete successfully, ret=%d.", error);
+        return;
+    }
+    char *endPtr = NULL;
+    errno = 0;
+    *paddingSize = (size_t)strtoul(paddingSizeStr, &endPtr, 10);
+    if (errno == ERANGE || endPtr == paddingSizeStr || *endPtr != '\0') {
+        *paddingSize = DATA_MEMORY_PADDING_SIZE;
+        ACL_LOG_EVENT("paddingSizeStr could not be converted, paddingSizeStr[%s] is invalid.", paddingSizeStr);
+    }
+}
+
 aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize)
 {
-    // check overflow, the max value of size must be less than 0xFFFFFFFFFFFFFFFF-32*2
-    if ((size + (DATA_MEMORY_ALIGN_SIZE * 2UL)) < size) {
+    static std::once_flag hasReadPaddingSize;
+    static size_t paddingSize = DATA_MEMORY_PADDING_SIZE;
+    std::call_once(hasReadPaddingSize, [&]() {
+        GetPaddingSize(&paddingSize);
+    });
+    // align size to multiple of 32 and paddingSize if needed
+    const size_t appendSize = isPadding ? DATA_MEMORY_ALIGN_SIZE + paddingSize : DATA_MEMORY_ALIGN_SIZE;
+    
+    // check overflow before alignment calculation
+    if ((size + appendSize) < size) {
         ACL_LOG_INNER_ERROR("[Check][Size]size too large: %zu", size);
         return ACL_ERROR_INVALID_PARAM;
     }
-
-    // align size to multiple of 32 and padding 32 if needed
-    const size_t appendSize = isPadding ? DATA_MEMORY_ALIGN_SIZE * 2UL : DATA_MEMORY_ALIGN_SIZE;
+    
     alignedSize = (size + appendSize - 1UL) / DATA_MEMORY_ALIGN_SIZE * DATA_MEMORY_ALIGN_SIZE;
     return ACL_SUCCESS;
 }
@@ -349,6 +377,33 @@ aclError aclrtPointerGetAttributesImpl(const void *ptr, aclrtPtrAttributes *attr
         ACL_LOG_CALL_ERROR("call rtsPointerGetAttributes failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedGetAttrImpl(aclrtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data,
+                                    size_t dataSize)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttr);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttr");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttr(static_cast<rtMemManagedRangeAttribute>(attribute), ptr, size, data, dataSize), rtMemManagedGetAttr);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedGetAttrsImpl(aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr,
+                                    size_t size, void **data, size_t *dataSizes)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttrs);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttrs");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(attributes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataSizes);
+    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttrs(reinterpret_cast<rtMemManagedRangeAttribute *>(attributes), 
+                                            numAttributes, ptr, size, data, dataSizes), rtMemManagedGetAttrs);
     return ACL_SUCCESS;
 }
 
@@ -536,6 +591,22 @@ aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
         ACL_LOG_CALL_ERROR("alloc uvm memory failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedAdviseImpl(const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, 
+                                    aclrtMemManagedLocation location)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedAdvise);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedAdvise");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(size);
+
+    rtMemManagedLocation memLocation;
+    memLocation.id = location.id;
+    memLocation.type = static_cast<rtMemManagedLocationType>(location.type);
+    
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedAdvise(ptr, size, advise, memLocation), rtMemManagedAdvise);
     return ACL_SUCCESS;
 }
 
@@ -2050,6 +2121,41 @@ aclError aclrtMemPoolGetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, vo
     const auto rtErr = rtMemPoolGetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtMemPoolGetAttr failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+
+aclError aclrtMemPoolMallocAsyncImpl(void ** ptr, size_t size, aclrtMemPool memPool, aclrtStream stream)
+{   
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolMallocAsync);
+    ACL_LOG_INFO("Start to execute aclrtMemPoolMallocAsync.");
+    ACL_REQUIRES_NOT_NULL(ptr);
+    ACL_REQUIRES_NOT_NULL(memPool);
+    ACL_REQUIRES_NOT_NULL(stream);
+    if (size == 0) {
+        return ACL_SUCCESS;
+    }
+    
+    const auto rtErr = rtMemPoolMallocAsync(ptr, size, memPool, stream);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Call rtMemPoolMallocAsync failed, runtime result = %d, ptr = %p, size = %zu", rtErr, ptr, size);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+ 
+    return ACL_SUCCESS;
+}
+ 
+aclError aclrtMemPoolFreeAsyncImpl(void * ptr, aclrtStream stream) 
+{   
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolFreeAsync);
+    ACL_LOG_INFO("Start to execute aclrtMemPoolFreeAsync.");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+ 
+    const auto rtErr = rtMemPoolFreeAsync(ptr, stream);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Free memory pool failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;

@@ -278,11 +278,21 @@ namespace acl {
         {AclProfType::AclrtMemPoolDestroy,                      "aclrtMemPoolDestroy"},
         {AclProfType::AclrtMemPoolSetAttr,                      "aclrtMemPoolSetAttr"},
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
+        {AclProfType::AclrtMemPoolMallocAsync,                  "aclrtMemPoolMallocAsync"},
+ 	    {AclProfType::AclrtMemPoolFreeAsync,                    "aclrtMemPoolFreeAsync"},
+        {AclProfType::AclmdlRITaskGetSeqId,                     "aclmdlRITaskGetSeqId"},
         {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
         {AclProfType::AclmdlRIGetTasksByStream,                 "aclmdlRIGetTasksByStream"},
         {AclProfType::AclmdlRITaskGetType,                      "aclmdlRITaskGetType"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::AclmdlRITaskGetParams,                    "aclmdlRITaskGetParams"},
+        {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
+        {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},
+        {AclProfType::AclmdlRITaskDisable,                      "aclmdlRITaskDisable"},
+        {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
+        {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
+        {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
 };
 
 aclError RegisterType(const uint32_t index) {

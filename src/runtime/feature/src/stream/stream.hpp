@@ -69,6 +69,7 @@ class TaskResManage;
 class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
+class CaptureModel;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -147,6 +148,11 @@ enum class UpdateTaskFlag : int32_t {
     NOT_SUPPORT_AND_SKIP,
 };
 
+enum class StreamStatus : uint8_t {
+    NORMAL = 0U,
+    ABNORMAL = 1U
+};
+
 // A stream is a sequence of task that execute in order.
 class Stream : public NoCopy {
 public:
@@ -183,6 +189,7 @@ public:
     virtual rtError_t SqCqUpdate();
 
     virtual rtError_t ReAllocStreamId();
+    rtError_t ReBuildDriverStreamResource();
 
     virtual rtError_t Restore();
 
@@ -538,7 +545,10 @@ public:
 
     rtError_t AddTaskToStream(const TaskInfo * const tsk);
 
-    void CacheBindTrackTaskId(const uint16_t taskId){
+    rtError_t UpdateAllPersistentTask();
+
+    void CacheBindTrackTaskId(const uint16_t taskId)
+    {
         cacheTrackTaskid_.push_back(taskId);
     }
 
@@ -547,6 +557,16 @@ public:
     void ClearCacheTrackTaskList()
     {
         cacheTrackTaskid_.clear();
+    }
+
+    void CacheCaptureTaskId(const uint16_t taskId)
+    {
+        cacheCaptureTaskid_.push_back(taskId);
+    }
+
+    const std::list<uint16_t> &GetCacheCaptureTaskId() const
+    {
+        return cacheCaptureTaskid_;
     }
 
     void InsertCacheStream();
@@ -568,6 +588,7 @@ public:
 
     virtual rtError_t StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum);
 
+    rtError_t StarsAddTaskToStreamForModelUpdate(TaskInfo* const tsk, const uint32_t sendSqeNum);
     rtError_t TryDelRecordedTask(const bool isTaskBind, const uint16_t tailTaskId);
 
     rtError_t StarsTryDelRecordedTask(const TaskInfo * const workTask, const bool isTaskBind, const uint16_t tailTaskId);
@@ -1102,6 +1123,11 @@ public:
         return isLastLevelCaptureStream_;
     }
 
+    void SetParentCaptureStream(Stream* stm) 
+    {
+        parentCaptureStream_ = stm;
+    }
+
     uint32_t GetDavinciTaskHead(void) const
     {
         return davinciTaskHead_;
@@ -1352,6 +1378,16 @@ public:
     {
         return argsHandle_;
     }
+
+    void SetStreamStatus(StreamStatus status)
+    {
+        streamStatus_ = status;
+    }
+
+    StreamStatus GetStreamStatus() const
+    {
+        return streamStatus_;
+    }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
 private:
@@ -1361,6 +1397,9 @@ private:
     rtError_t SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, uint16_t logicCqId, TaskInfo *&task) const;
     void ResetHostResourceForPersistentStream();
     void RecycleModelDelayRecycleTask();
+    rtError_t HandleTaskUpdate(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
+    rtError_t HandleTaskDisable(TaskInfo* workTask, CaptureModel* model);
+    rtError_t HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum);
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
@@ -1432,6 +1471,7 @@ private:
     Atomic<uint32_t> countingActiveNum_;
     // save not report track task for bind stream, clean when stream destroy or reported
     std::list<uint16_t> cacheTrackTaskid_;
+    std::list<uint16_t> cacheCaptureTaskid_;
     uint32_t lastEventId_{MAX_UINT32_NUM};
     std::vector<uint32_t> waitTaskList_;
 
@@ -1482,6 +1522,7 @@ private:
     std::mutex captureLock_;       // used to mutually exclusive alloc task between begin/end capture
     bool isOrigCaptureStream_{false};
     bool isLastLevelCaptureStream_{true};
+    Stream* parentCaptureStream_{nullptr}; // 级联场景下的上级流
     rtStreamCaptureMode streamCaptureMode_{RT_STREAM_CAPTURE_MODE_MAX};
     StreamTaskGroupStatus taskGroupStatus_{StreamTaskGroupStatus::NONE}; // only for single-operator stream
     std::unique_ptr<TaskGroup> taskGroup_ = nullptr; // only for capture stream
@@ -1502,6 +1543,7 @@ private:
     uint32_t beginCaptureThreadId_{UINT32_MAX};
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
+    StreamStatus streamStatus_{StreamStatus::NORMAL};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};
