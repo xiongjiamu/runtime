@@ -485,6 +485,9 @@ public:
     struct sq_switch_stream_info *switchInfo_{nullptr};
     bool isSqeSendFinish_{false};
 
+    void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
+    bool IsAutoSplitSq() const { return isAutoSplitSq_; }
+
 private:
     /*
      * Disable sq when the stream is bound to the model,
@@ -569,9 +572,6 @@ private:
     bool isHaveProcJettyInfo_ = false;
     std::set<MdlDestroyCallbackInfo> mdlDestroyCallbackSet_;
     std::mutex mdlDestroyCallbackMutex_;
-
-    void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
-    bool IsAutoSplitSq() const { return isAutoSplitSq_; };
 };
 }
 }
