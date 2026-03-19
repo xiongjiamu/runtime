@@ -267,7 +267,6 @@ public:
     virtual rtError_t SendTopicMsgVersionToAicpu() = 0;
     virtual const DevProperties& GetDevProperties(void) const = 0;
     virtual rtError_t SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index) = 0;
-    virtual rtError_t InitQosCfg() = 0;
     bool IsStarsPlatform() const
     {
         return GetDevProperties().isStars;
