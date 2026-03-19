@@ -140,7 +140,6 @@ TEST_F(CloudV2NpuDriverTest, MemcpyAsyncCallback)
     memcpyCallbackParam->src = (void*)0x41;
     memcpyCallbackParam->cnt = 64;
     memcpyCallbackParam->kind = RT_MEMCPY_DEVICE_TO_DEVICE;
-    memcpyCallbackParam->checkKind = true;
     memcpyCallbackParam->stm = stm;
     UvmCallback::MemcpyAsyncCallback(static_cast<void *>(memcpyCallbackParam));
 }
