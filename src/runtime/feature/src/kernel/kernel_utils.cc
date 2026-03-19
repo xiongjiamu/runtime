@@ -207,10 +207,6 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     error = WaitAsyncCopyComplete(taskInfo);
     ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
 
-    /* update profling shape info */
-    taskInfo->infoPtr = params->opInfoPtr;
-    taskInfo->infoSize = params->opInfoSize;
-
     Stream* stm = taskInfo->stream;
     Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
@@ -219,8 +215,8 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
-    if (taskInfo->infoPtr != nullptr && taskInfo->infoSize != 0) {
-        error = captureModel->SetShapeInfo(stm, taskInfo->id, taskInfo->infoPtr, taskInfo->infoSize);
+    if (params->opInfoPtr != nullptr && params->opInfoSize != 0) {
+        error = captureModel->SetShapeInfo(stm, taskInfo->id, params->opInfoPtr, params->opInfoSize);
         ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", stm->Id_(), taskInfo->id);
     } else {
         captureModel->ClearShapeInfo(stm->Id_(), taskInfo->id);

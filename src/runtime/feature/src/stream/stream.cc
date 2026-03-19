@@ -3167,7 +3167,6 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
         workTask->type, workTask->typeName);
     // 保存argsHandle
     model->BackupArgHandle(streamId_, workTask->id);
-    model->ClearShapeInfo(streamId_, workTask->id);
     // 释放老的taskInfo 释放mix任务的subContext
     (void)device_->GetTaskFactory()->Recycle(workTask);
     return RT_ERROR_NONE;
