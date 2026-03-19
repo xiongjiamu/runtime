@@ -40,7 +40,7 @@ target_include_directories(mmpa_cpp_utest PRIVATE
 target_link_libraries(mmpa_cpp_utest PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:c_sec_headers>
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     c_sec
     json
     GTest::gtest

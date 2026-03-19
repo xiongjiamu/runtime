@@ -124,7 +124,7 @@ target_compile_definitions(ut_ascendcl_src PRIVATE
 )
 
 target_compile_options(ut_ascendcl_src PRIVATE
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
     -Wall -Wextra -Wfloat-equal -Werror
 )
@@ -132,7 +132,7 @@ target_compile_options(ut_ascendcl_src PRIVATE
 target_link_libraries(ut_ascendcl_src PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:c_sec_headers>
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     c_sec
     json
 )
@@ -148,7 +148,7 @@ target_include_directories(ascendcl_cpp_utest PRIVATE
 )
 
 target_compile_options(ascendcl_cpp_utest PRIVATE
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     -O0
     -g
     -Wno-deprecated-declarations
@@ -165,7 +165,7 @@ target_compile_definitions(ascendcl_cpp_utest PRIVATE
 target_link_libraries(ascendcl_cpp_utest PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:c_sec_headers>
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
     ut_ascendcl_src
     json
     GTest::gtest
