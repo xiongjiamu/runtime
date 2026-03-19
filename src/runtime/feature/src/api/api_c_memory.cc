@@ -164,7 +164,7 @@ rtError_t rtFreeWithDevSync(void *devPtr)
 {
     const rtError_t error = rtDeviceSynchronize();
     if (error != ACL_RT_SUCCESS) {
-        RT_LOG(RT_LOG_ERROR, "rtFreeWithDevSync, device synchronize failed, result=%d",
+        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d",
             static_cast<int32_t>(error));
         return error;
     }
@@ -176,7 +176,7 @@ rtError_t rtFreeHostWithDevSync(void *hostPtr)
 {
     const rtError_t error = rtDeviceSynchronize();
     if (error != ACL_RT_SUCCESS) {
-        RT_LOG(RT_LOG_ERROR, "rtFreeHostWithDevSync, device synchronize failed, result=%d",
+        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d",
             static_cast<int32_t>(error));
         return error;
     }
