@@ -170,7 +170,7 @@ void AdxDumpRecord::UpdateDumpInitNum(bool isPlus)
 {
     if (isPlus) {
         dumpInitNum_++;
-    } else {
+    } else if (dumpInitNum_ > 0) {
         dumpInitNum_--;
     }
 }
