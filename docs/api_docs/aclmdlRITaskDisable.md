@@ -27,7 +27,7 @@ aclError aclmdlRITaskDisable(aclmdlRITask task)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| task | 输入 | 指定任务。 |
+| task | 输入 | 指定任务，类型定义请参见aclmdlRITask。 |
 
 ## 返回值说明
 
