@@ -1163,9 +1163,9 @@ int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, con
     return -1;
   }
 
-  for (unsigned long i = 0U; i < arg_num; ++i) {
+  for (size_t i = 0U; i < arg_num; ++i) {
     if ((key[i] == nullptr) || (value[i] == nullptr)) {
-      GELOGE("[Check][Param] Argument array contains null entry at index:[%lu]", i);
+      GELOGE("[Check][Param] Argument array contains null entry at index:[%zu]", i);
       return -1;
     }
   }
@@ -1175,7 +1175,7 @@ int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, con
     std::vector<const char *> value_vec;
     key_vec.reserve(arg_num);
     value_vec.reserve(arg_num);
-    for (unsigned long i = 0U; i < arg_num; ++i) {
+    for (size_t i = 0U; i < arg_num; ++i) {
       key_vec.push_back(key[i]);
       value_vec.push_back(value[i]);
     }
