@@ -176,7 +176,7 @@ rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-        RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyReset(notifyPtr, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
