@@ -37,10 +37,14 @@ target_include_directories(mmpa_cpp_utest PRIVATE
     ${OPEN_SOURCE_DIR}/boost-1.87.0
 )
 
+target_compile_options(mmpa_cpp_utest PRIVATE
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address>
+)
+
 target_link_libraries(mmpa_cpp_utest PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:c_sec_headers>
-    -fsanitize=address -fsanitize=leak -fsanitize-recover=address
+    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address>
     c_sec
     json
     GTest::gtest
