@@ -2003,7 +2003,7 @@ rtError_t rtNotifyReset(rtNotify_t notify)
         const rtError_t error = apiInstance->NotifyReset(notifyPtr);
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
     } else {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.", static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
     return ACL_RT_SUCCESS;
