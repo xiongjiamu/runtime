@@ -572,6 +572,7 @@ private:
 
     void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
     bool IsAutoSplitSq() const { return isAutoSplitSq_; };
+};
 }
 }
 
