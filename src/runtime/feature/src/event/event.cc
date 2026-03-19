@@ -489,9 +489,9 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
                          static_cast<uint32_t>(error));
     if (isApiCall) {
         GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
+        EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_RECORD);
     }
     isNotify_ = false;
-    EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_RECORD);
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:

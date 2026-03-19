@@ -25,7 +25,7 @@ enum class EventStateCallbackType : uint8_t {
 
 enum class EventStatePeriod : uint8_t {
     EVENT_STATE_PERIOD_RECORD = 0,
-    EVENT_STATE_PERIOD_WAIT = 1,
+    EVENT_STATE_PERIOD_WAIT,
     EVENT_STATE_PERIOD_DESTROY,
     EVENT_STATE_PERIOD_TYPE_MAX
 };
