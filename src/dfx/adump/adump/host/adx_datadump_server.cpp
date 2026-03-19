@@ -101,6 +101,11 @@ int32_t AdxDataDumpServerInit()
 
 int32_t AdxDataDumpServerUnInit()
 {
+    int32_t dumpNum = AdxDumpRecord::Instance().GetDumpInitNum();
+    if (dumpNum <= 0) {
+        IDE_LOGI("dump server has been stopped, return", dumpNum);
+        return IDE_DAEMON_OK;
+    }
     AdxDumpRecord::Instance().UpdateDumpInitNum(false);
     int32_t dumpNum = AdxDumpRecord::Instance().GetDumpInitNum();
     if (dumpNum > 0) {
