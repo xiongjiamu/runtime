@@ -107,7 +107,7 @@ DavidStream::~DavidStream()
     latestModelId_ = MAX_INT32_NUM;
 }
 
-void FreeStreamIdAndSqCq()
+void DavidStream::FreeStreamIdAndSqCq()
 {
     if (!IsAutoSplitSq()) {
         if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
