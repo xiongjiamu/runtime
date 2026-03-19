@@ -157,6 +157,9 @@ std::string ProcessUtilCommon::CalFileSha256HashValue(const std::string &filePat
     return resultStr;
 }
 
+
+// SHA256 implementation based on FIPS 180-4
+// Reference: https://csrc.nist.gov/publications/detail/fips/180/4/final
 std::string ProcessUtilCommon::CalSha256Hash(const std::string &inputData)
 {
     uint32_t state[8];
@@ -204,6 +207,10 @@ uint32_t ProcessUtilCommon::rotr(uint32_t x, uint32_t n)
 // SHA256 压缩函数核心操作
 void ProcessUtilCommon::transform(uint32_t *state, const uint8_t *block)
 {
+    if (state == nullptr || block == nullptr) {
+        TSD_ERROR("Input param of function transform in CalSha256Hash is nullptr");
+        return;
+    }
     uint32_t w[64];
     uint32_t a, b, c, d, e, f, g, h, temp1, temp2;
     // 将512位块转换为64个32位字（前16个直接转换，后48个通过公式生成）

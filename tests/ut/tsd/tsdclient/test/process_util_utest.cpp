@@ -245,3 +245,37 @@ TEST_F(ProcessUtilTest, RotrTest)
     // 测试3：x=0x12345678, n=8 → 0x78123456
     EXPECT_EQ(ProcessUtilCommon::rotr(0x12345678, 8), 0x78123456);
 }
+
+// 测试空文件的SHA256计算
+TEST_F(ProcessUtilTest, CalFileSha256HashValue_EmptyFile)
+{
+    std::string emptyFilePath = "/tmp/test_empty_file.txt";
+    std::ofstream emptyFile(emptyFilePath);
+    emptyFile.close();
+    std::string emptyFileHash = ProcessUtilCommon::CalFileSha256HashValue(emptyFilePath);
+    // 空字符串SHA256
+    EXPECT_EQ(emptyFileHash, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    std::remove(emptyFilePath.c_str());
+}
+
+// 测试大文件的SHA256计算
+TEST_F(ProcessUtilTest, CalFileSha256HashValue_LargeFile)
+{
+    std::string largeFilePath = "/tmp/test_large_file.txt";
+    std::ofstream largeFile(largeFilePath, std::ios::binary);
+    std::string testData(100 *1024 * 1024, 'A');  // 100MB的'A'
+    largeFile.write(testData.c_str(), testData.size());
+    largeFile.close();
+    std::string largeFileHash = ProcessUtilCommon::CalFileSha256HashValue(largeFilePath);
+    std::string realHash = "cd1f2a4b7893d1c70893ed2ba347e140d34bdcd2794097424083d9367fa5caa6";
+    EXPECT_EQ(largeFileHash, realHash);
+    std::remove(largeFilePath.c_str());
+}
+
+// 测试不存在的文件
+TEST_F(ProcessUtilTest, CalFileSha256HashValue_NonExistentFile)
+{
+    std::string nonExistentPath = "/tmp/non_existent_file_12345.txt";
+    std::string hash = ProcessUtilCommon::CalFileSha256HashValue(nonExistentPath);
+    EXPECT_TRUE(hash.empty());
+}
