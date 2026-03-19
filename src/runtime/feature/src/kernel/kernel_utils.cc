@@ -214,7 +214,6 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     COND_RETURN_ERROR(
         mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
     if (params->opInfoPtr != nullptr && params->opInfoSize != 0) {
         error = captureModel->SetShapeInfo(stm, taskInfo->id, params->opInfoPtr, params->opInfoSize);
