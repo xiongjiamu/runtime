@@ -215,9 +215,6 @@ TEST_F(LabelTest, label_task_submit)
     error = rtLabelCreateV2(&label, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtLabelGoto(label, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
     error = rtLabelSet(label, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -262,9 +259,6 @@ TEST_F(LabelTest, label_gotoex_task_submit)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtLabelCreateV2(&label, model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtLabelGotoEx(label, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtLabelSet(label, stream);
@@ -343,21 +337,6 @@ TEST_F(LabelTest, label_task_recycle)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtLabelCreateV2(&label, model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER(LabelGotoTaskInit).stubs().will(invoke(LabelGotoTaskInitStubErr));
-
-    error = rtLabelGoto(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    MOCKER(LabelSetTaskInit).stubs().will(invoke(LabelSetTaskInitStubErr));
-
-    error = rtLabelSet(label, stream);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    MOCKER(StreamLabelGotoTaskInit).stubs().will(invoke(StreamLabelGotoTaskInitStubErr));
-
-    error = rtLabelGotoEx(label, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, stream);

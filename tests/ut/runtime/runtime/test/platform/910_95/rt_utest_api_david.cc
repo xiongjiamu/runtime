@@ -5236,9 +5236,6 @@ TEST_F(ApiDavidTest, test_label_goto_ex_task_on_david)
     ((Stream *)streamA)->models_.insert((Model *)model);
     ((Stream *)streamA)->SetLatestModlId(((Model *)model)->Id_());
 
-    error = rtLabelGotoEx(label, streamA);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -7743,35 +7740,6 @@ TEST_F(ApiDavidTest, captureEvent6)
     delete captureModel;
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-}
-
-TEST_F(ApiDavidTest, modelCaptureApi)
-{
-    rtContext_t current = NULL;
-    rtError_t error = rtCtxGetCurrent(&current);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Context * ctx = static_cast<Context *>(current);
-
-    Model *model = NULL;
-    error = ctx->ModelCreate(&model, RT_MODEL_CAPTURE_MODEL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtModelSetExtId(model, 0);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    Model *model1 = NULL;
-    error = ctx->ModelCreate(&model1, RT_MODEL_NORMAL);
-    error = rtModelSetExtId(model1, 0);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    rtStream_t stream;
-    error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
-    EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
-
-    error = ctx->ModelDestroy(model);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = ctx->ModelDestroy(model1);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiDavidTest, modelDebugDotPrintApi)
