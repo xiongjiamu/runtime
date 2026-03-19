@@ -169,7 +169,6 @@ set(libruntime_common_src_files
     src/launch/label_stars.cc
     src/launch/cmo_barrier_common.cc
     src/launch/cmo_barrier_stars.cc
-    src/runtime/feature/tiny.cmake
     src/uvm/uvm_callback.cc
 
     # for V100

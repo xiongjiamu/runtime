@@ -19,7 +19,7 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
 {
     RT_LOG(RT_LOG_DEBUG, "MemcpyAsync start callback.");
     NULL_PTR_RETURN_DIRECTLY(userData);
-    auto* params = static_cast<rtMemcpyCallbackParam*>(userData);
+    auto* params = RtPtrToPtr<rtMemcpyCallbackParam*>(userData);
     rtMemcpyKind_t kindCov = static_cast<rtMemcpyKind_t>(params->kind);
 
     Stream * const stm = params->stm;
