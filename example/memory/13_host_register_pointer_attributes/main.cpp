@@ -15,7 +15,8 @@
  */
 
 #include "acl/acl.h"
-#include "utils.h"
+#include <cstdarg>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -25,6 +26,8 @@ constexpr int32_t kDeviceId = 0;
 constexpr size_t kElemCount = 16;
 constexpr size_t kDataSize = kElemCount * sizeof(int32_t);
 constexpr size_t kAlignment = 4096;
+constexpr int32_t kSuccess = 0;
+constexpr int32_t kFailed = -1;
 
 const char *LocationTypeToString(aclrtMemLocationType type)
 {
@@ -41,58 +44,251 @@ const char *LocationTypeToString(aclrtMemLocationType type)
             return "UNKNOWN";
     }
 }
+
+void CaseLog(const char *caseName, const char *status, const char *fmt, ...)
+{
+    std::printf("%s|%s|", caseName, status);
+    va_list args;
+    va_start(args, fmt);
+    std::vprintf(fmt, args);
+    va_end(args);
+    std::printf("\n");
+}
+
+int32_t CheckAclCall(const char *caseName, const char *callName, aclError ret)
+{
+    if (ret != ACL_SUCCESS) {
+        CaseLog(caseName, "FAIL", "%s ret=%d", callName, static_cast<int32_t>(ret));
+        return kFailed;
+    }
+    return kSuccess;
+}
+
+int32_t QueryPointerAttr(const char *caseName, const void *ptr, aclrtPtrAttributes &attr)
+{
+    const aclError ret = aclrtPointerGetAttributes(ptr, &attr);
+    if (CheckAclCall(caseName, "aclrtPointerGetAttributes", ret) != kSuccess) {
+        return kFailed;
+    }
+
+    CaseLog(caseName, "INFO", "location.type=%s(%d), location.id=%u, pageSize=%u",
+        LocationTypeToString(attr.location.type), static_cast<int32_t>(attr.location.type), attr.location.id,
+        attr.pageSize);
+    return kSuccess;
+}
+
+int32_t RunUnregisteredCase(void *hostPtr)
+{
+    aclrtPtrAttributes attr {};
+    if (QueryPointerAttr("CASE_ATTR_BEFORE_REGISTER", hostPtr, attr) != kSuccess) {
+        return kFailed;
+    }
+    if (attr.location.type != ACL_MEM_LOCATION_TYPE_UNREGISTERED) {
+        CaseLog("CASE_ATTR_BEFORE_REGISTER", "FAIL", "expect location.type=UNREGISTERED, actual=%s(%d)",
+            LocationTypeToString(attr.location.type), static_cast<int32_t>(attr.location.type));
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_BEFORE_REGISTER", "PASS", "unregistered host memory is identified as UNREGISTERED");
+
+    auto *subPtr = static_cast<uint8_t *>(hostPtr) + sizeof(int32_t);
+    aclrtPtrAttributes subAttr {};
+    if (QueryPointerAttr("CASE_ATTR_BEFORE_REGISTER_SUBPTR", subPtr, subAttr) != kSuccess) {
+        return kFailed;
+    }
+    if (subAttr.location.type != ACL_MEM_LOCATION_TYPE_UNREGISTERED) {
+        CaseLog("CASE_ATTR_BEFORE_REGISTER_SUBPTR", "FAIL", "expect location.type=UNREGISTERED, actual=%s(%d)",
+            LocationTypeToString(subAttr.location.type), static_cast<int32_t>(subAttr.location.type));
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_BEFORE_REGISTER_SUBPTR", "PASS", "unregistered sub pointer is identified as UNREGISTERED");
+    return kSuccess;
+}
+
+int32_t RunRegisteredCase(void *hostPtr, void *&deviceVisibleHostPtr)
+{
+    const aclError registerRet = aclrtHostRegister(hostPtr, kDataSize, ACL_HOST_REGISTER_MAPPED, &deviceVisibleHostPtr);
+    if (CheckAclCall("CASE_REGISTER", "aclrtHostRegister", registerRet) != kSuccess) {
+        return kFailed;
+    }
+    CaseLog("CASE_REGISTER", "PASS", "hostPtr=%p, deviceVisibleHostPtr=%p", hostPtr, deviceVisibleHostPtr);
+
+    aclrtPtrAttributes attr {};
+    if (QueryPointerAttr("CASE_ATTR_AFTER_REGISTER", hostPtr, attr) != kSuccess) {
+        return kFailed;
+    }
+    if (attr.location.type != ACL_MEM_LOCATION_TYPE_HOST) {
+        CaseLog("CASE_ATTR_AFTER_REGISTER", "FAIL", "expect location.type=HOST, actual=%s(%d)",
+            LocationTypeToString(attr.location.type), static_cast<int32_t>(attr.location.type));
+        return kFailed;
+    }
+    if (attr.location.id != 0U) {
+        CaseLog("CASE_ATTR_AFTER_REGISTER", "FAIL", "expect location.id=0 for host memory, actual=%u", attr.location.id);
+        return kFailed;
+    }
+    if (attr.pageSize == 0U) {
+        CaseLog("CASE_ATTR_AFTER_REGISTER", "FAIL", "pageSize is zero");
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_AFTER_REGISTER", "PASS", "registered host memory is identified as HOST with valid id/pageSize");
+
+    auto *subPtr = static_cast<uint8_t *>(hostPtr) + sizeof(int32_t);
+    aclrtPtrAttributes subAttr {};
+    if (QueryPointerAttr("CASE_ATTR_AFTER_REGISTER_SUBPTR", subPtr, subAttr) != kSuccess) {
+        return kFailed;
+    }
+    if (subAttr.location.type != ACL_MEM_LOCATION_TYPE_HOST) {
+        CaseLog("CASE_ATTR_AFTER_REGISTER_SUBPTR", "FAIL", "expect location.type=HOST, actual=%s(%d)",
+            LocationTypeToString(subAttr.location.type), static_cast<int32_t>(subAttr.location.type));
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_AFTER_REGISTER_SUBPTR", "PASS", "registered sub pointer is identified as HOST");
+    return kSuccess;
+}
+
+int32_t RunMemcpyCase(void *hostPtr)
+{
+    void *devPtr = nullptr;
+    const aclError mallocRet = aclrtMalloc(&devPtr, kDataSize, ACL_MEM_MALLOC_NORMAL_ONLY);
+    if (CheckAclCall("CASE_MEMCPY", "aclrtMalloc", mallocRet) != kSuccess) {
+        return kFailed;
+    }
+
+    auto *hostData = static_cast<int32_t *>(hostPtr);
+    for (size_t i = 0; i < kElemCount; ++i) {
+        hostData[i] = static_cast<int32_t>(i + 100);
+    }
+
+    aclError ret = aclrtMemcpy(devPtr, kDataSize, hostPtr, kDataSize, ACL_MEMCPY_HOST_TO_DEVICE);
+    if (CheckAclCall("CASE_MEMCPY", "aclrtMemcpy(H2D)", ret) != kSuccess) {
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
+
+    std::memset(hostPtr, 0, kDataSize);
+    ret = aclrtMemcpy(hostPtr, kDataSize, devPtr, kDataSize, ACL_MEMCPY_DEVICE_TO_HOST);
+    if (CheckAclCall("CASE_MEMCPY", "aclrtMemcpy(D2H)", ret) != kSuccess) {
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
+
+    aclrtPtrAttributes devAttr {};
+    if (QueryPointerAttr("CASE_ATTR_DEVICE_MEMORY", devPtr, devAttr) != kSuccess) {
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
+    if (devAttr.location.type != ACL_MEM_LOCATION_TYPE_DEVICE) {
+        CaseLog("CASE_ATTR_DEVICE_MEMORY", "FAIL", "expect location.type=DEVICE, actual=%s(%d)",
+            LocationTypeToString(devAttr.location.type), static_cast<int32_t>(devAttr.location.type));
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
+    if (devAttr.pageSize == 0U) {
+        CaseLog("CASE_ATTR_DEVICE_MEMORY", "FAIL", "pageSize is zero");
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
+    CaseLog("CASE_ATTR_DEVICE_MEMORY", "PASS", "device memory is identified as DEVICE");
+
+    bool match = true;
+    for (size_t i = 0; i < kElemCount; ++i) {
+        if (hostData[i] != static_cast<int32_t>(i + 100)) {
+            match = false;
+            CaseLog("CASE_MEMCPY", "FAIL", "hostData[%zu]=%d, expect=%d",
+                i, hostData[i], static_cast<int32_t>(i + 100));
+            break;
+        }
+    }
+
+    (void)aclrtFree(devPtr);
+    if (!match) {
+        return kFailed;
+    }
+
+    CaseLog("CASE_MEMCPY", "PASS", "registered host memory round-trip copy success");
+    return kSuccess;
+}
+
+int32_t RunUnregisterCase(void *hostPtr)
+{
+    const aclError unregisterRet = aclrtHostUnregister(hostPtr);
+    if (CheckAclCall("CASE_UNREGISTER", "aclrtHostUnregister", unregisterRet) != kSuccess) {
+        return kFailed;
+    }
+    CaseLog("CASE_UNREGISTER", "PASS", "host memory unregister success");
+
+    aclrtPtrAttributes attr {};
+    if (QueryPointerAttr("CASE_ATTR_AFTER_UNREGISTER", hostPtr, attr) != kSuccess) {
+        return kFailed;
+    }
+    if (attr.location.type != ACL_MEM_LOCATION_TYPE_UNREGISTERED) {
+        CaseLog("CASE_ATTR_AFTER_UNREGISTER", "FAIL", "expect location.type=UNREGISTERED, actual=%s(%d)",
+            LocationTypeToString(attr.location.type), static_cast<int32_t>(attr.location.type));
+        return kFailed;
+    }
+    if (attr.location.id != 0U) {
+        CaseLog("CASE_ATTR_AFTER_UNREGISTER", "FAIL", "expect location.id=0 after unregister, actual=%u", attr.location.id);
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_AFTER_UNREGISTER", "PASS", "host memory returns to UNREGISTERED after unregister");
+
+    auto *subPtr = static_cast<uint8_t *>(hostPtr) + sizeof(int32_t);
+    aclrtPtrAttributes subAttr {};
+    if (QueryPointerAttr("CASE_ATTR_AFTER_UNREGISTER_SUBPTR", subPtr, subAttr) != kSuccess) {
+        return kFailed;
+    }
+    if (subAttr.location.type != ACL_MEM_LOCATION_TYPE_UNREGISTERED) {
+        CaseLog("CASE_ATTR_AFTER_UNREGISTER_SUBPTR", "FAIL", "expect location.type=UNREGISTERED, actual=%s(%d)",
+            LocationTypeToString(subAttr.location.type), static_cast<int32_t>(subAttr.location.type));
+        return kFailed;
+    }
+
+    CaseLog("CASE_ATTR_AFTER_UNREGISTER_SUBPTR", "PASS", "sub pointer returns to UNREGISTERED after unregister");
+    return kSuccess;
+}
 }
 
 int32_t main()
 {
-    CHECK_ERROR(aclInit(nullptr));
-    CHECK_ERROR(aclrtSetDevice(kDeviceId));
+    if (CheckAclCall("CASE_INIT", "aclInit", aclInit(nullptr)) != kSuccess) {
+        return kFailed;
+    }
+    if (CheckAclCall("CASE_INIT", "aclrtSetDevice", aclrtSetDevice(kDeviceId)) != kSuccess) {
+        (void)aclFinalize();
+        return kFailed;
+    }
+    CaseLog("CASE_INIT", "PASS", "deviceId=%d", kDeviceId);
 
     void *hostPtr = nullptr;
     if (posix_memalign(&hostPtr, kAlignment, kDataSize) != 0) {
-        ERROR_LOG("posix_memalign failed");
+        CaseLog("CASE_ALLOC", "FAIL", "posix_memalign failed");
         (void)aclrtResetDeviceForce(kDeviceId);
         (void)aclFinalize();
-        return -1;
+        return kFailed;
     }
-    INFO_LOG("Allocate 4K aligned host memory %p successfully", hostPtr);
-
-    auto *hostData = static_cast<int32_t *>(hostPtr);
-    for (size_t i = 0; i < kElemCount; ++i) {
-        hostData[i] = static_cast<int32_t>(i);
-    }
+    std::memset(hostPtr, 0, kDataSize);
+    CaseLog("CASE_ALLOC", "PASS", "hostPtr=%p, size=%zu, alignment=%zu", hostPtr, kDataSize, kAlignment);
 
     void *deviceVisibleHostPtr = nullptr;
-    CHECK_ERROR(aclrtHostRegister(hostPtr, kDataSize, ACL_HOST_REGISTER_MAPPED, &deviceVisibleHostPtr));
-    INFO_LOG("Register host memory %p successfully, device visible pointer is %p", hostPtr, deviceVisibleHostPtr);
 
-    aclrtPtrAttributes attr {};
-    CHECK_ERROR(aclrtPointerGetAttributes(hostPtr, &attr));
-    INFO_LOG("Pointer attributes of host memory %p:", hostPtr);
-    INFO_LOG("  location.type = %s(%d)", LocationTypeToString(attr.location.type), static_cast<int32_t>(attr.location.type));
-    INFO_LOG("  location.id   = %u", attr.location.id);
-    INFO_LOG("  pageSize      = %u", attr.pageSize);
+    bool success = true;
+    success = (RunUnregisteredCase(hostPtr) == kSuccess) && success;
+    success = (RunRegisteredCase(hostPtr, deviceVisibleHostPtr) == kSuccess) && success;
+    success = (RunMemcpyCase(hostPtr) == kSuccess) && success;
+    success = (RunUnregisterCase(hostPtr) == kSuccess) && success;
 
-    void *devPtr = nullptr;
-    CHECK_ERROR(aclrtMalloc(&devPtr, kDataSize, ACL_MEM_MALLOC_NORMAL_ONLY));
-    INFO_LOG("Allocate device memory %p successfully", devPtr);
-
-    CHECK_ERROR(aclrtMemcpy(devPtr, kDataSize, hostPtr, kDataSize, ACL_MEMCPY_HOST_TO_DEVICE));
-    INFO_LOG("Copy memory from host %p to device %p successfully", hostPtr, devPtr);
-
-    std::memset(hostPtr, 0, kDataSize);
-    CHECK_ERROR(aclrtMemcpy(hostPtr, kDataSize, devPtr, kDataSize, ACL_MEMCPY_DEVICE_TO_HOST));
-    INFO_LOG("Copy memory from device %p back to host %p successfully", devPtr, hostPtr);
-
-    INFO_LOG("Source and destination data after copy back:");
-    for (size_t i = 0; i < kElemCount; ++i) {
-        INFO_LOG("  hostData[%zu] = %d", i, hostData[i]);
+    if (success) {
+        CaseLog("CASE_SUMMARY", "PASS", "all cases finished successfully");
+    } else {
+        CaseLog("CASE_SUMMARY", "FAIL", "one or more cases failed");
     }
 
-    CHECK_ERROR_WITHOUT_RETURN(aclrtFree(devPtr));
-    CHECK_ERROR_WITHOUT_RETURN(aclrtHostUnregister(hostPtr));
     std::free(hostPtr);
-    CHECK_ERROR_WITHOUT_RETURN(aclrtResetDeviceForce(kDeviceId));
-    CHECK_ERROR_WITHOUT_RETURN(aclFinalize());
-    return 0;
+    (void)aclrtResetDeviceForce(kDeviceId);
+    (void)aclFinalize();
+    return success ? kSuccess : kFailed;
 }
