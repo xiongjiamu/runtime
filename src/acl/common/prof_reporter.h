@@ -297,6 +297,8 @@ namespace acl {
         AclrtMemManagedGetAttr,
         AclrtMemManagedGetAttrs,
         AclrtMemManagedAdvise,
+        AclrtMemcpyBatchV2,
+        AclrtMemcpyBatchAsyncV2,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
