@@ -251,7 +251,7 @@ build_rts() {
               -DVERSION_INFO=${VERSION_INFO}"
 
   echo "CMAKE_ARGS=${CMAKE_ARGS}"
-  cmake -S ../ -B . ${CMAKE_ARGS}
+  cmake -S ../ -B . ${CMAKE_ARGS} -DCMAKE_EXPORT_COMPILE_COMMANDS=1
   if [ $? -ne 0 ]; then
     echo "execute command: cmake ${CMAKE_ARGS} .. failed."
     return 1

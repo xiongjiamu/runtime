@@ -27,6 +27,7 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${RUNTIME_CORE_DIR}/inc/launch
     ${RUNTIME_CORE_DIR}/inc/model
     ${RUNTIME_CORE_DIR}/inc/notify
+    ${RUNTIME_DIR}/src/runtime/feature/cntnotify
     ${RUNTIME_CORE_DIR}/inc/profiler
     ${RUNTIME_CORE_DIR}/inc/soc
     ${RUNTIME_CORE_DIR}/inc/spec

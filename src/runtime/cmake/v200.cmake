@@ -275,7 +275,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/engine/stars/stars_engine.cc
     ${RUNTIME_CORE_DIR}/src/engine/hwts/direct_hwts_engine.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/stars_david.cc
-    ${RUNTIME_CORE_DIR}/src/notify/count_notify.cc
+    ${RUNTIME_DIR}/src/runtime/feature/cntnotify/count_notify.cc
     ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/fusion_c.cc
@@ -363,6 +363,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/inc/launch
     ${RUNTIME_CORE_DIR}/inc/model
     ${RUNTIME_CORE_DIR}/inc/notify
+    ${RUNTIME_DIR}/src/runtime/feature/cntnotify
     ${RUNTIME_CORE_DIR}/inc/profiler
     ${RUNTIME_CORE_DIR}/inc/soc
     ${RUNTIME_CORE_DIR}/inc/spec
