@@ -47,6 +47,7 @@ set(TSD_UT_TEST_SRC_FILE
     test/aicpu_thread_package_worker_utest.cpp
     test/client_manager_utest.cpp
     test/process_manager_utest.cpp
+    test/process_util_utest.cpp
     test/thread_manager_utest.cpp
     test/package_process_config_utest.cpp
     test/package_verify_utest.cpp
