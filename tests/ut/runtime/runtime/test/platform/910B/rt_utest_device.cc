@@ -483,6 +483,10 @@ TEST_F(CloudV2DeviceTest, device_reportRingbuffer_03)
     error = errorProc->ReportRingBuffer(&streamId);
     EXPECT_EQ(error, RT_ERROR_TASK_MONITOR);
 
+    g_case_num = 201U;  // element in ctrl info is 0
+    error = errorProc->ReportRingBuffer(&streamId);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     errorProc->deviceRingBufferAddr_ = nullptr;
@@ -2342,13 +2346,25 @@ rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, con
         tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
         tmpCtrlInfo->tail = 0;
         tmpCtrlInfo->head = 0;
+        tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
         return RT_ERROR_NONE;
     }
+
+    if (g_case_num == 201) {
+        DevRingBufferCtlInfo *tmpCtrlInfo = reinterpret_cast<DevRingBufferCtlInfo *>(dst);
+        tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
+        tmpCtrlInfo->tail = 0;
+        tmpCtrlInfo->head = 0;
+        tmpCtrlInfo->elementSize = 0;  // element size is invalid.
+        return RT_ERROR_NONE;
+    }
+
     if (size == sizeof(DevRingBufferCtlInfo)) {
         DevRingBufferCtlInfo *tmpCtrlInfo = reinterpret_cast<DevRingBufferCtlInfo *>(dst);
         tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
         tmpCtrlInfo->tail = 1;
         tmpCtrlInfo->head = 0;
+        tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
         return RT_ERROR_NONE;
     }
     if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
