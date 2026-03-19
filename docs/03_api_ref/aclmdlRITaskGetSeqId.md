@@ -27,7 +27,7 @@ aclError aclmdlRITaskGetSeqId(aclmdlRITask task, uint32_t *id)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| task | 输入 | 指定任务。 |
+| task | 输入 | 指定任务，类型定义请参见aclmdlRITask。 |
 | id | 输出 | 序列ID。 |
 
 ## 返回值说明
