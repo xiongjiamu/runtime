@@ -628,8 +628,6 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
         AutoSplitSqContext *ctx = stm->GetAutoSplitCtx();
         uint8_t *sqeBuffer = stm->GetSqeBuffer();
         if (ctx != nullptr && sqeBuffer != nullptr) {
-            // 获取锁保护 curStreamSqeCount 的访问
-            std::lock_guard<std::mutex> lock(ctx->mutex);
             const uint32_t hostPos = ctx->curStreamSqeCount - taskInfo->sqeNum;
             // 边界检查：确保写入位置在有效范围内
             uint32_t hostSqeCapacity = stm->GetSqeBufferSize() / sizeof(rtDavidSqe_t);
