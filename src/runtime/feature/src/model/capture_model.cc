@@ -892,7 +892,7 @@ void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
     }
 }
 
-void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t &infoSize)
+void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t &infoSize) const
 {
     void *infoPtr = nullptr;
     infoSize = 0;
