@@ -1278,7 +1278,7 @@ void ElfProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel 
         return;
     }
 
-    if (ContainsAscendMeta()) {
+    if (kernelInput->funcType != KERNEL_FUNCTION_TYPE_INVALID) {
         rtError_t error = SetKernelTypeByMetaInfo(kernelInput->funcType, kernelOutput);
         COND_RETURN_NORMAL(error == RT_ERROR_NONE, "funcType=%u", kernelInput->funcType);
     }
