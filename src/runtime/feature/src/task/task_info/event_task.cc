@@ -620,6 +620,39 @@ void SetStarsResultForEventWaitTask(TaskInfo *taskInfo, const rtLogicCqReport_t 
 {
     taskInfo->errorCode = logicCq.errorCode;
 }
+
+rtError_t GetEventRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    params->type = RT_TASK_EVENT_RECORD;
+    params->taskGrp = nullptr;
+    params->opInfoPtr = nullptr;
+    params->opInfoSize = 0U;
+    params->eventRecordTaskParams.event = taskInfo->u.eventRecordTaskInfo.event;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetEventWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    params->type = RT_TASK_EVENT_WAIT;
+    params->taskGrp = nullptr;
+    params->opInfoPtr = nullptr;
+    params->opInfoSize = 0U;
+    params->eventWaitTaskParams.event = taskInfo->u.eventWaitTaskInfo.event;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetEventResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    params->type = RT_TASK_EVENT_RESET;
+    params->taskGrp = nullptr;
+    params->opInfoPtr = nullptr;
+    params->opInfoSize = 0U;
+    params->eventResetTaskParams.event = taskInfo->u.eventResetTaskInfo.event;
+
+    return RT_ERROR_NONE;
+}
 #endif
 }  // namespace runtime
 }  // namespace cce
