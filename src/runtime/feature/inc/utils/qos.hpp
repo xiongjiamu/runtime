@@ -54,12 +54,12 @@ typedef struct qos_master_config_type {
 // 这个结构体需要和tsch中定义的结构体保持一致
 typedef struct ts_qos_cfg {
     uint64_t bitmap;
-    uint32_t mpam_id;
+    uint32_t mpamId;
     uint32_t qos;
     uint32_t pmg;
     uint8_t type;
-    uint8_t replace_en;
-    uint8_t vf_en;
+    uint8_t replaceEn;
+    uint8_t vfEn;
     uint8_t Status;
 } ts_qos_cfg_t;
 
