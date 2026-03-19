@@ -73,19 +73,37 @@ rtError_t CondLabelSet(Label* const lbl, Stream* const stm)
     const int32_t streamId = stm->Id_();
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+
+    Stream *dstStm = stm;
+
     stm->StreamLock();
-    error = AllocTaskInfo(&labelTask, stm, pos);
+    error = AllocTaskInfoForCapture(&labelTask, stm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                                            streamId, static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(labelTask, stm, pos);
+
+    SaveTaskCommonInfo(labelTask, dstStm, pos);
     (void)LabelSetTaskInit(labelTask, lbl->Id_(), lbl->DevDstAddr_());
-    SetSqPos(labelTask, pos);
-    error = DavidSendTask(labelTask, stm);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(labelTask); TaskRollBack(stm, pos); stm->StreamUnLock();
-                                , "label task submit failed, stream_id=%d, pos=%u, retCode=%#x.", stm->Id_(), pos,
+
+    // 自动切分场景不调用 SetSqPos，因为 AllocTaskInfoForCapture 返回的 pos 是 task ID 而不是 SQ 位置
+    // SetLabelInfoForLabelSetTask 需要实际的 SQ 位置，但在自动切分场景下：
+    // 1. SQE 先缓存到 host buffer
+    // 2. SQ 位置在 loadComplete 时才确定
+    // 非自动切分场景保持原有逻辑
+    if (!dstStm->IsAutoSplitSq()) {
+        SetSqPos(labelTask, pos);
+    }
+
+    error = DavidSendTask(labelTask, dstStm);
+    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(labelTask); TaskRollBack(dstStm, pos); stm->StreamUnLock();,
+                                "label task submit failed, stream_id=%d, pos=%u, retCode=%#x.", dstStm->Id_(), pos,
                                 static_cast<uint32_t>(error));
 
     stm->StreamUnLock();
+
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), labelTask->taskSn);
+
+    // Label 绑定到 master stream (原始 stm)，而非 dstStm
+    // 生命周期由 master stream 管理
     lbl->SetSetFlag(true);
     lbl->ForceSetStream(stm);
     stm->InsertLabelList(lbl);
