@@ -125,99 +125,126 @@ TEST_F(PROF_TX_UTTEST, RuntimePluginBase)
     plugin->runtimeApiInfoMap_.clear();
 }
 
-int32_t ProfTxPlugin::CopyTensorData(const aclprofTensorInfo* tensorInfo, uint8_t* dest, uint64_t& destOffset, size_t maxCopySize)
+TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
 {
-    for (size_t i = 0; i < tensorInfo->tensorNum && i < MAX_TENSOR_NUM; ++i) {
-        aclprofTensor& tensor = tensorInfo->tensors[i];
-        MsrofTensorData msTensor;
-        msTensor.tensorType = tensor.type;
-        msTensor.format = tensor.format;
-        msTensor.dataType = tensor.dataType;
-        for (size_t j = 0; j < tensor.shapeDim && j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
-            msTensor.shape[j] = tensor.shape[j];
+    aclprofTensor tensors[5];
+    for (int i = 0; i < 5; i++) {
+        tensors[i].type = i;
+        tensors[i].format = i + 1;
+        tensors[i].dataType = i + 2;
+        tensors[i].shapeDim = 4;
+        for (int j = 0; j < 4; j++) {
+            tensors[i].shape[j] = j + 1;
         }
-        for (size_t k = tensor.shapeDim; k < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++k) {
-            msTensor.shape[k] = 0;
-        }
-        errno_t err = memcpy_s(dest + destOffset, maxCopySize - destOffset, &msTensor, sizeof(MsrofTensorData));
-        if (err != EOK) {
-            MSPROF_LOGE("memcpy_s msTensor failed, result=%d.", err);
-            return PROFILING_FAILED;
-        }
-        destOffset += sizeof(MsrofTensorData);
     }
-    return PROFILING_SUCCESS;
+    
+    aclprofTensorInfo tensorInfo;
+    tensorInfo.opNameId = 12345;
+    tensorInfo.tensorNum = 5;
+    tensorInfo.tensors = tensors;
+    
+    uint64_t timeStampPush = 1000;
+    uint64_t timeStampPop = 2000;
+    
+    MOCKER(MsprofReportAdditionalInfo)
+        .stubs()
+        .will(returnValue(PROFILING_SUCCESS));
+    
+    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
 
-int32_t ProfTxPlugin::ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo, 
-                                            uint64_t timeStampPush, uint64_t timeStampPop)
+TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ZeroTensorNum)
 {
-    MsprofAdditionalInfo addInfo;
-    addInfo.level = MSPROF_REPORT_NODE_LEVEL;
-    addInfo.type = MSPROF_REPORT_NODE_TENSOR_INFO_TYPE;
-    addInfo.threadId = static_cast<uint32_t>(OsalGetTid());
-    addInfo.dataLen = sizeof(tensorInfo->opNameId) + sizeof(tensorInfo->tensorNum) + 
-                      (sizeof(aclprofTensor) * tensorInfo->tensorNum);
-    addInfo.timeStamp = (timeStampPush >> 1) + (timeStampPop >> 1) + ((timeStampPush & 1) & (timeStampPop & 1));
-    uint8_t *dest = static_cast<uint8_t *>(addInfo.data);
-    uint64_t destOffset = 0;
-    errno_t err = memcpy_s(dest + destOffset, sizeof(tensorInfo->opNameId), 
-                           &tensorInfo->opNameId, sizeof(tensorInfo->opNameId));
-    if (err != EOK) {
-        MSPROF_LOGE("memcpy_s tensorInfo->opNameId failed, result=%d.", err);
-        return PROFILING_FAILED;
-    }
-    destOffset += sizeof(tensorInfo->opNameId);
-    err = memcpy_s(dest + destOffset, sizeof(tensorInfo->tensorNum), &tensorInfo->tensorNum, sizeof(tensorInfo->tensorNum));
-    if (err != EOK) {
-        MSPROF_LOGE("memcpy_s tensorInfo->tensorNum failed, result=%d.", err);
-        return PROFILING_FAILED;
-    }
-    destOffset += sizeof(tensorInfo->tensorNum);
-    int32_t ret = CopyTensorData(tensorInfo, dest, destOffset, sizeof(addInfo.data));
-    if (ret != PROFILING_SUCCESS) {
-        return ret;
-    }
-    MSPROF_LOGI("Execute ReportAdditionalInfo successfully, report data to msprof.");
-    return MsprofReportAdditionalInfo(0, (void *)(&addInfo), sizeof(MsprofAdditionalInfo));
+    aclprofTensorInfo tensorInfo;
+    tensorInfo.opNameId = 12345;
+    tensorInfo.tensorNum = 0;
+    tensorInfo.tensors = nullptr;
+    
+    uint64_t timeStampPush = 1000;
+    uint64_t timeStampPop = 2000;
+    
+    MOCKER(MsprofReportAdditionalInfo)
+        .stubs()
+        .will(returnValue(PROFILING_SUCCESS));
+    
+    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
 
-int32_t ProfTxPlugin::ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo)
+TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
 {
-    CacheOpInfoBasic cacheOpInfoBasic;
-    size_t infoSize = sizeof(CacheOpInfoBasic) + (sizeof(MsrofTensorData) * tensorInfo->tensorNum);
-    void *infoPtr = Utils::ProfMalloc(infoSize);
-    if (infoPtr == nullptr) {
-        MSPROF_LOGE("malloc CacheOpInfoBasic failed");
-        return PROFILING_FAILED;
+    aclprofTensor tensor;
+    tensor.type = 0;
+    tensor.format = 1;
+    tensor.dataType = 2;
+    tensor.shapeDim = 3;
+    for (int j = 0; j < 3; j++) {
+        tensor.shape[j] = j + 1;
     }
-    uint8_t *dest = static_cast<uint8_t *>(infoPtr);
-    uint64_t destOffset = 0;
-    cacheOpInfoBasic.taskType = tensorInfo->kernelType;
-    cacheOpInfoBasic.blockdim = tensorInfo->blockNums;
-    cacheOpInfoBasic.nodeId = tensorInfo->opNameId;
-    cacheOpInfoBasic.opType = tensorInfo->opTypeId;
-    cacheOpInfoBasic.tensorNum = tensorInfo->tensorNum;
-    errno_t err = memcpy_s(dest + destOffset, infoSize - destOffset, &cacheOpInfoBasic, sizeof(cacheOpInfoBasic));
-    if (err != EOK) {
-        void *freeInfoPtr = static_cast<void *>(infoPtr);
-        Utils::ProfFree(freeInfoPtr);
-        MSPROF_LOGE("memcpy_s cacheOpInfoBasic failed, result=%d.", err);
-        return PROFILING_FAILED;
+    
+    aclprofTensorInfo tensorInfo;
+    tensorInfo.opNameId = 67890;
+    tensorInfo.tensorNum = 1;
+    tensorInfo.tensors = &tensor;
+    
+    uint64_t timeStampPush = 500;
+    uint64_t timeStampPop = 1500;
+    
+    MOCKER(MsprofReportAdditionalInfo)
+        .stubs()
+        .will(returnValue(PROFILING_SUCCESS));
+    
+    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+}
+
+TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_MaxTensors)
+{
+    aclprofTensor tensors[5];
+    for (int i = 0; i < 5; i++) {
+        tensors[i].type = i;
+        tensors[i].format = i + 1;
+        tensors[i].dataType = i + 2;
+        tensors[i].shapeDim = 8;
+        for (int j = 0; j < 8; j++) {
+            tensors[i].shape[j] = j + 1;
+        }
     }
-    destOffset += sizeof(CacheOpInfoBasic);
-    int32_t ret = CopyTensorData(tensorInfo, dest, destOffset, infoSize);
-    if (ret != PROFILING_SUCCESS) {
-        void *freeInfoPtr = static_cast<void *>(infoPtr);
-        Utils::ProfFree(freeInfoPtr);
-        return ret;
-    }
-    ret = ProfAPI::ProfRuntimePlugin::instance()->ProfRtCacheLastTaskOpInfo(infoPtr, infoSize);
-    if (ret != RT_ERROR_NONE) {
-        void *freeInfoPtr = static_cast<void *>(infoPtr);
-        Utils::ProfFree(freeInfoPtr);
-        MSPROF_LOGE("Failed to execute rtCacheLastTaskOpInfo, ret=%d", ret);
-        return PROFILING_FAILED;
-    }
-    return PROFILING_SUCCESS;
+    
+    aclprofTensorInfo tensorInfo;
+    tensorInfo.opNameId = 99999;
+    tensorInfo.tensorNum = 5;
+    tensorInfo.tensors = tensors;
+    
+    uint64_t timeStampPush = 3000;
+    uint64_t timeStampPop = 4000;
+    
+    MOCKER(MsprofReportAdditionalInfo)
+        .stubs()
+        .will(returnValue(PROFILING_SUCCESS));
+    
+    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+}
+
+TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ReportFailed)
+{
+    aclprofTensor tensor;
+    tensor.type = 0;
+    tensor.format = 1;
+    tensor.dataType = 2;
+    tensor.shapeDim = 2;
+    tensor.shape[0] = 10;
+    tensor.shape[1] = 20;
+    
+    aclprofTensorInfo tensorInfo;
+    tensorInfo.opNameId = 11111;
+    tensorInfo.tensorNum = 1;
+    tensorInfo.tensors = &tensor;
+    
+    uint64_t timeStampPush = 100;
+    uint64_t timeStampPop = 200;
+    
+    MOCKER(MsprofReportAdditionalInfo)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED));
+    
+    EXPECT_EQ(PROFILING_FAILED, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
