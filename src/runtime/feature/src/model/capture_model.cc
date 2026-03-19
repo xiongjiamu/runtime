@@ -827,7 +827,6 @@ rtError_t CaptureModel::Update(void)
     return RT_ERROR_NONE;
 }
 
-
 void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
     RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
