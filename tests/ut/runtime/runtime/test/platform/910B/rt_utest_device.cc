@@ -102,7 +102,7 @@ public:
             tmpCtrlInfo->head = 0;
             return RT_ERROR_NONE;
         }
-        if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
+        if (destMax == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
             RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
             info->errorType = g_case_num;
             StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
