@@ -59,6 +59,7 @@ set(runtimeut_src_task_list
 set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_soma.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_david.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_context.cc
@@ -75,6 +76,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_soc.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_dqs.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/src/api/api_c_uvm.cc
 )
 
 set(runtimeut_src_context_list
@@ -205,8 +207,12 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_mbuf.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_soma.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error.cc
     ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_error_uvm.cc
+    ${TOP_DIR}/src/runtime/feature/src/api_impl/api_impl_uvm.cc
+    ${TOP_DIR}/src/runtime/feature/src/uvm/uvm_callback.cc
     ${TOP_DIR}/src/runtime/feature/src/config.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context.cc
     ${TOP_DIR}/src/runtime/feature/src/context/context_standard_soc.cc
@@ -234,8 +240,8 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program.cc
-    ${TOP_DIR}/src/runtime/feature/src/memory/soma.cc
-    ${TOP_DIR}/src/runtime/feature/src/memory/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/src/soma/soma.cc
+    ${TOP_DIR}/src/runtime/feature/src/soma/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_common.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/feature/src/launch/label.cc
@@ -392,6 +398,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/src/kernel
     ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
     ${TOP_DIR}/src/runtime/feature/src/kernel/args
+    ${TOP_DIR}/src/runtime/feature/src/uvm
     ${TOP_DIR}/src
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
@@ -422,6 +429,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
+    ${TOP_DIR}/src/runtime/feature/src/soma/
     ${C_SEC_INCLUDE}
 )
 
@@ -528,6 +536,7 @@ add_executable(runtime_utest_task_910B
     rt_utest_api_impl_spec.cc
     rt_utest_set_device_failure_mode.cc
     rt_utest_dcache_lock.cc
+    rt_utest_capture_mode_update.cc
     rt_utest_capture_mode.cc
     rt_utest_customer_stack_size.cc
     rt_utest_ipc.cc
@@ -601,6 +610,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_profiler.cc
     rt_utest_api_others.cc
     rt_utest_api_910b.cc
+    rt_utest_uvm.cc
 )
 
 target_compile_definitions(runtime_utest_api_910B PUBLIC

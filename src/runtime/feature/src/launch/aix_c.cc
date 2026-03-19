@@ -44,7 +44,7 @@ rtError_t CheckAndGetTotalShareMemorySize(const Kernel * const kernel, uint32_t 
                   : totalSmSize;
     if (totalSmSize > maxSmSize) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The size of the dynamic shared memory is %uB, and the size of the"
-                         " shared memory required by the operator kernel is %uB. The sum of these two sizes must be less than %uB.",
+                         " shared memory required by the operator kernel is %uB. The sum of these two sizes must be less than or equal to %uB.",
                          dynamicShareMemSize, kernel->ShareMemSize_(), maxSmSize);
         return RT_ERROR_INVALID_VALUE;
     }
@@ -137,8 +137,8 @@ static rtError_t ConvertAsyncDmaForSoftWareSq(MemcpyAsyncTaskInfo * const cpyAsy
     }
     cpyAsyncTask->dmaAddr.offsetAddr.devid = static_cast<uint32_t>(updateStm->Device_()->Id_());
     void *sqeDeviceAddr = RtValueToPtr<void *>(updateStm->GetSqBaseAddr() + (updateTask->pos) * sizeof(rtDavidSqe_t));
-    error = curDrv->MemConvertAddr(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(cpyAsyncTask->src)),
-           static_cast<uint64_t>(reinterpret_cast<uintptr_t>(sqeDeviceAddr)), cpyAsyncTask->size, &(cpyAsyncTask->dmaAddr));
+    error = curDrv->MemConvertAddr(RtPtrToValue(cpyAsyncTask->src), RtPtrToValue(sqeDeviceAddr),
+        cpyAsyncTask->size, &(cpyAsyncTask->dmaAddr));
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "MemConvertAddr failed, device_id=%d, stream_id=%d, retCode=%#x.",
             updateStm->Device_()->Id_(), updateStm->Id_(), static_cast<uint32_t>(error));
     cpyAsyncTask->destPtr = sqeDeviceAddr;

@@ -26,11 +26,14 @@
 #include "runtime/rt_ras.h"
 #include "rt_error_codes.h"
 #include "acl/acl_base.h"
+#include "internal_error_define.hpp"
 
 #include <stdlib.h>
 #include <string.h>
 #include "securec.h"
 #include "acl_stub.h"
+
+using namespace cce::runtime;
 
 rtError_t aclStub::rtSetDevice(int32_t device)
 {
@@ -413,6 +416,37 @@ rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, c
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    (void)ptr;
+    (void)size;
+    (void)advise;
+    (void)location;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    (void)attribute;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSize;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                            size_t size, void **data, size_t *dataSizes)
+{
+    (void)attributes;
+    (void)numAttributes;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSizes;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock)
 {
     return RT_ERROR_NONE;
@@ -420,7 +454,23 @@ rtError_t aclStub::rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtS
 
 rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
 {
- 	return MockFunctionTest::aclStubInstance().rtMemAllocManaged(ptr, size, flag, moduleId);
+    return MockFunctionTest::aclStubInstance().rtMemAllocManaged(ptr, size, flag, moduleId);
+}
+
+rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedAdvise(ptr, size, advise, location);
+}
+
+rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedGetAttr(attribute, ptr, size, data, dataSize);
+}
+
+rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr,
+                            size_t size, void **data, size_t *dataSizes)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
 }
 
 rtError_t aclStub::rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackFunc, void * const fnData)
@@ -910,6 +960,14 @@ rtError_t aclStub::rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, voi
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
@@ -1235,6 +1293,13 @@ rtError_t aclStub::rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribu
     (void)funcHandle;
     (void)attrType;
     (void)attrValue;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    (void)funcHandle;
+    (void)binHandle;
     return RT_ERROR_NONE;
 }
 
@@ -2337,6 +2402,39 @@ rtError_t aclStub::rtTaskGetType(rtTask_t task, rtTaskType *type)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    (void)task;
+    (void)id;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    (void)task;
+    (void)params;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    (void)task;
+    (void)params;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelTaskDisable(rtTask_t task)
+{
+    (void)task;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelUpdate(rtModel_t mdl)
+{
+    (void)mdl;
+    return RT_ERROR_NONE;
+}
+
 MockFunctionTest& MockFunctionTest::aclStubInstance()
 {
     static MockFunctionTest stub;
@@ -3261,6 +3359,14 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
     return MockFunctionTest::aclStubInstance().rtMemPoolGetAttr(memPool, attr, value);
 }
 
+rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolFreeAsync(ptr, stm);
+}
+
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolMallocAsync(devPtr, size, memPoolId, stm);
+}
+
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
     *handle = (rtDrvMemHandle)0x01U;
     return MockFunctionTest::aclStubInstance().rtMallocPhysical(handle, size, prop, flags);
@@ -3506,6 +3612,11 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
 rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     return MockFunctionTest::aclStubInstance().rtFunctionGetAttribute(funcHandle, attrType, attrValue);
+}
+
+rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetBinary(funcHandle, binHandle);
 }
 
 rtError_t rtModelDebugDotPrint(rtModel_t mdl)
@@ -4225,4 +4336,29 @@ rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numT
 rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
 {
     return MockFunctionTest::aclStubInstance().rtTaskGetType(task, type);
+}
+
+rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id)
+{
+    return MockFunctionTest::aclStubInstance().rtTaskGetSeqId(task, id);
+}
+
+rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskGetParams(task, params);
+}
+
+rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskSetParams(task, params);
+}
+
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    return MockFunctionTest::aclStubInstance().rtModelTaskDisable(task);
+}
+
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    return MockFunctionTest::aclStubInstance().rtModelUpdate(mdl);
 }

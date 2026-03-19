@@ -35,8 +35,9 @@ public:
                                       Kernel ** const funcHandle) override;
     rtError_t BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
                                        Kernel ** const funcHandle) override;
-    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                void *data, const uint32_t length) override;
+    rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta) override;
+    rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+                                void **data, const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
@@ -181,6 +182,7 @@ public:
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t ManagedMemFree(const void * const ptr) override;
     rtError_t MemAdvise(void *devPtr, uint64_t count, uint32_t advise) override;
+    rtError_t MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location) override;
     rtError_t FlushCache(const uint64_t base, const size_t len) override;
     rtError_t InvalidCache(const uint64_t base, const size_t len) override;
     rtError_t MemCopySync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
@@ -191,10 +193,6 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
-    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
-    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
-    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
-    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -218,6 +216,9 @@ public:
     rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) override;
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
+    rtError_t MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize) override;
+    rtError_t MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes) override;
     rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
     rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
@@ -435,8 +436,11 @@ public:
     rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags) override;
     rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) override;            
     rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
+    rtError_t ModelUpdate(Model* mdl) override;            
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
-    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
+    rtError_t TaskGetType(rtTask_t task, rtTaskType *type) override;
+    rtError_t TaskGetSeqId(rtTask_t task, uint32_t *id) override;
+    rtError_t ModelTaskDisable(rtTask_t task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -722,6 +726,11 @@ private:
     // aclgraph caching shape for profiling
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+
+    // task
+    rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
+    rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
 };
 }
 }

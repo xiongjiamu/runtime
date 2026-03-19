@@ -43,6 +43,17 @@ typedef float float32_t;
 typedef double float64_t;
 #endif
 
+#if defined(__GNUC__) && (__GNUC__ >= 6)
+    #define RT_DEPRECATED __attribute__((deprecated))
+    #define RT_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
+#elif defined(_MSC_VER)
+    #define RT_DEPRECATED __declspec(deprecated)
+    #define RT_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
+#else
+    #define RT_DEPRECATED
+    #define RT_DEPRECATED_MESSAGE(message)
+#endif
+
 /**
  * @ingroup dvrt_base
  * @brief device mode.
@@ -186,6 +197,16 @@ typedef enum {
     RT_DEV_RES_VECTOR_CORE,
     RT_DEV_RES_TYPE_MAX
 } rtDevResLimitType_t;
+
+typedef enum {
+    RT_BINARY_TYPE_BIN_VERSION = 0U,
+    RT_BINARY_TYPE_DEBUG_INFO = 1U,
+    RT_BINARY_TYPE_DYNAMIC_PARAM = 2U,
+    RT_BINARY_TYPE_OPTIONAL_PARAM = 3U,
+    RT_BINARY_TYPE_RUNTIME_IMPLICIT_INFO = 4U,
+    RT_BINARY_TYPE_SK_INFO = 5U,
+    RT_BINARY_TYPE_MAX
+} rtBinaryMetaType;
 
 /**
  * @ingroup dvrt_base
