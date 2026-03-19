@@ -90,7 +90,9 @@ struct DavidRingBufferControl {
     uint64_t pid;
     uint32_t totalLen;
     uint8_t  ringbufferDelFlag; // 0:create 1:delete
-    uint8_t  reserved[19];
+    uint8_t  reserved[3];
+    uint32_t elementSize;
+    uint8_t  reserved1[12];
 };
 
 struct DavidMemCpyAsyncWithoutSdma {
