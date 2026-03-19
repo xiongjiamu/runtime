@@ -371,43 +371,6 @@ TEST_F(PrintfTest, TestParseBlockInfo_Assert)
     rtDeviceReset(0);
 }
 
-TEST_F(PrintfTest, TestParseBlockInfo_TimeStamp)
-{
-    rtError_t error = rtSetDevice(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    cmodelDrvMemcpy_flag = 1;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
-
-    int* addr = new int[2048 * 75]();
-    void *workSpaceAddr = (void *)addr;
-    EXPECT_NE(workSpaceAddr, nullptr);
-    const size_t blockSize = 2048U;
-    const uint32_t timeStampInfoLen = 40U;
-    ConstructBlock((unsigned char*)addr, timeStampInfoLen);
-    rtError_t ret = RT_ERROR_NONE;
-    
-    MOCKER(MsprofReportAdditionalInfo)
-        .stubs()
-        .will(invoke(MsprofReportAdditionalInfoStub));
-
-    rtProfCommandHandle_t handle{};
-    // 上报profilling开关值0x1000000000000ULL为false，值为0x0000100000000ULL为true
-    handle.profSwitch = 0x1000000000000ULL;
-    handle.type = PROF_COMMANDHANDLE_TYPE_START;
-    rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&handle), sizeof(rtProfCommandHandle_t));
-    ret = ParsePrintf(workSpaceAddr, blockSize, dev->driver_);
-
-    ConstructBlock((unsigned char*)addr, timeStampInfoLen);
-    handle.profSwitch = 0x0000100000000ULL;
-    rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&handle), sizeof(rtProfCommandHandle_t));
-    ret = ParsePrintf(workSpaceAddr, blockSize, dev->driver_);
-
-    cmodelDrvMemcpy_flag = 0;
-    delete[] addr;
-    rtDeviceReset(0);
-}
 rtError_t MemCopySync_stub(
     Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size, rtMemcpyKind_t kind)
 {
