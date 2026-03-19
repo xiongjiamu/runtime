@@ -2711,21 +2711,6 @@ TEST_F(ApiTest, dev_getdevinfo_ex2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiTest, Profiler_trace_api)
-{
-    rtError_t error;
-    rtStream_t stream;
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtProfilerTrace(0, 0, 0, stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 rtError_t ProfilerTraceTaskInitStub(TaskInfo* taskInfo, const uint64_t id, const bool notifyFlag, const uint32_t flags)
 {
     UNUSED(flags);
@@ -2735,28 +2720,6 @@ rtError_t ProfilerTraceTaskInitStub(TaskInfo* taskInfo, const uint64_t id, const
     taskInfo->u.profilertraceTask.notify = (notifyFlag) ? 1U : 0U;
 
     return RT_ERROR_INVALID_VALUE;
-}
-
-TEST_F(ApiTest, Profiler_trace_fail)
-{
-    rtError_t error;
-    rtStream_t stream;
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RawDevice *stubDevice = new RawDevice(0);
-    stubDevice->Init();
-
-    MOCKER(ProfilerTraceTaskInit).stubs().will(invoke(ProfilerTraceTaskInitStub));
-
-    error = rtProfilerTrace(0, 0, 0, stream);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete stubDevice;
 }
 
 TEST_F(ApiTest, Profiler_trace_ex_api)
@@ -4180,27 +4143,6 @@ TEST_F(ApiTest, rtLaunchSqeUpdateTask_FEATURE_NOT_SUPPORT)
 
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-}
-
-TEST_F(ApiTest, rtSetProfDirEx)
-{
-    rtError_t error = rtSetProfDirEx(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(ApiTest, rtProfilerInit)
-{
-    rtError_t error = rtProfilerInit(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(ApiTest, rtProfilerConfig)
-{
-    rtError_t error;
-    uint16_t type = 0;
-
-    error = rtProfilerConfig(type);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(ApiTest, FEATURECAPINFO_Versiondvpp)
@@ -6608,41 +6550,6 @@ TEST_F(ApiTest, rtGetTsMemType_lhisi)
     GlobalContainer::SetRtChipType(CHIP_LHISI);
     memType = rtGetTsMemType(MEM_REQUEST_FEATURE_DEFAULT, 1024U);
     EXPECT_EQ(memType, RT_MEMORY_HBM);
-}
-
-TEST_F(ApiTest, rtProfilingCommandHandle)
-{
-    void *data = malloc(8);
-    uint32_t len = 8;
-
-    rtError_t error = rtProfilingCommandHandle(0, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    error = rtProfilingCommandHandle(1, data, len);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    free(data);
-}
-
-TEST_F(ApiTest, rtProfilingCommandHandle_02)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_START;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error = rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtProfilingCommandHandle_03)
-{
-    rtProfCommandHandle_t profilerConfig;
-    memset_s(&profilerConfig, sizeof(rtProfCommandHandle_t), 0, sizeof(rtProfCommandHandle_t));
-    profilerConfig.type = PROF_COMMANDHANDLE_TYPE_STOP;
-    profilerConfig.profSwitch = 1;
-    profilerConfig.devNums = 1;
-    rtError_t error = rtProfilingCommandHandle(PROF_CTRL_SWITCH, (void *)(&profilerConfig), sizeof(rtProfCommandHandle_t));
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiTest, rtDvppGroupCreate)

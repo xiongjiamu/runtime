@@ -1405,46 +1405,6 @@ rtError_t rtNameEvent(rtEvent_t evt, const char_t *name)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx)
-{
-    UNUSED(profDir);
-    UNUSED(address);
-    UNUSED(jobCtx);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtProfilerInit(const char_t *profDir, const char_t *address, const char_t *jobCtx)
-{
-    UNUSED(profDir);
-    UNUSED(address);
-    UNUSED(jobCtx);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtProfilerConfig(uint16_t profConfig)
-{
-    UNUSED(profConfig);
-    REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
-    return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtProfilerTrace(uint64_t id, bool notify, uint32_t flags, rtStream_t stm)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Stream * const exeStream = static_cast<Stream *>(stm);
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ProfilerTrace(id, notify, flags, exeStream);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtProfilerTraceEx(uint64_t id, uint64_t modelId, uint16_t tagId, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -3199,18 +3159,6 @@ RTS_API uint32_t rtGetTsMemType(rtMemRequestFeature_t featureType, uint32_t memS
     Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     return rtInstance->GetTsMemType(featureType, static_cast<uint64_t>(memSize));
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len)
-{
-    if (type == PROF_CTRL_SWITCH) {
-        RT_LOG(RT_LOG_INFO, "Profiling type: %u", type);
-        return rtProfSetProSwitch(data, len);
-    } else {
-        RT_LOG(RT_LOG_WARNING, "Not support the type: %u", type);
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
-    }
 }
 
 VISIBILITY_DEFAULT

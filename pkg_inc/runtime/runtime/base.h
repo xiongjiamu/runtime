@@ -520,30 +520,6 @@ typedef int32_t (*rtTaskAbortCallBack)(uint32_t devId, rtTaskAbortStage_t stage,
 
 /**
  * @ingroup profiling_base
- * @brief runtime handle.
- */
-RTS_API rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx);
-
-/**
- * @ingroup profiling_base
- * @brief init profiler object.
- */
-RTS_API rtError_t rtProfilerInit(const char_t *profDir, const char_t *address, const char_t *jobCtx);
-
-/**
- * @ingroup profiling_base
- * @brief config rts profiler.
- */
-RTS_API rtError_t rtProfilerConfig(uint16_t profConfig);
-
-/**
- * @ingroup profiling_base
- * @brief ts send keypoint profiler log.
- */
-RTS_API rtError_t rtProfilerTrace(uint64_t id, bool notify, uint32_t flags, rtStream_t stm);
-
-/**
- * @ingroup profiling_base
  * @brief ts send keypoint profiler log.
  */
 RTS_API rtError_t rtProfilerTraceEx(uint64_t id, uint64_t modelId, uint16_t tagId, rtStream_t stm);
@@ -604,16 +580,6 @@ RTS_API rtError_t rtProfSetProSwitch(void *data, uint32_t len);
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
 RTS_API rtError_t rtProfRegisterCtrlCallback(uint32_t moduleId, rtProfCtrlHandle callback);
-
-/**
- * @ingroup profiling_base
- * @brief set profling switch, called by profiling
- * @param [in]  data  rtProfilingCommandHandle
- * @param [in]  len   length of data
- * @return RT_ERROR_NONE for ok
- * @return ACL_ERROR_RT_PARAM_INVALID for error input
- */
-RTS_API rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
 
 /**
  * @ingroup dvrt_base
