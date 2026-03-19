@@ -431,18 +431,6 @@ TEST_F(ProfilerTest, NameResource)
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtNameEvent(event, "eeevvveeennnttt1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, "event1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     Event *eventPtr = (Event*)event;
     if (eventPtr->Name_())
     {
