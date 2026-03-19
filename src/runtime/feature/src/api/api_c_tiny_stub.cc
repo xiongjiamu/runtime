@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api.hpp"
+
 using namespace cce::runtime;
 
 #ifdef __cplusplus
@@ -59,6 +60,40 @@ rtError_t rtMemAdvise(void* devPtr, uint64_t count, uint32_t advise)
     (void)count;
     (void)advise;
     return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    (void)ptr;
+    (void)size;
+    (void)advise;
+    (void)location;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    (void)attribute;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSize;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes)
+{
+    (void)attributes;
+    (void)numAttributes;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSizes;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
 VISIBILITY_DEFAULT
@@ -971,6 +1006,14 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    UNUSED(funcHandle);
+    UNUSED(binHandle);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
 {
     UNUSED(task);
@@ -1056,6 +1099,26 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
     UNUSED(memPool);
     UNUSED(attr);
     UNUSED(value);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                const rtStream_t stm)
+{
+    UNUSED(devPtr);
+    UNUSED(size);
+    UNUSED(memPoolId);
+    UNUSED(stm);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
+{
+    UNUSED(ptr);
+    UNUSED(stm);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 

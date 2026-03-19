@@ -516,6 +516,17 @@ drvError_t halMemAdvise(DVdeviceptr ptr, size_t count, unsigned int advise, DVde
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemManagedAdvise(DVdeviceptr ptr, size_t size, uint32_t advise, struct drv_uvm_location location)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemManagedRangeGetAttributes(void **data, size_t *data_sizes, uint32_t *attributes,
+                                            size_t attribute_num, DVdeviceptr ptr, size_t size)
+{
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halMemFree(void *pp)
 {
     free(pp);
@@ -1931,12 +1942,22 @@ drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *ps
     return DRV_ERROR_NONE;
 }
 
-drvError_t halMemPoolCreate(uint32_t devId, uint64_t poolId, uint64_t va, uint64_t size)
+drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop)
+{
+    return DRV_ERROR_NONE;
+}
+ 
+drvError_t halMemPoolDestroy(soma_mem_pool_t pool)
 {
     return DRV_ERROR_NONE;
 }
 
-drvError_t halMemPoolDestroy(uint32_t devId, uint64_t poolId)
+drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
+ 
+drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
 {
     return DRV_ERROR_NONE;
 }

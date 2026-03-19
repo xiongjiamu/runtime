@@ -177,6 +177,7 @@ public:
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t ManagedMemFree(const void * const ptr) override;
     rtError_t MemAdvise(void *devPtr, uint64_t count, uint32_t advise) override;
+    rtError_t MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location) override;
     rtError_t DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t FlushCache(const uint64_t base, const size_t len) override;
@@ -188,10 +189,6 @@ public:
     rtError_t MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true, const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
-    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
-    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
-    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
-    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -213,6 +210,9 @@ public:
     rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) override;
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
+    rtError_t MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize) override;
+    rtError_t MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes) override;
     rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
     rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
@@ -701,6 +701,7 @@ public:
     // aclgraph caching shape for profiling
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
     
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;
