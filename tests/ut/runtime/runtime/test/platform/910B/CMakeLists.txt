@@ -430,6 +430,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src/runtime/feature/src/soma/
+    ${TOP_DIR}/src/runtime/feature/src/uvm
     ${C_SEC_INCLUDE}
 )
 
