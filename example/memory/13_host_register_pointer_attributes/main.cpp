@@ -77,6 +77,46 @@ int32_t QueryPointerAttr(const char *caseName, const void *ptr, aclrtPtrAttribut
     return kSuccess;
 }
 
+bool IsSameAttr(const aclrtPtrAttributes &lhs, const aclrtPtrAttributes &rhs)
+{
+    return (lhs.location.type == rhs.location.type) &&
+           (lhs.location.id == rhs.location.id) &&
+           (lhs.pageSize == rhs.pageSize);
+}
+
+int32_t RunRepeatQueryCase(const char *caseName, const void *ptr, aclrtMemLocationType expectType)
+{
+    aclrtPtrAttributes firstAttr {};
+    if (QueryPointerAttr(caseName, ptr, firstAttr) != kSuccess) {
+        return kFailed;
+    }
+
+    aclrtPtrAttributes secondAttr {};
+    if (QueryPointerAttr(caseName, ptr, secondAttr) != kSuccess) {
+        return kFailed;
+    }
+
+    if (firstAttr.location.type != expectType) {
+        CaseLog(caseName, "FAIL", "first query expect location.type=%s(%d), actual=%s(%d)",
+            LocationTypeToString(expectType), static_cast<int32_t>(expectType),
+            LocationTypeToString(firstAttr.location.type), static_cast<int32_t>(firstAttr.location.type));
+        return kFailed;
+    }
+
+    if (!IsSameAttr(firstAttr, secondAttr)) {
+        CaseLog(caseName, "FAIL",
+            "repeat query mismatch: first[type=%s(%d), id=%u, pageSize=%u], second[type=%s(%d), id=%u, pageSize=%u]",
+            LocationTypeToString(firstAttr.location.type), static_cast<int32_t>(firstAttr.location.type),
+            firstAttr.location.id, firstAttr.pageSize,
+            LocationTypeToString(secondAttr.location.type), static_cast<int32_t>(secondAttr.location.type),
+            secondAttr.location.id, secondAttr.pageSize);
+        return kFailed;
+    }
+
+    CaseLog(caseName, "PASS", "repeat query returns consistent attributes");
+    return kSuccess;
+}
+
 int32_t RunUnregisteredCase(void *hostPtr)
 {
     aclrtPtrAttributes attr {};
@@ -192,6 +232,10 @@ int32_t RunMemcpyCase(void *hostPtr)
         return kFailed;
     }
     CaseLog("CASE_ATTR_DEVICE_MEMORY", "PASS", "device memory is identified as DEVICE");
+    if (RunRepeatQueryCase("CASE_REPEAT_QUERY_DEVICE", devPtr, ACL_MEM_LOCATION_TYPE_DEVICE) != kSuccess) {
+        (void)aclrtFree(devPtr);
+        return kFailed;
+    }
 
     bool match = true;
     for (size_t i = 0; i < kElemCount; ++i) {
@@ -210,6 +254,11 @@ int32_t RunMemcpyCase(void *hostPtr)
 
     CaseLog("CASE_MEMCPY", "PASS", "registered host memory round-trip copy success");
     return kSuccess;
+}
+
+int32_t RunRegisteredRepeatQueryCase(void *hostPtr)
+{
+    return RunRepeatQueryCase("CASE_REPEAT_QUERY_REGISTERED_HOST", hostPtr, ACL_MEM_LOCATION_TYPE_HOST);
 }
 
 int32_t RunUnregisterCase(void *hostPtr)
@@ -248,6 +297,9 @@ int32_t RunUnregisterCase(void *hostPtr)
     }
 
     CaseLog("CASE_ATTR_AFTER_UNREGISTER_SUBPTR", "PASS", "sub pointer returns to UNREGISTERED after unregister");
+    if (RunRepeatQueryCase("CASE_REPEAT_QUERY_UNREGISTERED_HOST", hostPtr, ACL_MEM_LOCATION_TYPE_UNREGISTERED) != kSuccess) {
+        return kFailed;
+    }
     return kSuccess;
 }
 }
@@ -278,6 +330,7 @@ int32_t main()
     bool success = true;
     success = (RunUnregisteredCase(hostPtr) == kSuccess) && success;
     success = (RunRegisteredCase(hostPtr, deviceVisibleHostPtr) == kSuccess) && success;
+    success = (RunRegisteredRepeatQueryCase(hostPtr) == kSuccess) && success;
     success = (RunMemcpyCase(hostPtr) == kSuccess) && success;
     success = (RunUnregisterCase(hostPtr) == kSuccess) && success;
 

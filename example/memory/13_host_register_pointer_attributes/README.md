@@ -39,11 +39,14 @@
 - 已注册 Host 内存的属性查询
 - 已注册 Host 内存范围内偏移地址的属性查询
 - 已注册 Host 内存的 `location.id/pageSize` 合法性检查
+- 已注册 Host 内存的多次查询一致性检查
 - Device 内存的属性查询
 - Device 内存的 `pageSize` 合法性检查
+- Device 内存的多次查询一致性检查
 - 已注册 Host 内存的 H2D / D2H 同步拷贝
 - Host 内存反注册后的属性回查
 - Host 内存反注册后范围内偏移地址的属性回查
+- Host 内存反注册后的多次查询一致性检查
 
 ## 日志关键字
 
@@ -56,11 +59,14 @@
 - `CASE_REGISTER`
 - `CASE_ATTR_AFTER_REGISTER`
 - `CASE_ATTR_AFTER_REGISTER_SUBPTR`
+- `CASE_REPEAT_QUERY_REGISTERED_HOST`
 - `CASE_MEMCPY`
 - `CASE_ATTR_DEVICE_MEMORY`
+- `CASE_REPEAT_QUERY_DEVICE`
 - `CASE_UNREGISTER`
 - `CASE_ATTR_AFTER_UNREGISTER`
 - `CASE_ATTR_AFTER_UNREGISTER_SUBPTR`
+- `CASE_REPEAT_QUERY_UNREGISTERED_HOST`
 - `CASE_SUMMARY`
 
 建议过滤方式示例：
