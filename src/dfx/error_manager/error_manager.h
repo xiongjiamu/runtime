@@ -324,10 +324,10 @@ extern "C" {
 
 
 GE_FUNC_HOST_VISIBILITY GE_FUNC_DEV_VISIBILITY
-int32_t RegisterFormatErrorMessageForC(const char *error_msg, size_t error_msg_len);
+int32_t RegisterFormatErrorMessageForC(const char *error_msg, unsigned long error_msg_len);
 
 GE_FUNC_HOST_VISIBILITY GE_FUNC_DEV_VISIBILITY
-int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, const char **value, size_t arg_num);
+int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, const char **value, unsigned long arg_num);
 
 #ifdef __GNUC__
 GE_FUNC_HOST_VISIBILITY GE_FUNC_DEV_VISIBILITY

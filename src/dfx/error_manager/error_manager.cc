@@ -1137,7 +1137,7 @@ std::vector<ErrMsgRawItem> GetErrMgrRawErrorMessages() {
 }  // namespace error_message
 
 extern "C" {
-int32_t RegisterFormatErrorMessageForC(const char *error_msg, size_t error_msg_len) {
+int32_t RegisterFormatErrorMessageForC(const char *error_msg, unsigned long error_msg_len) {
   if (error_msg == nullptr) {
     GELOGE("[Check][Param] error_msg is null");
     return -1;
@@ -1153,19 +1153,19 @@ int32_t RegisterFormatErrorMessageForC(const char *error_msg, size_t error_msg_l
   }
 }
 
-int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, const char **value, size_t arg_num) {
+int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, const char **value, unsigned long arg_num) {
   if (error_code == nullptr) {
     GELOGE("[Check][Param] error_code is null");
     return -1;
   }
   if ((arg_num != 0U) && ((key == nullptr) || (value == nullptr))) {
-    GELOGE("[Check][Param] Argument arrays are null when arg_num:[%zu]", arg_num);
+    GELOGE("[Check][Param] Argument arrays are null when arg_num:[%lu]", arg_num);
     return -1;
   }
 
-  for (size_t i = 0U; i < arg_num; ++i) {
+  for (unsigned long i = 0U; i < arg_num; ++i) {
     if ((key[i] == nullptr) || (value[i] == nullptr)) {
-      GELOGE("[Check][Param] Argument array contains null entry at index:[%zu]", i);
+      GELOGE("[Check][Param] Argument array contains null entry at index:[%lu]", i);
       return -1;
     }
   }
@@ -1175,7 +1175,7 @@ int32_t ReportPredefinedErrMsgForC(const char *error_code, const char **key, con
     std::vector<const char *> value_vec;
     key_vec.reserve(arg_num);
     value_vec.reserve(arg_num);
-    for (size_t i = 0U; i < arg_num; ++i) {
+    for (unsigned long i = 0U; i < arg_num; ++i) {
       key_vec.push_back(key[i]);
       value_vec.push_back(value[i]);
     }
