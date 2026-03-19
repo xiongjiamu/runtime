@@ -102,7 +102,7 @@ public:
             tmpCtrlInfo->head = 0;
             return RT_ERROR_NONE;
         }
-        if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
+        if (destMax == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
             RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
             info->errorType = g_case_num;
             StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
@@ -2353,42 +2353,42 @@ rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, con
         tmpCtrlInfo->head = 0;
         return RT_ERROR_NONE;
     }
-    if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
-        RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
-        info->errorType = g_case_num;
-        StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
-        switch (g_case_num) {
-            case FFTS_PLUS_AIVECTOR_ERROR:
-                errorInfo->u.coreErrorInfo.comm.streamId = g_streamId;
-                break;
-            case FFTS_PLUS_SDMA_ERROR:
-                errorInfo->u.sdmaErrorInfo.comm.streamId = g_streamId;
-                break;
-            case FFTS_PLUS_AICPU_ERROR:
-                errorInfo->u.aicpuErrorInfo.comm.streamId = g_streamId;
-                break;
-            case DVPP_ERROR:
-                errorInfo->u.dvppErrorInfo.streamId = g_streamId;
-                break;
-            case FFTS_PLUS_DSA_ERROR:
-                errorInfo->u.dsaErrorInfo.sqe.sqeHeader.rt_stream_id = g_streamId;
-                break;
-            case SQE_ERROR:
-                errorInfo->u.sqeErrorInfo.streamId = g_streamId;
-                break;
-            case WAIT_TIMEOUT_ERROR:
-                errorInfo->u.timeoutErrorInfo.streamId = g_streamId;
-                break;
-            case HCCL_FFTSPLUS_TIMEOUT_ERROR:
-                errorInfo->u.hcclFftsplusTimeoutInfo.common.streamId = g_streamId;
-                break;
-            case FUSION_KERNEL_ERROR:
-                errorInfo->u.fusionKernelErrorInfo.comm.streamId = g_streamId;
-                break;
-            default:
-                break;
-        }
+
+    RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
+    info->errorType = g_case_num;
+    StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
+    switch (g_case_num) {
+        case FFTS_PLUS_AIVECTOR_ERROR:
+            errorInfo->u.coreErrorInfo.comm.streamId = g_streamId;
+            break;
+        case FFTS_PLUS_SDMA_ERROR:
+            errorInfo->u.sdmaErrorInfo.comm.streamId = g_streamId;
+            break;
+        case FFTS_PLUS_AICPU_ERROR:
+            errorInfo->u.aicpuErrorInfo.comm.streamId = g_streamId;
+            break;
+        case DVPP_ERROR:
+            errorInfo->u.dvppErrorInfo.streamId = g_streamId;
+            break;
+        case FFTS_PLUS_DSA_ERROR:
+            errorInfo->u.dsaErrorInfo.sqe.sqeHeader.rt_stream_id = g_streamId;
+            break;
+        case SQE_ERROR:
+            errorInfo->u.sqeErrorInfo.streamId = g_streamId;
+            break;
+        case WAIT_TIMEOUT_ERROR:
+            errorInfo->u.timeoutErrorInfo.streamId = g_streamId;
+            break;
+        case HCCL_FFTSPLUS_TIMEOUT_ERROR:
+            errorInfo->u.hcclFftsplusTimeoutInfo.common.streamId = g_streamId;
+            break;
+        case FUSION_KERNEL_ERROR:
+            errorInfo->u.fusionKernelErrorInfo.comm.streamId = g_streamId;
+            break;
+        default:
+            break;
     }
+    
     return RT_ERROR_NONE;
 }
 
