@@ -738,6 +738,7 @@ public:
     MOCK_METHOD5(rtReserveMemAddress, rtError_t(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags));
     MOCK_METHOD3(rtMemGetAddressRange, rtError_t(void *ptr, void **pbase, size_t *psize));
     MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
+    MOCK_METHOD2(rtMemPoolTrimTo, rtError_t(rtMemPool_t memPool, uint64_t minBytesToKeep));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));
     MOCK_METHOD4(rtMallocPhysical, rtError_t(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags));
     MOCK_METHOD1(rtFreePhysical, rtError_t(rtDrvMemHandle handle));
