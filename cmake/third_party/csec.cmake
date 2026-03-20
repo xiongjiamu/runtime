@@ -10,7 +10,7 @@
 
 include(ExternalProject)
 set(ABL_CSEC ${RUNTIME_DIR}/../abl/libc_sec)
-if (ENABLE_OPEN_SRC)
+if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
     if (EXISTS "${ABL_CSEC}" AND IS_DIRECTORY "${ABL_CSEC}")
         message(STATUS "abl/libc_sec detected")
         add_subdirectory(${ABL_CSEC} ${CMAKE_BINARY_DIR}/libc_sec)
@@ -22,9 +22,8 @@ if (ENABLE_OPEN_SRC)
         target_link_options(shared_c_sec PRIVATE -s)
         set(LIBC_SEC_HEADER ${ABL_CSEC}/include)
         add_library(c_sec ALIAS shared_c_sec)
-        if(PRODUCT_SIDE STREQUAL "host")
-            install(TARGETS static_c_sec DESTINATION runtime/lib COMPONENT npu-runtime)
-        else()
+        install(TARGETS static_c_sec OPTIONAL DESTINATION runtime/lib)
+        if(PRODUCT_SIDE STREQUAL "device")
             install(TARGETS shared_c_sec DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime)
         endif()
     else()
@@ -106,7 +105,7 @@ if (ENABLE_OPEN_SRC)
         else()
             install(FILES
                 ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION runtime/lib COMPONENT npu-runtime
+                DESTINATION runtime/lib
             )
         endif()    
         set(LIBC_SEC_HEADER ${CSEC_SOURCE_DIR}/include)
