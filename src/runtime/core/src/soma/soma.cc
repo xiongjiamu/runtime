@@ -106,7 +106,7 @@ rtError_t SomaApi::DestroyMemPool(SegmentManager *memPool)
     return PoolRegistry::Instance().RemoveMemPool(memPool);
 }
 
-rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId)
+rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_MEM_POOL_NULL,
         "Output pointer cannot be null for memory allocation.");
@@ -120,7 +120,7 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
  
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
     Segment *seg = nullptr;
-    rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId);
+    rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId, flag);
     COND_RETURN_ERROR((error != RT_ERROR_NONE || seg == nullptr), RT_ERROR_MEM_POOL_ALLOC,
         "Failed to allocate segment from memory pool, size=%" PRIx64 ", memPoolId=%" PRIx64 ", streamId=%d.",
         size, curMemPool->MemPoolId(), streamId);
