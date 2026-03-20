@@ -1425,7 +1425,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     error = rtMemPoolCreate(&memPoolId, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    size_t size = 32;
+    size_t size = (2UL * 1024 * 1024);
     void *ptr = nullptr;
     const int32_t stmId = 0;
     rtError_t ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
@@ -1441,7 +1441,7 @@ TEST_F(CloudV2ApiTest2, rt_free_from_mempool_normal)
     ret = rtMemPoolFreeAsync(ptr, stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    size = (10UL * 1024 * 1024 * 1024) - (16UL * 1024 * 1024) - 31;
+    size = (10UL * 1024 * 1024 * 1024) - (16UL * 1024 * 1024) - (2UL * 1024 * 1024);
     ret = SomaApi::AllocFromMemPool(&ptr, size, memPoolId, stmId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
