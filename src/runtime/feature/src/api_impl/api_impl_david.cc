@@ -758,7 +758,7 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     } else {
         error = EvtWait(evt, curStm, timeout);
     }
-    COND_RETURN_ERROR_MSG_INNER(error, "Stream wait event failed.");
+    ERROR_RETURN(error, "Stream wait event failed.");
     return error;
 }
 
