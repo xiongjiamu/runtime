@@ -67,7 +67,6 @@
 #include "kernel_utils.hpp"
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
-#include "soma.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -2353,7 +2352,7 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
     uint32_t devId = curCtx->Device_()->Id_();
     rtError_t ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
 
-    if (ret != RT_ERROR_NONE){
+    if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
         rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(true);
         if (trimRet != RT_ERROR_NONE) {
@@ -2364,11 +2363,24 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
     }
     return ret;
 }
+
 rtError_t ApiImpl::DevFree(void * const devPtr)
 {
     RT_LOG(RT_LOG_INFO, "device free mem=0x%llx", reinterpret_cast<uint64_t *>(devPtr));
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext(false);
+    rtError_t error = DevFreeStatic(devPtr, curCtx);
+
+    if ((error == RT_ERROR_NONE) && Runtime::Instance()->ApiSoma_()->InMemPoolRegion(devPtr)) {
+        RT_LOG(RT_LOG_INFO, "Pointer %" PRIx64 " is in SOMA memory pool range, assuming it's allocated by async api.",
+            RtPtrToValue(devPtr));
+        return Runtime::Instance()->ApiSoma_()->MemPoolFreeSync(devPtr);
+    }
+    return error;
+}
+
+rtError_t ApiImpl::DevFreeStatic(void * const devPtr, Context * const curCtx)
+{
     Driver *curDrv = nullptr;
     Runtime* rt = Runtime::Instance();
     uint32_t id = RT_MAX_DEV_NUM;
