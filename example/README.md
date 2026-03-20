@@ -28,6 +28,7 @@ examples目录下提供了一系列Runtime接口样例，包括Device管理、St
 |memory|[11_ipc_memory_withoutpid](./memory/11_ipc_memory_withoutpid)|本样例展示了同一个Device、两个进程间的内存共享，在内存共享时关闭进程白名单校验。|
 |memory|[12_cross_server_physical_memory_sharing_withoutpid](./memory/12_cross_server_physical_memory_sharing_withoutpid/)|本样例展示了两个服务器间的内存共享，在共享内存时关闭进程白名单校验。|
 |memory|[13_host_register_pointer_attributes](./memory/13_host_register_pointer_attributes/)|本样例展示了如何对用户申请的Host内存执行aclrtHostRegister注册，并通过aclrtPointerGetAttributes查询地址属性，再完成同步H2D/D2H拷贝。|
+|memory|[14_host_register_device_ptr_attributes](./memory/14_host_register_device_ptr_attributes/)|本样例展示了如何将aclrtHostRegister返回的device-visible指针传给aclrtPointerGetAttributes，并观测返回码与属性结果。|
 |built_in_task|[0_reduce_task](./built_in_task/0_reduce_task/)|本示例展示了如何使用 CANN Runtime 的 `aclrtReduceAsync` API 执行规约（Reduce）操作。规约是并行计算中的常见操作，用于对数组元素进行求和、求最大值等操作。|
 |built_in_task|[1_random_num_task](./built_in_task/1_random_num_task/)|本示例展示了如何使用 CANN Runtime 的 `aclrtRandomNumAsync` API 生成随机数。支持多种随机数分布类型和数据类型，用于满足不同场景下的随机数生成需求。|
 |callback|[0_simple_callback](./callback/0_simple_callback/)|本样例展示了在Stream上下发一个Host侧函数，由用户显式注册线程，触发Host侧函数调用。|
