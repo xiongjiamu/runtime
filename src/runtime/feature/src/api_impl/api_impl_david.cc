@@ -431,11 +431,11 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
     if (flag == RT_EVENT_IPC) {
-    *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-    const rtError_t error = (*evt)->Setup();
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-                        "setup failed, retCode=%#x", error);
+        *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+        const rtError_t error = (*evt)->Setup();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+                            "setup failed, retCode=%#x", error);
     } else {
         *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
@@ -567,7 +567,7 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
     }
 
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
-    return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
+        return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
     } else {
         return EvtRecord(evt, curStm);
     }
@@ -751,6 +751,7 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
             }
         }
     }
+    
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);
