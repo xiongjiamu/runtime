@@ -6405,7 +6405,9 @@ rtError_t ApiErrorDecorator::GetHostAtomicCapabilities(
 {
     NULL_PTR_RETURN_MSG_OUTER(capabilities, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(operations, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(count);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (count == 0U || count > RT_ATOMIC_OPERATION_MAX_VAL), RT_ERROR_INVALID_VALUE, count,
+        "(0, " + std::to_string(RT_ATOMIC_OPERATION_MAX_VAL) + "]");
 
     int32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, RtPtrToPtr<uint32_t*>(&realDeviceId), true);
@@ -6427,7 +6429,9 @@ rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
 {
     NULL_PTR_RETURN_MSG_OUTER(capabilities, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(operations, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(count);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (count == 0U || count > RT_ATOMIC_OPERATION_MAX_VAL), RT_ERROR_INVALID_VALUE, count,
+        "(0, " + std::to_string(RT_ATOMIC_OPERATION_MAX_VAL) + "]");
 
     if (srcDeviceId == dstDeviceId) {
         RT_LOG(RT_LOG_ERROR, "GetP2PAtomicCapabilities failed, srcDeviceId must be different from dstDeviceId");
