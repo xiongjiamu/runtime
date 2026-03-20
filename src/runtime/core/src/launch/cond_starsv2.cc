@@ -73,7 +73,7 @@ rtError_t CondStreamActive(const Stream * const activeStream, Stream * const stm
         stm->StreamUnLock();
     };
     stm->StreamLock();
-    error = alreadyCascaded ? AllocTaskInfo(&tsk, dstStm, pos) : AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    error = alreadyCascaded ? AllocTaskInfoOnAutoSplitStream(dstStm, dstStm->GetAutoSplitCtx(), 1U, &tsk, pos) : AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, dstStm, pos);
