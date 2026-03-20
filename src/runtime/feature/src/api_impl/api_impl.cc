@@ -209,6 +209,27 @@ TIMESTAMP_EXTERN(rtStreamDestroy_drvMemReleaseL2buffAddr);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvStreamIdFree);
 TIMESTAMP_EXTERN(rtStreamSynchronize);
 TIMESTAMP_EXTERN(rtStreamSynchronizeWithTimeout);
+TIMESTAMP_EXTERN(say_Create_CtxStreamCreate);
+TIMESTAMP_EXTERN(say_Create_StreamFactory);
+TIMESTAMP_EXTERN(say_Create_StreamSetup);
+TIMESTAMP_EXTERN(say_Create_StreamListLock);
+TIMESTAMP_EXTERN(say_Create_CheckGroup);
+TIMESTAMP_EXTERN(say_Create_AllocSvm);
+TIMESTAMP_EXTERN(say_Create_StarsVirtAddr);
+TIMESTAMP_EXTERN(say_Create_EschedManage);
+TIMESTAMP_EXTERN(say_Create_Notify);
+TIMESTAMP_EXTERN(say_Destroy_StreamListLock);
+TIMESTAMP_EXTERN(say_Destroy_ExecPendingList);
+TIMESTAMP_EXTERN(say_Destroy_Notify);
+TIMESTAMP_EXTERN(say_Destroy_TearDown);
+TIMESTAMP_EXTERN(say_Destroy_DeleteStream);
+TIMESTAMP_EXTERN(say_Destroy_ArgsRelease);
+TIMESTAMP_EXTERN(say_Destroy_SubmitRecycle);
+TIMESTAMP_EXTERN(say_Destroy_WaitPending);
+TIMESTAMP_EXTERN(say_Destroy_WaitAsyncRecycle);
+TIMESTAMP_EXTERN(say_Destroy_DelayRecycle);
+TIMESTAMP_EXTERN(say_Destroy_UnSubscribe);
+TIMESTAMP_EXTERN(say_Destroy_SubmitMaintenance);
 TIMESTAMP_EXTERN(SaveTaskInfo);
 TIMESTAMP_EXTERN(SqTaskSend);
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
@@ -1378,7 +1399,9 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
+    TIMESTAMP_BEGIN(say_Create_CtxStreamCreate);
     rtError_t error = curCtx->StreamCreate(static_cast<uint32_t>(priority), flags, stm, grp);
+    TIMESTAMP_END(say_Create_CtxStreamCreate);
 
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "Create stream failed, not support flags=%u", flags);
@@ -3591,6 +3614,27 @@ void ApiImpl::DumpTimeStampPart2() const
     TIMESTAMP_DUMP(rtEventSynchronize);
     TIMESTAMP_DUMP(rtHostRegisterV2);
     TIMESTAMP_DUMP(rtHostGetDevicePointer);
+    TIMESTAMP_DUMP(say_Create_CtxStreamCreate);
+    TIMESTAMP_DUMP(say_Create_StreamFactory);
+    TIMESTAMP_DUMP(say_Create_StreamSetup);
+    TIMESTAMP_DUMP(say_Create_StreamListLock);
+    TIMESTAMP_DUMP(say_Create_CheckGroup);
+    TIMESTAMP_DUMP(say_Create_AllocSvm);
+    TIMESTAMP_DUMP(say_Create_StarsVirtAddr);
+    TIMESTAMP_DUMP(say_Create_EschedManage);
+    TIMESTAMP_DUMP(say_Create_Notify);
+    TIMESTAMP_DUMP(say_Destroy_StreamListLock);
+    TIMESTAMP_DUMP(say_Destroy_ExecPendingList);
+    TIMESTAMP_DUMP(say_Destroy_Notify);
+    TIMESTAMP_DUMP(say_Destroy_TearDown);
+    TIMESTAMP_DUMP(say_Destroy_DeleteStream);
+    TIMESTAMP_DUMP(say_Destroy_ArgsRelease);
+    TIMESTAMP_DUMP(say_Destroy_SubmitRecycle);
+    TIMESTAMP_DUMP(say_Destroy_WaitPending);
+    TIMESTAMP_DUMP(say_Destroy_WaitAsyncRecycle);
+    TIMESTAMP_DUMP(say_Destroy_DelayRecycle);
+    TIMESTAMP_DUMP(say_Destroy_UnSubscribe);
+    TIMESTAMP_DUMP(say_Destroy_SubmitMaintenance);
 }
 
 rtError_t ApiImpl::DeviceReset(const int32_t devId, const bool isForceReset)

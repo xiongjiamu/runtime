@@ -57,6 +57,18 @@ TIMESTAMP_EXTERN(rtStreamDestroy_drvMemReleaseL2buffAddr);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvMemFreeManaged);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvStreamIdFree);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvMemFreeManaged_arg);
+TIMESTAMP_EXTERN(say_Create_CheckGroup);
+TIMESTAMP_EXTERN(say_Create_AllocSvm);
+TIMESTAMP_EXTERN(say_Create_StarsVirtAddr);
+TIMESTAMP_EXTERN(say_Create_EschedManage);
+TIMESTAMP_EXTERN(say_Create_Notify);
+TIMESTAMP_EXTERN(say_Destroy_ArgsRelease);
+TIMESTAMP_EXTERN(say_Destroy_SubmitRecycle);
+TIMESTAMP_EXTERN(say_Destroy_WaitPending);
+TIMESTAMP_EXTERN(say_Destroy_WaitAsyncRecycle);
+TIMESTAMP_EXTERN(say_Destroy_DelayRecycle);
+TIMESTAMP_EXTERN(say_Destroy_UnSubscribe);
+TIMESTAMP_EXTERN(say_Destroy_SubmitMaintenance);
 constexpr uint32_t ERROR_MESSAGE_MAX_SIZE = 10U;
 __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
@@ -615,7 +627,9 @@ rtError_t Stream::Setup()
     (void)memset_s(wrRecordQueue_.queue, rtsqDepth * sizeof(uint32_t), 0, rtsqDepth * sizeof(uint32_t));
     wrRecordQueue_.size = rtsqDepth;
 
+    TIMESTAMP_BEGIN(say_Create_CheckGroup);
     error = CheckGroup();
+    TIMESTAMP_END(say_Create_CheckGroup);
     if (error != RT_ERROR_NONE) {
         return error;
     }
@@ -644,7 +658,9 @@ rtError_t Stream::Setup()
     ERROR_RETURN(error, "Failed to alloc stream id, retCode=%#x.", error);
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
 
+    TIMESTAMP_BEGIN(say_Create_AllocSvm);
     error = AllocExecutedTimesSvm();
+    TIMESTAMP_END(say_Create_AllocSvm);
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -696,18 +712,23 @@ rtError_t Stream::Setup()
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     if (starsFlag) {
+        TIMESTAMP_BEGIN(say_Create_StarsVirtAddr);
         // get virtual addr from Driver by sqId.
         uint32_t addrLen = 0U;
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
                                                               device_->DevGetTsId(),
                                                               sqId_, &sqRegVirtualAddr_, &addrLen);
-        ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+        if (error != RT_ERROR_NONE) {
+            TIMESTAMP_END(say_Create_StarsVirtAddr);
+            ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+        }
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
         if (device_->GetPlatformType() == PLATFORM_ASCEND_031) {
             sqRegVirtualAddr_ = RT_STARS_BASE_ADDR_78000000 + RT_SIMPLE_SQ0_STARS_P0_SQ_CFG4_0_REG +
                     sqId_ * RT_SIMPLE_SQ_OFFSET_1000 - STARS_SIMPLE_SQ_HEAD_OFFSET;
         }
         error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
+        TIMESTAMP_END(say_Create_StarsVirtAddr);
         ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, error=%#x.", sqId_,
             static_cast<uint32_t>(error));
     }
@@ -733,12 +754,16 @@ rtError_t Stream::Setup()
     }
     TIMESTAMP_END(rtStreamCreate_SubmitCreateStreamTask);
 
+    TIMESTAMP_BEGIN(say_Create_EschedManage);
     error = EschedManage(true);
+    TIMESTAMP_END(say_Create_EschedManage);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
+    TIMESTAMP_BEGIN(say_Create_Notify);
     StreamStateCallbackManager::Instance().Notify(this, true);
+    TIMESTAMP_END(say_Create_Notify);
     return RT_ERROR_NONE;
 }
 
@@ -1212,7 +1237,9 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
         RT_LOG(RT_LOG_WARNING, "fusion is not match, stream_id=%d", stmId);
     }
     if (argsHandle_ != nullptr) {
+        TIMESTAMP_BEGIN(say_Destroy_ArgsRelease);
         (void)dev->ArgLoader_()->Release(argsHandle_);
+        TIMESTAMP_END(say_Destroy_ArgsRelease);
         argsHandle_ = nullptr;
     }
     const bool starsFlag = dev->IsStarsPlatform();
@@ -1239,11 +1266,14 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
         }
     }
     if (unlikely(pendingNum_.Value() > 0U)) {
+        TIMESTAMP_BEGIN(say_Destroy_SubmitRecycle);
         (void)SubmitStreamRecycle(exeStream, isForceRecycle, static_cast<uint16_t>(logicCqId), tsk);
+        TIMESTAMP_END(say_Destroy_SubmitRecycle);
     }
     // Stream may be destroyed without sync, so MT task can get abort_failure status
     isForceRecycle = GetForceRecycleFlag(flag);
 
+    TIMESTAMP_BEGIN(say_Destroy_WaitPending);
     while ((pendingNum_.Value() > 0U) && (device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_NORMAL))) {
         if (isForceRecycle && (dev->CtrlStream_() != nullptr)) {
             // ctrl sq is fast, normal task may be handled after ctrl task
@@ -1299,8 +1329,10 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
             tryWaitCnt++;
         }
     }
+    TIMESTAMP_END(say_Destroy_WaitPending);
 
     if (isSupportASyncRecycle_) {
+        TIMESTAMP_BEGIN(say_Destroy_WaitAsyncRecycle);
         tryWaitCnt = 0U;
         dev->DelStreamFromMessageQueue(this);
         while (isRecycleThreadProc_ && starsFlag) {
@@ -1311,8 +1343,10 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
                 break;
             }
         }
+        TIMESTAMP_END(say_Destroy_WaitAsyncRecycle);
     }
 
+    TIMESTAMP_BEGIN(say_Destroy_DelayRecycle);
     RT_LOG(RT_LOG_INFO, "stream_id=%d, delay recycle task num=%zu.", stmId, delayRecycleTaskid_.size());
     if (!delayRecycleTaskid_.empty()) {
         Profiler * const profilerPtr = Runtime::Instance()->Profiler_();
@@ -1333,9 +1367,12 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
         (void)dev->GetTaskFactory()->Recycle(recycleTask);
         delayRecycleTaskid_.pop_back();
     }
+    TIMESTAMP_END(say_Destroy_DelayRecycle);
 
     if (GetSubscribeFlag() != StreamSubscribeFlag::SUBSCRIBE_NONE) {
+        TIMESTAMP_BEGIN(say_Destroy_UnSubscribe);
         error = rt->UnSubscribeReport(this);
+        TIMESTAMP_END(say_Destroy_UnSubscribe);
         ERROR_RETURN_MSG_INNER(error, "Failed to unsubscribe streamId(%d), retCode=%#x.", stmId,
             static_cast<uint32_t>(error));
     }
@@ -1365,7 +1402,9 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
         tsk->terminal = true;
     }
 
+    TIMESTAMP_BEGIN(say_Destroy_SubmitMaintenance);
     error = dev->SubmitTask(tsk);
+    TIMESTAMP_END(say_Destroy_SubmitMaintenance);
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
         "Failed to submit maintenance task, retCode=%#x, stream_id=%d, task_id=%u.", static_cast<uint32_t>(error), stmId,
         static_cast<uint32_t>(tsk->id));

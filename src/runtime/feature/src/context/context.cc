@@ -174,6 +174,14 @@ TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part1);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part2);
+TIMESTAMP_EXTERN(say_Create_StreamFactory);
+TIMESTAMP_EXTERN(say_Create_StreamSetup);
+TIMESTAMP_EXTERN(say_Create_StreamListLock);
+TIMESTAMP_EXTERN(say_Destroy_StreamListLock);
+TIMESTAMP_EXTERN(say_Destroy_ExecPendingList);
+TIMESTAMP_EXTERN(say_Destroy_Notify);
+TIMESTAMP_EXTERN(say_Destroy_TearDown);
+TIMESTAMP_EXTERN(say_Destroy_DeleteStream);
 
 Context::Context(Device * const ctxDevice, const bool primaryCtx)
     : NoCopy(),
@@ -529,26 +537,34 @@ rtError_t Context::TearDownStream(Stream *stm, bool flag) const
     COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
         "Tear down stream failed, stream is bound, stream_id=%d, model_id=%u, retCode=%#x.",
         stm->Id_(), stm->Model_()->Id_(), RT_ERROR_STREAM_INVALID);
+    TIMESTAMP_BEGIN(say_Destroy_ExecPendingList);
     for (uint32_t type = 0U; type < RT_HOST_TASK_TYPE_MAX; type++) {
         if (!(stm->IsPendingListEmpty(type))) {
             (void)stm->ExecPendingList(type);
         }
     }
+    TIMESTAMP_END(say_Destroy_ExecPendingList);
     isDelSelfStream = stm->NeedDelSelfStream();
     if (isDelSelfStream) {
         DeleteStream(stm);
         return RT_ERROR_NONE;
     }
     if (!Runtime::Instance()->IsExiting()) {
+        TIMESTAMP_BEGIN(say_Destroy_Notify);
         StreamStateCallbackManager::Instance().Notify(stm, false);
+        TIMESTAMP_END(say_Destroy_Notify);
     }
+    TIMESTAMP_BEGIN(say_Destroy_TearDown);
     const rtError_t error = stm->TearDown(false, flag);
+    TIMESTAMP_END(say_Destroy_TearDown);
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE_STREAM, "Stream teardown failed, retCode=%#x.", error);
 
 ERROR_FREE_STREAM:
     const Runtime * const rtInstance = Runtime::Instance();
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DELETE_FORCE)|| (rtInstance->GetDisableThread())) {
+        TIMESTAMP_BEGIN(say_Destroy_DeleteStream);
         DeleteStream(stm);
+        TIMESTAMP_END(say_Destroy_DeleteStream);
     }
     return error;
 }
@@ -2306,7 +2322,9 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
         }
     }
 
+    TIMESTAMP_BEGIN(say_Create_StreamFactory);
     Stream *newStream = StreamFactory::CreateStream(device_, prio, flag, grp);
+    TIMESTAMP_END(say_Create_StreamFactory);
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, newStream == nullptr, ERROR_RETURN,
         error, RT_ERROR_STREAM_NEW,
         "Stream create failed, stream is null, failed to alloc newStream, retCode=%#x.", error);
@@ -2315,6 +2333,7 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
         newStream->SetStreamFastSync(true);
     }
 
+    TIMESTAMP_BEGIN(say_Create_StreamSetup);
     newStream->SetContext(this);
     if (!isSoftWareSqEnable) {
         error = newStream->Setup();
@@ -2322,11 +2341,14 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
         newStream->SetSoftWareSqEnable();
         error = newStream->SetupWithoutBindSq();
     }
+    TIMESTAMP_END(say_Create_StreamSetup);
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
     if ((flag & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) {
+        TIMESTAMP_BEGIN(say_Create_StreamListLock);
         std::unique_lock<std::mutex> taskLock(streamLock_);
         streams_.push_back(newStream);
+        TIMESTAMP_END(say_Create_StreamListLock);
     }
 
     *result = newStream;
@@ -2342,9 +2364,11 @@ ERROR_RETURN:
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
     rtError_t error;
+    TIMESTAMP_BEGIN(say_Destroy_StreamListLock);
     std::unique_lock<std::mutex> taskLock(streamLock_);
     streams_.remove(stm);
     taskLock.unlock();
+    TIMESTAMP_END(say_Destroy_StreamListLock);
     error = TearDownStream(stm, flag);
     return error;
 }
