@@ -9156,10 +9156,6 @@ rtError_t ApiImpl::GetHostAtomicCapabilities(
     rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
 
-    for (uint32_t i = 0U; i < count; ++i) {
-        capabilities[i] = 0U;
-    }
-
     Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
     int64_t topoType = 0;
@@ -9195,10 +9191,6 @@ rtError_t ApiImpl::GetP2PAtomicCapabilities(
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
-
-    for (uint32_t i = 0U; i < count; ++i) {
-        capabilities[i] = 0U;
-    }
 
     Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
