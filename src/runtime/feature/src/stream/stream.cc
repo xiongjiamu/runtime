@@ -3138,14 +3138,14 @@ rtError_t Stream::HandleTaskUpdate(
     // 将model中的argsHandle备份，然后将新的argsHandle添加到model中
     model->BackupArgHandle(streamId_, workTask->id);
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    rtTsCommand_t cmdLocal = {};
-    cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
-    ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
     // Update the host-side head and tail
     // 这里的pending num再发生错误的时候不需要减1
     rtError_t error = StarsAddTaskToStreamForModelUpdate(workTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
+    rtTsCommand_t cmdLocal = {};
+    cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
+    ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
     auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
         RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe), sendSqeNum * sizeof(rtStarsSqe_t));
@@ -3176,15 +3176,16 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
 rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // 获取老的sqe
-    uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
     // Update the host-side head and tail
     rtError_t error = StarsAddTaskToStreamForModelUpdate(workTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
-    auto ret = memcpy_s(
+    rtTsCommand_t cmdLocal = {};
+    cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
+    ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
+    const auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
-        RtPtrToPtr<void*>(oldhostSqeAddr), sendSqeNum * sizeof(rtStarsSqe_t));
+        RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe), sendSqeNum * sizeof(rtStarsSqe_t));
 
     COND_RETURN_ERROR(
         ret != EOK, RT_ERROR_INVALID_VALUE,
