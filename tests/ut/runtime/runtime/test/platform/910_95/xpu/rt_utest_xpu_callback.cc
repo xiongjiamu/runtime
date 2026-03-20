@@ -69,3 +69,12 @@ TEST_F(XpuCallbackTest, create_xpu_set_task_fail_callback_should_success_when_ca
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
+TEST_F(XpuDeviceTest, ApiDecorator_XpuSetTaskFailCallback)
+{
+    ApiImplDavid impl;
+    ApiDecorator api(&impl);
+    char *regName ="lltruntime";
+    rtError_t error = api.XpuSetTaskFailCallback(RT_DEV_TYPE_DPU, regName, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
