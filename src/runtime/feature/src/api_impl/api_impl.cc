@@ -9145,6 +9145,10 @@ rtError_t ApiImpl::GetHostAtomicCapabilities(
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
 
     for (uint32_t i = 0U; i < count; ++i) {
+        if (operations[i] < RT_ATOMIC_OPERATION_INTEGER_ADD || operations[i] > RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH) {
+            RT_LOG(RT_LOG_ERROR, "Unsupported operation type: %d", operations[i]);
+            return RT_ERROR_INVALID_VALUE;
+        }
         capabilities[i] = 0U;
     }
 
@@ -9185,6 +9189,10 @@ rtError_t ApiImpl::GetP2PAtomicCapabilities(
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
 
     for (uint32_t i = 0U; i < count; ++i) {
+        if (operations[i] < RT_ATOMIC_OPERATION_INTEGER_ADD || operations[i] > RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH) {
+            RT_LOG(RT_LOG_ERROR, "Unsupported operation type: %d", operations[i]);
+            return RT_ERROR_INVALID_VALUE;
+        }
         capabilities[i] = 0U;
     }
 
