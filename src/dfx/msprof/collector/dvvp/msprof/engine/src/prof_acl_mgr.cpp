@@ -325,7 +325,8 @@ int32_t ProfAclMgr::UnInit()
  */
 int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
 {
-    MSPROF_EVENT("Received ProfAclInit request from acl");
+    MSPROF_EVENT("Received ProfAclInit request from acl.");
+    RegisterSiganlHandler(this);
     std::lock_guard<std::mutex> lk(mtx_);
     if (!isReady_) {
         MSPROF_LOGE("Profiling is not ready");
