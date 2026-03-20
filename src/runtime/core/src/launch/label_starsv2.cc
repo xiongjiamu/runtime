@@ -84,14 +84,10 @@ rtError_t CondLabelSet(Label* const lbl, Stream* const stm)
     SaveTaskCommonInfo(labelTask, dstStm, pos);
     (void)LabelSetTaskInit(labelTask, lbl->Id_(), lbl->DevDstAddr_());
 
-    // 自动切分场景不调用 SetSqPos，因为 AllocTaskInfoForCapture 返回的 pos 是 task ID 而不是 SQ 位置
-    // SetLabelInfoForLabelSetTask 需要实际的 SQ 位置，但在自动切分场景下：
-    // 1. SQE 先缓存到 host buffer
-    // 2. SQ 位置在 loadComplete 时才确定
-    // 非自动切分场景保持原有逻辑
-    if (!dstStm->IsAutoSplitSq()) {
-        SetSqPos(labelTask, pos);
+    if (dstStm->IsAutoSplitSq()) {
+        pos = dstStm->GetCurSqPos();
     }
+    SetSqPos(labelTask, pos);
 
     error = DavidSendTask(labelTask, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(labelTask); TaskRollBack(dstStm, pos); stm->StreamUnLock();,
