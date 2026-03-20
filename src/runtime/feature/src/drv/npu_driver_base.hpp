@@ -17,9 +17,6 @@ int __attribute__((weak)) halMbufSetDataLen(Mbuf *mbufPtr, uint64_t len);
 int __attribute__((weak)) halMbufGetDataLen(Mbuf *mbuf, uint64_t *len);
 drvError_t __attribute__((weak)) halBufEventReport(const char *grpName);
 drvError_t __attribute__((weak)) halMemAdvise(DVdeviceptr ptr, size_t count, unsigned int type, DVdevice device);
-drvError_t __attribute__((weak)) halMemManagedAdvise(DVdeviceptr ptr, size_t size, uint32_t advise, struct drv_uvm_location location);
-drvError_t __attribute__((weak)) halMemManagedRangeGetAttributes(void **data, size_t *data_sizes, uint32_t *attributes,
-                                                            size_t attribute_num, DVdeviceptr ptr, size_t size);
 drvError_t __attribute__((weak)) halMemcpySumbit(struct DMA_ADDR *dma_addr, int32_t flag);
 drvError_t __attribute__((weak)) halMemcpyWait(struct DMA_ADDR *dma_addr);
 drvError_t __attribute__((weak)) halResourceInfoQuery(uint32_t devId, uint32_t tsId, drvResourceType_t type,
@@ -194,6 +191,9 @@ drvError_t __attribute__((weak)) halMemPoolCreate(soma_mem_pool_t pool, soma_mem
 drvError_t __attribute__((weak)) halMemPoolDestroy(soma_mem_pool_t pool);
 drvError_t __attribute__((weak)) halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
+drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
+drvError_t __attribute__((weak)) halResAddrMapV2(unsigned int devId, struct res_map_info_in *res_info_in,
+    struct res_map_info_out *res_info_out);
 };
 
 namespace cce {

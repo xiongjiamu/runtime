@@ -62,8 +62,8 @@
 #include "rt_inner_task.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
+#include "event_task.h"
 #include "kernel_utils.hpp"
-#include "uvm_callback.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -2627,7 +2627,6 @@ rtError_t ApiImpl::ManagedMemFree(const void * const ptr)
 {
     RT_LOG(RT_LOG_INFO, "managed memory free.");
     TIMESTAMP_NAME(__func__);
-
     Context * const curCtx = CurrentContext();
     Driver *curDrv = nullptr;
     if (!ContextManage::CheckContextIsValid(curCtx, true)) {
@@ -3089,7 +3088,7 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
 rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
     Stream * const stm)
 {
-    RT_LOG(RT_LOG_DEBUG, "destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", destMax, val, cnt);
+    RT_LOG(RT_LOG_DEBUG, "MemsetAsync, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", destMax, val, cnt);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -3100,21 +3099,6 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memset async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    if (UvmCallback::IsUvmMem(ptr, cnt)) {
-        MemsetCallbackStruct *memsetCallbackParams = new (std::nothrow) MemsetCallbackStruct;
-        COND_RETURN_ERROR(memsetCallbackParams == nullptr, RT_ERROR_MEMORY_ALLOCATION, "Alloc memsetCallbackParams failed.");
-        memsetCallbackParams->ptr = ptr;
-        memsetCallbackParams->destMax = destMax;
-        memsetCallbackParams->val = val;
-        memsetCallbackParams->cnt = cnt;
-        const rtError_t error = LaunchHostFunc(stm, UvmCallback::MemsetAsyncCallback, static_cast<void *>(memsetCallbackParams));
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "CallbackLaunch fails in MemsetAsync with error code %#x.", error);
-            delete memsetCallbackParams;
-        }
-        return error;
-    }
 
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
@@ -4867,7 +4851,7 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
         }
     }
 
-    *retNotify = new (std::nothrow) Notify(0U, dev->DevGetTsId());
+    *retNotify = new (std::nothrow) Notify(dev->Id_(), dev->DevGetTsId());
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *retNotify == nullptr, RT_ERROR_NOTIFY_NEW,
                                 "Ipc open notify failed, new notify failed.");
 
@@ -4875,15 +4859,11 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retNotify);,
                                 "Ipc open notify failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    if ((flag & RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS) != 0UL) {
-        uint32_t peerPhyDeviceId = 0U;
-        error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-        error = dev->EnableP2PWithOtherDevice(peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    }
-
-    return RT_ERROR_NONE;
+    uint32_t peerPhyDeviceId = 0U;
+    error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    error = dev->Driver_()->EnableP2PNotify(dev->Id_(), peerPhyDeviceId, flag);
+    return error;
 }
 
 rtError_t ApiImpl::NotifyGetAddrOffset(Notify * const inNotify, uint64_t * const devAddrOffset)
@@ -8995,12 +8975,37 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
-    error = GetTaskType(taskInfo, &params->type);
+    error = ConvertTaskType(taskInfo, &params->type);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     switch (taskInfo->type) {
         case TS_TASK_TYPE_KERNEL_AICORE:
         case TS_TASK_TYPE_KERNEL_AIVEC:
             error = GetKernelTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_EVENT_RECORD:
+            error = GetEventRecordTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
+            error = GetEventWaitTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_EVENT_RESET:
+            error = GetEventResetTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_CAPTURE_RECORD:
+            error = GetCaptureRecordTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_CAPTURE_WAIT:
+            error = GetCaptureWaitTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_MEM_WRITE_VALUE:
+            if (strcmp(taskInfo->typeName, "EVENT_RESET") == 0) {
+                error = GetCaptureResetTaskParams(taskInfo, params);
+            } else {
+                error = GetWriteValueTaskParams(taskInfo, params);
+            }
+            break;
+        case TS_TASK_TYPE_MEM_WAIT_VALUE:
+            error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG(
@@ -9027,6 +9032,18 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
     switch (params->type) {
         case RT_TASK_KERNEL:
             error = UpdateKernelParams(taskInfo, params);
+            break;
+        case RT_TASK_EVENT_RECORD:
+        case RT_TASK_EVENT_WAIT:
+        case RT_TASK_EVENT_RESET:
+            RT_LOG(RT_LOG_ERROR, "cannot update the event task params yet");
+            error = RT_ERROR_INVALID_VALUE;
+            break;
+        case RT_TASK_VALUE_WRITE:
+            error = UpdateWriteValueTaskParams(taskInfo, params);
+            break;
+        case RT_TASK_VALUE_WAIT:
+            error = UpdateWaitValueTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[0, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");
@@ -9099,7 +9116,7 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
     const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
-    return GetTaskType(taskInfo, type);
+    return ConvertTaskType(taskInfo, type);
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)

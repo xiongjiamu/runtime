@@ -951,18 +951,6 @@ struct drv_mem_location {
     enum drv_mem_side side;
 };
 
-typedef enum drv_uvm_location_type {
-    DRV_UVM_LOCATION_TYPE_INVALID = 0,
-    DRV_UVM_LOCATION_TYPE_DEVICE,
-    DRV_UVM_LOCATION_TYPE_HOST,
-    DRV_UVM_LOCATION_TYPE_HOST_NUMA,
-} drv_uvm_location_type;
-
-struct drv_uvm_location {
-    drv_uvm_location_type type;
-    int id;
-};
-
 struct drv_mem_access_desc {
     drv_mem_access_type type;
     struct drv_mem_location location;
@@ -1336,6 +1324,7 @@ typedef enum tagDrvFeature {
     FEATURE_SVM_MEM_HOST_UVA = 8,
     FEATURE_DMS_GET_QOS_MASTER_CONFIG = 9,
     FEATURE_DMS_QUERY_CHIP_DIE_ID = 10, /* Query by physical device id */
+    FEATURE_APM_RES_MAP_REMOTE = 12,
     FEATURE_MAX
 } drvFeature_t;
 /*=============================== query feature END ===============================*/
