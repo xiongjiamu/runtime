@@ -211,9 +211,9 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
 }
 
 // 在 auto-split stream 上分配 TaskInfo
-rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, AutoSplitSqContext *curCtx,
-    uint32_t sqeNum, TaskInfo **taskInfo, uint32_t &pos)
+rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, TaskInfo **taskInfo, uint32_t &pos)
 {
+    AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
     // 检查是否需要扩容 host SQ buffer
     if ((curCtx->curStreamSqeCount + sqeNum) > (curStream->GetSqeBufferSize() / sizeof(rtDavidSqe_t))) {
         rtError_t error = ExpandHostSqeBufferLocked(curStream);
