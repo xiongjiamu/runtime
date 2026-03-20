@@ -98,6 +98,7 @@ public:
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
     void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
+    rtError_t UpdateSnapShotSqe() override;
 protected:
     bool isHasArgPool_{false};
 

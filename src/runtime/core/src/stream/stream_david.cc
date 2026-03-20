@@ -1045,6 +1045,14 @@ rtError_t DavidStream::Restore()
     return RT_ERROR_NONE;
 }
 
+bool DavidStream::IsNeedUpdateTask(const TaskInfo * const updateTask) const
+{
+    const std::vector<tagTsTaskType> updateTasks =
+        {TS_TASK_TYPE_STREAM_SWITCH, TS_TASK_TYPE_MODEL_TASK_UPDATE, TS_TASK_TYPE_MEMCPY};
+    
+    return std::find(updateTasks.begin(), updateTasks.end(), updateTask->type) != updateTasks.end();
+}
+
 uint32_t DavidStream::GetDelayRecycleTaskSqeNum(void) const
 {
     if (IsSoftwareSqEnable()) {
@@ -1459,6 +1467,46 @@ void DavidStream::GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) {
         }
         (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
     }
+}
+
+rtError_t DavidStream::UpdateSnapShotSqe()
+{
+    if (IsSoftwareSqEnable()) {
+        return Stream::UpdateSnapShotSqe();
+    }
+
+    if (taskResMang_ == nullptr) {
+        RT_LOG(RT_LOG_WARNING, "taskResMang_ is null, device_id=%u, stream_id=%d.",
+            device_->Id_(), Id_());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    uint16_t head = 0U;
+    uint16_t tail = 0U;
+    (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetHeadTail(head, tail);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
+
+    TaskInfo *nextTask = nullptr;
+    for (uint32_t i = head; i < tail;) {
+        nextTask = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(i);
+        if (unlikely(nextTask == nullptr)) {
+            i++;
+            continue;
+        }
+
+        if (IsNeedUpdateTask(nextTask)) {
+            const rtError_t error = SubmitMemCpyAsyncTask(nextTask);
+            ERROR_RETURN(error, "update task failed, stream_id=%d, task_id=%hu, ret=%d",
+                Id_(), nextTask->id, error);
+        }
+        i = static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum;
+    }
+
+    Stream * const defaultStream = context_->DefaultStream_();
+    constexpr uint32_t waitTimeout = 1000u * 60u * 10u;
+    const rtError_t error = defaultStream->Synchronize(false, waitTimeout);
+    ERROR_RETURN(error, "Synchronize failed, streamId=%u, retCode=%#x.", Id_(), error);
+    return RT_ERROR_NONE;
 }
 
 }  // namespace runtime
