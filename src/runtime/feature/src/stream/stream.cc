@@ -3176,14 +3176,21 @@ rtError_t Stream::HandleTaskDisable(TaskInfo* workTask, CaptureModel* model)
 rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uint8_t* sqeBufferBackup, uint32_t sendSqeNum)
 {
     model->SetKernelTaskId(static_cast<uint32_t>(workTask->id), streamId_);
-    // 获取老的sqe
+    // 获取老的sqe	 
     uint8_t* oldhostSqeAddr = sqeBuffer_ + sizeof(rtStarsSqe_t) * workTask->pos;
+    if (workTask->type == TS_TASK_TYPE_CAPTURE_WAIT) {
+        // 构造sqe时会使用到当前stream的PosTail，因此先构造sqe，再将task add进stream
+        rtTsCommand_t cmdLocal = {};
+        cmdLocal.cmdType = RT_TASK_COMMAND_TYPE_STARS_SQE;
+        ToConstructSqe(workTask, cmdLocal.cmdBuf.u.starsSqe);
+        oldhostSqeAddr = RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe);
+    }
     // Update the host-side head and tail
     rtError_t error = StarsAddTaskToStreamForModelUpdate(workTask, sendSqeNum);
     ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
-    auto ret = memcpy_s(
-        RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
+    auto ret = memcpy_s(	 
+        RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),	 
         RtPtrToPtr<void*>(oldhostSqeAddr), sendSqeNum * sizeof(rtStarsSqe_t));
 
     COND_RETURN_ERROR(
