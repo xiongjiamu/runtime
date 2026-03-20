@@ -534,30 +534,32 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
         "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
         ringBufferSize_, len);
     const uint32_t qosOffset = ringBufferSize_ - len;
-    RtsQos_t *devRtsQos = RtValueToPtr<RtsQos_t *>(RtPtrToValue<const void *>(deviceRingBufferAddr_) + qosOffset);
+    RtQos_t *devRtQos = RtValueToPtr<RtQos_t *>(RtPtrToValue<const void *>(deviceRingBufferAddr_) + qosOffset);
     
-    std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtsQos_t)]);
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtQos_t)]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
 
     Driver * const devDrv = device_->Driver_();
-    rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(RtsQos_t), devRtsQos,
-        sizeof(RtsQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
-    ERROR_RETURN(error, "Failed to Memcpy from dev to host, len=%u(bytes)", sizeof(RtsQos_t));
+    rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(RtQos_t), devRtQos,
+        sizeof(RtQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
+    ERROR_RETURN(error, "Failed to Memcpy from dev to host, len=%u(bytes)", sizeof(RtQos_t));
 
-    RtsQos_t *hostRtsQos = RtPtrToPtr<RtsQos_t *, char_t *>(hostAddr.get());
-    if ((hostRtsQos->header.magic != RINGBUFFER_QOS_MAGIC) ||
-        (hostRtsQos->header.len != sizeof(hostRtsQos->qos)) || 
-        ((hostRtsQos->header.depth * sizeof(ts_qos_cfg_t)) > hostRtsQos->header.len)) {
+    RtQos_t *hostRtQos = RtPtrToPtr<RtQos_t *, char_t *>(hostAddr.get());
+    if ((hostRtQos->header.magic != RINGBUFFER_QOS_MAGIC) ||
+        (hostRtQos->header.len != sizeof(hostRtQos->qos)) ||
+        ((hostRtQos->header.depth * sizeof(TsQosCfg_t)) > hostRtQos->header.len) ||
+        (hostRtQos->header.depth <= (static_cast<uint32_t>(QosMasterType::MASTER_AIV_INS) -
+            static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT)))) {
         // 二包不兼容或者ringbuffer中的数据异常
         RT_LOG(RT_LOG_WARNING, "The qosinfo in ringbuffer is invalid, use ipc channel.");
         return RT_ERROR_INVALID_VALUE;
     }
 
-    ts_qos_cfg_t tsQosCfgArray[hostRtsQos->header.depth];
-    memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtsQos->qos, hostRtsQos->header.depth * sizeof(ts_qos_cfg_t));
+    TsQosCfg_t tsQosCfgArray[hostRtQos->header.depth];
+    memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
     uint32_t index = 0;
-    qos_master_config_type_t aicoreQosCfg = {};
-    for(int i = 0; i < hostRtsQos->header.depth; i++) {
+    QosMasterConfigType_t aicoreQosCfg = {};
+    for(int i = 0; i < hostRtQos->header.depth; i++) {
         if(tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT) 
             && tsQosCfgArray[i].type <= static_cast<uint8_t>(QosMasterType::MASTER_AIV_INS)) {
             aicoreQosCfg.type = static_cast<QosMasterType>(tsQosCfgArray[i].type);

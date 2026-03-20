@@ -41,7 +41,7 @@ enum class QosMasterType : uint32_t {
 };
 
 // 这个结构体需要和QOS drv中定义的结构体保持一致
-typedef struct qos_master_config_type {
+typedef struct QosMasterConfigType {
     QosMasterType type;
     uint32_t mpamId;
     uint32_t qos;
@@ -49,10 +49,10 @@ typedef struct qos_master_config_type {
     uint64_t bitmap[QOS_MASTER_BITMAP_LEN];
     uint32_t mode = MAX_UINT32_NUM;
     uint32_t reserved[QOS_CFG_RESERVED_LEN - 1];
-} qos_master_config_type_t;
+} QosMasterConfigType_t;
 
 // 这个结构体需要和tsch中定义的结构体保持一致
-typedef struct ts_qos_cfg {
+typedef struct TsQosCfg {
     uint64_t bitmap;
     uint32_t mpamId;
     uint32_t qos;
@@ -60,20 +60,20 @@ typedef struct ts_qos_cfg {
     uint8_t type;
     uint8_t replaceEn;
     uint8_t vfEn;
-    uint8_t Status;
-} ts_qos_cfg_t;
+    uint8_t status;
+} TsQosCfg_t;
 
-typedef struct RtsQosHeader {
+typedef struct RtQosHeader {
     uint32_t magic;
-    uint32_t depth;         // 实际写入的 ts_qos_cfg_t 的数量
+    uint32_t depth;         // 实际写入的 TsQosCfg_t 的数量
     uint32_t len;           // 数据区的长度
     uint32_t reserved[3];
-} RtsQosHeader_t;
+} RtQosHeader_t;
 
-typedef struct RtsQos {
-    RtsQosHeader header;
-    uint8_t qos[QOS_INFO_LEN - sizeof(RtsQosHeader_t)];
-} RtsQos_t;
+typedef struct RtQos {
+    RtQosHeader_t header;
+    uint8_t qos[QOS_INFO_LEN - sizeof(RtQosHeader_t)];
+} RtQos_t;
 
 }
 }
