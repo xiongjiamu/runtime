@@ -104,7 +104,7 @@ struct PoolDependencyFea {
     uint32_t eventDependencies = 0;  // Reuse between streams with event
     uint32_t internalDependencies = 0; // Reuse between streams, alloc must wait until free
     uint32_t opportunistic = 0;      // Reuse between streams, failed when free not executed before alloc
-    uint32_t waterMark = 0;
+    uint64_t waterMark = 0;
 };
 
 enum class ReuseFlag : int32_t {
