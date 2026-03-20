@@ -89,7 +89,6 @@ DavidStream::~DavidStream()
             RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
             (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
         }
- 
         FreeStreamIdAndSqCq();
         ReleaseStreamArgRes();
         devTilingTblAddr.clear();
