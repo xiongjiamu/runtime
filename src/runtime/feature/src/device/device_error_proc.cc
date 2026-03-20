@@ -571,8 +571,7 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
                 aicoreQosCfg.mode = 0;
             }
             index = static_cast<uint32_t>(tsQosCfgArray[i].type) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
-            // xxxx 验证结束之后改为INFO日志
-            RT_LOG(RT_LOG_ERROR, "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
+            RT_LOG(RT_LOG_INFO, "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
                 static_cast<QosMasterType>(tsQosCfgArray[i].type), tsQosCfgArray[i].mpamId, tsQosCfgArray[i].qos, 
                 tsQosCfgArray[i].pmg, tsQosCfgArray[i].replaceEn, index);
             device_->SetQosCfg(aicoreQosCfg, index);
