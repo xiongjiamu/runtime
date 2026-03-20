@@ -613,6 +613,8 @@ add_executable(runtime_utest_api_910B
     rt_utest_api_others.cc
     rt_utest_api_910b.cc
     rt_utest_uvm.cc
+    rt_utest_api_soma.cc
+    rt_utest_soma.cc
 )
 
 target_compile_definitions(runtime_utest_api_910B PUBLIC
