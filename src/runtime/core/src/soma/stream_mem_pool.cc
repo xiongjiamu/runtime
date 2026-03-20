@@ -514,7 +514,6 @@ rtError_t PoolRegistry::Init()
     error = RegisterSomaCallBack();
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Soma Callback register failed, reCode=%#x.", error);
-        SegmentManager::DeleteSegment(globalSegment_);
         DeleteManager(poolAllocator_);
         return error;
     }
