@@ -217,8 +217,6 @@ namespace tsd {
 
     int32_t TsdExecuteCmd(const std::string &cmd);
 
-    bool GetConfigIniValueInt32(const std::string &fileName, const std::string &key, int32_t &val);
-
     /**
      * @ingroup TSD
      * @brief PackSystem: safety strerror
