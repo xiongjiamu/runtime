@@ -32,7 +32,9 @@
 namespace cce {
 
 namespace runtime {
-constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (64ULL << 30);  // 64 GB
+// SOMA virtual memory address range: 12TB-14TB
+constexpr uint64_t DEVICE_POOL_VADDR_START = (12ULL << 40);  // 12 TB
+constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (2ULL << 40);  // 2 TB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr size_t HASH_GOLDEN_RATIO = 0x9e3779b9U;
