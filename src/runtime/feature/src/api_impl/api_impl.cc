@@ -4107,7 +4107,7 @@ rtError_t ApiImpl::ModelBindStream(Model * const mdl, Stream * const stm, const 
 rtError_t ApiImpl::UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx)
 {
     for (Stream *slave : autoSplitCtx->slaveStreams) {
-        if (slave != nullptr) {
+        if (slave != nullptr && slave->isModelComplete == true) {
             rtError_t slaveErr = ctx->ModelUnbindStream(mdl, slave);
             if (slaveErr != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
@@ -4127,7 +4127,6 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
         "Model unbind to stream failed, model is not in current ctx.");
 
     // 自动切分场景需解绑 slave streams
-    // 注意: 假设此操作与任务提交不会并发执行
     if (mdl->IsAutoSplitSq()) {
         AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
         if (autoSplitCtx != nullptr) {
