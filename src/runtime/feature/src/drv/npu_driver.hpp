@@ -14,6 +14,8 @@
 #include "runtime/mem.h"
 #include "securec.h"
 #include "dev_info_manage.h"
+#include <mutex>
+#include <unordered_map>
 #include <unordered_set>
 #include "driver/ascend_hal.h"
 #include "npu_driver_base.hpp"
@@ -678,6 +680,7 @@ public:
                              int64_t &chipId, int64_t &dieId) override;
     rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) override;
 private:
+    bool EnableHostRegisterQueryAttrFeature(const uint32_t deviceId);
     rtError_t ManagedMemAllocInner(void **const dptr, const uint64_t size, const ManagedMemFlag flag,
         const uint32_t deviceId, const uint16_t moduleId = MODULEID_RUNTIME);
     rtError_t DevMemAllocManaged(void **const dptr, const uint64_t size, const rtMemType_t type,
@@ -711,6 +714,8 @@ private:
     bool isTsvOpen_ = false;
     int64_t envType_ = 3;  // 0:FPGA 1:EMU 2:ESL 3:ASIC
     drvStatus_t drvStatus_ = DRV_STATUS_INITING;
+    std::mutex hostRegisterFeatureMutex_;
+    std::unordered_map<uint32_t, bool> hostRegisterFeatureState_;
     Atomic<uint32_t> sqHeadRetryMaxNum_{0U};
     Atomic<uint32_t> sqHeadQueryFailNum_{0U};
     Atomic<uint32_t> sqTailRetryMaxNum_{0U};

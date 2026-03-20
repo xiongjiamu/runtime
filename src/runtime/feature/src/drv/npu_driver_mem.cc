@@ -24,6 +24,23 @@
 namespace cce {
 namespace runtime {
 
+bool NpuDriver::EnableHostRegisterQueryAttrFeature(const uint32_t deviceId)
+{
+    const std::lock_guard<std::mutex> lock(hostRegisterFeatureMutex_);
+    auto iter = hostRegisterFeatureState_.find(deviceId);
+    if (iter != hostRegisterFeatureState_.end()) {
+        RT_LOG(RT_LOG_DEBUG, "Reuse host register query attr feature state=%d, deviceId=%u.",
+            static_cast<int32_t>(iter->second), deviceId);
+        return iter->second;
+    }
+
+    const bool isSupported = CheckIsSupportFeature(deviceId, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
+    hostRegisterFeatureState_[deviceId] = isSupported;
+    RT_LOG(RT_LOG_INFO, "Cache host register query attr feature state=%d, deviceId=%u.",
+        static_cast<int32_t>(isSupported), deviceId);
+    return isSupported;
+}
+
 rtError_t NpuDriver::MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const in,
     rtMallocHostSharedMemoryOut * const out, const uint32_t deviceId)
 {
@@ -185,6 +202,8 @@ rtError_t NpuDriver::HostRegister(void *ptr, uint64_t size, rtHostRegisterType t
     if ((typeMask & RT_HOST_REGISTER_READONLY) != 0U) {
         flag |= MEM_REGISTER_READ_ONLY;
     }
+
+    (void)EnableHostRegisterQueryAttrFeature(deviceId);
     RT_LOG(RT_LOG_INFO, "memory type %u.", flag);
     const drvError_t drvRet = halHostRegister(ptr, static_cast<UINT64>(size), flag,
         deviceId, devPtr);

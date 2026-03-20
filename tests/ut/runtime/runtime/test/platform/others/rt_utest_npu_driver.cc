@@ -27,6 +27,14 @@ using namespace testing;
 using namespace cce::runtime;
 
 DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr);
+static int32_t g_halSupportFeatureCallCnt = 0;
+
+bool halSupportFeature_register_query_cache(uint32_t devId, drvFeature_t type)
+{
+    EXPECT_EQ(type, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
+    g_halSupportFeatureCallCnt++;
+    return (devId == 0U);
+}
 
 class NpuDriverTest : public testing::Test
 {
@@ -4089,6 +4097,50 @@ TEST_F(NpuDriverTest, host_register_03)
 
     error = rtsHostRegister(&ptr, 100, RT_HOST_REGISTER_MAPPED, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(NpuDriverTest, host_register_query_feature_cache)
+{
+    rtError_t error;
+    int ptr = 10;
+    void *devAddr = reinterpret_cast<void *>(0x1234U);
+    void **devPtr = &devAddr;
+    NpuDriver *rawDrv = new NpuDriver();
+    g_halSupportFeatureCallCnt = 0;
+
+    MOCKER(halSupportFeature)
+        .stubs()
+        .will(invoke(halSupportFeature_register_query_cache));
+
+    MOCKER(halHostRegister)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    error = rawDrv->HostRegister(&ptr, 100, RT_HOST_REGISTER_MAPPED, devPtr, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rawDrv->HostRegister(&ptr, 100, RT_HOST_REGISTER_MAPPED, devPtr, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rawDrv->HostRegister(&ptr, 100, RT_HOST_REGISTER_MAPPED, devPtr, 1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    EXPECT_EQ(g_halSupportFeatureCallCnt, 2);
+    delete rawDrv;
+}
+
+TEST_F(NpuDriverTest, CheckIsSupportFeature_register_query_attr)
+{
+    NpuDriver *rawDrv = new NpuDriver();
+
+    MOCKER(halSupportFeature)
+        .stubs()
+        .will(returnValue(true));
+
+    const bool ret = rawDrv->CheckIsSupportFeature(0, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
+    EXPECT_TRUE(ret);
+
+    delete rawDrv;
 }
 
 DVresult drvMemGetAttribute_1(DVdeviceptr vptr, struct DVattribute *attr)
