@@ -848,7 +848,7 @@ public:
         programMtx_.unlock();
     }
 
-    rtError_t SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index) override;
+    rtError_t SetQosCfg(const qosMasterConfigType& qosCfg, uint32_t index) override;
 
     const qos_master_config_t& GetQosCfg()
     {

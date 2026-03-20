@@ -939,18 +939,18 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
-static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type & aicoreQosCfg)
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qosMasterConfigType & aicoreQosCfg)
 {
-    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type));
+    int32_t bufSize = static_cast<int32_t>(sizeof(qosMasterConfigType));
     RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
         deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
     const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
         static_cast<void *>(&aicoreQosCfg), &bufSize);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support get aicore qos config.");
-    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type)))) {
+    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qosMasterConfigType)))) {
         RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
-            bufSize, sizeof(qos_master_config_type), static_cast<uint32_t>(error));
+            bufSize, sizeof(qosMasterConfigType), static_cast<uint32_t>(error));
         return RT_ERROR_DRV_ERR;
     }
     RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
@@ -960,7 +960,7 @@ static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_t
 
 rtError_t RawDevice::GetQosInfoByIpc()
 {
-    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
+    std::array<qosMasterConfigType, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
@@ -2430,7 +2430,7 @@ rtError_t RawDevice::SetSupportHcomcpuFlag()
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index)
+rtError_t RawDevice::SetQosCfg(const qosMasterConfigType& qosCfg, uint32_t index)
 {
     COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE,
                     "index is invalid, index=%u.", index);

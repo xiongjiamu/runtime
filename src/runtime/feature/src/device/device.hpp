@@ -84,7 +84,7 @@ enum rtTschVersion {
 #define MAX_ACC_QOS_CFG_NUM 4
 
 typedef struct qos_master_config {
-    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg;
+    std::array<qosMasterConfigType, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg;
     bool isAicoreQosConfiged{false};
 } qos_master_config_t;
 
@@ -234,7 +234,7 @@ public:
     virtual rtError_t RegisterAndLaunchDcacheLockOp(Context *ctx) = 0;
     virtual rtError_t SendTopicMsgVersionToAicpu() = 0;
     virtual const DevProperties& GetDevProperties(void) const = 0;
-    virtual rtError_t SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index) = 0;
+    virtual rtError_t SetQosCfg(const qosMasterConfigType& qosCfg, uint32_t index) = 0;
     bool IsStarsPlatform() const
     {
         return GetDevProperties().isStars;
