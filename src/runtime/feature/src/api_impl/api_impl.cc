@@ -238,6 +238,11 @@ TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeTaskRes);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamId);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_DevMemFree);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_Cleanup);
+TIMESTAMP_EXTERN(say_Create_SqCq_HalIoctl);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeLogicCq);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_ReleaseTaskRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_HcclLock);
 TIMESTAMP_EXTERN(SaveTaskInfo);
 TIMESTAMP_EXTERN(SqTaskSend);
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
@@ -3651,6 +3656,11 @@ void ApiImpl::DumpTimeStampPart2() const
     TIMESTAMP_DUMP(say_Destroy_Dtor_FreeStreamId);
     TIMESTAMP_DUMP(say_Destroy_Dtor_DevMemFree);
     TIMESTAMP_DUMP(say_Destroy_Dtor_Cleanup);
+    TIMESTAMP_DUMP(say_Create_SqCq_HalIoctl);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_FreeStreamRes);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_FreeLogicCq);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_ReleaseTaskRes);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_HcclLock);
 }
 
 rtError_t ApiImpl::DeviceReset(const int32_t devId, const bool isForceReset)

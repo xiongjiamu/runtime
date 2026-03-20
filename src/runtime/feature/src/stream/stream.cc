@@ -75,6 +75,10 @@ TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeTaskRes);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamId);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_DevMemFree);
 TIMESTAMP_EXTERN(say_Destroy_Dtor_Cleanup);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeLogicCq);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_ReleaseTaskRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_HcclLock);
 constexpr uint32_t ERROR_MESSAGE_MAX_SIZE = 10U;
 __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
@@ -169,10 +173,13 @@ Stream::~Stream()
         TIMESTAMP_END(say_Destroy_Dtor_FreeSvm);
 
         TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeTaskRes);
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeStreamRes);
         if ((!NeedDelSelfStream()) && (device_->GetTaskFactory() != nullptr)) {
             device_->GetTaskFactory()->FreeStreamRes(streamId_);
         }
+        TIMESTAMP_END(say_Destroy_Dtor_FreeStreamRes);
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeLogicCq);
         if (Runtime::Instance()->GetDisableThread()) {
             if (dvppGrp_ != nullptr) {
                 (void)device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(),
@@ -186,12 +193,18 @@ Stream::~Stream()
             (void)device_->Driver_()->DevMemFree(dvppRRTaskAddr_, device_->Id_());
             dvppRRTaskAddr_ = nullptr;
         }
+        TIMESTAMP_END(say_Destroy_Dtor_FreeLogicCq);
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_ReleaseTaskRes);
         ReleaseStreamTaskRes();
+        TIMESTAMP_END(say_Destroy_Dtor_ReleaseTaskRes);
+
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_HcclLock);
         if (hcclIndex_ != static_cast<uint16_t>(UINT16_MAX)) {
             const std::lock_guard<std::mutex> lk(device_->GetHcclStreamIndexMutex());
             device_->FreeHcclIndex(static_cast<uint16_t>(streamId_));
         }
+        TIMESTAMP_END(say_Destroy_Dtor_HcclLock);
         TIMESTAMP_END(say_Destroy_Dtor_FreeTaskRes);
 
         TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeStreamId);
