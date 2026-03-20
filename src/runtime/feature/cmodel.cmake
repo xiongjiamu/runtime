@@ -656,14 +656,14 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     # ---------------------------------- runtime_cmodel ----------------------------------
     if("${product_type}" STREQUAL "ascend950pr_9599")
     add_library(runtime_cmodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
         )
     else()
     add_library(runtime_cmodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -704,14 +704,14 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     # -------------------------------- runtime_camodel --------------------------------
     if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a")
     add_library(runtime_camodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
         )
     else()
     add_library(runtime_camodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
