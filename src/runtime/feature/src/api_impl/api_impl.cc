@@ -9167,17 +9167,8 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
-<<<<<<< HEAD
-<<<<<<< HEAD
     const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
     return ConvertTaskType(taskInfo, type);
-=======
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
-=======
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
->>>>>>> 7672bba1 (fix: 修复 const_cast 和 static_cast 的 const 正确性)
-    return GetTaskType(taskInfo, type);
->>>>>>> 042830d2 (fix: 修复 -Wignored-qualifiers 编译警告)
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
