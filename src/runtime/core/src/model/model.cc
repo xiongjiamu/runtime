@@ -93,17 +93,8 @@ Model::~Model() noexcept
         }
     }
 
-    if (IsAutoSplitSq()) {
-        for (uint32_t index = 0U; index < streamNum; index++) {
-            switchInfo_[index].stream_id = UINT32_MAX;
-        }
-
-        /* stream unbind sq */
-        Device * const dev = Context_()->Device_();
-        (void)dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, streamNum);
-        DELETE_A(switchInfo_);
-        isSqeSendFinish_ = false;
-    }
+    DELETE_A(switchInfo_);
+    isSqeSendFinish_ = false;
 
     {
         const std::unique_lock<std::mutex> lk(labelMapMutex_);
