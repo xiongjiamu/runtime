@@ -116,18 +116,8 @@ void DavidStream::FreeStreamIdAndSqCq()
         }
         sqRegVirtualAddr_ = 0U;
     }
-    FreeStreamId();
-
-    if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
-        SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
-        if (sqAddrMemoryManage != nullptr) {
-            (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
-        }
-    }
+    
     if (IsAutoSplitSq()) {
-        rtDeviceSqCqInfo_t sqCqInfo{sqId_, cqId_, sqRegVirtualAddr_};
-        (void)device_->GetDeviceSqCqManage()->FreeSqCqLazy(&sqCqInfo, 1U);
-
         // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
         if (autoSplitCtx_ != nullptr && !isSlaveStream_) {
             // 释放所有 slave streams
@@ -142,6 +132,26 @@ void DavidStream::FreeStreamIdAndSqCq()
         // slave stream 仅清空指针
         if (autoSplitCtx_ != nullptr && isSlaveStream_) {
             DELETE_O(autoSplitCtx_);
+        }
+        uint32_t streamNum = 1;
+        struct sq_switch_stream_info *switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
+        switchInfo_[0].stream_id = UINT32_MAX;
+        switchInfo_[0].sq_id = GetSqId();
+        switchInfo_[0].sq_depth = GetSqDepth();
+        switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+
+        /* stream unbind sq */
+        (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
+
+        rtDeviceSqCqInfo_t sqCqInfo{sqId_, cqId_, sqRegVirtualAddr_};
+        (void)device_->GetDeviceSqCqManage()->FreeSqCqLazy(&sqCqInfo, 1U);
+        DELETE_A(switchInfo_);
+    }
+    FreeStreamId();
+    if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
+        SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+        if (sqAddrMemoryManage != nullptr) {
+            (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
         }
     }
     if (GetSqIdMemAddr() != 0UL) {
