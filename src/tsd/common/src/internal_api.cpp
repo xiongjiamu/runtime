@@ -294,43 +294,6 @@ namespace tsd {
         return ret;
     }
 
-    bool GetConfigIniValueInt32(const std::string &fileName, const std::string &key, int32_t &val)
-    {
-        std::ifstream ifs(fileName, std::ifstream::in);
-
-        if (!ifs.is_open()) {
-            TSD_INFO("[TsdClient] open file[%s],errno[%d],reason[%s]", fileName.c_str(), errno, SafeStrerror().c_str());
-            return false;
-        }
-
-        bool ret = false;
-        std::string line;
-        std::string valueOfStr;
-        while (std::getline(ifs, line)) {
-            const std::size_t found = line.find(key);
-            if (found == 0UL) {
-                valueOfStr = line.substr(key.length());
-                ret = true;
-                break;
-            }
-        }
-        ifs.close();
-
-        if (ret) {
-            try {
-                val = std::stoi(valueOfStr);
-            } catch (std::exception &e) {
-                TSD_ERROR("Invalid argument[%s]:[%s], file[%s], error: %s", valueOfStr.c_str(), key.c_str(),
-                    fileName.c_str(), e.what());
-                ret = false;
-            }
-
-            TSD_INFO("Read file %s result: value=%d, valueOfStr=%s.", fileName.c_str(), val, valueOfStr.c_str());
-        }
-
-        return ret;
-    }
-
     uint32_t CalcUniqueVfId(const uint32_t deviceId, const uint32_t vfId)
     {
         if (FeatureCtrl::IsVfModeCheckedByDeviceId(deviceId)) {
