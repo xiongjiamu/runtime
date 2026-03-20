@@ -106,6 +106,7 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
     const rtError_t error = apiInstance->MemPoolMallocAsync(devPtr, size, memPoolId, exeStream);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtMemPoolMallocAsync);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
  
     return ACL_RT_SUCCESS;
@@ -125,7 +126,7 @@ rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
     const rtError_t error = apiInstance->MemPoolFreeAsync(ptr, exeStream);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtMemPoolFreeAsync);
- 
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
