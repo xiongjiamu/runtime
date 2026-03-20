@@ -65,7 +65,8 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
  
     // Align the allocation size to DEVICE_POOL_MIN_BLOCK_SIZE
     uint64_t aligned_size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
-    rtError_t error = SomaApi::AllocFromMemPool(devPtr, aligned_size, memPoolId, streamId);
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    rtError_t error = SomaApi::AllocFromMemPool(devPtr, aligned_size, memPoolId, streamId, flag);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
     RT_LOG(RT_LOG_INFO, "Memory allocated success! Start ptr=0x%llx, end ptr=0x%llx", size, RtPtrToValue<void *>(memPoolId),
            RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
