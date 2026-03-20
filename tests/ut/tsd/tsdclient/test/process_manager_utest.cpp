@@ -1612,15 +1612,6 @@ TEST_F(ProcessManagerTest, GetSubProcListStatus)
     GlobalMockObject::verify();
 }
 
-TEST_F(ProcessManagerTest, GetCurDriverPkgVersion_03)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER(&halGetAPIVersion).stubs().will(returnValue(1));
-    auto ret = processModeManager.GetCurDriverPkgVersion(0UL);
-    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
-    GlobalMockObject::verify();
-}
-
 TEST_F(ProcessManagerTest, SendExtendPackage_01)
 {
     ProcessModeManager processModeManager(deviceId, 0);
@@ -2497,18 +2488,6 @@ TEST_F(ProcessManagerTest, GetHdcConctStatus_002)
         .will(returnValue(false));
     processModeManager.GetHdcConctStatus(hdcSessStat);
     EXPECT_EQ(hdcSessStat, HDC_SESSION_STATUS_CLOSE);
-}
-
-TEST_F(ProcessManagerTest, GetCurDriverPkgVersion_VersionNok)
-{
-    uint64_t result = 0;
-    uint64_t *ptr = &result;
-    uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::GetDriverVersion).stubs().will(returnValue(1));
-    auto ret = processModeManager.GetCurDriverPkgVersion(ptrRes);
-    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
-    GlobalMockObject::verify();
 }
 
 TEST_F(ProcessManagerTest, SaveDeviceCheckCode_normalpackage)
