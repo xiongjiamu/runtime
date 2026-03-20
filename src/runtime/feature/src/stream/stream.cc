@@ -69,6 +69,12 @@ TIMESTAMP_EXTERN(say_Destroy_WaitAsyncRecycle);
 TIMESTAMP_EXTERN(say_Destroy_DelayRecycle);
 TIMESTAMP_EXTERN(say_Destroy_UnSubscribe);
 TIMESTAMP_EXTERN(say_Destroy_SubmitMaintenance);
+TIMESTAMP_EXTERN(say_Create_BufferAlloc);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeSvm);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeTaskRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamId);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_DevMemFree);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_Cleanup);
 constexpr uint32_t ERROR_MESSAGE_MAX_SIZE = 10U;
 __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
@@ -158,8 +164,11 @@ Stream::~Stream()
             return;
         }
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeSvm);
         (void)FreeExecutedTimesSvm();
+        TIMESTAMP_END(say_Destroy_Dtor_FreeSvm);
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeTaskRes);
         if ((!NeedDelSelfStream()) && (device_->GetTaskFactory() != nullptr)) {
             device_->GetTaskFactory()->FreeStreamRes(streamId_);
         }
@@ -183,11 +192,15 @@ Stream::~Stream()
             const std::lock_guard<std::mutex> lk(device_->GetHcclStreamIndexMutex());
             device_->FreeHcclIndex(static_cast<uint16_t>(streamId_));
         }
+        TIMESTAMP_END(say_Destroy_Dtor_FreeTaskRes);
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_FreeStreamId);
         if (device_->GetDevRunningState() != static_cast<uint32_t>(DEV_RUNNING_DOWN)) {
             FreeStreamId();
         }
+        TIMESTAMP_END(say_Destroy_Dtor_FreeStreamId);
 
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_DevMemFree);
         for (void * const switchArg : switchNArg_) {
             TIMESTAMP_BEGIN(rtStreamDestroy_drvMemFreeManaged_arg);
             (void)device_->Driver_()->DevMemFree(switchArg, device_->Id_());
@@ -221,6 +234,9 @@ Stream::~Stream()
         if (GetSqIdMemAddr() != 0UL) {
             device_->FreeSqIdMemAddr(GetSqIdMemAddr());
         }
+        TIMESTAMP_END(say_Destroy_Dtor_DevMemFree);
+
+        TIMESTAMP_BEGIN(say_Destroy_Dtor_Cleanup);
         recordDevMemAddr_.clear();
         devTilingTblAddr.clear();
         captureStream_ = nullptr;
@@ -252,6 +268,7 @@ Stream::~Stream()
         DELETE_A(sqeBuffer_);
     } catch(...) {
     }
+    TIMESTAMP_END(say_Destroy_Dtor_Cleanup);
     latestModelId_ = MAX_INT32_NUM;
 }
 
@@ -599,6 +616,7 @@ rtError_t Stream::Setup()
                           "new task public buffer failed, size=%hu", taskPublicBuffSize_);
     }
 
+    TIMESTAMP_BEGIN(say_Create_BufferAlloc);
     if (CheckASyncRecycle() && !IsSeparateSendAndRecycle()) {
         SetIsSupportASyncRecycle(true);
         davinciTaskListSize_ = STREAM_PUBLIC_TASK_BUFF_SIZE;
@@ -626,6 +644,7 @@ rtError_t Stream::Setup()
     }
     (void)memset_s(wrRecordQueue_.queue, rtsqDepth * sizeof(uint32_t), 0, rtsqDepth * sizeof(uint32_t));
     wrRecordQueue_.size = rtsqDepth;
+    TIMESTAMP_END(say_Create_BufferAlloc);
 
     TIMESTAMP_BEGIN(say_Create_CheckGroup);
     error = CheckGroup();

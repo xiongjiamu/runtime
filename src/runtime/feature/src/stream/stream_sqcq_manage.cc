@@ -13,6 +13,8 @@
 
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(say_Create_SqCq_Lock);
+TIMESTAMP_EXTERN(say_Create_SqCq_DrvAlloc);
 StreamSqCqManage::StreamSqCqManage(Device * const dev) : NoCopy(), device_(dev), normalCq_(UINT32_MAX) {}
 void StreamSqCqManage::FillStreamInfoEx(const Stream * const stm, rtStreamInfoExMsg_t &infoEX) const
 {
@@ -80,7 +82,10 @@ rtError_t StreamSqCqManage::AllocStreamSqCq(const Stream * const newStm, const u
     infoPtr->tsSqType = newStm->GetTsSqAllocType();
     infoPtr->swsqFlag = true;
 
-    const std::lock_guard<std::mutex> stmLock(streamMapLock_);
+    TIMESTAMP_BEGIN(say_Create_SqCq_Lock);
+    streamMapLock_.lock();
+    TIMESTAMP_END(say_Create_SqCq_Lock);
+    const std::lock_guard<std::mutex> stmLock(streamMapLock_, std::adopt_lock);
     sqId = 0U;
     cqId = 0U;
     // One-to-one mapping between SQ and CQ for stars, CQ not reuse
@@ -309,8 +314,10 @@ rtError_t StreamSqCqManage::Alloc(const uint32_t streamId, const uint32_t drvFla
     }
 
     RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, drvFlag=%u", device_->Id_(), device_->DevGetTsId(), drvFlag);
+    TIMESTAMP_BEGIN(say_Create_SqCq_DrvAlloc);
     const rtError_t error = device_->Driver_()->NormalSqCqAllocate(device_->Id_(),
         device_->DevGetTsId(), drvFlag, &sqId, &cqId, info, len, msg, msgLen);
+    TIMESTAMP_END(say_Create_SqCq_DrvAlloc);
     if (unlikely(error != RT_ERROR_NONE)) {
         // no log here, may be retry outside
         return error;

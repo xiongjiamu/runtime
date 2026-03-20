@@ -230,6 +230,14 @@ TIMESTAMP_EXTERN(say_Destroy_WaitAsyncRecycle);
 TIMESTAMP_EXTERN(say_Destroy_DelayRecycle);
 TIMESTAMP_EXTERN(say_Destroy_UnSubscribe);
 TIMESTAMP_EXTERN(say_Destroy_SubmitMaintenance);
+TIMESTAMP_EXTERN(say_Create_BufferAlloc);
+TIMESTAMP_EXTERN(say_Create_SqCq_Lock);
+TIMESTAMP_EXTERN(say_Create_SqCq_DrvAlloc);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeSvm);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeTaskRes);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_FreeStreamId);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_DevMemFree);
+TIMESTAMP_EXTERN(say_Destroy_Dtor_Cleanup);
 TIMESTAMP_EXTERN(SaveTaskInfo);
 TIMESTAMP_EXTERN(SqTaskSend);
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
@@ -3635,6 +3643,14 @@ void ApiImpl::DumpTimeStampPart2() const
     TIMESTAMP_DUMP(say_Destroy_DelayRecycle);
     TIMESTAMP_DUMP(say_Destroy_UnSubscribe);
     TIMESTAMP_DUMP(say_Destroy_SubmitMaintenance);
+    TIMESTAMP_DUMP(say_Create_BufferAlloc);
+    TIMESTAMP_DUMP(say_Create_SqCq_Lock);
+    TIMESTAMP_DUMP(say_Create_SqCq_DrvAlloc);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_FreeSvm);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_FreeTaskRes);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_FreeStreamId);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_DevMemFree);
+    TIMESTAMP_DUMP(say_Destroy_Dtor_Cleanup);
 }
 
 rtError_t ApiImpl::DeviceReset(const int32_t devId, const bool isForceReset)
