@@ -590,6 +590,10 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
 
 bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
 {
+    if (poolAllocator_ == nullptr) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
     return ptr >= poolAllocator_->PoolSegAddr() && ptr < poolAllocator_->PoolSegAddr() + poolAllocator_->PoolSize();
 }
 
