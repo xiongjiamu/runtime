@@ -181,7 +181,10 @@ public:
     }
 
     static void DestroyPoolRegistry() {
-        delete poolRegistry_;
+        if (poolRegistry_ != nullptr) {
+            delete poolRegistry_;
+            poolRegistry_ = nullptr;
+        }
     }
     rtError_t Init();
     ~PoolRegistry();
