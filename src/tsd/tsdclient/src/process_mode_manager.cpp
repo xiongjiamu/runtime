@@ -1810,32 +1810,6 @@ TSD_StatusT ProcessModeManager::GetCurDriverPkgVersion(const uint64_t ptr)
     return TSD_OK;
 }
 
-TSD_StatusT ProcessModeManager::NotifyPmToStartTsdaemon()
-{
-    void *handle = dlopen(START_APP_SO.c_str(),
-        ((static_cast<uint32_t>(RTLD_LAZY))|(static_cast<uint32_t>(RTLD_GLOBAL))));
-    if (handle == nullptr) {
-        TSD_ERROR("open libgroup_client.so error:%s", dlerror());
-        return TSD_INTERNAL_ERROR;
-    }
-    const ScopeGuard closeHandleGuard([&handle]() {
-        dlclose(handle);
-    });
-    using StartAppFunc = int32_t (*)(const char *appName, const size_t nameLen, const int32_t timeout);
-    const StartAppFunc tsdStartFuncPtr = reinterpret_cast<StartAppFunc>(dlsym(handle, "GrpOwnerClientStartApp"));
-    if (tsdStartFuncPtr == nullptr) {
-        TSD_ERROR("dlsym GrpOwnerClientStartApp error:%s", dlerror());
-        return TSD_INTERNAL_ERROR;
-    }
-    const auto ret = tsdStartFuncPtr(TSDEMON_START_APP.c_str(), TSDEMON_START_APP.size(), TSD_START_TIMEOUT);
-    if (ret != 0U) {
-        TSD_ERROR("tsdStartFuncPtr errorRet:%u", ret);
-        return TSD_INTERNAL_ERROR;
-    }
-    TSD_RUN_INFO("NotifyPmToStartTsdaemon success");
-    return TSD_OK;
-}
-
 TSD_StatusT ProcessModeManager::ProcessCloseSubProcList(const ProcStatusParam *closeList, const uint32_t listSize)
 {
     TSD_RUN_INFO("enter ExecuteClosePidList cnt:%u, tsdSupportLevel_:%u", listSize, tsdSupportLevel_);
