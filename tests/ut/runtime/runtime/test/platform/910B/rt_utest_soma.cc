@@ -241,6 +241,40 @@ TEST_F(SomaTest, StreamEventReuseTest_Reuse_None)
     PoolRegistry::Instance().RemoveMemPool(memPool);
 }
 
+TEST_F(SomaTest, FindMemPoolByPtrTest)
+{
+    rtError_t error = RT_ERROR_NONE;
+    SegmentManager *ret = nullptr;
+    uint64_t size = DEVICE_POOL_ALIGN_SIZE;
+    uint64_t ptr = 0;
+
+    SegmentManager *memPool1 = nullptr;
+    error = PoolRegistry::Instance().CreateMemPool(size, 0U, true, memPool1);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+    ASSERT_NE(memPool1, nullptr);
+    ptr = memPool1->PoolSegAddr();
+    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr - 1);
+    EXPECT_NE(ret, memPool1);
+    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    EXPECT_EQ(ret, memPool1);
+    EXPECT_EQ(ret->PoolSize(), size);
+    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize() - 1);
+    EXPECT_EQ(ret, memPool1);
+    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize());
+    EXPECT_NE(ret, memPool1);
+
+    SegmentManager *memPool2 = nullptr;
+    error = PoolRegistry::Instance().CreateMemPool(size, 0U, true, memPool2);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+    ASSERT_NE(memPool2, nullptr);
+    ptr = memPool2->PoolSegAddr() + memPool2->PoolSize() / 2;
+    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    EXPECT_EQ(ret, memPool2);
+
+    PoolRegistry::Instance().RemoveMemPool(memPool1);
+    PoolRegistry::Instance().RemoveMemPool(memPool2);
+}
+
 TEST_F(SomaTest, SomaApiTest_Create_Destory)
 {
     rtError_t error = RT_ERROR_NONE;
