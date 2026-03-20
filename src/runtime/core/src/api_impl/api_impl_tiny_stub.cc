@@ -360,5 +360,17 @@ rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+bool ApiImplSoma::InMemPoolRegion(void * const ptr)
+{
+    UNUSED(ptr);
+    return false;
+}
+
+rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
+{
+    UNUSED(ptr);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
