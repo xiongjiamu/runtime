@@ -33,7 +33,7 @@ void UvmCallback::MemcpyAsyncCallback(void *userData)
     
     rtError_t error = driver->MemCopySync(params->dst, params->destMax, params->src, params->cnt, kindCov);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code %u %p %u %p %u %u", static_cast<uint32_t>(error), 
+        RT_LOG(RT_LOG_ERROR, "Memcopy sync failed with code=%u dst=%p destMax=%u src=%p cnt=%u kind=%u", static_cast<uint32_t>(error), 
             params->dst, params->destMax, params->src, params->cnt, static_cast<uint32_t>(kindCov));
     }
     delete params;
