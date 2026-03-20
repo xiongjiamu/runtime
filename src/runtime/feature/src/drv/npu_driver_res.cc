@@ -16,6 +16,7 @@
 #include "error_message_manage.hpp"
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(say_Create_SqCq_HalIoctl);
 
 constexpr uint32_t GET_SQ_HEAD_MAX_RETRY_TIMES = 100U;
 constexpr uint32_t GET_SQ_HEAD_QUERY_FAIL_STAT_TIMES = 1000U;
@@ -1535,7 +1536,9 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
     RT_LOG(RT_LOG_DEBUG, "normal sqcq alloc, device_id=%u, tsId=%u, flag=%u, cqId=%u, sqId=%u.",
         deviceId, tsId, normalSqCqAllocInputInfo.flag, *cqId, *sqId);
 
+    TIMESTAMP_BEGIN(say_Create_SqCq_HalIoctl);
     drvError_t drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
+    TIMESTAMP_END(say_Create_SqCq_HalIoctl);
     if (g_isAddrFlatDevice) {
         int32_t retryCountTemp = retryCount;
         while ((drvRet != DRV_ERROR_NONE) && (retryCountTemp > 0)) { // try count 10
