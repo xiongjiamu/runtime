@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "soma.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -129,7 +130,7 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
     return RT_ERROR_NONE;
 }
  
-rtError_t SomaApi::FreeToMemPool(void *ptr)
+rtError_t SomaApi::FreeToMemPool(void *ptr, bool forceFree)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_MEM_POOL_NULL, "Unable to free null pointer.");
     uint64_t p = RtPtrToValue(ptr);
@@ -137,7 +138,7 @@ rtError_t SomaApi::FreeToMemPool(void *ptr)
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%" PRIx64 ".", p);
  
-    rtError_t error = curMemPool->SegmentFree(p);
+    rtError_t error = curMemPool->SegmentFree(p, forceFree);
     ERROR_RETURN(error, "Unable to free ptr=%" PRIx64 ".", p);
  
     return RT_ERROR_NONE;
@@ -153,7 +154,7 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     uint32_t devId = curMemPool->DeviceId();
     uint64_t poolId = curMemPool->MemPoolId();
     uint64_t size = minBytesToKeep;
-    
+
     RT_LOG(RT_LOG_INFO, "Start getting attribute of mempool.");
     rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolBusySize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
@@ -228,7 +229,13 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
     return overallError;
 }
 
-SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
+bool SomaApi::InMemPoolRegion(void * const ptr)
+{
+    uint64_t p = RtPtrToValue(ptr);
+    return PoolRegistry::Instance().InMemPoolRegion(p);
+}
+
+SegmentManager* SomaApi::FindMemPoolByPtr(void * const ptr)
 {
     uint64_t p = RtPtrToValue(ptr);
     return PoolRegistry::Instance().FindMemPoolByPtr(p);
