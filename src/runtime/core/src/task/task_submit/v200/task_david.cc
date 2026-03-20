@@ -262,7 +262,7 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Try create slave stream failed.");
 
     // 分配 TaskInfo
-    error = AllocTaskInfoOnAutoSplitStream(curStream, curCtx, sqeNum, taskInfo, pos);
+    error = AllocTaskInfoOnAutoSplitStream(curStream, sqeNum, taskInfo, pos);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloc task info failed.");
 
     dstStm = curStream;
