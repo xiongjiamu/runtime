@@ -780,30 +780,6 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::SendSqe(void)
-{
-    COND_PROC((isSqeSendFinish_ == true), return RT_ERROR_NONE);
-    const uint32_t deviceId = Context_()->Device_()->Id_();
-
-    for (auto stm : StreamList_()) {
-        const uint32_t totalSqeNum = stm->GetDelayRecycleTaskSqeNum();
-        if (totalSqeNum != 0U) {
-            const rtError_t ret = Context_()->Device_()->Driver_()->StreamTaskFill(deviceId,
-                static_cast<uint32_t>(stm->Id_()),
-                RtValueToPtr<void *>(stm->GetSqBaseAddr()), RtPtrToPtr<void *, uint8_t *>(stm->GetSqeBuffer()),
-                totalSqeNum);
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill fail. device_id=%u, "
-                "stream_id=%d, model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
-        }
-
-        RT_LOG(RT_LOG_INFO, "send sqe success, device_id=%u, stream_id=%d, model_id=%u, sqeNum=%u, sqAddr=0x%llx.",
-            deviceId, stm->Id_(), Id_(), totalSqeNum, stm->GetSqBaseAddr());
-    }
-
-    isSqeSendFinish_ = true;
-    return RT_ERROR_NONE;
-}
-
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
     void* argHandle = GetAndEraseArgHandle(streamId, taskId);
