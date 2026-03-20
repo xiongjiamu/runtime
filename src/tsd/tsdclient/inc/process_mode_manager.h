@@ -187,8 +187,6 @@ public:
 
     TSD_StatusT GetCurDriverPkgVersion(const uint64_t ptr);
 
-    TSD_StatusT NotifyPmToStartTsdaemon() override;
-
     TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam *closeList, const uint32_t listSize) override;
 
     TSD_StatusT ExecuteClosePidList(const ProcStatusParam *closeList, const uint32_t startIndex, const uint32_t pidCnt);
