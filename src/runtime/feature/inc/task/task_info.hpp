@@ -413,6 +413,7 @@ void SetStarsResultForStarsVersionTask(TaskInfo* taskInfo, const rtLogicCqReport
 void DoCompleteSuccessForStarsVersionTask(TaskInfo* taskInfo, const uint32_t devId);
 void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNeedDestroy, bool isCaptureDestroy = false);
 void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy);
+void IpcEventDestroyStarsV2(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy);
 rtError_t DestroyEventSync(Event *evt);
 rtError_t SqLockUnlockTaskInit(TaskInfo* taskInfo, const bool isLock);
 rtError_t NopTaskInit(TaskInfo* taskInfo);

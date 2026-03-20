@@ -171,7 +171,7 @@ void ConstructFirstDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t 
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     sqe->va = 1U;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->awsize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
+    sqe->awsize = taskInfo->u.memWaitValueTask.awSize;
 
     constexpr uint64_t value = 0ULL;
     const uint64_t devAddr = RtPtrToValue(taskInfo->u.memWaitValueTask.writeValueAddr);

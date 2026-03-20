@@ -52,6 +52,8 @@ uint32_t GetSendDavidSqeNum(const TaskInfo* const taskInfo)
         return TASK_SQE_NUM_TWO;
     } else if (type == TS_TASK_TYPE_FUSION_KERNEL) {
         return GetSendSqeNumForFusionKernelTask(taskInfo);
+    } else if (type == TS_TASK_TYPE_IPC_WAIT) {
+        return MEM_WAIT_SQE_NUM;
     } else {
         return TASK_SQE_NUM_ONE;
     }
@@ -2223,6 +2225,8 @@ void RegTaskToDavidSqefunc(void)
     g_toDavidSqeFunc[TS_TASK_TYPE_MEM_WRITE_VALUE] = &ConstructSqeForMemWriteValueTask;
  	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_RECORD] = &ConstructSqeForMemWriteValueTask;
  	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_IPC_RECORD] = &ConstructSqeForMemWriteValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_IPC_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
 }
 
 }  // namespace runtime

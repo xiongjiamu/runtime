@@ -38,6 +38,18 @@ rtError_t IpcEvent::IpcEventWait(Stream * const stm)
     return RT_ERROR_NONE;
 }
 
+rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
+{
+    UNUSED(stm);
+    return RT_ERROR_NONE;
+}
+ 
+rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
+{
+    UNUSED(stm);
+    return RT_ERROR_NONE;
+}
+
 rtError_t IpcEvent::IpcEventQuery(rtEventStatus_t * const status)
 {
     UNUSED(status);
@@ -51,6 +63,13 @@ rtError_t IpcEvent::IpcEventSync(int32_t timeout)
 }
 
 bool IpcEvent::TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDestroy)
+{
+    UNUSED(id);
+    UNUSED(isNeedDestroy);
+    return true;
+}
+
+bool IpcEvent::TryFreeEventIdAndCheckCanBeDeleteStarsV2(const int32_t id, bool isNeedDestroy)
 {
     UNUSED(id);
     UNUSED(isNeedDestroy);
