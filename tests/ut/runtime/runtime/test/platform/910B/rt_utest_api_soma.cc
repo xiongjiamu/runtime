@@ -12,29 +12,16 @@
 
 class CloudV2ApiTestSOMA : public testing::Test
 {
-public:
-    static rtStream_t stream_;
-    static rtEvent_t event_;
-
 protected:
     static void SetUpTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
         RawDevice *rawDevice = new RawDevice(0);
-        (void)rtSetDevice(0);
-        rtError_t error1 = rtStreamCreate(&stream_, 0);
-        rtError_t error2 = rtEventCreate(&event_);
         delete rawDevice;
         std::cout<<"engine test start"<<std::endl;
-        std::cout<<"Cloudv2 api test start:" << error1 << ", " << error2 << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        rtStreamDestroy(stream_);
-        rtEventDestroy(event_);
-        GlobalMockObject::verify();
-        rtDeviceReset(0);
     }
 
     virtual void SetUp()
@@ -54,9 +41,6 @@ protected:
 private:
     rtChipType_t oldChipType;
 };
-
-rtStream_t CloudV2ApiTestSOMA::stream_ = NULL;
-rtEvent_t CloudV2ApiTestSOMA::event_ = NULL;
 
 TEST_F(CloudV2ApiTestSOMA, rtMemPoolCreate)
 {
@@ -492,6 +476,9 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimToFailed)
 
 TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
 {
+    rtStream_t stream1;
+    rtError_t error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     RawDevice *device = new RawDevice(0);
     device->Init();
     size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
@@ -513,7 +500,7 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
         .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
         .reserve = 0
     };
-    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t releaseThreshold = 0UL;
@@ -525,11 +512,11 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
     void *ptr1 = nullptr;
     void *ptr2 = nullptr;
 
-    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolFreeAsync(ptr2, stream_);
+    error = rtMemPoolFreeAsync(ptr2, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t expectSize = size1;
@@ -538,13 +525,14 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
         .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
 
-    rtStreamSynchronize(stream_);
+    rtStreamSynchronize(stream1);
 
     uint64_t poolUsedMem = 0;
     error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, size1);
-
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -553,6 +541,12 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_StreamSync_Threshold0G)
 
 TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_EventSync_Threshold1G)
 {
+    rtStream_t stream1;
+    rtEvent_t event;
+    rtError_t error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtEventCreate(&event);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     RawDevice *device = new RawDevice(0);
     device->Init();
     size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
@@ -574,7 +568,7 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_EventSync_Threshold1G)
         .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
         .reserve = 0
     };
-    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t releaseThreshold = (1UL * 1024 * 1024 * 1024);
@@ -586,11 +580,11 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_EventSync_Threshold1G)
     void *ptr1 = nullptr;
     void *ptr2 = nullptr;
 
-    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolFreeAsync(ptr2, stream_);
+    error = rtMemPoolFreeAsync(ptr2, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t expectSize = (2UL * 1024 * 1024 * 1024);
@@ -599,13 +593,16 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_EventSync_Threshold1G)
         .with(mockcpp::any(), outBoundP(&expectSize, sizeof(expectSize)), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
 
-    rtEventSynchronize(event_);
+    rtEventSynchronize(event);
 
     uint64_t poolUsedMem = 0;
     error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, size1);
-
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -614,6 +611,9 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_EventSync_Threshold1G)
 
 TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
 {
+    rtStream_t stream1;
+    rtError_t error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     RawDevice *device = new RawDevice(0);
     device->Init();
     size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
@@ -635,7 +635,7 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
         .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
         .reserve = 0
     };
-    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t releaseThreshold = (3UL * 1024 * 1024 * 1024);
@@ -647,11 +647,11 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
     void *ptr1 = nullptr;
     void *ptr2 = nullptr;
 
-    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolFreeAsync(ptr2, stream_);
+    error = rtMemPoolFreeAsync(ptr2, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t expectSize = (3UL * 1024 * 1024 * 1024);
@@ -666,7 +666,8 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
     error = rtMemPoolGetAttr(memPool, rtMemPoolAttrReservedMemCurrent, &poolUsedMem);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(poolUsedMem, expectSize);
-
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -675,6 +676,9 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_DeviceSync_Threshold3G)
 
 TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_Malloc)
 {
+    rtStream_t stream1;
+    rtError_t error = rtStreamCreate(&stream1, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     RawDevice *device = new RawDevice(0);
     device->Init();
     size_t totalSize = (16UL * 1024 * 1024 * 1024); // 16GB设备总内存
@@ -699,7 +703,7 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_Malloc)
         .maxSize = (10UL * 1024 * 1024 * 1024), // 10GB内存池
         .reserve = 0
     };
-    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     size_t size1 = (2UL * 1024 * 1024 * 1024); // 2GB
@@ -708,11 +712,11 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_Malloc)
     void *ptr2 = nullptr;
     void *ptr3 = nullptr;
 
-    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr1, size1, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream_);
+    error = rtMemPoolMallocAsync(&ptr2, size2, memPool, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolFreeAsync(ptr2, stream_);
+    error = rtMemPoolFreeAsync(ptr2, stream1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t expectSize = (2UL * 1024 * 1024 * 1024);
@@ -729,7 +733,8 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolTrimImplicit_Malloc)
     EXPECT_EQ(poolUsedMem, size1);
 
     rtFree(ptr3);
-
+    error = rtStreamDestroy(stream1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -872,7 +877,10 @@ TEST_F(CloudV2ApiTestSOMA, rt_malloc_from_mempool_by_event_reuse)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(ptrReuse, ptr);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
-
+    ret = rtStreamSynchronize(stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamSynchronize(stream2);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream2);
@@ -942,7 +950,10 @@ TEST_F(CloudV2ApiTestSOMA, rt_malloc_from_mempool_by_event_reuse_fail)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_NE(ptrReuse, ptr);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
-
+    ret = rtStreamSynchronize(stream1);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamSynchronize(stream2);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream2);
