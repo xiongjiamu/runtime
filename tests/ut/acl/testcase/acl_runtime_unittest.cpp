@@ -7125,7 +7125,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolTrimTo)
     rtError_t error = aclrtMemPoolTrimTo(memPool, 0);
     EXPECT_EQ(error, ACL_SUCCESS);
 
-    memPool = nullptr;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolTrimTo(_, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
     error = aclrtMemPoolTrimTo(memPool, 0);
     EXPECT_NE(error, ACL_SUCCESS);
 }
