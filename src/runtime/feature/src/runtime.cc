@@ -4682,16 +4682,11 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
             if (dev == nullptr) {
                 continue;
             }
-            uint32_t userDeviceId = 0U;
-            rtError_t error = GetUserDevIdByDeviceId(static_cast<uint32_t>(devId), &userDeviceId);
-            COND_RETURN_ERROR_MSG_INNER(
-                error != RT_ERROR_NONE, error, "Get userDeviceId failed, error=%#x, drv devId=%u",
-                static_cast<uint32_t>(error), devId);
-            error = snapShotCallBackInfo.callback(userDeviceId, snapShotCallBackInfo.args);
+            rtError_t error = snapShotCallBackInfo.callback(devId, snapShotCallBackInfo.args);
             COND_RETURN_ERROR_MSG_INNER(
                 error != RT_ERROR_NONE, RT_ERROR_SNAPSHOT_CALLBACK_FAILED,
-                "snapshot call back func execution failed, drv devId=%d, user devId=%u, stage:%d, error=%#x", devId,
-                userDeviceId, stage, static_cast<uint32_t>(error))
+                "snapshot call back func execution failed, logic devId=%d, stage:%d, error=%#x", devId,
+                stage, static_cast<uint32_t>(error))
         }
     }
     return RT_ERROR_NONE;
