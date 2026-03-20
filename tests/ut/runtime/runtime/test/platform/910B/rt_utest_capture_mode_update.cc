@@ -505,6 +505,9 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskGetValueParam001)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(params.type, RT_TASK_VALUE_WAIT);
 
+    ret = rtModelUpdate(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
