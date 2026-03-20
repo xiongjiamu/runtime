@@ -73,7 +73,6 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     uint64_t va = RtPtrToValue(*devPtr);
     
     AicpuOpType opType = AicpuOpType::MALLOC;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
     error = SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPoolId, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
     if (error != RT_ERROR_NONE) {
         (void)SomaApi::FreeToMemPool(RtValueToPtr<void*>(va));
@@ -105,8 +104,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
         RtPtrToValue(ptr), stm->Id_());
  
     AicpuOpType opType = AicpuOpType::FREE;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
+    SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
+    error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     COND_RETURN_ERROR(
         error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%" PRIx64, va, RtPtrToValue<void*>(memPool));
