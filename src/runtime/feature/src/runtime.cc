@@ -6156,7 +6156,7 @@ rtError_t Runtime::RestoreModule(void) const
     
     std::set<void*> advisedAddrs;
     for (const auto& node : moduleBackupList_) {
-        if (!node->readonly) {
+        if (!node->readonly || advisedAddrs.find(devAddr) != advisedAddrs.end()) {
             continue;
         }
  
@@ -6167,8 +6167,7 @@ rtError_t Runtime::RestoreModule(void) const
         Device* device = GetDevice(node->devId, 0U);
         if (device != nullptr && device->GetKernelMemoryPool() != nullptr) {
             void* baseAddr = const_cast<void *>(device->GetKernelMemoryPool()->GetMemoryPoolBaseAddr(devAddr));
-            if (baseAddr != nullptr && advisedAddrs.find(baseAddr) != advisedAddrs.end()) {
-                std::lock_guard<std::mutex> lock(*(device->GetKernelMemoryPool()->GetMemoryPoolAdviseMutex(devAddr)));
+            if (baseAddr != nullptr && advisedAddrs.find(baseAddr) == advisedAddrs.end()) {
                 rtError_t adviseError = curDrv->MemAdvise(baseAddr, static_cast<uint64_t>(memSize),
                         RT_ADVISE_ACCESS_READONLY, node->devId);
                 if ((adviseError != RT_ERROR_NONE) && (adviseError != RT_ERROR_DRV_NOT_SUPPORT) &&
@@ -6178,13 +6177,9 @@ rtError_t Runtime::RestoreModule(void) const
                         static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), node->devId);
                     return adviseError;
                 }
-                advisedAddrs.insert(devAddr);
+                advisedAddrs.insert(baseAddr);
                 continue;
             }
-        }
-        
-        if (advisedAddrs.find(devAddr) != advisedAddrs.end()) {
-            continue;
         }
         
         rtError_t adviseError = curDrv->MemAdvise(devAddr, static_cast<uint64_t>(memSize),
