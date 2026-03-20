@@ -540,8 +540,6 @@ add_executable(runtime_utest_task_910B
     rt_utest_task_res.cc
     rt_utest_task.cc
     rt_utest_task_stars.cc
-    rt_utest_api_soma.cc
-    rt_utest_soma.cc
 )
 
 target_compile_definitions(runtime_utest_task_910B PUBLIC
@@ -609,6 +607,8 @@ add_executable(runtime_utest_api_910B
     rt_utest_profiler.cc
     rt_utest_api_others.cc
     rt_utest_api_910b.cc
+    rt_utest_api_soma.cc
+    rt_utest_soma.cc
 )
 
 target_compile_definitions(runtime_utest_api_910B PUBLIC
