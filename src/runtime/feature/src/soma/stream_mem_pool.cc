@@ -314,10 +314,10 @@ bool SegmentManager::CheckMergeRules(const Segment *segLeft, const Segment *segR
         return false;
     }
     return (segLeft->state == segRight->state) &&
-    (segLeft->streamId == segRight->streamId) &&
-    (segLeft->graphId == segRight->graphId) &&
-    (segLeft->eventId == segRight->eventId) &&
-    (segLeft->seqId == segRight->seqId);
+        (segLeft->streamId == segRight->streamId) &&
+        (segLeft->graphId == segRight->graphId) &&
+        (segLeft->eventId == segRight->eventId) &&
+        (segLeft->seqId == segRight->seqId);
 }
 
 Segment *SegmentManager::AllocFromFreeSegs(uint64_t size)
@@ -718,12 +718,12 @@ rtError_t PoolRegistry::RegisterSomaCallBack()
     rtError_t error = StreamStateCallbackManager::Instance().RegStreamStateCallback("Inner#SomaStreamCallback",
         RtPtrToPtr<void *>(StreamStateCallback), nullptr, StreamStateCallback::RTS_STREAM_STATE_CALLBACK);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
-        "Soma stream state callback register failed, reCode=%#x", error);
+        "Soma stream state callback register failed, reCode=%#x.", error);
     error = EventStateCallbackManager::Instance().RegEventStateCallback("Inner#SomaEventCallback",
         RtPtrToPtr<void *>(PoolRegistry::EventStateCallbackWrapper), nullptr,
         EventStateCallbackType::RT_EVENT_STATE_CALLBACK);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_POOL_OP_INVALID,
-        "Soma event state callback register failed, reCode=%#x", error);
+        "Soma event state callback register failed, reCode=%#x.", error);
     return RT_ERROR_NONE;
 }
 
