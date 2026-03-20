@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api.hpp"
+
 using namespace cce::runtime;
 
 #ifdef __cplusplus
@@ -971,6 +972,44 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    UNUSED(funcHandle);
+    UNUSED(binHandle);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
+{
+    UNUSED(task);
+    UNUSED(params);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelUpdate(rtModel_t mdl)
+{
+    UNUSED(mdl);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelTaskDisable(rtTask_t task)
+{
+    UNUSED(task);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
 {
     UNUSED(funcHandle);
@@ -1026,6 +1065,26 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
     UNUSED(memPool);
     UNUSED(attr);
     UNUSED(value);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId,
+                                const rtStream_t stm)
+{
+    UNUSED(devPtr);
+    UNUSED(size);
+    UNUSED(memPoolId);
+    UNUSED(stm);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
+{
+    UNUSED(ptr);
+    UNUSED(stm);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 

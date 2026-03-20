@@ -165,6 +165,9 @@ public:
     rtError_t StreamIdFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId,
                            const uint32_t streamFlag = 0) override;
 
+    rtError_t StreamIdReservedFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId) override;
+
+
     // Alloc event ID.
     rtError_t EventIdAlloc(int32_t * const id, const uint32_t deviceId, const uint32_t tsId,
                            const uint32_t eventFlag = 0, const bool createFlag = false) override;
@@ -353,9 +356,8 @@ public:
 
     rtError_t GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex) override;
 
-    static rtError_t DeviceGetPhyIdByIndex(const uint32_t devIndex, uint32_t * const phyId);
-    static rtError_t DeviceGetIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex);
     static rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag);
+    rtError_t EnableP2PNotify(const uint32_t deviceId, const uint32_t peerPhyDeviceId, const uint32_t flag) override;
     static rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc);
     static rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t dev, const uint32_t peerDevice);
     static rtError_t GetP2PStatus(const uint32_t devIdDes, const uint32_t phyIdSrc, uint32_t * const status);

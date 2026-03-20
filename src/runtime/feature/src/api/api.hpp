@@ -292,10 +292,6 @@ public:
     virtual rtError_t MemcpyAsync(void * const dst, uint64_t destMax, const void * const src, const uint64_t cnt,
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true, const rtMemcpyConfig_t * const memcpyConfig = nullptr) = 0;
-    virtual rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) = 0;
-    virtual rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) = 0;
-    virtual rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
-    virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                           Stream * const stm, bool needCpuTask = false) = 0;
     virtual rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -522,10 +518,12 @@ public:
     virtual rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl) = 0;
     virtual rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) = 0;
     virtual rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) = 0;
-    virtual rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) = 0;
-    virtual rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) = 0;
+    virtual rtError_t TaskGetType(rtTask_t task, rtTaskType *type) = 0;
+    virtual rtError_t ModelUpdate(Model* mdl) = 0;
+    virtual rtError_t TaskGetSeqId(rtTask_t task, uint32_t *id) = 0;
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
+    virtual rtError_t ModelTaskDisable(rtTask_t task) = 0;
 
     /* hardware Info */
     virtual rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) = 0;
@@ -812,10 +810,15 @@ public:
     virtual rtError_t EventWorkModeGet(uint8_t *mode) = 0;
 
     virtual rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) = 0;
+    virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
     
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
     virtual rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) = 0;
+    
+    // task
+    virtual rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) = 0;
+    virtual rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) = 0;
 
     virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };
