@@ -760,7 +760,8 @@ TEST_F(DavidTaskRecycleTest, ProcReport)
     MOCKER(GetTaskInfo).stubs().will(returnValue(reportTask));
     rtLogicCqReport_t report = {0};
     bool isFinished = false;
-    uint32_t pos = ProcReport(device, 0U, 65535, 1, &report, isFinished);
+    bool hasCqeReportErr = false;
+    uint32_t pos = ProcReport(device, 0U, 65535, 1, &report, isFinished, hasCqeReportErr);
     EXPECT_EQ(pos, 0);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
@@ -777,11 +778,12 @@ TEST_F(DavidTaskRecycleTest, ProcReportWithTaskMultiple)
     MOCKER(StarsResumeRtsq).stubs().will(returnValue(RT_ERROR_NONE));
     rtLogicCqReport_t report = {0};
     bool isFinished = false;
-    uint32_t pos = ProcReport(device, 0U, 65535, 1, &report, isFinished);
+    bool hasCqeReportErr = false;
+    uint32_t pos = ProcReport(device, 0U, 65535, 1, &report, isFinished, hasCqeReportErr);
     EXPECT_EQ(pos, 0);
 
     reportTask.type = TS_TASK_TYPE_KERNEL_AICORE;
-    pos = ProcReport(device, 0U, 65535, 1, &report, isFinished);
+    pos = ProcReport(device, 0U, 65535, 1, &report, isFinished, hasCqeReportErr);
     EXPECT_EQ(pos, 0);
 
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
