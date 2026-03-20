@@ -4707,7 +4707,7 @@ rtError_t Stream::AllocAutoSplitSqAddr()
         SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
         COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
             "sqAddrMemoryManage is null. device_id=%u", deviceId);
-        uint32_t sqeNum = GetDelayRecycleTaskSqeNum();
+        uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Runtime::macroValue_.expandStreamAdditionalSqeNum;
 
         //按1k粒度向上取整
         uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1) / SQE_DEPTH_1k * SQE_DEPTH_1k;
@@ -4723,7 +4723,7 @@ rtError_t Stream::AllocAutoSplitSqAddr()
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
         
         // stars v2要求sq深度必须是8的整数倍+1
-        SetSqDepth(sqDepth + 1);
+        SetSqDepth(sqDepth - Runtime::macroValue_.expandStreamSqDepthAdapt);
     }
 
     return ret;
