@@ -202,10 +202,6 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
-    rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps) override;
-    rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool) override;
-    rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
-    rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -433,9 +429,9 @@ public:
     rtError_t ModelUpdate(Model* mdl) override;
     rtError_t ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams) override;
     rtError_t StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks) override;
-    rtError_t TaskGetType(const TaskInfo * const task, rtTaskType *type) override;
-    rtError_t TaskGetSeqId(const TaskInfo * const task, uint32_t *id) override;
-    rtError_t ModelTaskDisable(TaskInfo* const task) override;
+    rtError_t TaskGetType(rtTask_t task, rtTaskType *type) override;
+    rtError_t TaskGetSeqId(rtTask_t task, uint32_t *id) override;
+    rtError_t ModelTaskDisable(rtTask_t task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
 
@@ -785,10 +781,11 @@ private:
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
+    rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
 
     // task
-    rtError_t TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params) override;
-    rtError_t TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params) override;
+    rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
+    rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
 };
 }
 }

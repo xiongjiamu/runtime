@@ -619,26 +619,6 @@ rtError_t ApiDecorator::MemcpyAsync(void * const dst, const uint64_t destMax, co
     return impl_->MemcpyAsync(dst, destMax, src, cnt, kind, stm, cfgInfo, addrCfg, checkKind, memcpyConfig);
 }
 
-rtError_t ApiDecorator::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
-{
-    return impl_->StreamMemPoolCreate(memPool, poolProps);
-}
-
-rtError_t ApiDecorator::StreamMemPoolDestroy(const rtMemPool_t memPool)
-{
-    return impl_->StreamMemPoolDestroy(memPool);
-}
-
-rtError_t ApiDecorator::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
-{
-    return impl_->StreamMemPoolSetAttr(memPool, attr, value);
-}
-
-rtError_t ApiDecorator::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
-{
-    return impl_->StreamMemPoolGetAttr(memPool, attr, value);
-}
-
 rtError_t ApiDecorator::LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
     Stream * const stm, bool needCpuTask)
 {
@@ -2542,6 +2522,11 @@ rtError_t ApiDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttr
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
+rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    return impl_->FunctionGetBinary(funcHandle, binHandle);
+}
+
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
@@ -2557,14 +2542,14 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
 }
 
-rtError_t ApiDecorator::TaskGetParams(const TaskInfo * const taskInfo, rtTaskParams* const params)
+rtError_t ApiDecorator::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 {
-    return impl_->TaskGetParams(taskInfo, params);
+    return impl_->TaskGetParams(task, params);
 }
 
-rtError_t ApiDecorator::TaskSetParams(TaskInfo * const taskInfo, rtTaskParams* const params)
+rtError_t ApiDecorator::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
-    return impl_->TaskSetParams(taskInfo, params);
+    return impl_->TaskSetParams(task, params);
 }
 
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
@@ -2582,17 +2567,17 @@ rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_
     return impl_->StreamGetTasks(stm, tasks, numTasks);
 }
 
-rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+rtError_t ApiDecorator::TaskGetType(rtTask_t task, rtTaskType *type)
 {
     return impl_->TaskGetType(task, type);
 }
 
-rtError_t ApiDecorator::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+rtError_t ApiDecorator::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
     return impl_->TaskGetSeqId(task, id);
 }
 
-rtError_t ApiDecorator::ModelTaskDisable(TaskInfo* const task)
+rtError_t ApiDecorator::ModelTaskDisable(rtTask_t task)
 {
     return impl_->ModelTaskDisable(task);
 }

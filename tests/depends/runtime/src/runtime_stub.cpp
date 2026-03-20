@@ -910,6 +910,14 @@ rtError_t aclStub::rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, voi
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
@@ -1235,6 +1243,13 @@ rtError_t aclStub::rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribu
     (void)funcHandle;
     (void)attrType;
     (void)attrValue;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    (void)funcHandle;
+    (void)binHandle;
     return RT_ERROR_NONE;
 }
 
@@ -3294,6 +3309,14 @@ rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
     return MockFunctionTest::aclStubInstance().rtMemPoolGetAttr(memPool, attr, value);
 }
 
+rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolFreeAsync(ptr, stm);
+}
+
+rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
+  return MockFunctionTest::aclStubInstance().rtMemPoolMallocAsync(devPtr, size, memPoolId, stm);
+}
+
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
     *handle = (rtDrvMemHandle)0x01U;
     return MockFunctionTest::aclStubInstance().rtMallocPhysical(handle, size, prop, flags);
@@ -3539,6 +3562,11 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
 rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     return MockFunctionTest::aclStubInstance().rtFunctionGetAttribute(funcHandle, attrType, attrValue);
+}
+
+rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetBinary(funcHandle, binHandle);
 }
 
 rtError_t rtModelDebugDotPrint(rtModel_t mdl)

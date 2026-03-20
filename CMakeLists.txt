@@ -26,6 +26,10 @@ if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "${DEFAULT_BUILD_TYPE}" CACHE STRING "Choose the build type: Release/Debug" FORCE)
 endif()
 
+if(NOT DEFINED PRODUCT_SIDE)
+    set(PRODUCT_SIDE host)
+endif()
+
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
@@ -64,6 +68,12 @@ if (ENABLE_COV OR ENABLE_UT)
 endif()
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
+    set(ENABLE_DEVICE ON)
+else()
+    set(ENABLE_DEVICE OFF)
+endif()
+
+if(ENABLE_DEVICE)
     message(STATUS "start build device")
     message(STATUS $ENV{TOOLCHAIN_DIR})
 
@@ -105,6 +115,9 @@ if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
         DESTINATION subprjs
         COMPONENT npu-runtime
     )
+    if(TARGET protobuf_host_build)
+        add_dependencies(device protobuf_host_build)
+    endif()
 endif()
 
 add_custom_target(npu_runtime DEPENDS ${NPU_DEPENDENCIES})
@@ -124,6 +137,7 @@ if (ENABLE_OPEN_SRC AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
     set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     set(CPACK_ARCH "${HOST_ARCH}")
+    set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)
     set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")

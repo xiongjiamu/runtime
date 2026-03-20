@@ -62,6 +62,7 @@
 #include "rt_inner_task.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
+#include "event_task.h"
 #include "kernel_utils.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
@@ -4850,7 +4851,7 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
         }
     }
 
-    *retNotify = new (std::nothrow) Notify(0U, dev->DevGetTsId());
+    *retNotify = new (std::nothrow) Notify(dev->Id_(), dev->DevGetTsId());
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *retNotify == nullptr, RT_ERROR_NOTIFY_NEW,
                                 "Ipc open notify failed, new notify failed.");
 
@@ -4858,15 +4859,11 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retNotify);,
                                 "Ipc open notify failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    if ((flag & RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS) != 0UL) {
-        uint32_t peerPhyDeviceId = 0U;
-        error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-        error = dev->EnableP2PWithOtherDevice(peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    }
-
-    return RT_ERROR_NONE;
+    uint32_t peerPhyDeviceId = 0U;
+    error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    error = dev->Driver_()->EnableP2PNotify(dev->Id_(), peerPhyDeviceId, flag);
+    return error;
 }
 
 rtError_t ApiImpl::NotifyGetAddrOffset(Notify * const inNotify, uint64_t * const devAddrOffset)
@@ -5074,7 +5071,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
             /* get thread id */
             uint64_t threadId = 0UL;
             ret = rtInstance->GetThreadIdByStreamId(dev->Id_(), stm->Id_(), &threadId);
-            ERROR_RETURN(ret,
+            COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, (void)EventDestroy(curEvent),
                 "Get threadId by streamId failed, drv devId=%u, original stream_id=%d, "
                 "capture stream_id=%d, retCode=%#x.", dev->Id_(), stm->Id_(), launchStm->Id_(), ret);
             ret = rtInstance->SubscribeReport(threadId, launchStm, curEvent);
@@ -8885,6 +8882,13 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+{
+    Program * const prog = funcHandle->Program_();
+    *binHandle = prog;
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
@@ -8962,20 +8966,46 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 {
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
-    error = GetTaskType(taskInfo, &params->type);
+    error = ConvertTaskType(taskInfo, &params->type);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
     switch (taskInfo->type) {
         case TS_TASK_TYPE_KERNEL_AICORE:
         case TS_TASK_TYPE_KERNEL_AIVEC:
             error = GetKernelTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_EVENT_RECORD:
+            error = GetEventRecordTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_STREAM_WAIT_EVENT:
+            error = GetEventWaitTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_EVENT_RESET:
+            error = GetEventResetTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_CAPTURE_RECORD:
+            error = GetCaptureRecordTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_CAPTURE_WAIT:
+            error = GetCaptureWaitTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_MEM_WRITE_VALUE:
+            if (strcmp(taskInfo->typeName, "EVENT_RESET") == 0) {
+                error = GetCaptureResetTaskParams(taskInfo, params);
+            } else {
+                error = GetWriteValueTaskParams(taskInfo, params);
+            }
+            break;
+        case TS_TASK_TYPE_MEM_WAIT_VALUE:
+            error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG(
@@ -8988,8 +9018,9 @@ rtError_t ApiImpl::TaskGetParams(const TaskInfo* const taskInfo, rtTaskParams* c
     return error;
 }
 
-rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const params)
+rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
+    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9001,6 +9032,18 @@ rtError_t ApiImpl::TaskSetParams(TaskInfo* const taskInfo, rtTaskParams* const p
     switch (params->type) {
         case RT_TASK_KERNEL:
             error = UpdateKernelParams(taskInfo, params);
+            break;
+        case RT_TASK_EVENT_RECORD:
+        case RT_TASK_EVENT_WAIT:
+        case RT_TASK_EVENT_RESET:
+            RT_LOG(RT_LOG_ERROR, "cannot update the event task params yet");
+            error = RT_ERROR_INVALID_VALUE;
+            break;
+        case RT_TASK_VALUE_WRITE:
+            error = UpdateWriteValueTaskParams(taskInfo, params);
+            break;
+        case RT_TASK_VALUE_WAIT:
+            error = UpdateWaitValueTaskParams(taskInfo, params);
             break;
         default:
             RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[0, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");
@@ -9070,36 +9113,40 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
     return stm->StreamGetTasks(tasks, numTasks);
 }
 
-rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
+rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
-    return GetTaskType(task, type);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    return ConvertTaskType(taskInfo, type);
 }
 
-rtError_t ApiImpl::ModelTaskDisable(TaskInfo* const task)
+rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
- 	rtError_t error = CheckCaptureModelForUpdate(task->stream);
+    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
+ 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
-    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(task->stream->Model_());
+    CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
-    task->updateFlag = RT_TASK_DISABLE;
+    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
+    taskInfo->updateFlag = RT_TASK_DISABLE;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
- 	        task->stream->Id_(), task->id, task->typeName, task->type);
+ 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::TaskGetSeqId(const TaskInfo * const task, uint32_t *id)
+rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
-    const Stream* stm = task->stream;
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
     COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         "Now only support aclGraph to get sequence id");
-    *id = task->modelSeqId;
-    RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), task->id);
+    *id = taskInfo->modelSeqId;
+    RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), taskInfo->id);
     return RT_ERROR_NONE;
 }
 }  // namespace runtime
