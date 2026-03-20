@@ -165,10 +165,14 @@ static Stream *GetAutoSplitCurStream(AutoSplitSqContext *masterCtx) noexcept
 // 检查容量并在需要时创建新的 slave stream
 // 返回值：RT_ERROR_NONE 成功，其他值失败
 // 注意: 调用方已持有 StreamLock()，保护了对 slaveStreams 的访问
-// 输出参数：curStream 更新后的当前 stream，curCtx 更新后的当前 context
+// 输出参数：curStream 更新后的当前 stream
 static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_t sqeNum,
-    Stream *&curStream, AutoSplitSqContext *&curCtx)
+    Stream *&curStream)
 {
+    AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
+    COND_RETURN_ERROR(curCtx == nullptr, RT_ERROR_INVALID_VALUE,
+        "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
+
     if ((curCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
         return RT_ERROR_NONE;  // 容量充足，无需创建
     }
@@ -206,7 +210,6 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     }
 
     curStream = newSlaveStream;
-    curCtx = curStream->GetAutoSplitCtx();
     return RT_ERROR_NONE;  // 锁保持持有状态
 }
 
@@ -253,13 +256,13 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
         curStream = slaveStream;
     }
 
+    // 检查容量并创建 slave stream
+    rtError_t error = TryCreateAutoSplitSlaveStream(stm, sqeNum, curStream);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Try create slave stream failed.");
+
     AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
     COND_RETURN_ERROR(curCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
-
-    // 检查容量并创建 slave stream
-    rtError_t error = TryCreateAutoSplitSlaveStream(stm, sqeNum, curStream, curCtx);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Try create slave stream failed.");
 
     // 分配 TaskInfo
     error = AllocTaskInfoOnAutoSplitStream(curStream, sqeNum, taskInfo, pos);
