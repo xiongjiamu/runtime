@@ -4106,9 +4106,8 @@ TEST_F(NpuDriverTest, host_register_query_feature_cache)
     void *devAddr = reinterpret_cast<void *>(0x1234U);
     void **devPtr = &devAddr;
     NpuDriver *rawDrv = new NpuDriver();
-    error = GET_CHIP_FEATURE_SET(CHIP_CLOUD, rawDrv->featureSet_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rawDrv->chipType_ = CHIP_CLOUD;
+    rawDrv->featureSet_.fill(false);
+    rawDrv->featureSet_[static_cast<uint32_t>(RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER)] = true;
     g_halSupportFeatureCallCnt = 0;
 
     MOCKER(halSupportFeature)
