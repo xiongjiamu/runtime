@@ -886,28 +886,6 @@ void Event::UpdateTimeline()
     stm.reset();
 }
 
-rtError_t Event::Setup()
-{
-    rtError_t error;
-    Driver *devDrv = nullptr;
-    const uint32_t deviceId = device_->Id_();
-    const uint32_t tsId = device_->DevGetTsId();
-    Runtime * const rt = Runtime::Instance();
-    devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
-
-    NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
-    error = devDrv->EventIdAlloc(&eventId_, deviceId, tsId, 0, true);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Event id alloc error, device_id=%u, tsId=%u, retCode=%#x!", deviceId, tsId, error);
-        eventId_ = INVALID_EVENT_ID;
-        return error;
-    }
-    isIdAllocFromDrv_ = true;
-    isNotify_ = true;
-    RT_LOG(RT_LOG_DEBUG, "Setup suc device_id=%u, event_id=%d", deviceId, eventId_);
-    return RT_ERROR_NONE;
-}
-
 rtError_t Event::RecordForNotify(Stream * const stm)
 {
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
