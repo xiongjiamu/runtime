@@ -64,6 +64,7 @@
 #include "aix_c.hpp"
 #include "memory_task.h"
 #include "inner_kernel.h"
+#include "task_fail_callback_manager.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1479,6 +1480,52 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull)
     rtStreamDestroy(stream);
 }
 
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullBinHandle)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_InvalidExceptionType)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = static_cast<rtExceptionExpandType_t>(999);
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullDevice)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 999;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
 TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
 {
     TaskInfo *taskInfo = nullptr;
@@ -1705,4 +1752,284 @@ TEST_F(TaskTestDavid, StreamSetupTryAlloc)
     TaskInfo taskInfo = {0};
     uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
     ConstructStarsSqeForNotifyRecordTask(&taskInfo, sqeMem);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_MemoryCorruptionCheck)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    const std::string &kernelNames = program->GetKernelNamesBuffer();
+    std::string actualKernelName = "test_kernel";
+    if (!kernelNames.empty()) {
+        size_t pos = kernelNames.find('\0');
+        if (pos != std::string::npos) {
+            actualKernelName = kernelNames.substr(0, pos);
+        } else {
+            actualKernelName = kernelNames;
+        }
+    }
+
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::MemCopySync)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = actualKernelName.c_str();
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullProgram)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_KernelNotFound)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "non_existent_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_NullDeviceBaseAddr)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    program->SetBinBaseAddr(nullptr, 0);
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_kernel";
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_HostMemAllocFail)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    const std::string &kernelNames = program->GetKernelNamesBuffer();
+    std::string actualKernelName = "test_kernel";
+    if (!kernelNames.empty()) {
+        size_t pos = kernelNames.find('\0');
+        if (pos != std::string::npos) {
+            actualKernelName = kernelNames.substr(0, pos);
+        } else {
+            actualKernelName = kernelNames;
+        }
+    }
+
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::HostMemAlloc)
+        .stubs()
+        .will(returnValue(RT_ERROR_DRV_ERROR));
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = actualKernelName.c_str();
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_MemCopySyncFail)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    const std::string &kernelNames = program->GetKernelNamesBuffer();
+    std::string actualKernelName = "test_kernel";
+    if (!kernelNames.empty()) {
+        size_t pos = kernelNames.find('\0');
+        if (pos != std::string::npos) {
+            actualKernelName = kernelNames.substr(0, pos);
+        } else {
+            actualKernelName = kernelNames;
+        }
+    }
+
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::MemCopySync)
+        .stubs()
+        .will(returnValue(RT_ERROR_DRV_ERROR));
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName = actualKernelName.c_str();
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_FusionException)
+{
+    unsigned char *bin_data = g_bin_data;
+    size_t bin_len = sizeof(g_bin_data) / sizeof(g_bin_data[0]);
+    rtBinHandle bin_handle = nullptr;
+    rtDevBinary_t bin;
+    bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
+    bin.version = 2;
+    bin.data = bin_data;
+    bin.length = bin_len;
+    EXPECT_EQ(rtBinaryLoad(&bin, &bin_handle), RT_ERROR_NONE);
+
+    Program *program = RtPtrToPtr<Program *>(bin_handle);
+    char tempBuffer[256] = {0};
+    program->SetBinBaseAddr(static_cast<void *>(tempBuffer), 0);
+
+    const std::string &kernelNames = program->GetKernelNamesBuffer();
+    std::string actualKernelName = "test_kernel";
+    if (!kernelNames.empty()) {
+        size_t pos = kernelNames.find('\0');
+        if (pos != std::string::npos) {
+            actualKernelName = kernelNames.substr(0, pos);
+        } else {
+            actualKernelName = kernelNames;
+        }
+    }
+
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::MemCopySync)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
+    exceptionInfo.expandInfo.u.fusionInfo.type = RT_FUSION_AICORE_AICPU;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin = bin_handle;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.kernelName = actualKernelName.c_str();
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
+    EXPECT_EQ(rtBinaryUnLoad(bin_handle), RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TaskFailCallBackNotify_OtherExceptionType)
+{
+    rtExceptionInfo_t exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
+    exceptionInfo.taskid = 1;
+    exceptionInfo.streamid = 1;
+    exceptionInfo.tid = 0;
+    exceptionInfo.deviceid = 0;
+    exceptionInfo.retcode = 100;
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICPU;
+
+    EXPECT_NO_THROW(TaskFailCallBackNotify(&exceptionInfo));
 }
