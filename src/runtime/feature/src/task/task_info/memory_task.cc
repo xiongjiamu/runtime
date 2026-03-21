@@ -1578,7 +1578,7 @@ void StarsV2IpcEventWaitTaskUnInit(TaskInfo* taskInfo)
     event->IpcEventCountSub();
     event->IpcVaUnLock();
  
-    IpcEventDestroyStarsV2(&event, MAX_INT32_NUM, false);
+    IpcEventDestroy(&event, MAX_INT32_NUM, false);
  
     if (memWaitValueTask->baseFuncCallSvmMem != nullptr) {
         const auto dev = taskInfo->stream->Device_();
@@ -1616,7 +1616,7 @@ void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo)
     event->IpcEventCountSub();
     event->IpcVaUnLock();
  
-    IpcEventDestroyStarsV2(&event, MAX_INT32_NUM, false);
+    IpcEventDestroy(&event, MAX_INT32_NUM, false);
     RT_LOG(RT_LOG_INFO, "ipc record complete stream_id=%d, task_id=%hu, event_id=%u",
         stream->Id_(), taskInfo->id, curIndex);
 }
@@ -2029,19 +2029,6 @@ void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy)
     COND_RETURN_VOID(*eventPtr == nullptr, "event is nullptr");
     (*eventPtr)->EventDestroyLock();
     bool canEventbeDelete = (*eventPtr)->TryFreeEventIdAndCheckCanBeDelete(freeId, isNeedDestroy);
-    (*eventPtr)->EventDestroyUnLock();
-    if (canEventbeDelete) {
-        (void)(*eventPtr)->ReleaseDrvResource();
-        delete *eventPtr;
-        (*eventPtr) = nullptr;
-    }
-}
-
-void IpcEventDestroyStarsV2(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy)
-{
-    COND_RETURN_VOID(*eventPtr == nullptr, "event is nullptr");
-    (*eventPtr)->EventDestroyLock();
-    bool canEventbeDelete = (*eventPtr)->TryFreeEventIdAndCheckCanBeDeleteStarsV2(freeId, isNeedDestroy);
     (*eventPtr)->EventDestroyUnLock();
     if (canEventbeDelete) {
         (void)(*eventPtr)->ReleaseDrvResource();

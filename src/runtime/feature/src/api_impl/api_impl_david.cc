@@ -447,7 +447,7 @@ rtError_t ApiImplDavid::EventDestroy(Event *evt)
 {
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
-        IpcEventDestroyStarsV2(&eventIpc, MAX_INT32_NUM, true);
+        IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
     } else {
         RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
         TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);

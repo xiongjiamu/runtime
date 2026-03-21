@@ -64,7 +64,6 @@ public :
     rtError_t IpcEventSync(int32_t timeout = -1);
     rtError_t GetIpcRecordIndex(uint16_t *curIndex);
     bool TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDestroy) override;
-    bool TryFreeEventIdAndCheckCanBeDeleteStarsV2(const int32_t id, bool isNeedDestroy);
     void FreeMemForVaUse();
     rtError_t ReleaseDrvResource();
     void IpcEventCountAdd()

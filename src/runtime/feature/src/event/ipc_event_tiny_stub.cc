@@ -69,13 +69,6 @@ bool IpcEvent::TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDe
     return true;
 }
 
-bool IpcEvent::TryFreeEventIdAndCheckCanBeDeleteStarsV2(const int32_t id, bool isNeedDestroy)
-{
-    UNUSED(id);
-    UNUSED(isNeedDestroy);
-    return true;
-}
-
 rtError_t IpcEvent::ReleaseDrvResource()
 {
     return RT_ERROR_NONE;
