@@ -9166,6 +9166,8 @@ rtError_t ApiImpl::GetHostAtomicCapabilities(
         return error;
     }
 
+    RT_LOG(RT_LOG_INFO, "the topoType=%ld", topoType);
+
     if (topoType != HOST_DEVICE_CONNECT_TYPE_UB) {
         RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
         return RT_ERROR_NONE;
@@ -9201,6 +9203,8 @@ rtError_t ApiImpl::GetP2PAtomicCapabilities(
         RT_LOG(RT_LOG_ERROR, "GetPairDevicesInfo fail, retCode=%#x", error);
         return error;
     }
+
+    RT_LOG(RT_LOG_INFO, "the topoType=%ld", topoType);
 
     if (topoType == TOPOLOGY_PIX || topoType == TOPOLOGY_PHB || topoType == TOPOLOGY_PIB || topoType == TOPOLOGY_SYS) {
         RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);

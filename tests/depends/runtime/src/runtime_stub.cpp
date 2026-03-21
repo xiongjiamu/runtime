@@ -913,6 +913,14 @@ rtError_t aclStub::rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t 
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtDeviceGetHostAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, uint32_t deviceId) {
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtDeviceGetP2PAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags) {
     *devPtr = (void*)0x01U;
     return RT_ERROR_NONE;
@@ -3316,6 +3324,14 @@ rtError_t rtGetDeviceInfo(uint32_t deviceId, int32_t moduleType, int32_t infoTyp
 
 rtError_t rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uint8_t* const util){
     return MockFunctionTest::aclStubInstance().rtGetAllUtilizations(devId, kind, util);
+}
+
+rtError_t rtDeviceGetHostAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, uint32_t deviceId) {
+    return MockFunctionTest::aclStubInstance().rtDeviceGetHostAtomicCapabilities(caps, ops, count, deviceId);
+}
+
+rtError_t rtDeviceGetP2PAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId) {
+    return MockFunctionTest::aclStubInstance().rtDeviceGetP2PAtomicCapabilities(caps, ops, count, srcDeviceId, dstDeviceId);
 }
 
 rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags) {
