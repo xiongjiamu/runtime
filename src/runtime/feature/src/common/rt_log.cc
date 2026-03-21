@@ -92,6 +92,8 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
             return {"func", "object"};
         case ErrorCode::EE1011: 
             return {"func", "value", "param", "reason"};
+        case ErrorCode::EE1012: 
+            return {"func", "value", "param", "reason"};
         case ErrorCode::EE2002:
             return {"value", "env", "expect"};
         default:
@@ -178,6 +180,11 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
             RecordErrorLog(file, line, func,
                 "Value %s for environment variable %s is invalid. Expected value: %s. ErrorCode=EE2002." "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str());
+            break;
+        case ErrorCode::EE1012:
+            RecordErrorLog(file, line, func,
+                "%s failed. Value %s for %s is invalid. Reason: %s. ErrorCode=EE1012." "\n",
+                values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str());
             break;
         default:
             RecordErrorLog(file, line, func,

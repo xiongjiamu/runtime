@@ -223,6 +223,8 @@ constexpr const char* ErrorCodeToString(ErrorCode code) {
             return "EE1011";
         case ErrorCode::EE2002:
             return "EE2002";
+        case ErrorCode::EE1012:
+            return "EE1012";
         default:
             return "UNKNOWN";
     }
