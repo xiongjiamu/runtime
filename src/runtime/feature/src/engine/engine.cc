@@ -1286,7 +1286,7 @@ void Engine::PrintfRun()
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(dev->Id_(), 0U);
     InnerThreadLocalContainer::SetCurCtx(ctx);
     while (printThreadRunFlag_ && !Runtime::Instance()->IsExiting()) {
-        (void)mmSleep(200U);
+        (void)mmSleep(10U);
         (void)dev->ParsePrintInfo();
     }
 }
