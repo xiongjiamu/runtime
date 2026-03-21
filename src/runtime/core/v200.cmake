@@ -94,6 +94,7 @@ set(libruntime_v200_task_src_files
     src/task/v200/memcpy_task_to_sqe.cc
     src/task/v200/aicpu_task_to_sqe.cc
     src/task/v200/task_checker.cc
+    src/task/v200/memory_corruption_checker.cc
 )
 
 set(libruntime_v201_task_src_files
@@ -105,6 +106,7 @@ set(libruntime_v201_task_src_files
     src/task/v201/memcpy_task_to_sqe.cc
     src/task/v201/task_checker.cc
     src/task/v201/aicpu_task_to_sqe.cc
+    src/task/v201/memory_corruption_checker.cc
     src/launch/v201/dqs_c.cc
 )
 

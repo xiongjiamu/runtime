@@ -50,6 +50,7 @@ set(libruntime_v100_task_src_files
     src/task/v100/task_proc_func_register.cc
     src/task/v100/task_checker.cc
     src/task/v100/memory_task.cc
+    src/task/v100/memory_corruption_checker.cc
 )
 
 set(libruntime_api_src_files
