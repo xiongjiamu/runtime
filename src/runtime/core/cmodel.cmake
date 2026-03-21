@@ -467,32 +467,32 @@ set(libruntime_cmodel_v200_src_files
 )
 
 set(RUNTIME_CMODEL_INC_DIR_COMMON
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${RUNTIME_DIR}/src/runtime/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/context
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/device
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dfx
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/drv
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine/hwts
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/event
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/kernel
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/launch
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/model
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/notify
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/profiler
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/soc
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/spec
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200_base
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stars
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
+    ${RUNTIME_DIR}/src/runtime/inc/args
+    ${RUNTIME_DIR}/src/runtime/inc/arg_loader
+    ${RUNTIME_DIR}/src/runtime/inc/common
+    ${RUNTIME_DIR}/src/runtime/inc/context
+    ${RUNTIME_DIR}/src/runtime/inc/device
+    ${RUNTIME_DIR}/src/runtime/inc/dfx
+    ${RUNTIME_DIR}/src/runtime/inc/dqs
+    ${RUNTIME_DIR}/src/runtime/inc/drv
+    ${RUNTIME_DIR}/src/runtime/inc/engine
+    ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
+    ${RUNTIME_DIR}/src/runtime/inc/event
+    ${RUNTIME_DIR}/src/runtime/inc/kernel
+    ${RUNTIME_DIR}/src/runtime/inc/launch
+    ${RUNTIME_DIR}/src/runtime/inc/model
+    ${RUNTIME_DIR}/src/runtime/inc/notify
+    ${RUNTIME_DIR}/src/runtime/inc/profiler
+    ${RUNTIME_DIR}/src/runtime/inc/soc
+    ${RUNTIME_DIR}/src/runtime/inc/spec
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200_base
+    ${RUNTIME_DIR}/src/runtime/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/stars
+    ${RUNTIME_DIR}/src/runtime/inc/stream
+    ${RUNTIME_DIR}/src/runtime/inc/task
+    ${RUNTIME_DIR}/src/runtime/inc/utils
     ${CMAKE_CURRENT_SOURCE_DIR}/src/api
     ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
@@ -532,8 +532,8 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
 
 set(RUNTIME_CMODEL_INC_DIR
     ${RUNTIME_CMODEL_INC_DIR_COMMON}
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200
+    ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v100
 )
 
 set(libruntime_model_dev_info_src_files
@@ -553,7 +553,7 @@ if(NOT ${TARGET_SYSTEM_NAME} STREQUAL "Windows")
 # ---------------------------------- runtime_cmodel runtime_camodel ----------------------------------
 SET(PRODUCT_TYPE_LIST ascend310 ascend610 bs9sx1a ascend310p ascend910 hi3796cv300es hi3796cv300cs ascend910B1 ascend310B ascend610Lite ascend950pr_9599 mc62cm12a)
 
-add_library(runtime_model OBJECT
+add_library(runtime_model OBJECT EXCLUDE_FROM_ALL
     ${libruntime_cmodel_src_files}
     ${libruntime_model_dev_info_src_files}
     src/drv/npu_driver.cc
@@ -568,7 +568,7 @@ add_library(runtime_model OBJECT
 
 target_include_directories(runtime_model PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${RUNTIME_DIR}/src/cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
 )
 
@@ -605,7 +605,7 @@ set(libruntime_cmodel_v200_dev_info_src_files
     platform/910_96/dev_info_proc_func.cc
 )
 
-add_library(runtime_model_v200 OBJECT
+add_library(runtime_model_v200 OBJECT EXCLUDE_FROM_ALL
     ${libruntime_cmodel_v200_src_files}
     ${libruntime_cmodel_v200_dev_info_src_files}
     src/drv/npu_driver.cc
@@ -620,7 +620,7 @@ add_library(runtime_model_v200 OBJECT
 
 target_include_directories(runtime_model_v200 PRIVATE
     ${RUNTIME_CMODEL_INC_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../cmodel_driver
+    ${RUNTIME_DIR}/src/cmodel_driver
     ${RUNTIME_DIR}/src/dfx/msprof/inc/toolchain
     ${RUNTIME_DIR}/src/inc/runtime
 )
@@ -656,14 +656,14 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     # ---------------------------------- runtime_cmodel ----------------------------------
     if("${product_type}" STREQUAL "ascend950pr_9599")
     add_library(runtime_cmodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
         )
     else()
     add_library(runtime_cmodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -704,14 +704,14 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     # -------------------------------- runtime_camodel --------------------------------
     if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a")
     add_library(runtime_camodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
         )
     else()
     add_library(runtime_camodel_${product_type}
-        SHARED
+        SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model>
         $<TARGET_OBJECTS:runtime_platform_others>
         $<TARGET_OBJECTS:runtime_platform_910B>
