@@ -88,6 +88,8 @@ enum rtSocType_t : std::uint8_t {
  	SOC_ASCEND950DT_950Y,
     SOC_KIRINX90,
     SOC_KIRIN9030,
+ 	SOC_ASCEND350_354F,
+ 	SOC_ASCEND350_355E,
     SOC_END,
 };
 
@@ -136,6 +138,7 @@ typedef enum tagRtChipType {
     CHIP_X90 = 18,  /* KirinX90 */
     CHIP_9030 = 19,  /* Kirin9030 */
     CHIP_XPU = 20,
+    CHIP_DV100_LITE = 21, /* DV100 lite */
     CHIP_END
 } rtChipType_t;
 
