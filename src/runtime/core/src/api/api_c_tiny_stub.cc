@@ -1177,29 +1177,7 @@ rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaTyp
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-VISIBILITY_DEFAULT
-rtError_t rtDeviceGetHostAtomicCapabilities(
-    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId)
-{
-    UNUSED(capabilities);
-    UNUSED(operations);
-    UNUSED(count);
-    UNUSED(deviceId);
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
 
-VISIBILITY_DEFAULT
-rtError_t rtDeviceGetP2PAtomicCapabilities(
-    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
-    uint32_t dstDeviceId)
-{
-    UNUSED(capabilities);
-    UNUSED(operations);
-    UNUSED(count);
-    UNUSED(srcDeviceId);
-    UNUSED(dstDeviceId);
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
 
 #ifdef __cplusplus
 }
