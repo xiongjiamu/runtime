@@ -351,6 +351,47 @@ TEST_F(DavidStreamTest, setup_persisit_modelexe_suc)
     rtStreamDestroy(stream);
 }
 
+TEST_F(DavidStreamTest, auto_split_stream_destroy)
+{
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP(&SqAddrMemoryOrder::FreeSqAddr)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqLazy)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    rtStream_t stream = 0;
+    rtStream_t stream2;
+    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
+    EXPECT_EQ(res, RT_ERROR_NONE);
+    res = rtStreamCreateWithFlags(&stream2, 0, RT_STREAM_PERSISTENT);
+    EXPECT_EQ(res, RT_ERROR_NONE);
+    ((Stream *)stream)->SetAutoSplitSq(true);
+    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    autoSplitCtx_->masterStream = nullptr;
+    autoSplitCtx_->curStreamSqeCount = 0U;
+    ((Stream *)stream)->SetIsSlaveStream(false);
+    ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
+    AutoSplitSqContext *autoSplitCtx2 = new (std::nothrow) AutoSplitSqContext();
+    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
+    ((Stream *)stream)->SetSqBaseAddr(100);
+    ((Stream *)stream2)->SetIsSlaveStream(true);
+    ((Stream *)stream2)->SetAutoSplitCtx(autoSplitCtx2);
+    ((Stream *)stream2)->SetAutoSplitSq(true);
+    rtStreamDestroy(stream);
+}
+
 TEST_F(DavidStreamTest, setup_aicpu)
 {
     DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
