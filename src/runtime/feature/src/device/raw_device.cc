@@ -243,7 +243,11 @@ rtError_t RawDevice::ResourceRestore()
     }
     ERROR_RETURN(ret, "TschStreamAllocDsaAddr failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    ret = Alloc32kStackAddrForDcache();
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
+        ret = Alloc32kStackAddrForDcache();
+    } else {
+        ret = AllocStackPhyBaseAddrForDcache();
+    }
     ERROR_RETURN(ret, "Alloc32kStackAddrForDcache failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
@@ -326,6 +330,16 @@ rtError_t RawDevice::NotifiesReAllocId(void)
     for (Notify *n : notifies_) {
         const rtError_t error = n->ReAllocId();
         ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
     }
     return RT_ERROR_NONE;
 }

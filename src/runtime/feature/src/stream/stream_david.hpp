@@ -30,6 +30,7 @@ public:
     rtError_t TearDown(const bool terminal = false, bool flag = true) override;
     virtual rtError_t SetupByFlagAndCheck(void);
     rtError_t Setup(void) override;
+    rtError_t Restore() override;
     void StarsShowPublicQueueDfxInfo(void) override;
     uint32_t GetCurSqPos(void) const override;
     // public queue stores the initial pos of each task. *delTaskPos = the initial pos of the task.
@@ -97,6 +98,7 @@ public:
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
     void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
+    rtError_t UpdateSnapShotSqe() override;
 protected:
     bool isHasArgPool_{false};
 
