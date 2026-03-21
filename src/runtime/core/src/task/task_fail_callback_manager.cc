@@ -8,7 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "task_fail_callback_manager.hpp"
+#include "inc/task_fail_callback_manager.hpp"
+#include "drv/driver.hpp"
+#include "utils/osal.hpp"
+#include "kernel/kernel.hpp"
+#include "runtime.hpp"
 
 namespace cce {
 namespace runtime {
@@ -29,6 +33,23 @@ void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
     auto it = exceptionRegMap.find(key);
     if (it != exceptionRegMap.end()) {
         (void)exceptionRegMap.erase(it);
+    }
+
+    rtBinHandle binHandle = nullptr;
+    rtExceptionArgsInfo_t *kernelInfo = nullptr;
+
+    if (exceptionInfo->expandInfo.type == RT_EXCEPTION_AICORE) {
+        binHandle = exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin;
+        kernelInfo = &(exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs);
+    } else if (exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
+        exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_AICPU) {
+        binHandle = exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin;
+        kernelInfo = &(exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs);
+    }
+
+    if (binHandle != nullptr) {
+        Program *program = RtPtrToPtr<Program *>(binHandle);
+        CheckKernelMemoryCorruption(program, dev, realDeviceId, kernelInfo);
     }
 }
 
