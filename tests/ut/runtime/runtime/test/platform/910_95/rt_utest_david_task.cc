@@ -64,6 +64,7 @@
 #include "aix_c.hpp"
 #include "memory_task.h"
 #include "inner_kernel.h"
+#include "task_fail_callback_manager.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1729,3 +1730,4 @@ TEST_F(TaskTestDavid, StreamSetupTryAlloc)
     uint8_t sqeMem[RT_STARS_SQE_LEN] = {0};
     ConstructStarsSqeForNotifyRecordTask(&taskInfo, sqeMem);
 }
+
