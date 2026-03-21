@@ -2062,6 +2062,9 @@ rtError_t NpuDriver::PtrGetRealLocation(const void * const ptr, rtMemLocationTyp
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_LOCK_DEV_DVPP)) != 0U) {
         location = RT_MEMORY_LOC_DEVICE;
         realLocation = RT_MEMORY_LOC_DEVICE;
+    } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_SOMA)) != 0U) {
+        location = RT_MEMORY_LOC_DEVICE;
+        realLocation = RT_MEMORY_LOC_DEVICE;
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_SVM_DEVICE)) != 0U) {
         location = RT_MEMORY_LOC_MANAGED;
         realLocation = RT_MEMORY_LOC_DEVICE;
