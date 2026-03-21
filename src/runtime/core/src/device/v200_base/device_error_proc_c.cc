@@ -647,6 +647,17 @@ static void CheckAixErrorClassInFusionKernel(const StarsDeviceErrorInfo *errInfo
     SetDeviceFaultTypeByAixErrClass(dev, errInfo, errTaskPtr);
 }
 
+static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo, rtExceptionArgsInfo_t * const argsInfo)
+{
+    (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0U, sizeof(rtExceptionArgsInfo_t));
+    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
+
+    Kernel *kernel = fusionKernelTask->aicPart.kernel;
+    GetKernelExceptionDfxInfo(kernel, &(fusionKernelTask->aicPart.inputArgsSize), fusionKernelTask->args,
+        fusionKernelTask->argsSize, argsInfo);
+    return;
+}
+
 rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * const info,
     const uint64_t errorNumber, const Device * const dev, const DeviceErrorProc * const insPtr)
 {
@@ -681,10 +692,19 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
         info->u.fusionKernelErrorInfo.aicError, info->u.fusionKernelErrorInfo.aivError,
         info->u.fusionKernelErrorInfo.aicpuError, info->u.fusionKernelErrorInfo.ccuError);
 
+    rtExceptionArgsInfo_t kernelInfo;
+    rtBinHandle binHandle = nullptr;
+    
+    if (errTaskPtr != nullptr && errTaskPtr->type == TS_TASK_TYPE_FUSION_KERNEL) {
+        GetExceptionArgsForFusionKernelTask(errTaskPtr, &kernelInfo);
+        binHandle = kernelInfo.exceptionKernelInfo.bin;
+    }
+
     /* 处理子任务 */
     const StarsDeviceErrorInfo *errInfo = nullptr;
     if (info->u.fusionKernelErrorInfo.aicpuError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.aicpuInfo));
+        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         (void)ProcessStarsAicpuErrorInfo(errInfo, errorNumber, dev, insPtr);
     } else if (info->u.fusionKernelErrorInfo.ccuError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.ccuInfo));
@@ -695,26 +715,17 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
 
     if (info->u.fusionKernelErrorInfo.aicError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.aicInfo));
+        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
     }
     if (info->u.fusionKernelErrorInfo.aivError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.aivInfo));
+        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
     }
     return RT_ERROR_NONE;
-}
-
-static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo, rtExceptionArgsInfo_t * const argsInfo)
-{
-    (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0U, sizeof(rtExceptionArgsInfo_t));
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-
-    Kernel *kernel = fusionKernelTask->aicPart.kernel;
-    GetKernelExceptionDfxInfo(kernel, &(fusionKernelTask->aicPart.inputArgsSize), fusionKernelTask->args,
-        fusionKernelTask->argsSize, argsInfo);
-    return;
 }
 
 static void SetCcuExceptionSqeInfo(rtCcuMissionDetailInfo_t * const sqeInfo, const RtDavidStarsCcuSqe * const ccuSqe,

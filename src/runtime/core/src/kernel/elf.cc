@@ -347,20 +347,36 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
     const uint32_t drvDeviceId = static_cast<uint32_t>(curCtx->Device_()->Id_());
     Driver * const curDrv = curCtx->Device_()->Driver_();
     uint64_t sourceAddr = 0;
+    
+    static uint32_t callCount = 0U;
+    callCount++;
+    
+    RT_LOG(RT_LOG_INFO, 
+        "[CRC Debug] RefreshSymbolAddress #%u: elfData=%p, obj_ptr_origin=%p, ascendMetaFlag=0x%x, deviceId=%u",
+        callCount, elfData, elfData->obj_ptr_origin, elfData->ascendMetaFlag, drvDeviceId);
+    
+    bool modified = false;
+    
     if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMD);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
+        RT_LOG(RT_LOG_INFO, 
+            "[CRC Debug] RefreshSymbolAddress #%u: g_sysPrintFifoSpace addr=%p, oldValue=0x%lx, newValue=0x%lx",
+            callCount, addr, *addr, sourceAddr);
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
+        modified = true;
     }
     if (((elfData->ascendMetaFlag & KERNEL_FFTS_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysFftsAddr != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysFftsAddr;
         uint32_t sourceAddrLen = 0;
         const rtError_t error = curDrv->GetC2cCtrlAddr(drvDeviceId, &sourceAddr, &sourceAddrLen);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get ffts address failed!");
+        RT_LOG(RT_LOG_INFO, 
+            "[CRC Debug] RefreshSymbolAddress #%u: g_sysFftsAddr addr=%p, oldValue=0x%lx, newValue=0x%lx",
+            callCount, addr, *addr, sourceAddr);
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysFftsAddr = %p, addr = %p", *addr, addr);
+        modified = true;
     }
     if (((elfData->ascendMetaFlag & KERNEL_SYSTEM_RUN_CFG_ADDR_BIT) != 0) && (elfData->symbolAddr.g_opL2CacheHintCfg != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_opL2CacheHintCfg;
@@ -370,16 +386,26 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
             return RT_ERROR_NONE;
         }
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get L2Cache address failed!");
+        RT_LOG(RT_LOG_INFO, 
+            "[CRC Debug] RefreshSymbolAddress #%u: g_opL2CacheHintCfg addr=%p, oldValue=0x%lx, newValue=0x%lx",
+            callCount, addr, *addr, sourceAddr);
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_opL2CacheHintCfg = %p, addr = %p", *addr, addr);
+        modified = true;
     }
     if (((elfData->ascendMetaFlag & KERNEL_SIMT_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysSimtPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysSimtPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMT);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed!");
+        RT_LOG(RT_LOG_INFO, 
+            "[CRC Debug] RefreshSymbolAddress #%u: g_sysSimtPrintFifoSpace addr=%p, oldValue=0x%lx, newValue=0x%lx",
+            callCount, addr, *addr, sourceAddr);
         *addr = sourceAddr;
-        RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysSimtPrintFifoSpace = %p, addr = %p", *addr, addr);
+        modified = true;
     }
+
+    RT_LOG(RT_LOG_INFO, 
+        "[CRC Debug] RefreshSymbolAddress #%u: DONE, modified=%s, deviceId=%u",
+        callCount, modified ? "true" : "false", drvDeviceId);
 
     return RT_ERROR_NONE;
 }
