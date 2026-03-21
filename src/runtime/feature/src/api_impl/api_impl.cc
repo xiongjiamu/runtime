@@ -2028,11 +2028,12 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
     Device * const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
     if (flag == RT_EVENT_IPC) {
-        *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-        const rtError_t error = (*evt)->Setup();
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+        IpcEvent *ipcEvt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ipcEvt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+        const rtError_t error = (ipcEvt)->CreateIpcEvent();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(ipcEvt);,
                             "setup failed, retCode=%#x", error);
+        *evt = ipcEvt;
     } else {
         *evt = new (std::nothrow) Event(dev, flag, curCtx, false, true);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
