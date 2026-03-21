@@ -1048,7 +1048,7 @@ rtError_t DavidStream::Restore()
 bool DavidStream::IsNeedUpdateTask(const TaskInfo * const updateTask) const
 {
     const std::vector<tagTsTaskType> updateTasks =
-        {TS_TASK_TYPE_STREAM_SWITCH, TS_TASK_TYPE_MODEL_TASK_UPDATE, TS_TASK_TYPE_MEMCPY};
+        {TS_TASK_TYPE_MODEL_TASK_UPDATE, TS_TASK_TYPE_MEMCPY};
     
     return std::find(updateTasks.begin(), updateTasks.end(), updateTask->type) != updateTasks.end();
 }

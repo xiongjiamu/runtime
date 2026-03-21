@@ -71,7 +71,7 @@ rtError_t CountNotify::ReAllocId() const
     Context * const curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
-    const rtError_t ret = driver_->ReAllocResourceId(deviceId_, dev->DevGetTsId(), notifyFlag_, notifyid_, DRV_NOTIFY_ID);
+    const rtError_t ret = driver_->ReAllocResourceId(deviceId_, dev->DevGetTsId(), 0U, notifyid_, DRV_CNT_NOTIFY_ID);
     ERROR_RETURN(ret, "CountNotifyId ReAlloc failed, notifyid=%u, device_id=%u, retCode=%d!", notifyid_, deviceId_, ret);
     return RT_ERROR_NONE;
 }

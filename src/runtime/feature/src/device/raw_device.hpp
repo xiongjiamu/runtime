@@ -680,6 +680,7 @@ public:
     rtError_t AllocStackPhyBaseDavid();
     rtError_t AllocStackPhyBaseForCloudV2();
     rtError_t UbArgLoaderInit(void);
+    rtError_t AllocStackPhyBaseAddrForDcache();
     void FreeStackPhyBase() override;
     void FreeCustomerStackPhyBase();
     
