@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ipc_event.hpp"
+
 namespace cce {
 namespace runtime {
 IpcEvent::IpcEvent(Device *device, uint64_t eventFlag, Context *ctx)

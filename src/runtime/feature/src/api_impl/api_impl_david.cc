@@ -565,7 +565,6 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
             return RT_ERROR_NONE;
         }
     }
-
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
     } else {

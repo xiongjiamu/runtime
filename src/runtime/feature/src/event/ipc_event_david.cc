@@ -12,10 +12,8 @@
 #include "common/internal_error_define.hpp"
 #include "inner_thread_local.hpp"
 #include "thread_local_container.hpp"
-#ifdef CCE_RUNTIME_ENABLE_STARS_V2
 namespace cce {
 namespace runtime {
-
 rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
 {
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
@@ -132,4 +130,3 @@ rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
 
 } // namespace runtime
 } // namespace cce
-#endif // CCE_RUNTIME_ENABLE_STARS_V2
