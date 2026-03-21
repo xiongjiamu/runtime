@@ -1971,13 +1971,22 @@ void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy)
     }
 }
 
-rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+static void SetCommonTaskParams(rtTaskParams* const params)
 {
-    params->type = RT_TASK_EVENT_RECORD;
     params->taskGrp = nullptr;
     params->opInfoPtr = nullptr;
     params->opInfoSize = 0U;
-    params->eventRecordTaskParams.event = taskInfo->u.memWriteValueTask.event;
+}
+
+rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
+{
+    params->type = RT_TASK_EVENT_RECORD;
+    SetCommonTaskParams(params);
+
+    Event *event = taskInfo->u.memWriteValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventRecordTaskParams.event = event;
+    params->eventRecordTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
@@ -1985,10 +1994,12 @@ rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParam
 rtError_t GetCaptureWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     params->type = RT_TASK_EVENT_WAIT;
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-    params->eventWaitTaskParams.event = taskInfo->u.memWaitValueTask.event;
+    SetCommonTaskParams(params);
+
+    Event *event = taskInfo->u.memWaitValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventWaitTaskParams.event = event;
+    params->eventWaitTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
@@ -1996,10 +2007,12 @@ rtError_t GetCaptureWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams*
 rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     params->type = RT_TASK_EVENT_RESET;
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
-    params->eventResetTaskParams.event = taskInfo->u.memWriteValueTask.event;
+    SetCommonTaskParams(params);
+
+    Event *event = taskInfo->u.memWriteValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventResetTaskParams.event = event;
+    params->eventResetTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
@@ -2008,9 +2021,8 @@ rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams
 rtError_t GetWriteValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     params->type = RT_TASK_VALUE_WRITE;
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
+    SetCommonTaskParams(params);
+
     params->valueWriteTaskParams.devAddr = RtValueToPtr<void*>(taskInfo->u.memWriteValueTask.devAddr);
     params->valueWriteTaskParams.value = taskInfo->u.memWriteValueTask.value;
 
@@ -2020,9 +2032,8 @@ rtError_t GetWriteValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* 
 rtError_t GetWaitValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     params->type = RT_TASK_VALUE_WAIT;
-    params->taskGrp = nullptr;
-    params->opInfoPtr = nullptr;
-    params->opInfoSize = 0U;
+    SetCommonTaskParams(params);
+
     params->valueWaitTaskParams.devAddr = RtValueToPtr<void*>(taskInfo->u.memWaitValueTask.devAddr);
     params->valueWaitTaskParams.value = taskInfo->u.memWaitValueTask.value;
     params->valueWaitTaskParams.flag = taskInfo->u.memWaitValueTask.flag;
