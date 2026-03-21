@@ -1178,7 +1178,7 @@ void RawDevice::ProfSwitchDisable()
     uint64_t profSwitch = 0UL;
     (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
                                sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
-    RT_LOG(RT_LOG_ERROR, "profling disable, device_id=%u", deviceId_);
+    RT_LOG(RT_LOG_INFO, "profling disable, device_id=%u", deviceId_);
     return;
 }
 
@@ -1191,7 +1191,7 @@ void RawDevice::ProfSwitchEnable()
     uint64_t profSwitch = 1UL;
     (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
                                sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
-    RT_LOG(RT_LOG_ERROR, "profling enable, device_id=%u", deviceId_);
+    RT_LOG(RT_LOG_INFO, "profling enable, device_id=%u", deviceId_);
     return;
 }
 
