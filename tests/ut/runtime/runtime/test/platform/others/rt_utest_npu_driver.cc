@@ -4105,6 +4105,10 @@ TEST_F(NpuDriverTest, host_register_query_feature_cache)
     int ptr = 10;
     void *devAddr = reinterpret_cast<void *>(0x1234U);
     void **devPtr = &devAddr;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    const rtChipType_t oldChipType = rtInstance->GetChipType();
+    rtInstance->SetChipType(CHIP_CLOUD);
+    GlobalContainer::SetRtChipType(CHIP_CLOUD);
     NpuDriver *rawDrv = new NpuDriver();
     g_halSupportFeatureCallCnt = 0;
 
@@ -4127,6 +4131,8 @@ TEST_F(NpuDriverTest, host_register_query_feature_cache)
 
     EXPECT_EQ(g_halSupportFeatureCallCnt, 2);
     delete rawDrv;
+    rtInstance->SetChipType(oldChipType);
+    GlobalContainer::SetRtChipType(oldChipType);
 }
 
 TEST_F(NpuDriverTest, CheckIsSupportFeature_register_query_attr)
