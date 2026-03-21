@@ -1977,7 +1977,11 @@ rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParam
     params->taskGrp = nullptr;
     params->opInfoPtr = nullptr;
     params->opInfoSize = 0U;
-    params->eventRecordTaskParams.event = taskInfo->u.memWriteValueTask.event;
+
+    Event *event = taskInfo->u.memWriteValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventRecordTaskParams.event = event;
+    params->eventRecordTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
@@ -1988,7 +1992,11 @@ rtError_t GetCaptureWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams*
     params->taskGrp = nullptr;
     params->opInfoPtr = nullptr;
     params->opInfoSize = 0U;
-    params->eventWaitTaskParams.event = taskInfo->u.memWaitValueTask.event;
+
+    Event *event = taskInfo->u.memWaitValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventWaitTaskParams.event = event;
+    params->eventWaitTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
@@ -1999,7 +2007,11 @@ rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams
     params->taskGrp = nullptr;
     params->opInfoPtr = nullptr;
     params->opInfoSize = 0U;
-    params->eventResetTaskParams.event = taskInfo->u.memWriteValueTask.event;
+
+    Event *event = taskInfo->u.memWriteValueTask.event;
+    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
+    params->eventResetTaskParams.event = event;
+    params->eventResetTaskParams.eventFlag = event->GetEventFlag();
 
     return RT_ERROR_NONE;
 }
