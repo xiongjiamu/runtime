@@ -185,6 +185,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     src/task/task_info/rdma_task.cc
     src/task/task_info/ffts_task.cc
     src/event/ipc_event.cc
+    src/event/ipc_event_david.cc
     src/pool/event_expanding.cc
     src/pool/event_pool.cc
 )

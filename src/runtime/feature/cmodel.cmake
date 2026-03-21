@@ -221,6 +221,7 @@ set(libruntime_cmodel_src_files_optional
     src/task/task_info/rdma_task.cc
     src/task/task_info/ffts_task.cc
     src/event/ipc_event.cc
+    src/event/ipc_event_david.cc
     src/pool/event_expanding.cc
     src/pool/event_pool.cc
 )
