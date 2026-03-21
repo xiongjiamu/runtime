@@ -8,10 +8,173 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "task_fail_callback_manager.hpp"
+#include "inc/task_fail_callback_manager.hpp"
+#include "drv/driver.hpp"
+#include "utils/osal.hpp"
+#include "kernel/kernel.hpp"
 
 namespace cce {
 namespace runtime {
+
+namespace {
+constexpr uint32_t CRC_CHECK_RATIO_LARGE = 25U;
+constexpr uint32_t CRC_CHECK_RATIO_MEDIUM = 50U;
+constexpr uint32_t MAX_CHECK_SIZE = 1024U * 1024U;
+constexpr uint32_t FULL_CHECK_THRESHOLD = 256U * 1024U;
+constexpr uint32_t MEDIUM_CHECK_THRESHOLD = 1024U * 1024U;
+
+static uint32_t CalculateCrc32(const void *data, uint32_t size)
+{
+    if (data == nullptr || size == 0) {
+        return 0U;
+    }
+
+    const uint8_t *bytes = static_cast<const uint8_t *>(data);
+    uint32_t crc = 0xFFFFFFFFU;
+
+    for (uint32_t i = 0; i < size; i++) {
+        crc ^= bytes[i];
+        for (uint32_t j = 0; j < 8; j++) {
+            crc = (crc >> 1) ^ ((crc & 0x01) ? 0xEDB88320U : 0);
+        }
+    }
+
+    return ~crc;
+}
+
+static void *AllocateTempBuffer(const Device *device, uint32_t checkSize)
+{
+    Driver *driver = device->Driver_();
+    void *tempBuffer = nullptr;
+    rtError_t error = driver->HostMemAlloc(&tempBuffer, static_cast<uint64_t>(checkSize), device->Id_());
+    if (error != RT_ERROR_NONE || tempBuffer == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Failed to allocate host memory for memory check, size=%u, error=%u", checkSize, error);
+        return nullptr;
+    }
+
+    return tempBuffer;
+}
+
+static void FreeTempBuffer(const Device *device, void *tempBuffer)
+{
+    if (tempBuffer == nullptr || device == nullptr) {
+        return;
+    }
+    Driver *driver = device->Driver_();
+    (void)driver->HostMemFree(tempBuffer);
+}
+
+static uint32_t CalculateCheckSize(uint64_t binarySize)
+{
+    if (binarySize == 0) {
+        return 0U;
+    }
+
+    if (binarySize <= FULL_CHECK_THRESHOLD) {
+        return static_cast<uint32_t>(binarySize);
+    }
+
+    if (binarySize <= MEDIUM_CHECK_THRESHOLD) {
+        return static_cast<uint32_t>(binarySize * CRC_CHECK_RATIO_MEDIUM / 100);
+    }
+
+    uint32_t checkSize = static_cast<uint32_t>(binarySize * CRC_CHECK_RATIO_LARGE / 100);
+    if (checkSize > MAX_CHECK_SIZE) {
+        checkSize = MAX_CHECK_SIZE;
+    }
+
+    return checkSize;
+}
+
+static uint32_t CalculateDeviceCrc(const Device *device, void *deviceAddr, void *tempBuffer, uint32_t checkSize)
+{
+    Driver *driver = device->Driver_();
+    rtError_t error = driver->MemCopySync(
+        tempBuffer, static_cast<uint64_t>(checkSize), deviceAddr, static_cast<uint64_t>(checkSize),
+        RT_MEMCPY_DEVICE_TO_HOST);
+
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to copy device memory to host, error=%u", error);
+        return 0U;
+    }
+
+    uint32_t deviceCrc32 = CalculateCrc32(tempBuffer, checkSize);
+    return deviceCrc32;
+}
+
+static void CheckSingleKernelMemoryCorruption(Program *program, const Kernel *kernel, const Device *device, uint32_t deviceId, const char *kernelName)
+{
+    if (kernel == nullptr) {
+        return;
+    }
+
+    uint32_t kernelOffset = kernel->Offset_();
+    uint32_t kernelLength = 0U;
+    uint32_t kernelLength2 = 0U;
+    kernel->GetKernelLength(kernelLength, kernelLength2);
+
+    if (kernelLength == 0) {
+        RT_LOG(RT_LOG_INFO, "Kernel length is 0, skip memory corruption check for kernel=%s", kernelName);
+        return;
+    }
+
+    uint32_t checkSize = CalculateCheckSize(kernelLength);
+
+    const void *binaryData = program->GetBinary();
+    if (binaryData == nullptr) {
+        RT_LOG(RT_LOG_INFO, "Binary data is nullptr, skip memory corruption check");
+        return;
+    }
+
+    const uint8_t *hostKernelAddr = static_cast<const uint8_t *>(binaryData) + kernelOffset;
+    uint32_t hostCrc32 = CalculateCrc32(hostKernelAddr, checkSize);
+
+    void *deviceBaseAddr = program->GetBinBaseAddr(deviceId);
+    if (deviceBaseAddr == nullptr) {
+        RT_LOG(RT_LOG_INFO, "Device memory address is nullptr, skip kernel memory corruption check");
+        return;
+    }
+
+    void *deviceKernelAddr = static_cast<uint8_t *>(deviceBaseAddr) + kernelOffset;
+
+    void *tempBuffer = AllocateTempBuffer(device, checkSize);
+    if (tempBuffer == nullptr) {
+        return;
+    }
+
+    uint32_t deviceCrc32 = CalculateDeviceCrc(device, deviceKernelAddr, tempBuffer, checkSize);
+    if (deviceCrc32 != 0U && hostCrc32 != deviceCrc32) {
+        RT_LOG(RT_LOG_ERROR, "Kernel memory corruption detected! kernel=%s, device_id=%u, kernelOffset=%u, kernelLength=%u, checkSize=%u(%.2f%%), hostCrc=0x%08x, deviceCrc=0x%08x",
+            kernelName, deviceId, kernelOffset, kernelLength, checkSize, (checkSize * 100.0) / kernelLength, hostCrc32, deviceCrc32);
+    } else {
+        RT_LOG(RT_LOG_INFO, "Kernel memory check passed, kernel=%s, device_id=%u, kernelOffset=%u, kernelLength=%u, checkSize=%u, hostCrc=0x%08x, deviceCrc=0x%08x",
+            kernelName, deviceId, kernelOffset, kernelLength, checkSize, hostCrc32, deviceCrc32);
+    }
+
+    FreeTempBuffer(device, tempBuffer);
+}
+
+static void CheckKernelMemoryCorruption(Program *program, const Device *device, uint32_t deviceId, rtExceptionArgsInfo_t *kernelInfo)
+{
+    if (program == nullptr) {
+        return;
+    }
+
+    const char *kernelName = "unknown";
+    const Kernel *kernel = nullptr;
+
+    if (kernelInfo != nullptr && kernelInfo->exceptionKernelInfo.kernelName != nullptr) {
+        kernelName = kernelInfo->exceptionKernelInfo.kernelName;
+        kernel = program->GetKernelByName(kernelName);
+    }
+
+    if (kernel != nullptr) {
+        CheckSingleKernelMemoryCorruption(program, kernel, device, deviceId, kernelName);
+    } else {
+        RT_LOG(RT_LOG_INFO, "Kernel not found by name=%s, skip single kernel memory check", kernelName);
+    }
+}
+}  // namespace
 
 void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
 {
@@ -29,6 +192,23 @@ void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
     auto it = exceptionRegMap.find(key);
     if (it != exceptionRegMap.end()) {
         (void)exceptionRegMap.erase(it);
+    }
+
+    rtBinHandle binHandle = nullptr;
+    rtExceptionArgsInfo_t *kernelInfo = nullptr;
+
+    if (exceptionInfo->expandInfo.type == RT_EXCEPTION_AICORE) {
+        binHandle = exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin;
+        kernelInfo = &(exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs);
+    } else if (exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
+        exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_AICPU) {
+        binHandle = exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin;
+        kernelInfo = &(exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs);
+    }
+
+    if (binHandle != nullptr) {
+        Program *program = RtPtrToPtr<Program *>(binHandle);
+        CheckKernelMemoryCorruption(program, dev, realDeviceId, kernelInfo);
     }
 }
 
