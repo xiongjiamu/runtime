@@ -4,3 +4,5 @@
 /build_out/
 /output/
 /cov/
+/.claude/
+/third_party/
