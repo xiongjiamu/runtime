@@ -19,7 +19,7 @@
 extern "C" {
 #endif
 
-// If you need export the function of this library in Win32 dll, use __declspec(dllexport)
+// If you need export function of this library in Win32 dll, use __declspec(dllexport)
 #ifndef RTS_API
 #ifdef RTS_DLL_EXPORT
 #define RTS_API __declspec(dllexport)
@@ -27,6 +27,17 @@ extern "C" {
 #define RTS_API
 #endif
 #endif
+
+// Weak symbol support for optional features
+#if defined(__GNUC__) || defined(__clang__)
+    #define RTS_WEAK_API __attribute__((weak))
+#elif defined(_MSC_VER)
+    #define RTS_WEAK_API __declspec(selectany)
+#else
+    #define RTS_WEAK_API
+#endif
+
+
 
 typedef int32_t rtError_t;
 static const int32_t RT_ERROR_NONE = 0; // success

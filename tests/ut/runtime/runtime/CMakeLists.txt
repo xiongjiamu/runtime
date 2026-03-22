@@ -449,6 +449,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/hwts/shm_cq.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v100/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/snapshot/snapshot_manager.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
 )
@@ -598,6 +599,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
+    ${TOP_DIR}/src/runtime/feature/src/snapshot/snapshot_manager.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
 )
@@ -1177,6 +1179,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
+    ${TOP_DIR}/src/runtime/feature/src/snapshot
     ${C_SEC_INCLUDE}
 )
 
@@ -1387,6 +1390,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/src/engine/hwts/direct_hwts_engine.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/engine_factory.cc
     ${TOP_DIR}/src/runtime/feature/src/engine/hwts/shm_cq.cc
+    ${TOP_DIR}/src/runtime/feature/src/snapshot/snapshot_manager.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
     ${TOP_DIR}/src/runtime/feature/src/common/ioctl/v201/ioctl_utils.cc

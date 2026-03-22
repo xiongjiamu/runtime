@@ -247,31 +247,6 @@ TEST_F(SnapshotTest, SnapShotCallbackRegisterLock)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(SnapshotTest, SnapShotCallbackRegisterLockApiDecorator)
-{
-    Api *oldApi_= const_cast<Api *>(Runtime::runtime_->api_);
-    ApiDecorator apiDecorator(oldApi_);
-
-    int32_t devId = 0;
-    rtError_t error = rtSetDevice(devId);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = apiDecorator.SnapShotCallbackRegister(RT_SNAPSHOT_LOCK_PRE, rtSnapShotCallBackUt, nullptr);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = apiDecorator.SnapShotProcessLock();
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = apiDecorator.SnapShotProcessUnlock();
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = apiDecorator.SnapShotCallbackUnregister(RT_SNAPSHOT_LOCK_PRE, rtSnapShotCallBackUt);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = rtDeviceReset(devId);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-}
-
 TEST_F(SnapshotTest, StreamTaskClean)
 {
     int32_t devId = 0;

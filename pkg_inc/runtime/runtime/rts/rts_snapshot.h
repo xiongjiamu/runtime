@@ -39,43 +39,43 @@ typedef uint32_t (*rtSnapShotCallBack)(int32_t devId, void* args);
  * @brief lock the NPU process which will block further rts API calls
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessLock();
+RTS_WEAK_API rtError_t rtSnapShotProcessLock();
 
 /**
  * @ingroup rts_snapshot
  * @brief unlock the NPU process and allow it to continue making RTS API calls
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessUnlock();
+RTS_WEAK_API rtError_t rtSnapShotProcessUnlock();
 
 /**
  * @ingroup rts_snapshot
  * @brief returns the process state of a NPU process
- * @param [out] state, return the process state of a NPU process, the possible values for state are as follows:
+ * @param [out] state, return the process state of a NPU process, possible values for state are as follows:
  *   RT_PROCESS_STATE_RUNNING : Default process state,
  *   RT_PROCESS_STATE_LOCKED : RTS API locks are taken so further RTS API calls will block
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessGetState(rtProcessState *state);
+RTS_WEAK_API rtError_t rtSnapShotProcessGetState(rtProcessState *state);
 
 /**
  * @ingroup rts_snapshot
  * @brief backup the NPU process
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessBackup();
+RTS_WEAK_API rtError_t rtSnapShotProcessBackup();
 
 /**
  * @ingroup rts_snapshot
  * @brief restore the NPU process from the last backup point
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessRestore();
+RTS_WEAK_API rtError_t rtSnapShotProcessRestore();
 
 /**
  * @ingroup rts_snapshot
  * @brief registers a callback function for snapshot operation stages
- * @param [in] stage the snapshot stage at which the callback should be triggered
+ * @param [in] stage, snapshot stage at which callback should be triggered
  *   The available stages are:
  *   @li RT_SNAPSHOT_LOCK_PRE         - Called before process lock for snapshot
  *   @li RT_SNAPSHOT_BACKUP_PRE       - Called before backup operation starts
@@ -83,7 +83,7 @@ RTS_API rtError_t rtSnapShotProcessRestore();
  *   @li RT_SNAPSHOT_RESTORE_PRE      - Called before restore operation starts
  *   @li RT_SNAPSHOT_RESTORE_POST     - Called after restore operation completes
  *   @li RT_SNAPSHOT_UNLOCK_POST      - Called after process unlock
- * @param [in] callback Pointer to the callback function with signature:
+ * @param [in] callback, Pointer to the callback function with signature:
  *        @code
  *        uint32_t rtSnapShotCallBack(int32_t devId, void* args);
  *        @endcode
@@ -94,12 +94,12 @@ RTS_API rtError_t rtSnapShotProcessRestore();
  *        This can be NULL if no additional data is needed.
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args);
+RTS_WEAK_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args);
 
 /**
  * @ingroup rts_snapshot
  * @brief unregisters a previously registered callback function for a snapshot stage
- * @param [in] stage the snapshot stage at which the callback should be triggered
+ * @param [in] stage, snapshot stage at which callback should be triggered
  *   The available stages are:
  *   @li RT_SNAPSHOT_LOCK_PRE         - Called before process lock for snapshot
  *   @li RT_SNAPSHOT_BACKUP_PRE       - Called before backup operation starts
@@ -107,16 +107,16 @@ RTS_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCa
  *   @li RT_SNAPSHOT_RESTORE_PRE      - Called before restore operation starts
  *   @li RT_SNAPSHOT_RESTORE_POST     - Called after restore operation completes
  *   @li RT_SNAPSHOT_UNLOCK_POST      - Called after process unlock
- * @param [in] callback Pointer to the callback function with signature:
+ * @param [in] callback, Pointer to callback function with signature:
  *        @code
  *        uint32_t rtSnapShotCallBack(int32_t devId, void* args);
  *        @endcode
- *        The system will invoke this function when the specified stage is reached.
+ *        The system will invoke this function when a specified stage is reached.
  *        The callback should return 0 on success, non-zero error code on failure.
  *        Must not be NULL.
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback);
+RTS_WEAK_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback);
 
 #if defined(__cplusplus)
 }

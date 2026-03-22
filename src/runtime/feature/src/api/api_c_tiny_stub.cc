@@ -845,53 +845,53 @@ rtError_t rtsDeviceGetInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessLock()
-{
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotProcessLock()
+// {
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessUnlock()
-{
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotProcessUnlock()
+// {
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessGetState(rtProcessState *state)
-{
-    (void)state;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotProcessGetState(rtProcessState *state)
+// {
+//     (void)state;
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessBackup()
-{
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotProcessBackup()
+// {
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessRestore()
-{
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotProcessRestore()
+// {
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
-{
-    (void)stage;
-    (void)callback;
-    (void)args;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+// {
+//     (void)stage;
+//     (void)callback;
+//     (void)args;
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
-VISIBILITY_DEFAULT
-RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
-{
-    (void)stage;
-    (void)callback;
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
+// VISIBILITY_DEFAULT
+// RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
+// {
+//     (void)stage;
+//     (void)callback;
+//     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+// }
 
 VISIBILITY_DEFAULT
 rtError_t rtGetStreamBufferLen(const bool isHuge, uint32_t * const bufferLen)

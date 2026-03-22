@@ -303,6 +303,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v100/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/src/snapshot/snapshot_manager.cc
 )
 ###################################################################################################
 add_library(runtime_ut_910b_static_lib STATIC ${runtimeut_910b_src_list})
@@ -425,6 +426,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/feature/src/memory/
     ${TOP_DIR}/src/runtime/feature/src/soma/
+    ${TOP_DIR}/src/runtime/feature/src/snapshot/
     ${C_SEC_INCLUDE}
 )
 

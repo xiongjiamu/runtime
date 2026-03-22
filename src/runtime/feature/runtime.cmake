@@ -274,6 +274,7 @@ set(libruntime_v100_src_files
     src/device/device_state_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
     src/plugin_manage/v100/plugin_old_arch.cc
+    src/snapshot/snapshot_manager.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}
 )
@@ -323,6 +324,7 @@ set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/src/soma
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/snapshot
     ## not open
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200

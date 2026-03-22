@@ -11,12 +11,14 @@
 #include "api_c.h"
 #include "rts/rts.h"
 #include "global_state_manager.hpp"
+#include "snapshot_manager.hpp"
+#include "context_manage.hpp"
 
 using namespace cce::runtime;
 
 #ifdef __cplusplus
 extern "C" {
-#endif  // __cplusplus
+#endif // __cplusplus
 
 static rtError_t CheckSnapShotFeatureSupport()
 {
@@ -35,106 +37,133 @@ VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessLock()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotProcessLock();
+    GlobalStateManager& stateManager = GlobalStateManager::GetInstance();
+    std::unique_lock<std::mutex> lock(stateManager.GetStateMtx());
+    rtProcessState state = stateManager.GetCurrentState();
+    if (state != RT_PROCESS_STATE_RUNNING) {
+        RT_LOG(
+            RT_LOG_ERROR, "current state is not the running state, current state is %s",
+            stateManager.StateToString(state));
+        ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_SNAPSHOT_LOCK_FAILED);
+    }
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_LOCK_PRE);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = stateManager.Locked();
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessUnlock()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotProcessUnlock();
+    error = GlobalStateManager::GetInstance().Unlocked();
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_UNLOCK_POST);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessGetState(rtProcessState *state)
+rtError_t rtSnapShotProcessGetState(rtProcessState* state)
 {
     const rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(state, RT_ERROR_INVALID_VALUE);
     *state = GlobalStateManager::GetInstance().GetCurrentState();
-    return ACL_RT_SUCCESS;
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessBackup()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotProcessBackup();
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    GlobalStateManager& stateManager = GlobalStateManager::GetInstance();
+    std::unique_lock<std::mutex> lock(stateManager.GetStateMtx());
+    rtProcessState state = stateManager.GetCurrentState();
+    if (state != RT_PROCESS_STATE_LOCKED) {
+        RT_LOG(
+            RT_LOG_ERROR, "current state is not the locked state, current state is %s",
+            stateManager.StateToString(state));
+        ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_SNAPSHOT_BACKUP_FAILED);
+    }
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_BACKUP_PRE);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = ContextManage::SnapShotProcessBackup();
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_BACKUP_POST);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    stateManager.SetCurrentState(RT_PROCESS_STATE_BACKED_UP);
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessRestore()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotProcessRestore();
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    GlobalStateManager& stateManager = GlobalStateManager::GetInstance();
+    std::unique_lock<std::mutex> lock(stateManager.GetStateMtx());
+    rtProcessState state = stateManager.GetCurrentState();
+    if (state != RT_PROCESS_STATE_BACKED_UP) {
+        RT_LOG(
+            RT_LOG_ERROR, "current state is not the backed up state, current state is %s",
+            stateManager.StateToString(state));
+        ERROR_RETURN_WITH_EXT_ERRCODE(RT_ERROR_SNAPSHOT_RESTORE_FAILED);
+    }
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_RESTORE_PRE);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = ContextManage::SnapShotProcessRestore();
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    error = SnapshotManager::GetInstance().SnapShotCallback(RT_SNAPSHOT_RESTORE_POST);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    stateManager.SetCurrentState(RT_PROCESS_STATE_LOCKED);
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotCallbackRegister(stage, callback, args);
+    error = SnapshotManager::GetInstance().SnapShotCallbackRegister(stage, callback, args);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
 RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    error = apiInstance->SnapShotCallbackUnregister(stage, callback);
+    error = SnapshotManager::GetInstance().SnapShotCallbackUnregister(stage, callback);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    return RT_ERROR_NONE;
 }
 
 #ifdef __cplusplus
 }
-#endif  // __cplusplus
+#endif // __cplusplus
