@@ -52,6 +52,19 @@ typedef enum rtMemPoolReleaseFlag {
     rtMemPoolReleaseFlagAll = 0x2
 } rtMemPoolReleaseFlag;
 
+typedef enum rtMemManagedLocationType {
+    rtMemLocationTypeInvalid = 0,
+    rtMemLocationTypeDevice,
+    rtMemLocationTypeHost,
+    rtMemLocationTypeHostNuma,
+    rtMemLocationTypeHostNumaCurrent
+} rtMemManagedLocationType;
+
+typedef struct rtMemManagedLocation{
+    rtMemManagedLocationType type;
+    int32_t id;
+} rtMemManagedLocation;
+
 /**
 * @ingroup rt_mem
 * @brief Create new memory pool.

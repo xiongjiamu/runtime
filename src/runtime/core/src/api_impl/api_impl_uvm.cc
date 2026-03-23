@@ -16,49 +16,6 @@
 
 namespace cce {
 namespace runtime {
-rtError_t ApiImpl::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
-{
-    RT_LOG(RT_LOG_DEBUG, "MemManaged advise, size=%" PRIu64 ", advise=%u.", size, advise);
-    Context *ctx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
-
-    return ctx->Device_()->Driver_()->MemManagedAdvise(ptr, size, advise, location);
-}
-
-rtError_t ApiImpl::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
-{
-    RT_LOG(RT_LOG_DEBUG, "get memory attribute.");
-    TIMESTAMP_NAME(__func__);
-
-    Context * const curCtx = CurrentContext();
-    Driver *curDrv = nullptr;
-    if (ContextManage::CheckContextIsValid(curCtx, true)) {
-        const ContextProtect cp(curCtx);
-        curDrv = curCtx->Device_()->Driver_();
-    } else {
-        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    }
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    return curDrv->MemManagedGetAttr(attribute, ptr, size, data, dataSize);
-}
-
-rtError_t ApiImpl::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes)
-{
-    RT_LOG(RT_LOG_DEBUG, "get memory attributes.");
-    TIMESTAMP_NAME(__func__);
-    Context * const curCtx = CurrentContext();
-    Driver *curDrv = nullptr;
-
-    const bool isContextValid = ContextManage::CheckContextIsValid(curCtx, true);
-    if (!isContextValid) {
-        curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    } else {
-        const ContextProtect cp(curCtx);
-        curDrv = curCtx->Device_()->Driver_();
-    }
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    return curDrv->MemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
-}
 
 rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
@@ -70,8 +27,11 @@ rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemMa
         "New memory for params failed, mem size=%u", sizeof(PrefetchParams));
 
     rtError_t ret = UvmCallback::ConvertUvmLocationStruct(params->location, location);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, DELETE_O(params),
-        "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE) && (ret != RT_ERROR_DRV_NOT_SUPPORT), ret,
+        DELETE_O(params), "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
+    COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT),
+        DELETE_O(params);
+        return ret;)
 
     params->ptr = reinterpret_cast<DVdeviceptr>(ptr);
     params->size = size;
@@ -82,10 +42,6 @@ rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemMa
         static_cast<uint32_t>(ret));
     return ret;
 }
-
-// [CHR]TODO 批量预取接口的参数拷贝需要做重构,重新设计函数用于参数拷贝动作,一拷一解包,原型如下:
-// UvmCallback::FillPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
-// UvmCallback::FillArrayPara(uint8_t *memBuffer, size_t offset, size_t totalLen, xx_type input_data)
 
 rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
@@ -102,15 +58,12 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
 
     size_t tmpOffset = 0;
     // Copy int data
-    size_t* tmpPtr = RtPtrToPtr<size_t*>(memBuffer);
-    *tmpPtr = count;
-    tmpOffset += sizeof(count);
-    tmpPtr = RtPtrToPtr<size_t*>(memBuffer + tmpOffset);
-    *tmpPtr = numPrefetchLocs;
-    tmpOffset += sizeof(numPrefetchLocs);
-    uint64_t *flagsPtr = RtPtrToPtr<uint64_t*>(memBuffer + tmpOffset);
-    *flagsPtr = flags;
-    tmpOffset += sizeof(flags);
+    rtError_t ret = UvmCallback::FillIntParaIntoMemBuffer(count, memBuffer, bufferSize, tmpOffset);
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
+    ret = UvmCallback::FillIntParaIntoMemBuffer(numPrefetchLocs, memBuffer, bufferSize, tmpOffset);
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
+    ret = UvmCallback::FillIntParaIntoMemBuffer(flags, memBuffer, bufferSize, tmpOffset);
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
 
     // Copy array ptrs
     DVdeviceptr* devPtrArr = RtPtrToPtr<DVdeviceptr *>(memBuffer + tmpOffset);
@@ -128,11 +81,13 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
 
     // copy array prefetchLocs
     drv_uvm_location* drvUvmLocArr = reinterpret_cast<drv_uvm_location *>(memBuffer + tmpOffset);
-    rtError_t ret = RT_ERROR_NONE;
     for (size_t index = 0; index < numPrefetchLocs; index++) {
         ret = UvmCallback::ConvertUvmLocationStruct(drvUvmLocArr[index], prefetchLocs[index]);
-        COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), RT_ERROR_INVALID_VALUE, DELETE_A(memBuffer),
-            "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
+        COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE) && (ret != RT_ERROR_DRV_NOT_SUPPORT), ret,
+            DELETE_A(memBuffer), "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
+        COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT),
+            DELETE_A(memBuffer);
+            return ret;)
     }
     tmpOffset += numPrefetchLocs * sizeof(drv_uvm_location);
 

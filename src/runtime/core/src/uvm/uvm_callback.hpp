@@ -20,6 +20,9 @@
 
 namespace cce {
 namespace runtime {
+
+constexpr int32_t RT_INVALID_NUMA_NODE_ID = -1;
+
 typedef struct MemsetCallbackStruct {
     void *ptr;
     uint64_t destMax;
@@ -44,11 +47,6 @@ public :
     UvmCallback(UvmCallback &&) = delete;
     UvmCallback &operator=(UvmCallback &&) = delete;
 
-    // UVM Callback
-    static void MemsetAsyncCallback(void *fnData);
-
-    static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
-
     // UVM Prefetch
     static void PrefetchCallbackWrapper(void *userData);
     static void PrefetchBatchCallbackWrapper(void *userData);
@@ -56,6 +54,19 @@ public :
     static rtError_t GetCurrentThreadNumaNode(int32_t &currentNumaNode);
     static drv_uvm_location_type ConvertUvmLocTypeToDrvUvmLocType(rtMemManagedLocationType const uvmLocType);
     static rtError_t ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtMemManagedLocation& memManagedLoc);
+
+    template <typename T>
+    static rtError_t FillIntParaIntoMemBuffer(const T intPara, uint8_t *const memBuffer, size_t memBufferSize, size_t& offset)
+    {
+        NULL_PTR_RETURN_NOLOG(memBuffer, RT_ERROR_INVALID_VALUE);
+        COND_RETURN_WITH_NOLOG((memBufferSize == 0), RT_ERROR_INVALID_VALUE);
+        COND_RETURN_WITH_NOLOG(((offset >= memBufferSize) || (offset + sizeof(T) >= memBufferSize)),
+            RT_ERROR_INVALID_VALUE);
+        T* tmpPtr = RtPtrToPtr<T*>(memBuffer + offset);
+        *tmpPtr = intPara;
+        offset += sizeof(T);
+        return RT_ERROR_NONE;
+    }
 
 };
 

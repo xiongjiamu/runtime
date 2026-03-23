@@ -298,6 +298,7 @@ namespace acl {
         AclrtMemManagedPrefetchBatchAsync,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
+    };
 
     class ACL_FUNC_VISIBILITY AclProfilingReporter {
     public:
