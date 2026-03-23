@@ -487,10 +487,8 @@ macro(set_common_params base_dir)
     set(INSTALL_INCLUDE_DIR include)
     set(INSTALL_CONFIG_DIR cmake)
 
-    set(INSTALL_OPTIONAL "OPTIONAL")
-    if(ENABLE_OPEN_SRC)
-        set(INSTALL_OPTIONAL)
-    endif()
+    # install时不建议添加OPTIONAL选项，以保证打包产物完整
+    set(INSTALL_OPTIONAL)
     set(PROJECT_BASE_DIR "${base_dir}")  # 工程根目录，仅在func.cmake中使用
 
     if (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
@@ -502,6 +500,16 @@ macro(set_common_params base_dir)
     else ()
         message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
     endif ()
+
+    if(NOT ENABLE_COV AND NOT ENABLE_UT)
+        set(CMAKE_SKIP_RPATH TRUE)
+    endif()
+
+    if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+        set(TOPLEVEL_PROJECT OFF)
+    else()
+        set(TOPLEVEL_PROJECT ON)
+    endif()
 endmacro()
 
 # 设置rts参数
