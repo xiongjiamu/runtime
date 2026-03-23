@@ -16,6 +16,7 @@ if(NOT ENABLE_COV AND NOT ENABLE_UT)
     include(${RUNTIME_DIR}/cmake/func.cmake)
     set_common_params("${RUNTIME_DIR}")
     set_runtime_params()
+    include(third_party.cmake)
 endif()
 
 include(${RUNTIME_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
@@ -58,4 +59,8 @@ if(NOT ENABLE_COV AND NOT ENABLE_UT)
     endforeach()
 
     include(${RUNTIME_DIR}/cmake/package.cmake)
+
+    if(NOT CANN_SUPERBUILD)
+        set_subprj_package()
+    endif()
 endif()

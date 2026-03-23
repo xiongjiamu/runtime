@@ -12,9 +12,6 @@ cmake_minimum_required(VERSION 3.14)
 project (rts)
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
-include(cmake/func.cmake)
-set_common_params("${RUNTIME_DIR}")
-set_runtime_params()
 
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
@@ -30,15 +27,13 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE host)
 endif()
 
-# third_party
-include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
-
-add_subdirectory(src)
-
 if (ENABLE_COV OR ENABLE_UT)
+    include(cmake/func.cmake)
+    set_common_params("${RUNTIME_DIR}")
+    set_runtime_params()
+
+    include(src/third_party.cmake)
+    add_subdirectory(src)
 
     set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
         ${OPEN_SOURCE_DIR}/cmake/modules
@@ -57,6 +52,8 @@ if (ENABLE_COV OR ENABLE_UT)
     add_dependencies(GTest::gtest mockcpp)
 
     add_subdirectory(tests)
+else()
+    add_subdirectory(src)
 endif()
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
@@ -90,7 +87,6 @@ if(ENABLE_DEVICE)
             -DENABLE_SIGN=${ENABLE_SIGN}
             -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -DVERSION_INFO=${VERSION_INFO}
-            -DCMAKE_SKIP_RPATH=TRUE
             -DENABLE_OPEN_SRC=TRUE
         INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
         BUILD_ALWAYS TRUE
@@ -103,7 +99,7 @@ if(ENABLE_DEVICE)
     )
 endif()
 
-if (ENABLE_OPEN_SRC AND NOT ENABLE_COV AND NOT ENABLE_UT)
+if (NOT ENABLE_COV AND NOT ENABLE_UT)
     include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
     # ============= CPack =============
     # acl-compat do not need pack
