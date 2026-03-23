@@ -1243,30 +1243,6 @@ rtError_t DeviceErrorProc::CreateFastRingbuffer()
     return RT_ERROR_NONE;
 }
 
-void ConvertErrorCodeForFastReport(StarsOpExceptionInfo *report)
-{
-    const uint32_t sqeType = report->sqeType;
-    const uint32_t errorCode = report->errorCode;
-    // 定义映射表 [任务类型][原错误码] -> 新错误码
-    static const std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> errorMap = {
-        {RT_STARS_SQE_TYPE_FFTS, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICORE_EXCEPTION},
-                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICORE_TIMEOUT},
-                                  {TS_ERROR_TASK_TRAP, TS_ERROR_AICORE_TRAP_EXCEPTION}}},
-        {RT_STARS_SQE_TYPE_AICPU, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICPU_EXCEPTION},
-                                   {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICPU_TIMEOUT}}},
-        {RT_STARS_SQE_TYPE_SDMA, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
-                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}}
-    };
-
-    auto taskIt = errorMap.find(sqeType);
-    if (taskIt != errorMap.end()) {
-        auto errorIt = taskIt->second.find(errorCode);
-        if (errorIt != taskIt->second.end()) {
-            report->errorCode = errorIt->second;
-        }
-    }
-}
-
 // fast ringbuffer(4k): DevRingBufferCtlInfo + RingBufferElementInfo + StarsOpExceptionInfo
 void DeviceErrorProc::ProcessReportFastRingBuffer()
 {
@@ -1287,7 +1263,10 @@ void DeviceErrorProc::ProcessReportFastRingBuffer()
         __sync_synchronize(); // 最后置标记位, 防止指令重排
         ctrlInfo->magic = 0U; // 释放fast ring buffer, 以下不要使用
     }
+    // if not david:
     ConvertErrorCodeForFastReport(&report);
+    // if david:
+
     TaskInfo *tsk = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(report.streamId), report.taskId);
     RT_LOG(RT_LOG_ERROR, "fast ring buffer report error, "
         "device_id=%u, stream_id=%u, task_id=%u, sqe_type=%u, error_code=%#x, kernel_name=%s.",
