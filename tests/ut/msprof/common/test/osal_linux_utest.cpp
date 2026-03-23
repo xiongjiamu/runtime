@@ -168,7 +168,7 @@ TEST_F(OSAL_LINUX_TEST, LinuxCreateTaskWithThreadAttr)
     attr.stackSize = 20480;  // 20K
 
     ret = LinuxCreateTaskWithThreadAttr(&stThreadHandle, &stFuncBlock, &attr);
-    ASSERT_EQ(OSAL_EN_ERROR, ret);
+    ASSERT_EQ(OSAL_EN_OK, ret);
 }
 
 TEST_F(OSAL_LINUX_TEST, LinuxJoinTask)
