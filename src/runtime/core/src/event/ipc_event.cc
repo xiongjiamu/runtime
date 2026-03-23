@@ -8,8 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ipc_event.hpp"
-#include "task_david.hpp"
-#include "common/internal_error_define.hpp"
 #include "inner_thread_local.hpp"
 #include "thread_local_container.hpp"
 namespace cce {
@@ -17,7 +15,7 @@ namespace runtime {
 IpcEvent::IpcEvent(Device *device, uint64_t eventFlag, Context *ctx)
     : Event(device, eventFlag, ctx, false ,true), device_(device), eventFlag_(eventFlag), context_(ctx),
       ipcHandlePa_(nullptr), ipcHandleVa_(nullptr), currentDeviceMem_(nullptr),currentHostMem_(nullptr),
-      deviceMemPa_(nullptr), hostMemPa_(nullptr), ipcHandle_(), deviceMemSize_(0U),
+      deviceMemPa_(nullptr), hostMemPa_(nullptr), ipcHandle_(0U), deviceMemSize_(0U),
       totalTaskCnt_(0U), isNeedDestroy_(false), mapFlag_(0U), eventStatus_(INIT)
 {}
 
@@ -25,7 +23,7 @@ IpcEvent::~IpcEvent() noexcept
 {
 }
 
-rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop, struct MemShareHandle *deviceMemHandle)
+rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop, uint64_t *deviceMemHandle)
 {
     void *deviceMemVa = nullptr;
     rtDrvMemHandle deviceMemPa = nullptr;
@@ -55,15 +53,13 @@ rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event MemSetSync failed, error=%#x.", static_cast<uint32_t>(error));
     // 1.5 halMemExportToShareableHandle pa for handle, SetMemShareHandleDisablePidVerify close whitelist
-    RT_LOG(RT_LOG_ERROR, "[V2 Export] Before call: deviceMemPa=%p, handleType=%d, flags=0, deviceMemHandle=%p",
-           deviceMemPa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, deviceMemHandle);
-    error = NpuDriver::ExportToShareableHandleV2(deviceMemPa, RT_MEM_SHARE_HANDLE_TYPE_DEFAULT, 0, deviceMemHandle);
-    RT_LOG(RT_LOG_ERROR, "[V2 Export] After call: error=%#x, deviceMemHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
-          static_cast<uint32_t>(error),
-          ((uint8_t*)deviceMemHandle)[0], ((uint8_t*)deviceMemHandle)[1], ((uint8_t*)deviceMemHandle)[2], ((uint8_t*)deviceMemHandle)[3],
-          ((uint8_t*)deviceMemHandle)[4], ((uint8_t*)deviceMemHandle)[5], ((uint8_t*)deviceMemHandle)[6], ((uint8_t*)deviceMemHandle)[7]);
+    error = NpuDriver::ExportToShareableHandle(deviceMemPa, RT_MEM_HANDLE_TYPE_NONE, IPC_EVENT_P2P_NO_CHECK_FLAG, deviceMemHandle); 
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
+    error = NpuDriver::SetMemShareHandleDisablePidVerify(*deviceMemHandle);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
+
     // 1.6 halMemSetAccess p2p to host
     rtMemAccessDesc memAccessDesc = {};
     memAccessDesc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
@@ -77,7 +73,7 @@ rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop
     return error;
 }
 
-rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *prop, struct MemShareHandle* ipcHandle)
+rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *prop, uint64_t* ipcHandle)
 {
     void *ipcHandleVa = nullptr;
     rtDrvMemHandle ipcHandlePa = nullptr;
@@ -111,13 +107,10 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
     IpcVaLockInit();
 
     // 2.4 halMemExportToShareableHandle pa for ipcHandle, SetMemShareHandleDisablePidVerify close whitelist
-    RT_LOG(RT_LOG_ERROR, "[V2 Export] Before call: ipcHandlePa=%p, handleType=%d, flags=0, ipcHandle=%p",
-           ipcHandlePa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, ipcHandle);
-    error = NpuDriver::ExportToShareableHandleV2(ipcHandlePa, RT_MEM_SHARE_HANDLE_TYPE_DEFAULT, 0, ipcHandle);
-    RT_LOG(RT_LOG_ERROR, "[V2 Export] After call: error=%#x, ipcHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
-           static_cast<uint32_t>(error),
-           ((uint8_t*)ipcHandle)[0], ((uint8_t*)ipcHandle)[1], ((uint8_t*)ipcHandle)[2], ((uint8_t*)ipcHandle)[3],
-           ((uint8_t*)ipcHandle)[4], ((uint8_t*)ipcHandle)[5], ((uint8_t*)ipcHandle)[6], ((uint8_t*)ipcHandle)[7]);
+    error = NpuDriver::ExportToShareableHandle(ipcHandlePa, RT_MEM_HANDLE_TYPE_NONE, IPC_EVENT_P2P_NO_CHECK_FLAG, ipcHandle);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
+    error = NpuDriver::SetMemShareHandleDisablePidVerify(*ipcHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     return error;
@@ -131,8 +124,8 @@ rtError_t IpcEvent::Setup()
     // 1.get granularity
     RT_LOG(RT_LOG_INFO, "start ipc event setup.");
     size_t granularity = 0;
-    struct MemShareHandle deviceMemHandle = {};
-    struct MemShareHandle ipcHandle = {};
+    uint64_t deviceMemHandle = 0U;
+    uint64_t ipcHandle = 0U;
     rtError_t error = RT_ERROR_NONE;
     rtDrvMemProp_t prop = {};
     prop.devid = IMPORT_DEVICE_ID;
@@ -153,12 +146,6 @@ rtError_t IpcEvent::Setup()
     error = IpcVaAndPaOperation(granularity, &prop, &deviceMemHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event IpcVaAndPaOperation failed, error=%#x.", static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_ERROR, "[Setup] After IpcVaAndPaOperation: deviceMemHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
-       ((uint8_t*)&deviceMemHandle)[0], ((uint8_t*)&deviceMemHandle)[1], ((uint8_t*)&deviceMemHandle)[2], ((uint8_t*)&deviceMemHandle)[3],
-       ((uint8_t*)&deviceMemHandle)[4], ((uint8_t*)&deviceMemHandle)[5], ((uint8_t*)&deviceMemHandle)[6], ((uint8_t*)&deviceMemHandle)[7]);
-    RT_LOG(RT_LOG_ERROR, "[Setup] After IpcHandleAllocAndExport: ipcHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
-       ((uint8_t*)&ipcHandle)[0], ((uint8_t*)&ipcHandle)[1], ((uint8_t*)&ipcHandle)[2], ((uint8_t*)&ipcHandle)[3],
-       ((uint8_t*)&ipcHandle)[4], ((uint8_t*)&ipcHandle)[5], ((uint8_t*)&ipcHandle)[6], ((uint8_t*)&ipcHandle)[7]);
 
     // share handle proc
     error = IpcHandleAllocAndExport(granularity, &prop, &ipcHandle);
@@ -168,11 +155,7 @@ rtError_t IpcEvent::Setup()
 
     ipcHandle_ = ipcHandle;
     deviceMemSize_ = IPC_EVENT_P2P_SIZE;
-    RT_LOG(RT_LOG_ERROR, "[Setup] Before memcpy: ipcHandleVa_->deviceMemHandle (first 16 bytes): %02x %02x",
-       ipcHandleVa_->deviceMemHandle[0], ipcHandleVa_->deviceMemHandle[1]);
-    RT_LOG(RT_LOG_ERROR, "[Setup] After memcpy: ipcHandleVa_->deviceMemHandle (first 16 bytes): %02x %02x",
-       ipcHandleVa_->deviceMemHandle[0], ipcHandleVa_->deviceMemHandle[1]);
-    memcpy(ipcHandleVa_->deviceMemHandle, &deviceMemHandle, sizeof(deviceMemHandle));
+    ipcHandleVa_->deviceMemHandle = RtValueToPtr<void*>(deviceMemHandle);
     return error;
 }
 
@@ -182,7 +165,7 @@ rtError_t IpcEvent::IpcGetEventHandle(rtIpcEventHandle_t *handle)
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support Ipc event in current drv version, version",
         FEATURE_SVM_VMM_NORMAL_GRANULARITY);
-    memcpy_s(handle, sizeof(rtIpcEventHandle_t), &ipcHandle_, sizeof(ipcHandle_));
+    memcpy_s(static_cast<void*>(handle), sizeof(uint64_t), &ipcHandle_, sizeof(uint64_t));
     return RT_ERROR_NONE;
 }
 
@@ -197,13 +180,9 @@ rtError_t IpcEvent::IpcHandleAllocAndImport(size_t granularity, rtIpcEventHandle
     ipcHandleVa_ = RtPtrToPtr<IpcHandleVa*>(ipcHandleVa);
 
     // 1.2 import ipcHandlePa from ipcHandle
-    struct MemShareHandle ipcHandle;
-    memcpy(&ipcHandle, ipcEventHandle, sizeof(ipcHandle));
-    RT_LOG(RT_LOG_ERROR, "[V2 Import] Before call: ipcHandle ptr=%p (from ipcEventHandle=%p), handleType=%d, devId=%d, ipcHandlePa=%p",
-           &ipcHandle, ipcEventHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, IMPORT_DEVICE_ID, &ipcHandlePa);
-    error = NpuDriver::ImportFromShareableHandleV2(&ipcHandle, RT_MEM_SHARE_HANDLE_TYPE_DEFAULT, IMPORT_DEVICE_ID, &ipcHandlePa);
-    RT_LOG(RT_LOG_ERROR, "[V2 Import] After call: error=%#x, ipcHandlePa=%p",
-           static_cast<uint32_t>(error), ipcHandlePa);
+    uint64_t ipcHandle;
+    memcpy_s(&ipcHandle, sizeof(uint64_t), static_cast<void*>(ipcEventHandle), sizeof(uint64_t));
+    error = NpuDriver::ImportFromShareableHandle(ipcHandle, IMPORT_DEVICE_ID, &ipcHandlePa);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event open failed, error=%#x.", static_cast<uint32_t>(error));
     ipcHandlePa_ = ipcHandlePa;
@@ -217,20 +196,10 @@ rtError_t IpcEvent::IpcHandleAllocAndImport(size_t granularity, rtIpcEventHandle
     ipcHandle_ = ipcHandle;
     return error;
 }
-
-rtError_t IpcEvent::EnableP2PForIpc(struct MemShareHandle &deviceMemHandle) const
+rtError_t IpcEvent::EnableP2PForIpc(uint64_t deviceMemHandle) const
 {
-    uint64_t shareableHandleU64 = 0UL;
-    uint32_t serverId = 0U;
-    rtError_t error = NpuDriver::GetServerIdAndshareableHandle(RT_MEM_SHARE_HANDLE_TYPE_FABRIC,
-                                                               &deviceMemHandle,
-                                                               &serverId,
-                                                               &shareableHandleU64);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "ipc GetServerIdAndshareableHandle failed, error=%#x.", static_cast<uint32_t>(error));
-
     uint32_t peerPhyDeviceId = 0U;
-    error = NpuDriver::GetPhyDevIdByMemShareHandle(shareableHandleU64, &peerPhyDeviceId);
+    rtError_t error = NpuDriver::GetPhyDevIdByMemShareHandle(deviceMemHandle, &peerPhyDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc GetPhyDevIdByMemShareHandle failed, error=%#x.", static_cast<uint32_t>(error));
     // enable p2p
@@ -240,7 +209,7 @@ rtError_t IpcEvent::EnableP2PForIpc(struct MemShareHandle &deviceMemHandle) cons
     return error;
 }
 
-rtError_t IpcEvent::IpcMemHandleImport(size_t granularity, bool hostFlag, struct MemShareHandle &deviceMemHandle)
+rtError_t IpcEvent::IpcMemHandleImport(size_t granularity, bool hostFlag, uint64_t deviceMemHandle)
 {
     void *MemVa = nullptr;
     rtDrvMemHandle MemPa = nullptr;
@@ -257,11 +226,7 @@ rtError_t IpcEvent::IpcMemHandleImport(size_t granularity, bool hostFlag, struct
     }
 
     // 2.2 import pa by deviceMemHandle
-    RT_LOG(RT_LOG_ERROR, "[V2 Import] Before call: deviceMemHandle ptr=%p, handleType=%d, currentId=%d, MemPa ptr=%p",
-           &deviceMemHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, currentId, &MemPa);
-    error = NpuDriver::ImportFromShareableHandleV2(&deviceMemHandle, RT_MEM_SHARE_HANDLE_TYPE_DEFAULT, currentId, &MemPa);
-    RT_LOG(RT_LOG_ERROR, "[V2 Import] After call: error=%#x, MemPa=%p",
-           static_cast<uint32_t>(error), MemPa);
+    error = NpuDriver::ImportFromShareableHandle(deviceMemHandle, currentId, &MemPa);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event open failed, error=%#x.", static_cast<uint32_t>(error));
     if (hostFlag) {
@@ -314,18 +279,14 @@ rtError_t IpcEvent::IpcOpenEventHandle(rtIpcEventHandle_t *ipcEventHandle)
     error = IpcHandleAllocAndImport(granularity, ipcEventHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event IpcHandleAllocAndImport failed, error=%#x.", static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_ERROR, "[IpcOpenEventHandle] After IpcHandleAllocAndImport: ipcHandle_ content (first 16 bytes): %02x %02x",
-       ((uint8_t*)&ipcHandle_)[0], ((uint8_t*)&ipcHandle_)[1]);
 
-    struct MemShareHandle deviceMemHandle;
-    memcpy(&deviceMemHandle, ipcHandleVa_->deviceMemHandle, sizeof(deviceMemHandle));
+    uint64_t deviceMemHandle = 0U;
+    deviceMemHandle = RtPtrToValue(ipcHandleVa_->deviceMemHandle);
 
     // enable p2p
     error = EnableP2PForIpc(deviceMemHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event enable p2p failed, error=%#x.", static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_ERROR, "[IpcOpenEventHandle] deviceMemHandle recovered from shared memory (first 16 bytes): %02x %02x",
-       ((uint8_t*)&deviceMemHandle)[0], ((uint8_t*)&deviceMemHandle)[1]);
 
     // host import
     error = IpcMemHandleImport(granularity, true, deviceMemHandle);
@@ -573,7 +534,6 @@ rtError_t IpcEvent::ReleaseDrvResource()
         (void)NpuDriver::FreePhysical(ipcHandlePa_);
         ipcHandlePa_ = nullptr;
     }
-
     return RT_ERROR_NONE;
 }
 } 

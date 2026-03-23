@@ -16,7 +16,6 @@
 #include "memory_task.h"
 #include "driver/ascend_hal.h"
 #include <unordered_set>
-#include "task_david.hpp"
 
 namespace cce {
 namespace runtime {
@@ -39,7 +38,7 @@ enum class LockStatus : uint8_t {
 
 struct IpcHandleVa {
     uint64_t  volatile lockStatus;   // atomic lock
-    uint8_t   deviceMemHandle[MEM_SHARE_HANDLE_LEN];
+    void*     deviceMemHandle;
     uint64_t  deviceMemRef[IPC_EVENT_P2P_SIZE];
     uint16_t  currentIndex;
 };
@@ -51,15 +50,13 @@ public :
     rtError_t Setup() override;
     rtError_t IpcGetEventHandle(rtIpcEventHandle_t *handle);
     rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *ipcEventHandle);
-    rtError_t EnableP2PForIpc(struct MemShareHandle &deviceMemHandle) const;
+    rtError_t EnableP2PForIpc(uint64_t deviceMemHandle) const;
     rtError_t IpcEventRecord(Stream * const stm);
-    rtError_t IpcEventRecordStarsV2(Stream * const stm);
-    rtError_t IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop, struct MemShareHandle *deviceMemHandle);
-    rtError_t IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *prop, struct MemShareHandle *ipcHandle);
+    rtError_t IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop, uint64_t *deviceMemHandle);
+    rtError_t IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *prop, uint64_t* ipcHandle);
     rtError_t IpcHandleAllocAndImport(size_t granularity, rtIpcEventHandle_t* ipcEventHandle);
-    rtError_t IpcMemHandleImport(size_t granularity, bool hostFlag, struct MemShareHandle &deviceMemHandle);
+    rtError_t IpcMemHandleImport(size_t granularity, bool hostFlag, uint64_t deviceMemHandle);
     rtError_t IpcEventWait(Stream * const stm);
-    rtError_t IpcEventWaitStarsV2(Stream * const stm);
     rtError_t IpcEventQuery(rtEventStatus_t * const status);
     rtError_t IpcEventSync(int32_t timeout = -1);
     rtError_t GetIpcRecordIndex(uint16_t *curIndex);
@@ -148,7 +145,7 @@ private:
     void* currentHostMem_;
     rtDrvMemHandle deviceMemPa_;
     rtDrvMemHandle hostMemPa_;
-    struct MemShareHandle ipcHandle_;            // ipc handle for user
+    uint64_t ipcHandle_;            // ipc handle for user
     uint64_t deviceMemSize_;
     uint64_t totalTaskCnt_;
     Atomic<bool> isNeedDestroy_;
