@@ -2195,7 +2195,12 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     std::string packageTitle;
     (void)GetPackageTitle(packageTitle);
     std::string shortSocVersion;
+    auto startTime = std::chrono::high_resolution_clock::now();
     (void)GetShortSocVersion(shortSocVersion);
+    auto endTime = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime);
+    double getShortSocTime = duration.count();
+    TSD_ERROR("GetShortSocVersion() cost time [%lf]ms", getShortSocTime);
     packageTitle = packageTitle + ";" + shortSocVersion;
     PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
     ret = pkgConInst->ParseConfigDataFromFile(packageTitle);
@@ -2379,11 +2384,25 @@ bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
         return false;
     }
     TSD_INFO("get soc_version:%s", socVersion);
+    auto initStartTime = std::chrono::high_resolution_clock::now();
     fe::PlatformInfoManager::Instance().InitializePlatformInfo();	 
+    auto initEndTime = std::chrono::high_resolution_clock::now();
+    auto durationInit = std::chrono::duration_cast<std::chrono::microseconds>(initEndTime - initStartTime);
+    double initTime = durationInit.count();
+    TSD_ERROR("fe::PlatformInfoManager::Instance().InitializePlatformInfo() cost time [%lf]ms", initTime);
     fe::OptionalInfos optionalInfos;	 
     fe::PlatFormInfos platformInfos;	 
+    auto getInfoStartTime = std::chrono::high_resolution_clock::now();
     fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);	 
+    auto getInfoEndTime = std::chrono::high_resolution_clock::now();
     auto ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+    auto getResEndTime = std::chrono::high_resolution_clock::now();
+    auto durationGetInfo = std::chrono::duration_cast<std::chrono::microseconds>(getInfoEndTime - getInfoStartTime);
+    double getInfoTime = durationGetInfo.count();
+    auto durationGetRes = std::chrono::duration_cast<std::chrono::microseconds>(getResEndTime - getInfoEndTime);
+    double getResTime = durationGetRes.count();
+    TSD_ERROR("fe::PlatformInfoManager::Instance().GetPlatformInfos() cost time [%lf]ms", getInfoTime);
+    TSD_ERROR("PlatFormInfos::GetPlatformRes() cost time [%lf]ms", getResTime);
     TSD_RUN_INFO("get short_soc_version:%s", shortSocVersion.c_str());
     return ret;
 }
