@@ -72,5 +72,35 @@ void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType e
         (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
     }
 }
+
+
+void ConvertErrorCodeForFastReport(StarsOpExceptionInfo *report)
+{
+    const uint32_t sqeType = report->sqeType;
+    const uint32_t errorCode = report->errorCode;
+    // 定义映射表 [任务类型][原错误码] -> 新错误码
+    static const std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> errorMap = {
+        {RT_DAVID_SQE_TYPE_AIV, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICPU_EXCEPTION},
+                                   {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICPU_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_AICPU_H, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_AICPU_D, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_SDMA, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_CCU, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_FUSION, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}}
+    }; 
+    auto taskIt = errorMap.find(sqeType);
+    if (taskIt != errorMap.end()) {
+        auto errorIt = taskIt->second.find(errorCode);
+        if (errorIt != taskIt->second.end()) {
+            report->errorCode = errorIt->second;
+        }
+    }
+}
+
 }  // namespace runtime
 }  // namespace cce
