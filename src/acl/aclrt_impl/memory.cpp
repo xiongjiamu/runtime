@@ -2177,7 +2177,6 @@ static rtMemManagedLocationType ConvertMemManagedLocation(aclrtMemManagedLocatio
     }
 }
 
-// [CHR]TODO acl ut 需要校验每个入参的每种合法性 尽量详细 枚举值每个都要校验
 aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags,
     aclrtStream stream)
 {
