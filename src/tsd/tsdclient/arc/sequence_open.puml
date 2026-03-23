@@ -1,0 +1,57 @@
+@startuml TSDClient Sequence Diagrams
+
+' Sequence diagram showing Open flow
+
+' Scenario 1: Open Process Mode
+title TSD Open Process Mode Flow
+
+actor User
+participant "TsdClient API" as API
+participant "ClientManager\n(Factory)" as Factory
+participant "ProcessModeManager" as PMM
+participant "HdcClient" as HDC
+participant "TSDaemon\n(Device)" as Device
+
+User -> API : TsdOpen(deviceId, rankSize)
+API -> Factory : GetInstance(deviceId)
+Factory --> API : shared_ptr<ClientManager>
+API -> PMM : Open(rankSize)
+activate PMM
+
+PMM -> PMM : CheckNeedToOpen()
+PMM -> PMM : LoadPackageConfigInfoToDevice()
+PMM -> PMM : LoadSysOpKernel()
+PMM -> PMM : SendAICPUPackage()
+PMM -> HDC : SendMsg()
+HDC --> PMM : response
+
+PMM -> PMM : LoadPackageToDeviceByConfig()
+loop for each package
+    PMM -> PMM : CompareAndSendCommonSinkPkg()
+    PMM -> HDC : SendMsg()
+    HDC --> PMM : response
+end
+
+PMM -> PMM : InitTsdClient()
+PMM -> HDC : Init()
+HDC --> PMM : TSD_OK
+
+PMM -> HDC : CreateHdcSession()
+HDC --> PMM : sessionId
+
+PMM -> PMM : SendOpenMsg()
+PMM -> HDC : SendMsg(TSD_START_PROC_MSG)
+HDC --> PMM : TSD_OK
+
+PMM -> HDC : TsdRecvData(timeout)
+HDC -> Device : Start HCCP & Computer Process
+Device --> HDC : Response
+HDC --> PMM : response
+
+PMM -> PMM : SetTsdStartInfo()
+
+deactivate PMM
+PMM --> API : TSD_OK
+API --> User : return TSD_OK
+
+@enduml

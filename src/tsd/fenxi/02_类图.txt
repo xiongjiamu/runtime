@@ -1,0 +1,1348 @@
+================================================================================
+2. 类图
+================================================================================
+
+2.1 核心类关系图
+--------------------------------------------------------------------------------
+
+@startuml
+title TSD核心类关系图
+skinparam classAttributeIconSize 0
+
+package "客户端管理层" {
+    abstract class ClientManager {
+        - logicDeviceId_: uint32_t
+        - initFlag_: atomic_bool
+        - profilingMode_: ProfilingMode
+        - packagePath_: array<string, TSD_PKG_TYPE_MAX>
+        - packageName_: array<string, TSD_PKG_TYPE_MAX>
+        + {abstract} Open(rankSize): TSD_StatusT
+        + {abstract} Close(flag): TSD_StatusT
+        + {abstract} UpdateProfilingConf(flag): TSD_StatusT
+        + {abstract} InitQs(initInfo): TSD_StatusT
+        + {abstract} Destroy(): void
+        + {abstract} CapabilityGet(type, ptr): TSD_StatusT
+        + {abstract} LoadFileToDevice(...): TSD_StatusT
+        + {abstract} ProcessOpenSubProc(...): TSD_StatusT
+        + {abstract} ProcessCloseSubProc(pid): TSD_StatusT
+        + {abstract} GetSubProcStatus(...): TSD_StatusT
+        + {abstract} RemoveFileOnDevice(...): TSD_StatusT
+        + {abstract} NotifyPmToStartTsdaemon(): TSD_StatusT
+        + {abstract} OpenNetService(...): TSD_StatusT
+        + {abstract} CloseNetService(): TSD_StatusT
+        + GetInstance(deviceId, mode): shared_ptr<ClientManager>
+        + CheckDestructFlag(deviceId): bool
+        + GetProfilingCallback(): MsprofReporterCallback
+        + SetProfilingCallback(callback): void
+        + GetClientRunMode(deviceId): RunningMode
+    }
+    
+    class ProcessModeManager {
+        - tsdSessionId_: uint32_t
+        - hdcTsdClient_: shared_ptr<HdcClient>
+        - procSign_: process_sign
+        - errMsg_: string
+        - errorLog_: string
+        - rspCode_: ResponseCode
+        - tsdStartStatus_: TsdStartStatusInfo
+        - rankSize_: uint32_t
+        - aicpuPackageExistInDevice_: bool
+        - aicpuDeviceMode_: uint32_t
+        - qsInitGrpName_: string
+        - startOrStopFailCode_: string
+        - schedPolicy_: uint64_t
+        - pidQos_: int64_t
+        - tsdSupportLevel_: uint32_t
+        - openSubPid_: uint32_t
+        - pidArry_: ProcStatusInfo*
+        - pidArryLen_: uint32_t
+        - supportOmInnerDec_: bool
+        - pidList_: ProcStatusParam*
+        - tsdVersion_: uint64_t
+        - adprofSupport_: bool
+        - versionCheckMap_: map<SubProcType, VersionCheckFunc>
+        - getCheckCodeRetrySupport_: bool
+        - hccpPid_: uint32_t
+        - isStartedHccp_: bool
+        - ccecpuLogLevel_: string
+        - aicpuLogLevel_: string
+        - packagePeerCheckCode_: array<uint32_t, TSD_PKG_TYPE_MAX>
+        - packageHostCheckCode_: array<uint32_t, TSD_PKG_TYPE_MAX>
+        - deviceIdle_: bool
+        - hostSoPath_: string
+        - hasGetHostSoPath_: bool
+        - pkgHostHashValue_: map<string, string>
+        - pkgDeviceHashValue_: map<string, string>
+        - hasSendConfigFile_: bool
+        - loadPackageErrorMsg_: string
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+        + ServerToClientMsgProc(sessionID, msg): void
+        + CapabilityResMsgProc(sessionID, msg): void
+        + PackageInfoMsgProc(sessionID, msg): void
+        - LoadSysOpKernel(): TSD_StatusT
+        - InitTsdClient(): TSD_StatusT
+        - SendOpenMsg(rankSize, startInfo): TSD_StatusT
+        - WaitRsp(timeout, ignoreRecvErr, isClose): TSD_StatusT
+        - SendAICPUPackage(peerNode, path): TSD_StatusT
+        - GetDeviceCheckCode(): TSD_StatusT
+        - CheckNeedToOpen(rankSize, startInfo): bool
+    }
+    
+    class ThreadModeManager {
+        - handle_: void*
+        - vfId_: int32_t
+        - qsHandle_: void*
+        - tfSoHandle_: void*
+        - adprofHandle_: void*
+        - startAicpu_: StartAICPU
+        - stopAicpu_: StopAICPU
+        - updateProfiling_: UpdateProfiling
+        - setAicpuCallback_: SetAICPUCallback
+        - startQs_: StartQS
+        - startAdprof_: StartAdprof
+        - stopAdprof_: StopAdprof
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TTS_StatusT
+        - LoadSysOpKernel(): TSD_StatusT
+        - StartCallAICPU(): TSD_StatusT
+        - SetAICPUProfilingCallback(): void
+        - HandleAICPUPackage(packageType): TSD_StatusT
+        - StartCallQS(logicDeviceId): TSD_StatusT
+        - OpenTfSo(vfId): void
+    }
+    
+    class AicpuThreadModeManager {
+        - threadInstance_: ThreadModeManager
+        - deviceId_: uint32_t
+        - runningStat_: SubProcessStatus
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        - DetectAndReconnectToServer(hdcSessStat, needConect): void
+    }
+    
+    ClientManager <|-- ProcessModeManager
+    ClientManager <|-- ThreadModeManager
+    ProcessModeManager <|-- AicpuThreadModeManager
+    AicpuThreadModeManager *-- ThreadModeManager
+}
+
+package "通信层" {
+    abstract class HdcCommon {
+        # hdcSessionMutex_: mutex
+        # logPrintMap_: map<uint32_t, uint64_t>
+        # logPrintMapMutex_: mutex
+        # isAdcEnv_: bool
+        - msgMaxSize_: uint32_t
+        - msgShortHeadDataMaxSize_: uint32_t
+        - msgLongHeadDataMaxSize_: uint32_t
+        + {abstract} SendMsg(sessionId, msg, isClose): TSD_StatusT
+        + {abstract} RecvMsg(sessionId, msg, timeout, waitFlag): TSD_StatusT
+        + {abstract} GetHdcSession(sessionId, session): TSD_StatusT
+        + {abstract} GetDeviceId(): uint32_t
+        + {abstract} GetHdcServiceType(): HDCServiceType
+        + {abstract} GetVersionVerify(sessionId, inspector): TSD_StatusT
+        + {abstract} GetClientFlag(): bool
+        + MakeVersionVerifyNoThrow(): shared_ptr<VersionVerify>
+        - InitMsgSize(): TSD_StatusT
+        - SendNormalMsg(msg, session, isClose): TSD_StatusT
+        - SendNormalShortMsg(msg, size, session, isClose): TSD_StatusT
+        - SendHdcDefaultMsg(session, hdcMsgBuf, size, isClose): TSD_StatusT
+        - RecvHdcDefaultMsg(session, drvMsg, buffer, bufferLengthOut, timeout, waitFlag): TSD_StatusT
+        - CheckHdcSessionPrintLog(hdcRet, status): void
+    }
+    
+    class HdcClient {
+        - hdcClient_: HDC_CLIENT
+        - hdcClientSessionMap_: map<uint32_t, HDC_SESSION>
+        - hdcClientVerifyMap_: map<uint32_t, shared_ptr<VersionVerify>>
+        - mutextForClientSessionMap_: recursive_mutex
+        - mutextForHdcFreeMemoryMap_: mutex
+        - sessionIdNumVec_: vector<uint32_t>
+        - deviceId_: uint32_t
+        - type_: HDCServiceType
+        - index_: uint64_t
+        - isClientClose_: bool
+        - hostPid_: uint32_t
+        + GetInstance(devId, hdcType): shared_ptr<HdcClient>
+        + InitPre(): TSD_StatusT
+        + Init(clientPid, isAdcEnv): TSD_StatusT
+        + CreateHdcSession(): TSD_StatusT
+        + Destroy(): void
+        + GetDeviceId(): uint32_t
+        + GetHdcServiceType(): HDCServiceType
+        + SendMsg(sessionId, msg, isClose): TSD_StatusT
+        + TsdRecvData(sessionId, ignoreRecvErr, timeout): TSD_StatusT
+        + CheckHdcConnection(sessionId): TSD_StatusT
+        + GetVersionVerify(sessionId, inspector): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+        + GetClientFlag(): bool
+        - GetHdcSession(sessionId, session): TSD_StatusT
+        - ClearClientPtr(): void
+        - ClearAllSession(): void
+        - DestroyClient(): void
+    }
+    
+    abstract class MessageParseInterface {
+        - parseFuncMap_: map<HDCMessage::MsgType, ParseFuncType>
+        + ProcessMessage(sessionID, msg): void
+        + RegisterMsgProcess(type, func): void
+    }
+    
+    class MessageParseClient {
+        + GetInstance(): MessageParseClient*
+    }
+    
+    class MessageParseServer {
+        + GetInstance(): MessageParseServer*
+    }
+    
+    class VersionVerify {
+        - peerVersion_: uint32_t
+        - peerFeatureList_: map<HDCMessage::MsgType, set<string>>
+        - alreadyCheckedList_: map<HDCMessage::MsgType, bool>
+        + PeerVersionCheck(peerVersionInfo): bool
+        + SpecialFeatureCheck(msgType): bool
+        + ParseVersionInfo(peerVersionInfo): void
+        + SetVersionInfo(msg): void
+    }
+    
+    HdcCommon <|-- HdcClient
+    MessageParseInterface <|-- MessageParseClient
+    MessageParseInterface <|-- MessageParseServer
+    ProcessModeManager o-- HdcClient
+    HdcClient o-- VersionVerify
+}
+
+package "包管理层" {
+    class PackageWorker {
+        - deviceId_: uint32_t
+        - vfId_: uint32_t
+        - isDestroy_: bool
+        - workersMutex_: mutex
+        - workers_: array<shared_ptr<BasePackageWorker>, PACKAGE_WORKER_MAX+1>
+        - workerManagerMutex_: mutex
+        - workerManager_: map<pair<uint32_t, uint32_t>, shared_ptr<PackageWorker>>
+        + GetInstance(devId, vfId): shared_ptr<PackagePackageWorker>
+        + LoadPackage(type, path, fileName): TSD_StatusT
+        + UnloadPackage(type): TSD_StatusT
+        + GetPackageCheckCode(type): uint64_t
+        + ClearPackageCheckCode(type): void
+        + GetPackageWorker(type): shared_ptr<BasePackageWorker>
+        + DestroyPackageWorker(): void
+        + SetAsanMode(isAsan): void
+        - Stop(): void
+        - ClearWorkerManager(): void
+    }
+    
+    class PackageWorkerFactory {
+        - creatorMapMtx_: mutex
+        - creatorMap_: map<PackageWorkerType, PackageWorkerCreateFunc>
+        + GetInstance(): PackageWorkerFactory&
+        + RegisterPackageWorker(type, func): bool
+        + CreatePackageWorker(type, paras): shared_ptr<BasePackageWorker>
+        - RegisterPackageWorkerCreator(type, func): bool
+    }
+    
+    abstract class BasePackageWorker {
+        # deviceId_: uint32_t
+        # vfId_: uint32_t
+        # uniqueVfId_: uint32_t
+        # originPackagePath_: PackagePath
+        # decomPackagePath_: PackagePath
+        # packageMtx_: mutex
+        - isVfMode_: bool
+        - isAsanMode_: bool
+        - originPackageSize_: uint64_t
+        - checkCode_: uint64_t
+        - decompressTime_: TimePoint
+        + {abstract} LoadPackage(packagePath, packageName): TSD_StatusT
+        + {abstract} UnloadPackage(): TSD_StatusT
+        + {abstract} SetDecompressPackagePath(): void
+        + {abstract} GetMovePackageToDecompressDirCmd(): string
+        + {abstract} GetDecompressPackageCmd(): string
+        + GetPackageCheckCode(): uint64_t
+        + ClearPackageCheckCode(): void
+        + SetAsanMode(mode): void
+        - PreProcessPackage(packagePath, packageName): void
+        - DefaultPreProcessPackage(packagePath, packageName): void
+        - IsNeedLoadPackage(): bool
+        - MoveOriginPackageToDecompressDir(): TSD_StatusT
+        - DecompressPackage(): TSD_StatusT
+        - PostProcessPackage(): TSD_StatusT
+        - Clear(): void
+        - DefaultClear(): void
+        - IsNeedUnloadPackage(): bool
+        - GetCheckCode(): uint64_t
+        - GetDecompressTime(): TimePoint
+        - SetCheckCode(checkCode): void
+        - SetOriginPackageSize(packageSize): void
+        - GetOriginPackageSize(): uint64_t
+        - SetOriginPackagePath(path, fileName): void
+        - SetDecompressTimeToNow(): void
+        - IsVfMode(): bool
+        - IsAsanMode(): bool
+    }
+    
+    class AicpuThreadPackageWorker {
+        - verifyFileName_: string
+        - verifyFilePath_: string
+        - soInstallRootPath_: string
+        - fd_: int32_t
+        + LoadPackage(packagePath, packageName): TSD_StatusT
+        + UnloadPackage(): TSD_StatusT
+        - PreProcessPackage(packagePath, packageName): void
+        - SetDecompressPackagePath(): void
+        - OpenVerifyFile(): TSD_StatusT
+        - IsNeedLoadPackage(): bool
+        - GetSavedCheckCodeShared(savedCheckCode): TSD_StatusT
+        - GetSavedCheckCodeUnshared(savedCheckCode): TSD_StatusT
+        - ReadCheckCode(savedCheckCode): TSD_StatusT
+        - GetMovePackageToDecompressDirCmd(): string
+        - GetDecompressPackageCmd(): string
+        - PostProcessPackage(): TSD_StatusT
+        - ResetExtendVerifyFile(): TSD_StatusT
+        - WriteCheckCode(fd, checkCode): TSD_StatusT
+    }
+    
+    class ExtendThreadPackageWorker {
+        + PostProcessPackage(): TSD_StatusT
+    }
+    
+    class PackageVerify {
+        - pkgPath_: string
+        + VerifyPackage(): TSD_StatusT
+        - IsPackageValid(): TSD_StatusT
+        - ChangePackageMode(): TSD_StatusT
+        - IsPackageNeedCmsVerify(): bool
+        - IsSupportCmsVerify(): bool
+        - IsCmsVerifyPackage(): bool
+        - VerifyPackageByCms(): TSD_StatusT
+        - VerifyPackageByDrv(): TSD_StatusT
+        - GetVerifyDeviceId(): uint32_t
+        - GetPkgCodeLen(srcPath, mixCodeLen): TSD_StatusT
+        - ProcessSendStepVerify(srcPath, codeLen): TSD_StatusT
+        - ReWriteAicpuPackage(buf, len, srcPath): TSD_StatusT
+    }
+    
+    class AicpuPackageProcess {
+        + CheckPackageName(soInstallPath, packageName): TSD_StatusT
+        + MoveSoToSandBox(soInstallPath): TSD_StatusT
+        + IsSoExist(uniqueVfId): bool
+        + CopyExtendSoToCommonSoPath(soInstallRootPath, isAsan): TSD_StatusT
+        - GetSrcPackageName(packageName, srcPkgName): TSD_StatusT
+        - GetInnerPkgName(versionFilePath, innerPkgName): TSD_StatusT
+        - WalkInVersionFile(soInstallPath, handler): TSD_StatusT
+        - GetSandBoxSoListInVersionFile(versionFilePath, soList): TSD_StatusT
+    }
+    
+    BasePackageWorker <|-- AicpuThreadPackageWorker
+    AicpuThreadPackageWorker <|-- ExtendThreadPackageWorker
+    PackageWorkerFactory ..> BasePackageWorker
+    PackageWorker o-- BasePackageWorker
+}
+
+package "基础设施层" {
+    class TSDLog {
+        - errorListMutex_: mutex
+        - errorList_: queue<string>
+        + GetInstance(): TSDLog*
+        + GetErrorMsg(): string
+        + RestoreErrorMsg(funcPointer, filePath, lineNumber, format, ...): void
+    }
+    
+    class FeatureCtrl {
+        + IsAosCore(): bool
+        + IsVfMode(deviceId, vfId): bool
+        + IsVfModeCheckedByDeviceId(deviceId): bool
+        + IsTinyRuntime(): bool
+        + IsHeterogeneousProduct(): bool
+    }
+    
+    class TsdPathMgr {
+        + BuildKernelSoRootPath(uniqueVfId, destPath): string
+        + BuildKernelSoPath(uniqueVfId): string
+        + BuildKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelHashCfgPath(kernelSoRootPath): string
+        + AddVersionInfoName(kernelSoPath): string
+        + BuildCustAicpuRootPath(userId): string
+        + BuildVfSubMultiLevelDir(deviceId, vfId): string
+        + BuildMemoryConfigRootPath(deviceId, vfId): string
+    }
+    
+    class PackageProcessConfig {
+        - configMap_: map<string, PackConfDetail>
+        - configMut_: mutex
+        - finishParse_: bool
+        - hashCode_: string
+        - configParaParseFuncMap_: map<string, SingleParaParseFunc>
+        + GetInstance(): PackageProcessConfig*
+        + GetConfigDetailInfo(srcPath): PackConfDetail
+        + ParseConfigDataFromProtoBuf(hdcMsg): TSD_StatusT
+        + ParseConfigDataFromFile(pkgTitle): TSD_StatusT
+        + ConstructPkgConfigMsg(hdcMsg): void
+        + IsNeedToUpdateConfig(hdcMsg): bool
+        + IsConfigPackageInfo(oriPkgName): bool
+        + GetAllPackageConfigInfo(): map<string, PackConfDetail>
+        + GetPkgHostAndDeviceDstPath(pkgName, orgFile, dstFile, hostPid): TSD_StatusT
+        + GetPackageHostTruePath(pkgName): string
+        - SetConfigDataOnServer(hdcConfig): bool
+        - SetConfigDataOnHost(inFile, fileName, pkgTitle): bool
+        - GetHostFilePath(fileDir, fileName): string
+        - SetPkgHostTruePath(tempNode, pkgName, pkgTitle): bool
+        - ParseSinglePara(inputLine, tempNode, finishedParseItemSet): bool
+        - ParseInstallPath(para, tempNode): bool
+        - ParseOptionalFlag(para, tempNode): bool
+        - ParsePackagePath(para, tempNode): bool
+        - ParseLoadAsPerSocFlag(para, tempNode): bool
+    }
+    
+    class TsdEventInterface {
+        + {abstract} SubscribeEvent(deviceId, groupId, tid): TSD_StatusT
+        + WaitAndProcessEvent(deviceId, groupId, threadIndex, timeoutInterval): int32_t
+        + {abstract} ProcessEvent(eventInfo): void
+    }
+}
+
+ProcessModeManager ..> PackageWorker
+ProcessModeManager ..> MessageParseClient
+HdcClient ..> MessageParseClient
+ProcessModeManager ..> PackageProcessConfig
+ProcessModeManager ..> TsdPathMgr
+ProcessModeManager ..> FeatureCtrl
+BasePackageWorker ..> FeatureCtrl
+BasePackageWorker ..> TsdPathMgr
+AicpuThreadPackageWorker ..> AicpuPackageProcess
+@enduml
+
+--------------------------------------------------------------------------------
+2.2 包管理类图
+--------------------------------------------------------------------------------
+
+@startuml
+title 包管理类详细关系图
+skinparam classAttributeIconSize 0
+
+class PackageWorker {
+    - deviceId_: uint32_t
+    - vfId_: uint32_t
+    - isDestroy_: bool
+    - workersMutex_: mutex
+    - workers_: array<shared_ptr<BasePackageWorker>, PACKAGE_WORKER_MAX+1>
+    - workerManagerMutex_: mutex
+    - workerManager_: map<pair<uint32_t, uint32_t>, shared_ptr<PackageWorker>>
+    + GetInstance(devId, vfId): shared_ptr<PackageWorker>
+    + LoadPackage(type, path, fileName): TSD_StatusT
+    + UnloadPackage(type): TSD_StatusT
+    + GetPackageCheckCode(type): uint64_t
+    + ClearPackageCheckCode(type): void
+    + GetPackageWorker(type): shared_ptr<BasePackageWorker>
+    + DestroyPackageWorker(): void
+    + SetAsanMode(isAsan): void
+    - Stop(): void
+    - ClearWorkerManager(): void
+}
+
+class PackageWorkerFactory {
+    - creatorMapMtx_: mutex
+    - creatorMap_: map<PackageWorkerType, PackageWorkerCreateFunc>
+    + GetInstance(): PackageWorkerFactory&
+    + RegisterPackageWorker(type, func): bool
+    + CreatePackageWorker(type, paras): shared_ptr<BasePackageWorker>
+    - RegisterPackageWorkerCreator(type, func): bool
+}
+
+abstract class BasePackageWorker {
+    # deviceId_: uint32_t
+    # vfId_: uint32_t
+    # uniqueVfId_: uint32_t
+    # originPackagePath_: PackagePath
+    # decomPackagePath_: PackagePath
+    # packageMtx_: mutex
+    - isVfMode_: bool
+    - isAsanMode_: bool
+    - originPackageSize_: uint64_t
+    - checkCode_: uint64_t
+    - decompressTime_: TimePoint
+    + {abstract} LoadPackage(packagePath, packageName): TSD_StatusT
+    + {abstract} UnloadPackage(): TSD_StatusT
+    + {abstract} SetDecompressPackagePath(): void
+    + {abstract} GetMovePackageToDecompressDirCmd(): string
+    + {abstract} GetDecompressPackageCmd(): string
+    + GetPackageCheckCode(): uint64_t
+    + ClearPackageCheckCode(): void
+    + SetAsanMode(mode): void
+    - PreProcessPackage(packagePath, packageName): void
+    - DefaultPreProcessPackage(packagePath, packageName): void
+    - IsNeedLoadPackage(): bool
+    - MoveOriginPackageToDecompressDir(): TSD_StatusT
+    - DecompressPackage(): TSD_StatusT
+    - PostProcessPackage(): TSD_StatusT
+    - Clear(): void
+    - DefaultClear(): void
+    - IsNeedUnloadPackage(): bool
+}
+
+class AicpuThreadPackageWorker {
+    - verifyFileName_: string
+    - verifyFilePath_: string
+    - soInstallRootPath_: string
+    - fd_: int32_t
+    + LoadPackage(packagePath, packageName): TSD_StatusT
+    + UnloadPackage(): TSD_StatusT
+    - PreProcessPackage(packagePath, packageName): void
+    - SetDecompressPackagePath(): void
+    - OpenVerifyFile(): TSD_StatusT
+    - IsNeedLoadPackage(): bool
+    - GetSavedCheckCodeShared(savedCheckCode): TSD_StatusT
+    - GetSavedCheckCodeUnshared(savedCheckCode): TSD_StatusT
+    - ReadCheckCode(savedCheckCode): TSD_StatusT
+    - GetMovePackageToDecompressDirCmd(): string
+    - GetDecompressPackageCmd(): string
+    - PostProcessPackage(): TSD_StatusT
+    - ResetExtendVerifyFile(): TSD_StatusT
+    - WriteCheckCode(fd, checkCode): TSD_StatusT
+}
+
+class ExtendThreadPackageWorker {
+    + PostProcessPackage(): TSD_StatusT
+}
+
+class PackageVerify {
+    - pkgPath_: string
+    + VerifyPackage(): TSD_StatusT
+    - IsPackageValid(): TSD_StatusT
+    - ChangePackageMode(): TSD_StatusT
+    - IsPackageNeedCmsVerify(): bool
+    - IsSupportCmsVerify(): bool
+    - IsCmsVerifyPackage(): bool
+    - VerifyPackageByCms(): TSD_StatusT
+    - VerifyPackageByDrv(): TSD_StatusT
+    - GetVerifyDeviceId(): uint32_t
+    - GetPkgCodeLen(srcPath, mixCodeLen): TSD_StatusT
+    - ProcessSendStepVerify(srcPath, codeLen): TSD_StatusT
+    - ReWriteAicpuPackage(buf, len, srcPath): TSD_StatusT
+}
+
+class AicpuPackageProcess {
+    + CheckPackageName(soInstallPath, packageName): TSD_StatusT
+    + MoveSoToSandBox(soInstallPath): TSD_StatusT
+    + IsSoExist(uniqueVfId): bool
+    + CopyExtendSoToCommonSoPath(soInstallRootPath, isAsan): TSD_StatusT
+    - GetSrcPackageName(packageName, srcPkgName): TSD_StatusT
+    - GetInnerPkgName(versionFilePath, innerPkgName): TSD_StatusT
+    - WalkInVersionFile(soInstallPath, handler): TSD_StatusT
+    - GetSandBoxSoListInVersionFile(versionFilePath, soList): TSD_StatusT
+}
+
+class PackagePath {
+    + path: string
+    + name: string
+    + realPath: string
+    + PackagePath()
+    + PackagePath(packagePath, packageName)
+    + Clear(): void
+}
+
+BasePackageWorker <|-- AicpuThreadPackageWorker
+AicpuThreadPackageWorker <|-- ExtendThreadPackageWorker
+PackageWorkerFactory ..> BasePackageWorker
+PackageWorker o-- BasePackageWorker
+AicpuThreadPackageWorker *-- PackageVerify
+AicpuThreadPackageWorker ..> AicpuPackageProcess
+BasePackageWorker *-- PackagePath
+
+note right of PackageWorker
+  包生命周期管理器
+  - 管理包工作器实例
+  - 提供包加载/卸载接口
+  - 单例模式(每个设备)
+end note
+
+note right of PackageWorkerFactory
+  工厂模式实现
+  - 自动注册包工作器
+  - 类型安全的创建
+  - 支持扩展
+end note
+
+note right of BasePackageWorker
+  抽象包处理器
+  - 模板方法模式
+  - 定义包处理算法骨架
+  - 提供钩子方法
+end note
+
+note right of AicpuThreadPackageWorker
+  AICPU线程包工作器
+  - 实现AICPU特定逻辑
+  - 支持文件锁
+  - 管理验证文件
+end note
+
+note right of ExtendThreadPackageWorker
+  扩展包工作器
+  - 继承AICPU线程工作器
+  - 自定义后处理
+  - 处理扩展包
+end note
+
+note right of PackageVerify
+  包安全验证
+  - CMS验证
+  - 驱动验证
+  - 包签名检查
+end note
+
+note right of AicpuPackageProcess
+  AICPU包处理工具
+  - 包名检查
+  - SO文件移动
+  - 版本文件解析
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+2.3 通信类图
+--------------------------------------------------------------------------------
+
+@startuml
+title 通信类详细关系图
+skinparam classAttributeIconSize 0
+
+abstract class HdcCommon {
+    # hdcSessionMutex_: mutex
+    # logPrintMap_: map<uint32_t, uint64_t>
+    # logPrintMapMutex_: mutex
+    # isAdcEnv_: bool
+    - msgMaxSize_: uint32_t
+    - msgShortHeadDataDataMaxSize_: uint32_t
+    - msgLongHeadDataMaxSize_: uint32_t
+    + {abstract} SendMsg(sessionId, msg, isClose): TSD_StatusT
+    + {abstract} RecvMsg(sessionId, msg, timeout, waitFlag): TSD_StatusT
+    + {abstract} GetHdcSession(sessionId, session): TSD_StatusT
+    + {abstract} GetDeviceId(): uint32_t
+    + {abstract} GetHdcServiceType(): HDCServiceType
+    + {abstract} GetVersionVerify(sessionId, inspector): TSD_StatusT
+    + {abstract} GetClientFlag(): bool
+    + MakeVersionVerifyNoThrow(): shared_ptr<VersionVerify>
+    - InitMsgSize(): TSD_StatusT
+    - SendNormalMsg(msg, session, isClose): TSD_StatusT
+    - SendNormalShortMsg(msg, size, session, isClose): TSD_StatusT
+    - SendHdcDefaultMsg(session, hdcMsgBuf, size, isClose): TSD_StatusT
+    - RecvHdcDefaultMsg(session, drvMsg, buffer, bufferLengthOut, timeout, waitFlag): TSD_StatusT
+    - CheckHdcSessionPrintLog(hdcRet, status): void
+}
+
+class HdcClient {
+    - hdcClient_: HDC_CLIENT
+    - hdcClientSessionMap_: map<uint32_t, HDC_SESSION>
+    - hdcClientVerifyMap_: map<uint32_t, shared_ptr<VersionVerify>>
+    - mutextForClientSessionMap_: recursive_mutex
+    - mutextForHdcFreeMemoryMap_: mutex
+    - sessionIdNumVec_: vector<uint32_t>
+    - deviceId_: uint32_t
+    - type_: HDCServiceType
+    - index_: uint64_t
+    - isClientClose_: bool
+    - hostPid_: uint32_t
+    + GetInstance(devId, hdcType): shared_ptr<HdcClient>
+    + InitPre(): TSD_StatusT
+    + Init(clientPid, isAdcEnv): TSD_StatusT
+    + CreateHdcSession(): TSD_StatusT
+    + Destroy(): void
+    + GetDeviceId(): uint32_t
+    + GetHdcServiceType(): HDCServiceType
+    + SendMsg(sessionId, msg, isClose): TSD_StatusT
+    + TsdRecvData(sessionId, ignoreRecvErr, timeout): TSD_StatusT
+    + CheckHdcConnection(sessionId): TSD_StatusT
+    + GetVersionVerify(sessionId, inspector): TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+    + GetClientFlag(): bool
+    - GetHdcSession(sessionId, session): TSD_StatusT
+    - ClearClientPtr(): void
+    - ClearAllSession(): void
+    - DestroyClient(): void
+}
+
+abstract class MessageParseInterface {
+    - parseFuncMap_: map<HDCMessage::MsgType, ParseFuncType>
+    + ProcessMessage(sessionID, msg): void
+    + RegisterMsgProcess(type, func): void
+}
+
+class MessageParseClient {
+    + GetInstance(): MessageParseClient*
+}
+
+class MessageParseServer {
+    + GetInstance(): MessageParseServer*
+}
+
+class VersionVerify {
+    - peerVersion_: uint32_t
+    - peerFeatureList_: map<HDCMessage::MsgType, set<string>>
+    - alreadyCheckedList_: map<HDCMessage::MsgType, bool>
+    + PeerVersionCheck(peerVersionInfo): bool
+    + SpecialFeatureCheck(msgType): bool
+    + ParseVersionInfo(peerVersionInfo): void
+    + SetVersionInfo(msg): void
+}
+
+class MsgParseReg {
+    + MsgParseReg(type, func)
+}
+
+HdcCommon <|-- HdcClient
+MessageParseInterface <|-- MessageParseClient
+MessageParseInterface <|-- MessageParseServer
+HdcClient o-- VersionVerify
+MessageParseInterface o-- MsgParseReg
+
+note right of HdcCommon
+  HDC通信基类
+  - 提供消息发送/接收
+  - 管理消息大小
+  - 版本验证集成
+end note
+
+note right of HdcClient
+  HDC客户端实现
+  - 会话管理
+  - 单例模式
+  - 线程安全
+end note
+
+note right of MessageParseInterface
+  消息处理接口
+  - 观察者模式
+  - 消息分发
+  - 类型注册
+end note
+
+note right of MessageParseClient
+  客户端消息解析器
+  - 单例模式
+  - 处理服务端消息
+end note
+
+note right of MessageParseServer
+  服务端消息解析器
+  - 单例模式
+  - 处理客户端消息
+end note
+
+note right of VersionVerify
+  版本兼容性检查
+  - 版本协商
+  - 功能检查
+  - 消息兼容性
+end note
+
+note right of MsgParseReg
+  消息注册器
+  - 自动注册
+  - 静态初始化
+  - RAII管理
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+2.4 客户端管理类图
+--------------------------------------------------------------------------------
+
+@startuml
+title 客户端管理类详细关系图
+skinparam classAttributeIconSize 0
+
+abstract class ClientManager {
+    - logicDeviceId_: uint32_t
+    - initFlag_: atomic_bool
+    - profilingMode_: ProfilingMode
+    - packagePath_: array<string, TSD_PKG_TYPE_MAX>
+    - packageName_: array<string, TSD_PKG_TYPE_MAX>
+    - packagePattern_: array<string, TSD_PKG_TYPE_MAX>
+    + {abstract} Open(rankSize): TSD_StatusT
+    + {abstract} Close(flag): TSD_StatusT
+    + {abstract} UpdateProfilingConf(flag): TSD_StatusT
+    + {abstract} InitQs(initInfo): TSD_StatusT
+    + {abstract} Destroy(): void
+    + {abstract} CapabilityGet(type, ptr): TSD_StatusT
+    + {abstract} LoadFileToDevice(...): TSD_StatusT
+    + {abstract} ProcessOpenSubProc(...): TSD_StatusT
+    + {abstract} ProcessCloseSubProc(pid): TSD_StatusT
+    + {abstract} GetSubProcStatus(...): TSD_StatusT
+    + {abstract} RemoveFileOnDevice(...): TSD_StatusT
+    + {abstract} NotifyPmToStartTsdaemon(): TSD_StatusT
+    + {abstract} OpenNetService(...): TSD_StatusT
+    + {abstract} CloseNetService(): TSD_StatusT
+    + GetInstance(deviceId, mode): shared_ptr<ClientManager>
+    + CheckDestructFlag(deviceId): bool
+    + GetProfilingCallback(): MsprofReporterCallback
+    + SetProfilingCallback(callback): void
+    + GetClientRunMode(deviceId): RunningMode
+    + GetPlatformInfo(deviceId): TSD_StatusT
+    + SetRunMode(valueStr): TSD_StatusT
+    + SetAicpuSchedMode(schedMode): TSD_StatusT
+    + IsAdcEnv(): bool
+    + GetPlatInfoChipType(): uint32_t
+    + GetPackageTitle(packageTitle): bool
+    + GetDriverVersion(driverVersion): TSD_StatusT
+    + IsNumeric(str): bool
+    + IsSupportSetVisibleDevices(): bool
+    + SplitString(str, result): void
+    + GetVisibleDevices(): bool
+    + ChangeUserDeviceIdToLogicDeviceId(userDevId, logicDevId): TSD_StatusT
+    - GetProfilingMode(): void
+    - GetPlatInfoMode(): uint32_t
+    - SetPlatInfoMode(platInfoMode): void
+    - CheckPackageExists(loadAicpuKernelFlag): bool
+    - SetPlatInfoChipType(curType): void
+    - ResetPlatInfoFlag(): void
+    - GetPackagePath(packagePath, packageType): bool
+    - ResetClientManagerByConfig(runningMode): bool
+    - CheckPackageExistsOnce(packageType): bool
+}
+
+class ProcessModeManager {
+    - tsdSessionId_: uint32_t
+    - hdcTsdClient_: shared_ptr<HdcClient>
+    - procSign_: process_sign
+    - errMsg_: string
+    - errorLog_: string
+    - rspCode_: ResponseCode
+    - tsdStartStatus_: TsdStartStatusInfo
+    - rankSize_: uint32_t
+    - aicpuPackageExistInDevice_: bool
+    - aicpuDeviceMode_: uint32_t
+    - qsInitGrpName_: string
+    - startOrStopFailCode_: string
+    - schedPolicy_: uint64_t
+    - pidQos_: int64_t
+    - tsdSupportLevel_: uint32_t
+    - openSubPid_: uint32_t
+    - pidArry_: ProcStatusInfo*
+    - pidArryLen_: uint32_t
+    - supportOmInnerDec_: bool
+    - pidList_: ProcStatusParam*
+    - tsdVersion_: uint64_t
+    - adprofSupport_: bool
+    - versionCheckMap_: map<SubProcType, VersionCheckFunc>
+    - getCheckCodeRetrySupport_: bool
+    - hccpPid_: uint32_t
+    - isStartedHccp_: bool
+    - ccecpuLogLevel_: string
+    - aicpuLogLevel_: string
+    - packagePeerCheckCode_: array<uint32_t, TSD_PKG_TYPE_MAX>
+    - packageHostCheckCode_: array<uint32_t, TSD_PKG_TYPE_MAX>
+    - deviceIdle_: bool
+    - hostSoPath_: string
+    - hasGetHostSoPath_: bool
+    - pkgHostHashValue_: map<string, string>
+    - pkgDeviceHashValue_: map<string, string>
+    - hasSendConfigFile_: bool
+    - loadPackageErrorMsg_: string
+    + Open(rankSize): TSD_StatusT
+    + Close(flag): TSD_StatusT
+    + UpdateProfilingConf(flag): TSD_StatusT
+    + InitQs(initInfo): TSD_StatusT
+    + Destroy(): void
+    + CapabilityGet(type, ptr): TSD_StatusT
+    + LoadFileToDevice(...): TSD_StatusT
+    + ProcessOpenSubProc(...): TSD_StatusT
+    + ProcessCloseSubProc(pid): TSD_StatusT
+    + GetSubProcStatus(...): TSD_StatusT
+    + RemoveFileOnDevice(...): TSD_StatusT
+    + NotifyPmToStartTsdaemon(): TSD_StatusT
+    + OpenNetService(...): TSD_StatusT
+    + CloseNetService(): TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+    + ServerToClientMsgProc(sessionID, msg): void
+    + CapabilityResMsgProc(sessionID, msg): void
+    + PackageInfoMsgProc(sessionID, msg): void
+    - LoadSysOpKernel(): TSD_StatusT
+    - InitTsdClient(): TSD_StatusT
+    - SendOpenMsg(rankSize, startInfo): TSD_StatusT
+    - WaitRsp(timeout, ignoreRecvErr, isClose): TSD_StatusT
+    - SendAICPUPackage(peerNode, path): TSD_StatusT
+    - GetDeviceCheckCode(): TSD_StatusT
+    - CheckNeedToOpen(rankSize, startInfo): bool
+    - DeviceMsgProcess(msg): void
+    - PidQosMsgProc(msg): void
+    - GetLogLevel(): void
+    - ParseModuleLogLevelByKey(keyStr, valStr): void
+    - ParseModuleLogLevel(envModuleLogLevel): void
+    - SendCloseMsg(): TSD_StatusT
+    - SendUpdateProfilingMsg(flag): TSD_StatusT
+    - SyncQueueAuthority(): TSD_StatusT
+    - ProcessQueueGrant(queueInfoOutBuff, queueInfoList, aicpuPid): TSD_StatusT
+    - GetAicpusdPid(aicpusdPid): TSD_StatusT
+    - GetDeviceCheckCodeOnce(msg): TSD_StatusT
+    - GetDeviceCheckCodeRetry(msg): TSD_StatusT
+    - SaveDeviceCheckCode(msg): void
+    - WaitCapabilityRsp(type, ptr): TSD_StatusT
+    - UseStoredCapabityInfo(type, ptr): bool
+    - ParseTsdCloseFlag(flag, tsdCloseFlag): void
+    - SendCommonPackage(peerNode, path, packageType): TSD_StatusT
+    - SetHostAicpuCheckCode(msg): void
+    - SetHostExtendCheckCode(msg): void
+    - SetHostAscendcppCheckCode(msg): void
+    - LoadDriverExtendPkg(): TSD_StatusT
+    - GetDriverExtendPkgName(orgFile, dstFile, peerNode): TSD_StatusT
+    - LoadPackageConfigInfoToDevice(): TSD_StatusT
+    - LoadPackageToDeviceByConfig(): TSD_StatusT
+    - SetDeviceCommonSinkPackHashValue(pkgName, hashValue): void
+    - SetHostCommonSinkPackHashValue(pkgName, hashValue): void
+    - GetDeviceCommonSinkPackHashValue(pkgName): string
+    - GetHostCommonSinkPackHashValue(pkgName): string
+    - IsCommonSinkHostAndDevicePkgSame(pkgName): bool
+    - StoreAllPkgHashValue(msg): void
+    - SupportLoadPkg(pkgName): bool
+    - GetCurHostMutexFile(useCannPath): string
+    - LoadCannHsPkgToDevice(pkgPureName): TSD_StatusT
+    - LoadFileAndWaitRsp(pkgPureName, hostPkgHash, peerNode, orgFile, dstFile): TSD_StatusT
+    - GetCannHsPkgCheckCode(pkgPureName, hostPkgHash): TSD_StatusT
+    - IsSupportCommonSink(): bool
+    - GetShortSocVersion(shortSocVersion): bool
+}
+
+class ThreadModeManager {
+    - handle_: void*
+    - vfId_: int32_t
+    - qsHandle_: void*
+    - tfSoHandle_: void*
+    - adprofHandle_: void*
+    - startAicpu_: StartAICPU
+    - stopAicpu_: StopAICPU
+    - updateProfiling_: UpdateProfiling
+    - setAicpuCallback_: SetAICPUCallback
+    - startQs_: StartQS
+    - startAdprof_: StartAdprof
+    - stopAdprof_: StopAdprof
+    + Open(rankSize): TSD_StatusT
+    + Close(flag): TSD_StatusT
+    + UpdateProfilingConf(flag): TSD_StatusT
+    + InitQs(initInfo): TSD_StatusT
+    + Destroy(): void
+    + CapabilityGet(type, ptr): TSD_StatusT
+    + LoadFileToDevice(...): TSD_StatusT
+    + ProcessOpenSubProc(...): TSD_StatusT
+    + ProcessCloseSubProc(pid): TSD_StatusT
+    + GetSubProcStatus(...): TSD_StatusT
+    + RemoveFileOnDevice(...): TSD_StatusT
+    + NotifyPmToStartTsdaemon(): TSD_StatusT
+    + OpenNetService(...): TSD_StatusT
+    + CloseNetService(): TSD_StatusT
+    - LoadSysOpKernel(): TSD_StatusT
+    - StartCallAICPU(): TSD_StatusT
+    - SetAICPUProfilingCallback(): void
+    - HandleAICPUPackage(packageType): TSD_StatusT
+    - StartCallQS(logicDeviceId): TSD_StatusT
+    - OpenTfSo(vfId): void
+}
+
+class AicpuThreadModeManager {
+    - threadInstance_: ThreadModeManager
+    - deviceId_: uint32_t
+    - runningStat_: SubProcessStatus
+    + Open(rankSize): TSD_StatusT
+    + Close(flag): TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+    + ProcessOpenSubProc(...): TSD_StatusT
+    + UpdateProfilingConf(flag): TSD_StatusT
+    - DetectAndReconnectToServer(hdcSessStat, needConect): void
+}
+
+ClientManager <|-- ProcessModeManager
+ClientManager <|-- ThreadModeManager
+ProcessModeManager <|-- AicpuThreadModeManager
+AicpuThreadModeManager *-- ThreadModeManager
+ProcessModeManager o-- HdcClient
+
+note right of ClientManager
+  抽象客户端管理器
+  - 定义进程管理接口
+  - 策略模式
+  - 15个虚方法
+end note
+
+note right of ProcessModeManager
+  进程模式管理器
+  - 基于进程的执行
+  - 管理HCCP和CP进程
+  - HDC通信
+end note
+
+note right of ThreadModeManager
+  线程模式管理器
+  - 基于线程的执行
+  - 直接函数调用
+  - 动态库加载
+end note
+
+note right of AicpuThreadModeManager
+  AICPU线程模式管理器
+  - 混合模式
+  - 组合ThreadModeManager
+  - 支持重连
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+2.5 完整系统类图
+--------------------------------------------------------------------------------
+
+@startuml
+title TSD完整系统类图
+skinparam classAttributeIconSize 0
+scale 0.8
+
+package "公共API层" {
+    class TsdClientAPI {
+        + TsdOpen(deviceId, rankSize): uint32_t
+        + TsdOpenEx(deviceId, rankSize, deviceMode): uint32_t
+        + TsdClose(deviceId): uint32_t
+        + TsdCloseEx(deviceId, flag): uint32_t
+        + TsdLoadFileToDevice(deviceId, filePath, pathLen, fileName, fileNameLen): uint32_t
+        + UpdateProfilingMode(deviceId, flag): uint32_t
+        + TsdInitQs(deviceId, initInfo): uint32_t
+        + TsdDestroy(deviceId): void
+        + TsdGetErrorMsg(): string
+        + TsdSetRunMode(valueStr): uint32_t
+        + TsdSetAicpuSchedMode(schedMode): uint32_t
+        + TsdCapabilityGet(deviceId, type, ptr): uint32_t
+        + TsdGetProfilingCallback(): MsprofReporterCallback
+        + TsdSetProfilingCallback(callback): void
+    }
+}
+
+package "客户端管理层" {
+    abstract class ClientManager {
+        + {abstract} Open(rankSize): TSD_StatusT
+        + {abstract} Close(flag): TSD_StatusT
+        + {abstract} UpdateProfilingConf(flag): TSD_StatusT
+        + {abstract} InitQs(initInfo): TSD_StatusT
+        + {abstract} Destroy(): void
+        + {abstract} CapabilityGet(type, ptr): TSD_StatusT
+        + {abstract} LoadFileToDevice(...): TSD_StatusT
+        + {abstract} ProcessOpenSubProc(...): TSD_StatusT
+        + {abstract} ProcessCloseSubProc(pid): TSD_StatusT
+        + {abstract} GetSubProcStatus(...): TSD_StatusT
+        + {abstract} RemoveFileOnDevice(...): TSD_StatusT
+        + {abstract} NotifyPmToStartTsdaemon(): TSD_StatusT
+        + {abstract} OpenNetService(...): TSD_StatusT
+        + {abstract} CloseNetService(): TSD_StatusT
+    }
+    
+    class ProcessModeManager {
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+    }
+    
+    class ThreadModeManager {
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+    }
+    
+    class AicpuThreadModeManager {
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+    }
+    
+    ClientManager <|-- ProcessModeManager
+    ClientManager <|-- ThreadModeManager
+    ProcessModeManager <|-- AicpuThreadModeManager
+    AicpuThreadModeManager *-- ThreadModeManager
+}
+
+package "通信层" {
+    abstract class HdcCommon {
+        + {abstract} SendMsg(sessionId, msg, isClose): TSD_StatusT
+        + {abstract} RecvMsg(sessionId, msg, timeout, waitFlag): TSD_StatusT
+        + {abstract} GetHdcSession(sessionId, session): TSD_StatusT
+        + {abstract} GetDeviceId(): uint32_t
+        + {abstract} GetHdcServiceType(): HDCServiceType
+        + {abstract} GetVersionVerify(sessionId, inspector): TSD_StatusT
+        + {abstract} GetClientFlag(): bool
+    }
+    
+    class HdcClient {
+        + GetInstance(devId, hdcType): shared_ptr<HdcClient>
+        + InitPre(): TSD_StatusT
+        + Init(clientPid, isAdcEnv): TSD_StatusT
+        + CreateHdcSession(): TSD_StatusT
+        + Destroy(): void
+        + SendMsg(sessionId, msg, isClose): TSD_StatusT
+        + TsdRecvData(sessionId, ignoreRecvErr, timeout): TSD_StatusT
+        + CheckHdcConnection(sessionId): TSD_StatusT
+        + GetVersionVerify(sessionId, inspector): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+    }
+    
+    abstract class MessageParseInterface {
+        + ProcessMessage(sessionID, msg): void
+        + RegisterMsgProcess(type, func): void
+    }
+    
+    class MessageParseClient {
+        + GetInstance(): MessageParseClient*
+    }
+    
+    class MessageParseServer {
+        + GetInstance(): MessageParseServer*
+    }
+    
+    class VersionVerify {
+        + PeerVersionCheck(peerVersionInfo): bool
+        + SpecialFeatureCheck(msgType): bool
+        + ParseVersionInfo(peerVersionInfo): void
+        + SetVersionInfo(msg): void
+    }
+    
+    HdcCommon <|-- HdcClient
+    MessageParseInterface <|-- MessageParseClient
+    MessageParseInterface <|-- MessageParseServer
+}
+
+package "包管理层" {
+    class PackageWorker {
+        + GetInstance(devId, vfId): shared_ptr<PackageWorker>
+        + LoadPackage(type, path, fileName): TSD_StatusT
+        + UnloadPackage(type): TSD_StatusT
+        + GetPackageCheckCode(type): uint64_t
+        + ClearPackageCheckCode(type): void
+        + GetPackageWorker(type): shared_ptr<BasePackageWorker>
+        + DestroyPackageWorker(): void
+        + SetAsanMode(isAsan): void
+    }
+    
+    class PackageWorkerFactory {
+        + GetInstance(): PackageWorkerFactory&
+        + RegisterPackageWorker(type, func): bool
+        + CreatePackageWorker(type, paras): shared_ptr<BasePackageWorker>
+    }
+    
+    abstract class BasePackageWorker {
+        + {abstract} LoadPackage(packagePath, packageName): TSD_StatusT
+        + {abstract} UnloadPackage(): TSD_StatusT
+        + {abstract} SetDecompressPackagePath(): void
+        + {abstract} GetMovePackageToDecompressDirCmd(): string
+        + {abstract} GetDecompressPackageCmd(): string
+        + GetPackageCheckCode(): uint64_t
+        + ClearPackageCheckCode(): void
+        + SetAsanMode(mode): void
+    }
+    
+    class AicpuThreadPackageWorker {
+        + LoadPackage(packagePath, packageName): TSD_StatusT
+        + UnloadPackage(): TSD_StatusT
+    }
+    
+    class ExtendThreadPackageWorker {
+        + PostProcessPackage(): TSD_StatusT
+    }
+    
+    class PackageVerify {
+        + VerifyPackage(): TSD_StatusT
+    }
+    
+    BasePackageWorker <|-- AicpuThreadPackageWorker
+    AicpuThreadPackageWorker <|-- ExtendThreadPackageWorker
+    PackageWorkerFactory ..> BasePackageWorker
+    PackageWorker o-- BasePackageWorker
+}
+
+package "基础设施层" {
+    class TSDLog {
+        + GetInstance(): TSDLog*
+        + GetErrorMsg(): string
+        + RestoreErrorMsg(funcPointer, filePath, lineNumber, format, ...): void
+    }
+    
+    class FeatureCtrl {
+        + IsAosCore(): bool
+        + IsVfMode(deviceId, vfId): bool
+        + IsVfModeCheckedByDeviceId(deviceId): bool
+        + IsTinyRuntime(): bool
+        + IsHeterogeneousProduct(): bool
+    }
+    
+    class TsdPathMgr {
+        + BuildKernelSoRootPath(uniqueVfId, destPath): string
+        + BuildKernelSoPath(uniqueVfId): string
+        + BuildKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelHashCfgPath(kernelSoRootPath): string
+        + AddVersionInfoName(kernelSoPath): string
+        + BuildCustAicpuRootPath(userId): string
+        + BuildVfSubMultiLevelDir(deviceId, vfId): string
+        + BuildMemoryConfigRootPath(deviceId, vfId): string
+    }
+    
+    class PackageProcessConfig {
+        + GetInstance(): PackageProcessConfig*
+        + GetConfigDetailInfo(srcPath): PackConfDetail
+        + ParseConfigDataFromProtoBuf(hdcMsg): TSD_StatusT
+        + ParseConfigDataFromFile(pkgTitle): TSD_StatusT
+        + ConstructPkgConfigMsg(hdcMsg): void
+        + IsNeedToUpdateConfig(hdcMsg): bool
+        + IsConfigPackageInfo(oriPkgName): bool
+        + GetAllPackageConfigInfo(): map<string, PackConfDetail>
+        + GetPkgHostAndDeviceDstPath(pkgName, orgFile, dstFile, hostPid): TSD_StatusT
+        + GetPackageHostTruePath(pkgName): string
+    }
+    
+    class TsdEventInterface {
+        + {abstract} SubscribeEvent(deviceId, groupId, tid): TSD_StatusT
+        + WaitAndProcessEvent(deviceId, groupId, threadIndex, timeoutInterval): int32_t
+        + {abstract} ProcessEvent(eventInfo): void
+    }
+}
+
+TsdClientAPI ..> ClientManager
+ProcessModeManager ..> PackageWorker
+ProcessModeManager ..> HdcClient
+ProcessModeManager ..> MessageParseClient
+ProcessModeManager ..> PackageProcessConfig
+ProcessModeManager ..> TsdPathMgr
+ProcessModeManager ..> FeatureCtrl
+HdcClient ..> MessageParseClient
+HdcClient o-- VersionVerify
+BasePackageWorker ..> FeatureCtrl
+BasePackageWorker ..> TsdPathMgr
+AicpuThreadPackageWorker ..> PackageVerify
+
+note right of TsdClientAPI
+  公共C API
+  应用程序入口
+  - TsdOpen/TsdClose
+  - TsdLoadFileToDevice
+  - 性能分析接口
+end note
+
+note right of ClientManager
+  客户端管理
+  抽象基类
+  策略模式
+end note
+
+note right of ProcessModeManager
+  进程模式
+  基于进程执行
+  管理设备进程
+end note
+
+note right of ThreadModeManager
+  线程模式
+  基于线程执行
+  直接函数调用
+end note
+
+note right of HdcClient
+  HDC通信
+  会话管理
+  消息收发
+end note
+
+note right of MessageParseInterface
+  消息处理
+  观察者模式
+  消息分发
+end note
+
+note right of PackageWorker
+  包管理
+  包生命周期
+  工厂模式
+end note
+
+note right of BasePackageWorker
+  包处理
+  模板方法模式
+  包验证和部署
+end note
+
+note right of TSDLog
+  日志系统
+  单例模式
+  错误追踪
+end note
+
+note right of FeatureCtrl
+  功能控制
+  特性标志
+  环境检测
+end note
+
+note right of TsdPathMgr
+  路径管理
+  静态工具类
+  路径构建
+end note
+
+note right of PackageProcessConfig
+  配置管理
+  单例模式
+  包配置解析
+end note
+@enduml
+
+================================================================================
+类图结束
+================================================================================

@@ -1,0 +1,1724 @@
+================================================================================
+TSD架构重构方案
+================================================================================
+生成时间: 2025-03-16
+源目录: D:\dev\runtime\src\tsd
+重构版本: v2.0
+优先级: 高
+
+================================================================================
+目录
+================================================================================
+
+1. 重构目标与原则
+2. 当前架构问题分析
+3. 重构方案总览
+4. 详细重构方案
+   4.1 拆分ProcessModeManager
+   4.2 拆分ClientManager接口
+   4.3 实现依赖注入
+   4.4 添加通信抽象
+   4.5 添加配置抽象
+   4.6 改进错误处理
+5. 重构后的类图
+6. 实施路线图
+7. 风险评估与缓解
+8. 预期收益
+
+================================================================================
+1. 重构目标与原则
+================================================================================
+
+1.1 重构目标
+--------------------------------------------------------------------------------
+
+【主要目标】
+1. 提高代码可维护性
+2. 降低组件间耦合度
+3. 增强代码可测试性
+4. 遵循SOLID设计原则
+5. 提升系统扩展性
+6. 改善错误处理机制
+
+【次要目标】
+1. 统一代码风格
+2. 优化性能瓶颈
+3. 增强文档完整性
+4. 提升开发效率
+
+1.2 设计原则
+--------------------------------------------------------------------------------
+
+【SOLID原则】
+- 单一职责原则 (SRP): 每个类只有一个改变的理由
+- 开闭原则 (OCP): 对扩展开放，对修改关闭
+- 里氏替换原则 (LSP): 子类可以替换父类
+- 接口隔离原则 (ISP): 接口应该小而专注
+- 依赖倒置原则 (DIP): 依赖抽象而非具体
+
+【其他原则】
+- 组合优于继承
+- 依赖注入优于全局状态
+- 接口优于实现
+- 显式优于隐式
+
+================================================================================
+2. 当前架构问题分析
+================================================================================
+
+2.1 ProcessModeManager问题
+--------------------------------------------------------------------------------
+
+【文件位置】
+D:\dev\runtime\src\tsd\tsdclient\inc\process_mode_manager.h
+D:\dev\runtime\src\tsd\tsdclient\src\process_mode_manager.cpp
+
+【问题详情】
+1. 类过大: 523行代码
+2. 职责过多: 承担8个主要职责
+3. 成员变量过多: 40+个成员变量
+4. 方法过多: 40+个方法
+5. 紧耦合: 直接依赖HdcClient
+6. 难以测试: 全局状态和紧耦合
+
+【职责清单】
+- 进程生命周期管理
+- 包部署管理
+- HDC通信管理
+- 性能分析配置
+- 能力查询管理
+- 子进程管理
+- 网络服务管理
+- 配置管理
+
+【影响评估】
+- 可维护性: 🔴 严重
+- 可测试性: 🔴 严重
+- 可扩展性: 🟡 中等
+- 性能: 🟢 轻微
+
+2.2 ClientManager接口问题
+--------------------------------------------------------------------------------
+
+【文件位置】
+D:\dev\runtime\src\tsd\tsdclient\inc\client_manager.h
+
+【问题详情】
+1. 接口过大: 15个纯虚方法
+2. 违反ISP: 接口不专注
+3. 强制实现: 子类必须实现所有方法
+4. 语义不清晰: 接口包含不相关的方法
+5. 难以扩展: 添加新功能需要修改所有实现
+
+【方法分类】
+- 进程管理: Open, Close, Destroy (3个方法)
+- 包管理: LoadFileToDevice, RemoveFileOnDevice (2个方法)
+- 性能分析: UpdateProfilingConf (1个方法)
+- 能力查询: CapabilityGet (1个方法)
+- 队列服务: InitQs, OpenNetService, CloseNetService (3个方法)
+- 子进程: ProcessOpenSubProc, ProcessCloseSubProc, GetSubProcStatus, 
+          ProcessCloseSubProcList, GetSubProcListStatus (5个方法)
+
+【影响评估】
+- 可维护性: 🔴 严重
+- 可扩展性: 🔴 严重
+- 可测试性: 🟡 中等
+- 性能: 🟢 轻微
+
+2.3 全局状态问题
+--------------------------------------------------------------------------------
+
+【问题详情】
+1. 大量静态映射: 6+个全局静态映射
+2. 单例模式滥用: 5+个单例类
+3. 线程安全隐患: 部分单例无线程安全保证
+4. 析构顺序问题: 静态对象析构顺序不确定
+5. 测试困难: 全局状态难以模拟
+
+【全局状态清单】
+- HdcClient::hdcClientMap_
+- PackageWorker::workerManager_
+- ClientManager::tsdClientInstanceMap_
+- ClientManager::g_runningMode
+- ClientManager::g_profilingCallback
+- ClientManager::g_destructFlagMap
+
+【影响评估】
+- 可测试性: 🔴 严重
+- 线程安全: 🟡 中等
+-可维护性: 🟡 中等
+- 性能: 🟢 轻微
+
+2.4 紧耦合问题
+--------------------------------------------------------------------------------
+
+【问题详情】
+1. 循环依赖: PackageWorker ↔ PackageWorkerFactory
+2. 具体类依赖: ProcessModeManager → HdcClient
+3. 直接依赖: ProcessModeManager → MessageParseClient
+4. 实现依赖: 缺少接口抽象层
+
+【依赖关系】
+- ProcessModeManager依赖HdcClient(具体类)
+- ProcessModeManager依赖MessageParseClient(具体类)
+- PackageWorker依赖PackageWorkerFactory(具体类)
+- HdcClient依赖MessageParseClient(具体类)
+
+【影响评估】
+- 可测试性: 🔴 严重
+- 可扩展性: 🔴 严重
+- 可维护性: 🟡 中等
+- 性能: 🟢 轻微
+
+2.5 缺失抽象问题
+--------------------------------------------------------------------------------
+
+【问题详情】
+1. 包验证无抽象: 硬编码的验证逻辑
+2. 通信无抽象: 仅支持HDC协议
+3. 配置无抽象: 仅支持文件配置
+4. 日志无抽象: 紧耦合到具体实现
+
+【缺失抽象清单】
+- IPackageVerifier: 包验证接口
+- ICommunicationChannel: 通信通道接口
+- IConfigurationProvider: 配置提供者接口
+- ILogger: 日志接口
+
+【影响评估】
+- 可扩展性: 🔴 严重
+- 可测试性: 🔴 严重
+- 可维护性: 🟡 中等
+- 性能: 🟢 轻微
+
+================================================================================
+3. 重构方案总览
+================================================================================
+
+3.1 重构策略
+--------------------------------------------------------------------------------
+
+【阶段化重构】
+阶段1: 接口拆分 (1-2个月)
+├── 拆分ClientManager接口
+├── 创建专注接口
+└── 更新实现类
+
+阶段2: 职责分离 (2-3个月)
+├── 拆分ProcessModeManager
+├── 创建专注管理类
+└── 重构交互逻辑
+
+阶段3: 依赖注入 (3-4个月)
+├── 实现构造函数注入
+├── 移除全局状态
+└── 添加接口抽象
+
+阶段4: 抽象增强 (4-5个月)
+├── 添加包验证抽象
+├── 添加通信抽象
+├── 添加配置抽象
+└── 实现默认实现
+
+阶段5: 测试完善 (5-6个月)
+├── 添加单元测试
+├── 添加集成测试
+└── 添加性能测试
+
+3.2 兼容性策略
+--------------------------------------------------------------------------------
+
+【向后兼容】
+- 保留现有公共API
+- 使用适配器模式
+- 渐进式迁移
+- 双版本共存期
+
+【数据兼容】
+- 保持消息格式不变
+- 保持配置文件格式不变
+- 保持包格式不变
+
+【行为兼容】
+- 保持错误码语义
+- 保持日志格式
+- 保持性能特征
+
+================================================================================
+4. 详细重构方案
+================================================================================
+
+4.1 拆分ProcessModeManager
+--------------------------------------------------------------------------------
+
+【当前结构】
+ProcessModeManager (523行)
+├── 进程管理
+├── 包管理
+├── HDC通信
+├── 性能分析
+├── 能力查询
+├── 子进程管理
+├── 网络服务
+└── 配置管理
+
+【重构后结构】
+ProcessModeManager (协调器)
+├── ProcessLifecycleManager (进程生命周期)
+├── PackageDeploymentManager (包部署)
+├── ProfilingManager (性能分析)
+├── CapabilityManager (能力查询)
+├── SubProcessManager (子进程)
+├── NetworkServiceManager (网络服务)
+└── ConfigurationProvider (配置)
+
+4.1.1 ProcessLifecycleManager
+--------------------------------------------------------------------------------
+
+【职责】
+- 管理进程启动/停止
+- 管理进程状态
+- 处理进程异常
+- 进程健康检查
+
+【接口设计】
+class IProcessLifecycle {
+public:
+    virtual ~IProcessLifecycle() = default;
+    
+    virtual TSD_StatusT Start(const ProcessStartInfo& info) = 0;
+    virtual TSD_StatusT Stop(const ProcessStopInfo& info) = 0;
+    virtual ProcessStatus GetStatus() const = 0;
+    virtual bool IsHealthy() const = 0;
+    virtual ProcessInfo GetProcessInfo() const = 0;
+};
+
+【实现类】
+class ProcessLifecycleManager : public IProcessLifecycle {
+public:
+    ProcessLifecycleManager(std::shared_ptr<ICommunicationChannel> comm,
+                         std::shared_ptr<ILogger> logger);
+    
+    TSD_StatusT Start(const ProcessStartInfo& info) override;
+    TSD_StatusT Stop(const ProcessStopInfo& info) override;
+    ProcessStatus GetStatus() const override;
+    bool IsHealthy() const override;
+    ProcessInfo GetProcessInfo() const override;
+
+private:
+    std::shared_ptr<ICommunicationChannel> comm_;
+    std::shared_ptr<ILogger> logger_;
+    ProcessState state_;
+    ProcessInfo processInfo_;
+    std::mutex stateMutex_;
+};
+
+【优势】
+- ✅ 单一职责: 只管理进程生命周期
+- ✅ 易于测试: 可以模拟通信和日志
+- ✅ 可扩展: 可以添加新的进程类型
+- ✅ 线程安全: 明确的锁策略
+
+4.1.2 PackageDeploymentManager
+--------------------------------------------------------------------------------
+
+【职责】
+- 管理包加载/卸载
+- 包验证
+- 包部署
+- 包版本管理
+
+【接口设计】
+class IPackageDeployment {
+public:
+    virtual ~IPackageDeployment() = default;
+    
+    virtual TSD_StatusT LoadPackage(const PackageInfo& info) = 0;
+    virtual TSD_StatusT UnloadPackage(const PackageType& type) = 0;
+    virtual PackageStatus GetPackageStatus(const PackageType& type) const = 0;
+    virtual std::vector<PackageInfo> GetLoadedPackages() const = 0;
+};
+
+【实现类】
+class PackageDeploymentManager : public IPackageDeployment {
+public:
+    PackageDeploymentManager(std::shared_ptr<IPackageWorker> packageWorker,
+                         std::shared_ptr<IPackageVerifier> verifier,
+                         std::shared_ptr<ILogger> logger);
+    
+    TSD_StatusT LoadPackage(const PackageInfo& info) override;
+    TSD_StatusT UnloadPackage(const PackageType& type) override;
+    PackageStatus GetPackageStatus(const PackageType& type) const override;
+    std::vector<PackageInfo> GetLoadedPackages() const override;
+
+private:
+    std::shared_ptr<IPackageWorker> packageWorker_;
+    std::shared_ptr<IPackageVerifier> verifier_;
+    std::shared_ptr<ILogger> logger_;
+    std::map<PackageType, PackageInfo> loadedPackages_;
+    std::mutex packagesMutex_;
+};
+
+【优势】
+- ✅ 单一职责: 只管理包部署
+- ✅ 依赖注入: 可以注入不同的验证器
+- ✅ 易于测试: 可以模拟包工作器和验证器
+- ✅ 线程安全: 明确的锁策略
+
+4.1.3 ProfilingManager
+--------------------------------------------------------------------------------
+
+【职责】
+- 管理性能分析配置
+- 性能数据收集
+- 性能报告生成
+
+【接口设计】
+class IProfilingControl {
+public:
+    virtual ~IProfilingControl() = default;
+    
+    virtual TSD_StatusT Configure(const ProfilingConfig& config) = 0;
+    virtual TSD_StatusT StartProfiling() = 0;
+    virtual TSD_StatusT StopProfiling() = 0;
+    virtual ProfilingStatus GetStatus() const = 0;
+};
+
+【实现类】
+class ProfilingManager : public IProfilingControl {
+public:
+    ProfilingManager(std::shared_ptr<ICommunicationChannel> comm,
+                   std::shared_ptr<ILogger> logger);
+    
+    TSD_StatusT Configure(const ProfilingConfig& config) override;
+    TSD_StatusT StartProfiling() override;
+    TSD_StatusT StopProfiling() override;
+    ProfilingStatus GetStatus() const override;
+
+private:
+    std::shared_ptr<ICommunicationChannel> comm_;
+    std::shared_ptr<ILogger> logger_;
+    ProfilingConfig config_;
+    ProfilingState state_;
+    std::mutex stateMutex_;
+};
+
+【优势】
+- ✅ 单一职责: 只管理性能分析
+- ✅ 状态管理: 清晰的状态转换
+- ✅ 易于测试: 可以模拟通信和日志
+- ✅ 线程安全: 明确的锁策略
+
+4.1.4 CapabilityManager
+--------------------------------------------------------------------------------
+
+【职责】
+- 管理能力查询
+- 能力缓存
+- 能力协商
+
+【接口设计】
+class ICapabilityQuery {
+public:
+    virtual ~ICapabilityQuery() = default;
+    
+    virtual TSD_StatusT QueryCapability(const CapabilityType& type, 
+                                    CapabilityInfo& info) = 0;
+    virtual bool HasCapability(const CapabilityType& type) const = 0;
+    virtual std::vector<CapabilityType> GetSupportedCapabilities() const = 0;
+};
+
+【实现类】
+class CapabilityManager : public ICapabilityQuery {
+public:
+    CapabilityManager(std::shared_ptr<ICommunicationChannel> comm,
+                   std::shared_ptr<ILogger> logger);
+    
+    TSD_StatusT QueryCapability(const CapabilityType& type, 
+                                    CapabilityInfo& info) override;
+    bool HasCapability(const CapabilityType& type) const override;
+    std::vector<CapabilityType> GetSupportedCapabilities() const override;
+
+private:
+    std::shared_ptr<ICommunicationChannel> comm_;
+    std::shared_ptr<ILogger> logger_;
+    std::map<CapabilityType, CapabilityInfo> capabilityCache_;
+    std::mutex cacheMutex_;
+};
+
+【优势】
+- ✅ 单一职责: 只管理能力查询
+- ✅ 缓存机制: 减少重复查询
+- ✅ 易于测试: 可以模拟通信和日志
+- ✅ 线程安全: 明确的锁策略
+
+4.1.5 SubProcessManager
+--------------------------------------------------------------------------------
+
+【职责】
+- 管理子进程生命周期
+- 子进程监控
+- 子进程通信
+
+【接口设计】
+class ISubProcessManagement {
+public:
+    virtual ~ISubProcessManagement() = default;
+    
+    virtual TSD_StatusT StartSubProcess(const SubProcessInfo& info) = 0;
+    virtual TSD_StatusT StopSubProcess(const ProcessId& pid) = 0;
+    virtual TSD_StatusT StopSubProcesses(const std::vector<ProcessId>& pids) = 0;
+    virtual SubProcessStatus GetStatus(const ProcessId& pid) const = 0;
+    virtual std::vector<SubProcessInfo> GetAllStatus() const = 0;
+};
+
+【实现类】
+class SubProcessManager : public ISubProcessManagement {
+public:
+    SubProcessManager(std::shared_ptr<ICommunicationChannel> comm,
+                   std::shared_ptr<ILogger> logger);
+    
+    TSD_StatusT StartSubProcess(const SubProcessInfo& info) override;
+    TSD_StatusT StopSubProcess(const ProcessId& pid) override;
+    TSD_StatusT StopSubProcesses(const std::vector<ProcessId>& pids) override;
+    SubProcessStatus GetStatus(const ProcessId& pid) const override;
+    std::vector<SubProcessInfo> GetAllStatus() const override;
+
+private:
+    std::shared_ptr<ICommunicationChannel> comm_;
+    std::shared_ptr<ILogger> logger_;
+    std::map<ProcessId, SubProcessInfo> processes_;
+    std::mutex processesMutex_;
+};
+
+【优势】
+- ✅ 单一职责: 只管理子进程
+- ✅ 进程跟踪: 维护进程状态
+- ✅ 易于测试: 可以模拟通信和日志
+- ✅ 线程安全: 明确的锁策略
+
+4.1.6 重构后的ProcessModeManager
+--------------------------------------------------------------------------------
+
+【重构后的ProcessModeManager】
+class ProcessModeManager : public ClientManager {
+public:
+    ProcessModeManager(
+        std::shared_ptr<IProcessLifecycle> processLifecycle,
+        std::shared_ptr<IPackageDeployment> packageDeployment,
+        std::shared_ptr<IProfilingControl> profilingControl,
+        std::shared_ptr<ICapabilityQuery> capabilityQuery,
+        std::shared_ptr<ISubProcessManagement> subProcessManagement,
+        std::shared_ptr<INetworkService> networkService,
+        uint32_t deviceId);
+    
+    ~ProcessModeManager() override = default;
+    
+    // 实现ClientManager接口
+    TSD_StatusT Open(const uint32_t rankSize) override;
+    TSD_StatusT Close(const uint32_t flag) override;
+    TSD_StatusT UpdateProfilingConf(const uint32_t& flag) override;
+    TSD_StatusT InitQs(const InitFlowGwInfo* const initInfo) override;
+    void Destroy() override;
+    TSD_StatusT CapabilityGet(const int32_t type, const uint64_t ptr) override;
+    TSD_StatusT LoadFileToDevice(const char_t* const filePath, 
+                                  const uint64_t pathLen,
+                                  const char_t* const fileName,
+                                  const uint64_t fileNameLen) override;
+    TSD_StatusT ProcessOpenSubProc(ProcOpenArgs* openArgs) override;
+    TSD_StatusT ProcessCloseSubProc(const pid_t closePid) override;
+    TSD_StatusT GetSubProcStatus(ProcStatusInfo* pidInfo, 
+                                  const uint32_t arrayLen) override;
+    TSD_StatusT RemoveFileOnDevice(const char_t* const filePath, 
+                                  const uint64_t pathLen) override;
+    TSD_StatusT NotifyPmToStartTsdaemon() override;
+    TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam* closeList, 
+                                      const uint32_t listSize) override;
+    TSD_StatusT GetSubProcListStatus(ProcStatusParam* pidInfo, 
+                                    const uint32_t arrayLen) override;
+    TSD_StatusT OpenNetService(const NetServiceOpenArgs* args) override;
+    TSD_StatusT CloseNetService() override;
+
+private:
+    // 组合的各个管理器
+    std::shared_ptr<IProcessLifecycle> processLifecycle_;
+    std::shared_ptr<IPackageDeployment> packageDeployment_;
+    std::shared_ptr<IProfilingControl> profilingControl_;
+    std::shared_ptr<ICapabilityQuery> capabilityQuery_;
+    std::shared_ptr<ISubProcessManagement> subProcessManagement_;
+    std::shared_ptr<INetworkService> networkService_;
+    
+    uint32_t deviceId_;
+    std::mutex managerMutex_;
+};
+
+【优势】
+- ✅ 职责清晰: 每个管理器负责一个职责
+- ✅ 依赖注入: 所有依赖通过构造函数注入
+- ✅ 易于测试: 可以模拟所有依赖
+- ✅ 易于扩展: 可以独立扩展各个管理器
+- ✅ 线程安全: 明确的锁策略
+
+4.2 拆分ClientManager接口
+--------------------------------------------------------------------------------
+
+【当前接口问题】
+class ClientManager {
+    virtual TSD_StatusT Open(const uint32_t rankSize) = 0;
+    virtual TSD_StatusT Close(const uint32_t flag) = 0;
+    virtual TSD_StatusT UpdateProfilingConf(const uint32_t &flag) = 0;
+    virtual TSD_StatusT InitQs(const InitFlowGwInfo * const initInfo) = 0;
+    virtual void Destroy() = 0;
+    virtual TSD_StatusT CapabilityGet(const int32_t type, const uint64_t ptr) = 0;
+    virtual TSD_StatusT LoadFileToDevice(...) = 0;
+    virtual TSD_StatusT ProcessOpenSubProc(ProcOpenArgs *openArgs) = 0;
+    virtual TSD_StatusT ProcessCloseSubProc(const pid_t closePid) = 0;
+    virtual TSD_StatusT GetSubProcStatus(ProcStatusInfo *pidInfo, 
+                                      const uint32_t arrayLen) = 0;
+    virtual TSD_StatusT RemoveFileOnDevice(const char_t *const filePath, 
+                                        const uint64_t pathLen) = 0;
+    virtual TSD_StatusT GetSubProcListStatus(ProcStatusParam *pidInfo, 
+                                          const uint32_t arrayLen) = 0;
+    virtual TSD_StatusT NotifyP()ToStartTsdaemon() = 0;
+    virtual TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam *closeList, 
+                                           const uint32_t listSize) = 0;
+    virtual TSD_StatusT OpenNetService(const NetServiceOpenArgs *args) = 0;
+    virtual TSD_StatusT CloseNetService() = 0;
+};
+
+【重构后的接口设计】
+4.2.1 IProcessLifecycle接口
+--------------------------------------------------------------------------------
+
+class IProcessLifecycle {
+public:
+    virtual ~IProcessLifecycle() = default;
+    
+    virtual TSD_StatusT Open(const uint32_t rankSize) = 0;
+    virtual TSD_StatusT Close(const uint32_t flag) = 0;
+    virtual void Destroy() = 0;
+};
+
+4.2.2 IPackageManagement接口
+--------------------------------------------------------------------------------
+
+class IPackageManagement {
+public:
+    virtual ~IPackageManagement() = default;
+    
+    virtual TSD_StatusT LoadFileToDevice(const char_t* const filePath, 
+                                      const uint64_t pathLen,
+                                      const char_t* const fileName,
+                                      const uint64_t fileNameLen) = 0;
+    virtual TSD_StatusT RemoveFileOnDevice(const char_t* const filePath, 
+                                          const uint64_t pathLen) = 0;
+};
+
+4.2.3 IProfilingControl接口
+--------------------------------------------------------------------------------
+
+class IProfilingControl {
+public:
+    virtual ~IProfilingControl() = default;
+    
+    virtual TSD_StatusT UpdateProfilingConf(const uint32_t& flag) = 0;
+};
+
+4.2.4 ICapabilityQuery接口
+--------------------------------------------------------------------------------
+
+class ICapabilityQuery {
+public:
+    virtual ~ICapabilityQuery() = default;
+    
+    virtual TSD_StatusT CapabilityGet(const int32_t type, const uint64_t ptr) = 0;
+};
+
+4.2.5 ISubProcessManagement接口
+--------------------------------------------------------------------------------
+
+class ISubProcessManagement {
+public:
+    virtual ~ISubProcessManagement() = default;
+    
+    virtual TSD_StatusT ProcessOpenSubProc(ProcOpenArgs* openArgs) = 0;
+    virtual TSD_StatusT ProcessCloseSubProc(const pid_t closePid) = 0;
+    virtual TSD_StatusT GetSubProcStatus(ProcStatusInfo* pidInfo, 
+                                         const uint32_t arrayLen) = 0;
+    virtual TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam* closeList, 
+                                              const uint32_t listSize) = 0;
+    virtual TSD_StatusT GetSubProcListStatus(ProcStatusParam* pidInfo, 
+                                            const uint32_t arrayLen) = 0;
+};
+
+4.2.6 INetworkService接口
+--------------------------------------------------------------------------------
+
+class INetworkService {
+public:
+    virtual ~INetworkService() = default;
+    
+    virtual TSD_StatusT InitQs(const InitFlowGwInfo* const initInfo) = 0;
+    virtual TSD_StatusT NotifyPmToStartTsdaemon() = 0;
+    virtual TSD_StatusT OpenNetService(const NetServiceOpenArgs* args) = 0;
+    virtual TSD_StatusT CloseNetService() = 0;
+};
+
+4.2.7 重构后的ClientManager
+--------------------------------------------------------------------------------
+
+class ClientManager : public IProcessLifecycle,
+                   public IPackageManagement,
+                   public IProfilingControl,
+                   public ICapabilityQuery,
+                   public ISubProcessManagement,
+                   public INetworkService {
+public:
+    virtual ~ClientManager() = default;
+    
+    // 公共API
+    static std::shared_ptr<ClientManager> GetInstance(const uint32_t& deviceId, 
+                                                 const uint32_t deviceMode = DIE_MODE,
+                                                 const bool transDevIdFlag = true);
+    
+    // 状态查询
+    static bool CheckDestructFlag(const uint32_t& logicDevId);
+    static RunningMode GetClientRunMode(const uint32_t logicDeviceId);
+    
+    // 配置
+    static TSD_StatusT SetRunMode(const std::string& valueStr);
+    static TSD_StatusT SetAicpuSchedMode(const uint32_t schedMode);
+    static void SetProfilingCallback(const MsprofReporterCallback& callback);
+    static MsprofReporterCallback GetProfilingCallback();
+    
+    // 平台信息
+    static TSD_StatusT GetPlatformInfo(const uint32_t deviceId);
+    static uint32_t GetPlatInfoChipType();
+    static TSD_StatusT GetDriverVersion(uint64_t* driverVersion);
+    
+    // 工具方法
+    bool IsAdcEnv() const;
+    bool GetPackageTitle(std::string& packageTitle) const;
+    bool IsNumeric(const std::string& str);
+    bool IsSupportSetVisibleDevices();
+    void SplitString(const std::string& str, std::vector<std::string>& result);
+    bool GetVisibleDevices();
+    TSD_StatusT ChangeUserDeviceIdToLogicDeviceId(const uint32_t userDevId, 
+                                                     uint32_t& logicDevId);
+
+protected:
+    ClientManager(const uint32_t& deviceId);
+    virtual ~ClientManager() = default;
+    
+    uint32_t logicDeviceId_;
+    std::atomic_bool initFlag_;
+    ProfilingMode profilingMode_;
+};
+
+【优势】
+- ✅ 接口隔离: 每个接口专注一个职责
+- ✅ 灵活实现: 实现类可以选择实现哪些接口
+- ✅ 易于扩展: 添加新功能只需添加新接口
+- ✅ 类型安全: 编译时检查接口实现
+
+4.3 实现依赖注入
+--------------------------------------------------------------------------------
+
+4.3.1 HdcClient依赖注入
+--------------------------------------------------------------------------------
+
+【当前实现】
+class ProcessModeManager {
+    std::shared_ptr<HdcClient> hdcTsdClient_;  // 内部创建
+    
+    ProcessModeManager(const uint32_t deviceId, const uint32_t deviceMode) {
+        hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    }
+};
+
+【重构后实现】
+class ProcessModeManager {
+    std::shared_ptr<ICommunicationChannel> commChannel_;  // 注入依赖
+    
+    ProcessModeManager(std::shared_ptr<ICommunicationChannel> commChannel,
+                     std::shared_ptr<IPackageWorker> packageWorker,
+                     std::shared_ptr<ILogger> logger,
+                     uint32_t deviceId)
+        : commChannel_(commChannel)
+        , packageWorker_(packageWorker)
+        , logger_(logger)
+        , deviceId_(deviceId) {
+        // 依赖已注入，无需内部创建
+    }
+};
+
+【优势】
+- ✅ 依赖倒置: 依赖抽象而非具体
+- ✅ 易于测试: 可以注入模拟对象
+- ✅ 灵活配置: 可以使用不同的通信实现
+- ✅ 解耦合: 减少类间耦合
+
+4.3.2 PackageWorker依赖注入
+--------------------------------------------------------------------------------
+
+【当前实现】
+class PackageWorker {
+    static std::shared_ptr<PackageWorker> GetInstance(const uint32_t devId, 
+                                                  const uint32_t vfId) {
+        // 内部创建，使用静态映射
+    }
+    
+    std::shared_ptr<BasePackageWorker> GetPackageWorker(const PackageWorkerType type) {
+        // 内部创建，使用工厂
+        const PackageWorkerParas paras(deviceId_, vfId_);
+        const auto newWorker = PackageWorkerFactory::GetInstance()
+                                       .CreatePackageWorker(type, paras);
+        workers_[static_cast<size_t>(type)] = newWorker;
+        return newWorker;
+    }
+};
+
+【重构后实现】
+class PackageWorker {
+    std::shared_ptr<IPackageWorkerFactory> packageWorkerFactory_;  // 注入依赖
+    
+    PackageWorker(std::shared_ptr<IPackageWorkerFactory> factory,
+                uint32_t deviceId,
+                uint32_t vfId)
+        : packageWorkerFactory_(factory)
+        , deviceId_(deviceId)
+        , vfId_(vfId) {
+        // 工厂已注入
+    }
+    
+    std::shared_ptr<IPackageWorker> GetPackageWorker(const PackageWorkerType type) {
+        const PackageWorkerParas paras(deviceId_, vfId_);
+        return packageWorkerFactory_->CreatePackageWorker(type, paras);
+    }
+};
+
+【优势】
+- ✅ 依赖倒置: 依赖工厂接口
+- ✅ 易于测试: 可以注入模拟工厂
+- ✅ 灵活配置: 可以使用不同的工厂实现
+- ✅ 解耦合: 减少与具体工厂的耦合
+
+4.3.3 移除全局状态
+--------------------------------------------------------------------------------
+
+【当前实现】
+class HdcClient {
+    static std::map<uint64_t, std::shared_ptr<HdcClient>> hdcClientMap_;
+    static std::recursive_mutex mutexForhdcClientMap_;
+    
+    static std::shared_ptr<HdcClient> GetInstance(const uint32_t devId, 
+                                               const HDCServiceType hdcType) {
+        std::lock_guard<std::recursive_mutex> lk(mutexForhdcClientMap_);
+        const auto iter = hdcClientMap_.find(hdcIndex);
+        if (iter != hdcClientMap_.end()) {
+            return iter->second;
+        } else {
+            auto hdcClientPtr = std::make_shared<HdcClient>(devId, hdcType);
+            hdcClientMap_.insert(std::make_pair(hdcIndex, hdcClientPtr));
+            return hdcClientPtr;
+        }
+    }
+};
+
+【重构后实现】
+class HdcClientManager {
+    std::map<uint64_t, std::shared_ptr<HdcClient>> hdcClientMap_;
+    std::recursive_mutex mutexForhdcClientMap_;
+    
+    std::shared_ptr<HdcClient> GetOrCreate(const uint32_t devId, 
+                                         const HDCServiceType hdcType) {
+        std::lock_guard<std::recursive_mutex> lk(mutexForhdcClientMap_);
+        const uint64_t hdcIndex = KeyCompose(devId, hdcType);
+        
+        const auto iter = hdcClientMap_.find(hdcIndex);
+        if (iter != hdcClientMap_.end()) {
+            return iter->second;
+        } else {
+            auto hdcClientPtr = std::make_shared<HdcClient>(devId, hdcType);
+            hdcClientMap_.insert(std::make_pair(hdcIndex, hdcClientPtr));
+            return hdcClientPtr;
+        }
+    }
+    
+    void Destroy(const uint32_t devId, const HDCServiceType hdcType) {
+        std::lock_guard<std::recursive_mutex> lk(mutexForhdcClientMap_);
+        const uint64_t hdcIndex = KeyCompose(devId, hdcType);
+        hdcClientMap_.erase(hdcIndex);
+    }
+};
+
+【优势】
+- ✅ 明确管理: 专门的管理器类
+- ✅ 易于测试: 可以创建独立的管理器实例
+- ✅ 生命周期明确: 可以明确销毁资源
+- ✅ 线程安全: 明确的锁策略
+
+4.4 添加通信抽象
+--------------------------------------------------------------------------------
+
+4.4.1 ICommunicationChannel接口
+--------------------------------------------------------------------------------
+
+class ICommunicationChannel {
+public:
+    virtual ~ICommunicationChannel() = default;
+    
+    // 连接管理
+    virtual TSD_StatusT Connect() = 0;
+    virtual TSD_StatusT Disconnect() = 0;
+    virtual bool IsConnected() const = 0;
+    
+    // 消息发送
+    virtual TSD_StatusT SendMessage(const Message& message) = 0;
+    virtual TSD_StatusT SendMessageAsync(const Message& message, 
+                                      MessageCallback callback) = 0;
+    
+    // 消息接收
+    virtual TSD_StatusT ReceiveMessage(Message& message, 
+                                    uint32_t timeoutMs = 0) = 0;
+    virtual TSD_StatusT RegisterMessageHandler(MessageType type, 
+                                            MessageHandler handler) = 0;
+    
+    // 会话管理
+    virtual TSD_StatusT CreateSession(SessionId& sessionId) = 0;
+    virtual TSD_StatusT CloseSession(const SessionId sessionId) = 0;
+    virtual SessionStatus GetSessionStatus(const SessionId sessionId) const = 0;
+    
+    // 版本协商
+    virtual TSD_StatusT NegotiateVersion(const VersionInfo& clientVersion,
+                                      VersionInfo& serverVersion) = 0;
+    virtual bool IsVersionCompatible(const VersionInfo& peerVersion) const = 0;
+};
+
+4.4.2 HdcCommunicationChannel实现
+--------------------------------------------------------------------------------
+
+class HdcCommunicationChannel : public ICommunicationChannel {
+public:
+    HdcCommunicationChannel(uint32_t deviceId, 
+                         HDCServiceType serviceType,
+                         std::shared_ptr<ILogger> logger);
+    
+    ~HdcCommunicationChannel() override;
+    
+    // 实现ICommunicationChannel接口
+    TSD_StatusT Connect() override;
+    TSD_StatusT Disconnect() override;
+    bool IsConnected() const override;
+    
+    TSD_StatusT SendMessage(const Message& message) override;
+    TSD_StatusT SendMessageAsync(const Message& message, 
+                                      MessageCallback callback) override;
+    
+    TSD_StatusT ReceiveMessage(Message& message, 
+                                    uint32_t timeoutMs = 0) override;
+    TSD_StatusT RegisterMessageHandler(MessageType type, 
+                                            MessageHandler handler) override;
+    
+    TSD_StatusT CreateSession(SessionId& sessionId) override;
+    TSD_StatusT CloseSession(const SessionId sessionId) override;
+    SessionStatus GetSessionStatus(const SessionId sessionId) const override;
+    
+    TSD_StatusT NegotiateVersion(const VersionInfo& clientVersion,
+                                      VersionInfo& serverVersion) override;
+    bool IsVersionCompatible(const VersionInfo& peerVersion) const override;
+
+private:
+    std::shared_ptr<ILogger> logger_;
+    std::shared_ptr<IVersionVerifier> versionVerifier_;
+    
+    uint32_t deviceId_;
+    HDCServiceType serviceType_;
+    HDC_CLIENT hdcClient_;
+    
+    std::map<SessionId, HDC_SESSION> sessions_;
+    std::map<MessageType, MessageHandler> messageHandlers_;
+    std::recursive_mutex sessionsMutex_;
+    std::mutex handlersMutex_;
+    
+    ConnectionState connectionState_;
+    std::mutex connectionMutex_;
+};
+
+4.4.3 MockCommunicationChannel实现
+--------------------------------------------------------------------------------
+
+class MockCommunicationChannel : public ICommunicationChannel {
+public:
+    MockCommunicationChannel();
+    
+    ~MockCommunicationChannel() override = default;
+    
+    // 实现ICommunicationChannel接口
+    TSD_StatusT Connect() override { return TSD_OK; }
+    TSD_StatusT Disconnect() override { return TSD_OK; }
+    bool IsConnected() const override { return connected_; }
+    
+    TSD_StatusT SendMessage(const Message& message) override;
+    TSD_StatusT SendMessageAsync(const Message& message, 
+                                      MessageCallback callback) override;
+    
+    TSD_StatusT ReceiveMessage(Message& message, 
+                                    uint32_t timeout = 0) override;
+    TSD_StatusT RegisterMessageHandler(MessageType type, 
+                                            MessageHandler handler) override;
+    
+    TSD_StatusT CreateSession(SessionId& sessionId) override;
+    TSD_StatusT CloseSession(const SessionId sessionId) override;
+    SessionStatus GetSessionStatus(const SessionId sessionId) const override;
+    
+    TSD_StatusT NegotiateVersion(const VersionInfo& clientVersion,
+                                      VersionInfo& serverVersion) override;
+    bool IsVersionCompatible(const VersionInfo& peerVersion) const override;
+    
+    // Mock特定方法
+    void SetConnected(bool connected) { connected_ = connected; }
+    void SetNextMessage(const Message& message) { nextMessage_ = message; }
+    void SetConnectResult(TSD_StatusT result) { connectResult_ = result; }
+    std::vector<Message> GetSentMessages() const { return sentMessages_; }
+
+private:
+    bool connected_ = true;
+    Message nextMessage_;
+    TSD_StatusT connectResult_ = TSD_OK;
+    std::vector<Message> sentMessages_;
+    std::map<SessionId, SessionStatus> sessions_;
+    SessionId nextSessionId_ = 1;
+};
+
+【优势】
+- ✅ 接口抽象: 可以使用不同的通信实现
+- ✅ 易于测试: Mock实现用于单元测试
+- ✅ 灵活扩展: 可以添加新的通信协议
+- ✅ 解耦合: 业务逻辑不依赖具体通信实现
+
+4.5 添加配置抽象
+--------------------------------------------------------------------------------
+
+4.5.1 IConfigurationProvider接口
+--------------------------------------------------------------------------------
+
+class IConfigurationProvider {
+public:
+    virtual ~IConfigurationProvider() = default;
+    
+    // 基础配置获取
+    virtual std::optional<std::string> GetString(const std::string& key) = 0;
+    virtual std::optional<int32_t> GetInt32(const std::string& key) = 0;
+    virtual std::optional<uint32_t> GetUInt32(const std::string& key) = 0;
+    virtual std::optional<bool> GetBool(const std::string& key) = 0;
+    
+    // 配置监听
+    virtual TSD_StatusT RegisterChangeListener(const std::string& key,
+                                             ConfigChangeListener listener) = 0;
+    virtual TSD_StatusT UnregisterChangeListener(const std::string& key,
+                                               ConfigChangeListener listener) = 0;
+    
+    // 配置验证
+    virtual bool ValidateKey(const std::string& key) const = 0;
+    virtual bool ValidateValue(const std::string& key, 
+                             const std::string& value) const = 0;
+    
+    // 配置持久化
+    virtual TSD_StatusT SetValue(const std::string& key, 
+                               const std::string& value) = 0;
+    virtual TSD_StatusT Save() = 0;
+    virtual TSD_StatusT Reload() = 0;
+};
+
+4.5.2 FileConfigurationProvider实现
+--------------------------------------------------------------------------------
+
+class FileConfigurationProvider : public IConfigurationProvider {
+public:
+    FileConfigurationProvider(const std::string& filePath,
+                          std::shared_ptr<ILogger> logger);
+    
+    ~FileConfigurationProvider() override;
+    
+    // 实现IConfigurationProvider接口
+    std::optional<std::string> GetString(const std::string& key) override;
+    std::optional<int32_t> GetInt32(const std::string& key) override;
+    std::optional<uint32_t> GetUInt32(const std::string& key) override;
+    std::optional<bool> GetBool(const std::string& key) override;
+    
+    TSD_StatusT RegisterChangeListener(const std::string& key,
+                                             ConfigChangeListener listener) override;
+    TSD_StatusT UnregisterChangeListener(const std::string& key,
+                                               ConfigChangeListener listener) override;
+    
+    bool ValidateKey(const std::string& key) const override;
+    bool ValidateValue(const std::string& key, 
+                             const std::string& value) const override;
+    
+    TSD_StatusT SetValue(const std::string& key, 
+                               const std::string& value) override;
+    TSD_StatusT Save() override;
+    TSD_StatusT Reload() override;
+
+private:
+    std::string filePath_;
+    std::shared_ptr<ILogger> logger_;
+    
+    std::map<std::string, std::string> configCache_;
+    std::map<std::string, std::vector<ConfigChangeListener>> changeListeners_;
+    std::mutex cacheMutex_;
+    std::mutex listenersMutex_;
+    
+    bool isLoaded_;
+    std::mutex loadMutex_;
+};
+
+4.5.3 EnvironmentConfigurationProvider实现
+--------------------------------------------------------------------------------
+
+class EnvironmentConfigurationProvider : public IConfigurationProvider {
+public:
+    EnvironmentConfigurationProvider(std::shared_ptr<ILogger> logger);
+    
+    ~EnvironmentConfigurationProvider() override = default;
+    
+    // 实现IConfigurationProvider接口
+    std::optional<std::string> GetString(const std::string& key) override;
+    std::optional<int32_t> GetInt32(const std::string& key) override;
+    std::optional<uint32_t> GetUInt32(const std::string& key) override;
+    std::optional<bool> GetBool(const std::string& key) override;
+    
+    TSD_StatusT RegisterChangeListener(const std::string& key,
+                                             ConfigChangeListener listener) override;
+    TSD_StatusT UnregisterChangeListener(const std::string& key,
+                                               ConfigChangeListener listener) override;
+    
+    bool ValidateKey(const std::string& key) const override;
+    bool ValidateValue(const std::string& key, 
+                             const std::string& value) const override;
+    
+    TSD_StatusT SetValue(const std::string& key, 
+                               const std::string& value) override;
+    TSD_StatusT Save() override;
+    TSD_StatusT Reload() override;
+
+private:
+    std::shared_ptr<ILogger> logger_;
+    std::string envPrefix_;
+};
+
+4.5.4 CompositeConfigurationProvider实现
+--------------------------------------------------------------------------------
+
+class CompositeConfigurationProvider : public IConfigurationProvider {
+public:
+    CompositeConfigurationProvider();
+    
+    ~CompositeConfigurationProvider() override = default;
+    
+    void AddProvider(std::shared_ptr<IConfigurationProvider> provider);
+    void RemoveProvider(std::shared_ptr<IConfigurationProvider> provider);
+    
+    // 实现IConfigurationProvider接口
+    std::optional<std::string> GetString(const std::string& key) override;
+    std::optional<int32_t> GetInt32(const std::string& key) override;
+    std::optional<uint32_t> GetUInt32(const std::string& key) override;
+    std::optional<bool> GetBool(const std::string& key) override;
+    
+    TSD_StatusT RegisterChangeListener(const std::string& key,
+                                             ConfigChangeListener listener) override;
+    TSD_StatusT UnregisterChangeListener(const std::string& key,
+                                               ConfigChangeListener listener) override;
+    
+    bool ValidateKey(const std::string& key) const override;
+    bool ValidateValue(const std::string& key, 
+                             const std::string& value) const override;
+    
+    TSD_StatusT SetValue(const std::string& key, 
+                               const std::string& value) override;
+    TSD_StatusT Save() override;
+    TSD_StatusT Reload() override;
+
+private:
+    std::vector<std::shared_ptr<IConfigurationProvider>> providers_;
+    std::mutex providersMutex_;
+};
+
+【使用示例】
+// 创建复合配置提供者
+auto compositeConfig = std::make_shared<CompositeConfigurationProvider>();
+
+// 添加文件配置
+auto fileConfig = std::make_shared<FileConfigurationProvider>(
+    "/etc/tsd/tsd.conf", logger);
+compositeConfig->AddProvider(fileConfig);
+
+// 添加环境变量配置
+auto envConfig = std::make_shared<EnvironmentConfigurationProvider>(logger);
+compositeConfig->AddProvider(envConfig);
+
+// 使用配置（优先级：环境变量 > 文件配置）
+auto value = compositeConfig->GetString("tsd.mode");
+
+【优势】
+- ✅ 灵活配置: 支持多种配置源
+- ✅ 优先级管理: 配置源有明确优先级
+- ✅ 易于测试: 可以注入测试配置
+- ✅ 运行时配置: 支持配置热更新
+
+4.6 改进错误处理
+--------------------------------------------------------------------------------
+
+4.6.1 Result类型
+--------------------------------------------------------------------------------
+
+template<typename T>
+class Result {
+public:
+    static Result Success(T value) {
+        return Result(std::move(value), Error{});
+    }
+    
+    static Result Failure(const std::string& message, 
+                     ErrorCode errorCode = ErrorCode::Unknown) {
+        return Result(T{}, Error{message, errorCode});
+    }
+    
+    bool IsSuccess() const { return error_.code == ErrorCode::Success; }
+    bool IsFailure() const { return !IsSuccess(); }
+    
+    const T& GetValue() const { 
+        if (IsFailure()) {
+            throw std::runtime_error("Attempted to get value from failed result");
+        }
+        return value_; 
+    }
+    
+    const T& GetValueOr(const T& defaultValue) const { 
+        return IsSuccess() ? value_ : defaultValue; 
+    }
+    
+    const Error& GetError() const { return error_; }
+    const std::string& GetMessage() const { return error_.message; }
+    ErrorCode GetErrorCode() const { return error_.code; }
+
+private:
+    struct Error {
+        std::string message;
+        ErrorCode code = ErrorCode::Unknown;
+    };
+    
+    Result(T value, Error error)
+        : value_(std::move(value)), error_(std::move(error)) {}
+    
+    T value_;
+    Error error_;
+};
+
+// 特化版本
+using VoidResult = Result<std::monostate>;
+
+4.6.2 使用示例
+--------------------------------------------------------------------------------
+
+// 之前
+TSD_StatusT LoadPackage(const std::string& path) {
+    if (path.empty()) {
+        TSD_ERROR("Path is empty");
+        return TSD_INVALID_PARAM;
+    }
+    // ... 加载逻辑
+    return TSD_OK;
+}
+
+// 之后
+Result<PackageInfo> LoadPackage(const std::string& path) {
+    if (path.empty()) {
+        return Result<PackageInfo>::Failure("Path is empty", 
+                                       ErrorCode::InvalidParam);
+    }
+    
+    // ... 加载逻辑
+    if (loadFailed) {
+        return Result<PackageInfo>::Failure("Load failed", 
+                                       ErrorCode::LoadFailed);
+    }
+    
+    PackageInfo info{path, /* ... */};
+    return Result<PackageInfo>::Success(info);
+}
+
+// 使用
+auto result = LoadPackage("/path/to/package");
+if (result.IsSuccess()) {
+    const auto& info = result.GetValue();
+    // 使用info
+} else {
+    const auto& error = result.GetError();
+    // 处理错误
+}
+
+4.6.3 错误码定义
+--------------------------------------------------------------------------------
+
+enum class ErrorCode : uint32_t {
+    Success = 0,
+    
+    // 通用错误
+    Unknown = 1000,
+    InvalidParam = 1001,
+    NotImplemented = 1002,
+    Timeout = 1003,
+    
+    // 文件系统错误
+    FileNotFound = 2000,
+    FileReadError = 2001,
+    FileWriteError = 2002,
+    PermissionDenied = 2003,
+    
+    // 网络错误
+    ConnectionFailed = 3000,
+    ConnectionTimeout = 3001,
+    MessageSendFailed = 3002,
+    MessageReceiveFailed = 3003,
+    
+    // 包错误
+    PackageNotFound = 4000,
+    PackageLoadFailed = 4001,
+    PackageVerifyFailed = 4002,
+    PackageDecompressFailed = 4003,
+    
+    // 进程错误
+    ProcessStartFailed = 5000,
+    ProcessStopFailed = 5001,
+    ProcessCrashed = 5002,
+    
+    // 配置错误
+    ConfigNotFound = 6000,
+    ConfigParseError = 6001,
+    ConfigInvalid = 6002
+};
+
+std::string GetErrorMessage(ErrorCode code) {
+    switch (code) {
+        case ErrorCode::Success:
+            return "Success";
+        case ErrorCode::InvalidParam:
+            return "Invalid parameter";
+        case ErrorCode::FileNotFound:
+            return "File not found";
+        case ErrorCode::ConnectionFailed:
+            return "Connection failed";
+        // ... 其他错误
+        default:
+            return "Unknown error";
+    }
+}
+
+【优势】
+- ✅ 类型安全: 编译时检查错误处理
+- ✅ 错误上下文: 携带详细错误信息
+- ✅ 链式调用: 支持错误传播
+- ✅ 易于测试: 可以验证错误状态
+
+================================================================================
+5. 重构后的类图
+================================================================================
+
+5.1 重构前后的对比
+--------------------------------------------------------------------------------
+
+【重构前的类结构】
+ProcessModeManager (523行)
+├── 进程管理
+├── 包管理
+├── HDC通信
+├── 性能分析
+├── 能力查询
+├── 子进程管理
+├── 网络服务
+└── 配置管理
+
+【重构后的类结构】
+ProcessModeManager (协调器)
+├── ProcessLifecycleManager (进程生命周期)
+├── PackageDeploymentManager (包部署)
+├── ProfilingManager (性能分析)
+├── CapabilityManager (能力查询)
+├── SubProcessManager (子进程)
+├── NetworkServiceManager (网络服务)
+└── ConfigurationProvider (配置)
+
+5.2 详细类图
+--------------------------------------------------------------------------------
+
+见下一节"重构后类图"，包含完整的PlantUML类图。
+
+================================================================================
+6. 实施路线图
+================================================================================
+
+6.1 阶段1: 接口拆分 (1-2个月)
+--------------------------------------------------------------------------------
+
+【目标】
+拆分ClientManager接口，创建专注接口
+
+【任务】
+1. 创建IProcessLifecycle接口
+2. 创建IPackageManagement接口
+3. 创建IProfilingControl接口
+4. 创建ICapabilityQuery接口
+5. 创建ISubProcessManagement接口
+6. 创建INetworkService接口
+7. 更新ClientManager继承所有接口
+8. 更新ProcessModeManager实现
+9. 更新ThreadModeManager实现
+10. 更新AicpuThreadModeManager实现
+
+【验收标准】
+- ✅ 所有接口编译通过
+- ✅ ProcessModeManager实现所有接口
+- ✅ 现有功能正常工作
+- ✅ 单元测试通过
+
+【风险】
+- 🟡 接口变更可能影响现有代码
+- 🟡 编译时间可能增加
+
+【缓解措施】
+- 使用适配器模式保持兼容
+- 渐进式迁移
+- 充分的单元测试
+
+6.2 阶段2: 职责分离 (2-3个月)
+--------------------------------------------------------------------------------
+
+【目标】
+拆分ProcessModeManager，创建专注管理类
+
+【任务】
+1. 创建ProcessLifecycleManager类
+2. 创建PackageDeploymentManager类
+3. 创建ProfilingManager类
+4. 创建CapabilityManager类
+5. 创建SubProcessManager类
+6. 创建NetworkServiceManager类
+7. 重构ProcessModeManager使用新管理器
+8. 迁移现有功能到新管理器
+9. 删除ProcessModeManager中的冗余代码
+10. 更新测试
+
+【验收标准】
+- ✅ ProcessModeManager代码行数<200行
+- ✅ 所有管理器独立工作
+- ✅ 现有功能正常工作
+- ✅ 单元测试通过
+
+【风险】
+- 🔴 功能迁移可能引入bug
+- 🟡 性能可能下降
+
+【缓解措施】
+- 详细的代码审查
+- 性能基准测试
+- 渐进式迁移
+- 保留旧代码作为备份
+
+6.3 阶段3: 依赖注入 (3-4个月)
+--------------------------------------------------------------------------------
+
+【目标】
+实现依赖注入，移除全局状态
+
+【任务】
+1. 创建ICommunicationChannel接口
+2. 创建HdcCommunicationChannel实现
+3. 创建MockCommunicationChannel实现
+4. 重构HdcClient使用接口
+5. 重构ProcessModeManager使用依赖注入
+6. 重构PackageWorker使用依赖注入
+7. 移除全局静态映射
+8. 创建管理器类管理生命周期
+9. 更新测试使用Mock实现
+10. 性能测试
+
+【验收标准】
+- ✅ 所有类使用依赖注入
+- ✅ 全局静态映射移除
+- ✅ Mock实现工作正常
+- ✅ 单元测试覆盖率>80%
+
+【风险】
+- 🔴 依赖注入可能破坏现有功能
+- 🟡 性能可能下降
+
+【缓解措施】
+- 详细的集成测试
+- 性能基准测试
+- 渐进式迁移
+- 保留旧API作为适配器
+
+6.4 阶段4: 抽象增强 (4-5个月)
+--------------------------------------------------------------------------------
+
+【目标】
+添加包验证、通信、配置抽象
+
+【任务】
+1. 创建IPackageVerifier接口
+2. 创建CmsPackageVerifier实现
+3. 创建DriverPackageVerifier实现
+4. 创建IConfigurationProvider接口
+5. 创建FileConfigurationProvider实现
+6. 创建EnvironmentConfigurationProvider实现
+7. 创建CompositeConfigurationProvider实现
+8. 重构现有代码使用新抽象
+9. 更新测试
+10. 文档更新
+
+【验收标准】
+- ✅ 所有抽象接口工作正常
+- ✅ 多种配置源工作正常
+- ✅ 包验证可扩展
+- ✅ 单元测试通过
+
+【风险】
+- 🟡 抽象可能影响性能
+- 🟡 配置加载可能变慢
+
+【缓解措施】
+- 性能基准测试
+- 缓存机制
+- 延迟加载
+
+6.5 阶段5: 测试完善 (5-6个月)
+--------------------------------------------------------------------------------
+
+【目标】
+添加单元测试、集成测试、性能测试
+
+【任务】
+1. 为所有新类添加单元测试
+2. 添加集成测试
+3. 添加性能测试
+4. 添加压力测试
+5. 设置CI/CD管道
+6. 代码覆盖率检查
+7. 静态分析工具集成
+8. 性能监控
+
+【验收标准】
+- ✅ 单元测试覆盖率>80%
+- ✅ 集成测试通过
+- ✅ 性能测试通过
+- ✅ CI/CD管道正常工作
+
+【风险】
+- 🟢 测试编写时间较长
+- 🟢 CI/CD配置复杂
+
+【缓解措施】
+- 并行开发测试
+- 使用测试框架
+- 分阶段实施
+
+================================================================================
+7. 风险评估与缓解
+================================================================================
+
+7.1 技术风险
+--------------------------------------------------------------------------------
+
+【风险1: 功能回归】
+严重性: 🔴 高
+概率: 🟡 中等
+影响: 现有功能可能失效
+
+缓解措施:
+- 详细的回归测试
+- 渐进式迁移
+- 保留旧代码作为备份
+- 灰度发布策略
+
+【风险2: 性能下降】
+严重性: 🟡 中等
+概率: 🟡 中等
+影响: 重构后性能可能下降
+
+缓解措施:
+- 性能基准测试
+- 性能监控
+- 优化关键路径
+- 使用性能分析工具
+
+【风险3: 兼容性问题】
+严重性: 🟡 中等
+概率: 🟢 低
+影响: 新旧版本可能不兼容
+
+缓解措施:
+- 保持消息格式不变
+- 保持配置格式不变
+- 使用适配器模式
+- 双版本共存期
+
+【风险4: 开发周期延长】
+严重性: 🟡 中等
+概率: 🔴 高
+影响: 重构可能占用大量开发时间
+
+缓解措施:
+- 分阶段实施
+- 并行开发
+- 优先级管理
+- 风险评估
+
+7.2 项目风险
+--------------------------------------------------------------------------------
+
+【风险1: 资源不足】
+严重性: 🟡 中等
+概率: 🟡 中等
+影响: 可能无法按时完成
+
+缓解措施:
+- 分阶段实施
+- 优先级管理
+- 风险评估
+- 资源预留
+
+【风险2: 团队技能不足】
+严重性: 🟢 低
+概率: 🟡 中等
+影响: 团队可能不熟悉新架构
+
+缓解措施:
+- 技术培训
+- 代码审查
+- 知识分享
+- 文档完善
+
+【风险3: 需求变更】
+严重性: 🟡 中等
+概率: 🟡 中等
+影响: 重构期间需求可能变更
+
+缓解措施:
+- 需求冻结期
+- 敏捷开发
+- 模块化设计
+- 持续集成
+
+7.3 业务风险
+--------------------------------------------------------------------------------
+
+【风险1: 服务中断】
+严重性: 🔴 高
+概率: 🟢 低
+影响: 重构可能导致服务中断
+
+缓解措施:
+- 灰度发布策略
+- 回滚计划
+- 监控告警
+- 快速响应机制
+
+【风险2: 数据丢失】
+严重性: 🟢 低
+概率: 🟢 低
+影响: 重构可能导致数据丢失
+
+缓解措施:
+- 数据备份
+- 数据验证
+- 测试环境验证
+- 生产环境谨慎
+
+================================================================================
+8. 预期收益
+================================================================================
+
+8.1 可维护性提升
+--------------------------------------------------------------------------------
+
+【指标】
+- 代码行数: 预期减少30%
+- 圈复杂度: 预期降低40%
+- 耦合度: 预期降低50%
+- 代码重复: 预期减少60%
+
+【具体收益】
+1. ProcessModeManager从523行减少到<200行
+2. 单一职责类更易于理解和修改
+3. 依赖注入使测试更容易
+4. 接口隔离使扩展更容易
+
+8.2 可测试性提升
+--------------------------------------------------------------------------------
+
+【指标】
+- 单元测试覆盖率: 从<20%提升到>80%
+- 集成测试数量: 预期增加3倍
+- 测试执行时间: 预期减少50%
+
+【具体收益】
+1. Mock实现使单元测试成为可能
+2. 依赖注入使测试隔离成为可能
+3. 小而专注的类更容易测试
+4. 接口抽象使测试更加灵活
+
+8.3 可扩展性提升
+--------------------------------------------------------------------------------
+
+【指标】
+- 新功能开发时间: 预期减少40%
+- 扩展点数量: 预期增加5倍
+- 扩展复杂度: 预期降低60%
+
+【具体收益】
+1. 接口隔离使新功能更容易添加
+2. 抽象层使新实现更容易添加
+3. 插件架构使影响范围最小化
+4. 依赖注入使配置更加灵活
+
+8.4 开发效率提升
+--------------------------------------------------------------------------------
+
+【指标】
+- Bug修复时间: 预期减少50%
+- 新功能开发时间: 预期减少40%
+- 代码审查时间: 预期减少30%
+
+【具体收益】
+1. 单一职责使代码更容易理解
+2. 清晰的接口使协作更简单
+3. 完善的测试使调试更快速
+4. 良好的文档使学习成本降低
+
+8.5 系统稳定性提升
+--------------------------------------------------------------------------------
+
+【指标】
+- Bug密度: 预期降低60%
+- 系统可用性: 预期提升10%
+- 平均故障恢复时间: 预期减少40%
+
+【具体收益】
+1. 更好的错误处理使错误更早发现
+2. 更完善的测试使bug更早发现
+3. 更清晰的架构使设计更合理
+4. 更好的解耦使变更影响更小
+
+================================================================================
+重构方案结束
+================================================================================
+
+生成日期: 2025-03-16
+重构版本: v2.0
+预计实施周期: 6个月
+预期投资回报: 12个月内收回成本
+
+下一步: 审查重构方案，确定实施优先级，制定详细计划。
+================================================================================

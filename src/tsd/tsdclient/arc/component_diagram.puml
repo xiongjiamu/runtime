@@ -1,0 +1,199 @@
+@startuml TSDClient Component Diagram
+
+' Component diagram showing the TSD Client architecture
+
+title TSD Client Component Architecture
+
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #311B92
+    ArrowColor #1A237E
+}
+
+skinparam rectangle {
+    BackgroundColor #F3E5F5
+    BorderColor #1565C0
+}
+
+package "External API Layer" as APILayer {
+    component "TsdClient API\n(tsd_client.cpp)" as TsdAPI {
+        [TsdOpen]
+        [TsdClose]
+        [TsdOpenAicpuSd]
+        [UpdateProfilingMode]
+        [InitQs]
+        [LoadFileToDevice]
+        [ProcessOpenSubProc]
+        [ProcessCloseSubProc]
+        [GetSubProcStatus]
+        [RemoveFileOnDevice]
+        [OpenNetService]
+        [CloseNetService]
+    }
+}
+
+package "Management Layer" as MgmtLayer {
+    component "ClientManager\n(Factory & Base)" as ClientMgr {
+        [GetInstance]
+        [GetPlatformInfo]
+        [SetRunMode]
+        [SetAicpuSchedMode]
+        [CheckDestructFlag]
+        [IsAdcEnv]
+        [GetPlatInfoChipType]
+        [GetPackageTitle]
+    }
+
+    component "ProcessModeManager\n(Process-based)" as ProcessMgr {
+        [Open/Close]
+        [LoadSysOpKernel]
+        [SendAICPUPackage]
+        [LoadPackageToDeviceByConfig]
+        [InitTsdClient]
+        [SendOpenMsg]
+        [WaitRsp]
+        [CapabilityGet]
+        [ProcessOpenSubProc]
+        [ProcessCloseSubProc]
+        [ProcessQueueForAdc]
+        [LoadRuntimePkgToDevice]
+        [LoadDShapePkgToDevice]
+        [LoadDriverExtendPkg]
+        [LoadPackageConfigInfoToDevice]
+    }
+
+    component "ThreadModeManager\n(Thread-based)" as ThreadMgr {
+        [Open/Close]
+        [LoadSysOpKernel]
+        [StartCallAICPU]
+        [SetAICPUProfilingCallback]
+        [HandleAICPUPackage]
+        [StartCallQS]
+        [OpenTfSo]
+    }
+
+    component "AicpuThreadModeManager\n(Hybrid)" as AicpuThreadMgr {
+        [Open/Close]
+        [DetectAndReconnectToServer]
+        [GetHdcConctStatus]
+    }
+}
+
+package "Communication Layer" as CommLayer {
+    component "HdcClient" as HdcClient {
+        [Init]
+        [CreateHdcSession]
+        [SendMsg]
+        [TsdRecvData]
+        [CheckHdcConnection]
+        [GetHdcConctStatus]
+        [GetVersionVerify]
+        [Destroy]
+    }
+
+    component "HdcCommon" as HdcCommon {
+        [GetDeviceId]
+        [GetHdcServiceType]
+        [GetHdcSession]
+    }
+}
+
+package "Protocol Layer" as ProtoLayer {
+    component "HDCMessage\n(protobuf)" as ProtoMsg {
+        [Serialization]
+        [Deserialization]
+        [Message Types]
+    }
+}
+
+package "Event Handling" as EventLayer {
+    component "TsdEventInterface" as EventInterface {
+        [SubscribeEvent]
+        [WaitAndProcessEvent]
+        [ProcessEvent]
+    }
+}
+
+package "Utility Layer" as UtilLayer {
+    component "EnvInternalApi" as EnvApi {
+        [GetEnvFromMmSys]
+        [IsFpgaMmSysEnv]
+        [IsAsanMmSysEnv]
+        [GetFlagFromMmSys]
+    }
+
+    component "InternalApi" as InternalApi {
+        [TSD_CHECK macros]
+        [TSD_BITMAP_GET/SET/CLR]
+        [Platform info constants]
+    }
+}
+
+package "External Dependencies" as ExtDeps {
+    database "TSDaemon\n(Device Side)" as TsDaemon
+    component "Driver HAL\n(ascend_hal)" as DriverHal
+    component "MMPA API" as MmpaApi
+    component "Profiling API" as ProfApi
+}
+
+' Relationships
+TsdAPI --> ClientMgr : calls
+ClientMgr --> ProcessMgr : creates (PROCESS_MODE)
+ClientMgr --> ThreadMgr : creates (THREAD_MODE)
+ProcessMgr --> AicpuThreadMgr : extends (AICPU_THREAD_MODE)
+
+ProcessMgr --> HdcClient : uses
+ThreadMgr --> HdcClient : uses
+AicpuThreadMgr --> ProcessMgr : delegates
+AicpuThreadMgr --> ThreadMgr : composition
+
+HdcClient --> HdcCommon : inherits
+HdcClient --> ProtoMsg : uses
+HdcClient --> TsDaemon : communicates via HDC
+
+ProcessMgr --> EventInterface : uses
+ThreadMgr --> EventInterface : uses
+
+ProcessMgr --> EnvApi : uses
+ThreadMgr --> EnvApi : uses
+ClientMgr --> InternalApi : uses
+
+HdcClient --> DriverHal : calls
+ThreadMgr --> MmpaApi : calls
+ThreadMgr --> ProfApi : calls
+
+note right of ProcessMgr
+  Process-based mode:
+  - Creates HCCP and Computer processes
+  - Uses HDC for IPC
+  - Full-featured implementation
+  - Supports package management
+  - Manages subprocess lifecycle
+end note
+
+note right of ThreadMgr
+  Thread-based mode:
+  - Uses dynamic loading (dlopen)
+  - Direct function calls to AICPU
+  - Lower overhead
+  - No process creation
+  - Lightweight implementation
+end note
+
+note right of AicpuThreadMgr
+  Hybrid mode:
+  - Combines both approaches
+  - ProcessModeManager for main ops
+  - ThreadModeManager for AICPU ops
+  - Best of both worlds
+end note
+
+note bottom of HdcClient
+  HDC (Host-Device Communication):
+  - Manages sessions
+  - Handles message send/receive
+  - Version verification
+  - Connection status monitoring
+end note
+
+@enduml
