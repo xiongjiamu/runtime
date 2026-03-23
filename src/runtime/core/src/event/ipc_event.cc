@@ -160,7 +160,7 @@ rtError_t IpcEvent::IpcGetEventHandle(rtIpcEventHandle_t *handle)
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support Ipc event in current drv version, version",
         FEATURE_SVM_VMM_NORMAL_GRANULARITY);
-    memcpy_s(handle, &ipcHandle_, sizeof(ipcHandle_));
+    memcpy_s(handle, sizeof(rtIpcEventHandle_t), &ipcHandle_, sizeof(ipcHandle_));
     return RT_ERROR_NONE;
 }
 
@@ -204,7 +204,7 @@ rtError_t IpcEvent::EnableP2PForIpc(struct MemShareHandle &deviceMemHandle) cons
         "ipc GetServerIdAndshareableHandle failed, error=%#x.", static_cast<uint32_t>(error));
 
     uint32_t peerPhyDeviceId = 0U;
-    rtError_t error = NpuDriver::GetPhyDevIdByMemShareHandle(shareableHandleU64, &peerPhyDeviceId);
+    error = NpuDriver::GetPhyDevIdByMemShareHandle(shareableHandleU64, &peerPhyDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc GetPhyDevIdByMemShareHandle failed, error=%#x.", static_cast<uint32_t>(error));
     // enable p2p
