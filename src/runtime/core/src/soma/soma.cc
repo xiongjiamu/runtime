@@ -154,13 +154,13 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     uint32_t devId = curMemPool->DeviceId();
     uint64_t poolId = curMemPool->MemPoolId();
     uint64_t size = minBytesToKeep;
-    
+
     RT_LOG(RT_LOG_INFO, "Start getting attribute of mempool.");
     rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolBusySize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
     error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
-COND_RETURN_ERROR(poolReservedSize < poolBusySize, RT_ERROR_INVALID_VALUE, "Invalid mempool state, poolReservedSize %lu < poolBusySize %lu.", poolReservedSize, poolBusySize);
+    COND_RETURN_ERROR(poolReservedSize < poolBusySize, RT_ERROR_INVALID_VALUE, "Invalid mempool state, poolReservedSize %lu < poolBusySize %lu.", poolReservedSize, poolBusySize);
 
     uint64_t poolFreeSize = poolReservedSize - poolBusySize;
     RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolBusySize=%lu, poolFreeSize=%lu.", size, poolBusySize, poolFreeSize);
@@ -229,13 +229,13 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
     return overallError;
 }
 
-bool SomaApi::InMemPoolRegion(void *ptr)
+bool SomaApi::InMemPoolRegion(void * const ptr)
 {
     uint64_t p = RtPtrToValue(ptr);
     return PoolRegistry::Instance().InMemPoolRegion(p);
 }
 
-SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
+SegmentManager* SomaApi::FindMemPoolByPtr(void * const ptr)
 {
     uint64_t p = RtPtrToValue(ptr);
     return PoolRegistry::Instance().FindMemPoolByPtr(p);

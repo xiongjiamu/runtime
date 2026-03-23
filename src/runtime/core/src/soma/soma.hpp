@@ -27,8 +27,9 @@ public:
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
     static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     static rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
-    static bool InMemPoolRegion(void *ptr);
-    static SegmentManager* FindMemPoolByPtr(void *ptr);
+    static bool InMemPoolRegion(void * const ptr);
+    static SegmentManager* FindMemPoolByPtr(void * const ptr);
+    static rtError_t MemPoolFreeSync(void* const ptr);
 };
 
 
