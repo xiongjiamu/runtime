@@ -33,13 +33,13 @@ file(REMOVE_RECURSE "${STAGING_DIR}")
 file(MAKE_DIRECTORY "${STAGING_DIR}")
 
 # 执行安装到临时目录
-execute_process(
-    COMMAND "${CMAKE_COMMAND}" --install "${CPACK_CMAKE_BINARY_DIR}" --prefix "${STAGING_DIR}" --component npu-runtime
-    RESULT_VARIABLE INSTALL_RESULT
-)
 
-if(NOT INSTALL_RESULT EQUAL 0)
-    message(FATAL_ERROR "Installation to staging directory failed: ${INSTALL_RESULT}")
+execute_process(
+    COMMAND tar --keep-old-files -zxpf "${STAGING_DIR}/subprjs/host-npu-runtime.tar.gz" -C "${STAGING_DIR}"
+    RESULT_VARIABLE RETCODE
+)
+if(RETCODE)
+    message(FATAL_ERROR "Extract host-npu-runtime.tar.gz failed, return code is ${RETCODE}.")
 endif()
 
 if(CPACK_ENABLE_DEVICE)
@@ -55,13 +55,6 @@ endif()
 
 # 刪除子工程压缩包，避免打到run包中
 file(REMOVE_RECURSE "${STAGING_DIR}/subprjs")
-
-if(CPACK_REMOVE_LIB_FILES)
-    message("Remove files from ${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-    file(GLOB ALL_FILES "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib/*")
-
-    file(REMOVE_RECURSE "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-endif()
 
 # 生成安装配置文件
 set(CSV_OUTPUT ${CPACK_CMAKE_BINARY_DIR}/filelist.csv)
