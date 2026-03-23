@@ -3358,8 +3358,7 @@ rtError_t ApiImpl::GetDevicePhyIdByIndex(const uint32_t devIndex, uint32_t * con
     // the api use before setdevice, so it do not need context
     RT_LOG(RT_LOG_INFO, "get PhyId by Index=%u.", devIndex);
     TIMESTAMP_NAME(__func__);
-
-    return NpuDriver::DeviceGetPhyIdByIndex(devIndex, phyId);
+    return Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER)->GetDevicePhyIdByIndex(devIndex, phyId);
 }
 
 rtError_t ApiImpl::GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex)
