@@ -16,6 +16,7 @@
 #include "inner_thread_local.hpp"
 #include "soma.hpp"
 #include "aicpu_c.hpp"
+#include "npu_driver.hpp"
  
 namespace cce {
 namespace runtime {
@@ -41,6 +42,7 @@ rtError_t ApiImplSoma::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr a
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR((attr == rtMemPoolAttrReservedMemCurrent) || (attr == rtMemPoolAttrUsedMemCurrent),
         RT_ERROR_POOL_OP_INVALID, "Read only attribute does not allow setting.");
+    
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool set attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolSetAttr(memPool, attr, value);
 }
@@ -49,6 +51,7 @@ rtError_t ApiImplSoma::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr a
 {
     NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
+    
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool get attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
 }
@@ -60,7 +63,7 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != Runtime::Instance()->CurrentContext(), RT_ERROR_STREAM_CONTEXT,
         "Memory allocated failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    
+
     const int32_t streamId = stm->Id_();
     RT_LOG(RT_LOG_DEBUG, "Memory allocation stream_id=%d.", streamId);
  
@@ -95,6 +98,7 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
 
     if (SomaApi::InMemPoolRegion(ptr)) {
         rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
+
         COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
         uint64_t va = RtPtrToValue(ptr);
         rtError_t error = SomaApi::FreeToMemPool(ptr);
@@ -212,6 +216,47 @@ rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint6
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Soma aicpu launch failed error code=[%d]", error);
  
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count) 
+{
+    SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(mempool)) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    static const uint8_t zero_ref[12] = {0};
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    int32_t devMaxCnt = 0;
+    rtError_t error = apiObj->GetDeviceCount(&devMaxCnt);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get device max cnt failed, error code=[%d]", error);
+    size_t i;
+    for (i = 0; i < count; i ++) if (desc[i].location.id >= static_cast<uint32_t>(devMaxCnt) || memcmp(desc[i].rsv, zero_ref, 12) != 0) { error = RT_ERROR_INVALID_VALUE; break; } // soma todo
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "location id invaild or rsv is not all zero, error code=[%d]", error);
+    error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
+    for (i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
+    
+    return error;
+}
+
+rtError_t ApiImplSoma::MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
+{   
+    SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(mempool)) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    int32_t devMaxCnt = 0;
+    rtError_t error = apiObj->GetDeviceCount(&devMaxCnt);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get device max cnt failed, error code=[%d]", error);
+    COND_RETURN_ERROR(location->id >= static_cast<uint32_t>(devMaxCnt), RT_ERROR_INVALID_VALUE, "Get Access device Id must in [0, %d).", devMaxCnt);
+    error = NpuDriver::MemPoolGetAccess(mempool->DeviceId(), mempool->MemPoolId(), location, flags);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN(error, "Getting access failed, MemPool: %" PRIx64 ", DeviceID: %u, flags=%" PRIu64, mempool->MemPoolId(), location->id, flags);
+    return error;
 }
  
 rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)

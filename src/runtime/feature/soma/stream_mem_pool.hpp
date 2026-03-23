@@ -139,6 +139,8 @@ public:
     Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
     rtError_t TrimTo(const uint64_t minBytesToKeep);
+    bool GetDevAccess(uint32_t devid);
+    void SetDevAccess(uint32_t devid);
 
 private:
     void MergeIntoCachedSegs(Segment* &seg);
@@ -151,6 +153,7 @@ private:
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
     std::set<Segment *, SegmentComparator> freeSegs_;
+    std::unordered_map<uint32_t, bool> devAccessMap_;
 
     PoolDependencyFea state_;
     Segment *tail_;
@@ -216,6 +219,7 @@ private:
 
     mutable std::mutex mutex_;
     std::set<SegmentManager*, SegmentManagerComparator> entries_;
+    std::set<SegmentManager*> validEntries_;
     Segment *globalSegment_ = nullptr;
     SegmentManager *poolAllocator_ = nullptr;
     std::unordered_map<int32_t, std::pair<int32_t, uint64_t>> eventsMap_;
