@@ -108,11 +108,18 @@ rtError_t RawDevice::AllocStackPhyBaseAddrForDcache()
     rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_DAVID_SCALAR_BUFFER_SIZE_32K,
         drvMemCtrlHandle_);
     if (error != RT_ERROR_NONE) {
-        error = driver_->DevMemAlloc(&stackPhyBase32k_, RT_DAVID_SCALAR_BUFFER_SIZE_32K, RT_MEMORY_DDR, Id_());
+        constexpr uint64_t stackPhySize = static_cast<uint64_t>
+            (RT_DAVID_SCALAR_BUFFER_SIZE_32K + STACK_PHY_BASE_ALIGN_LEN);
+        error = driver_->DevMemAlloc(&stackPhyBase32k_, stackPhySize, RT_MEMORY_DDR, Id_());
         COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr),
             error, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
+        const uint64_t devAlignAddr = (RtPtrToValue(stackPhyBase32k_) & (STACK_PHY_BASE_ALIGN_LEN - 1U)) == 0U ?
+            RtPtrToValue(stackPhyBase32k_) :(((RtPtrToValue(stackPhyBase32k_) >> STACK_PHY_BASE_ALIGN_BIT) + 1U) << STACK_PHY_BASE_ALIGN_BIT);
+        stackPhyBase32kAlign_ = RtValueToPtr<void *>(devAlignAddr);
+    } else {
+        stackPhyBase32kAlign_ = stackPhyBase32k_;
     }
-    stackPhyBase32kAlign_ = stackPhyBase32k_;
+    
     return RT_ERROR_NONE;
 }
 

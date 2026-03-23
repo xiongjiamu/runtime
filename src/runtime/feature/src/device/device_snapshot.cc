@@ -191,6 +191,10 @@ rtError_t DeviceSnapshot::ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const
     if (mgr->GetPolicy() == COPY_POLICY_ASYNC_PCIE_DMA) {
         ret = mgr->ArgsPoolConvertAddr();
         ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+    } else if (mgr->GetPolicy() == COPY_POLICY_UB) {
+
+    } else {
+        // do nothing
     }
     return ret;
 }
@@ -228,5 +232,25 @@ rtError_t DeviceSnapshot::ArgsPoolRestore(void) const
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
     return ret;
 }
+
+rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
+{
+    if (!Runtime::Instance().GetConnectUbFlag()) {
+        return RT_ERROR_NONE;
+    }
+
+    UbArgLoader *ubArgLoader = device_->UbArgLoaderPtr();
+
+    H2DCopyMgr *mgr = umaArgLoader->GetArgsAllocator();
+    ret = ArgsPoolConvertAddr(mgr);
+    ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+
+    mgr = umaArgLoader->GetSuperArgsAllocator();
+    ret = ArgsPoolConvertAddr(mgr);
+    ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+    
+    return ret;
+}
+
 }
 } // namespace cce

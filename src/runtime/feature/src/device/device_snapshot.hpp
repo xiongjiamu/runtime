@@ -70,6 +70,7 @@ public:
     rtError_t OpMemoryBackup(void);
     rtError_t OpMemoryRestore(void);
     rtError_t ArgsPoolRestore(void) const;
+    rtError_t UbArgsPoolRestore(void) const;
     rtError_t ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const;
     void OpMemoryInfoInit(void);
 protected:
