@@ -146,7 +146,7 @@ void ApiImplSoma::MemPoolFreeAsyncCallback(void *fnData)
         RtPtrToValue(ptr), stm->Id_());
 
     Context *const ctx = stm->Context_();
-        rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
+    rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
     COND_LOG_ERROR(params == nullptr, "Failed to free physical memory, retCode=%#x ptr=% " PRIx64 ".",
         static_cast<uint32_t>(error), RtPtrToValue(ptr));
 }
@@ -224,6 +224,16 @@ rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKee
 rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
 {
     return SomaApi::MemPoolTrimImplicit(includeGraphPool);
+}
+
+bool ApiImplSoma::InMemPoolRegion(void * const ptr)
+{
+    return SomaApi::InMemPoolRegion(ptr);
+}
+
+rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
+{
+    return SomaApi::FreeToMemPool(ptr, true);
 }
 
 }  // namespace runtime

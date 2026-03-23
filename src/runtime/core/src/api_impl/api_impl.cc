@@ -67,7 +67,6 @@
 #include "kernel_utils.hpp"
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
-#include "soma.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -2374,10 +2373,10 @@ rtError_t ApiImpl::DevFree(void * const devPtr)
     Context * const curCtx = CurrentContext(false);
     rtError_t error = DevFreeStatic(devPtr, curCtx);
 
-    if ((error == RT_ERROR_NONE) && SomaApi::InMemPoolRegion(devPtr)) {
+    if ((error == RT_ERROR_NONE) && Runtime::Instance()->ApiSoma_()->InMemPoolRegion(devPtr)) {
         RT_LOG(RT_LOG_INFO, "Pointer %" PRIx64 " is in SOMA memory pool range, assuming it's allocated by async api.",
             RtPtrToValue(devPtr));
-        return SomaApi::FreeToMemPool(devPtr, true);
+        return Runtime::Instance()->ApiSoma_()->MemPoolFreeSync(devPtr);
     }
     return error;
 }
