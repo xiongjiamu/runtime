@@ -283,6 +283,8 @@ namespace acl {
         {AclProfType::AclrtMemPoolMallocAsync,                  "aclrtMemPoolMallocAsync"},
  	    {AclProfType::AclrtMemPoolFreeAsync,                    "aclrtMemPoolFreeAsync"},
         {AclProfType::AclrtMemPoolTrimTo,                       "aclrtMemPoolTrimTo"},
+        {AclProfType::AclrtMemPoolSetAccess,                    "aclrtMemPoolsetaccess"},
+ 	    {AclProfType::AclrtMemPoolGetAccess,                    "aclrtMemPoolgetaccess"},
         {AclProfType::AclrtMemPoolExportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
         {AclProfType::AclrtMemPoolImportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
         {AclProfType::AclrtMemPoolExportPointer,                "aclrtMemPoolExportPointer"},

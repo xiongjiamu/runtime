@@ -122,6 +122,10 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
     size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
  
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     Segment *seg = nullptr;
     rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId, flag);
     COND_RETURN_ERROR((error != RT_ERROR_NONE || seg == nullptr), RT_ERROR_MEM_POOL_ALLOC,
@@ -139,7 +143,6 @@ rtError_t SomaApi::FreeToMemPool(void *ptr, bool forceFree)
     SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%#" PRIx64 ".", p);
- 
     rtError_t error = curMemPool->SegmentFree(p, forceFree);
     ERROR_RETURN(error, "Unable to free ptr=%#" PRIx64 ".", p);
  
@@ -151,6 +154,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
 
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     uint64_t poolBusySize = 0;
     uint64_t poolReservedSize = 0;
     uint32_t devId = curMemPool->DeviceId();
