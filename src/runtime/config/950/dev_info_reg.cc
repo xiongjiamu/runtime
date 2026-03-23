@@ -194,7 +194,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
+    RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -288,7 +289,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V3,
     .DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32,
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
-    .KernelCreditScale = RT_STARS_TASK_KERNEL_CREDIT_SCALE_US,
+    .KernelCreditScale = RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {DAVID_SIMPLE_RTSQ_FSM_SEL_REG,
         STARS_SIMPLE_SQ_ENABLE_OFFSET,
