@@ -58,10 +58,6 @@ rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop
     error = NpuDriver::ExportToShareableHandleV2(deviceMemPa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, 0, deviceMemHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
-    error = NpuDriver::SetMemShareHandleDisablePidVerify(deviceMemHandle);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
-
     // 1.6 halMemSetAccess p2p to host
     rtMemAccessDesc memAccessDesc = {};
     memAccessDesc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
@@ -110,9 +106,6 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
 
     // 2.4 halMemExportToShareableHandle pa for ipcHandle, SetMemShareHandleDisablePidVerify close whitelist
     error = NpuDriver::ExportToShareableHandleV2(ipcHandlePa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, 0, ipcHandle);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
-    error = NpuDriver::SetMemShareHandleDisablePidVerify(ipcHandle);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc event setup failed, error=%#x.", static_cast<uint32_t>(error));
     return error;
