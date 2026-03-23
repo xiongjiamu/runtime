@@ -204,6 +204,10 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo)
     rtError_t error;
     int32_t devid = 0;
     int64_t val = 0;
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -399,6 +403,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityInvalied)
     rtError_t error;
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    const rtChipType_t chipType = rtInstance->GetChipType();
     int32_t value = 0;
 
     error = rtsDeviceGetCapability(0, 20, &value);
@@ -599,4 +604,35 @@ TEST_F(CloudV2ApiDeviceTest, get_device_uuid_fail)
 
     error = rtGetDeviceUuid(devId, &uuid);
     EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
+}
+
+TEST_F(CloudV2ApiDeviceTest, TestSomaFeatureSupport)
+{
+    int32_t devid = 0;
+    int64_t val = 0;
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t oriChipType = rtInstance->GetChipType();
+    rtSocType_t socType = rtInstance->GetSocType();
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, 1); // 910B_93 support soma
+
+    rtInstance->SetChipType(CHIP_CLOUD);
+    GlobalContainer::SetRtChipType(CHIP_CLOUD);
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, 0);
+
+    for (int i = 1; i <= 20; i ++) {
+        val = -1;
+        rtInstance->SetChipType(static_cast<rtChipType_t>(i));
+        GlobalContainer::SetRtChipType(static_cast<rtChipType_t>(i));
+        error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        EXPECT_EQ(val, i == 5 ? 1 : 0);
+    }
+    rtInstance->SetChipType(oriChipType);
+    GlobalContainer::SetRtChipType(oriChipType);
+    rtInstance->SetSocType(socType);
 }
