@@ -109,5 +109,35 @@ uint16_t GetAicpuKernelCredit(uint64_t timeout)
     }
     return TransKernelCreditCreditByChip(kernelCredit);
 }
+
+
+/**
+ * @brief return the CCU sqe kernel credit based on custom's timeout and STARS configuration
+ * @param timeout custom's timeout
+ * @return the kernel credit for CCU SQE
+ */
+uint8_t GetCCUCredit(uint64_t timeout)
+{
+    if (timeout > 18 * 60 * RT_TIMEOUT_S_TO_US) {
+        return RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
+    }
+
+    uint64_t tmpTimeout = 0UL;
+    uint16_t kernelCredit = RT_STARS_DEFAULT_AICPU_KERNEL_CREDIT;
+    const RtTimeoutConfig& timeoutCfg = Runtime::Instance()->GetTimeoutConfig();
+    if (timeout == 0U && timeoutCfg.isCfgOpExcTaskTimeout) {
+        tmpTimeout = timeoutCfg.opExcTaskTimeout;
+    } else if (!timeoutCfg.isCfgOpExcTaskTimeout) {
+        tmpTimeout = 0U;
+    }
+
+    // case: timeout > 0  && timeout <= 18 min
+    TransExeTimeoutCfgToKernelCredit(tmpTimeout, kernelCredit);
+    RT_LOG(
+        RT_LOG_DEBUG, "timeout=%" PRIu64 "us, isCfg=%u, cfgTime=%" PRIu64 "us, kernelCredit=%u.", timeout,
+        timeoutCfg.isCfgOpExcTaskTimeout, timeoutCfg.opExcTaskTimeout, kernelCredit);
+    return TransKernelCreditCreditByChip(kernelCredit);
+}
+
 }  // namespace runtime
 }  // namespace cce
