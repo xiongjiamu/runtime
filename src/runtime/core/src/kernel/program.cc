@@ -453,13 +453,8 @@ rtError_t Program::BuildTilingTblForNewFlow(TilingTabl **tilingTab, uint32_t *ke
     return RT_ERROR_NONE;
 }
 
-rtError_t Program::BuildTilingTbl(const Module *mdl, TilingTabl **tilingTab, uint32_t *kernelLen)
+rtError_t Program::BuildTilingTbl(TilingTabl **tilingTab, uint32_t *kernelLen)
 {
-    if (IsNewBinaryLoadFlow()) {
-        return BuildTilingTblForNewFlow(tilingTab, kernelLen);
-    }
-
-    NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODULE_NULL);
     RT_LOG(RT_LOG_INFO, "kernelPos_ = %u tilingTab size=%u.", kernelPos_, sizeof(TilingTabl));
     if (kernelPos_ == 0) {
         RT_LOG(RT_LOG_ERROR, "kernelPos_ == 0.");
@@ -478,11 +473,11 @@ rtError_t Program::BuildTilingTbl(const Module *mdl, TilingTabl **tilingTab, uin
     uint64_t function1;
     uint64_t function2;
     for (uint32_t i = 0; i < size; i++) {
-        (void)mdl->GetFunction(KernelTable_[i].kernel, &function1, &function2);
+        (void)KernelTable_[i].kernel->GetFunctionDevAddr(function1, function2);
         tilingTabInfo[i].tilingKey = KernelTable_[i].TilingKey;
         tilingTabInfo[i].pcInfo[0] = function1;
         tilingTabInfo[i].pcInfo[1] = function2;
-        (void)mdl->GetTaskRation(KernelTable_[i].kernel, tilingTabInfo[i].taskRation);
+        tilingTabInfo[i].taskRation = KernelTable_[i].kernel->GetTaskRation();
         tilingTabInfo[i].mixType = KernelTable_[i].kernel->GetMixType();
         tilingTabInfo[i].rsv = {0U};
         RT_LOG(RT_LOG_INFO,
