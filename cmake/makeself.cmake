@@ -56,13 +56,6 @@ endif()
 # 刪除子工程压缩包，避免打到run包中
 file(REMOVE_RECURSE "${STAGING_DIR}/subprjs")
 
-if(CPACK_REMOVE_LIB_FILES)
-    message("Remove files from ${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-    file(GLOB ALL_FILES "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib/*")
-
-    file(REMOVE_RECURSE "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-endif()
-
 # 生成安装配置文件
 set(CSV_OUTPUT ${CPACK_CMAKE_BINARY_DIR}/filelist.csv)
 execute_process(
