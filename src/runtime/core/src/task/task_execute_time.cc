@@ -13,7 +13,6 @@
 #include "stars.hpp"
 #include "runtime.hpp"
 #include "error_message_manage.hpp"
-
 namespace cce {
 namespace runtime {
 uint16_t TransKernelCreditCreditByChip(const uint16_t kernelCredit)
@@ -109,5 +108,39 @@ uint16_t GetAicpuKernelCredit(uint64_t timeout)
     }
     return TransKernelCreditCreditByChip(kernelCredit);
 }
+
+/**
+ * @brief return the CCU sqe kernel credit based on custom's timeout and STARS configuration
+ * @param timeout custom's timeout
+ * @return the kernel credit for CCU SQE
+ */
+uint8_t GetCCUCredit(uint64_t customTimeout)
+{
+    const float64_t kernelCreditScale = Runtime::Instance()->GetKernelCreditScaleUS();
+    const float64_t maxTimeoutThreshold = RT_STARS_MAX_KERNEL_CREDIT * kernelCreditScale;
+
+    if (customTimeout > maxTimeoutThreshold) {
+        return RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
+    }
+
+    const RtTimeoutConfig& timeoutCfg = Runtime::Instance()->GetTimeoutConfig();
+    if (customTimeout == 0U && !timeoutCfg.isCfgOpExcTaskTimeout) {
+        return RT_STARS_MAX_KERNEL_CREDIT;
+    }
+
+    uint64_t tmpTimeout = 0UL;
+    if (customTimeout == 0U && timeoutCfg.isCfgOpExcTaskTimeout) {
+        tmpTimeout = timeoutCfg.opExcTaskTimeout;
+    } else {
+        // customTimeout > 0 && customTimeout <= maxTimeoutThreshold
+        tmpTimeout = customTimeout;
+    }
+    TransExeTimeoutCfgToKernelCredit(tmpTimeout, kernelCredit);
+    RT_LOG(
+        RT_LOG_DEBUG, "timeout=%" PRIu64 "us, isCfg=%u, cfgTime=%" PRIu64 "us, kernelCredit=%u.", timeout,
+        timeoutCfg.isCfgOpExcTaskTimeout, timeoutCfg.opExcTaskTimeout, kernelCredit);
+    return TransKernelCreditCreditByChip(kernelCredit);
+}
+
 }  // namespace runtime
 }  // namespace cce
