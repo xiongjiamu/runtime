@@ -801,6 +801,45 @@ static void HandleFusionKernelCcuException(rtExceptionExpandInfo_t * const expan
  	ParseCcuDfxInfo(&(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg), info);
 }
 
+static void MapFusionCcuErrorCodeForFastRecovery(uint8_t ccuStatus, TaskInfo* taskInfo)
+{
+    // Verify device status
+    const auto device = taskInfo->stream->Device_();
+    uint32_t devId = device->Id_();
+    COND_RETURN_VOID(device == nullptr, "Invalid device");
+    RT_LOG(RT_LOG_DEBUG,
+                "CCU Launch task mte_error=%u, device_id=%u, stream_id=%d, task_id=%hu",
+                taskInfo->mte_error, devId, taskInfo->stream->Id_(), taskInfo->id);
+    bool hasMteErr = HasMteErr(device);
+    // map local mem error
+    if (ccuStatus == CCU_TASK_LOCAL_MEM_ERROR) {
+        if (hasMteErr && IsEventIdAndRasCodeMatch(devId, g_ubNonMemPoisonRasList) && !HasMemUceErr(devId, g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LOCAL_MEM_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+            RT_LOG(RT_LOG_DEBUG,
+                "CCU Launch local HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->errorCode);
+        }
+    } 
+    // map remote mem error
+    else if (ccuStatus == CCU_TASK_REMOTE_MEM_ERROR) {
+        if (!hasMteErr && !HasMemUceErr(devId, g_hcclRemoteMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_REMOTE_MEM_ERROR;
+            RT_LOG(RT_LOG_DEBUG,
+                "CCU Launch remote HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->errorCode);
+        }
+    } else if (ccuStatus == HCCL_TASK_LINK_ERROR) {
+        if (!HasBlacklistEventOnDevice(devId, g_ccuTimeoutEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LINK_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+            RT_LOG(RT_LOG_DEBUG,
+                "CCU Launch link fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->errorCode);
+        }
+    }
+}
+
 static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandInfo, const TaskInfo * const taskInfo,
     const StarsDeviceErrorInfo * const info)
 {
@@ -815,6 +854,11 @@ static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandIn
         ParseCcuDfxInfo(&(expandInfo->u.ccuInfo), info);
     } else if (taskInfo->type == TS_TASK_TYPE_FUSION_KERNEL) {
         HandleFusionKernelCcuException(expandInfo, taskInfo, info, sqe);
+        const rtMultiCCUExDetailInfo_t * const multiCcuInfo = &(expandInfo->u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg);
+        for (uint8_t idx = 0U; idx < multiCcuInfo->ccuMissionNum; idx++) {
+            uint8_t ccuStatus = multiCcuInfo->missionInfo[idx].status;
+            MapFusionCcuErrorCodeForFastRecovery(ccuStatus, RtPtrToUnConstPtr<TaskInfo *>(taskInfo));
+        }
     }
 }
 
