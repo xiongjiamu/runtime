@@ -342,6 +342,15 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
             }
             error = RT_GET_DRV_ERRCODE(drvError);
             break;
+        case RT_DEV_ATTR_IS_SUPPORT_SOMA:
+            *val = 1;
+            if (&halMemPoolCreate == nullptr || &halMemPoolDestroy == nullptr || &halMemPoolMalloc == nullptr ||
+                &halMemPoolFree == nullptr) {
+                *val = 0;
+                RT_LOG(RT_LOG_WARNING, "[drv api] SOMA's drv apis don't exist, SOMA feature does not support.");
+                error = RT_ERROR_DRV_NOT_SUPPORT;
+            }
+            break;
         default:
             RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attr=%d.", attr);
             error = RT_ERROR_INVALID_VALUE;
