@@ -483,6 +483,20 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
     return RT_ERROR_NONE;
 }
 
+bool SegmentManager::GetDevAccess(uint32_t devId)
+{
+    // std::lock_guard<std::mutex> lock(mutex_);
+    auto it = devAccessMap_.find(devId);
+    if (it == devAccessMap_.end()) return false;
+    return it->second;
+}
+
+void SegmentManager::SetDevAccess(uint32_t devId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    devAccessMap_[devId] = true;
+}
+
 rtError_t PoolRegistry::Init()
 {
     if (poolAllocator_ != nullptr) {
@@ -549,6 +563,8 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
         "Failed to allocate New SegmentManager: Host out of memory.");
     std::lock_guard<std::mutex> lock(mutex_);
     (void)entries_.insert(memPool);
+    (void)validEntries_.insert(memPool);
+    (void)memPool->SetDevAccess(device);
     return RT_ERROR_NONE;
 }
 
@@ -559,8 +575,8 @@ rtError_t PoolRegistry::CheckRemoveMemPool(SegmentManager *memPool)
         "PoolRegistry used before init, or poolAllocator init failed.");
     std::lock_guard<std::mutex> lock(mutex_);
 
-    auto it = entries_.find(memPool);
-    COND_RETURN_ERROR(it == entries_.end(), RT_ERROR_POOL_PTR_NOTFOUND,
+    auto it = validEntries_.find(memPool);
+    COND_RETURN_ERROR(it == validEntries_.end(), RT_ERROR_POOL_PTR_NOTFOUND,
         "Failed to remove memPool, memPoolId=%#" PRIx64 ".", memPool->MemPoolId());
     COND_RETURN_ERROR(!(*it)->CanDelete(), RT_ERROR_POOL_OP_INVALID,
         "Failed to destroy not deletable memPool(Id=%#" PRIx64 ").", memPool->MemPoolId());
@@ -575,6 +591,7 @@ rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
     {
         std::lock_guard<std::mutex> lock(mutex_);
         (void)entries_.erase(memPool);
+        (void)validEntries_.erase(memPool);
     }
     auto base = memPool->PoolSegAddr();
     delete memPool;
@@ -585,7 +602,7 @@ rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
 bool PoolRegistry::QueryMemPool(SegmentManager *p)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    return entries_.find(p) != entries_.end();
+    return validEntries_.find(p) != validEntries_.end();
 }
 
 bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
