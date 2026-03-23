@@ -16,6 +16,8 @@
 #include "memory_task.h"
 #include "driver/ascend_hal.h"
 #include <unordered_set>
+#include "task_david.hpp"
+#include "common/internal_error_define.hpp"
 
 namespace cce {
 namespace runtime {
