@@ -92,6 +92,29 @@ rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
     return error;
 }
 
+static uint32_t GetRealStreamId(const Stream * const desStm, uint32_t desTaskId) {
+    uint32_t realStreamId = desStm->Id_();
+    if (desStm->IsAutoSplitSq() && !desStm->IsSlaveStream()) {
+        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+            bool isFind = false;
+            const std::vector<uint16_t>& taskIds = slave->GetDelayRecycleTaskId();
+            for(uint16_t i = 0U; i < taskIds.size(); i++) {
+                const uint16_t taskId = taskIds[i];
+                TaskInfo *task = desStm->Device_()->GetTaskFactory()->GetTask(slave->Id_(), taskId);
+                if (desTaskId == task->taskSn) {
+                    realStreamId = slave->Id_();
+                    isFind = true;
+                    break;
+                }
+            }
+            if (isFind) {
+                break;
+            }
+        }
+    }
+    return realStreamId;
+}
+
 rtError_t MdlTaskUpdate(const Stream * const desStm, uint32_t desTaskId, Stream *sinkStm,
     rtMdlTaskUpdateInfo_t *para)
 {
@@ -117,7 +140,8 @@ rtError_t MdlTaskUpdate(const Stream * const desStm, uint32_t desTaskId, Stream 
                                 "Failed to alloc task, stream_id=%d, retCode=%#x.",
                                 sinkStm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, dstStm, pos);
-    (void)ModelTaskUpdateInit(tsk, static_cast<uint16_t>(desStm->Id_()), desTaskId,
+    uint32_t realStreamId = GetRealStreamId(desStm, desTaskId);
+    (void)ModelTaskUpdateInit(tsk, static_cast<uint16_t>(realStreamId), desTaskId,
                               static_cast<uint16_t>(dstStm->Id_()), devCopyMem, tilingTabLen, para);
     error = DavidSendTask(tsk, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error,
