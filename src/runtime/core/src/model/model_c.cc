@@ -95,7 +95,7 @@ rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
 static uint32_t GetRealStreamId(const Stream * const desStm, uint32_t desTaskId) {
     uint32_t realStreamId = desStm->Id_();
     if (desStm->IsAutoSplitSq() && !desStm->IsSlaveStream()) {
-        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+        for (Stream *slave : desStm->GetAutoSplitCtx->slaveStreams) {
             bool isFind = false;
             const std::vector<uint16_t>& taskIds = slave->GetDelayRecycleTaskId();
             for(uint16_t i = 0U; i < taskIds.size(); i++) {
