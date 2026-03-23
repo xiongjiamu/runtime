@@ -1105,7 +1105,7 @@ static void ConstructDavidSqeForCcuLaunchTask(TaskInfo *taskInfo, rtDavidSqe_t *
     sqe->resv.ccuResvDesc2.missionId = tskinfo->missionId;
     sqe->resv.ccuResvDesc2.dieId = tskinfo->dieId;
     sqe->resv.ccuResvDesc2.ccuSize = tskinfo->ccu_size;
-    sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
+    sqe->kernelCredit = GetCCUCredit(tskinfo->timeout);
     sqe->timeout = tskinfo->timeout;
     sqe->sqeLength = 1U;
     sqe->instStartId = tskinfo->instStartId;
