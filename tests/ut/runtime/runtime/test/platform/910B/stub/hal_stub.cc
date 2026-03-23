@@ -1994,6 +1994,17 @@ int halGetCurrentThreadNumaNode(void)
     return 1;
 }
 
+drvError_t halMemPoolSetAccess(soma_mem_pool_t pool, struct drv_mem_access_desc *desc, size_t count)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolGetAccess(soma_mem_pool_t pool, struct drv_mem_location *location, uint64_t *flags)
+{
+    *flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    return DRV_ERROR_NONE;
+}
+
 #if defined(__cplusplus)
 }
 #endif
