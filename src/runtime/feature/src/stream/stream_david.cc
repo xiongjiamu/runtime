@@ -122,7 +122,7 @@ void DavidStream::FreeStreamIdAndSqCq()
             // 释放所有 slave streams
             for (Stream *slave : autoSplitCtx_->slaveStreams) {
                 if (slave != nullptr) {
-                    (void)Context_()->StreamDestroy(slave, true);
+                    (void)Context_()->TearDownStream(slave, true);
                 }
             }
             autoSplitCtx_->slaveStreams.clear();
