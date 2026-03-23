@@ -804,5 +804,5 @@ TEST_F(ChipELFTest, ELF_Process_Object_14)
     delete [] kernels;
     kernels = NULL;
     rtInstance->SetChipType(chipType);
-    GlobalContainer::SetRtChipType(chipType);
-}
+    GlobalContainer::SetRtChipType(chipType); 
+ }
