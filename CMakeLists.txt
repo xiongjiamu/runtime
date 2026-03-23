@@ -12,9 +12,6 @@ cmake_minimum_required(VERSION 3.14)
 project (rts)
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
-include(cmake/func.cmake)
-set_common_params("${RUNTIME_DIR}")
-set_runtime_params()
 
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
@@ -26,38 +23,27 @@ if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "${DEFAULT_BUILD_TYPE}" CACHE STRING "Choose the build type: Release/Debug" FORCE)
 endif()
 
-if(NOT DEFINED PRODUCT_SIDE)
-    set(PRODUCT_SIDE host)
-endif()
+ExternalProject_Add(host
+    SOURCE_DIR ${RUNTIME_DIR}/cmake/src
+    BINARY_DIR ${CMAKE_BINARY_DIR}/host_build
+    CMAKE_ARGS
+        -DENABLE_GCOV=${ENABLE_GCOV}
+        -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+        -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/host_install
+        -DOPEN_SOURCE_DIR=${OPEN_SOURCE_DIR}
+        -DENABLE_SIGN=${ENABLE_SIGN}
+        -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
+        -DVERSION_INFO=${VERSION_INFO}
+        -DENABLE_OPEN_SRC=TRUE
+    INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
+    BUILD_ALWAYS TRUE
+)
 
-# third_party
-include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
-
-add_subdirectory(src)
-
-if (ENABLE_COV OR ENABLE_UT)
-
-    set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
-        ${OPEN_SOURCE_DIR}/cmake/modules
-    )
-    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
-        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
-        ${ASCEND_INSTALL_PATH}
-        ${RUNTIME_DIR}/cmake
-    )
-
-    include(CMakePrintHelpers)
-    find_package(Threads)
-    include(cmake/third_party/boost.cmake)
-    include(cmake/third_party/mockcpp.cmake)
-    include(cmake/third_party/gtest_shared.cmake)
-    add_dependencies(GTest::gtest mockcpp)
-
-    add_subdirectory(tests)
-endif()
+install(FILES
+    ${CMAKE_BINARY_DIR}/host_build/host-npu-runtime.tar.gz
+    DESTINATION subprjs
+    COMPONENT npu-runtime
+)
 
 if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
     set(ENABLE_DEVICE ON)
@@ -90,7 +76,6 @@ if(ENABLE_DEVICE)
             -DENABLE_SIGN=${ENABLE_SIGN}
             -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -DVERSION_INFO=${VERSION_INFO}
-            -DCMAKE_SKIP_RPATH=TRUE
             -DENABLE_OPEN_SRC=TRUE
         INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
         BUILD_ALWAYS TRUE
@@ -103,7 +88,34 @@ if(ENABLE_DEVICE)
     )
 endif()
 
-if (ENABLE_OPEN_SRC AND NOT ENABLE_COV AND NOT ENABLE_UT)
+if (ENABLE_COV OR ENABLE_UT)
+    include(cmake/func.cmake)
+    set_common_params("${RUNTIME_DIR}")
+    set_runtime_params()
+
+    include(src/third_party.cmake)
+    add_subdirectory(src)
+
+    set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
+        ${OPEN_SOURCE_DIR}/cmake/modules
+    )
+    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
+        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
+        ${ASCEND_INSTALL_PATH}
+        ${RUNTIME_DIR}/cmake
+    )
+
+    include(CMakePrintHelpers)
+    find_package(Threads)
+    include(cmake/third_party/boost.cmake)
+    include(cmake/third_party/mockcpp.cmake)
+    include(cmake/third_party/gtest_shared.cmake)
+    add_dependencies(GTest::gtest mockcpp)
+
+    add_subdirectory(tests)
+endif()
+
+if (NOT ENABLE_COV AND NOT ENABLE_UT)
     include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
     # ============= CPack =============
     # acl-compat do not need pack

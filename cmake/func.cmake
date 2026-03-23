@@ -502,6 +502,10 @@ macro(set_common_params base_dir)
     else ()
         message(WARNING "Unknown architecture: ${CMAKE_SYSTEM_PROCESSOR}")
     endif ()
+
+    if(NOT ENABLE_COV AND NOT ENABLE_UT)
+        set(CMAKE_SKIP_RPATH TRUE)
+    endif()
 endmacro()
 
 # 设置rts参数
