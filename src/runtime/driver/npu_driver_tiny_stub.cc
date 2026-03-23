@@ -212,5 +212,23 @@ rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t p
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemAccessDesc *desc, size_t count)
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(desc);
+    UNUSED(count);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t NpuDriver::MemPoolGetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(location);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
