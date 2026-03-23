@@ -1987,19 +1987,19 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
     return error;
 }
 
-static rtError_t UBMemErrorResume(Device * const dev, const uint32_t deviceId)
+static rtError_t UBMemErrorResume(Device * const dev)
 {
     hal_fault_event_resume buf_context = {};
     buf_context.event_id = dev->GetFaultEventId();
     buf_context.node_type = dev->GetFaultNodeType();
     buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
-    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(dev->Id_(), MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
         static_cast<void *>(&buf_context), sizeof(buf_context));
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
         "Not support UBMem resume.");
     COND_PROC((error != RT_ERROR_NONE),
         RT_LOG(RT_LOG_ERROR, "UBMem err repair failed, deviceId=%u, retCode=%#x.",
-            deviceId, static_cast<uint32_t>(error)));
+            dev->Id_(), static_cast<uint32_t>(error)));
     dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     return error;
 }
@@ -2023,7 +2023,7 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
             error = MemUceErrorResume(dev, deviceId, errorInfo);
             break;
         case RT_ERROR_LINK:
-            error = UBMemErrorResume(dev, deviceId);
+            error = UBMemErrorResume(dev);
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;
