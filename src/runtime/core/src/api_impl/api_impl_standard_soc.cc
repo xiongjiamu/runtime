@@ -298,6 +298,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     RT_LOG(RT_LOG_INFO, "get device info by attr misc, deviceId=%u attr=%d", deviceId, attr);
 
     uint32_t userDeviceId = 0U;
+    rtChipType_t chipType = CHIP_BEGIN;
     rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(static_cast<uint32_t>(deviceId), &userDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "Get userDeviceId failed, error=%#x, drv devId=%u",
@@ -341,6 +342,10 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
                 static_cast<int32_t>(drvError), deviceId);
             }
             error = RT_GET_DRV_ERRCODE(drvError);
+            break;
+        case RT_DEV_ATTR_IS_SUPPORT_SOMA:
+            chipType = Runtime::Instance()->GetChipType();
+            *val = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_SOMA) ? 1 : 0; // support 1, no support 0
             break;
         default:
             RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attr=%d.", attr);
