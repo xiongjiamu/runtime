@@ -215,6 +215,9 @@ rtError_t RawDevice::InitRawDriver()
     // fix drvMemGetAttribute bug
     isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, 2); // 2 is FEATURE_SVM_GET_USER_MALLOC_ATTR
 
+    // fix drvMemGetAttribute bug
+    isDrvSupportUserMem = NpuDriver::CheckIsSupportFeature(deviceId_, 11);
+
     driver_ = devDrv;
     return error;
 }
