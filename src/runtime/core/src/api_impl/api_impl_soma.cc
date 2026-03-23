@@ -146,8 +146,7 @@ void ApiImplSoma::MemPoolFreeAsyncCallback(void *fnData)
         RtPtrToValue(ptr), stm->Id_());
 
     Context *const ctx = stm->Context_();
-    // Api::Instance()->DevFree(ptr) ?
-    rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
+        rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
     COND_LOG_ERROR(params == nullptr, "Failed to free physical memory, retCode=%#x ptr=% " PRIx64 ".",
         static_cast<uint32_t>(error), RtPtrToValue(ptr));
 }

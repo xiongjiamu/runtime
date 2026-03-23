@@ -30,14 +30,12 @@ rtError_t EventStateCallbackManager::RegEventStateCallback(const char_t *regName
         return RT_ERROR_NONE;
     }
 
-    if (cbType == EventStateCallbackType::RT_EVENT_STATE_CALLBACK) {
-        callbackMap_[regName].callback = RtPtrToPtr<rtEventStateCallback>(callback);
-        callbackMap_[regName].args = args;
-    } else {
+    if (cbType != EventStateCallbackType::RT_EVENT_STATE_CALLBACK) {
         RT_LOG(RT_LOG_ERROR, "Register event state cbType:%u is invalid.", cbType);
         return RT_ERROR_INVALID_VALUE;
     }
-
+    callbackMap_[regName].callback = RtPtrToPtr<rtEventStateCallback>(callback);
+    callbackMap_[regName].args = args;
     callbackMap_[regName].type = cbType;
     RT_LOG(RT_LOG_DEBUG, "Register event state callback finish, name:%s, cbType:%u.", regName, cbType);
     return RT_ERROR_NONE;
@@ -61,6 +59,7 @@ void EventStateCallbackManager::Notify(Stream* stream, Event* event, EventStateP
             void *args = info.second.args;
             callback(stream, event, period, args);
         } else {
+            // If cbType is invalid, stop notifying remaining callbacks immediately.
             RT_LOG(RT_LOG_ERROR, "Notify event state Type:%u is invalid.", cbType);
             return;
         }
