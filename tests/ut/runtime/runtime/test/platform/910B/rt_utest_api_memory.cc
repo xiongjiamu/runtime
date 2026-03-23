@@ -488,7 +488,7 @@ TEST_F(RtMemoryApiTest, ApiImpl_MemManagedPrefetchAsync)
     location.type = rtMemLocationTypeHostNumaCurrent;
     MOCKER(halGetCurrentThreadNumaNode).stubs().will(invoke(halGetCurrentThreadNumaNodeFailed));
     err = apiImpl_.MemManagedPrefetchAsync(devPtr, COPY_MEM_SIZE, location, flags, stm);
-    EXPECT_EQ(err, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(err, RT_ERROR_DRV_ERR);
 
     delete[] devPtr;
 }
