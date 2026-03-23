@@ -1,0 +1,542 @@
+@startuml TSDClient Refactored Architecture
+
+' Refactored TSDClient UML Class Diagram
+' Based on refactoring recommendations
+
+skinparam class {
+    BackgroundColor #E8F5E9
+    BorderColor #4A148C
+    ArrowColor #0066CC
+}
+
+skinparam note {
+    BackgroundColor #D4EDDA
+    BorderColor #9C27B0
+}
+
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #666666
+}
+
+' ==================== Core Layer ====================
+package "Core Layer" {
+    abstract class ClientManager {
+        + {static} GetInstance(deviceId, deviceMode) : shared_ptr~ClientManager~
+        + {static} GetPlatformInfo(deviceId) : TSD_StatusT
+        + {static} CheckDestructFlag(logicDevId) : bool
+        + {static} SetProfilingCallback(callback) : void
+        + {static} SetRunMode(valueStr) : TSD_StatusT
+        + {static} SetAicpuSchedMode(schedMode) : TSD_StatusT
+        + {static} GetClientRunMode(logicDeviceId) : RunningMode
+        + {static} GetDriverVersion(driverVersion) : TSD_StatusT
+        + {static} IsNumeric(str) : bool
+        + {static} IsSupportSetVisibleDevices() : bool
+        + {static} SplitString(str, result) : void
+        + {static} GetVisibleDevices() : bool
+        + {static} ChangeUserDeviceIdToLogicDeviceId(userDevId, logic) : TSD_StatusT
+        + {abstract} Open(rankSize) : TSD_StatusT
+        + {abstract} OpenAicpuSd() : TSD_StatusT
+        + {abstract} Close(flag) : TSD_StatusT
+        + {abstract} UpdateProfilingConf(flag) : TSD_StatusT
+        + {abstract} InitQs(initInfo) : TSD_StatusT
+        + {abstract} Destroy() : void
+        + {abstract} CapabilityGet(type, ptr) : TSD_StatusT
+        + {abstract} LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+        + {abstract} ProcessOpenSubProc(openArgs) : TSD_StatusT
+        + {abstract} ProcessCloseSubProc(closePid) : TSD_StatusT
+        + {abstract} GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+        + {abstract} RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+        + {abstract} GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+        + {abstract} NotifyPmToStartTsdaemon() : TSD_StatusT
+        + {abstract} ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+        + {abstract} OpenNetService(args) : TSD_StatusT
+        + {abstract} CloseNetService() : TSD_StatusT
+        # logicDeviceId_ : uint32_t
+        # initFlag_ : atomic_bool
+        # profilingMode_ : ProfilingMode
+        - {static} g_runningMode : RunningMode
+        - {static} g_profilingCallbackMut : mutex
+        - {static} g_profilingCallback : MsprofReporterCallback
+        - {static} aicpuSchedMode_ : SchedMode
+    }
+
+    class TsdStateManager {
+        + CanTransitionTo(newState) : bool
+        + TransitionTo(newState) : void
+        + GetCurrentState() : TsdState
+        + IsInitialized() : bool
+        + IsOpened() : bool
+        + IsClosed() : bool
+        - state_ : TsdState
+        - stateMutex_ : mutex
+    }
+
+    enum TsdState {
+        UNINITIALIZED
+        INITIALIZED
+        OPENED
+        CLOSED
+        ERROR
+    }
+}
+
+' ==================== Communication Layer ====================
+package "Communication Layer" {
+    class HdcClient {
+        + {static} GetInstance(devId, hdcType) : shared_ptr~HdcClient~
+        + InitPre() : TSD_StatusT
+        + Init(clientPid, isAdcEnv) : TSD_StatusT
+        + CreateHdcSession(sessionId) : TSD_StatusT
+        + Destroy() : void
+        + GetDeviceId() : uint32_t
+        + GetHdcServiceType() : HDCServiceType
+        + SendMsg(sessionId, msg) : TSD_StatusT
+        + TsdRecvData(sessionId, ignoreRecvErr, timeout) : TSD_StatusT
+        + CheckHdcConnection(sessionId) : TSD_StatusT
+        + GetVersionVerify(sessionId, inspector) : TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat) : TSD_StatusT
+        - GetHdcSession(sessionId, session) : TSD_StatusT
+        - ClearClientPtr() : void
+        - ClearAllSession() : void
+        - DestroyClient() : void
+        - GetClientFlag() : bool
+    }
+
+    class DeviceCommunicator {
+        + Init() : TSD_StatusT
+        + Destroy() : void
+        + SendAndReceive(request, response, timeout) : TSD_StatusT
+        + SendMessage(msg) : TSD_StatusT
+        + ReceiveMessage(msg, timeout) : TSD_StatusT
+        + GetSessionId() : uint32_t
+        + IsConnected() : bool
+        - hdcClient_ : shared_ptr~HdcClient~
+        - sessionId_ : uint32_t
+        - clientPid_ : uint32_t
+    }
+
+    class MessageBuilder {
+        + BuildOpenMessage(params) : HDCMessage
+        + BuildCloseMessage(params) : HDCMessage
+        + BuildCapabilityMessage(type, params) : HDCMessage
+        + BuildProfilingMessage(flag) : HDCMessage
+        + BuildPackageMessage(params) : HDCMessage
+        + BuildSubProcessMessage(params) : HDCMessage
+        + SetCommonFields(msg, deviceId, procSign) : void
+    }
+
+    class ResponseHandler {
+        + HandleResponse(msg) : TSD_StatusT
+        + ExtractErrorCode(msg) : uint32_t
+        + ExtractErrorMessage(msg) : string
+        + ExtractCapabilityResult(msg, type, ptr) : TSD_StatusT
+        + IsSuccessResponse(msg) : bool
+        + IsErrorResponse(msg) : bool
+    }
+}
+
+' ==================== Package Management Layer ====================
+package "Package Management Layer" {
+    class PackageManager {
+        + LoadAicpuKernel() : TSD_StatusT
+        + LoadRuntimePackage() : TSD_StatusT
+        + LoadDShapePackage() : TSD_StatusT
+        + LoadCommonSinkPackages() : TSD_StatusT
+        + LoadDriverExtendPackage() : TSD_StatusT
+        + LoadPackagesByConfig() : TSD_StatusT
+        + GetPackageCheckCode(pkgType) : uint32_t
+        + SetPackageCheckCode(pkgType, code) : void
+        + IsPackageLoaded(pkgName) : bool
+        + GetPackagePath(pkgType) : string
+        + GetPackageName(pkgType) : string
+        - LoadPackageToDevice(pkgInfo) : TSD_StatusT
+        - ComparePackageChecksum(pkgName) : bool
+        - SendPackageToDevice(orgFile, dstFile) : TSD_StatusT
+        - packageCache_ : map~string, PackageInfo~
+        - checksumCache_ : map~string, uint32_t~
+    }
+
+    class PackageLoadStrategy {
+        + {abstract} ShouldLoad(pkgName) : bool
+        + {abstract} Load(pkgName) : TSD_StatusT
+        + {abstract} GetPriority() : uint32_t
+    }
+
+    class CommonSinkPackageStrategy {
+        + ShouldLoad(pkgName) : bool
+        + Load(pkgName) : TSD_StatusT
+        + GetPriority() : uint32_t
+        - chipType_ : ChipType_t
+        - supportMap_ : map~string, vector~ChipType_t~
+    }
+
+    class LegacyPackageStrategy {
+        + ShouldLoad(pkgName) : bool
+        + Load(pkgName) : TSD_StatusT
+        + GetPriority() : uint32_t
+        - aicpuPath_ : string
+    }
+
+    class FileTransferer {
+        + Transfer(params) : TSD_StatusT
+        + TransferWithRetry(params, maxRetries) : TSD_StatusT
+        + TransferWithLock(params, lockFile) : TSD_StatusT
+        + CalculateChecksum(filePath) : string
+        + VerifyChecksum(filePath, expected) : bool
+        - AcquireFileLock(lockFile) : bool
+        - ReleaseFileLock(lockFile) : void
+    }
+
+    class PackageConfigManager {
+        + LoadConfig(packageTitle) : TSD_StatusT
+        + GetPackageConfig(pkgName) : PackageConfig
+        + GetAllConfigs() : map~string, PackageConfig~
+        + UpdateConfig(pkgName, config) : void
+        + SaveConfig() : void
+        - configMap_ : map~string, PackageConfig~
+        - configFilePath_ : string
+    }
+}
+
+' ==================== Capability Layer ====================
+package "Capability Layer" {
+    class CapabilityManager {
+        + IsSupportCommonSink() : bool
+        + IsSupportHeterogeneousInterface() : bool
+        + IsSupportBuiltinUdfInterface() : bool
+        + IsSupportAdprofInterface() : bool
+        + IsSupportMultipleHccp() : bool
+        + GetCapability(type, ptr) : TSD_StatusT
+        + QueryCapabilities() : TSD_StatusT
+        + CacheCapability(type, value) : void
+        + GetCachedCapability(type) : optional~CapabilityValue~
+        - capabilityCache_ : map~int32_t, CapabilityValue~
+        - deviceSupportLevel_ : uint32_t
+    }
+
+    class CapabilityQuery {
+        + QueryCommonSink() : bool
+        + QueryHeterogeneousInterface() : bool
+        + QueryBuiltinUdf() : bool
+        + QueryAdprof() : bool
+        + QueryMultipleHccp() : bool
+        - communicator_ : DeviceCommunicator*
+    }
+}
+
+' ==================== Process Management Layer ====================
+package "Process Management Layer" {
+    class ProcessManager {
+        + StartProcess(procType, args) : TSD_StatusT
+        + StopProcess(pid) : TSD_StatusT
+        + StopProcessList(pidList) : TSD_StatusT
+        + GetProcessStatus(pid) : ProcessStatus
+        + GetProcessListStatus(pidList) : vector~ProcessStatus~
+        + IsProcessRunning(pid) : bool
+        + GetProcessPid(procType) : pid_t
+        - processMap_ : map~pid_t, ProcessInfo~
+        - processMutex_ : mutex
+    }
+
+    class SubProcessManager {
+        + OpenSubProcess(openArgs) : TSD_StatusT
+        + CloseSubProcess(closePid) : TSD_StatusT
+        + CloseSubProcessList(closeList, listSize) : TSD_StatusT
+        + GetSubProcessStatus(pidInfo, arrayLen) : TSD_StatusT
+        + GetSubProcessListStatus(pidInfo, arrayLen) : TSD_StatusT
+        - SendOpenMessage(args) : TSD_StatusT
+        - SendCloseMessage(pid) : TSD_StatusT
+        - SendCloseListMessage(list) : TSD_StatusT
+        - communicator_ : DeviceCommunicator*
+        - messageBuilder_ : MessageBuilder*
+    }
+
+    class NetServiceManager {
+        + OpenNetService(args) : TSD_StatusT
+        + CloseNetService() : TSD_StatusT
+        + IsServiceRunning() : bool
+        + GetServicePid() : pid_t
+        - servicePid_ : pid_t
+        - isRunning_ : bool
+    }
+}
+
+' ==================== Mode Implementations ====================
+package "Mode Implementations" {
+    class ProcessModeManager {
+        + Open(rankSize) : TSD_StatusT
+        + OpenAicpuSd() : TSD_StatusT
+        + Close(flag) : TSD_StatusT
+        + UpdateProfilingConf(flag) : TSD_StatusT
+        + InitQs(initInfo) : TSD_StatusT
+        + CapabilityGet(type, ptr) : TSD_StatusT
+        + Destroy() : void
+        + LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+        + ProcessOpenSubProc(openArgs) : TSD_StatusT
+        + ProcessCloseSubProc(closePid) : TSD_StatusT
+        + GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+        + RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+        + NotifyPmToStartTsdaemon() : TSD_StatusT
+        + ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+        + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+        + OpenNetService(args) : TSD_StatusT
+        + CloseNetService() : TSD_StatusT
+        - InitializeComponents() : TSD_StatusT
+        - StartProcesses(rankSize) : TSD_StatusT
+        - Cleanup() : void
+        - stateManager_ : TsdStateManager*
+        - communicator_ : DeviceCommunicator*
+        - packageManager_ : PackageManager*
+        - capabilityManager_ : CapabilityManager*
+        - subProcessManager_ : SubProcessManager*
+        - netServiceManager_ : NetServiceManager*
+        - messageBuilder_ : MessageBuilder*
+        - responseHandler_ : ResponseHandler*
+    }
+
+    class ThreadModeManager {
+        + Open(rankSize) : TSD_StatusT
+        + OpenAicpuSd() : TSD_StatusT
+        + Close(flag) : TSD_StatusT
+        + UpdateProfilingConf(flag) : TSD_StatusT
+        + InitQs(initInfo) : TSD_StatusT
+        + CapabilityGet(type, ptr) : TSD_StatusT
+        + Destroy() : void
+        + LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+        + ProcessStartSubProc(openArgs) : TSD_StatusT
+        + ProcessCloseSubProc(closePid) : TSD_StatusT
+        + GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+        + RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+        + NotifyPmToStartTsdaemon() : TSD_StatusT
+        + ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+        + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+        + OpenNetService(args) : TSD_StatusT
+        + CloseNetService() : TSD_StatusT
+        - LoadAicpuKernel() : TSD_StatusT
+        - StartAicpuThread() : TSD_StatusT
+        - StopAicpuThread() : TSD_StatusT
+        - SetProfilingCallback() : void
+        - InitializeDynamicLibraries() : TSD_StatusT
+        - aicpuHandle_ : void*
+        - aicpuFunctions_ : AicpuFunctions
+    }
+
+    class AicpuThreadModeManager {
+        + Open(rankSize) : TSD_StatusT
+        + Close(flag) : TSD_StatusT
+        + UpdateProfilingConf(flag) : TSD_StatusT
+        + ProcessOpenSubProc(openArgs) : TSD_StatusT
+        + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+        - DetectAndReconnect(hdcSessStat, needConnect) : void
+        - processModeManager_ : ProcessModeManager*
+        - threadModeManager_ : ThreadModeManager*
+    }
+}
+
+' ==================== Utility Layer ====================
+package "Utility Layer" {
+    class PathUtils {
+        + {static} JoinPath(base, relative) : string
+        + {static} EnsureTrailingSlash(path) : string
+        + {static} ValidatePath(path) : bool
+        + {static} GetFileName(path) : string
+        + {static} GetDirectory(path) : string
+        + {static} NormalizePath(path) : string
+    }
+
+    class ErrorHandler {
+        + {static} ExecuteWithErrorHandling(operationName, func) : TSD_StatusT
+        + {static} LogError(operationName, error) : void
+        + {static} ReportInputError(errorCode, params) : void
+        + {static} ConvertToTsdStatus(error) : TSD_StatusT
+    }
+
+    class EnvHelper {
+        + {static} GetEnv(name, defaultValue) : string
+        + {static} GetEnvFromMmSys(id, name, value) : void
+        + {static} IsFpgaMmSysEnv() : bool
+        + {static} IsAsanMmSysEnv() : bool
+        + {static} IsAdcEnv() : bool
+        + {static} GetFlagFromMmSys(id, name, expected) : bool
+    }
+
+    class RetryHelper {
+        + RetryWithBackoff(func, maxRetries, initialDelay) : TSD_StatusT
+        + RetryWithExponentialBackoff(func, maxRetries) : TSD_StatusT
+        + ExecuteWithRetry(func, shouldRetry, maxAttempts) : TSD_StatusT
+        - CalculateBackoff(attempt, maxRetries) : uint32_t
+    }
+}
+
+' ==================== Data Structures ====================
+package "Data Structures" {
+    class PackageInfo {
+        + name : string
+        + path : string
+        + checksum : uint32_t
+        + size : uint64_t
+        + loadTime : time_t
+        + IsLoaded() : bool
+        + GetAge() : uint64_t
+    }
+
+    class PackageConfig {
+        + packageName : string
+        + hostPath : string
+        + devicePath : string
+        + chipSupport : vector~ChipType_t~
+        + loadAsPerSoc : bool
+        + optional : bool
+        + workerType : PackageWorkerType
+    }
+
+    class ProcessInfo {
+        + pid : pid_t
+        + procType : SubProcessType
+        + status : ProcessStatus
+        + startTime : time_t
+        + cmdArgs : vector~string~
+    }
+
+    class ProcessStatus {
+        + pid : pid_t
+        + procType : SubProcessType
+        + status : SubProcessStatus
+        + exitCode : int32_t
+    }
+
+    class CapabilityValue {
+        + type : int32_t
+        + value : uint64_t
+        + timestamp : time_t
+        + IsValid() : bool
+    }
+
+    enum SubProcessType {
+        PROCESS_HCCP
+        PROCESS_COMPUTE
+        PROCESS_CUSTOM_COMPUTE
+        PROCESS_QUEUE_SCHEDULE
+        PROCESS_UDF
+        PROCESS_NN
+        PROCESS_PROXY
+        PROCESS_BUILTIN_UDF
+        PROCESS_ADPROF
+    }
+
+    enum ProcessStatus {
+        NOT_STARTED
+        RUNNING
+        STOPPING
+        STOPPED
+        ERROR
+    }
+
+    enum SubProcessStatus {
+        SUB_PROCESS_STATUS_NORMAL
+        SUB_PROCESS_STATUS_EXIT
+        SUB_PROCESS_STATUS_ERROR
+    }
+
+    enum RunningMode {
+        UNSET_MODE
+        PROCESS_MODE
+        THREAD_MODE
+        AICPU_THREAD_MODE
+    }
+
+    enum ProfilingMode {
+        PROFILING_CLOSE
+        PROFILING_OPEN
+    }
+
+    enum ChipType_t {
+        CHIP_MINI
+        CHIP_ASCEND_910A
+        CHIP_ADC
+        CHIP_DC
+        CHIP_ASCEND_910B
+        CHIP_MINI_V3
+        CHIP_AS31XM1
+        CHIP_610LITE
+        CHIP_ASCEND_950
+        CHIP_CLOUD_V5
+        CHIP_MC62CM12A
+    }
+}
+
+' ==================== Relationships ====================
+ClientManager <|-- ProcessModeManager : inherits
+ClientManager <|-- ThreadModeManager : inherits
+ProcessModeManager <|-- AicpuThreadModeManager : inherits
+
+ProcessModeManager *-- TsdStateManager : composition (1..1)
+ProcessModeManager *-- DeviceCommunicator : composition (1..1)
+ProcessModeManager *-- PackageManager : composition (1..1)
+ProcessModeManager *-- CapabilityManager : composition (1..1)
+ProcessModeManager *-- SubProcessManager : composition (1..1)
+ProcessModeManager *-- NetServiceManager : composition (1..1)
+ProcessModeManager *-- MessageBuilder : composition (1..1)
+ProcessModeManager *-- ResponseHandler : composition (1..1)
+
+AicpuThreadModeManager *-- ProcessModeManager : composition (1..1)
+AicpuThreadModeManager *-- ThreadModeManager : composition (1..1)
+
+DeviceCommunicator *-- HdcClient : uses (1..1)
+
+PackageManager *-- FileTransferer : uses (1..1)
+PackageManager *-- PackageConfigManager : uses (1..1)
+PackageManager o-- PackageLoadStrategy : uses (0..*)
+
+PackageLoadStrategy <|-- CommonSinkPackageStrategy : inherits
+PackageLoadStrategy <|-- LegacyPackageStrategy : inherits
+
+CapabilityManager *-- CapabilityQuery : uses (1..1)
+
+SubProcessManager *-- DeviceCommunicator : uses (1..1)
+SubProcessManager *-- MessageBuilder : uses (1..1)
+
+' ==================== Notes ====================
+note right of ProcessModeManager
+  Refactored ProcessModeManager:
+  - Single Responsibility: Process lifecycle management
+  - Delegates to specialized managers
+  puckages: ~10-15 public methods
+  - ~5-8 private methods
+  - Clean separation of concerns
+end note
+
+note right of PackageManager
+  Package Management:
+  - Centralized package loading logic
+  - Strategy pattern for different package types
+  - Caching for performance
+  - Checksum verification
+end note
+
+note right of DeviceCommunicator
+  Communication Layer:
+  - Encapsulates HDC client
+  - Simplified send/receive API
+  - Session management
+  - Error handling
+end note
+
+note right of CapabilityManager
+  Capability Management:
+  - Device capability queries
+  - Result caching
+  - Type-safe capability access
+  - Lazy evaluation
+end note
+
+note bottom of ClientManager
+  Refactored Base Class:
+  - Cleaner interface
+  - Factory pattern maintained
+  - Static utilities organized
+  - Better separation of concerns
+end note
+
+@enduml

@@ -1,0 +1,367 @@
+@startuml TSDClient Refactored Component Diagram
+
+' Refactored Component Architecture
+
+title TSD Client Refactored Component Architecture
+
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #311B92
+}
+
+skinparam package {
+    BackgroundColor #F3E5F5
+    BorderColor #1565C0
+}
+
+skinparam database {
+    BackgroundColor #FFF9C4
+    BorderColor #FFB300
+}
+
+skinparam cloud {
+    BackgroundColor #E8F5E9
+    BorderColor #4A148C
+}
+
+package "External API Layer" as APILayer {
+    component "TsdClient API\n(tsd_client.cpp)" as TsdAPI {
+        [TsdOpen]
+        [TsdClose]
+        [TsdOpenAicpuSd]
+        [UpdateProfilingMode]
+        [InitQs]
+        [LoadFileToDevice]
+        [ProcessOpenSubProc]
+        [ProcessCloseSubProc]
+        [GetSubProcStatus]
+        [RemoveFileOnDevice]
+        [OpenNetService]
+        [CloseNetService]
+    }
+}
+
+package "Core Management Layer" as CoreLayer {
+    component "ClientManager\n(Factory & Base)" as ClientMgr {
+        [GetInstance]
+        [GetPlatformInfo]
+        [SetRunMode]
+        [CheckDestructFlag]
+        [IsAdcEnv]
+        [GetPlatInfoChipType]
+    }
+
+    component "TsdStateManager" as StateMgr {
+        [CanTransitionTo]
+        [TransitionTo]
+        [GetCurrentState]
+        [IsInitialized]
+        [IsOpened]
+        [IsClosed]
+    }
+}
+
+package "Communication Layer" as CommLayer {
+    component "DeviceCommunicator" as Comm {
+        [Init]
+        [Destroy]
+        [SendAndReceive]
+        [SendMessage]
+        [ReceiveMessage]
+        [GetSessionId]
+        [IsConnected]
+    }
+
+    component "HdcClient" as HdcClient {
+        [Init]
+        [CreateHdcSession]
+        [SendMsg]
+        [TsdRecvData]
+        [CheckHdcConnection]
+        [GetVersionVerify]
+        [GetHdcConctStatus]
+        [Destroy]
+    }
+
+    component "MessageBuilder" as MsgBuilder {
+        [BuildOpenMessage]
+        [BuildCloseMessage]
+        [BuildCapabilityMessage]
+        [BuildProfilingMessage]
+        [BuildPackageMessage]
+        [BuildSubProcessMessage]
+        [SetCommonFields]
+    }
+
+    component "ResponseHandler" as RespHandler {
+        [HandleResponse]
+        [ExtractErrorCode]
+        [ExtractErrorMessage]
+        [ExtractCapabilityResult]
+        [IsSuccessResponse]
+        [IsErrorResponse]
+    }
+}
+
+package "Package Management Layer" as PkgLayer {
+    component "PackageManager" as PkgMgr {
+        [LoadAicpuKernel]
+        [LoadRuntimePackage]
+        [LoadDShapePackage]
+        [LoadCommonSinkPackages]
+        [LoadDriverExtendPackage]
+        [LoadPackagesByConfig]
+        [GetPackageCheckCode]
+        [SetPackageCheckCode]
+        [IsPackageLoaded]
+        [GetPackagePath]
+        [GetPackageName]
+    }
+
+    component "PackageLoadStrategy\n(Strategy Pattern)" as PkgStrategy {
+        [ShouldLoad]
+        [Load]
+        [GetPriority]
+    }
+
+    component "CommonSinkPackageStrategy" as CommonSinkStrategy {
+        [ShouldLoad]
+        [Load]
+        [GetPriority]
+    }
+
+    component "LegacyPackageStrategy" as LegacyStrategy {
+        [ShouldLoad]
+        [Load]
+        [GetPriority]
+    }
+
+    component "FileTransferer" as FileTransfer {
+        [Transfer]
+        [TransferWithRetry]
+        [TransferWithLock]
+        [CalculateChecksum]
+        [VerifyChecksum]
+        [AcquireFileLock]
+        [ReleaseFileLock]
+    }
+
+    component "PackageConfigManager" as PkgConfigMgr {
+        [LoadConfig]
+        [GetPackageConfig]
+        [GetAllConfigs]
+        [UpdateConfig]
+        [SaveConfig]
+    }
+}
+
+package "Capability Layer" as CapLayer {
+    component "CapabilityManager" as CapMgr {
+        [IsSupportCommonSink]
+        [IsSupportHeterogeneousInterface]
+        [IsSupportBuiltinUdfInterface]
+        [IsSupportAdprofInterface]
+        [IsSupportMultipleHccp]
+        [GetCapability]
+        [QueryCapabilities]
+        [CacheCapability]
+        [GetCachedCapability]
+    }
+
+    component "CapabilityQuery" as CapQuery {
+        [QueryCommonSink]
+        [QueryHeterogeneousInterface]
+        [QueryBuiltinUdf]
+        [QueryAdprof]
+        [QueryMultipleHccp]
+    }
+}
+
+package "Process Management Layer" as ProcLayer {
+    component "ProcessManager" as ProcMgr {
+        [StartProcess]
+        [StopProcess]
+        [StopProcessList]
+        [GetProcessStatus]
+        [GetProcessListStatus]
+        [IsProcessRunning]
+        [GetProcessPid]
+    }
+
+    component "SubProcessManager" as SubProcMgr {
+        [OpenSubProcess]
+        [CloseSubProcess]
+        [CloseSubProcessList]
+        [GetSubProcessStatus]
+        [GetSubProcessListStatus]
+        [SendOpenMessage]
+        [SendCloseMessage]
+        [SendCloseListMessage]
+    }
+
+    component "NetServiceManager" as NetSvcMgr {
+        [OpenNetService]
+        [CloseNetService]
+        [IsServiceRunning]
+        [GetServicePid]
+    }
+}
+
+package "Mode Implementations" as ModeLayer {
+    component "ProcessModeManager\n(Refactored)" as ProcessMgr {
+        [Open/Close]
+        [InitializeComponents]
+        [StartProcesses]
+        [Cleanup]
+    }
+
+    component "ThreadModeManager\n(Refactored)" as ThreadMgr {
+        [Open/Close]
+        [LoadAicpuKernel]
+        [StartAicpuThread]
+        [StopAicpuThread]
+        [SetProfilingCallback]
+        [InitializeDynamicLibraries]
+    }
+
+    component "AicpuThreadModeManager\n(Hybrid)" as AicpuThreadMgr {
+        [Open/Close]
+        [DetectAndReconnectToServer]
+    }
+}
+
+package "Utility Layer" as UtilLayer {
+    component "PathUtils" as PathUtil {
+        [JoinPath]
+        [EnsureTrailingSlash]
+        [ValidatePath]
+        [GetFileName]
+        [GetDirectory]
+        [NormalizePath]
+    }
+
+    component "ErrorHandler" as ErrHandler {
+        [ExecuteWithErrorHandling]
+        [LogError]
+        [ReportInputError]
+        [ConvertToTsdStatus]
+    }
+
+    component "EnvHelper" as EnvHelper {
+        [GetEnv]
+        [GetEnvFromMmSys]
+        [IsFpgaMmSysEnv]
+        [IsAsanMmSysEnv]
+        [IsAdcEnv]
+        [GetFlagFromMmSys]
+    }
+
+    component "RetryHelper" as RetryHelper {
+        [RetryWithBackoff]
+        [RetryWithExponentialBackoff]
+        [ExecuteWithRetry]
+        [CalculateBackoff]
+    }
+}
+
+package "External Dependencies" as ExtDeps {
+    database "TSDaemon\n(Device Side)" as TsDaemon
+    component "Driver HAL\n(ascend_hal)" as DriverHal
+    component "MMPA API" as MmpaApi
+    component "Profiling API" as ProfApi
+    component "Protobuf" as Protobuf
+}
+
+' Relationships
+TsdAPI --> ClientMgr : calls
+ClientMgr --> ProcessMgr : creates (PROCESS_MODE)
+ClientMgr --> ThreadMgr : creates (THREAD_MODE)
+ProcessMgr --> AicpuThreadMgr : extends (AICPU_THREAD_MODE)
+
+ProcessMgr --> StateMgr : uses
+ProcessMgr --> Comm : uses
+ProcessMgr --> PkgMgr : uses
+ProcessMgr --> CapMgr : uses
+ProcessMgr --> SubProcMgr : uses
+ProcessMgr --> NetSvcMgr : uses
+
+Comm --> HdcClient : uses
+Comm --> MsgBuilder : uses
+Comm --> RespHandler : uses
+HdcClient --> TsDaemon : communicates via HDC
+
+PkgMgr --> PkgStrategy : uses (strategy pattern)
+PkgMgr --> FileTransfer : uses
+PkgMgr --> PkgConfigMgr : uses
+PkgStrategy <|-- CommonSinkStrategy : inherits
+PkgStrategy <|-- LegacyStrategy : inherits
+
+CapMgr --> CapQuery : uses
+CapQuery --> Comm : uses
+
+SubProcMgr --> Comm : uses
+SubProcMgr --> MsgBuilder : uses
+
+ThreadMgr --> Comm : uses
+ThreadMgr --> DriverHal : calls
+ThreadMgr --> MmpaApi : calls
+ThreadMgr --> ProfApi : calls
+
+ProcessMgr --> PathUtil : uses
+ProcessMgr --> ErrHandler : uses
+ProcessMgr --> EnvHelper : uses
+ProcessMgr --> RetryHelper : uses
+
+MsgBuilder --> Protobuf : uses
+
+' Notes
+note right of ProcessMgr
+  Refactored ProcessModeManager:
+  - Single Responsibility:
+    Process lifecycle
+  - Delegates to specialized
+    managers
+  - Clean separation of
+    concerns
+  - ~10-15 public methods
+  - ~5-8 private methods
+end note
+
+note right of PkgMgr
+  Refactored PackageManager:
+  - Centralized package logic
+  - Strategy pattern for
+    different package types
+  - Caching for performance
+  - Checksum verification
+  - File transfer management
+end note
+
+note right of Comm
+  Refactored Communication:
+  - Encapsulates HDC client
+  - Simplified send/receive API
+  - Message building separated
+  - Response handling unified
+  - Session management
+end note
+
+note right of CapMgr
+  Refactored Capability Manager:
+  - Device capability queries
+  - Result caching
+  - Type-safe access
+  - Lazy evaluation
+  - Query strategy pattern
+end note
+
+note bottom of ClientMgr
+  Refactored ClientManager:
+  - Cleaner interface
+  - Factory pattern
+  - Static utilities
+  organized
+  - Better separation
+end note
+
+@enduml

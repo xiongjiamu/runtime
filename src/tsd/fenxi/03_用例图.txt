@@ -1,0 +1,1342 @@
+================================================================================
+3. 用例图
+================================================================================
+
+3.1 TSD初始化用例
+--------------------------------------------------------------------------------
+
+@startuml
+title TSD初始化用例
+left to right direction
+
+actor "应用程序" as App
+actor "系统管理员" as Admin
+actor "驱动程序" as Driver
+participant "TSD客户端库" as TSDLib
+participant "进程模式管理器" as PM
+participant "HDC客户端" as HC
+participant "包工作器" as PW
+participant "设备TSD服务" as Device
+
+package "正常初始化流程" {
+    App -> TSDLib: TsdOpen(deviceId, rankSize)
+    note right of TSDLib
+      用户请求打开TSD服务
+      指定设备ID和rank大小
+    end note
+    
+    TSDLib -> PM: GetInstance(deviceId, mode)
+    note right of PM
+      根据运行模式选择实现
+      - PROCESS_MODE: 进程模式
+      - THREAD_MODE: 线程模式
+      - AICPU_THREAD_MODE: 混合模式
+    end note
+    
+    PM -> PM: CheckNeedToOpen(rankSize)
+    note right of PM
+      检查是否需要打开
+      - 检查HCCP进程状态
+      - 检查计算机进程状态
+      - 检查队列调度进程状态
+    end note
+    
+    alt 需要打开服务
+        PM -> PW: GetInstance(deviceId, vfId)
+        note right of PW
+          获取包工作器实例
+          管理包缓存
+        end note
+        
+        PM -> PM: LoadSysOpKernel()
+        note right of PM
+          加载系统操作内核包
+          - AICPU内核包
+          - AICPU扩展包
+        end note
+        
+        PW -> PW: LoadPackage(type, path, fileName)
+        note right of PW
+          加载包到设备
+          - 验证包
+          - 解压包
+          - 部署包
+        end note
+        
+        PM -> HC: GetInstance(deviceId, TSD)
+        note right of HC
+          获取HDC客户端实例
+          管理HDC会话池
+        end note
+        
+        PM -> HC: CreateHdcSession()
+        note right of HC
+          创建HDC会话
+          建立与驱动的连接
+        end note
+        
+        HC -> Driver: drvHdcCreateSession()
+        Driver --> HC: HDC_SESSION handle
+        
+        PM -> HC: SendMsg(sessionId, openMsg)
+        note right of HC
+          发送打开进程消息
+          包含进程配置信息
+        end note
+        
+        HC -> Device: HDC消息
+        note right of Device
+          通过驱动层传输
+          包含版本信息
+        end note
+        
+        Device -> HC: 响应消息
+        note right of HC
+          设备响应
+          - 进程启动成功/失败
+          - 进程PID信息
+          - 错误信息
+        end note
+        
+        HC -> PM: 消息处理
+        note right of PM
+          处理设备响应
+          - 更新进程状态
+          - 保存进程PID
+          - 检查响应码
+        end note
+        
+        PM --> TSDLib: TSD_OK
+        TSDLib --> App: 初始化成功
+        note right of App
+          TSD服务已成功初始化
+          可以开始使用设备功能
+        end note
+        
+    else 服务已打开
+        PM --> TSDLib: TSD_OK
+        TSDLib --> App: 服务已运行
+        note right of App
+          TSD服务已经在运行
+          直接返回成功
+        end note
+    end
+}
+
+package "错误处理流程" {
+    App -> TSDLib: TsdOpen(deviceId, rankSize)
+    TSDLib -> PM: GetInstance(deviceId, mode)
+    PM -> HC: GetInstance(deviceId, TSD)
+    
+    alt HDC连接失败
+        HC -> HC: Init()
+        HC --> PM: TSD_HDC_CONNECT_ERROR
+        PM --> TSDLib: 错误码
+        TSDLib --> App: 初始化失败
+        note right of App
+          HDC连接失败
+          检查驱动状态
+          检查设备状态
+        end note
+        
+    else 包加载失败
+        PM -> PW: LoadPackage(type, path, fileName)
+        PW --> PM: TSD_PACKAGE_LOAD_ERROR
+        PM --> TSDLib: 错误码
+        TSDLib --> App: 初始化失败
+        note right of App
+          包加载失败
+          检查包路径
+          检查包完整性
+        end note
+        
+    else 设备响应失败
+        PM -> HC: SendMsg(sessionId, openMsg)
+        HC -> Device: HDC消息
+        Device --> HC: 错误响应
+        HC --> PM: TSD_DEVICE_RESPONSE_ERROR
+        PM --> TSDLib: 错误码
+        TSDLib --> App: 初始化失败
+        note right of App
+          设备响应失败
+          检查设备日志
+          检查进程状态
+        end note
+    end
+}
+
+package "多设备初始化" {
+    App -> TSDLib: TsdOpen(deviceId=0, rankSize=2)
+    note right of App
+      打开设备0，rank大小为2
+      多卡训练场景
+    end note
+    
+    TSDLib -> PM: GetInstance(0, mode)
+    PM --> TSDLib: ProcessModeManager实例
+    
+    App -> TSDLib: TsdOpen(deviceId=1, rankSize=2)
+    note right of App
+      打开设备1，rank大小为2
+      同一应用使用多个设备
+    end note
+    
+    TSDLib -> PM: GetInstance(1, mode)
+    PM --> TSDLib: ProcessModeManager实例
+    
+    note right of TSDLib
+      每个设备有独立的ProcessModeManager实例
+      共享HDC客户端实例(如果类型相同)
+      独立的包工作器实例
+    end note
+    
+    PM --> App: 多设备初始化成功
+    note right of App
+      两个设备都已成功初始化
+      可以进行多设备训练
+    end note
+}
+
+package "混合模式初始化" {
+    App -> TSDLib: TsdOpenEx(deviceId, rankSize, AICPU_THREAD_MODE)
+    note right of App
+      使用AICPU线程模式
+      混合进程和线程模式
+    end note
+    
+    TSDLib -> PM: GetInstance(deviceId, AICPU_THREAD_MODE)
+    note right of PM
+      返回AicpuThreadModeManager实例
+      包含ThreadModeManager作为成员
+    end note
+    
+    PM -> PM: ProcessModeManager::Open(rankSize)
+    note right of PM
+      首先使用进程模式
+      管理设备进程
+    end note
+    
+    PM -> HC: CreateHdcSession()
+    HC --> PM: sessionId
+    
+    PM -> HC: SendMsg(sessionId, openMsg)
+    HC --> PM: 响应
+    
+    PM -> PM: threadInstance_.Open(rankSize)
+    note right of PM
+      然后使用线程模式
+      在当前进程中处理
+      加载动态库
+    end note
+    
+    PM --> App: 混合模式初始化成功
+    note right of App
+      进程模式: 管理设备进程
+      线程模式: 在当前进程中处理
+      结合两种模式的优势
+    end note
+}
+
+note right of App
+  用例参与者:
+  - 应用程序: 使用TSD的ML框架
+  - 系统管理员: 管理TSD服务
+  - 驱动程序: NPU驱动程序
+  
+  主要场景:
+  1. 正常初始化流程
+  2. 错误处理流程
+  3. 多设备初始化
+  4. 混合模式初始化
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+3.2 包加载用例
+--------------------------------------------------------------------------------
+
+@startuml
+title 包加载用例
+left to right direction
+
+actor "用户" as User
+actor "开发者" as Dev
+participant "TSD客户端" as TSD
+participant "进程模式管理器" as PM
+participant "包工作器" as PW
+participant "包工厂" as PF
+participant "包验证器" as PV
+participant "文件系统" as FS
+participant "设备" as Device
+
+package "AICPU内核包加载" {
+    User -> TSD: TsdLoadFileToDevice(deviceId, aicpuPkgPath, aicpuPkgName)
+    note right of TSD
+      用户请求加载AICPU内核包
+      用于自定义算子
+    end note
+    
+    TSD -> PM: LoadFileToDevice(path, fileName)
+    note right of PM
+      验证文件名
+      检查包类型
+      构建完整路径
+    end note
+    
+    PM -> PM: IsOkToLoadFileToDevice(fileName, fileNameLen)
+    note right of PM
+      检查是否可以加载
+      - 文件名格式匹配
+      - 文件存在性检查
+    end note
+    
+    PM -> PW: GetInstance(deviceId, vfId)
+    PW --> PM: 包工作器实例
+    
+    PM -> PW: LoadPackage(AICPU_THREAD, path, fileName)
+    note right of PW
+      加载AICPU线程包
+      使用包工作器工厂
+    end note
+    
+    PW -> PF: CreatePackageWorker(AICPU_THREAD, paras)
+    note right of PF
+      工厂创建具体包工作器
+      返回AicpuThreadPackageWorker
+    end note
+    
+    PF --> PW: AicpuThreadPackageWorker实例
+    
+    PW -> PW: LoadPackage(path, fileName)
+    note right of PW
+      模板方法模式
+      执行包加载算法
+    end note
+    
+    PW -> PW: PreProcessPackage(path, fileName)
+    note right of PW
+      预处理
+      - 设置原始包路径
+      - 设置解压路径
+      - 计算包大小
+    end note
+    
+    PW -> FS: GetFileSize(realPath)
+    FS --> PW: fileSize
+    
+    PW -> PW: IsNeedLoadPackage()
+    note right of PW
+      检查是否需要加载
+      比较保存的校验码
+    end note
+    
+    alt 需要加载
+        PW -> PW: MoveOriginPackageToDecompressDir()
+        note right of PW
+          移动包到解压目录
+          创建目录结构
+        end note
+        
+        PW -> FS: mkdir(decompressPath)
+        FS --> PW: 成功
+        
+        PW -> FS: system(mv command)
+        FS --> PW: 成功
+        
+        PW -> PV: VerifyPackage()
+        note right of PW
+          验证包完整性
+          - CMS验证
+          - 驱动验证
+        end note
+        
+        PV -> FS: access(pkgPath)
+        FS --> PV: 文件存在
+        
+        PV -> PV: VerifyPackageByCms()
+        note right of PV
+          CMS验证
+          - 验证签名
+          - 检查证书链
+        end note
+        
+        PV --> PW: 验证成功
+        
+        PW -> PW: DecompressPackage()
+        note right of PW
+          解压包
+          执行tar命令
+        end note
+        
+        PW -> FS: system(tar -xzf command)
+        FS --> PW: 解压成功
+        
+        PW -> PW: PostProcessPackage()
+        note right of PW
+          后处理
+          - 设置解压时间
+          - 更新校验码
+          - 写入验证文件
+        end note
+        
+        PW --> PM: TSD_OK
+        
+    else 包已加载
+        PW --> PM: TSD_OK
+        note right of PM
+          包已存在且校验码匹配
+          跳过加载过程
+        end note
+    end
+    
+    PM --> TSD: TSD_OK
+    TSD --> User: 包加载成功
+    note right of User
+      AICPU内核包已成功加载
+      可以使用自定义算子
+    end note
+}
+
+package "Runtime包加载" {
+    Dev -> TSD: TsdLoadFileToDevice(deviceId, runtimePkgPath, runtimePkgName)
+    note right of TSD
+      开发者请求加载Runtime包
+      用于运行时环境
+    end note
+    
+    TSD -> PM: LoadFileToDevice(path, fileName)
+    note right of PM
+      检测包类型为RUNTIME
+      使用不同的包工作器
+    end note
+    
+    PM -> PW: GetInstance(deviceId, vfId)
+    PM -> PW: LoadPackage(RUNTIME, path, fileName)
+    
+    PW -> PF: CreatePackageWorker(RUNTIME, paras)
+    note right of PF
+      工厂创建Runtime包工作器
+      返回RuntimePackageWorker
+    end note
+    
+    PF --> PW: RuntimePackageWorker实例
+    
+    PW -> PW: LoadPackage(path, fileName)
+    note right of PW
+      Runtime包特定处理
+      - 验证Runtime版本
+      - 检查设备兼容性
+    end note
+    
+    PW -> PW: PreProcessPackage(path, fileName)
+    PW -> PW: MoveOriginPackageToDecompressDir()
+    PW -> PV: VerifyPackage()
+    PV -> PV: VerifyPackageByDrv()
+    note right of PV
+      驱动验证Runtime包
+      - 检查设备支持
+      - 验证包格式
+    end note
+    
+    PV --> PW: 验证成功
+    
+    PW -> PW: DecompressPackage()
+    PW -> PW: PostProcessPackage()
+    
+    PW --> PM: TSD_OK
+    PM --> TSD: TSD_OK
+    TSD --> Dev: Runtime包加载成功
+    note right of Dev
+      Runtime包已成功加载
+      运行时环境已更新
+    end note
+}
+
+package "扩展包加载" {
+    Dev -> TSD: TsdLoadFileToDevice(deviceId, extendPkgPath, extendPkgName)
+    note right of TSD
+      开发者请求加载扩展包
+      用于扩展功能
+    end note
+    
+    TSD -> PM: LoadFileToDevice(path, fileName)
+    note right of PM
+      检测包类型为EXTEND
+      使用扩展包工作器
+    end note
+    
+    PM -> PW: GetInstance(deviceId, vfId)
+    PM -> PW: LoadPackage(EXTEND, path, fileName)
+    
+    PW -> PF: CreatePackageWorker(EXTEND, paras)
+    note right of PF
+      工厂创建扩展包工作器
+      返回ExtendThreadPackageWorker
+    end note
+    
+    PF --> PW: ExtendThreadPackageWorker实例
+    
+    PW -> PW: LoadPackage(path, fileName)
+    note right of PW
+      扩展包特定处理
+      - 继承AicpuThreadPackageWorker
+      - 自定义后处理
+    end note
+    
+    PW -> PW: PreProcessPackage(path, fileName)
+    PW -> PW: MoveOriginPackageToDecompressDir()
+    PW -> PV: VerifyPackage()
+    PV --> PW: 验证成功
+    
+    PW -> PW: DecompressPackage()
+    
+    PW -> PW: PostProcessPackage()
+    note right of PW
+      扩展包自定义后处理
+      - 处理扩展配置
+      - 加载扩展插件
+    end note
+    
+    PW --> PM: TSD_OK
+    PM --> TSD: TSD_OK
+    TSD --> Dev: 扩展包加载成功
+    note right of Dev
+      扩展包已成功加载
+      扩展功能已启用
+    end note
+}
+
+package "包加载失败处理" {
+    User -> TSD: TsdLoadFileToDevice(deviceId, pkgPath, pkgName)
+    TSD -> PM: LoadFileToDevice(path, fileName)
+    
+    alt 文件不存在
+        PM -> FS: access(pkgPath)
+        FS --> PM: 文件不存在
+        PM --> TSD: TSD_FILE_NOT_FOUND
+        TSD --> User: 加载失败
+        note right of User
+          文件不存在
+          检查文件路径
+        end note
+        
+    else 包验证失败
+        PM -> PW: LoadPackage(type, path, fileName)
+        PW -> PV: VerifyPackage()
+        PV --> PW: 验证失败
+        PW --> PM: TSD_VERIFY_FAILED
+        PM --> TSD: TSD_VERIFY_FAILED
+        TSD --> User: 加载失败
+        note right of User
+          包验证失败
+          检查包完整性
+          检查签名
+        end note
+        
+    else 解压失败
+        PW -> PW: DecompressPackage()
+        PW -> FS: system(tar command)
+        FS --> PW: 解压失败
+        PW --> PM: TSD_DECOMPRESS_FAILED
+        PM --> TSD: TSD_DECOMPRESS_FAILED
+        TSD --> User: 加载失败
+        note right of User
+          解压失败
+          检查磁盘空间
+          检查文件权限
+        end note
+        
+    else 设备空间不足
+        PM -> Device: 检查设备空间
+        Device --> PM: 空间不足
+        PM --> TSD: TSD_DEVICE_NO_SPACE
+        TSD --> User: 加载失败
+        note right of User
+          设备空间不足
+          清理设备空间
+          删除不必要的包
+        end note
+    end
+}
+
+note right of User
+  用例参与者:
+  - 用户: 使用TSD的最终用户
+  - 开发者: TSD的开发者
+  - 文件系统: 本地文件系统
+  - 设备: NPU设备
+  
+  主要场景:
+  1. AICPU内核包加载
+  2. Runtime包加载
+  3. 扩展包加载
+  4. 包加载失败处理
+  
+  包类型:
+  - AICPU内核包: 自定义算子
+  - Runtime包: 运行时环境
+  - 扩展包: 扩展功能
+  - DShape包: 形状库
+  - OM包: 算子模型
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+3.3 进程管理用例
+--------------------------------------------------------------------------------
+
+@startuml
+title 进程管理用例
+left to right direction
+
+actor "应用程序" as App
+actor "监控工具" as Monitor
+participant "TSD客户端" as TSD
+participant "进程模式管理器" as PM
+participant "HDC客户端" as HC
+participant "设备TSD" as Device
+
+package "进程启动流程" {
+    App -> TSD: TsdOpen(deviceId, rankSize)
+    note right of TSD
+      应用程序请求打开TSD
+      指定设备ID和rank大小
+    end note
+    
+    TSD -> PM: Open(rankSize)
+    note right of PM
+      检查是否需要启动进程
+      - 检查HCCP进程
+      - 检查计算机进程
+      - 检查队列调度进程
+    end note
+    
+    PM -> PM: CheckNeedToOpen(rankSize, startInfo)
+    note right of PM
+      根据rank大小决定启动哪些进程
+      rankSize=1: 只启动CP
+      rankSize>1: 启动HCCP和CP
+    end note
+    
+    alt rankSize=1 (单卡)
+        PM -> PM: startInfo.startHccp_ = false
+        PM -> PM: startInfo.startCp_ = true
+        note right of PM
+          单卡场景
+          只启动计算机进程
+        end note
+        
+    else rankSize>1 (多卡)
+        PM -> PM: startInfo.startHccp_ = true
+        PM -> PM: startInfo.startCp_ = true
+        note right of PM
+          多卡场景
+          启动HCCP和CP
+          HCCP负责多卡通信
+        end note
+    end
+    
+    PM -> HC: SendMsg(sessionId, openMsg)
+    note right of PM
+      发送打开进程消息
+      包含进程启动信息
+    end note
+    
+    HC -> Device: HDC消息
+    note right of Device
+      设备接收启动命令
+      根据startInfo启动进程
+    end note
+    
+    Device -> Device: 启动HCCP进程
+    note right of Device
+      如果startHccp_=true
+      启动主机通信控制进程
+    end note
+    
+    Device -> Device: 启动计算机进程
+    note right of Device
+      如果startCp_=true
+      启动AICPU调度进程
+    end note
+    
+    Device -> Device: 启动队列调度进程
+    note right of Device
+      如果需要队列调度
+      启动队列调度进程
+    end note
+    
+    Device --> HC: 进程启动响应
+    note right of HC
+      包含进程PID信息
+      - HCCP PID
+      - CP PID
+      - QS PID
+    end note
+    
+    HC --> PM: 消息处理
+    note right of PM
+      处理进程启动响应
+      保存进程PID
+      更新进程状态
+    end note
+    
+    PM --> TSD: TSD_OK
+    TSD --> App: 进程启动成功
+    note right of App
+      所有进程已成功启动
+      可以开始训练/推理
+    end note
+}
+
+package "进程关闭流程" {
+    App -> TSD: TsdClose(deviceId)
+    note right of TSD
+      应用程序请求关闭TSD
+      释放设备资源
+    end note
+    
+    TSD -> PM: Close(flag)
+    note right of PM
+      关闭所有进程
+      清理资源
+    end note
+    
+    PM -> HC: SendMsg(sessionId, closeMsg)
+    note right of PM
+      发送关闭进程消息
+      包含关闭标志
+    end note
+    
+    HC -> Device: HDC消息
+    note right of Device
+      设备接收关闭命令
+      开始关闭进程
+    end note
+    
+    Device -> Device: 停止队列调度进程
+    note right of Device
+      首先停止QS
+      优雅关闭
+    end note
+    
+    Device -> Device: 停止计算机进程
+    note right of Device
+      停止AICPU调度进程
+      清理任务队列
+    end note
+    
+    Device -> Device: 停止HCCP进程
+    note right of Device
+      停止主机通信控制进程
+      清理通信资源
+    end note
+    
+    Device --> HC: 进程关闭响应
+    note right of HC
+      包含关闭结果
+      - 成功/失败状态
+      - 错误信息
+    end note
+    
+    HC --> PM: 消息处理
+    note right of PM
+      处理进程关闭响应
+      清理本地资源
+      - 关闭HDC会话
+      - 清理进程PID
+    end note
+    
+    PM -> PM: Destroy()
+    note right of PM
+      销毁进程管理器
+      释放所有资源
+    end note
+    
+    PM --> TSD: TSD_OK
+    TSD --> App: 进程关闭成功
+    note right of App
+      所有进程已成功关闭
+      设备资源已释放
+    end note
+}
+
+package "进程状态查询" {
+    Monitor -> TSD: TsdGetSubProcStatus(deviceId, pidInfo, arrayLen)
+    note right of TSD
+      监控工具查询进程状态
+      获取进程运行信息
+    end note
+    
+    TSD -> PM: GetSubProcStatus(pidInfo, arrayLen)
+    note right of PM
+      查询子进程状态
+      - HCCP状态
+      - CP状态
+      - QS状态
+    end note
+    
+    PM -> HC: SendMsg(sessionId, statusMsg)
+    note right of PM
+      发送状态查询消息
+      请求进程状态信息
+    end note
+    
+    HC -> Device: HDC消息
+    Device --> HC: 进程状态响应
+    note right of HC
+      包含进程状态信息
+      - 进程PID
+      - 进程状态(运行/停止/错误)
+      - CPU使用率
+      - 内存使用率
+    end note
+    
+    HC --> PM: 消息处理
+    note right of PM
+      处理状态响应
+      填充状态数组
+    end note
+    
+    PM --> TSD: TSD_OK
+    TSD --> Monitor: 状态查询成功
+    note right of Monitor
+      获得进程状态信息
+      可以显示监控信息
+    end note
+}
+
+package "子进程管理" {
+    App -> TSD: TsdProcessOpenSubProc(deviceId, openArgs)
+    note right of TSD
+      应用程序请求打开子进程
+      用于自定义进程
+    end note
+    
+    TSD -> PM: ProcessOpenSubProc(openArgs)
+    note right of PM
+      打开子进程
+      - UDF进程
+      - ADPROF进程
+      - 其他自定义进程
+    end note
+    
+    PM -> HC: SendMsg(sessionId, openSubProcMsg)
+    note right of PM
+      发送打开子进程消息
+      包含进程参数
+    end note
+    
+    HC -> Device: HDC消息
+    Device -> Device: 启动子进程
+    note right of Device
+      根据参数启动子进程
+      - 进程类型
+      - 启动参数
+      - 环境变量
+    end note
+    
+    Device --> HC: 子进程启动响应
+    HC --> PM: 消息处理
+    PM --> TSD: TSD_OK
+    TSD --> App: 子进程启动成功
+    
+    App -> TSD: TsdProcessCloseSubProc(deviceId, closePid)
+    note right of TSD
+      应用程序请求关闭子进程
+      指定进程PID
+    end note
+    
+    TSD -> PM: ProcessCloseSubProc(closePid)
+    PM -> HC: SendMsg(sessionId, closeSubProcMsg)
+    HC -> Device: HDC消息
+    Device -> Device: 停止子进程
+    Device --> HC: 子进程关闭响应
+    HC --> PM: 消息处理
+    PM --> TSD: TSD_OK
+    TSD --> App: 子进程关闭成功
+}
+
+package "进程异常处理" {
+    App -> TSD: TsdOpen(deviceId, rankSize)
+    TSD -> PM: Open(rankSize)
+    PM -> HC: SendMsg(sessionId, openMsg)
+    HC -> Device: HDC消息
+    
+    alt 进程启动失败
+        Device -> Device: 启动进程失败
+        Device --> HC: 错误响应
+        note right of HC
+          包含错误信息
+          - 错误码
+          - 错误描述
+          - 错误日志
+        end note
+        
+        HC --> PM: 消息处理
+        PM --> TSD: TSD_PROCESS_START_FAILED
+        TSD --> App: 进程启动失败
+        note right of App
+          进程启动失败
+          检查设备日志
+          检查资源可用性
+        end note
+        
+    else 进程崩溃
+        Device -> Device: 进程运行中崩溃
+        Device --> HC: 崩溃通知
+        HC --> PM: 消息处理
+        note right of PM
+          处理进程崩溃
+          - 记录崩溃信息
+          - 尝试重启进程
+        end note
+        
+        PM -> PM: 重启进程
+        note right of PM
+          自动重启机制
+          - 清理资源
+          - 重新启动
+        end note
+        
+        alt 重启成功
+            PM --> App: 进程已恢复
+            note right of App
+              进程已成功重启
+              继续正常工作
+            end note
+            
+        else 重启失败
+            PM --> TSD: TSD_PROCESS_RESTART_FAILED
+            TSD --> App: 进程恢复失败
+            note right of App
+              进程重启失败
+              需要人工干预
+            end note
+        end
+        
+    else 资源不足
+        Device -> Device: 检测到资源不足
+        Device --> HC: 资源不足通知
+        HC --> PM: 消息处理
+        PM --> TSD: TSD_INSUFFICIENT_RESOURCES
+        TSD --> App: 资源不足
+        note right of App
+          设备资源不足
+          - 内存不足
+          - CPU不足
+          - 显存不足
+        end note
+    end
+}
+
+note right of App
+  用例参与者:
+  - 应用程序: 使用TSD的ML框架
+  - 监控工具: 系统监控工具
+  
+  主要场景:
+  1. 进程启动流程
+  2. 进程关闭流程
+  3. 进程状态查询
+  4. 子进程管理
+  5. 进程异常处理
+  
+  进程类型:
+  - HCCP: 主机通信控制进程
+  - CP: 计算机进程(AICPU调度器)
+  - QS: 队列调度进程
+  - UDF: 用户定义函数进程
+  - ADPROF: 高级性能分析进程
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+3.4 消息通信用例
+--------------------------------------------------------------------------------
+
+@startuml
+title 消息通信用例
+left to right direction
+
+actor "客户端应用" as Client
+actor "服务端应用" as Server
+participant "HDC客户端" as HC
+participant "HDC服务端" as HS
+participant "消息解析客户端" as MPC
+participant "消息解析服务端" as MPS
+participant "版本验证" as VV
+
+package "客户端到服务端消息" {
+    Client -> HC: SendMsg(sessionId, openMsg)
+    note right of HC
+      客户端发送打开进程消息
+      请求启动设备进程
+    end note
+    
+    HC -> VV: SetVersionInfo(openMsg)
+    note right of VV
+      设置版本信息
+      - 客户端版本
+      - 支持的功能列表
+    end note
+    
+    VV --> HC: 消息(带版本信息)
+    
+    HC -> HC: SendNormalMsg(msg, session)
+    note right of HC
+      发送普通消息
+      处理消息序列化
+    end note
+    
+    HC -> HS: HDC消息
+    note right of HS
+      通过驱动层传输
+      包含协议头和消息体
+    end note
+    
+    HS -> VV: PeerVersionCheck(msg.versionInfo())
+    note right of VV
+      检查对端版本
+      验证版本兼容性
+    end note
+    
+    alt 版本兼容
+        VV --> HS: 版本兼容
+        HS -> HS: 处理消息
+        note right of HS
+          处理客户端消息
+          执行相应操作
+        end note
+        
+        HS -> HS: 构建响应消息
+        note right of HS
+          构建响应消息
+          - 响应码
+          - 结果数据
+          - 错误信息
+        end note
+        
+        HS -> HC: HDC响应消息
+        HC -> VV: SetVersionInfo(responseMsg)
+        VV --> HC: 响应消息(带版本信息)
+        
+        HC -> Client: 接收响应
+        note right of Client
+          客户端接收响应
+          处理响应结果
+        end note
+        
+    else 版本不兼容
+        VV --> HS: 版本不兼容
+        HS -> HS: 构建错误响应
+        note right of HS
+          返回版本不兼容错误
+          - 错误码: VERSION_MISMATCH
+          - 建议升级版本
+        end note
+        
+        HS --> HC: 错误响应
+        HC --> Client: 版本不兼容错误
+        note right of Client
+          版本不兼容
+          需要升级软件
+        end note
+    end
+}
+
+package "服务端到客户端消息" {
+    Server -> HS: SendMsg(sessionId, notifyMsg)
+    note right of HS
+      服务端发送通知消息
+      通知客户端某些事件
+    end note
+    
+    HS -> VV: SetVersionInfo(notifyMsg)
+    VV --> HS: 消息(带版本信息)
+    
+    HS -> HC: HDC消息
+    note right of HC
+      通过驱动层传输
+      从服务端到客户端
+    end note
+    
+    HC -> VV: PeerVersionCheck(msg.versionInfo())
+    note right of VV
+      检查对端版本
+      验证版本兼容性
+    end note
+    
+    VV --> HC: 版本兼容
+    
+    HC -> MPC: ProcessMessage(sessionId, msg)
+    note right of MPC
+      客户端消息处理
+      分发到注册的处理器
+    end note
+    
+    MPC -> MPC: parseFuncMap_.find(msg.type())
+    note right of MPC
+      查找消息处理器
+      根据消息类型路由
+    end note
+    
+    alt 找到处理器
+        MPC --> MPC: 处理器函数
+        note right of MPC
+          调用注册的处理函数
+          - ServerToClientMsgProc
+          - PackageInfoMsgProc
+          - CapabilityResMsgProc
+        end note
+        
+        MPC -> Client: 处理消息
+        note right of Client
+          客户端处理消息
+          更新内部状态
+        end note
+        
+    else 未找到处理器
+        MPC -> MPC: 打印警告
+        note right of MPC
+          消息类型未注册
+          可能是版本不匹配
+        end note
+    end
+}
+
+package "长消息传输" {
+    Client -> HC: SendLargeMsg(sessionId, largeData)
+    note right of HC
+      客户端发送大数据
+      需要分片传输
+    end note
+    
+    HC -> HC: 分片消息
+    note right of HC
+      将大数据分成多个分片
+      每个分片不超过最大大小
+    end note
+    
+    loop 发送消息分片
+        HC -> HC: SendNormalLongMsg(fragment, session)
+        note right of HC
+          发送长消息分片
+          包含分片信息
+          - 分片索引
+          - 总分片数
+          - 当前分片数据
+        end note
+        
+        HC -> HS: HDC消息分片
+        note right of HS
+          服务端接收消息分片
+          暂存分片数据
+        end note
+        
+        HS -> HS: 组装消息
+        note right of HS
+          组装完整消息
+          等待所有分片到达
+        end note
+    end
+    
+    HS -> HS: 处理完整消息
+    note right of HS
+      所有分片已到达
+      处理完整消息
+    end note
+    
+    HS -> HC: 响应消息
+    HC --> Client: 接收响应
+}
+
+package "消息重传机制" {
+    Client -> HC: SendMsg(sessionId, requestMsg)
+    HC -> HS: HDC消息
+    
+    alt 消息传输失败
+        HS -> HS: 检测到传输错误
+        note right of HS
+          网络错误
+          驱动错误
+          超时
+        end note
+        
+        HS -> HS: 重传消息
+        note right of HS
+          自动重传机制
+          - 检查重传次数
+          - 延迟重传
+        end note
+        
+        alt 重传成功
+            HS -> HC: HDC消息
+            HC --> Client: 接收响应
+            note right of Client
+              消息重传成功
+              正常处理响应
+            end note
+            
+        else 重传失败
+            HS -> HC: 错误响应
+            HC --> Client: 重传失败
+            note right of Client
+              重传失败
+              达到最大重传次数
+            end note
+        end
+        
+    else 消息处理超时
+        HC -> HC: 等待响应超时
+        note right of HC
+          等待响应超时
+          可能服务端处理慢
+        end note
+        
+        HC -> HC: 重传请求或等待
+        note right of HC
+          根据策略决定
+          - 重传请求
+          - 继续等待
+        end note
+        
+        alt 继续等待
+            HC -> HS: HDC消息
+            HS --> HC: 响应消息
+            HC --> Client: 接收响应
+            note right of Client
+              最终接收到响应
+              虽然有延迟
+            end note
+            
+        else 重传请求
+            HC -> HS: HDC消息
+            note right of HC
+              重传原始请求
+              服务端可能已处理
+            end note
+            
+            HS -> HC: 响应消息
+            HC --> Client: 接收响应
+        end
+    end
+}
+
+package "版本协商" {
+    Client -> HC: GetInstance(deviceId, TSD)
+    note right of HC
+      客户端获取HDC实例
+      创建版本验证器
+    end note
+    
+    HC -> VV: MakeVersionVerifyNoThrow()
+    note right of VV
+      创建版本验证器
+      用于版本协商
+    end note
+    
+    VV --> HC: VersionVerify实例
+    
+    Client -> HC: SendMsg(sessionId, firstMsg)
+    note right of HC
+      客户端发送第一条消息
+      包含客户端版本信息
+    end note
+    
+    HC -> VV: SetVersionInfo(firstMsg)
+    note right of VV
+      设置客户端版本信息
+      - 客户端版本号
+      - 支持的功能列表
+    end note
+    
+    HC -> HS: HDC消息
+    HS -> VV: PeerVersionCheck(msg.versionInfo())
+    note right of VV
+      服务端检查客户端版本
+      验证版本兼容性
+    end note
+    
+    alt 版本兼容
+        VV --> HS: 版本兼容
+        note right of HS
+          版本兼容
+          可以正常通信
+        end note
+        
+        HS -> VV: ParseVersionInfo(msg.versionInfo())
+        note right of VV
+          解析客户端版本信息
+          保存客户端功能列表
+        end note
+        
+        HS -> HS: 构建响应消息
+        note right of HS
+          包含服务端版本信息
+          - 服务端版本号
+          - 支持的功能列表
+        end note
+        
+        HS -> HC: 响应消息
+        HC -> VV: PeerVersionCheck(responseMsg.versionInfo())
+        note right of VV
+          客户端检查服务端版本
+          验证版本兼容性
+        end note
+        
+        VV --> HC: 版本兼容
+        HC --> Client: 响应消息
+        note right of Client
+          版本协商成功
+          可以正常通信
+        end note
+        
+    else 版本不兼容
+        VV --> HS: 版本不兼容
+        note right of HS
+          版本不兼容
+          需要升级
+        end note
+        
+        HS -> HS: 构建错误响应
+        note right of HS
+          返回版本不兼容错误
+          - 错误码: VERSION_MISMATCH
+          - 建议的版本
+        end note
+        
+        HS --> HC: 错误响应
+        HC --> Client: 版本不兼容错误
+        note right of Client
+          版本不兼容
+          需要升级软件
+        end note
+    end
+}
+
+note right of Client
+  用例参与者:
+  - 客户端应用: 使用TSD的客户端应用
+  - 服务端应用: 设备上的TSD服务
+  
+  主要场景:
+  1. 客户端到服务端消息
+  2. 服务端到客户端消息
+  3. 长消息传输
+  4. 消息重传机制
+  5. 版本协商
+  
+  消息类型:
+  - 打开/关闭进程消息
+  - 包信息消息
+  - 性能分析配置消息
+  - 能力查询消息
+  - 进程状态消息
+  - 错误通知消息
+end note
+@enduml
+
+================================================================================
+用例图结束
+================================================================================

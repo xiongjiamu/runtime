@@ -1,0 +1,625 @@
+@startuml
+title 重构后核心架构类图
+skinparam classAttributeIconSize 0
+scale 0.7
+
+package "接口层" {
+    interface IProcessLifecycle {
+        + {abstract} Open(rankSize): TSD_StatusT
+        + {abstract} Close(flag): TSD_StatusT
+        + {abstract} Destroy(): void
+        + {abstract} GetStatus(): ProcessStatus
+    }
+    
+    interface IPackageManagement {
+        + {abstract} LoadFileToDevice(filePath, pathLen, fileName, fileNameLen): TSD_StatusT
+        + {abstract} RemoveFileOnDevice(filePath, pathLen): TSD_StatusT
+    }
+    
+    interface IProfilingControl {
+        + {abstract} UpdateProfilingConf(flag): TSD_StatusT
+        + {abstract} StartProfiling(): TSD_StatusT
+        + {abstract} StopProfiling(): TSD_StatusT
+    }
+    
+    interface ICapabilityQuery {
+        + {abstract} CapabilityGet(type, ptr): TSD_StatusT
+        + {abstract} HasCapability(type): bool
+    }
+    
+    interface ISubProcessManagement {
+        + {abstract} ProcessOpenSubProc(openArgs): TSD_StatusT
+        + {abstract} ProcessCloseSubProc(pid): TSD_StatusT
+        + {abstract} GetSubProcStatus(pidInfo, arrayLen): TSD_StatusT
+        + {abstract} ProcessCloseSubProcList(closeList, listSize): TSD_StatusT
+        + {abstract} GetSubProcListStatus(pidInfo, arrayLen): TSD_StatusT
+    }
+    
+    interface INetworkService {
+        + {abstract} InitQs(initInfo): TSD_StatusT
+        + {abstract} NotifyPmToStartTsdaemon(): TSD_StatusT
+        + {abstract} OpenNetService(args): TSD_StatusT
+        + {abstract} CloseNetService(): TSD_StatusT
+    }
+    
+    interface ICommunicationChannel {
+        + {abstract} Connect(): TSD_StatusT
+        + {abstract} Disconnect(): TSD_StatusT
+        + {abstract} SendMessage(msg): TSD_StatusT
+        + {abstract} ReceiveMessage(msg, timeout): TSD_StatusT
+        + {abstract} CreateSession(sessionId): TSD_StatusT
+        + {abstract} CloseSession(sessionId): TSD_StatusT
+        + {abstract} IsConnected(): bool
+    }
+    
+    interface IPackageVerifier {
+        + {abstract} Verify(packagePath): TSD_StatusT
+        + {abstract} GetVerifyType(): VerifyType
+    }
+    
+    interface IConfigurationProvider {
+        + {abstract} GetString(key): optional<string>
+        + {abstract} GetInt32(key): optional<int32_t>
+        + {abstract} GetBool(key): optional<bool>
+        + {abstract} SetValue(key, value): TSD_StatusT
+    }
+    
+    interface ILogger {
+        + {abstract} Info(message): void
+        + {abstract} Error(message): void
+        + {abstract} Warn(message): void
+        + {abstract} Debug(message): void
+    }
+}
+
+package "客户端管理层" {
+    class ClientManager {
+        - logicDeviceId_: uint32_t
+        - initFlag_: atomic_bool
+        - profilingMode_: ProfilingMode
+        + GetInstance(deviceId, mode): shared_ptr<ClientManager>
+        + CheckDestructFlag(deviceId): bool
+        + GetClientRunMode(deviceId): RunningMode
+        + SetProfilingCallback(callback): void
+        + GetProfilingCallback(): MsprofReporterCallback
+        + SetRunMode(valueStr): TSD_StatusT
+        + SetAicpuSchedMode(schedMode): TSD_StatusT
+        + GetPlatformInfo(deviceId): TSD_StatusT
+        + GetPlatInfoChipType(): uint32_t
+        + GetDriverVersion(driverVersion): TSD_StatusT
+        + IsAdcEnv(): bool
+        + GetPackageTitle(packageTitle): bool
+        + IsNumeric(str): bool
+        + IsSupportSetVisibleDevices(): bool
+        + SplitString(str, result): void
+        + GetVisibleDevices(): bool
+        + ChangeUserDeviceIdToLogicDeviceId(userDevId, logicDevId): TSD_StatusT
+    }
+    
+    class ProcessModeManager {
+        - processLifecycle_: shared_ptr<IProcessLifecycle>
+        - packageDeployment_: shared_ptr<IPackageDeployment>
+        - profilingControl_: shared_ptr<IProfilingControl>
+        - capabilityQuery_: shared_ptr<ICapabilityQuery>
+        - subProcessManagement_: shared_ptr<ISubProcessManagement>
+        - networkService_: shared_ptr<INetworkService>
+        - deviceId_: uint32_t
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + ProcessCloseSubProcList(...): TSD_StatusT
+        + GetSubProcListStatus(...): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+    }
+    
+    class ThreadModeManager {
+        - processLifecycle_: shared_ptr<IProcessLifecycle>
+        - packageDeployment_: shared_ptr<IPackageDeployment>
+        - profilingControl_: shared_ptr<IProfilingControl>
+        - capabilityQuery_: shared_ptr<ICapabilityQuery>
+        - subProcessManagement_: shared_ptr<ISubProcessManagement>
+        - networkService_: shared_ptr<INetworkService>
+        - deviceId_: uint32_t
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + InitQs(initInfo): TSD_StatusT
+        + Destroy(): void
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + LoadFileToDevice(...): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + GetSubProcStatus(...): TSD_StatusT
+        + RemoveFileOnDevice(...): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + ProcessCloseSubProcList(...): TSD_StatusT
+        + GetSubProcListStatus(...): TSD_StatusT
+        + OpenNetService(...): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+    }
+    
+    class AicpuThreadModeManager {
+        - processLifecycle_: shared_ptr<IProcessLifecycle>
+        - packageDeployment_: shared_ptr<IPackageDeployment>
+        - profilingControl_: shared_ptr<IProfilingControl>
+        - capabilityQuery_: shared_ptr<ICapabilityQuery>
+        - subProcessManagement_: shared_ptr<ISubProcessManagement>
+        - networkService_: shared_ptr<INetworkService>
+        - threadModeManager_: unique_ptr<ThreadModeManager>
+        - deviceId_: uint32_t
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + ProcessOpenSubProc(...): TSD_StatusT
+        + GetHdcConctStatus(hdcSessStat): TSD_StatusT
+        + ProcessCloseSubProcList(...): TSD_StatusT
+        + GetSubProcListStatus(...): TSD_StatusT
+    }
+    
+    ClientManager <|.. IProcessLifecycle
+    ClientManager <|.. IPackageManagement
+    ClientManager <|.. IProfilingControl
+    ClientManager <|.. ICapabilityQuery
+    ClientManager <|.. ISubProcessManagement
+    ClientManager <|.. INetworkService
+    
+    ProcessModeManager ..> IProcessLifecycle
+    ProcessModeManager ..> IPackageManagement
+    ProcessModeManager ..> IProfilingControl
+    ProcessModeManager ..> ICapabilityQuery
+    ProcessModeManager ..> ISubProcessManagement
+    ProcessModeManager ..> INetworkService
+    
+    ThreadModeManager ..> IProcessLifecycle
+    ThreadModeManager ..> IPackageManagement
+    ThreadModeManager ..> IProfilingControl
+    ThreadModeManager ..> ICapabilityQuery
+    ThreadModeManager ..> ISubProcessManagement
+    ThreadModeManager ..> INetworkService
+    
+    AicpuThreadModeManager ..> IProcessLifecycle
+    AicpuThreadModeManager ..> IPackageManagement
+    AicpuThreadModeManager ..> IProfilingControl
+    AicpuThreadModeManager ..> ICapabilityQuery
+    AicpuThreadModeManager ..> ISubProcessManagement
+    AicpuThreadModeManager ..> INetworkService
+    AicpuThreadModeManager *-- ThreadModeManager
+}
+
+package "管理器层" {
+    class ProcessLifecycleManager {
+        - commChannel_: shared_ptr<ICommunicationChannel>
+        - logger_: shared_ptr<ILogger>
+        - state_: ProcessState
+        - processInfo_: ProcessInfo
+        + Open(rankSize): TSD_StatusT
+        + Close(flag): TSD_StatusT
+        + Destroy(): void
+        + GetStatus(): ProcessStatus
+        + IsHealthy(): bool
+        + GetProcessInfo(): ProcessInfo
+    }
+    
+    class PackageDeploymentManager {
+        - packageWorker_: shared_ptr<IPackageWorker>
+        - verifier_: shared_ptr<IPackageVerifier>
+        - logger_: shared_ptr<ILogger>
+        - loadedPackages_: map<PackageType, PackageInfo>
+        + LoadPackage(info): TSD_StatusT
+        + UnloadPackage(type): TSD_StatusT
+        + GetPackageStatus(type): PackageStatus
+        + GetLoadedPackages(): vector<PackageInfo>
+    }
+    
+    class ProfilingManager {
+        - commChannel_: shared_ptr<ICommunicationChannel>
+        - logger_: shared_ptr<ILogger>
+        - config_: ProfilingConfig
+        - state_: ProfilingState
+        + UpdateProfilingConf(flag): TSD_StatusT
+        + StartProfiling(): TSD_StatusT
+        + StopProfiling(): TSD_StatusT
+        + GetStatus(): ProfilingStatus
+    }
+    
+    class CapabilityManager {
+        - commChannel_: shared_ptr<ICommunicationChannel>
+        - logger_: shared_ptr<ILogger>
+        - capabilityCache_: map<CapabilityType, CapabilityInfo>
+        + CapabilityGet(type, ptr): TSD_StatusT
+        + HasCapability(type): bool
+        + GetSupportedCapabilities(): vector<CapabilityType>
+    }
+    
+    class SubProcessManager {
+        - commChannel_: shared_ptr<ICommunicationChannel>
+        - logger_: shared_ptr<ILogger>
+        - processes_: map<ProcessId, SubProcessInfo>
+        + ProcessOpenSubProc(openArgs): TSD_StatusT
+        + ProcessCloseSubProc(pid): TSD_StatusT
+        + ProcessCloseSubProcList(pids): TSD_StatusT
+        + GetSubProcStatus(pidInfo, arrayLen): TSD_StatusT
+        + GetSubProcListStatus(pidInfo, arrayLen): TSD_StatusT
+        + GetAllStatus(): vector<SubProcessInfo>
+    }
+    
+    class NetworkServiceManager {
+        - commChannel_: shared_ptr<ICommunicationChannel>
+        - logger_: shared_ptr<ILogger>
+        - qsConfig_: QsConfig
+        + InitQs(initInfo): TSD_StatusT
+        + NotifyPmToStartTsdaemon(): TSD_StatusT
+        + OpenNetService(args): TSD_StatusT
+        + CloseNetService(): TSD_StatusT
+    }
+    
+    ProcessLifecycleManager ..> ICommunicationChannel
+    ProcessLifecycleManager ..> ILogger
+    
+    PackageDeploymentManager ..> IPackageWorker
+    PackageDeploymentManager ..> IPackageVerifier
+    PackageDeploymentManager ..> ILogger
+    
+    ProfilingManager ..> ICommunicationChannel
+    ProfilingManager ..> ILogger
+    
+    CapabilityManager ..> ICommunicationChannel
+    CapabilityManager ..> ILogger
+    
+    SubProcessManager ..> ICommunicationChannel
+    SubProcessManager ..> ILogger
+    
+    NetworkServiceManager ..> ICommunicationChannel
+    NetworkServiceManager ..> ILogger
+}
+
+package "通信层" {
+    class HdcCommunicationChannel {
+        - logger_: shared_ptr<ILogger>
+        - versionVerifier_: shared_ptr<IVersionVerifier>
+        - deviceId_: uint32_t
+        - serviceType_: HDCServiceType
+        - hdcClient_: HDC_CLIENT
+        - sessions_: map<SessionId, HDC_SESSION>
+        - messageHandlers_: map<MessageType, MessageHandler>
+        - connectionState_: ConnectionState
+        + Connect(): TSD_StatusT
+        + Disconnect(): TSD_StatusT
+        + SendMessage(msg): TSD_StatusT
+        + ReceiveMessage(msg, timeout): TSD_StatusT
+        + CreateSession(sessionId): TSD_StatusT
+        + CloseSession(sessionId): TSD_StatusT
+        + IsConnected(): bool
+        + RegisterMessageHandler(type, handler): void
+    }
+    
+    class MockCommunicationChannel {
+        - connected_: bool
+        - nextMessage_: Message
+        - connectResult_: TSD_StatusT
+        - sentMessages_: vector<Message>
+        - sessions_: map<SessionId, SessionStatus>
+        + Connect(): TSD_StatusT
+        + Disconnect(): TSD_StatusT
+        + SendMessage(msg): TSD_StatusT
+        + ReceiveMessage(msg, timeout): TSD_StatusT
+        + CreateSession(sessionId): TSD_StatusT
+        + CloseSession(sessionId): TSD_StatusT
+        + IsConnected(): bool
+        + RegisterMessageHandler(type, handler): void
+        + SetConnected(connected): void
+        + SetNextMessage(message): void
+        + SetConnectResult(result): void
+        + GetSentMessages(): vector<Message>
+    }
+    
+    class VersionVerifier {
+        - peerVersion_: uint32_t
+        - peerFeatureList_: map<MessageType, set<string>>
+        - alreadyCheckedList_: map<MessageType, bool>
+        + PeerVersionCheck(peerVersionInfo): bool
+        + SpecialFeatureCheck(msgType): bool
+        + ParseVersionInfo(peerVersionInfo): void
+        + SetVersionInfo(msg): void
+    }
+    
+    class MessageParser {
+        - messageHandlers_: map<MessageType, MessageHandler>
+        + ProcessMessage(sessionId, msg): void
+        + RegisterMessageHandler(type, handler): void
+    }
+    
+    HdcCommunicationChannel ..> ICommunicationChannel
+    MockCommunicationChannel ..> ICommunicationChannel
+    HdcCommunicationChannel ..> ILogger
+    HdcCommunicationChannel ..> IVersionVerifier
+}
+
+package "包管理层" {
+    class PackageWorker {
+        - packageWorkerFactory_: shared_ptr<IPackageWorkerFactory>
+        - workers_: array<shared_ptr<IPackageWorker>, PACKAGE_WORKER_MAX+1>
+        - deviceId_: uint32_t
+        - vfId_: uint32_t
+        + GetInstance(devId, vfId): shared_ptr<PackageWorker>
+        + LoadPackage(type, path, fileName): TSD_StatusT
+        + UnloadPackage(type): TSD_StatusT
+        + GetPackageCheckCode(type): uint64_t
+        + ClearPackageCheckCode(type): void
+        + GetPackageWorker(type): shared_ptr<IPackageWorker>
+        + DestroyPackageWorker(): void
+        + SetAsanMode(isAsan): void
+    }
+    
+    class PackageWorkerFactory {
+        - creatorMap_: map<PackageWorkerType, PackageWorkerCreateFunc>
+        + GetInstance(): PackageWorkerFactory&
+        + RegisterPackageWorker(type, func): bool
+        + CreatePackageWorker(type, paras): shared_ptr<IPackageWorker>
+    }
+    
+    class BasePackageWorker {
+        - deviceId_: uint32_t
+        - vfId_: uint32_t
+        - uniqueVfId_: uint32_t
+        - originPackagePath_: PackagePath
+        - decomPackagePath_: PackagePath
+        - isVfMode_: bool
+        - isAsanMode_: bool
+        - originPackageSize_: uint64_t
+        - checkCode_: uint64_t
+        + {abstract} LoadPackage(packagePath, packageName): TSD_StatusT
+        + {abstract} UnloadPackage(): TSD_StatusT
+        + {abstract} SetDecompressPackagePath(): void
+        + {abstract} GetMovePackageToDecompressDirCmd(): string
+        + {abstract} GetDecompressPackageCmd(): string
+        + GetPackageCheckCode(): uint64_t
+        + ClearPackageCheckCode(): void
+        + SetAsanMode(mode): void
+    }
+    
+    class AicpuThreadPackageWorker {
+        - verifyFileName_: string
+        - verifyFilePath_: string
+        - soInstallRootPath_: string
+        - fd_: int32_t
+        + LoadPackage(packagePath, packageName): TSD_StatusT
+        + UnloadPackage(): TSD_StatusT
+        - PreProcessPackage(packagePath, packageName): void
+        - SetDecompressPackagePath(): void
+        - OpenVerifyFile(): TSD_StatusT
+        - IsNeedLoadPackage(): bool
+        - GetSavedCheckCodeShared(savedCheckCode): TSD_StatusT
+        - GetMovePackageToDecompressDirCmd(): string
+        - GetDecompressPackageCmd(): string
+        - PostProcessPackage(): TSD_StatusT
+        - WriteCheckCode(fd, checkCode): TSD_StatusT
+    }
+    
+    class ExtendThreadPackageWorker {
+        + PostProcessPackage(): TSD_StatusT
+    }
+    
+    class CmsPackageVerifier {
+        - pkgPath_: string
+        + Verify(packagePath): TSD_StatusT
+        - IsPackageValid(): TSD_StatusT
+        - IsPackageNeedCmsVerify(): bool
+        - IsSupportCmsVerify(): bool
+        - VerifyPackageByCms(): TSD_StatusT
+    }
+    
+    class DriverPackageVerifier {
+        - pkgPath_: string
+        + Verify(packagePath): TSD_StatusT
+        - IsPackageValid(): TSD_StatusT
+        - VerifyPackageByDrv(): TSD_StatusT
+    }
+    
+    BasePackageWorker <|-- AicpuThreadPackageWorker
+    AicpuThreadPackageWorker <|-- ExtendThreadPackageWorker
+    
+    PackageWorkerFactory ..> BasePackageWorker
+    PackageWorker o-- BasePackageWorker
+    
+    CmsPackageVerifier ..> IPackageVerifier
+    DriverPackageVerifier ..> IPackageVerifier
+}
+
+package "配置层" {
+    class FileConfigurationProvider {
+        - filePath_: string
+        - configCache_: map<string, string>
+        - changeListeners_: map<string, vector<ConfigChangeListener>>
+        + GetString(key): optional<string>
+        + GetInt32(key): optional<int32_t>
+        + GetUInt32(key): optional<uint32_t>
+        + GetBool(key): optional<bool>
+        + RegisterChangeListener(key, listener): TSD_StatusT
+        + UnregisterChangeListener(key, listener): TSD_StatusT
+        + SetValue(key, value): TSD_StatusT
+        + Save(): TSD_StatusT
+        + Reload(): TSD_StatusT
+    }
+    
+    class EnvironmentConfigurationProvider {
+        - envPrefix_: string
+        + GetString(key): optional<string>
+        + GetInt32(key): optional<int32_t>
+        + GetUInt32(key): optional<uint32_t>
+        + GetBool(key): optional<bool>
+        + RegisterChangeListener(key, listener): TSD_StatusT
+        + UnregisterChangeListener(key, listener): TSD_StatusT
+        + SetValue(key, value): TSD_StatusT
+        + Save(): TSD_StatusT
+        + Reload(): TSD_StatusT
+    }
+    
+    class CompositeConfigurationProvider {
+        - providers_: vector<shared_ptr<IConfigurationProvider>>
+        + AddProvider(provider): void
+        + RemoveProvider(provider): void
+        + GetString(key): optional<string>
+        + GetInt32(key): optional<int32_t>
+        + GetUInt32(key): optional<uint32_t>
+        + GetBool(key): optional<bool>
+        + RegisterChangeListener(key, listener): TSD_StatusT
+        + UnregisterChangeListener(key, listener): TSD_StatusT
+        + SetValue(key, value): TSD_StatusT
+        + Save(): TSD_StatusT
+        + Reload(): TSD_StatusT
+    }
+    
+    FileConfigurationProvider ..> IConfigurationProvider
+    EnvironmentConfigurationProvider ..> IConfigurationProvider
+    CompositeConfigurationProvider ..> IConfigurationProvider
+}
+
+package "基础设施层" {
+    class Logger {
+        - errorList_: queue<string>
+        + GetInstance(): Logger*
+        + GetErrorMsg(): string
+        + RestoreErrorMsg(funcPointer, filePath, lineNumber, format, ...): void
+        + Info(message): void
+        + Error(message): void
+        + Warn(message): void
+        + Debug(message): void
+    }
+    
+    class FeatureCtrl {
+        + IsAosCore(): bool
+        + IsVfMode(deviceId, vfId): bool
+        + IsVfModeCheckedByDeviceId(deviceId): bool
+        + IsTinyRuntime(): bool
+        + IsHeterogeneousProduct(): bool
+    }
+    
+    class PathManager {
+        + BuildKernelSoRootPath(uniqueVfId, destPath): string
+        + BuildKernelSoPath(uniqueVfId): string
+        + BuildKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelSoPath(kernelSoRootPath): string
+        + BuildExtendKernelHashCfgPath(kernelSoRootPath): string
+        + AddVersionInfoName(kernelSoPath): string
+        + BuildCustAicpuRootPath(userId): string
+        + BuildVfSubMultiLevelDir(deviceId, vfId): string
+        + BuildMemoryConfigRootPath(deviceId, vfId): string
+    }
+    
+    Logger ..> ILogger
+}
+
+ProcessModeManager o-- ProcessLifecycleManager
+ProcessModeManager o-- PackageDeploymentManager
+ProcessModeManager o-- ProfilingManager
+ProcessModeManager o-- CapabilityManager
+ProcessModeManager o-- SubProcessManager
+ProcessModeManager o-- NetworkServiceManager
+
+ThreadModeManager o-- ProcessLifecycleLifecycleManager
+ThreadModeManager o-- PackageDeploymentManager
+ThreadModeManager o-- ProfilingManager
+ThreadModeManager o-- CapabilityManager
+ThreadModeManager o-- SubProcessManager
+ThreadModeManager o-- NetworkServiceManager
+
+AicpuThreadModeManager o-- ProcessLifecycleManager
+AicpuThreadModeManager o-- PackageDeploymentManager
+AicpuThreadModeManager o-- ProfilingManager
+AicpuThreadModeManager o-- CapabilityManager
+AicpuThreadModeManager o-- SubProcessManager
+AicpuThreadModeManager o-- NetworkServiceManager
+
+ProcessLifecycleManager ..> ICommunicationChannel
+PackageDeploymentManager ..> IPackageWorker
+ProfilingManager ..> ICommunicationChannel
+CapabilityManager ..> ICommunicationChannel
+SubProcessManager ..> ICommunicationChannel
+NetworkServiceManager ..> ICommunicationChannel
+
+note right of ClientManager
+  重构后的ClientManager
+  - 实现多个接口
+  - 通过组合使用管理器
+  - 职责清晰
+end note
+
+note right of Process IProcessLifecycle
+  进程生命周期管理
+  - 启动/停止进程
+  - 状态监控
+  - 健康检查
+end note
+
+note right of IPackageManagement
+  包管理接口
+  - 加载文件到设备
+  - 移除设备文件
+end note
+
+note right of IProfilingControl
+  性能分析控制
+  - 配置性能分析
+  - 启动/停止性能分析
+end note
+
+note right of ICapabilityQuery
+  能力查询接口
+  - 查询设备能力
+  - 检查能力支持
+end note
+
+note right of ISubProcessManagement
+  子进程管理接口
+  - 打开子进程
+  - 关闭子进程
+  - 查询进程状态
+end note
+
+note right of INetworkService
+  网络服务接口
+  - 队列服务管理
+  - 网络服务配置
+end note
+
+note right of ICommunicationChannel
+  通信通道接口
+  - 连接管理
+  - 消息发送/接收
+  - 会话管理
+  - 版本协商
+end note
+
+note right of IPackageVerifier
+  包验证器接口
+  - 包完整性验证
+  - 包签名验证
+  - 安全检查
+end note
+
+note right of IConfigurationProvider
+  配置提供者接口
+  - 配置值获取
+  - 配置变更监听
+  - 配置持久化
+end note
+
+note right of ILogger
+  日志接口
+  - 日志记录
+  - 错误追踪
+  - 日志级别控制
+end note
+
+@enduml

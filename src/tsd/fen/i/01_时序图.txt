@@ -1,0 +1,1083 @@
+================================================================================
+1. 时序图
+================================================================================
+
+1.1 TSD初始化流程
+--------------------------------------------------------------------------------
+
+@startuml
+title TSD初始化流程
+actor User as "用户/应用程序"
+participant "TsdClient API" as API
+participant "ClientManager" as CM
+participant "ProcessModeManager" as PM
+participant "HdcClient" as HC
+participant "HdcCommon" as HCC
+participant "MessageParseClient" as MPC
+participant "Driver" as DRV
+participant "Device TSD" as DEV
+
+User -> API: TsdOpen(deviceId, rankSize)
+note right of API
+  入口函数
+  检查析构标志
+end note
+
+API -> CM: CheckDestructFlag(deviceId)
+CM --> API: false (未析构)
+
+API -> CM: GetInstance(deviceId, deviceMode)
+note right of CM
+  创建或获取现有实例
+  根据运行模式选择实现
+  - ProcessModeManager
+  - ThreadModeManager
+  - AicpuThreadModeManager
+end note
+
+CM --> API: shared_ptr<ClientManager>
+
+API -> PM: Open(rankSize)
+note right of PM
+  初始化进程管理器
+  检查ADC环境
+end note
+
+PM -> PM: CheckNeedToOpen(rankSize, startInfo)
+PM --> PM: true (需要打开)
+
+PM -> PM: LoadPackageConfigInfoToDevice()
+note right of PM
+  加载包配置信息到设备
+  解析配置文件
+end note
+
+PM -> PM: LoadSysOpKernel()
+note right of PM
+  加载系统操作内核包
+  AICPU包部署
+end note
+
+PM -> PM: LoadPackageToDeviceByConfig()
+note right of PM
+  根据配置加载包到设备
+  - Runtime包
+  - DShape包
+  - OM包
+  - 其他插件包
+end note
+
+PM -> PM: InitTsdClient()
+note right of PM
+  初始化HDC客户端
+  建立通信连接
+end note
+
+PM -> HC: GetInstance(deviceId, HDCServiceType::TSD)
+note right of HC
+  单例模式
+  创建或返回现有实例
+  管理会话池
+end note
+
+HC --> PM: shared_ptr<HdcClient>
+
+PM -> HC: InitPre()
+note right of HC
+  预初始化
+  创建HDC客户端
+  配置会话参数
+end note
+
+HC --> PM: TSD_OK
+
+PM -> HC: Init(clientPid, isAdcEnv)
+note right of HC
+  完整初始化
+  建立与驱动的连接
+  初始化消息大小
+end note
+
+HC -> HCC: InitMsgSize()
+HCC -> DRV: drvHdcGetCapacity()
+DRV --> HCC: drvHdcCapacityObj
+HCC --> HC: TSD_OK
+
+HC -> DRV: drvHdcClientCreate()
+DRV --> HC: HDC_CLIENT handle
+HC --> PM: TSD_OK
+
+PM -> HC: CreateHdcSession()
+note right of HC
+  创建新的HDC会话
+  分配会话ID
+  建立会话连接
+end note
+
+HC -> DRV: drvHdcCreateSession()
+DRV --> HC: HDC_SESSION handle
+HC --> PM: sessionId
+
+PM -> HC: SendMsg(sessionId, openMsg)
+note right of HC
+  发送打开进程消息
+  包含版本信息
+  包含进程配置
+end note
+
+HC -> HCC: SendNormalMsg(openMsg, session)
+HCC -> DRV: drvHdcSend()
+DRV --> DEV: HDC消息
+DEV --> DRV: 确认
+DRV --> HCC: TSD_OK
+HCC --> HC: TSD_OK
+HC --> PM: TSD_OK
+
+PM -> PM: WaitRsp(timeout)
+note right of PM
+  等待设备响应
+  接收响应消息
+  处理超时
+end note
+
+PM -> HC: TsdRecvData(sessionId, timeout)
+HC -> DRV: drvHdcRecv()
+DRV --> HC: HDC消息
+HC --> PM: HDCMessage
+
+PM -> MPC: ProcessMessage(sessionId, msg)
+note right of MPC
+  分发消息到注册的处理器
+  根据消息类型路由
+end note
+
+MPC -> PM: ServerToClientMsgProc(sessionId, msg)
+note right of PM
+  处理服务器到客户端消息
+  解析响应码
+  更新内部状态
+end note
+
+PM --> API: TSD_OK
+API --> User: 成功
+
+note right of PM
+  状态转换:
+  UNINITIALIZED -> INITIALIZED -> OPENING
+  -> WAITING_RESPONSE -> OPENED
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+1.2 包加载流程
+--------------------------------------------------------------------------------
+
+@startuml
+title 包加载流程
+actor User as "用户"
+participant "TsdClient API" as API
+participant "ProcessModeManager" as PM
+participant "HdcClient" as HC
+participant "PackageWorker" as PW
+participant "PackageWorkerFactory" as PWF
+participant "BasePackageWorker" as BPW
+participant "AicpuThreadPackageWorker" as ATPW
+participant "PackageVerify" as PV
+participant "FileSystem" as FS
+
+User -> API: TsdLoadFileToDevice(path, fileName, pathLen, fileNameLen)
+note right of API
+  加载文件到设备
+  支持多种包类型:
+  - AICPU内核
+  - AICPU扩展
+  - Runtime
+  - DShape
+  - OM文件
+end note
+
+API -> PM: LoadFileToDevice(path, fileName, pathLen, fileNameLen)
+note right of PM
+  验证文件名
+  检查包类型
+  构建完整路径
+end note
+
+PM -> PM: IsOkToLoadFileToDevice(fileName, fileNameLen)
+PM --> PM: true (可以加载)
+
+PM -> PM: GetPackagePath(packagePath, packageType)
+note right of PM
+  获取包路径
+  支持CANN路径
+  支持用户指定路径
+end note
+
+PM -> PW: GetInstance(deviceId, vfId)
+note right of PW
+  获取或创建包工作器实例
+  管理包工作器缓存
+end note
+
+PW --> PM: shared_ptr<PackageWorker>
+
+PM -> PW: LoadPackage(type, path, fileName)
+note right of PW
+  根据类型加载包
+  - PACKAGE_WORKER_AICPU_THREAD
+  - PACKAGE_WORKER_EXTEND_THREAD
+  - PACKAGE_WORKER_RUNTIME
+  - PACKAGE_WORKER_OM
+  - 其他类型
+end note
+
+PW -> PW: GetPackageWorker(type)
+note right of PW
+  获取或创建具体的包工作器
+  使用延迟创建
+end note
+
+PW -> PWF: GetInstance()
+PWF --> PW: PackageWorkerFactory&
+
+PW -> PWF: CreatePackageWorker(type, paras)
+note right of PWF
+  工厂模式创建
+  使用注册的创建函数
+  类型安全
+end note
+
+PWF -> ATPW: new AicpuThreadPackageWorker(paras)
+note right of ATPW
+  构造函数
+  初始化成员变量
+  设置验证文件名
+end note
+
+ATPW --> PWF: shared_ptr<AicpuThreadPackageWorker>
+PWF --> PW: shared_ptr<BasePackageWorker>
+
+PW -> ATPW: LoadPackage(path, fileName)
+note right of ATPW
+  模板方法模式
+  定义包加载算法骨架
+end note
+
+ATPW -> ATPW: PreProcessPackage(path, fileName)
+note right of ATPW
+  预处理钩子
+  - 设置原始包路径
+  - 设置解压路径
+  - 计算包大小
+end note
+
+ATPW -> ATPW: DefaultPreProcessPackage(path, fileName)
+ATPWATPW -> ATPW: SetOriginPackagePath(path, fileName)
+ATPW -> ATPW: SetDecompressPackagePath()
+ATPW -> FS: GetFileSize(realPath)
+FS --> ATPW: fileSize
+ATPW -> ATPW: SetOriginPackageSize(fileSize)
+
+ATPW -> ATPW: OpenVerifyFile()
+note right of ATPW
+  打开验证文件
+  使用文件锁
+  支持共享和独占模式
+end note
+
+ATPW -> FS: open(verifyFilePath, O_CREAT|O_EXCL|O_RDWR)
+FS --> ATPW: file descriptor
+
+ATPW -> ATPW: IsNeedLoadPackage()
+note right of ATPW
+  检查是否需要加载
+  比较保存的校验码
+  比较当前包大小
+end note
+
+ATPW -> ATPW: GetSavedCheckCodeShared(savedCheckCode)
+ATPW -> ATPW: GetCheckCode()
+ATPW --> ATPW: true (需要加载)
+
+ATPW -> ATPW: MoveOriginPackageToDecompressDir()
+note right of ATPW
+  移动包到解压目录
+  创建目录
+  执行移动命令
+end note
+
+ATPW -> FS: mkdir(de/decompressPath)
+ATPW -> FS: system(mv command)
+FS --> ATPW: success
+
+ATPW -> ATPW: VerifyPackage()
+note right of ATPW
+  验证包完整性
+  - CMS验证
+  - 驱动验证
+end note
+
+ATPW -> PV: VerifyPackage()
+note right of PV
+  包安全验证
+  检查包头
+  验证签名
+end note
+
+PV -> PV: IsPackageValid()
+PV -> PV: IsPackageNeedCmsVerify()
+PV -> PV: VerifyPackageByCms()
+PV --> ATPW: TSD_OK
+
+ATPW -> ATPW: DecompressPackage()
+note right of ATPW
+  解压包
+  执行tar/gzip命令
+end note
+
+ATPW -> FS: system(tar -xzf command)
+FS --> ATPW: success
+
+ATPW -> ATPW: PostProcessPackage()
+note right of ATPW
+  后处理钩子
+  - 设置解压时间
+  - 更新校验码
+  - 写入验证文件
+end note
+
+ATPW -> ATPW: SetDecompressTimeToNow()
+ATPW -> ATPW: SetCheckCode(packageSize)
+ATPW -> ATPW: WriteCheckCode(fd, checkCode)
+
+ATPW --> PW: TSD_OK
+PW --> PM: TSD_OK
+
+PM -> HC: SendMsg(sessionId, packageMsg)
+note right of PM
+  发送包信息到设备
+  包含校验码
+  包含包类型
+end note
+
+HC --> PM: TSD_OK
+
+PM --> API: TSD_OK
+API --> User: 成功
+
+note right of ATPW
+  状态转换:
+  IDLE -> PRE_PROCESSING -> MOVING
+  -> VERIFYING -> DECOMPRESSING
+  -> POST_PROCESSING -> LOADED
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+1.3 消息处理流程
+--------------------------------------------------------------------------------
+
+@startuml
+title 消息处理流程
+participant "Driver" as DRV
+participant "HdcClient" as HC
+participant "HdcCommon" as HCC
+participant "MessageParseClient" as MPC
+participant "MessageParseInterface" as MPI
+participant "ProcessModeManager" as PM
+participant "Message Handlers" as MH
+
+DRV -> HC: 接收HDC消息
+note right of DRV
+  驱动层接收到消息
+  通过HDC通道传输
+end note
+
+HC -> HCC: RecvMsg(sessionId, msg, timeout)
+note right of HCC
+  接收消息
+  处理短消息和长消息
+  解析消息头
+end note
+
+HCC -> DRV: drvHdcRecv()
+DRV --> HCC: drvHdcMsg*
+
+HCC -> HCC: RecvHdcDefaultMsg()
+note right of HCC
+  解析默认HDC消息
+  提取消息体
+  处理分片
+end note
+
+HCC --> HC: HDCMessage (protobuf)
+HC --> PM: 消息已接收
+
+PM -> MPC: ProcessMessage(sessionId, msg)
+note right of MPC
+  消息分发
+  根据消息类型路由
+end note
+
+MPC -> MPI: ProcessMessage(sessionId, msg)
+note right of MPI
+  基类处理逻辑
+  查找注册的处理器
+end note
+
+MPI -> MPI: parseFuncMap_.find(msg.type())
+note right of MPI
+  查找消息处理器
+  使用观察者模式
+  21种已注册消息类型
+end note
+
+alt 找到处理器
+    MPI --> MPI: ParseFuncType func
+    MPI -> MH: func(sessionId, msg)
+    note right of MH
+      调用注册的处理函数
+      静态注册机制
+    end note
+    
+    alt TSD_START_PROC_RSP
+        MH -> PM: ServerToClientMsgProc(sessionId, msg)
+        note right of PM
+          处理启动进程响应
+          解析响应码
+          更新进程状态
+        end note
+        
+        PM -> PM: DeviceMsgProcess(msg)
+        note right of PM
+          处理设备消息
+          提取错误信息
+          更新能力级别
+        end note
+        
+        PM --> MPC: 处理完成
+        
+    else TSD_CLOSE_PROC_RSP
+        MH -> PM: ServerToClientMsgProc(sessionId, msg)
+        note right of PM
+          处理关闭进程响应
+          清理资源
+        end note
+        PM --> MPC: 处理完成
+        
+    else TSD_UPDATE_PROIFILING_RSP
+        MH -> PM: ServerToClientMsgProc(sessionId, msg)
+        note right of PM
+          处理性能分析配置响应
+          更新性能分析状态
+        end note
+        PM --> MPC: 处理完成
+        
+    else TSD_CHECK_PACKAGE_RSP
+        MH -> PM: PackageInfoMsgProc(sessionId, msg)
+        note right of PM
+          处理包检查响应
+          保存设备校验码
+          比较主机和设备校验码
+        end note
+        
+        PM -> PM: SaveDeviceCheckCode(msg)
+        note right of PM
+          保存设备包校验码
+          更新内部状态
+        end note
+        PM --> MPC: 处理完成
+        
+    else TSD_GET_PID_QOS_RSP
+        MH -> PM: CapabilityResMsgProc(sessionId, msg)
+        note right of PM
+          处理能力查询响应
+          提取PID QoS信息
+        end note
+        
+        PM -> PM: PidQosMsgProc(msg)
+        PM --> MPC: 处理完成
+        
+    else TSD_GET_SUB_PROC_STATUS_RSP
+        MH -> PM: ServerToClientMsgProc(sessionId, msg)
+        note right of PM
+          处理子进程状态响应
+          更新进程状态数组
+        end note
+        
+        PM -> PM: StoreProcListStatus(msg)
+        note right of PM
+          存储进程列表状态
+          更新PID数组
+        end note
+        PM --> MPC: 处理完成
+        
+    else 其他消息类型
+        MH -> PM: 相应处理函数
+        PM --> MPC: 处理完成
+    end
+    
+else 未找到处理器
+    MPI -> MPI: 打印警告日志
+    note right of MPI
+      消息类型未注册
+      可能是版本不匹配
+    end note
+end
+
+MPC --> PM:Client: 消息处理完成
+
+note right of MPI
+  注册的消息类型:
+  - TSD_START_PROC_RSP
+  - TSD_CLOSE_PROC_RSP
+  - TSD_UPDATE_PROIFILING_RSP
+  - TSD_CHECK_PACKAGE_RSP
+  - TSD_GET_PID_QOS_RSP
+  - TSD_DRV_BIND_HOST_PID_RSP
+  - TSD_GET_DEVICE_RUNTIME_CHECKCODE_RSP
+  - TSD_REMOVE_FILE_RSP
+  - TSD_OPEN_SUB_PROC_RSP
+  - TSD_GET_SUB_PROC_STATUS_RSP
+  - TSD_OM_PKG_DECOMPRESS_STATUS_RSP
+  - TSD_CLOSE_SUB_PROC_RSP
+  - TSD_GET_SUPPORT_CAPABILITY_LEVEL_RSP
+  - TSD_GET_DEVICE_DSHAPE_CHECKCODE_RSP
+  - TSD_SUPPORT_OM_INNER_DEC_RSP
+  - TSD_CLOSE_SUB_PROC_LIST_RSP
+  - TSD_GET_SUPPORT_ADPROF_RSP
+  - TSD_CHECK_PACKAGE_RETRY_RSP
+  - TSD_GET_DEVICE_PACKAGE_CHECKCODE_NORMAL_RSP
+  - TSD_UPDATE_PACKAGE_PROCESS_CONFIG_RSP
+  - TSD_GET_DEVICE_CANN_HS_CHECKCODE_RSP
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+1.4 进程管理流程
+--------------------------------------------------------------------------------
+
+@startuml
+title 进程管理流程
+actor User as "用户"
+participant "TsdClient API" as API
+participant "ClientManager" as CM
+participant "ProcessModeManager" as PM
+participant "HdcClient" as HC
+participant "ThreadModeManager" as TMM
+participant "AicpuThreadModeManager" as ATMM
+participant "Driver" as DRV
+
+User -> API: TsdOpen(deviceId, rankSize)
+note right of API
+  打开TSD服务
+  根据运行模式选择实现
+end note
+
+API -> CM: GetInstance(deviceId, deviceMode)
+note right of CM
+  运行模式决定:
+  - PROCESS_MODE: 进程模式
+  - THREAD_MODE: 线程模式
+  - AICPU_THREAD_MODE: 混合模式
+end note
+
+alt PROCESS_MODE
+    CM --> API: ProcessModeManager
+    API -> PM: Open(rankSize)
+    note right of PM
+      进程模式实现
+     通过HDC管理设备进程
+    end note
+    
+    PM -> PM: CheckNeedToOpen(rankSize, startInfo)
+    note right of PM
+      检查是否需要打开
+      - 检查HCCP状态
+      - 检查CP状态
+      - 检查QS状态
+    end note
+    
+    PM -> PM: LoadSysOpKernel()
+    note right of PM
+      加载系统操作内核
+      部署AICPU包到设备
+    end note
+    
+    PM -> PM: InitTsdClient()
+    note right of PM
+      初始化HDC客户端
+      建立通信连接
+    end note
+    
+    PM -> HC: CreateHdcSession()
+    HC --> PM: sessionId
+    
+    PM -> HC: SendMsg(sessionId, openMsg)
+    note right of PM
+      发送打开进程消息
+      包含进程配置
+    end note
+    
+    HC --> PM: TSD_OK
+    
+    PM -> PM: WaitRsp(timeout)
+    note right of PM
+      等待设备响应
+      处理启动进程响应
+    end note
+    
+    PM --> API: TSD_OK
+    
+else THREAD_MODE
+    CM --> API: ThreadModeManager
+    API -> TMM: Open(rankSize)
+    note right of TMM
+      线程模式实现
+      直接调用AICPU函数
+      不管理设备进程
+    end note
+    
+    TMM -> TMM: LoadSysOpKernel()
+    note right of TMM
+      加载系统操作内核
+      在当前进程中处理
+    end note
+    
+    TMM -> TMM: StartCallAICPU()
+    note right of TMM
+      启动AICPU
+      加载动态库
+      调用启动函数
+    end note
+    
+    TMM -> TMM: dlopen(aicpu_lib)
+    TMM -> TMM: dlsym(startAicpu)
+    TMM -> TMM: startAicpu(deviceId, rankSize, profilingMode)
+    
+    TMM --> API: TSD_OK
+    
+else AICPU_THREAD_MODE
+    CM --> API: AicpuThreadModeManager
+    API -> ATMM: Open(rankSize)
+    note right of ATMM
+      混合模式实现
+      结合进程和线程模式
+      包含ThreadModeManager实例
+    end note
+    
+    ATMM -> ATMM: ProcessModeManager::Open(rankSize)
+    note right of ATMM
+      首先使用进程模式
+      管理设备进程
+    end note
+    
+    ATMM -> PM: Open(rankSize)
+    PM --> ATMM: TSD_OK
+    
+    ATMM -> ATMM: threadInstance_.Open(rankSize)
+    note right of ATMM
+      然后使用线程模式
+      在当前进程中处理
+    end note
+    
+    ATMM -> TMM: Open(rankSize)
+    TMM --> ATMM: TSD_OK
+    
+    ATMM --> API: TSD_OK
+end
+
+API --> User: 成功
+
+note right of PM
+  进程类型:
+  - HCCP (Host Communication Control Process)
+  - Computer Process (AICPU Scheduler)
+  - Queue Schedule Process
+  - Custom Compute Process
+  - UDF (User Defined Functions)
+  - ADPROF (Advanced Profiling)
+end note
+@enduml
+
+--------------------------------------------------------------------------------
+1.5 HDC通信流程
+--------------------------------------------------------------------------------
+
+@startuml
+title HDC通信流程
+participant "HdcClient" as HC
+participant "HdcCommon" as HCC
+participant "Driver" as DRV
+participant "MessageParseClient" as MPC
+participant "VersionVerify" as VV
+participant "MessageRegistry" as MR
+
+HC -> HC: GetInstance(deviceId, hdcType)
+note right of HC
+  单例模式
+  管理HDC客户端实例
+  线程安全的静态局部变量
+end note
+
+HC --> HC: shared_ptr<HdcClient>
+
+HC -> HC: InitPre()
+note right of HC
+  预初始化
+  创建HDC客户端
+  配置会话参数
+end note
+
+HC -> DRV: drvHdcClientCreate(maxSessionNum, serviceType)
+note right of DRV
+  创建HDC客户端
+  最大96个会话
+  TSD服务类型
+end note
+
+DRV --> HC: HDC_CLIENT handle
+HC --> HC: TSD_OK
+
+HC -> HCC: InitMsgSize()
+note right of HCC
+  初始化消息大小
+  查询驱动能力
+end note
+
+HCC -> DRV: drvHdcGetCapacity()
+DRV --> HCC: drvHdcCapacityObj
+HCC --> HC: TSD_OK
+
+HC -> HC: CreateHdcSession()
+note right of HC
+  创建HDC会话
+  分配会话ID
+  管理会话池
+end note
+
+HC -> HC: 分配sessionId
+note right of HC
+  从会话ID池中分配
+  预分配96个会话ID
+  线程安全
+end note
+
+HC -> DRV: drvHdcCreateSession()
+DRV --> HC: HDC_SESSION handle
+
+HC -> HC: hdcClientSessionMap_[sessionId] = session
+note right of HC
+  存储会话映射
+  sessionId -> HDC_SESSION
+  使用递归互斥锁保护
+end note
+
+HC -> VV: MakeVersionVerifyNoThrow()
+note right of VV
+  创建版本验证器
+  用于版本兼容性检查
+end note
+
+VV --> HC: shared_ptr<VersionVerify>
+
+HC -> HC: hdcClientVerifyMap_[sessionId] = versionVerify
+note right of HC
+  存储版本验证器
+  每个会话一个验证器
+end note
+
+HC --> HC: sessionId
+
+HC -> HC: SendMsg(sessionId, msg)
+note right of HC
+  发送消息
+  支持普通消息和关闭消息
+end note
+
+HC -> HCC: SendMsg(sessionId, msg, isClose)
+note right of HCC
+  基类发送逻辑
+  处理消息序列化
+end note
+
+HCC -> VV: SetVersionInfo(msg)
+note right of VV
+  设置版本信息
+  添加到消息头
+  包含客户端版本
+  包含功能列表
+end note
+
+VV --> HCC: msg with version info
+
+HCC -> HCC: InitMsgSize()
+HCC -> HCC: SendNormalMsg(msg, session, isClose)
+note right of HCC
+  发送普通消息
+  处理短消息和长消息
+end note
+
+alt 短消息
+    HCC -> HCC: SendNormalShortMsg(msg, size, session, isClose)
+    note right of HCC
+      短消息头: 12字节
+      - msg size (4字节)
+      - seg count (4字节)
+      - type size (4字节)
+    end note
+    
+    HCC -> DRV: drvHdcSend(session, buffer, size, flag)
+    DRV --> HCC: drvError_t
+    HCC --> HC: TSD_OK
+    
+else 长消息
+    HCC -> HCC: SendNormalLongMsg(msg, size, session, isClose)
+    note right of HCC
+      长消息头: 24字节
+      - msg size (4字节)
+      - seg count (4字节)
+      - seg index (4字节)
+      - id (4字节)
+      - total size (4字节)
+      - type size (4字节)
+    end note
+    
+    HCC -> DRV: drvHdcSend(session, buffer, size, flag)
+    DRV --> HCC: drvError_t
+    HCC --> HC: TSD_OK
+end
+
+HC -> HC: TsdRecvData(sessionId, timeout)
+note right of HC
+  接收数据
+  循环接收到完整消息
+end note
+
+HC -> HCC: RecvMsg(sessionId, msg, timeout, waitFlag)
+note right of HCC
+  接收消息
+  处理分片消息
+end note
+
+loop 接收消息分片
+    HCC -> DRV: drvHdcRecv(session, buffer, size, timeout)
+    DRV --> HCC: drvHdcMsg*
+    
+    HCC -> HCC: RecvHdcDefaultMsg(session, drvMsg, buffer, bufferLength, timeout, waitFlag)
+    note right of HCC
+      解析HDC默认消息
+      处理消息头
+      提取消息体
+    end note
+    
+    HCC -> HCC: 检查消息完整性
+    HCC -> HCC: 组装消息分片
+end
+
+HCC -> VV: PeerVersionCheck(msg.versionInfo())
+note right of VV
+  检查对端版本
+  验证版本兼容性
+  检查功能支持
+end note
+
+VV --> HCC: true (版本兼容)
+
+HCC -> MPC: ProcessMessage(sessionId, msg)
+note right of HCC
+  分发消息到处理器
+  使用消息注册表
+end note
+
+MPC -> MR: parseFuncMap_.find(msg.type())
+note right of MR
+  查找消息处理器
+  21种已注册消息类型
+  静态注册机制
+end note
+
+MR --> MPC: ParseFuncType func
+MPC -> HC: 调用消息处理器
+HC --> HC: 消息处理完成
+
+HC -> HC: CloseHdcSession(sessionId)
+note right of HC
+  关闭HDC会话
+  释放会话资源
+end note
+
+HC -> DRV: drvHdcDestroySession(session)
+DRV --> HC: success
+
+HC -> HC: hdcClientSessionMap_.erase(sessionId)
+HC -> HC: hdcClientVerifyMap_.erase(sessionId)
+note right of HC
+  清理会话映射
+  回收会话ID
+end note
+
+HC --> HC: 会话已关闭
+@enduml
+
+--------------------------------------------------------------------------------
+1.6 包验证流程
+--------------------------------------------------------------------------------
+
+@startuml
+title 包验证流程
+participant "PackageVerify" as PV
+participant "FileSystem" as FS
+participant "Driver" as DRV
+participant "PackageWorker" as PW
+participant "AicpuThreadPackageWorker" as ATPW
+
+PW -> ATPW: VerifyPackage()
+ATPW -> PV: VerifyPackage()
+note right of PV
+  包安全验证
+  检查包完整性和签名
+end note
+
+PV -> PV: IsPackageValid()
+note right of PV
+  检查包是否有效
+  - 检查文件存在
+  - 检查文件大小
+  - 检查文件权限
+end note
+
+PV -> FS: access(pkgPath, F_OK)
+FS --> PV: file exists
+
+PV -> FS: stat(pkgPath, &statBuf)
+FS --> PV: fileSize
+
+PV --> PV: true (包有效)
+
+PV -> PV: IsPackageNeedCmsVerify()
+note right of PV
+  检查是否需要CMS验证
+  - 检查编译模式
+  - 检查环境变量
+end note
+
+alt 需要CMS验证
+    PV --> PV: true
+    PV -> PV: IsSupportCmsVerify()
+    note right of PV
+      检查是否支持CMS验证
+      - 检查驱动版本
+      - 检查CMS库可用
+    end note
+    
+    PV -> DRV: drvHdcGetVersion()
+    DRV --> PV: driverVersion
+    
+    alt 支持CMS验证
+        PV --> PV: true
+        PV -> PV: VerifyPackageByCms()
+        note right of PV
+          使用CMS验证包
+          - 解析包头
+          - 验证签名
+          - 检查加密
+        end note
+        
+        PV -> PV: GetPkgCodeLen(srcPath, mixCodeLen)
+        note right of PV
+          获取包代码长度
+          解析包头信息
+        end note
+        
+        PV -> FS: open(srcPath, O_RDONLY)
+        FS --> PV: fd
+        
+        PV -> FS: lseek(fd, codeOffset, SEEK_SET)
+        PV -> FS: read(fd, codeBuf, codeLen)
+        FS --> PV: codeData
+        
+        PV -> DRV: cms_verify_package(codeData, codeLen)
+        note right of DRV
+          CMS验证包
+          - 验证签名
+          - 检查证书链
+          - 验证加密
+        end note
+        
+        DRV --> PV: verification result
+        
+        alt 验证成功
+            DRV --> PV: CMS_VERIFY_SUCCESS
+            PV -> PV: ReWriteAicpuPackage(buf, len, srcPath)
+            note right of PV
+              重写AICPU包
+              移除CMS头
+              保留纯代码
+            end note
+            
+            PV -> FS: open(srcPath, O_WRONLY)
+            PV -> FS: write(fd, buf, len)
+            FS --> PV: success
+            
+            PV --> PW: TSD_OK
+        else 验证失败
+            DRV --> PV: CMS_VERIFY_FAILED
+            PV --> PW: TSD_VERIFY_FAILED
+        end
+        
+    else 不支持CMS验证
+        PV --> PV: false
+        PV -> PV: VerifyPackageByDrv()
+        note right of PV
+          使用驱动验证包
+          - 通过驱动接口验证
+        end note
+        
+        PV -> DRV: drvHdcVerifyPackage(pkgPath)
+        DRV --> PV: verification result
+        
+        alt 验证成功
+            DRV --> PV: DRV_SUCCESS
+            PV --> PW: TSD_OK
+        else 验证失败
+            DRV --> PV: DRV_ERROR
+            PV --> PW: TSD_VERIFY_FAILED
+        end
+    end
+    
+else 不需要CMS验证
+    PV --> PV: false
+    PV -> PV: VerifyPackageByDrv()
+    note right of PV
+      使用驱动验证包
+      - 通过驱动接口验证
+    end note
+    
+    PV -> DRV: drvHdcVerifyPackage(pkgPath)
+    DRV --> PV: verification result
+    
+    alt 验证成功
+        DRV --> PV: DRV_SUCCESS
+        PV --> PW: TSD_OK
+    else 验证失败
+        DRV --> PV: DRV_ERROR
+        PV --> PW: TSD_VERIFY_FAILED
+    end
+end
+
+PV --> PW: 验证结果
+
+note right of PV
+  包验证流程:
+  1. 检查包有效性
+  2. 检查是否需要CMS验证
+  3. CMS验证或驱动验证
+  4. 重写包(如果需要)
+  5. 返回验证结果
+end note
+@enduml
+
+================================================================================
+时序图结束
+================================================================================

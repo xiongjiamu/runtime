@@ -1,0 +1,436 @@
+@startuml TSDClient Architecture
+
+' TSDClient UML Class Diagram
+' Generated for src/tsd/tsdclient directory
+
+skinparam class {
+    BackgroundColor #F5F5F5
+    BorderColor #333333
+    ArrowColor #0066CC
+}
+
+skinparam note {
+    BackgroundColor #FFF9C4
+    BorderColor #FFB300
+}
+
+' Abstract Base Class
+abstract class ClientManager {
+    + {static} GetInstance(deviceId, deviceMode, transDevIdFlag) : shared_ptr~ClientManager~
+    + {static} GetPlatformInfo(deviceId) : TSD_StatusT
+    + {static} CheckDestructFlag(logicDevId) : bool
+    + {static} SetProfilingCallback(callback) : void
+    + {static} SetRunMode(valueStr) : TSD_StatusT
+    + {static} SetAicpuSchedMode(schedMode) : TSD_StatusT
+    + {static} GetClientRunMode(logicDeviceId) : RunningMode
+    + {static} GetDriverVersion(driverVersion) : TSD_StatusT
+    + {static} IsNumeric(str) : bool
+    + {static} IsSupportSetVisibleDevices() : bool
+    + {static} SplitString(str, result) : void
+    + {static} GetVisibleDevices() : bool
+    + {static} ChangeUserDeviceIdToLogicDeviceId(userDevId, logicDevId) : TSD_StatusT
+    + {abstract} Open(rankSize) : TSD_StatusT
+    + {abstract} OpenAicpuSd() : TSD_StatusT
+    + {abstract} Close(flag) : TSD_StatusT
+    + {abstract} UpdateProfilingConf(flag) : TSD_StatusT
+    + {abstract} InitQs(initInfo) : TSD_StatusT
+    + {abstract} Destroy() : void
+    + {abstract} CapabilityGet(type, ptr) : TSD_StatusT
+    + {abstract} LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+    + {abstract} ProcessOpenSubProc(openArgs) : TSD_StatusT
+    + {abstract} ProcessCloseSubProc(closePid) : TSD_StatusT
+    + {abstract} GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+    + {abstract} RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+    + {abstract} GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+    + {abstract} NotifyPmToStartTsdaemon() : TSD_StatusT
+    + {abstract} ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+    + {abstract} OpenNetService(args) : TSD_StatusT
+    + {abstract} CloseNetService() : TSD_StatusT
+    # logicDeviceId_ : uint32_t
+    # initFlag_ : atomic_bool
+    # profilingMode_ : ProfilingMode
+    # packagePath_ : string[]
+    # packageName_ : string[]
+    - {static} g_runningMode : RunningMode
+    - {static} g_profilingCallbackMut : mutex
+    - {static} g_profilingCallback : MsprofReporterCallback
+    - {static} aicpuSchedMode_ : SchedMode
+}
+
+' Process Mode Manager - Main implementation for process-based mode
+class ProcessModeManager {
+    + Open(rankSize) : TSD_StatusT
+    + OpenAicpuSd() : TSD_StatusT
+    + Close(flag) : TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat) : TSD_StatusT
+    + UpdateProfilingConf(flag) : TSD_StatusT
+    + InitQs(initInfo) : TSD_StatusT
+    + CapabilityGet(type, ptr) : TSD_StatusT
+    + Destroy() : void
+    + LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+    + ProcessOpenSubProc(openArgs) : TSD_StatusT
+    + ProcessCloseSubProc(closePid) : TSD_StatusT
+    + GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+    + RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+    + NotifyPmToStartTsdaemon() : TSD_StatusT
+    + ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+    + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+    + OpenNetService(args) : TSD_StatusT
+    + CloseNetService() : TSD_StatusT
+    + {static} ServerToClientMsgProc(sessionID, msg) : void
+    + {static} CapabilityResMsgProc(sessionID, msg) : void
+    + {static} PackageInfoMsgProc(sessionID, msg) : void
+    + IsSupportHeterogeneousInterface() : bool
+    + IsSupportCommonInterface(level) : bool
+    + IsSupportBuiltinUdfInterface() : bool
+    + IsSupportAdprofInterface() : bool
+    - OpenProcess(rankSize) : TSD_StatusT
+    - ConstructOpenMsg(hdcMsg, startInfo) : TSD_StatusT
+    - ConstructCloseMsg(msg) : TSD_StatusT
+    - SendOpenMsg(rankSize, startInfo) : TSD_StatusT
+    - SendCloseMsg() : TSD_StatusT
+    - WaitRsp(timeout, ignoreRecvErr, isClose) : TSD_StatusT
+    - LoadSysOpKernel() : TSD_StatusT
+    - SendAICPUPackage(peerNode, path) : TSD_StatusT
+    - SendAICPUPackageSimple(peerNode, orgFile, dstFile, useCannPath) : TSD_StatusT
+    - SendHostPackageComplex(peerNode, orgFile, dstFile, msg, compareCallBack, useCannPath) : TSD_StatusT
+    - SendMsgAndHostPackage(peerNode, orgFile, dstFile, msg, compareCallBack, useCannPath) : TSD_StatusT
+    - SendCommonPackage(peerNode, path, packageType) : TSD_StatusT
+    - InitTsdClient() : TSD_StatusT
+    - SendUpdateProfilingMsg(flag) : TSD_StatusT
+    - GetDeviceCheckCode() : TSD_StatusT
+    - GetDeviceCheckCodeOnce(msg) : TSD_StatusT
+    - GetDeviceCheckCodeRetry(msg) : TSD_StatusT
+    - GetDeviceCheckCodeRetrySupport() : void
+    - SaveDeviceCheckCode(msg) : void
+    - LoadRuntimePkgToDevice() : TSD_StatusT
+    - LoadDShapePkgToDevice() : TSD_StatusT
+    - LoadOmFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+    - GetDeviceHsPkgCheckCode(checkCode, msgType, beforeSendFlag) : TSD_StatusT
+    - SendCommonOpenMsg(procArgs) : TSD_StatusT
+    - ConstructCommonOpenMsg(hdcMsg, procArgs) : TSD_StatusT
+    - SetCommonOpenParamList(hdcMsg, procArgs) : bool
+    - GetAscendLatestIntallPath(pkgBasePath) : void
+    - GetCurDriverPkgVersion(ptr) : TSD_StatusT
+    - ExecuteClosePidList(closeList, startIndex, pidCnt) : TSD_StatusT
+    - StoreProcListStatus(msg) : void
+    - SetTsdStartInfo(cpStatus, hccpStatus, qsStatus) : void
+    - DestroyHdcClientConnectChannel() : void
+    - SetTsdClientCapabilityLevel() : uint32_t
+    - CompareAndSendCommonSinkPkg(pkgPureName, hostPkgHash, peerNode, orgFile, dstFile) : TSD_StatusT
+    - LoadDriverExtendPkg() : TSD_StatusT
+    - GetDriverExtendPkgName(orgFile, dstFile, peerNode) : TSD_StatusT
+    - LoadPackageConfigInfoToDevice() : TSD_StatusT
+    - LoadPackageToDeviceByConfig() : TSD_StatusT
+    - SupportLoadPkg(pkgName) : bool
+    - GetCurHostMutexFile(useCannPath) : string
+    - LoadCannHsPkgToDevice(pkgPureName) : TSD_StatusT
+    - LoadFileAndWaitRsp(pkgPureName, hostPkgHash, peerNode, orgFile, dstFile) : TSD_StatusT
+    - GetCannHsPkgCheckCode(pkgPureName, hostPkgHash) : TSD_StatusT
+    - IsSupportCommonSink() : bool
+    - GetShortSocVersion(shortSocVersion) : bool
+    - DeviceMsgProcess(msg) : void
+    - PidQosMsgProc(msg) : void
+    - GetLogLevel() : void
+    - ParseModuleLogLevelByKey(keyStr, valStr) : void
+    - ParseModuleLogLevel(envModuleLogLevel) : void
+    - CheckNeedToOpen(rankSize, startInfo) : bool
+    - SyncQueueAuthority() : TSD_StatusT
+    - ProcessQueueGrant(queueInfoOutBuff, queueInfoList, aicpuPid) : TSD_StatusT
+    - GetAicpusdPid(aicpusdPid) : TSD_StatusT
+    - WaitCapabilityRsp(type, ptr) : TSD_StatusT
+    - UseStoredCapabityInfo(type, ptr) : bool
+    - ParseTsdCloseFlag(flag, tsdCloseFlag) : void
+    - SetHostAicpuCheckCode(msg) : void
+    - SetHostExtendCheckCode(msg) : void
+    - SetHostAscendcppCheckCode(msg) : void
+    - SetDeviceCommonSinkPackHashValue(pkgName, hashValue) : void
+    - SetHostCommonSinkPackHashValue(pkgName, hashValue) : void
+    - GetDeviceCommonSinkPackHashValue(pkgName) : string
+    - GetHostCommonSinkPackHashValue(pkgName) : string
+    - IsCommonSinkHostAndDevicePkgSame(pkgName) : bool
+    - StoreAllPkgHashValue(msg) : void
+    - logLevel_ : string
+    - tsdSessionId_ : uint32_t
+    - hdcTsdClient_ : shared_ptr~HdcClient~
+    - procSign_ : process_sign
+    - errMsg_ : string
+    - errorLog_ : string
+    - rspCode_ : ResponseCode
+    - tsdStartStatus_ : TsdStartStatusInfo
+    - rankSize_ : uint32_t
+    - aicpuPackageExistInDevice_ : bool
+    - aicpuDeviceMode_ : uint32_t
+    - qsInitGrpName_ : string
+    - startOrStopFailCode_ : string
+    - schedPolicy_ : uint64_t
+    - pidQos_ : int64_t
+    - tsdSupportLevel_ : uint32_t
+    - openSubPid_ : uint32_t
+    - pidArry_ : ProcStatusInfo*
+    - pidArryLen_ : uint32_t
+    - supportOmInnerDec_ : bool
+    - pidList_ : ProcStatusParam*
+    - tsdVersion_ : uint64_t
+    - adprofSupport_ : bool
+    - versionCheckMap_ : map~SubProcType, VersionCheckFunc~
+    - getCheckCodeRetrySupport_ : bool
+    - hccpPid_ : uint32_t
+    - isStartedHccp_ : bool
+    - ccecpuLogLevel_ : string
+    - aicpuLogLevel_ : string
+    - packagePeerCheckCode_ : uint32_t[]
+    - packageHostCheckCode_ : uint32_t[]
+    - deviceIdle_ : bool
+    - hostSoPath_ : string
+    - hasGetHostSoPath_ : bool
+    - pkgHostHashValue_ : map<string, string>
+    - pkgDeviceHashValue_ : map<string, string>
+    - hasSendConfigFile_ : bool
+    - loadPackageErrorMsg_ : string
+}
+
+' Thread Mode Manager - Implementation for thread-based mode
+class ThreadModeManager {
+    + Open(rankSize) : TSD_StatusT
+    + OpenAicpuSd() : TSD_StatusT
+    + Close(flag) : TSD_StatusT
+    + UpdateProfilingConf(flag) : TSD_StatusT
+    + InitQs(initInfo) : TSD_StatusT
+    + CapabilityGet(type, ptr) : TSD_StatusT
+    + Destroy() : void
+    + LoadFileToDevice(filePath, pathLen, fileName, fileNameLen) : TSD_StatusT
+    + ProcessOpenSubProc(openArgs) : TSD_StatusT
+    + ProcessCloseSubProc(closePid) : TSD_StatusT
+    + GetSubProcStatus(pidInfo, arrayLen) : TSD_StatusT
+    + RemoveFileOnDevice(filePath, pathLen) : TSD_StatusT
+    + NotifyPmToStartTsdaemon() : TSD_StatusT
+    + ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+    + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+    + OpenNetService(args) : TSD_StatusT
+    + CloseNetService() : TSD_StatusT
+    - LoadSysOpKernel() : TSD_StatusT
+    - StartCallAICPU() : TSD_StatusT
+    - SetAICPUProfilingCallback() : void
+    - HandleAICPUPackage(packageType) : TSD_StatusT
+    - StartCallQS(logicDeviceId) : TSD_StatusT
+    - OpenTfSo(vfId) : void
+    - startAicpu_ : StartAICPU
+    - stopAicpu_ : StopAICPU
+    - updateProfiling_ : UpdateProfiling
+    - setAicpuCallback_ : SetAICPUCallback
+    - handle_ : void*
+    - vfId_ : int32_t
+    - qsHandle_ : void*
+    - tfSoHandle_ : void*
+    - startQs_ : StartQS
+    - adprofHandle_ : void*
+    - startAdprof_ : StartAdprof
+    - stopAdprof_ : StopAdprof
+}
+
+' AICPU Thread Mode Manager - Hybrid implementation
+class AicpuThreadModeManager {
+    + Open(rankSize) : TSD_StatusT
+    + Close(flag) : TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat) : TSD_StatusT
+    + ProcessCloseSubProcList(closeList, listSize) : TSD_StatusT
+    + GetSubProcListStatus(pidInfo, arrayLen) : TSD_StatusT
+    + UpdateProfilingConf(flag) : TSD_StatusT
+    + ProcessOpenSubProc(openArgs) : TSD_StatusT
+    - DetectAndReconnectToServer(hdcSessStat, needConect) : void
+    - threadInstance_ : ThreadModeManager
+    - deviceId_ : uint32_t
+    - runningStat_ : SubProcessStatus
+}
+
+' HDC Client - Communication layer
+class HdcClient {
+    + {static} GetInstance(devId, hdcType) : shared_ptr<HdcClient>
+    + InitPre() : TSD_StatusT
+    + Init(clientPid, isAdcEnv) : TSD_StatusT
+    + CreateHdcSession(sessionId) : TSD_StatusT
+    + Destroy() : void
+    + GetDeviceId() : uint32_t
+    + GetHdcServiceType() : HDCServiceType
+    + TsdRecvData(sessionId, ignoreRecvErr, timeout) : TSD_StatusT
+    + CheckHdcConnection(sessionId) : TSD_StatusT
+    + GetVersionVerify(sessionId, inspector) : TSD_StatusT
+    + GetHdcConctStatus(hdcSessStat) : TSD_StatusT
+    - GetHdcSession(sessionId, session) : TSD_StatusT
+    - ClearClientPtr() : void
+    - ClearAllSession() : void
+    - DestroyClient() : void
+    - GetClientFlag() : bool
+}
+
+' TSD Event Interface - Abstract event handler
+abstract class TsdEventInterface {
+    + SubscribeEvent(deviceId, groupId, tid) : TSD_StatusT
+    + WaitAndProcessEvent(deviceId, groupId, threadIndex, timeoutInterval) : int32_t
+    + {abstract} ProcessEvent(eventInfo) : void
+}
+
+' Enums and Structs
+enum RunningMode {
+    UNSET_MODE = 0
+    PROCESS_MODE
+    THREAD_MODE
+    AICPU_THREAD_MODE
+}
+
+enum ProfilingMode {
+    PROFILING_CLOSE = 0
+    PROFILING_OPEN
+}
+
+enum ChipType_t {
+    CHIP_BEGIN = 0
+    CHIP_MINI = 0
+    CHIP_ASCEND_910A = 1
+    CHIP_ADC = 2
+    CHIP_DC = 4
+    CHIP_ASCEND_910B = 5
+    CHIP_MINI_V3 = 7
+    CHIP_AS31XM1 = 11
+    CHIP_610LITE = 12
+    CHIP_ASCEND_950 = 15
+    CHIP_CLOUD_V5 = 16
+    CHIP_MC62CM12A = 17
+    CHIP_END
+}
+
+enum TsdSubProcessType {
+    PROCESS_HCCP = 0
+    PROCESS_COMPUTE = 1
+    PROCESS_CUSTOM_COMPUTE = 2
+    PROCESS_QUEUE_SCHEDULE = 3
+    PROCESS_UDF = 4
+    PROCESS_NN = 5
+    PROCESS_PROXY = 6
+    PROCESS_BUILTIN_UDF = 7
+    PROCESS_ADPROF = 8
+    PROCESS_MAXPROCTYPE = 0xFF
+}
+
+struct TsdStartStatusInfo {
+    + startHccp_ : bool
+    + startCp_ : bool
+    + startQs_ : bool
+}
+
+struct TsdCustStartEventInfo {
+    + deviceId : uint32_t
+    + srcPid : uint32_t
+    + dstPid : uint32_t
+    + hostPid : uint32_t
+    + vfId : uint32_t
+    + procType : uint32_t
+    + eventType : uint32_t
+    + groupNameNum : uint32_t
+    + groupNameList : char_t[]
+}
+
+struct TsdEventHeadInfo {
+    + deviceId : uint32_t
+    + srcPid : uint32_t
+    + dstPid : uint32_t
+    + hostPid : uint32_t
+    + vfId : uint8_t
+    + reserve : uint8_t
+    + reqId : uint16_t
+    + procType : uint32_t
+    + eventType : uint32_t
+}
+
+' Protocol Buffer Message
+note top of HDCMessage
+  Generated from tsd_message.proto
+  Represents HDC communication messages
+  between host and device
+end note
+
+class HDCMessage {
+    + set_device_id(id) : void
+    + set_real_device_id(id) : void
+    + set_type(type) : void
+    + set_rank_size(size) : void
+    + set_start_hccp(start) : void
+    + set_start_cp(start) : void
+    + set_profiling_mode(mode) : void
+    + set_check_code(code) : void
+    + set_wait_flag(flag) : void
+    + set_package_type(type) : void
+    + set_package_worker_type(type) : void
+    + set_package_max_process_time(time) : void
+    + set_before_send_pkg(flag) : void
+    + set_close_sub_proc_pid(pid) : void
+    + set_remove_file_path(path) : void
+    + set_omfile_name(name) : void
+    + set_ascend_install_path(path) : void
+    + set_sched_policy(policy) : void
+    + set_qs_init_group_name(name) : void
+    + set_tsdclient_capability_level(level) : void
+    + set_asan(isAsan) : void
+    + set_device_mode(mode) : void
+    + set_aicpu_sched_mode(mode) : void
+    + mutable_log_level() : LogLevel*
+    + mutable_ccecpu_log_level() : CcecpuLogLevel*
+    + mutable_aicpu_log_level() : CcecpuLogLevel*
+    + mutable_proc_sign_pid() : ProcessSignPid*
+    + mutable_qs_init_group_name() : qsInitGroupName*
+    + mutable_ascend_aicpu_path() : AscendAicpuPath*
+    + mutable_helper_sub_proc() : HelperSubProcess*
+    + add_package_hash_code_list() : SinkPackageHashCodeInfo*
+    + add_sub_proc_status_list() : SubProcStatus*
+    + add_sub_proc_type_list(type) : void
+    + add_close_sub_list() : SubProcStatus*
+    + add_env_list() : EnvPara*
+    + add_ext_param_list(param) : void
+}
+
+' Relationships
+ClientManager <|-- ProcessModeManager : inherits
+ClientManager <|-- ThreadModeManager : inherits
+ProcessModeManager <|-- AicpuThreadModeManager : inherits
+ProcessModeManager "1" *-- "*" HdcClient : uses
+AicpuThreadModeManager "1" *-- "1" ThreadModeManager : composition
+
+note right of ProcessModeManager
+  Main implementation for
+  process-based TSD mode
+  - Manages HDC communication
+  - Handles package loading
+  - Manages subprocess lifecycle
+  - ~50 public methods
+  - ~30 private methods
+  - ~30 member variables
+end note
+
+note right of ThreadModeManager
+  Implementation for
+  thread-based TSD mode
+  - Uses dynamic loading
+  - Direct function calls
+  - Less overhead than process mode
+end note
+
+note right of AicpuThreadModeManager
+  Hybrid implementation
+  combining ProcessModeManager
+  and ThreadModeManager
+  - Uses ProcessModeManager for
+    main operations
+  - Embeds ThreadModeManager
+    for thread-specific tasks
+end note
+
+note bottom of ClientManager
+  Abstract Base Class
+  - Singleton pattern via GetInstance
+  - Factory pattern for mode selection
+  - Static utility methods
+  - Virtual interface for all operations
+end note
+
+@enduml

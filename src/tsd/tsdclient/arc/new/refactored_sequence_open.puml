@@ -1,0 +1,116 @@
+@startuml TSDClient Refactored Sequence Diagram
+
+' Refactored Open Flow - showing improved architecture
+
+title Refactored TSD Open Process Mode Flow
+
+skinparam sequence {
+    ArrowColor #0066CC
+    LifeLineBorderColor #333333
+    MessageBorderColor #0066CC
+    ActorBorderColor #4A148C
+    ParticipantBorderColor #E8F5E9
+}
+
+actor User
+participant "TsdClient API" as API
+participant "ClientManager\n(Factory)" as Factory
+participant "ProcessModeManager" as PMM
+participant "TsdStateManager" as State
+participant "DeviceCommunicator" as Comm
+participant "PackageManager" as PkgMgr
+participant "MessageBuilder" as MsgBuilder
+participant "HdcClient" as HDC
+participant "TSDaemon\n(Device)" as Device
+
+User -> API : TsdOpen(deviceId, rankSize)
+API -> Factory : GetInstance(deviceId)
+Factory --> API : shared_ptr<ClientManager>
+API -> PMM : Open(rankSize)
+activate PMM
+
+PMM -> State : CanTransitionTo(OPENED)
+State --> PMM : true
+
+PMM -> PMM : InitializeComponents()
+activate PMM
+
+PMM -> Comm : Init()
+Comm --> PMM : TSD_OK
+
+PMM -> PkgMgr : LoadAicpuKernel()
+activate PkgMgr
+
+PkgMgr -> PkgMgr : IsPackageLoaded("aicpu")
+alt package not loaded
+    PkgMgr -> PkgMgr : GetPackageCheckCode()
+    PkgMgr -> PkgMgr : ComparePackageChecksum()
+    alt checksum mismatch
+        PkgMgr -> Comm : SendAndReceive(CHECK_CODE_MSG)
+        Comm -> HDC : SendMsg()
+        HDC --> Comm : response
+        Comm --> PkgMgr : device checksum
+        PkgMgr -> Comm : SendAndReceive(TRANSFER_MSG)
+        Comm -> HDC : SendMsg()
+        HDC --> Comm : response
+        Comm --> PkgMgr : TSD_OK
+        PkgMgr -> PkgMgr : SetPackageCheckCode()
+    else checksum match
+        PkgMgr --> PMM : TSD_OK (skip)
+    end
+else package already loaded
+    PkgMgr --> PMM : TSD_OK (skip)
+end
+deactivate PkgMgr
+PkgMgr --> PMM : TSD_OK
+
+PMM -> PkgMgr : LoadPackagesByConfig()
+activate PkgMgr
+
+loop for each package in config
+    PkgMgr -> PkgMgr : GetPackageConfig(pkgName)
+    alt package should load
+        PkgMgr -> PkgMgr : ShouldLoad(pkgName)
+        PkgMgr -> PkgMgr : Load(pkgName)
+        note right of PkgMgr
+          Strategy pattern:
+          - CommonSinkPackageStrategy
+          - LegacyPackageStrategy
+        end note
+        PkgMgr -> Comm : SendAndReceive(TRANSFER_MSG)
+        Comm -> HDC : SendMsg()
+        HDC --> Comm : response
+        Comm --> PkgMgr : TSD_OK
+        PkgMgr -> PkgMgr : SetPackageCheckCode()
+    else skip package
+        PkgMgr --> PMM : skip
+    end
+end
+deactivate PkgMgr
+PkgMgr --> PMM : TSD_OK
+
+PMM -> MsgBuilder : BuildOpenMessage(params)
+MsgBuilder --> PMM : HDCMessage
+
+PMM -> Comm : SendAndReceive(OPEN_MSG, response, timeout)
+activate Comm
+
+Comm -> HDC : SendMsg(OPEN_MSG)
+HDC --> Comm : TSD_OK
+
+Comm -> HDC : TsdRecvData(timeout)
+HDC -> Device : Start HCCP & Computer Process
+Device --> HDC : Response
+HDC --> Comm : response
+
+deactivate Comm
+Comm --> PMM : TSD_OK
+
+PMM -> State : TransitionTo(OPENED)
+State --> PMM : success
+
+deactivate PMM
+PMM --> API : TSD_OK
+API --> User : return TSD_OK
+
+@enduml
