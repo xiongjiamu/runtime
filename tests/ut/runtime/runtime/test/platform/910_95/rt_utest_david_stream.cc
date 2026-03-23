@@ -792,6 +792,19 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
     GlobalMockObject::verify();
 }
 
+TEST_F(DavidStreamTest, TestCreateAutoSplitStreamAndGet)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
+        .stubs()
+        .will(returnValue(true));
+    rtStream_t stream = 0;
+    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
+    EXPECT_EQ(res, RT_ERROR_NONE);
+    res = rtStreamDestroy(stream);
+    EXPECT_EQ(res, RT_ERROR_NONE);
+    GlobalMockObject::verify();
+}
+
 TEST_F(DavidStreamTest, IsTaskExcuted_Test)
 {
     DavidStream *stream = (DavidStream *)stream_;
