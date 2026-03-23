@@ -2372,6 +2372,9 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
     slaveCtx->exposedStreamId = masterStm->Id_();
     slaveStream->SetAutoSplitSq(true);
     slaveStream->SetIsSlaveStream(true);
+    std::unique_lock<std::mutex> lock(streamLock_);
+    streams_.remove(slaveStream);
+    lock.unlock();
 
     // 绑定 slave stream 到 master stream 所在的 model
     Model *model = masterStm->Model_();
@@ -2647,7 +2650,7 @@ rtError_t Context::ModelUnbindStream(Model * const mdl, Stream * const stm)
     ERROR_GOTO_MSG_INNER(error, COMPLETE, "Unbind stream failed, model_id=%u, stream_id=%d, retCode=%#x.",
         modelId, streamId, error);
 
-    if (stm->GetModelNum() == 0) {
+    if (stm->GetModelNum() == 0 && !(stm->IsAutoSplitSq() && stm->IsSlaveStream())) {
         streams_.push_back(stm);
     }
 COMPLETE:
