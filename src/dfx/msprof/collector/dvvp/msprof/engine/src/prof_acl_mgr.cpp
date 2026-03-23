@@ -146,6 +146,7 @@ int32_t ProfAclMgr::CallbackFinalizePrecheck()
 int32_t ProfAclMgr::ProfInitPrecheck() const
 {
     if (mode_ == WORK_MODE_OFF) {
+        MSPROF_LOGE("Acl profiling is not inited, start init");
         return ACL_SUCCESS;
     }
     if (mode_ == WORK_MODE_CMD) {
