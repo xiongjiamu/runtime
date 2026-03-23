@@ -230,7 +230,7 @@ rtError_t IpcEvent::EnableP2PForIpc(struct MemShareHandle &deviceMemHandle) cons
         "ipc GetServerIdAndshareableHandle failed, error=%#x.", static_cast<uint32_t>(error));
 
     uint32_t peerPhyDeviceId = 0U;
-    error = NpuDriver::GetPhyDevIdByMemShareHandle(&deviceMemHandle, &peerPhyDeviceId);
+    error = NpuDriver::GetPhyDevIdByMemShareHandle(shareableHandleU64, &peerPhyDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc GetPhyDevIdByMemShareHandle failed, error=%#x.", static_cast<uint32_t>(error));
     // enable p2p
