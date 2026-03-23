@@ -158,7 +158,7 @@ class BlockConfig(NamedTuple):
     expand_content_list: List[Dict]
     package_content_list: List[Dict]
     pkg_mods: List[PkgMod]
-    pkg_soft_links: List[PkgSoftlink]
+    pkg_softlinks: List[PkgSoftlink]
     generate_infos: List[GenerateInfo]
 
 
@@ -204,8 +204,8 @@ class XmlConfig(NamedTuple):
         return self._collect_list('pkg_mods')
 
     @property
-    def pkg_soft_links(self) -> List[PkgSoftlink]:
-        return self._collect_list('pkg_soft_links')
+    def pkg_softlinks(self) -> List[PkgSoftlink]:
+        return self._collect_list('pkg_softlinks')
 
     @property
     def generate_infos(self) -> List[GenerateInfo]:
@@ -1001,7 +1001,7 @@ def parse_pkg_mods(path_infos: List[Dict[str, str]]) -> List[PkgMod]:
  	     ]
 
 
-def parse_pkg_soft_links(path_infos: List[Dict[str, str]]) -> List[PkgSoftlink]:
+def parse_pkg_softlinks(path_infos: List[Dict[str, str]]) -> List[PkgSoftlink]:
     """解析pkg_softlink元素。"""
     return [
         PkgSoftlink(
@@ -1077,12 +1077,12 @@ def parse_block_config(loaded_block: LoadedBlockElement,
         lambda x: parse_pkg_mods_func(x) if package_attr.get('suffix') == 'tar.gz' else [],
     )
 
-    parse_pkg_soft_links_func = pipe(get_path_infos_func, parse_pkg_soft_links)
-    pkg_soft_links = parse_paths_element(
+    parse_pkg_softlinks_func = pipe(get_path_infos_func, parse_pkg_softlinks)
+    pkg_softlinks = parse_paths_element(
         loaded_block.root_ele,
         'pkg_softlink',
         MultiPkgSoftlinkError(),
-        parse_pkg_soft_links_func,
+        parse_pkg_softlinks_func,
     )
 
     generate_infos = parse_generate_infos_by_loaded_block(
@@ -1099,7 +1099,7 @@ def parse_block_config(loaded_block: LoadedBlockElement,
         list(flatten(map(attrgetter('expand_infos'), file_info_results))),
         [result.file_info for result in file_info_results if result.file_info],
         pkg_mods,
-        pkg_soft_links,
+        pkg_softlinks,
         generate_infos,
     )
 
