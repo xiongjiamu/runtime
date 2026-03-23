@@ -57,7 +57,7 @@ rtError_t IpcEvent::IpcVaAndPaOperation(size_t granularity, rtDrvMemProp_t *prop
     // 1.5 halMemExportToShareableHandle pa for handle, SetMemShareHandleDisablePidVerify close whitelist
     RT_LOG(RT_LOG_ERROR, "[V2 Export] Before call: deviceMemPa=%p, handleType=%d, flags=0, deviceMemHandle=%p",
            deviceMemPa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, deviceMemHandle);
-    error = NpuDriver::ExportToShareableHandleV2(deviceMemPa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, 0, deviceMemHandle);
+    error = NpuDriver::ExportToShareableHandleV2(deviceMemPa, 0x1, 0, deviceMemHandle);
     RT_LOG(RT_LOG_ERROR, "[V2 Export] After call: error=%#x, deviceMemHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
           static_cast<uint32_t>(error),
           ((uint8_t*)deviceMemHandle)[0], ((uint8_t*)deviceMemHandle)[1], ((uint8_t*)deviceMemHandle)[2], ((uint8_t*)deviceMemHandle)[3],
@@ -113,7 +113,7 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
     // 2.4 halMemExportToShareableHandle pa for ipcHandle, SetMemShareHandleDisablePidVerify close whitelist
     RT_LOG(RT_LOG_ERROR, "[V2 Export] Before call: ipcHandlePa=%p, handleType=%d, flags=0, ipcHandle=%p",
            ipcHandlePa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, ipcHandle);
-    error = NpuDriver::ExportToShareableHandleV2(ipcHandlePa, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, 0, ipcHandle);
+    error = NpuDriver::ExportToShareableHandleV2(ipcHandlePa, 0x1, 0, ipcHandle);
     RT_LOG(RT_LOG_ERROR, "[V2 Export] After call: error=%#x, ipcHandle content (first 16 bytes): %02x %02x %02x %02x %02x %02x %02x %02x",
            static_cast<uint32_t>(error),
            ((uint8_t*)ipcHandle)[0], ((uint8_t*)ipcHandle)[1], ((uint8_t*)ipcHandle)[2], ((uint8_t*)ipcHandle)[3],
@@ -201,7 +201,7 @@ rtError_t IpcEvent::IpcHandleAllocAndImport(size_t granularity, rtIpcEventHandle
     memcpy(&ipcHandle, ipcEventHandle, sizeof(ipcHandle));
     RT_LOG(RT_LOG_ERROR, "[V2 Import] Before call: ipcHandle ptr=%p (from ipcEventHandle=%p), handleType=%d, devId=%d, ipcHandlePa=%p",
            &ipcHandle, ipcEventHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, IMPORT_DEVICE_ID, &ipcHandlePa);
-    error = NpuDriver::ImportFromShareableHandleV2(&ipcHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, IMPORT_DEVICE_ID, &ipcHandlePa);
+    error = NpuDriver::ImportFromShareableHandleV2(&ipcHandle, 0x1, IMPORT_DEVICE_ID, &ipcHandlePa);
     RT_LOG(RT_LOG_ERROR, "[V2 Import] After call: error=%#x, ipcHandlePa=%p",
            static_cast<uint32_t>(error), ipcHandlePa);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
@@ -259,7 +259,7 @@ rtError_t IpcEvent::IpcMemHandleImport(size_t granularity, bool hostFlag, struct
     // 2.2 import pa by deviceMemHandle
     RT_LOG(RT_LOG_ERROR, "[V2 Import] Before call: deviceMemHandle ptr=%p, handleType=%d, currentId=%d, MemPa ptr=%p",
            &deviceMemHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, currentId, &MemPa);
-    error = NpuDriver::ImportFromShareableHandleV2(&deviceMemHandle, RT_MEM_SHARE_HANDLE_TYPE_FABRIC, currentId, &MemPa);
+    error = NpuDriver::ImportFromShareableHandleV2(&deviceMemHandle, 0x1, currentId, &MemPa);
     RT_LOG(RT_LOG_ERROR, "[V2 Import] After call: error=%#x, MemPa=%p",
            static_cast<uint32_t>(error), MemPa);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
