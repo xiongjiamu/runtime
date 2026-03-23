@@ -37,6 +37,7 @@ constexpr uint64_t DEVICE_POOL_VADDR_START = (12ULL << 40);  // 12 TB
 constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (2ULL << 40);  // 2 TB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
+constexpr size_t HASH_GOLDEN_RATIO = 0x9e3779b9U;
 constexpr int INVALID_STREAM_ID = -1;
 constexpr int INVALID_SEQ_ID = -1;
 
@@ -77,7 +78,7 @@ struct PairHash {
     size_t operator()(const pair<int, int>& p) const {
         size_t h1 = hash<int>()(p.first);
         size_t h2 = hash<int>()(p.second);
-        return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
+        return h1 ^ (h2 + HASH_GOLDEN_RATIO + (h1 << 6) + (h1 >> 2));
     }
 };
 
