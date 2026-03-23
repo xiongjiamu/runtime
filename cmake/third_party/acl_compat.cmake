@@ -12,7 +12,7 @@ add_custom_target(copy_acl_headers_and_libs)
 if (ENABLE_OPEN_SRC AND NOT EXISTS "${CMAKE_BINARY_DIR}/include_acl")
     include(ExternalProject)
     set(ACL_DOWNLOAD_DIR "${CMAKE_BINARY_DIR}/download")
-    set(ACL_SOURCE_DIR "${CMAKE_BINARY_DIR}/acl")
+    set(ACL_SOURCE_DIR "${CMAKE_BINARY_DIR}/acl_compat")
 
     string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" ARCH_LOW)
     if(ARCH_LOW MATCHES "x86_64|amd64")
