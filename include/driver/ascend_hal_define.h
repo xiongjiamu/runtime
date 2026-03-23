@@ -1417,6 +1417,6 @@ struct hal_fault_event_resume {
     unsigned int event_id;
     unsigned short node_type;
     unsigned char node_id;
-    unsigned char resc[9];
+    unsigned char resv[9];  /* Confirmed with the driver, this field needs to be reserved due to alignment requirements. */
 };
 #endif
