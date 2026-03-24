@@ -556,11 +556,13 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
     }
 
     TsQosCfg_t tsQosCfgArray[hostRtQos->header.depth];
-    memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
+    errno_t ret = memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
+    COND_RETURN_WARN(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memcpy_s failed, dst length=%zu, src length=%u, retCode=%d!",
+        sizeof(tsQosCfgArray), hostRtQos->header.depth * sizeof(TsQosCfg_t), ret);
     uint32_t index = 0;
     QosMasterConfigType_t aicoreQosCfg = {};
-    for(size_t i = 0; i < hostRtQos->header.depth; i++) {
-        if(tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT) 
+    for (size_t i = 0; i < hostRtQos->header.depth; i++) {
+        if (tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT)
             && tsQosCfgArray[i].type <= static_cast<uint8_t>(QosMasterType::MASTER_AIV_INS)) {
             aicoreQosCfg.type = static_cast<QosMasterType>(tsQosCfgArray[i].type);
             aicoreQosCfg.mpamId = tsQosCfgArray[i].mpamId;
@@ -572,7 +574,7 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
             }
             index = static_cast<uint32_t>(tsQosCfgArray[i].type) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
             RT_LOG(RT_LOG_INFO, "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
-                static_cast<QosMasterType>(tsQosCfgArray[i].type), tsQosCfgArray[i].mpamId, tsQosCfgArray[i].qos, 
+                static_cast<QosMasterType>(tsQosCfgArray[i].type), tsQosCfgArray[i].mpamId, tsQosCfgArray[i].qos,
                 tsQosCfgArray[i].pmg, tsQosCfgArray[i].replaceEn, index);
             device_->SetQosCfg(aicoreQosCfg, index);
             aicoreQosCfg.mode = MAX_UINT32_NUM;
@@ -1127,16 +1129,26 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
     Driver * const devDrv, uint16_t *errorStreamId)
 {
     // copy element
-    const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID) : \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
-    constexpr size_t copySize  = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
+    size_t copySize  = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
     std::unique_ptr<char[]> elementHostAddr(new (std::nothrow) char[copySize]);
     NULL_PTR_RETURN(elementHostAddr, RT_ERROR_MEMORY_ALLOCATION);
+
+    const size_t elementSize = (device_->IsDavidPlatform()) ? \
+        static_cast<size_t>(tmpCtrlInfo->elementSize) : \
+        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(tmpCtrlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     uint32_t head = tmpCtrlInfo->head;
     const uint32_t tail = tmpCtrlInfo->tail;
     const uint32_t depth = tmpCtrlInfo->ringBufferLen;
+    RT_LOG(RT_LOG_INFO, "head=%u, tail=%u, depth=%u, elementSize=%zu, infoSize=%zu",
+        head, tail, depth, elementSize, copySize);
+
+    copySize = (copySize < elementSize) ? copySize : elementSize;
     StreamTaskId sTaskId;
     std::shared_ptr<Stream> stm = nullptr;
     RingBufferElementInfo *info = nullptr;
@@ -1145,9 +1157,9 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
             static_cast<uint64_t>(head * elementSize);
         void * const copyBase = RtPtrToPtr<void *, uint8_t *>(RtPtrToPtr<uint8_t *, void *>(deviceRingBufferAddr_) +
             elementOffset);
-        rtError_t error = devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, copySize,
-            RT_MEMCPY_DEVICE_TO_HOST, false);
-        ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), ret=%#x.", copySize, error);
+         rtError_t error = devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, copySize,
+             RT_MEMCPY_DEVICE_TO_HOST, false);
+         ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), ret=%#x.", copySize, error);
 
         stm = nullptr;
         info = RtPtrToPtr<RingBufferElementInfo *, char_t *>(elementHostAddr.get());
@@ -2119,13 +2131,19 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
 {
     constexpr size_t headSize = sizeof(DevRingBufferCtlInfo);
     const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+        ctlInfo->elementSize : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+    if (elementSize == 0U) {
+        RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
+        PrintRingbufferErrorInfo(ctlInfo);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     RT_LOG(RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
         (tail + ctlInfo->ringBufferLen - head) % ctlInfo->ringBufferLen, headSize, elementSize);
 
     while (head != tail) {
-        const uint8_t * const infoAddr = RtPtrToPtr<const uint8_t *, const DevRingBufferCtlInfo *>(ctlInfo) + headSize + (head * elementSize);
+        const uint8_t * const infoAddr = RtPtrToPtr<const uint8_t *, const DevRingBufferCtlInfo *>(ctlInfo)
+            + headSize + (head * elementSize);
         const RingBufferElementInfo * const info = RtPtrToPtr<const RingBufferElementInfo *, const uint8_t *>(infoAddr);
 
         RT_LOG(RT_LOG_INFO, "head info %u, tail info=%u, type=%u.", head, tail,
