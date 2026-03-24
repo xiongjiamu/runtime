@@ -126,6 +126,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
                 "array prefetchLocIdxs should be sorted in ascending status.");
         }
     }
+
     for (size_t idx = 0; idx < numPrefetchLocs; idx++) {
         if (prefetchLocs[idx].type == rtMemLocationTypeDevice) {
             int32_t numDev = 0;
