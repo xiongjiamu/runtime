@@ -26,6 +26,7 @@
 #include "runtime/rt_inner_model.h"
 #include "runtime/rt_inner_stream.h"
 #include "runtime/rt_inner_task.h"
+#include "runtime/rt_inner_device.h"
 #include "runtime/kernel.h"
 #include "runtime/base.h"
 #include "runtime/config.h"
