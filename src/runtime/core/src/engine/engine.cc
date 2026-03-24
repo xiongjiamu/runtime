@@ -32,6 +32,7 @@
 #include "ctrl_res_pool.hpp"
 #include "task_recycle.hpp"
 #include "error_code.h"
+#include "global_state_manager.hpp"
 
 namespace cce {
 namespace runtime {
