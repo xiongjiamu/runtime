@@ -1,3 +1,6 @@
+
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+
 add_subdirectory(utrace)
 add_subdirectory(awatchdog)
 
