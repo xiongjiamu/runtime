@@ -1459,7 +1459,6 @@ TEST_F(TaskTestDavid, TestSyncTaskSuccess) {
 TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo)
 {
     TaskInfo *taskInfo = nullptr;
-    rtStream_t stream = 0;
     Device *dev;
     rtError_t error;
  
@@ -1481,7 +1480,6 @@ TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo)
 TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo2)
 {
     TaskInfo *taskInfo = nullptr;
-    rtStream_t stream = 0;
     Device *dev;
     rtError_t error;
  
