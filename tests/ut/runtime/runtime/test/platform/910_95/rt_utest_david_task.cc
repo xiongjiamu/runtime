@@ -1465,7 +1465,6 @@ TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo)
     MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
         .stubs()
         .will(returnValue(true));
-    rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
@@ -1482,12 +1481,11 @@ TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo2)
     TaskInfo *taskInfo = nullptr;
     Device *dev;
     rtError_t error;
- 
+
     MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
         .stubs()
         .will(returnValue(true));
-    rtStream_t stream = 0;
-    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
+    error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
 
