@@ -23,11 +23,11 @@ include(GNUInstallDirs)
 # 1. Paths & Directories Setup
 # ==========================================================================================================
 set(PROTOBUF_LIB_CACHE_DIR ${OPEN_SOURCE_DIR}/lib_cache/protobuf-25.1/)
-set(PROTOBUF_SRC_DIR ${CMAKE_BINARY_DIR}/protobuf-src)
-set(PROTOBUF_DL_DIR ${CMAKE_BINARY_DIR}/downloads)
-set(PROTOBUF_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_static)
-set(PROTOBUF_SHARED_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_shared)
-set(PROTOBUF_HOST_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_host_static)
+set(PROTOBUF_SRC_DIR ${CMAKE_BINARY_DIR}/protobuf-src111)
+set(PROTOBUF_DL_DIR ${CMAKE_BINARY_DIR}/downloads111)
+set(PROTOBUF_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_static111)
+set(PROTOBUF_SHARED_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_shared111)
+set(PROTOBUF_HOST_STATIC_PKG_DIR ${CMAKE_BINARY_DIR}/protobuf_host_static111)
 
 set(SOURCE_DIR ${PROTOBUF_SRC_DIR})
 set(PROTOBUF_INCLUDE_DIRS ${PROTOBUF_LIB_CACHE_DIR}/include)
@@ -35,9 +35,9 @@ set(PROTOBUF_HOST_DIR ${PROTOBUF_LIB_CACHE_DIR})
 
 message("111111111111111111111 OPEN_SOURCE_DIR: ${OPEN_SOURCE_DIR}, CMAKE_BINARY_DIR: ${CMAKE_BINARY_DIR}, ASCEND_HOME_PATH: ${ASCEND_HOME_PATH}, TOOLCHAIN_DIR:${TOOLCHAIN_DIR}")
 set(LIB_SUB_DIR "lib64")
-set(PROTOBUF_STATIC_FILE_NAME "libhost_ascend_protobuf.a")
+set(PROTOBUF_STATIC_FILE_NAME "libhost_ascend_protobuf.a1")
 if(PRODUCT_SIDE STREQUAL "device")
-    set(PROTOBUF_STATIC_FILE_NAME "libascend_protobuf.a")
+    set(PROTOBUF_STATIC_FILE_NAME "libascend_protobuf.a1")
     set(LIB_SUB_DIR "lib64/device/lib64")
 endif()
 
