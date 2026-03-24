@@ -1797,13 +1797,13 @@ rtError_t ApiDecorator::GetVisibleDeviceIdByLogicDeviceId(const int32_t logicDev
 }
 
 rtError_t ApiDecorator::GetHostAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t deviceId)
+    const uint32_t count, int32_t deviceId)
 {
     return impl_->GetHostAtomicCapabilities(capabilities, operations, count, deviceId);
 }
 
 rtError_t ApiDecorator::GetP2PAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId)
+    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
 {
     return impl_->GetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
 }
