@@ -2015,7 +2015,8 @@ rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void 
         RT_LOG(RT_LOG_ERROR,
             "this callback function already registered , callback=%p.",
             fn);
-        return RT_ERROR_INVALID_VALUE;
+        COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
+            "this callback function %p has already been registered.", fn);
     }
     (void)mdlDestroyCallbackSet_.insert(info);
     return RT_ERROR_NONE;
@@ -2030,7 +2031,8 @@ rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
         RT_LOG(RT_LOG_ERROR,
             "this callback function was not registered , callback=%p.",
             fn);
-        return RT_ERROR_INVALID_VALUE;
+        COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
+            "this callback function %p has not been registered.", fn);
     }
     (void)mdlDestroyCallbackSet_.erase(callBackIter);
     return RT_ERROR_NONE;
