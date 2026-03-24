@@ -21,6 +21,7 @@
 #include "runtime/rt_inner_mem.h"
 #include "runtime/rt_inner_model.h"
 #include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_device.h"
 #include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
 
