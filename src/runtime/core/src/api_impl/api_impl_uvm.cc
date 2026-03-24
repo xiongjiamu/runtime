@@ -70,11 +70,10 @@ rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemMa
         "New memory for params failed, mem size=%u", sizeof(PrefetchParams));
 
     rtError_t ret = UvmCallback::ConvertUvmLocationStruct(params->location, location);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE) && (ret != RT_ERROR_DRV_NOT_SUPPORT), ret,
-        DELETE_O(params), "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
-    COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT),
-        DELETE_O(params);
-        return ret;)
+    COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT), DELETE_O(params));
+    COND_RETURN_WITH_NOLOG((ret == RT_ERROR_DRV_NOT_SUPPORT), ret);
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_O(params),
+        "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
 
     params->ptr = reinterpret_cast<DVdeviceptr>(ptr);
     params->size = size;
@@ -102,11 +101,11 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
     size_t tmpOffset = 0;
     // Copy int data
     rtError_t ret = UvmCallback::FillIntParaIntoMemBuffer(count, memBuffer, bufferSize, tmpOffset);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para count failed");
     ret = UvmCallback::FillIntParaIntoMemBuffer(numPrefetchLocs, memBuffer, bufferSize, tmpOffset);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para numPrefetchLocs failed");
     ret = UvmCallback::FillIntParaIntoMemBuffer(flags, memBuffer, bufferSize, tmpOffset);
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para failed");
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer), "Fill para flags failed");
 
     // Copy array ptrs
     DVdeviceptr* devPtrArr = RtPtrToPtr<DVdeviceptr *>(memBuffer + tmpOffset);
@@ -126,11 +125,10 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
     drv_uvm_location* drvUvmLocArr = reinterpret_cast<drv_uvm_location *>(memBuffer + tmpOffset);
     for (size_t index = 0; index < numPrefetchLocs; index++) {
         ret = UvmCallback::ConvertUvmLocationStruct(drvUvmLocArr[index], prefetchLocs[index]);
-        COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE) && (ret != RT_ERROR_DRV_NOT_SUPPORT), ret,
-            DELETE_A(memBuffer), "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
-        COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT),
-            DELETE_A(memBuffer);
-            return ret;)
+        COND_PROC((ret == RT_ERROR_DRV_NOT_SUPPORT), DELETE_A(memBuffer));
+        COND_RETURN_WITH_NOLOG((ret == RT_ERROR_DRV_NOT_SUPPORT), ret);
+        COND_PROC_RETURN_ERROR_MSG_INNER((ret != RT_ERROR_NONE), ret, DELETE_A(memBuffer),
+            "ConvertUvmLocationStruct failed, retCode=%#x", static_cast<uint32_t>(ret));
     }
     tmpOffset += numPrefetchLocs * sizeof(drv_uvm_location);
 

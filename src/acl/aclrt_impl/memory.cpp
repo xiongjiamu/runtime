@@ -2161,7 +2161,7 @@ aclError aclrtMemPoolFreeAsyncImpl(void * ptr, aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-static rtMemManagedLocationType ConvertMemManagedLocation(aclrtMemManagedLocationType const locationType)
+static rtMemManagedLocationType ConvertMemManagedLocationType(aclrtMemManagedLocationType const locationType)
 {
     switch (locationType) {
         case ACL_MEM_LOCATIONTYPE_DEVICE:
@@ -2186,7 +2186,7 @@ aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMem
     ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM,
         "size in aclrtMemManagedPrefetchAsync must be large than 0 !");
     ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemManagedPrefetchAsync must be 0 !");
-    rtMemManagedLocation uvmLocation = { ConvertMemManagedLocation(location.type), location.id };
+    rtMemManagedLocation uvmLocation = { ConvertMemManagedLocationType(location.type), location.id };
     ACL_REQUIRES_CALL_RTS_OK(rtMemManagedPrefetchAsync(ptr, size, uvmLocation, flags, static_cast<rtStream_t>(stream)),
         rtMemManagedPrefetchAsync);
     return ACL_SUCCESS;
@@ -2215,7 +2215,7 @@ aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes,
 
     for (size_t numPrefetchIdx = 0; numPrefetchIdx < numPrefetchLocs; numPrefetchIdx++) {
         uvmPrefetchLocs[numPrefetchIdx].id = prefetchLocs[numPrefetchIdx].id;
-        uvmPrefetchLocs[numPrefetchIdx].type = ConvertMemManagedLocation(prefetchLocs[numPrefetchIdx].type);
+        uvmPrefetchLocs[numPrefetchIdx].type = ConvertMemManagedLocationType(prefetchLocs[numPrefetchIdx].type);
     }
 
     const rtError_t rtErr = rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, uvmPrefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, static_cast<rtStream_t>(stream));
