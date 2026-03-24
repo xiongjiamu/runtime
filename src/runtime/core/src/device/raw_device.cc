@@ -37,6 +37,7 @@
 #include "dev_info_manage.h"
 #include "soc_info.h"
 #include "notify.hpp"
+#include "count_notify.hpp"
 #include "capture_model.hpp"
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
