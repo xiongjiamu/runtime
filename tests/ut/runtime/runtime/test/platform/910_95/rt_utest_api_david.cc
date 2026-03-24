@@ -4711,6 +4711,10 @@ TEST_F(ApiDavidTest, test_memcpy_kinds_task_on_david)
     EXPECT_NE(error, RT_ERROR_NONE);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
     taskResMang->ResetTaskRes();
+
+    error = rtCleanDeviceSatStatus(nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
     error = rtFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
