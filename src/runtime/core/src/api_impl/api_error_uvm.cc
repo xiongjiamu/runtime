@@ -80,7 +80,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchAsync(const void *ptr, size_t siz
     ZERO_RETURN_AND_MSG_OUTER(size);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags != 0), RT_ERROR_INVALID_VALUE, flags, "equal to 0");
     Stream *curStm = Runtime::Instance()->GetCurStream(stream);
-    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_STREAM_NULL);
     if (location.type == rtMemLocationTypeDevice) {
         int32_t numDev = 0;
         rtError_t ret = impl_->GetDeviceCount(&numDev);
@@ -113,6 +113,11 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
         prefetchLocIdxs[0], "equal to 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((prefetchLocIdxs[0] >= count), RT_ERROR_INVALID_VALUE,
         prefetchLocIdxs[0], "less than count");
+
+    for (size_t idx = 0; idx < count; idx++) {
+        NULL_PTR_RETURN_MSG_OUTER(ptrs[idx], RT_ERROR_INVALID_VALUE);
+    }
+
     for (size_t idx = 0; idx < numPrefetchLocs; idx++) {
         COND_RETURN_OUT_ERROR_MSG_CALL((prefetchLocIdxs[idx] >= count), RT_ERROR_INVALID_VALUE,
             "elements in array prefetchLocIdxs should be less than count.");
@@ -121,6 +126,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
                 "array prefetchLocIdxs should be sorted in ascending status.");
         }
     }
+
     for (size_t idx = 0; idx < numPrefetchLocs; idx++) {
         if (prefetchLocs[idx].type == rtMemLocationTypeDevice) {
             int32_t numDev = 0;
@@ -132,7 +138,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
     }
 
     Stream *curStm = Runtime::Instance()->GetCurStream(stream);
-    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_STREAM_NULL);
 
     const rtError_t error = impl_->MemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
         numPrefetchLocs, flags, curStm);

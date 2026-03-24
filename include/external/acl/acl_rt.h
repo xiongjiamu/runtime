@@ -5216,7 +5216,9 @@ ACL_FUNC_VISIBILITY aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t d
  * @param [in] stream   stream to enqueue prefetch operation.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ * @retval ACL_ERROR_RT_FEATURE_NOT_SUPPORT for not support feature.
+ * @retval OtherValues for other failure situation.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_t size, aclrtMemManagedLocation location,
     uint32_t flags, aclrtStream stream);
@@ -5225,7 +5227,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_
  * @ingroup AscendCL
  * @brief Performs a batch of memory prefetches asynchronously.
  * @param [in] ptrs            array of UVM(unified virtual memory) address which will be prefetched.
- * @param [in] sizes           prefetched memory size (in byte).
+ * @param [in] sizes           array of each prefetched memory size (in byte).
  * @param [in] count           size of dptrs and sizes arrays.
  * @param [in] prefetchLocs    array of destination physics memory location to prefetch to.
  * @param [in] prefetchLocIdxs index array mapping prefetchLocs elements to a range of prefetch operations:
@@ -5236,7 +5238,9 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchAsync(const void* ptr, size_
  * @param [in] stream          stream to enqueue prefetch operation.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ * @retval ACL_ERROR_RT_FEATURE_NOT_SUPPORT for not support feature.
+ * @retval OtherValues for other failure situation.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,

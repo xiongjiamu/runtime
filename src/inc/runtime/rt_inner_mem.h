@@ -242,7 +242,7 @@ RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemM
  * @ingroup rt_mem
  * @brief Performs a batch of memory prefetches asynchronously.
  * @param [in] ptrs            array of UVM(unified virtual memory) address which will be prefetched.
- * @param [in] sizes           prefetched memory size (in byte).
+ * @param [in] sizes           array of each prefetched memory size (in byte).
  * @param [in] count           size of dptrs and sizes arrays.
  * @param [in] prefetchLocs    array of destination physics memory location to prefetch to.
  * @param [in] prefetchLocIdxs index array mapping prefetchLocs elements to a range of prefetch operations:
