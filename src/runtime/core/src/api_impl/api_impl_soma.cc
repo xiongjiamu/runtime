@@ -77,7 +77,7 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     error = SomaAicpuKernelLaunch("SomaMemMng", aligned_size, va, memPoolId, stm, static_cast<int32_t>(opType), static_cast<int32_t>(flag));
     if (error != RT_ERROR_NONE) {
         (void)SomaApi::FreeToMemPool(RtValueToPtr<void*>(va));
-        COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+        COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
         RT_LOG(RT_LOG_ERROR, "Soma malloc aicpu kernel launch failed, size=%" PRIu64 ", memPoolId=%" PRIx64, size,
             RtPtrToValue<void*>(memPoolId));
     }
@@ -108,7 +108,7 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
         AicpuOpType opType = AicpuOpType::FREE;
         SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
         error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
-        COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+        COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
         COND_RETURN_ERROR(
             error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%" PRIx64, va, RtPtrToValue<void*>(memPool));
         return error;
@@ -146,7 +146,7 @@ void ApiImplSoma::MemPoolFreeAsyncCallback(void *fnData)
 
     Context *const ctx = stm->Context_();
     rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
-    COND_LOG_ERROR(params == nullptr, "Failed to free physical memory, retCode=%#x ptr=% " PRIx64 ".",
+    COND_LOG_ERROR(error != RT_ERROR_NONE, "Failed to free physical memory, retCode=%#x ptr=% " PRIx64 ".",
         static_cast<uint32_t>(error), RtPtrToValue(ptr));
 }
 
@@ -205,7 +205,7 @@ rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint6
     rtArgs.argsSize = sizeof(args);
     rtError_t error;
     error = SomaAicpuLaunchValidation(&launchNames, 1U, &rtArgs, stm, 0U);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Soma aicpu launch param validation failed, error code=[%d]", error);
     
     error = StreamLaunchCpuKernel(&launchNames, 1U, &rtArgs, stm, 0U);
