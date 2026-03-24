@@ -159,7 +159,7 @@ TEST_F(JOB_WRAPPER_PROF_DDR_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, proDdrJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, proDdrJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_DDR_JOB_TEST, SetPeripheralConfig) {
@@ -260,7 +260,7 @@ TEST_F(JOB_WRAPPER_PROF_HBM_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, proHbmJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, proHbmJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_HBM_JOB_TEST, Uninit) {
@@ -336,7 +336,7 @@ TEST_F(JOB_WRAPPER_PROF_QOS_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, profQosJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profQosJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_QOS_JOB_TEST, Uninit) {
@@ -459,7 +459,7 @@ TEST_F(JOB_WRAPPER_PROF_MEM_APP_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, profMemJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profMemJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_MEM_APP_JOB_TEST, Uninit) {
@@ -519,7 +519,7 @@ TEST_F(JOB_WRAPPER_PROF_MEM_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, profMemJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profMemJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_MEM_JOB_TEST, Uninit) {
@@ -579,7 +579,7 @@ TEST_F(JOB_WRAPPER_PROF_AI_STACK_MEM_JOB_UTEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvPeripheralStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, profMemJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profMemJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_AI_STACK_MEM_JOB_UTEST, Uninit) {

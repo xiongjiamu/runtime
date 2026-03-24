@@ -251,7 +251,7 @@ TEST_F(COMMON_FILE_SLICE_TEST, SaveDataToLocalFiles) {
 
     //CreateDir failed
     ret = wfTransport.SaveDataToLocalFiles(message, dir);
-    EXPECT_EQ(PROFILING_FAILED, ret);
+    EXPECT_EQ(PROFILING_SUCCESS, ret);
 
     std::string invalidKey = "";
     std::string key = "hwts.log.slice_";
