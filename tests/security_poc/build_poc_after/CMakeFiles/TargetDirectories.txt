@@ -1,4 +1,0 @@
-/home/keven/cann/runtime/tests/security_poc/build_poc_after/CMakeFiles/poc_top5_after.dir
-/home/keven/cann/runtime/tests/security_poc/build_poc_after/CMakeFiles/poc_top6_after.dir
-/home/keven/cann/runtime/tests/security_poc/build_poc_after/CMakeFiles/edit_cache.dir
-/home/keven/cann/runtime/tests/security_poc/build_poc_after/CMakeFiles/rebuild_cache.dir
