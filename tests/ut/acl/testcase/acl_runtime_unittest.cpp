@@ -7398,18 +7398,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetHostAtomicCapabilities)
     aclError ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, operations, count, deviceId);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
-    // Test null capabilities
-    ret = aclrtDeviceGetHostAtomicCapabilities(nullptr, operations, count, deviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    // Test null operations
-    ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, nullptr, count, deviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    // Test zero count
-    ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, operations, 0, deviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
     // Test failure from runtime
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetHostAtomicCapabilities(_, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
@@ -7435,18 +7423,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
         .WillOnce(Return(RT_ERROR_NONE));
     aclError ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_SUCCESS);
-
-    // Test null capabilities
-    ret = aclrtDeviceGetP2PAtomicCapabilities(nullptr, operations, count, srcDeviceId, dstDeviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    // Test null operations
-    ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, nullptr, count, srcDeviceId, dstDeviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    // Test zero count
-    ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, 0, srcDeviceId, dstDeviceId);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 
     // Test failure from runtime
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))

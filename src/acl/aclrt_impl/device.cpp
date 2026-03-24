@@ -19,6 +19,7 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+#include "runtime/rt_inner_device.h"
 
 namespace {
     constexpr int32_t DEVICE_UTILIZATION_NOT_SUPPORT = -1;
@@ -389,9 +390,6 @@ aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const 
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetHostAtomicCapabilities);
     ACL_LOG_INFO("start to execute aclrtDeviceGetHostAtomicCapabilities, deviceId is [%u], count is [%u]",
         deviceId, count);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(capabilities);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(operations);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(count);
 
     const rtError_t rtErr = rtDeviceGetHostAtomicCapabilities(capabilities,
         reinterpret_cast<const rtAtomicOperation*>(operations), count, deviceId);
@@ -410,9 +408,6 @@ aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(uint32_t* capabilities, const a
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetP2PAtomicCapabilities);
     ACL_LOG_INFO("start to execute aclrtDeviceGetP2PAtomicCapabilities, srcDeviceId is [%u], dstDeviceId is [%u], "
         "count is [%u]", srcDeviceId, dstDeviceId, count);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(capabilities);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(operations);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(count);
 
     const rtError_t rtErr = rtDeviceGetP2PAtomicCapabilities(capabilities,
         reinterpret_cast<const rtAtomicOperation*>(operations), count, srcDeviceId, dstDeviceId);
