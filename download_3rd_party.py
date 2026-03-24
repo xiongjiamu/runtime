@@ -23,8 +23,7 @@ logging.basicConfig(
 )
 
 
-def download_file(url, target_dir):
-    filename = url.split('/')[-1]
+def download_file(filename, url, target_dir):
     target_path = os.path.join(target_dir, filename)
     if os.path.exists(target_path):
         logging.info(f"[{filename}] already exists, skipping.")
@@ -46,7 +45,7 @@ def download_file(url, target_dir):
 
 def parse_readme_for_urls(content):
     urls = []
-    link_pattern = re.compile(r'\]\((https?://[^\)]+)\)')
+    link_pattern = re.compile(r'\[(?P<name>[^\[\]]+)\]\((?P<url>https?://[^\)]+)\)')
     in_table = False
     for line in content.split('\n'):
         if "| 开源软件" in line:
@@ -56,8 +55,8 @@ def parse_readme_for_urls(content):
             
         if in_table and '|' in line and '](' in line:
             m = link_pattern.search(line)
-            if m and m.group(1) not in urls:
-                urls.append(m.group(1))
+            if m and m.group('url') not in urls:
+                urls.append((m.group('name'), m.group('url')))
     return urls
 
 
@@ -81,8 +80,8 @@ def main():
         return
 
     logging.info(f"Found {len(urls)} files to download.")
-    for url in urls:
-        download_file(url, target_dir)
+    for filename, url in urls:
+        download_file(filename, url, target_dir)
         
     logging.info(f"All downloads finished. Files are saved in '{target_dir}'.")
 
