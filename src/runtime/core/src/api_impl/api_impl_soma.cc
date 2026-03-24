@@ -176,5 +176,15 @@ rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint6
     return RT_ERROR_NONE;
 }
  
+rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    return SomaApi::MemPoolTrimTo(memPool, minBytesToKeep);
+}
+
+rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    return SomaApi::MemPoolTrimImplicit(includeGraphPool);
+}
+
 }  // namespace runtime
 }  // namespace cce

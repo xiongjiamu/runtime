@@ -347,5 +347,18 @@ rtError_t ApiImpl::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, si
     UNUSED(dataSizes);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    UNUSED(memPool);
+    UNUSED(minBytesToKeep);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    UNUSED(includeGraphPool);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
