@@ -344,7 +344,7 @@ int32_t ProfNotifySetDevice(uint32_t chipId, uint32_t devId, bool isOpenDevice)
             return MSPROF_ERROR;
         }
     }
-    ProfAclMgr::instance()->SetDeviceNotify(devId, isOpenDevice);
+    // ProfAclMgr::instance()->SetDeviceNotify(devId, isOpenDevice);
     if (!ProfAclMgr::instance()->IsCmdMode() && !ProfAclMgr::instance()->IsAclApiReady()) {
         MSPROF_LOGI("ProfNotifySetDevice, not on cmd mode or acl api not ready.");
         return MSPROF_ERROR_NONE;
