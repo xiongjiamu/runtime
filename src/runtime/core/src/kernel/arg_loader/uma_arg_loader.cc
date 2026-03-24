@@ -634,6 +634,7 @@ void UmaArgLoader::RestoreAiCpuKernelInfo(void)
     }
     return;
 }
+
 bool UmaArgLoader::CheckPcieBar(void)
 {
     if (argPcieBarAllocator_ == nullptr) {
