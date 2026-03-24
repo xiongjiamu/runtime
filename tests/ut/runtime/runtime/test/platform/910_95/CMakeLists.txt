@@ -26,7 +26,6 @@ add_executable(runtime_utest_api_david
 
 target_compile_definitions(runtime_utest_api_david PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api_david PRIVATE
@@ -60,7 +59,6 @@ add_executable(runtime_utest_task_david
 
 target_compile_definitions(runtime_utest_task_david PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_task_david PRIVATE
@@ -116,7 +114,6 @@ target_include_directories(
 
 target_compile_definitions(runtime_utest_xpu PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_xpu PRIVATE

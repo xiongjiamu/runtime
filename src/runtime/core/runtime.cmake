@@ -364,6 +364,7 @@ macro(add_runtime_common_library target_name)
         LOG_CPP
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
+        -DTEMP_PERFORMANCE
     )
 
     target_compile_options(${target_name} PRIVATE
@@ -448,6 +449,7 @@ macro(add_runtime_api_library target_name)
         LOG_CPP
         -DSTATIC_RT_LIB=0  # set 1 when not split so
         -DRUNTIME_API=1  # set 1 when split so and in libruntime.so
+        -DTEMP_PERFORMANCE
     )
 
     set_target_properties(${target_name}
@@ -556,6 +558,7 @@ macro(add_runtime_v100_library target_name)
         LOG_CPP
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
+        -DTEMP_PERFORMANCE
     )
 
     target_compile_options(${target_name} PRIVATE

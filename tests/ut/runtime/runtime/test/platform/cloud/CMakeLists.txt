@@ -34,7 +34,6 @@ add_executable(runtime_utest_cloud
 
 target_compile_definitions(runtime_utest_cloud PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_cloud PRIVATE

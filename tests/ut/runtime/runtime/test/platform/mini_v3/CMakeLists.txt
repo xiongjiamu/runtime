@@ -37,7 +37,6 @@ target_compile_options(runtime_utest_mini_v3 PUBLIC
 
 target_compile_definitions(runtime_utest_mini_v3 PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_mini_v3 PRIVATE
