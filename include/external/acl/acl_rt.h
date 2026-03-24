@@ -3673,7 +3673,7 @@ ACL_FUNC_VISIBILITY aclError aclrtDeviceGetUuid(int32_t deviceId, aclrtUuid *uui
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtDeviceGetHostAtomicCapabilities(
-    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, uint32_t deviceId);
+    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t deviceId);
 
 /**
  * @ingroup AscendCL
@@ -3687,8 +3687,8 @@ ACL_FUNC_VISIBILITY aclError aclrtDeviceGetHostAtomicCapabilities(
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtDeviceGetP2PAtomicCapabilities(
-    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
-    uint32_t dstDeviceId);
+    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId,
+    int32_t dstDeviceId);
 
 /**
  * @ingroup AscendCL
