@@ -756,7 +756,7 @@ TEST_F(ChipELFTest, ELF_Process_Object_14)
     elfData = new rtElfData;
     elfData->obj_size = sizeof(bindata);
     kernels = ProcessObject((char_t *)bindata, elfData);
-    EXPECT_EQ(elfData->kernel_num, 8);
+    EXPECT_EQ(elfData->kernel_num, 8);  // sometimes 0, ori 8 ?
     if(NULL != elfData->section_headers)
     {
         delete [] elfData->section_headers;
