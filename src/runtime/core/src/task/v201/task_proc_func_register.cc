@@ -38,39 +38,54 @@ static void UpdateTaskToSqeFunc(void)
 
 static void UpdateDoCompleteSuccFunc()
 {
-    g_doCompleteSuccFunc[TS_TASK_TYPE_DQS_PREPARE] = &DoCompleteSuccess;
-    g_doCompleteSuccFunc[TS_TASK_TYPE_DQS_ADSPC] = &DoCompleteSuccess;
-    g_doCompleteSuccFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &DoCompleteSuccess;
+    PfnDoCompleteSucc *doCompleteSuccFunc = nullptr;
+    for (int chipType = CHIP_BEGIN; chipType < CHIP_END; chipType++) {
+        doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
+
+        doCompleteSuccFunc[TS_TASK_TYPE_DQS_PREPARE] = &DoCompleteSuccess;
+        doCompleteSuccFunc[TS_TASK_TYPE_DQS_ADSPC] = &DoCompleteSuccess;
+        doCompleteSuccFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &DoCompleteSuccess;
+    }
 
     return;
 }
 
 static void UpdatePrintErrorInfoFunc()
 {
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_MBUF_FREE] = &PrintErrorInfoForDqsMbufFreeTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_PREPARE] = &PrintErrorInfoForDqsPrepareTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_ZERO_COPY] = &PrintErrorInfoForDqsZeroCopyTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_INTER_CHIP_PREPROC] = &PrintErrorInfoForDqsInterChipPreProcTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_INTER_CHIP_POSTPROC] = &PrintErrorInfoForDqsInterChipPostProcTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_ADSPC] = &PrintErrorInfoForDqsAdspcTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &PrintErrorInfoForDqsBatchDequeueTask;
-    g_printErrorInfoFunc[TS_TASK_TYPE_DQS_CONDITION_COPY] = &PrintErrorInfoForDqsConditionCopyTask;
-    
+    PfnPrintErrorInfo *printErrorInfoFunc = nullptr;
+    for (int chipType = CHIP_BEGIN; chipType < CHIP_END; chipType++) {
+        printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
+
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_MBUF_FREE] = &PrintErrorInfoForDqsMbufFreeTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_PREPARE] = &PrintErrorInfoForDqsPrepareTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_ZERO_COPY] = &PrintErrorInfoForDqsZeroCopyTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_INTER_CHIP_PREPROC] = &PrintErrorInfoForDqsInterChipPreProcTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_INTER_CHIP_POSTPROC] = &PrintErrorInfoForDqsInterChipPostProcTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_ADSPC] = &PrintErrorInfoForDqsAdspcTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &PrintErrorInfoForDqsBatchDequeueTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DQS_CONDITION_COPY] = &PrintErrorInfoForDqsConditionCopyTask;
+    }
+
     return;
 }
 
 static void UpdateTaskUninitFunc()
 {
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_MBUF_FREE] = &DqsMbufFreeTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_PREPARE] = &DqsPrepareTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_ZERO_COPY] = &DqsZeroCopyTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_INTER_CHIP_PREPROC] = &DqsInterChipPreProcTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_INTER_CHIP_POSTPROC] = &DqsInterChipPostProcTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_ADSPC] = &DqsAdspcTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &DqsBatchDequeTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_CONDITION_COPY] = &DqsConditionCopyTaskUnInit;
-    g_taskUnInitFunc[TS_TASK_TYPE_DQS_FRAME_ALIGN] = &DqsFrameAlignTaskUnInit;
+    PfnTaskUnInit *taskUnInitFunc = nullptr;
+    for (int chipType = CHIP_BEGIN; chipType < CHIP_END; chipType++) {
+        taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
 
+        taskUnInitFunc[TS_TASK_TYPE_DQS_MBUF_FREE] = &DqsMbufFreeTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_PREPARE] = &DqsPrepareTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_ZERO_COPY] = &DqsZeroCopyTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_INTER_CHIP_PREPROC] = &DqsInterChipPreProcTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_INTER_CHIP_POSTPROC] = &DqsInterChipPostProcTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_ADSPC] = &DqsAdspcTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &DqsBatchDequeTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_CONDITION_COPY] = &DqsConditionCopyTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_DQS_FRAME_ALIGN] = &DqsFrameAlignTaskUnInit;
+    }
+    
     return;
 }
 

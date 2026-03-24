@@ -13,9 +13,39 @@
 #include "stream.hpp"
 #include "driver.hpp"
 #include "stars.hpp"
+#include "soc/soc_define.hpp"
+#include <atomic>
 
 namespace cce {
 namespace runtime {
+
+using PfnTaskToCmd = void (*)(TaskInfo *const taskInfo, rtCommand_t *const command);
+using PfnTaskToSqe = void (*)(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+using PfnWaitAsyncCpCompleteFunc = rtError_t (*)(TaskInfo* taskInfo);
+using PfnTaskSetResult = void (*)(TaskInfo *taskInfo, const void *const data, const uint32_t dataSize);
+
+struct TaskFuncArrays {
+    PfnTaskToCmd toCommandFunc[TS_TASK_TYPE_RESERVED];
+    PfnTaskToSqe toSqeFunc[TS_TASK_TYPE_RESERVED];
+    PfnDoCompleteSucc doCompleteSuccFunc[TS_TASK_TYPE_RESERVED];
+    PfnTaskUnInit taskUnInitFunc[TS_TASK_TYPE_RESERVED];
+    PfnWaitAsyncCpCompleteFunc waitAsyncCpCompleteFunc[TS_TASK_TYPE_RESERVED];
+    PfnPrintErrorInfo printErrorInfoFunc[TS_TASK_TYPE_RESERVED];
+    PfnTaskSetResult setResultFunc[TS_TASK_TYPE_RESERVED];
+    PfnTaskSetStarsResult setStarsResultFunc[TS_TASK_TYPE_RESERVED];
+};
+
+extern PfnTaskToCmd *g_toCommandFunc;
+extern PfnTaskToSqe *g_toSqeFunc;
+extern PfnDoCompleteSucc *g_doCompleteSuccFunc;
+extern PfnTaskUnInit *g_taskUnInitFunc;
+extern PfnWaitAsyncCpCompleteFunc *g_waitAsyncCpCompleteFunc;
+extern PfnPrintErrorInfo *g_printErrorInfoFunc;
+extern PfnTaskSetResult *g_setResultFunc;
+extern PfnTaskSetStarsResult *g_setStarsResultFunc;
+
+void RefreshTaskFuncPointer(rtChipType_t chipType);
+rtError_t RegTaskFuncForDelivery(rtChipType_t chipType, tsTaskType_t taskType, PfnTaskToCmd func);
 
 // record task error info for other thread sync
 #define STREAM_REPORT_ERR_MSG(STREAM, ERR_MODULE, format, ...) \
