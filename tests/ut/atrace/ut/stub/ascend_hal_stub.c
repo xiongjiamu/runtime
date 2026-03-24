@@ -198,6 +198,26 @@ int32_t log_read_by_type_stub_null(int device_id, char *buf, unsigned int *size,
     return LOG_NOT_READY;
 }
 
+/* Crafts a packet where logSize > actual payload (logSize < len, bypasses old check).
+ * total len = sizeof(TraceInfoHead) + 5, logSize = total - 2 = len - 2.
+ * Old check: logSize(len-2) >= len -> false -> passes (BUG).
+ * New check: logSize(len-2) > payloadLen(5) -> true -> correctly rejected. */
+int32_t log_read_by_type_stub_oob_logsize(int device_id, char *buf, unsigned int *size,
+    int timeout, enum log_channel_type channel_type)
+{
+    (void)device_id;
+    (void)channel_type;
+    const uint32_t PAYLOAD_ACTUAL = 5U;
+    uint32_t totalLen = (uint32_t)sizeof(TraceInfoHead) + PAYLOAD_ACTUAL;
+    TraceInfoHead *head = (TraceInfoHead *)buf;
+    head->pid = 10;
+    head->endFlag = 2;
+    head->log_size = totalLen - 2U;  /* > PAYLOAD_ACTUAL, < totalLen */
+    *size = totalLen;
+    usleep(timeout);
+    return 0;
+}
+
 int32_t log_read_by_type_stub_invalid(int device_id, char *buf, unsigned int *size, int timeout, enum log_channel_type channel_type)
 {
     (void)device_id;

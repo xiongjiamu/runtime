@@ -341,7 +341,7 @@ namespace acl {
                 }
                 aclDataType dataType = iter->second;
                 acltdtDataItem *item = new(std::nothrow) acltdtDataItem(aclType,
-                    &dims[0], dims.size(), itemVec[i].tensorShape_,
+                    dims.empty() ? nullptr : dims.data(), dims.size(), itemVec[i].tensorShape_,
                     dataType, itemVec[i].tensorType_,
                     itemVec[i].dataPtr_, itemVec[i].dataLen_);
                 if (item == nullptr) {
@@ -405,7 +405,7 @@ namespace acl {
                 std::vector<int64_t> dims = itemVec[i].dims;
                 aclDataType dataType = static_cast<aclDataType>(itemVec[i].ctrlInfo.tensorType);
                 acltdtDataItem *item = new(std::nothrow) acltdtDataItem(aclType,
-                    &dims[0], dims.size(), "",
+                    dims.empty() ? nullptr : dims.data(), dims.size(), "",
                     dataType, "",
                     itemVec[i].dataPtr, itemVec[i].ctrlInfo.dataLen);
                 if (item == nullptr) {
