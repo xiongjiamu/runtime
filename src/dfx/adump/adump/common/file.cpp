@@ -46,6 +46,7 @@ int32_t File::Open(int32_t flag, mmMode_t mode)
 
     std::string realFilePath = parentPath.Concat(fileName).GetString();
     fd_ = mmOpen2(realFilePath.c_str(), flag, mode);
+    IDE_LOGE("Open file, file: %s, fd: %d", filePath_.c_str(), fd_);
     if (fd_ >= 0) {
         return ADUMP_SUCCESS;
     }

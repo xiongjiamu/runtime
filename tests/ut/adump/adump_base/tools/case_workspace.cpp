@@ -9,6 +9,7 @@
  */
 #include "case_workspace.h"
 #include <fstream>
+#include <cstdio>
 #include <iostream>
 #include <unistd.h>
 #include <stdarg.h>
@@ -90,6 +91,17 @@ void CaseWorkspace::Print(const char *fmt, ...) const
     fflush(stdout);
 }
 
+void CaseWorkspace::LS(const std::string &cmd) const
+{
+    FILE* fp = popen(cmd.c_str(), "r");
+    if (fp != nullptr) {
+        char buffer[1024];
+        while (fgets(buffer, sizeof(buffer), fp) != nullptr) {
+            std::cout << buffer;
+        }
+    }
+}
+
 void CaseWorkspace::Echo(const std::string &context, const std::string &file, bool endline, bool append) const
 {
     std::string absFile = rootPath_ + "/" + file;
@@ -111,7 +123,9 @@ void CaseWorkspace::Chmod(const std::string &path, const std::string &mode) cons
     std::string absPath = rootPath_ + "/" + path;
     Print("Chmod path %s, mode: %s", absPath.c_str(), mode.c_str());
     std::string cmd = "chmod " + mode + " " + absPath;
-    system(cmd.c_str());
+    int ret = system(cmd.c_str());
+    Print("Chmod result: %d.", ret);
+    LS("ls -l " + absPath);
 }
 
 std::string CaseWorkspace::InitRootPath()

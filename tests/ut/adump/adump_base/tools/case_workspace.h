@@ -22,6 +22,7 @@ public:
     CaseWorkspace(const CaseWorkspace &) = delete;
     CaseWorkspace &operator=(const CaseWorkspace &) = delete;
     std::string Init();
+    void LS(const std::string &cmd) const;
     void Clean() const;
     std::string Root() const;
     void Print(const char *fmt, ...) const;
