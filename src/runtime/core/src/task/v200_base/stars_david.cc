@@ -53,7 +53,7 @@ uint32_t GetSendDavidSqeNum(const TaskInfo* const taskInfo)
     } else if (type == TS_TASK_TYPE_FUSION_KERNEL) {
         return GetSendSqeNumForFusionKernelTask(taskInfo);
     } else if (type == TS_TASK_TYPE_IPC_WAIT) {
-        return MEM_WAIT_SQE_NUM;
+        return MEM_WAIT_V2_SQE_NUM;
     } else {
         return TASK_SQE_NUM_ONE;
     }
