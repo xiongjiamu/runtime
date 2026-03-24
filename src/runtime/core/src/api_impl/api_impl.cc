@@ -9206,13 +9206,17 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 rtError_t ApiImpl::GetHostAtomicCapabilities(
     uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t deviceId)
 {
-    Runtime* const rtInstance = Runtime::Instance();
-    const rtChipType_t chipType = rtInstance->GetChipType();
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
+
+    Runtime* const rt = Runtime::Instance();
+    const rtChipType_t chipType = rt->GetChipType();
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
 
-    Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver* const curDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
     int64_t topoType = 0;
     error = curDrv->GetDevInfo(
@@ -9244,6 +9248,10 @@ rtError_t ApiImpl::GetP2PAtomicCapabilities(
     uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, uint32_t srcDeviceId,
     uint32_t dstDeviceId)
 {
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
+
     Runtime* const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties prop;
@@ -9262,7 +9270,8 @@ rtError_t ApiImpl::GetP2PAtomicCapabilities(
 
     RT_LOG(RT_LOG_INFO, "the topoType=%ld", topoType);
 
-    if (topoType == TOPOLOGY_PIX || topoType == TOPOLOGY_PHB || topoType == TOPOLOGY_PIB || topoType == TOPOLOGY_SYS) {
+    if (topoType != TOPOLOGY_HCCS && topoType != TOPOLOGY_SIO &&
+        topoType != TOPOLOGY_HCCS_SW && topoType != TOPOLOGY_UB) {
         RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
         return RT_ERROR_NONE;
     }

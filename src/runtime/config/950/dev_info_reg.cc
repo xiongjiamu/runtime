@@ -14,7 +14,6 @@
 #include "task_base.hpp"
 #include "base_david.hpp"
 #include "starsv2_base.hpp"
-#include "runtime/runtime/dev.h"
 namespace cce {
 namespace runtime {
 
