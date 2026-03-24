@@ -561,7 +561,7 @@ TEST_F(TprtApiTest, TprtSqPushTask_sqHandle_null_error)
     MOCKER_CPP(&TprtManage::GetDeviceByDevId).stubs().will(returnValue(dev));
     MOCKER_CPP(&TprtDevice::TprtGetSqHandleBySqId).stubs().will(returnValue((TprtSqHandle *)nullptr));
     uint32_t error = TprtSqPushTask(devId, &sendInfo);
-    EXPECT_EQ(error, TPRT_SQ_HANDLE_INVALID);
+    EXPECT_EQ(error, TPRT_SQ_HANDLE_INVALID); // TPRT_SQ_HANDLE_INVALID or TPRT_DEVICE_INVALID
 }
 
 TEST_F(TprtApiTest, TprtSqPushTask_worker_null_error)
@@ -580,7 +580,7 @@ TEST_F(TprtApiTest, TprtSqPushTask_worker_null_error)
     MOCKER_CPP(&TprtDevice::TprtGetSqHandleBySqId).stubs().will(returnValue(sqHandle));
     MOCKER_CPP(&TprtDevice::TprtGetWorkHandleBySqHandle).stubs().will(returnValue((TprtWorker *)nullptr));
     uint32_t error = TprtSqPushTask(devId, &sendInfo);
-    EXPECT_EQ(error, TPRT_WORKER_INVALID);
+    EXPECT_EQ(error, TPRT_WORKER_INVALID); // TPRT_WORKER_INVALID or TPRT_SQ_HANDLE_INVALID
 }
 
 TEST_F(TprtApiTest, TprtSqPushTask_SqPushTask_error)
@@ -601,7 +601,7 @@ TEST_F(TprtApiTest, TprtSqPushTask_SqPushTask_error)
     MOCKER_CPP(&TprtDevice::TprtGetWorkHandleBySqHandle).stubs().will(returnValue(worker));
     MOCKER_CPP(&TprtSqHandle::SqPushTask).stubs().will(returnValue(TPRT_SQ_QUEUE_FULL));
     uint32_t error = TprtSqPushTask(devId, &sendInfo);
-    EXPECT_EQ(error, TPRT_SQ_QUEUE_FULL);
+    EXPECT_EQ(error, TPRT_SQ_QUEUE_FULL);  // TPRT_SQ_QUEUE_FULL or TPRT_SQ_HANDLE_INVALID
 }
 
 TEST_F(TprtApiTest, IsQueueFull_true)
