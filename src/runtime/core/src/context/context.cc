@@ -3433,12 +3433,7 @@ rtError_t Context::SendAndRecvDebugTask(RtDebugSendInfo *const sendInfo, rtDebug
 
 Stream *Context::GetCtrlSQStream() const
 {
-    if (!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return DefaultStream_();
-    }
-
-    CtrlSQ& ctrlSQ = device_->GetCtrlSQ();
-    return ctrlSQ.GetStream();
+    return device_->GetCtrlStream(DefaultStream_());
 }
 
 rtError_t Context::CheckStatus(const Stream * const stm, const bool isBlockDefault)

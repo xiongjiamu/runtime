@@ -1661,11 +1661,14 @@ void RawDevice::CreateFreeEventQueue()
 
 Stream* RawDevice::GetCtrlStream(Stream * const stream) const
 {
+    // dc,cloud继续用ctrl stm,stars形态用ctrl sq
     if ((Runtime::Instance()->GetDisableThread())   /* virtual situation, not enough sq for ctrlsq */
         && (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_STREAM_CTRL))
         && (GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ))
         && (CtrlStream_() != nullptr)) {
         return CtrlStream_();
+    } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        return GetCtrlSQ().GetStream();
     } else {
         return stream;
     }
