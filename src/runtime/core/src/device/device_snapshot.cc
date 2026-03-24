@@ -192,7 +192,7 @@ rtError_t DeviceSnapshot::ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const
         ret = mgr->ArgsPoolConvertAddr();
         ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
     } else if (mgr->GetPolicy() == COPY_POLICY_UB) {
-
+        ret = mgr->UbArgsPoolConvertAddr();
     } else {
         // do nothing
     }
@@ -241,11 +241,11 @@ rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
 
     UbArgLoader *ubArgLoader = device_->UbArgLoaderPtr();
 
-    H2DCopyMgr *mgr = umaArgLoader->GetArgsAllocator();
+    H2DCopyMgr *mgr = ubArgLoader->GetArgsAllocator();
     ret = ArgsPoolConvertAddr(mgr);
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
 
-    mgr = umaArgLoader->GetSuperArgsAllocator();
+    mgr = ubArgLoader->GetSuperArgsAllocator();
     ret = ArgsPoolConvertAddr(mgr);
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
     
