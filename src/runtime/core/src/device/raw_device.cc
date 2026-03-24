@@ -1667,7 +1667,7 @@ Stream* RawDevice::GetCtrlStream(Stream * const stream) const
         && (GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ))
         && (CtrlStream_() != nullptr)) {
         return CtrlStream_();
-    } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+    } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
         return GetCtrlSQ().GetStream();
     } else {
         return stream;
