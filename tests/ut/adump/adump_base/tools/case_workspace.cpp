@@ -111,7 +111,8 @@ void CaseWorkspace::Chmod(const std::string &path, const std::string &mode) cons
     std::string absPath = rootPath_ + "/" + path;
     Print("Chmod path %s, mode: %s", absPath.c_str(), mode.c_str());
     std::string cmd = "chmod " + mode + " " + absPath;
-    system(cmd.c_str());
+    int ret = system(cmd.c_str());
+    Print("Chmod result: %d.", ret);
 }
 
 std::string CaseWorkspace::InitRootPath()
