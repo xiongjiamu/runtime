@@ -9,6 +9,18 @@
 # -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.14)
+
+include(FetchContent)
+FetchContent_Declare(
+    cmake-dev
+    GIT_REPOSITORY https://gitcode.com/cann/cmake.git
+    GIT_TAG        master
+    SOURCE_DIR     ${CMAKE_SOURCE_DIR}/cmake-dev
+)
+
+# 下载并可用
+FetchContent_MakeAvailable(cmake-dev)
+
 project (rts)
 
 if(POLICY CMP0135)
