@@ -6067,7 +6067,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
         if (prog->GetBinAlignBaseAddr(i) != nullptr) {
             // save program load addr
             std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(i, prog->LoadSize(),
-                prog->GetBinAlignBaseAddr(i), nullptr));
+                prog->GetBinAlignBaseAddr(i), nullptr, readonly));
             COND_PROC(progMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
             NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
             moduleBackupList_.push_back(std::move(progMemInfo));
