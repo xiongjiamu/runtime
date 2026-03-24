@@ -953,7 +953,7 @@ rtError_t rtsDebugReadAICore(rtDebugMemoryParam *const param)
 
 VISIBILITY_DEFAULT
 rtError_t rtDeviceGetHostAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t deviceId)
+    const uint32_t count, int32_t deviceId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -964,7 +964,7 @@ rtError_t rtDeviceGetHostAtomicCapabilities(uint32_t* capabilities, const rtAtom
 
 VISIBILITY_DEFAULT
 rtError_t rtDeviceGetP2PAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId)
+    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
