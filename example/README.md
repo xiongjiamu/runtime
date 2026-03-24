@@ -5,7 +5,8 @@ examples目录下提供了一系列Runtime接口样例，包括Device管理、St
 
 |样例目录|子目录            | 功能介绍 |
 |--------|-----------------|--------------------------|
-|quickstart|[quickstart](./quickstart/)|本示例是使用Runtime接口的快速入门示示例。展示了如何使用 CANN Runtime 的 `aclnnAdd` API 执行向量加法操作。`aclnnAdd` 是 CANN 神经网络算子库提供的加法算子，实现了 `out = self + alpha * other` 的运算。|
+|0_quickstart|[quickstart_aclnn](./0_quickstart/quickstart_aclnn/)|快速入门（aclnn 预置算子路径）。展示了如何使用 CANN Runtime 的 `aclnnAdd` API 执行向量加法操作。|
+|0_quickstart|[quickstart_ascendc](./0_quickstart/quickstart_ascendc/)|快速入门（自定义核函数路径 / AscendC）。展示了编写 AscendC 核函数、编译为二进制、Runtime 加载并执行的完整流程。|
 |device|[0_device_normal](./device/0_device_normal/)|本样例展示了从资源初始化、指定Device计算设备、在Device上执行Add算子、到最后销毁资源的全部流程，是一个基础的使用Device的样例。|
 |device|[1_device_multi_thread](./device/1_device_multi_thread/)|本用例展示了多线程的场景如何管理Device，主线程中设置Device，设置资源限制，另一个线程获取Device相关信息（例如昇腾AI处理器版本、Device运行模式、Device资源限制）后，再根据Device资源限制下发和执行和函数任务，线程结束时采用aclrtResetDeviceForce接口释放Device上的资源。|
 |device|[2_device_P2P](./device/2_device_P2P/)|本样例展示了如何在多个Device之间进行切换，并进行内存复制。|

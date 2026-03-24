@@ -12,22 +12,39 @@
 cmake_minimum_required(VERSION 3.16.0)
 
 # 项目信息
-project(aclnnAdd_Vector_Sample)
+project(QuickStart_Kernel_Sample)
 
-# Include directories and libraries
-include_directories(${ASCEND_CANN_PACKAGE_PATH}/include
-                    ${ASCEND_CANN_PACKAGE_PATH}/aclnnop
-                    ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(ASCENDC_CMAKE_DIR $ENV{ASCENDC_CMAKE_DIR})
+set(RUN_MODE "npu" CACHE STRING "cpu/sim/npu")
+set(SOC_VERSION $ENV{SOC_VERSION})
+
+set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type Release/Debug (default Debug)" FORCE)
+set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "path for install()" FORCE)
+
+# 编译 AscendC 核函数 → 生成 fatbin 二进制
+file(GLOB KERNEL_FILES ../../kernel_func/add_custom.cpp)
+include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
+ascendc_fatbin_library(add_custom ${KERNEL_FILES})
+
+# Include 和 Link 目录
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../..)
+include_directories(${ASCEND_CANN_PACKAGE_PATH}/include)
 link_directories(${ASCEND_CANN_PACKAGE_PATH}/lib64)
 
-add_executable(main main.cpp)
+# 编译 Host 侧主程序
+add_executable(main ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
 
 target_compile_options(main PRIVATE
     -O2 -std=c++17 -D_GLIBCXX_USE_CXX11_ABI=0 -Wall -Werror
 )
 
 target_link_libraries(main PRIVATE
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64/libascendcl.so
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64/libnnopbase.so
-    ${ASCEND_CANN_PACKAGE_PATH}/lib64/libopapi.so
+    host_intf_pub
+    ascendcl
+)
+
+install(TARGETS main
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
