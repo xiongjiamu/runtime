@@ -80,7 +80,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchAsync(const void *ptr, size_t siz
     ZERO_RETURN_AND_MSG_OUTER(size);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags != 0), RT_ERROR_INVALID_VALUE, flags, "equal to 0");
     Stream *curStm = Runtime::Instance()->GetCurStream(stream);
-    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_STREAM_NULL);
     if (location.type == rtMemLocationTypeDevice) {
         int32_t numDev = 0;
         rtError_t ret = impl_->GetDeviceCount(&numDev);
@@ -132,7 +132,7 @@ rtError_t ApiErrorDecorator::MemManagedPrefetchBatchAsync(const void** ptrs, siz
     }
 
     Stream *curStm = Runtime::Instance()->GetCurStream(stream);
-    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_STREAM_NULL);
 
     const rtError_t error = impl_->MemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
         numPrefetchLocs, flags, curStm);
