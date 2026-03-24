@@ -11,8 +11,8 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(libruntime_v100_task_src_files
@@ -53,19 +53,19 @@ set(libruntime_v100_task_src_files
 )
 
 set(libruntime_api_src_files
-    src/api/api_c.cc
-    src/api/api_c_context.cc
-    src/api/api_c_device.cc
-    src/api/api_c_kernel.cc
-    src/api/api_c_memory.cc
-    src/api/api_c_stream.cc
-    src/api/api_c_task.cc
-    src/api/api_c_model.cc
-    src/api/api_c_event.cc
-    src/api/api_c_mbuf.cc
-    src/api/inner.cc
-    src/api/api_global_err.cc
-    src/api/api_c_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_context.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_device.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_kernel.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_memory.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_stream.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_task.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_model.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_event.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_mbuf.cc
+    ${RUNTIME_DIR}/src/runtime/api/inner.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_global_err.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_soc.cc
 )
 
 set(common_src_files
@@ -127,12 +127,15 @@ set(libruntime_callback_files
     src/device/device_state_callback_manager.cc
     src/task/task_fail_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
 )
 
 set(libruntime_src_files_optional
     src/api_impl/api_error_standard_soc.cc
     src/api_impl/api_impl_standard_soc.cc
     src/api_impl/api_impl_soma.cc
+    src/api_impl/api_error_uvm.cc
+    src/api_impl/api_impl_uvm.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -157,13 +160,14 @@ set(libruntime_src_files_optional
 )
 
 set(libruntime_api_src_files_optional
-    src/api/api_c_standard_soc.cc
-    src/api/api_c_soma.cc
-    src/api/api_preload_task.cc
-    src/api/api_c_dqs.cc
-    src/api/api_c_snapshot.cc
-    src/api/api_david.cc
-    src/api/api_c_xpu.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_soma.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_preload_task.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_dqs.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_snapshot.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_david.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_xpu.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_uvm.cc
 )
 
 #------------------------- runtime v100 -------------------------
@@ -178,6 +182,7 @@ set(libruntime_v100_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_error.cc
+    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -273,37 +278,38 @@ set(libruntime_v100_src_files
     ${libruntime_arg_loader_files}
     src/device/device_state_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
     src/plugin_manage/v100/plugin_old_arch.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}
 )
 
 set(RUNTIME_INC_DIR_OPEN
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${RUNTIME_DIR}/src/runtime/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/context
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/device
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dfx
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/drv
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine/hwts
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/event
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/kernel
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/launch
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/model
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/notify
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/profiler
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/soc
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/spec
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stars
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
+    ${RUNTIME_DIR}/src/runtime/inc/args
+    ${RUNTIME_DIR}/src/runtime/inc/arg_loader
+    ${RUNTIME_DIR}/src/runtime/inc/common
+    ${RUNTIME_DIR}/src/runtime/inc/context
+    ${RUNTIME_DIR}/src/runtime/inc/device
+    ${RUNTIME_DIR}/src/runtime/inc/dfx
+    ${RUNTIME_DIR}/src/runtime/inc/drv
+    ${RUNTIME_DIR}/src/runtime/inc/engine
+    ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
+    ${RUNTIME_DIR}/src/runtime/inc/event
+    ${RUNTIME_DIR}/src/runtime/inc/kernel
+    ${RUNTIME_DIR}/src/runtime/inc/launch
+    ${RUNTIME_DIR}/src/runtime/inc/model
+    ${RUNTIME_DIR}/src/runtime/inc/notify
+    ${RUNTIME_DIR}/src/runtime/inc/profiler
+    ${RUNTIME_DIR}/src/runtime/inc/soc
+    ${RUNTIME_DIR}/src/runtime/inc/spec
+    ${RUNTIME_DIR}/src/runtime/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/stars
+    ${RUNTIME_DIR}/src/runtime/inc/stream
+    ${RUNTIME_DIR}/src/runtime/inc/task
+    ${RUNTIME_DIR}/src/runtime/inc/utils
+    ${RUNTIME_DIR}/src/runtime/api
     ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
@@ -322,11 +328,13 @@ set(RUNTIME_INC_DIR_OPEN
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/src/soma
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/event
+    ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v100
     ## not open
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200_base
+    ${RUNTIME_DIR}/src/runtime/inc/dqs
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200_base
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/
@@ -427,7 +435,7 @@ macro(add_runtime_api_library target_name)
     add_library(${target_name} SHARED
         ${libruntime_api_src_files}
         ${libruntime_api_src_files_optional}
-        src/api/api.cc
+        ${RUNTIME_DIR}/src/runtime/api/api.cc
         src/profiler/prof_map_ge_model_device.cc
         src/plugin_manage/runtime_keeper.cc
         $<TARGET_OBJECTS:runtime_platform_910B>
@@ -520,15 +528,15 @@ macro(add_runtime_api_library target_name)
 endmacro()
 
 set(libruntime_dev_info_src_files
-    platform/610_lite/dev_info_proc_func.cc
-    platform/910_B_93/dev_info_proc_func.cc
-    platform/as31xm1/dev_info_proc_func.cc
-    platform/cloud/dev_info_proc_func.cc
-    platform/dc/dev_info_proc_func.cc
-    platform/adc/dev_info_proc_func.cc
-    platform/mini/dev_info_proc_func.cc
-    platform/mini_v3/dev_info_proc_func.cc
-    platform/tiny/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
 )
 
 macro(add_runtime_v100_library target_name)

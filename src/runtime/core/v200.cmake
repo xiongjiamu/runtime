@@ -159,6 +159,7 @@ set(libruntime_v200_callback_files
     src/device/device_state_callback_manager.cc
     src/task/task_fail_callback_manager.cc
     src/stream/stream_state_callback_manager.cc
+    src/event/event_state_callback_manager.cc
 )
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
@@ -166,6 +167,8 @@ set(libruntime_v200_src_files_exclude_for_tiny
     src/api_impl/api_error_standard_soc.cc
     src/api_impl/api_impl_standard_soc.cc
     src/api_impl/api_impl_soma.cc
+    src/api_impl/api_error_uvm.cc
+    src/api_impl/api_impl_uvm.cc
     src/context/context_standard_soc.cc
     src/dfx/fp16_t.cpp
     src/dfx/hifloat.cpp
@@ -198,6 +201,7 @@ set(libruntime_v200_v201_common_src_files
     src/api_impl/api_impl_david.cc
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
+    src/uvm/uvm_callback.cc
     src/config.cc
     src/context/context.cc
     src/device/device.cc
@@ -342,39 +346,39 @@ set(libruntime_v201_src_files
 )
 #---------------------------------------------------------------------------------------
 set(XPU_TPRT_INC_DIR
-    ${RUNTIME_DIR}/src/runtime/tprt/inc/external
-    ${RUNTIME_DIR}/src/runtime/tprt/feature/inc
+    ${RUNTIME_DIR}/src/tprt/inc/external
+    ${RUNTIME_DIR}/src/tprt/feature/inc
 )
 
 set(RUNTIME_INC_DIR_COMMON_V200
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${RUNTIME_DIR}/src/runtime/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc_c
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/args
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/arg_loader
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/context
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/device
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dfx
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/dqs
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/drv
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/engine/hwts
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/event
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/kernel
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/launch
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/model
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/notify
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/profiler
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/soc
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/spec
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200_base
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stars
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/stream
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/task
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/utils
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
+    ${RUNTIME_DIR}/src/runtime/inc/args
+    ${RUNTIME_DIR}/src/runtime/inc/arg_loader
+    ${RUNTIME_DIR}/src/runtime/inc/common
+    ${RUNTIME_DIR}/src/runtime/inc/context
+    ${RUNTIME_DIR}/src/runtime/inc/device
+    ${RUNTIME_DIR}/src/runtime/inc/dfx
+    ${RUNTIME_DIR}/src/runtime/inc/dqs
+    ${RUNTIME_DIR}/src/runtime/inc/drv
+    ${RUNTIME_DIR}/src/runtime/inc/engine
+    ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
+    ${RUNTIME_DIR}/src/runtime/inc/event
+    ${RUNTIME_DIR}/src/runtime/inc/kernel
+    ${RUNTIME_DIR}/src/runtime/inc/launch
+    ${RUNTIME_DIR}/src/runtime/inc/model
+    ${RUNTIME_DIR}/src/runtime/inc/notify
+    ${RUNTIME_DIR}/src/runtime/inc/profiler
+    ${RUNTIME_DIR}/src/runtime/inc/soc
+    ${RUNTIME_DIR}/src/runtime/inc/spec
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200_base
+    ${RUNTIME_DIR}/src/runtime/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/stars
+    ${RUNTIME_DIR}/src/runtime/inc/stream
+    ${RUNTIME_DIR}/src/runtime/inc/task
+    ${RUNTIME_DIR}/src/runtime/inc/utils
+    ${RUNTIME_DIR}/src/runtime/api
     ${CMAKE_CURRENT_SOURCE_DIR}/src/api_impl
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
     ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/hwts
@@ -393,6 +397,8 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${CMAKE_CURRENT_SOURCE_DIR}/src/kernel/args
     ${CMAKE_CURRENT_SOURCE_DIR}/src/memory
     ${CMAKE_CURRENT_SOURCE_DIR}/src/soma
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/uvm
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/event
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/src/inc/runtime
     ${RUNTIME_DIR}/pkg_inc/tsd/
@@ -414,37 +420,37 @@ set(RUNTIME_INC_DIR_COMMON_V200
 
 set(RUNTIME_INC_DIR
     ${RUNTIME_INC_DIR_COMMON_V200}
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v200
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v100
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200
+    ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v100
     ${XPU_TPRT_INC_DIR}
 )
 
 set(RUNTIME_INC_DIR_V201
     ${RUNTIME_INC_DIR_COMMON_V200}
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/sqe/v201
-    ${CMAKE_CURRENT_SOURCE_DIR}/inc/cond_isa/v201
+    ${RUNTIME_DIR}/src/runtime/inc/sqe/v201
+    ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v201
     ${CMAKE_CURRENT_SOURCE_DIR}/src/task/inc/v201
     ${CMAKE_CURRENT_SOURCE_DIR}/src/stream/v201
     ${CMAKE_CURRENT_SOURCE_DIR}/src/common/ioctl/v201
 )
 
 set(libruntime_v200_dev_info_src_files
-    platform/950/dev_info_proc_func.cc
-    platform/910_96/dev_info_proc_func.cc
-    platform/610_lite/dev_info_proc_func.cc
-    platform/910_B_93/dev_info_proc_func.cc
-    platform/as31xm1/dev_info_proc_func.cc
-    platform/cloud/dev_info_proc_func.cc
-    platform/dc/dev_info_proc_func.cc
-    platform/adc/dev_info_proc_func.cc
-    platform/mini/dev_info_proc_func.cc
-    platform/mini_v3/dev_info_proc_func.cc
-    platform/tiny/dev_info_proc_func.cc
-    platform/mc62cm12a/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/950/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
-    platform/mc62cm12a/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
 )
 
 #------------------------- runtime -------------------------
