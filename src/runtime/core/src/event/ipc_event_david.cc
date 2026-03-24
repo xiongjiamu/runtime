@@ -91,7 +91,7 @@ rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
-    error = AllocTaskInfo(&tsk, stm, pos);
+    error = AllocTaskInfo(&tsk, stm, pos, MEM_WAIT_V2_SQE_NUM);
     ERROR_PROC_RETURN_MSG_INNER(error,
         stm->StreamUnLock();,
         "Failed to alloc task for IPC_WAIT, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
