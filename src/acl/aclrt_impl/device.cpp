@@ -19,6 +19,7 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+#include "runtime/rt_inner_device.h"
 
 namespace {
     constexpr int32_t DEVICE_UTILIZATION_NOT_SUPPORT = -1;
@@ -384,14 +385,11 @@ aclError aclrtGetDeviceCapabilityImpl(int32_t deviceId, aclrtDevFeatureType devF
 }
 
 aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
-    const uint32_t count, uint32_t deviceId)
+    const uint32_t count, int32_t deviceId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetHostAtomicCapabilities);
     ACL_LOG_INFO("start to execute aclrtDeviceGetHostAtomicCapabilities, deviceId is [%u], count is [%u]",
         deviceId, count);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(capabilities);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(operations);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(count);
 
     const rtError_t rtErr = rtDeviceGetHostAtomicCapabilities(capabilities,
         reinterpret_cast<const rtAtomicOperation*>(operations), count, deviceId);
@@ -405,14 +403,11 @@ aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const 
 }
 
 aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
-    const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId)
+    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetP2PAtomicCapabilities);
     ACL_LOG_INFO("start to execute aclrtDeviceGetP2PAtomicCapabilities, srcDeviceId is [%u], dstDeviceId is [%u], "
         "count is [%u]", srcDeviceId, dstDeviceId, count);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(capabilities);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(operations);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(count);
 
     const rtError_t rtErr = rtDeviceGetP2PAtomicCapabilities(capabilities,
         reinterpret_cast<const rtAtomicOperation*>(operations), count, srcDeviceId, dstDeviceId);
