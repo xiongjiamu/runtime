@@ -20,6 +20,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_model.h"
 #include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_device.h"
 #include "runtime/rts/rts.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
