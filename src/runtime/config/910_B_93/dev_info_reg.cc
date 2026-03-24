@@ -12,7 +12,6 @@
 #include "stars_base.hpp"
 #include "stars_base_cond_isa_define.hpp"
 #include "task_base.hpp"
-#include "runtime/runtime/dev.h"
 
 namespace cce {
 namespace runtime {
