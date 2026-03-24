@@ -9,6 +9,10 @@
 # -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.14)
+
+include(cmake/common_cmake.cmake)
+fetch_common_cmake()
+
 project (rts)
 
 if(POLICY CMP0135)
