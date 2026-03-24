@@ -1502,7 +1502,7 @@ rtError_t DavidStream::UpdateSnapShotSqe()
         i = static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum;
     }
 
-    Stream * const defaultStream = context_->DefaultStream_();
+    Stream * const defaultStream = Context_()->DefaultStream_();
     constexpr uint32_t waitTimeout = 1000u * 60u * 10u;
     const rtError_t error = defaultStream->Synchronize(false, waitTimeout);
     ERROR_RETURN(error, "Synchronize failed, streamId=%u, retCode=%#x.", Id_(), error);
