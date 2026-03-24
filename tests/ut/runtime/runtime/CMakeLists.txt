@@ -627,7 +627,6 @@ target_include_directories(
 target_compile_definitions(runtime_ut_david_static_lib PUBLIC
     XPU_UT
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 target_link_libraries(runtime_ut_david_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
 ###################################################################################################
@@ -644,7 +643,6 @@ target_include_directories(
 
 target_compile_definitions(runtimeut_src_static_lib PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtimeut_src_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
@@ -674,7 +672,6 @@ add_library(runtimeut_camodel_src_static_lib STATIC
 
 target_compile_definitions(runtimeut_camodel_src_static_lib PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtimeut_camodel_src_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
@@ -694,7 +691,6 @@ add_library(runtimeut_camodel_src_v200_static_lib STATIC
 
 target_compile_definitions(runtimeut_camodel_src_v200_static_lib PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtimeut_camodel_src_v200_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
@@ -760,7 +756,6 @@ add_executable(runtime_utest
 
 target_compile_definitions(runtime_utest PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest PRIVATE
@@ -791,7 +786,6 @@ add_executable(runtime_utest_camodel
 
 target_compile_definitions(runtime_utest_camodel PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_camodel PRIVATE
@@ -821,7 +815,6 @@ add_executable(runtime_camodel_utest_v200
 
 target_compile_definitions(runtime_camodel_utest_v200 PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_camodel_utest_v200 PRIVATE
@@ -853,7 +846,6 @@ add_executable(runtime_utest_model
 
 target_compile_definitions(runtime_utest_model PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_model PRIVATE
@@ -888,8 +880,7 @@ add_executable(runtime_utest_engine
 
 target_compile_definitions(runtime_utest_engine PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
-)
+) )
 
 target_link_libraries(runtime_utest_engine PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
@@ -929,7 +920,6 @@ add_executable(runtime_utest_api
 
 target_compile_definitions(runtime_utest_api PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api PRIVATE
@@ -970,7 +960,6 @@ add_executable(runtime_utest_api_ext_others
 
 target_compile_definitions(runtime_utest_api_ext_others PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api_ext_others PRIVATE
@@ -999,7 +988,6 @@ add_executable(runtime_utest_task_normal
 
 target_compile_definitions(runtime_utest_task_normal PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_task_normal PRIVATE
@@ -1031,7 +1019,6 @@ add_executable(runtime_utest_dfx
 
 target_compile_definitions(runtime_utest_dfx PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_dfx PRIVATE
@@ -1082,7 +1069,6 @@ add_executable(runtime_utest_tiny_stub
 
 target_compile_definitions(runtime_utest_tiny_stub PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_tiny_stub PRIVATE
@@ -1103,7 +1089,6 @@ target_compile_definitions(runtime_utest_intf_pub INTERFACE
     CFG_DEV_PLATFORM_PC
     STATIC_RT_LIB
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 set(RUNTIME_TEST_INC_DIR_COMMON
@@ -1455,7 +1440,6 @@ target_compile_definitions(runtime_utest_v201_intf_pub INTERFACE
     CFG_DEV_PLATFORM_PC
     STATIC_RT_LIB
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 set(RUNTIME_V201_INC_DIR
@@ -1517,7 +1501,6 @@ add_executable(runtime_utest_api_normal
 
 target_compile_definitions(runtime_utest_api_normal PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api_normal PRIVATE
@@ -1555,7 +1538,6 @@ add_executable(runtime_utest_api_others
 
 target_compile_definitions(runtime_utest_api_others PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api_others PRIVATE
