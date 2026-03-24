@@ -81,6 +81,11 @@ const std::unordered_map<uint32_t, uint32_t> platformConfigMap = {
  	{static_cast<uint32_t>(PLATFORM_DAVID_950DT_950Y), PLATFORMCONFIG_DAVID_950DT_950Y}
 };
 
+const std::unordered_map<uint32_t, uint32_t> platform350ConfigMap = {
+    {static_cast<uint32_t>(PLATFORM_DAVID_350_354F), PLATFORMCONFIG_DAVID_350_354F},
+ 	{static_cast<uint32_t>(PLATFORM_DAVID_350_355E), PLATFORMCONFIG_DAVID_350_355E}
+};
+
 rtPlatformType_t Config::GetPlatformTypeByConfig(uint32_t platformConfig) const
 {
     rtPlatformType_t platformType = PLATFORM_END;
@@ -133,6 +138,19 @@ void Config::InitHardwareInfo950()
         platIndex <= static_cast<uint32_t>(PLATFORM_DAVID_950DT_950Y); platIndex++) {
         std::unordered_map<uint32_t, uint32_t>::const_iterator it = platformConfigMap.find(platIndex);
         if (it == platformConfigMap.end()) {
+            continue;
+        }
+        hardWareConfig_[platIndex].platformConfig = it->second;
+    }
+    return;
+}
+
+void Config::InitHardwareInfo350()
+{
+    for (uint32_t platIndex = static_cast<uint32_t>(PLATFORM_DAVID_350_354F);
+        platIndex <= static_cast<uint32_t>(PLATFORM_DAVID_350_355E); platIndex++) {
+        std::unordered_map<uint32_t, uint32_t>::const_iterator it = platform350ConfigMap.find(platIndex);
+        if (it == platform350ConfigMap.end()) {
             continue;
         }
         hardWareConfig_[platIndex].platformConfig = it->second;
@@ -233,6 +251,7 @@ rtError_t Config::InitHardwareInfo() const
     InitHardwareInfoDc();
     InitHardwareInfoCloudV2();
     InitHardwareInfo950();
+    InitHardwareInfo350();
     InitHardwareInfo910_5591();
     InitHardwareInfoMiniV3();
     InitHardwareInfoAs31xm1x();
