@@ -6170,15 +6170,15 @@ rtError_t Runtime::RestoreModule(void) const
     
     std::set<void*> advisedAddrs;
     for (const auto& node : moduleBackupList_) {
-        if (!node->readonly || advisedAddrs.find(devAddr) != advisedAddrs.end()) {
-            continue;
-        }
- 
         Driver* curDrv = (node->drv != nullptr ? node->drv : devDrv);
         void* devAddr = const_cast<void *>(node->devAddr);
         uint32_t memSize = node->memSize;
-        
-        Device* device = GetDevice(node->devId, 0U);
+
+        if (!node->readonly || advisedAddrs.find(devAddr) != advisedAddrs.end()) {
+            continue;
+        }
+
+        Device* device = const_cast<Runtime*>(this)->GetDevice(node->devId, 0U);
         if (device != nullptr && device->GetKernelMemoryPool() != nullptr) {
             void* baseAddr = const_cast<void *>(device->GetKernelMemoryPool()->GetMemoryPoolBaseAddr(devAddr));
             if (baseAddr != nullptr && advisedAddrs.find(baseAddr) == advisedAddrs.end()) {
