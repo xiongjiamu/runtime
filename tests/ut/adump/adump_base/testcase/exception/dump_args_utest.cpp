@@ -2409,6 +2409,7 @@ TEST_F(DumpArgsUtest, Test_Dump_Args_Multi_Thread)
     ret = DumpManager::Instance().DumpExceptionInfo(exceptionInfo2);
     ret = DumpManager::Instance().DumpExceptionInfo(exceptionInfo);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
+    ThreadManager::Instance().WaitAll();
 }
 
 TEST_F(DumpArgsUtest, Test_Dump_Args_For_L2_Shape)
@@ -2420,7 +2421,7 @@ TEST_F(DumpArgsUtest, Test_Dump_Args_For_L2_Shape)
     MOCKER(dlclose).stubs().will(returnValue(0));
     MOCKER(dlerror).stubs().will(invoke(mmDlerror));
 
-    Tools::CaseWorkspace ws("Test_Dump_Args_For_L2_Shape", false);
+    Tools::CaseWorkspace ws("Test_Dump_Args_For_L2_Shape");
 
     DumpConfig dumpConf;
     dumpConf.dumpPath = ws.Root();
