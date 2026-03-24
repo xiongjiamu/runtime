@@ -45,7 +45,7 @@ TEST_F(MacroInitValueTest, MacroInitValue)
     EXPECT_EQ(value.maxSupportTaskNum, 64 * 1024 * 1024U);
     EXPECT_EQ(value.pctraceFileLength, 4864U);
     EXPECT_EQ(value.pctraceFileHead, 128U);
-    EXPECT_EQ(value.maxAllocStreamNum, 32 * 1024U);
+   EXPECT_EQ(value.maxAllocStreamNum, 32 * 1024U);
     EXPECT_EQ(value.stubEventCount, 65536U);
     EXPECT_EQ(value.maxReportTimeoutCnt, 360);
     EXPECT_EQ(value.maxTaskNumPerHugeStream, 0U);
