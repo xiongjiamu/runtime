@@ -143,6 +143,91 @@ rtError_t SomaApi::FreeToMemPool(void *ptr)
     return RT_ERROR_NONE;
 }
  
+rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
+
+    SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    uint64_t poolBusySize = 0;
+    uint64_t poolReservedSize = 0;
+    uint32_t devId = curMemPool->DeviceId();
+    uint64_t poolId = curMemPool->MemPoolId();
+    uint64_t size = minBytesToKeep;
+    
+    RT_LOG(RT_LOG_INFO, "Start getting attribute of mempool.");
+    rtError_t error = curMemPool->GetAttribute(rtMemPoolAttrUsedMemCurrent, &poolBusySize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
+    error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
+    COND_RETURN_ERROR(poolReservedSize < poolBusySize, RT_ERROR_INVALID_VALUE, "Invalid mempool state, poolReservedSize %lu < poolBusySize %lu.", poolReservedSize, poolBusySize);
+
+    uint64_t poolFreeSize = poolReservedSize - poolBusySize;
+    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolBusySize=%lu, poolFreeSize=%lu.", size, poolBusySize, poolFreeSize);
+    
+    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolTrim(devId, poolId, &size, poolBusySize, poolFreeSize);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "halMemPoolTrim failed, ret=%d.", error);
+
+    if (size != minBytesToKeep) {
+        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim target not reached (expect=%lu, actual=%lu).", minBytesToKeep, size);
+    }
+    error = curMemPool->TrimTo(size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    rtError_t overallError = RT_ERROR_NONE;
+    rtError_t error = RT_ERROR_NONE;
+    uint64_t releaseThreshold = 0;
+    auto memPools = PoolRegistry::Instance().EnumerateMemPools(includeGraphPool);
+    if (memPools.empty()) {
+        RT_LOG(RT_LOG_INFO, "No memory pools to trim.");
+        return RT_ERROR_NONE;
+    }
+
+    for (auto& memPool : memPools) {
+        if (memPool == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "Skip null memory pool in implicit trim.");
+            overallError = RT_ERROR_INVALID_VALUE;
+            continue;
+        }
+
+        SegmentManager* curMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+        uint32_t devId = curMemPool->DeviceId();
+        uint64_t poolId = curMemPool->MemPoolId();
+
+        if (!includeGraphPool) {
+            error = curMemPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &releaseThreshold);
+            if (error != RT_ERROR_NONE) {
+                RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] get release threshold failed, ret=%d.",
+                       devId, poolId, error);
+                overallError = error;
+                continue;
+            }
+        }
+
+        error = MemPoolTrimTo(memPool, releaseThreshold);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] implicit trim failed, ret=%d.",
+                   devId, poolId, error);
+            if (overallError == RT_ERROR_NONE) {
+                overallError = error;
+            }
+            continue;
+        }
+    }
+
+    if (overallError == RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_INFO, "All memory pools implicit trim completed successfully.");
+    } else {
+        RT_LOG(RT_LOG_ERROR, "Implicit trim completed with errors.");
+    }
+
+    return overallError;
+}
+
 SegmentManager* SomaApi::FindMemPoolByPtr(void *ptr)
 {
     uint64_t p = RtPtrToValue(ptr);
