@@ -206,6 +206,7 @@ set(libruntime_v200_v201_common_src_files
     src/device/raw_device.cc
     src/device/raw_device_res.cc
     src/device/device_snapshot.cc
+    src/device/v200_base/device_snapshot_adapter.cc
     src/device/raw_device_adpt_david.cc
     src/device/ctrl_msg.cc
     src/device/ctrl_sq.cc
