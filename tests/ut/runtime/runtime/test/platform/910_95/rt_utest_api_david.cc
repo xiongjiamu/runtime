@@ -5053,7 +5053,7 @@ static void MockBeforeLoadComplete(Stream *stream, rtDavidSqe_t *sqe) {
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     uint64_t *addr = (uint64_t *)newSqAddr;
     MOCKER_CPP(&SqAddrMemoryOrder::AllocSqAddr).stubs()
-        .with(mockcpp::any(), outBountP(&addr))
+        .with(mockcpp::any(), outBoundP(&addr))
         .will(returnValue(RT_ERROR_NONE));
     defaultStm->SetSqBaseAddr(newSqAddr);
 }
