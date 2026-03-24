@@ -349,7 +349,7 @@ run_ut() {
         os_version="$(grep '^VERSION_ID=' /etc/os-release | cut -d '=' -f 2 | tr -d '"')"
       fi
       if [[ "${os_version}" == "24.04" ]]; then
-        lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors mismatch,gcov,source,negative
+        lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors mismatch,mismatch,gcov,gcov,source,negative
         lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
           "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info --ignore-errors mismatch,unused
       else
