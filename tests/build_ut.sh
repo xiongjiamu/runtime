@@ -247,7 +247,6 @@ run_ut() {
     ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
     LIBASAN_PATH=$(gcc -print-file-name=libasan.so)
     if [ -f "$LIBASAN_PATH" ]; then
-      export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
       echo "preload libasan from $LIBASAN_PATH"
     else
       echo "libasan not found for the current gcc version."
