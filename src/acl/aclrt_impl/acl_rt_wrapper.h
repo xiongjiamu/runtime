@@ -314,6 +314,8 @@
     _(aclError, aclrtMemPoolTrimTo, (aclrtMemPool memPool, size_t minBytesToKeep), (memPool, minBytesToKeep)) \
     _(aclError, aclrtMemManagedPrefetchAsync, (const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags, aclrtStream stream), (ptr, size, location, flags, stream)) \
     _(aclError, aclrtMemManagedPrefetchBatchAsync, (const void** ptrs, size_t* sizes, size_t count, aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags, aclrtStream stream), (ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, stream)) \
+    _(aclError, aclrtMemPoolSetAccess, (aclrtMemPool memPool, aclrtMemAccessDesc *desc, size_t count), (memPool, desc, count)) \
+    _(aclError, aclrtMemPoolGetAccess, (aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags), (memPool, location, flags)) \
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \

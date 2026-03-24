@@ -39,6 +39,9 @@ public:
     rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) override;
     rtError_t MemPoolTrimImplicit(bool includeGraphPool) override;
     bool InMemPoolRegion(void * const ptr) override;
+    rtError_t MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count) = 0;
+    rtError_t MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags) = 0;
+ 
 };
 }  // namespace runtime
 }  // namespace cce
