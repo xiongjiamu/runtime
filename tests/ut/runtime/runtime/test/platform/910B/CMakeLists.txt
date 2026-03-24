@@ -354,50 +354,51 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/tsd/tsdclient/inc
     ${TOP_DIR}/inc/external
     ${TOP_DIR}/abl/libc_sec/include
-    ${TOP_DIR}/src/runtime/feature/inc
-    ${TOP_DIR}/src/runtime/feature/inc_c
-    ${TOP_DIR}/src/runtime/feature/inc/context
-    ${TOP_DIR}/src/runtime/feature/inc/spec
-    ${TOP_DIR}/src/runtime/feature/inc/common
-    ${TOP_DIR}/src/runtime/feature/inc/sqe/v200_base
-    ${TOP_DIR}/src/runtime/feature/inc/runtime
-    ${TOP_DIR}/src/runtime/feature/inc/device
-    ${TOP_DIR}/src/runtime/feature/inc/drv
-    ${TOP_DIR}/src/runtime/feature/inc/task
-    ${TOP_DIR}/src/runtime/feature/inc/utils
-    ${TOP_DIR}/src/runtime/feature/inc/engine
-    ${TOP_DIR}/src/runtime/feature/inc/dfx
-    ${TOP_DIR}/src/runtime/feature/inc/kernel
-    ${TOP_DIR}/src/runtime/feature/inc/soc
-    ${TOP_DIR}/src/runtime/feature/inc/stars
-    ${TOP_DIR}/src/runtime/feature/inc/stream
-    ${TOP_DIR}/src/runtime/feature/inc/launch
-    ${TOP_DIR}/src/runtime/feature/inc_c
-    ${TOP_DIR}/src/runtime/feature/inc/model
-    ${TOP_DIR}/src/runtime/feature/inc/event
-    ${TOP_DIR}/src/runtime/feature/inc/arg_loader
-    ${TOP_DIR}/src/runtime/feature/inc/notify
-    ${TOP_DIR}/src/runtime/feature/inc/profiler
-    ${TOP_DIR}/src/runtime/feature/inc/engine/hwts
-    ${TOP_DIR}/src/runtime/feature/inc/dqs
-    ${TOP_DIR}/src/runtime/feature/src/api
-    ${TOP_DIR}/src/runtime/feature/src/api_impl
-    ${TOP_DIR}/src/runtime/feature/src/engine
-    ${TOP_DIR}/src/runtime/feature/src/engine/hwts
-    ${TOP_DIR}/src/runtime/feature/src/engine/stars
-    ${TOP_DIR}/src/runtime/feature/src/dfx
-    ${TOP_DIR}/src/runtime/feature/src/stream
-    ${TOP_DIR}/src/runtime/feature/src/task/inc
-    ${TOP_DIR}/src/runtime/feature/src/profiler
-    ${TOP_DIR}/src/runtime/feature/src/pool
-    ${TOP_DIR}/src/runtime/feature/src/ttlv
-    ${TOP_DIR}/src/runtime/feature/src/device
-    ${TOP_DIR}/src/runtime/feature/src/drv
-    ${TOP_DIR}/src/runtime/feature/src/common
-    ${TOP_DIR}/src/runtime/feature/src/plugin_manage
-    ${TOP_DIR}/src/runtime/feature/src/kernel
-    ${TOP_DIR}/src/runtime/feature/src/kernel/arg_loader
-    ${TOP_DIR}/src/runtime/feature/src/kernel/args
+    ${TOP_DIR}/src/runtime/core/inc
+    ${TOP_DIR}/src/runtime/core/inc_c
+    ${TOP_DIR}/src/runtime/core/inc/context
+    ${TOP_DIR}/src/runtime/core/inc/spec
+    ${TOP_DIR}/src/runtime/core/inc/common
+    ${TOP_DIR}/src/runtime/core/inc/sqe/v200_base
+    ${TOP_DIR}/src/runtime/core/inc/runtime
+    ${TOP_DIR}/src/runtime/core/inc/device
+    ${TOP_DIR}/src/runtime/core/inc/drv
+    ${TOP_DIR}/src/runtime/core/inc/task
+    ${TOP_DIR}/src/runtime/core/inc/utils
+    ${TOP_DIR}/src/runtime/core/inc/engine
+    ${TOP_DIR}/src/runtime/core/inc/dfx
+    ${TOP_DIR}/src/runtime/core/inc/kernel
+    ${TOP_DIR}/src/runtime/core/inc/soc
+    ${TOP_DIR}/src/runtime/core/inc/stars
+    ${TOP_DIR}/src/runtime/core/inc/stream
+    ${TOP_DIR}/src/runtime/core/inc/launch
+    ${TOP_DIR}/src/runtime/core/inc_c
+    ${TOP_DIR}/src/runtime/core/inc/model
+    ${TOP_DIR}/src/runtime/core/inc/event
+    ${TOP_DIR}/src/runtime/core/inc/arg_loader
+    ${TOP_DIR}/src/runtime/core/inc/notify
+    ${TOP_DIR}/src/runtime/core/inc/profiler
+    ${TOP_DIR}/src/runtime/core/inc/engine/hwts
+    ${TOP_DIR}/src/runtime/core/inc/dqs
+    ${TOP_DIR}/src/runtime/core/src/api
+    ${TOP_DIR}/src/runtime/core/src/api_impl
+    ${TOP_DIR}/src/runtime/core/src/engine
+    ${TOP_DIR}/src/runtime/core/src/engine/hwts
+    ${TOP_DIR}/src/runtime/core/src/engine/stars
+    ${TOP_DIR}/src/runtime/core/src/dfx
+    ${TOP_DIR}/src/runtime/core/src/stream
+    ${TOP_DIR}/src/runtime/core/src/task/inc
+    ${TOP_DIR}/src/runtime/core/src/profiler
+    ${TOP_DIR}/src/runtime/core/src/pool
+    ${TOP_DIR}/src/runtime/core/src/ttlv
+    ${TOP_DIR}/src/runtime/core/src/device
+    ${TOP_DIR}/src/runtime/core/src/drv
+    ${TOP_DIR}/src/runtime/core/src/common
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage
+    ${TOP_DIR}/src/runtime/core/src/kernel
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader
+    ${TOP_DIR}/src/runtime/core/src/kernel/args
+    ${TOP_DIR}/src/runtime/core/src/uvm
     ${TOP_DIR}/src
     ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/src/runtime/raw_driver
@@ -521,7 +522,6 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     stub/hal_stub.cc
-    stub/rt_utest_api_common_defination.cc
     main.cc
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc

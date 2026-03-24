@@ -253,7 +253,6 @@ set(libruntime_cmodel_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
     src/uvm/uvm_callback.cc
-    src/uvm/uvm_callback.cc
 
     # for V100
     src/api_impl/api_impl_creator.cc
@@ -356,7 +355,6 @@ set(libruntime_cmodel_v200_src_files
     src/api_impl/api_impl.cc
     src/api_impl/api_impl_mbuf.cc
     src/api_impl/api_impl_david.cc
-    src/uvm/uvm_callback.cc
     src/uvm/uvm_callback.cc
 
     # for V200

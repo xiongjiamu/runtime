@@ -346,21 +346,6 @@ rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api,
     return RT_ERROR_NONE;
 }
 
-rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool isNeedClearFnData)
-{
-    if (callBackFunc == nullptr) {
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    (void)callBackFunc(fnData);
-    return RT_ERROR_NONE;
-}
-
-rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
-{
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
-
 rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
  {
      if (callBackFunc == nullptr) {
