@@ -35,7 +35,6 @@ add_executable(runtime_utest_dc
 
 target_compile_definitions(runtime_utest_dc PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_dc PRIVATE

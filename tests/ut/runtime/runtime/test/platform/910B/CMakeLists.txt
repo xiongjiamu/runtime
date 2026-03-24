@@ -313,7 +313,6 @@ add_library(runtime_ut_910b_static_lib STATIC ${runtimeut_910b_src_list})
 
 target_compile_definitions(runtime_ut_910b_static_lib PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
@@ -343,7 +342,6 @@ target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
     CFG_DEV_PLATFORM_PC
     STATIC_RT_LIB
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 set(RUNTIME_TEST_INC_DIR_COMMON
@@ -547,7 +545,6 @@ add_executable(runtime_utest_task_910B
 
 target_compile_definitions(runtime_utest_task_910B PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_task_910B PRIVATE
@@ -615,7 +612,6 @@ add_executable(runtime_utest_api_910B
 
 target_compile_definitions(runtime_utest_api_910B PUBLIC
     TEMP_PERFORMANCE
-    TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
 target_link_libraries(runtime_utest_api_910B PRIVATE
