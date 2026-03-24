@@ -37,6 +37,7 @@
 #include "dev_info_manage.h"
 #include "soc_info.h"
 #include "notify.hpp"
+#include "count_notify.hpp"
 #include "capture_model.hpp"
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
@@ -222,7 +223,7 @@ rtError_t RawDevice::InitRawDriver()
 rtError_t RawDevice::ResourceRestore()
 {
     rtError_t ret = RT_ERROR_NONE;
-    // ts ffts stream不在ctx上管理，需要随device恢复
+    // ts ffts stream不在ctx上管理，需要随device恢复 david不支持
     if (tsFftsDsaStream_ != nullptr) {
         ret = tsFftsDsaStream_->ReAllocStreamId();
         ERROR_RETURN(ret, "Realloc dsaStream id %d failed, deviceId=%u, ret=%#x.",
@@ -237,13 +238,18 @@ rtError_t RawDevice::ResourceRestore()
     }
     ERROR_RETURN(ret, "RingBuffer restore failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
+    // david不支持
     ret = TschStreamAllocDsaAddr();
     if (ret != RT_ERROR_NONE) {
         ret = TschStreamAllocDsaAddr();
     }
     ERROR_RETURN(ret, "TschStreamAllocDsaAddr failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    ret = Alloc32kStackAddrForDcache();
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
+        ret = Alloc32kStackAddrForDcache();
+    } else {
+        ret = AllocStackPhyBaseAddrForDcache();
+    }
     ERROR_RETURN(ret, "Alloc32kStackAddrForDcache failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
@@ -254,7 +260,10 @@ rtError_t RawDevice::ResourceRestore()
 }
 
 rtError_t RawDevice::EventExpandingPoolRestore(void)
-{
+{   
+    if (eventExpandingPool_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t ret = eventExpandingPool_->ResetBufferForEvent();
     ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
     return ret;
@@ -300,7 +309,7 @@ rtError_t RawDevice::EventsReAllocId(void)
         const rtError_t error = e->ReAllocId();
         ERROR_RETURN(error, "Realloc event id %d failed, retCode=%#x.", e->EventId_(), error);
     }
-
+    // david不支持
     if (IsSupportEventPool()) {
         const rtError_t error = eventPool_->EventIdReAlloc();
         ERROR_RETURN(error, "Reallocate event id failed, drv devId=%u, retCode=%#x.", deviceId_, error);
@@ -326,6 +335,16 @@ rtError_t RawDevice::NotifiesReAllocId(void)
     for (Notify *n : notifies_) {
         const rtError_t error = n->ReAllocId();
         ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
     }
     return RT_ERROR_NONE;
 }

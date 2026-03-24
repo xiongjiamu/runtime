@@ -16,6 +16,7 @@
 #include "inner_thread_local.hpp"
 #include "error_message_manage.hpp"
 #include "uma_arg_loader.hpp"
+#include "arg_loader_ub.hpp"
 #include "memcpy_c.hpp"
 
 // TaskHandlers namespace contains handler functions for different task types
@@ -260,6 +261,11 @@ rtError_t DeviceSnapshot::ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const
     if (mgr->GetPolicy() == COPY_POLICY_ASYNC_PCIE_DMA) {
         ret = mgr->ArgsPoolConvertAddr();
         ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+    } else if (mgr->GetPolicy() == COPY_POLICY_UB) {
+        ret = mgr->UbArgsPoolConvertAddr();
+        ERROR_RETURN(ret, "convert ub args pool addr failed, retCode=%#x.", ret);
+    } else {
+        // do nothing
     }
     return ret;
 }
@@ -295,6 +301,26 @@ rtError_t DeviceSnapshot::ArgsPoolRestore(void) const
     mgr = umaArgLoader->GetRandomAllocator();
     ret = ArgsPoolConvertAddr(mgr);
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+    return ret;
+}
+
+rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
+{
+    if (!Runtime::Instance()->GetConnectUbFlag()) {
+        return RT_ERROR_NONE;
+    }
+
+    UbArgLoader *ubArgLoader = device_->UbArgLoaderPtr();
+
+    rtError_t ret = RT_ERROR_NONE;
+    H2DCopyMgr *mgr = ubArgLoader->GetArgsAllocator();
+    ret = ArgsPoolConvertAddr(mgr);
+    ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+
+    mgr = ubArgLoader->GetSuperArgsAllocator();
+    ret = ArgsPoolConvertAddr(mgr);
+    ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
+
     return ret;
 }
 }

@@ -307,6 +307,17 @@ rtError_t H2DCopyMgr::ArgsPoolConvertAddr(void)
     return RT_ERROR_NONE;
 }
 
+rtError_t H2DCopyMgr::UbArgsPoolConvertAddr(void)
+{
+    const WriteProtect wp(cpyInfoUbMap_.mapLock);
+    Device * const dev = cpyInfoUbMap_.device;
+    for (auto iter = cpyInfoUbMap_.cpyUbMap.begin(); iter != cpyInfoUbMap_.cpyUbMap.end(); ++iter) {
+        // 刷新segment
+    }
+
+    return RT_ERROR_NONE;
+}
+
 void *H2DCopyMgr::MallocBuffer(const size_t size, void * const para)
 {
     void *addr = nullptr;

@@ -24,6 +24,10 @@ rtError_t RawDevice::AllocStackPhyBaseDavid()
 {
     return RT_ERROR_NONE;
 }
+rtError_t AllocStackPhyBaseAddrForDcache()
+{
+    return RT_ERROR_NONE;
+}
 rtError_t RawDevice::UbArgLoaderInit(void)
 {
     return RT_ERROR_NONE;
