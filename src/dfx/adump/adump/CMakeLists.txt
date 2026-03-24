@@ -89,7 +89,8 @@ if(PRODUCT)
             PRODUCT STREQUAL "ascend950" OR
             PRODUCT STREQUAL "ascend950esl" OR
             PRODUCT STREQUAL "ascend910_96" OR
-            PRODUCT STREQUAL "ascend910_96esl")
+            PRODUCT STREQUAL "ascend910_96esl" OR
+            PRODUCT STREQUAL "ascend350")
         include(adump_decouple/adump_server_close.cmake)
         include(adump_decouple/ascend_dump_close.cmake)
         include(adump_decouple/adump.cmake)

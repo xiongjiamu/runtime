@@ -227,6 +227,12 @@ enum RtPGVersion : uint8_t {
  	PG_VER_END = 36U
 };
 
+enum RtPGLiteVersion : uint8_t {
+    PGLITE_VER_BIN0 = 0U,   /* Ascend350_354F */	
+ 	PGLITE_VER_BIN1 = 1U,   /* Ascend350_355E */	
+ 	PGLITE_VER_END = 2U
+};
+
 enum RtSetVisDevicesErrorType : uint8_t {
     RT_GET_DRIVER_ERROR = 0U,
     RT_ALL_DUPLICATED_ERROR,
