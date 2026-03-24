@@ -7316,45 +7316,20 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchAsyncTest)
 
 TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchBatchAsyncTest)
 {
-    void *ptrs[6] = { (void *)0x01, (void *)0x10, (void *)0x20, (void *)0x30, (void *)0x40, (void *)0x50 };
-    size_t sizes[6] = { 3, 6, 9, 6, 5, 8 };
-    size_t count = 6;
-    aclrtMemManagedLocation prefetchLocs[4] = {
+    constexpr size_t numUvmPtrs = 6UL;
+    constexpr size_t numPrefetchLocsArr = 4UL;
+    void *ptrs[numUvmPtrs] = { (void *)0x01, (void *)0x10, (void *)0x20, (void *)0x30, (void *)0x40, (void *)0x50 };
+    size_t sizes[numUvmPtrs] = { 3, 6, 9, 6, 5, 8 };
+    size_t count = numUvmPtrs;
+    aclrtMemManagedLocation prefetchLocs[numPrefetchLocsArr] = {
         { ACL_MEM_LOCATIONTYPE_HOST, 1 }, { ACL_MEM_LOCATIONTYPE_DEVICE, 2 },
         { ACL_MEM_LOCATIONTYPE_HOST_NUMA, 3 }, { ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT, 0 },
      };
-    size_t prefetchLocIdxs[4] = { 0, 2, 3, 5 };
-    size_t numPrefetchLocs = 4;
-    uint64_t flags = 1;
+    size_t prefetchLocIdxs[numPrefetchLocsArr] = { 0, 2, 3, 5 };
+    size_t numPrefetchLocs = numPrefetchLocsArr;
+    uint64_t flags = 0;
     aclrtStream stream = nullptr;
-    aclError ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
-        numPrefetchLocs, flags, stream);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    flags = 0;
-    count = 0;
-    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
-        numPrefetchLocs, flags, stream);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    count = 6;
-    numPrefetchLocs = 0;
-    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
-        numPrefetchLocs, flags, stream);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    numPrefetchLocs = 7;
-    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
-        numPrefetchLocs, flags, stream);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-
-    numPrefetchLocs = 6;
-    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
-        numPrefetchLocs, flags, stream);
-    EXPECT_EQ(ret, ACL_SUCCESS);
-
-    numPrefetchLocs = 4;
-    ret = aclrtMemManagedPrefetchBatchAsync(nullptr, sizes, count, prefetchLocs, prefetchLocIdxs,
+    aclError ret = aclrtMemManagedPrefetchBatchAsync(nullptr, sizes, count, prefetchLocs, prefetchLocIdxs,
         numPrefetchLocs, flags, stream);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 
@@ -7366,8 +7341,36 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchBatchAsyncTest)
         numPrefetchLocs, flags, stream);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 
+    flags = 1;
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    flags = 0;
+    count = 0;
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    count = numUvmPtrs;
+    numPrefetchLocs = 0;
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    numPrefetchLocs = numUvmPtrs + 1; // test incorrect numPrefetchLocs which is bigger than count
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    numPrefetchLocs = numPrefetchLocsArr;
+    count = numPrefetchLocsArr; // test cases when count is equal to numPrefetchLocs
     ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
         numPrefetchLocs, flags, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
+    count = numUvmPtrs;
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
 }
