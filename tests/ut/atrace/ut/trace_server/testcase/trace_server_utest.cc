@@ -20,6 +20,8 @@
 #include "utrace_socket.h"
 #include "adx_component_api_c.h"
 #include "ascend_hal_stub.h"
+#include "trace_msg.h"
+#include "trace_node.h"
 
 extern "C" {
     void TraceInit(void);
@@ -563,6 +565,48 @@ TEST_F(TraceServerUtest, UtraceSetSocketFailed)
     MOCKER(mmCloseSocket).stubs().will(returnValue(-1));
     EXPECT_EQ(TRACE_FAILURE, UtraceCreateSocket(-1));
     EXPECT_EQ(TRACE_FAILURE, UtraceCreateSocket(-1));
+}
+
+/* Security fix: TraceServerDataProcess must compare traceMsg->dataLength against
+ * (len - sizeof(UtraceMsg)), not against len.
+ * A crafted socket packet with dataLength = len - 1 and no payload must be rejected. */
+TEST_F(TraceServerUtest, TraceServerDataProcessOobDataLengthRejected)
+{
+    MOCKER(mmSetCurrentThreadName).stubs().will(returnValue(TRACE_FAILURE));
+    TraceServerInit(-1);
+    EXPECT_EQ(TRACE_SUCCESS, TraceServerProcess());
+
+    void *sessionHandle = malloc(10);
+    int32_t pid = (int32_t)getpid();
+    int32_t devId = 0;
+    EXPECT_EQ(TRACE_SUCCESS, TraceServerInsertSessionNode(sessionHandle, pid, devId, 0));
+
+    int32_t sockFd = UtraceCreateSocket(0);
+    ASSERT_NE(TRACE_FAILURE, sockFd);
+
+    // Craft packet: exactly sizeof(UtraceMsg) bytes (no payload), dataLength = sizeof(UtraceMsg) - 1.
+    // payloadLen = len - sizeof(UtraceMsg) = 0.
+    // Old check: dataLength(N-1) > len(N) -> false -> passes (BUG).
+    // New check: dataLength(N-1) > payloadLen(0) -> true -> correctly rejected.
+    uint32_t msgSize = (uint32_t)sizeof(UtraceMsg);
+    std::vector<char> buf(msgSize, 0);
+    UtraceMsg *msg = reinterpret_cast<UtraceMsg *>(buf.data());
+    msg->magic      = UTRACE_HEAD_MAGIC;
+    msg->version    = UTRACE_HEAD_VERSION;
+    msg->hostPid    = (uint32_t)pid;
+    msg->deviceId   = (uint32_t)devId;
+    msg->dataLength = msgSize - 1U;
+    (void)write(sockFd, buf.data(), (size_t)msgSize);
+
+    usleep(100000U);  // 100ms: allow server thread to process
+
+    SessionNode *sessionNode = TraceServerGetSessionNode(pid, devId);
+    TraceNode *node = TraceTsPopNode(sessionNode);
+    EXPECT_EQ(nullptr, node);  // packet rejected, nothing pushed to session queue
+
+    UtraceCloseSocket();
+    EXPECT_EQ(TRACE_SUCCESS, TraceServerDeleteSessionNode(sessionHandle, pid, devId));
+    TraceServerExit();
 }
 
 TEST_F(TraceServerUtest, UtraceWithNodata)

@@ -4,3 +4,8 @@
 /build_out/
 /output/
 /cov/
+
+# POC build outputs
+tests/security_poc/build_poc_before/
+tests/security_poc/build_poc_after/
+tests/security_poc/

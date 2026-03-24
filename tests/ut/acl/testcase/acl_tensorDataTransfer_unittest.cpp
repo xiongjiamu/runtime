@@ -1157,3 +1157,74 @@ TEST_F(UTEST_tensor_data_transfer, acltdtCleanChannel_succ_receive)
     EXPECT_EQ(acltdtDestroyChannel(handle), ACL_SUCCESS);
 }
 
+
+// -----------------------------------------------------------------------------
+// Security fix: TOP-10
+// CWE-125: Out-of-bounds Read — &dims[0] on empty std::vector in V2 deserialization
+//
+// Before fix: TensorDatasetDeserializesV2 called &dims[0] when dims.empty()==true,
+//             which is undefined behavior and causes heap-buffer-overflow under ASan.
+// After fix:  uses dims.empty() ? nullptr : dims.data(), safe because
+//             acltdtDataItem ctor only iterates when dimNum > 0.
+//
+// To reproduce crash before fix, build with --asan:
+//   AddressSanitizer: heap-buffer-overflow
+//   READ of size 8 at offset -8 from a std::vector<long> storage
+// -----------------------------------------------------------------------------
+
+// Test 1: empty dims (scalar / 0-dim tensor) must not crash after fix.
+TEST_F(UTEST_tensor_data_transfer, SecurityFix_TOP10_EmptyDims_V2Deserialize)
+{
+    acltdtDataset *dataset = acltdtCreateDataset();
+    ASSERT_NE(dataset, nullptr);
+
+    std::vector<aclTdtDataItemInfo> itemVec;
+    aclTdtDataItemInfo info;
+    // dataType=0 maps to ACL_TENSOR_DATA_TENSOR via GetAclTypeByTdtDataTypeV2
+    info.ctrlInfo.dataType = 0;
+    // version != VERSION_NAME(1) so we enter the dims branch, not dataset-name branch
+    info.ctrlInfo.version = 0;
+    // dims intentionally empty — scalar/0-dim tensor case that triggered &dims[0] UB
+    // info.dims default-constructed as empty vector
+    info.ctrlInfo.tensorType = static_cast<int32_t>(ACL_INT32);
+    info.ctrlInfo.dataLen = 0;
+    itemVec.push_back(info);
+
+    // Must not crash (no heap-buffer-overflow from &dims[0] on empty vector)
+    aclError ret = acl::TensorDatasetDeserializesV2(itemVec, dataset);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_EQ(acltdtGetDatasetSize(dataset), 1U);
+
+    // Created item must have 0 dims, not garbage data
+    acltdtDataItem *item = acltdtGetDataItem(dataset, 0);
+    ASSERT_NE(item, nullptr);
+    EXPECT_EQ(acltdtGetDimNumFromItem(item), 0U);
+
+    acltdtDestroyDataset(dataset);
+}
+
+// Test 2: non-empty dims must still work correctly after the fix (regression check).
+TEST_F(UTEST_tensor_data_transfer, SecurityFix_TOP10_NonEmptyDims_V2Deserialize)
+{
+    acltdtDataset *dataset = acltdtCreateDataset();
+    ASSERT_NE(dataset, nullptr);
+
+    std::vector<aclTdtDataItemInfo> itemVec;
+    aclTdtDataItemInfo info;
+    info.ctrlInfo.dataType = 0;
+    info.ctrlInfo.version = 0;
+    info.ctrlInfo.tensorType = static_cast<int32_t>(ACL_FLOAT);
+    info.ctrlInfo.dataLen = sizeof(float) * 6;
+    info.dims = {2, 3};
+    itemVec.push_back(info);
+
+    aclError ret = acl::TensorDatasetDeserializesV2(itemVec, dataset);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_EQ(acltdtGetDatasetSize(dataset), 1U);
+
+    acltdtDataItem *item = acltdtGetDataItem(dataset, 0);
+    ASSERT_NE(item, nullptr);
+    EXPECT_EQ(acltdtGetDimNumFromItem(item), 2U);
+
+    acltdtDestroyDataset(dataset);
+}

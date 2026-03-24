@@ -103,8 +103,9 @@ STATIC void KtraceDataProcess(char *traceInfo, uint32_t len, uint32_t localDevId
     ADIAG_CHK_EXPR_ACTION((len > DRV_RECV_MAX_LEN) || (len < sizeof(TraceInfoHead)),
         return, "invalid length[%u] from driver", len);
     TraceInfoHead *head = (TraceInfoHead *)traceInfo;
-    ADIAG_CHK_EXPR_ACTION(head->logSize >= len, return,
-        "data len[%u] is over max len[%u] from ts.", head->logSize, len);
+    uint32_t payloadLen = len - (uint32_t)sizeof(TraceInfoHead);
+    ADIAG_CHK_EXPR_ACTION(head->logSize > payloadLen, return,
+        "payload len[%u] exceeds actual payload[%u] from ts.", head->logSize, payloadLen);
 
     TraceEventMsg *eventMsg = (TraceEventMsg *)AdiagMalloc(sizeof(TraceEventMsg) + head->logSize + 1U);
     if (eventMsg == NULL) {

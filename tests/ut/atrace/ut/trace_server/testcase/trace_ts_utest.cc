@@ -313,3 +313,22 @@ TEST_F(TraceTsUtest, KtraceTsMgrThreadReadInvalid)
     // ts thread exit
     KtraceTsDestroyThread();
 }
+
+/* Security fix: KtraceDataProcess must compare head->logSize against
+ * (len - sizeof(TraceInfoHead)), not against len.
+ * A crafted packet with logSize < len but logSize > actual payload must be rejected. */
+TEST_F(TraceTsUtest, KtraceTsMgrProcessOobLogSizeRejected)
+{
+    MOCKER(log_read_by_type).stubs()
+        .will(invoke(log_read_by_type_stub_oob_logsize))
+        .then(invoke(log_read_by_type_stub_null));
+
+    TestKtraceTsProcess([](void) -> void {
+        int32_t pid = 10;
+        int32_t devId = 0;
+        SessionNode *sessionNode = TraceServerGetSessionNode(pid, devId);
+        // Packet must be rejected: no node should be pushed to the session queue
+        TraceNode *node = TraceTsPopNode(sessionNode);
+        EXPECT_EQ(nullptr, node);
+    });
+}
