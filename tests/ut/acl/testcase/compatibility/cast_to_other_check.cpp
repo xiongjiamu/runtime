@@ -17,6 +17,7 @@
 #include "runtime/rts/rts.h"
 #include "runtime/rt_ras.h"
 #include "runtime/rt_inner_task.h"
+#include "runtime/rt_inner_device.h"
 #undef private
 #endif
 
