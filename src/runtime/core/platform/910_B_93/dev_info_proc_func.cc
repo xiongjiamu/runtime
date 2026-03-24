@@ -34,7 +34,7 @@ static void MacroInit910B(rtSocType_t socType, RtMacroValue &value)
     value.maxSupportTaskNum = 64 * 1024 * 1024U;
     value.pctraceFileLength = 4864U;
     value.pctraceFileHead = 128U;
-    value.maxAllocStreamNum = 32 * 1024U;
+    value.maxAllocStreamNum = rtsqDepth;
     value.stubEventCount = 65536U;
     value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT_STARS;
     value.maxTaskNumPerHugeStream = 0U;
