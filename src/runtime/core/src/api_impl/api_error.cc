@@ -6400,14 +6400,13 @@ rtError_t ApiErrorDecorator::ModelTaskDisable(rtTask_t task)
     return impl_->ModelTaskDisable(task);
 }
 
-static rtError_t ValidateAtomicOperations(uint32_t* capabilities, const rtAtomicOperation* operations, uint32_t count)
+static rtError_t ValidateAtomicOperations(const rtAtomicOperation* operations, uint32_t count)
 {
     for (uint32_t i = 0U; i < count; ++i) {
         if (operations[i] < RT_ATOMIC_OPERATION_INTEGER_ADD || operations[i] > RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH) {
             RT_LOG(RT_LOG_ERROR, "Unsupported operation type: %d", operations[i]);
             return RT_ERROR_INVALID_VALUE;
         }
-        capabilities[i] = 0U;
     }
     return RT_ERROR_NONE;
 }
@@ -6430,9 +6429,14 @@ rtError_t ApiErrorDecorator::GetHostAtomicCapabilities(
         error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
         static_cast<uint32_t>(error));
 
-    error = ValidateAtomicOperations(capabilities, operations, count);
+    error = ValidateAtomicOperations(operations, count);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "validate atomic operations failed, retCode=%d.",
         static_cast<uint32_t>(error));
+
+    // 防御性零值初始化：确保校验通过后输出数组在 impl_ 填充前为已知状态
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
 
     return impl_->GetHostAtomicCapabilities(capabilities, operations, count, realDeviceId);
 }
@@ -6471,9 +6475,14 @@ rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
         error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDstDeviceId,
         static_cast<uint32_t>(error));
 
-    error = ValidateAtomicOperations(capabilities, operations, count);
+    error = ValidateAtomicOperations(operations, count);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "validate atomic operations failed, retCode=%d.", static_cast<uint32_t>(error));
+
+    // 防御性零值初始化：确保校验通过后输出数组在 impl_ 填充前为已知状态
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
 
     return impl_->GetP2PAtomicCapabilities(capabilities, operations, count, realSrcDeviceId, realDstDeviceId);
 }

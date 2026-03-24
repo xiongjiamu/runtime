@@ -12,6 +12,7 @@
 #include <string>
 #include <array>
 #include "dev_info.h"
+#include "dev.h"
 namespace cce {
 namespace runtime {
 
@@ -50,7 +51,8 @@ constexpr size_t MEMCPY_DESC_SIZE_V1 = 32U;
 constexpr int32_t TIMELINE_EVENT_ID_DEFAULT = 1023;
 constexpr uint8_t OVERFLOW_MODE_SATURATION = 0x1U;
 constexpr uint8_t OVERFLOW_MODE_INFNAN = 0x2U;
-constexpr uint32_t RT_ATOMIC_OPERATION_MAX_VAL = 64U;
+constexpr uint32_t RT_ATOMIC_OPERATION_MAX_VAL =
+    static_cast<uint32_t>(RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH) + 1U;
 
 enum class EventWaitTimeoutType : uint8_t {
     SET_OP_WAIT_TIMEOUT_NOT_SUPPORT,
