@@ -16,6 +16,7 @@
 #include "inner_thread_local.hpp"
 #include "error_message_manage.hpp"
 #include "uma_arg_loader.hpp"
+#include "arg_loader_ub.hpp"
 #include "memcpy_c.hpp"
 
 // TaskHandlers namespace contains handler functions for different task types
@@ -305,12 +306,13 @@ rtError_t DeviceSnapshot::ArgsPoolRestore(void) const
 
 rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
 {
-    if (!Runtime::Instance().GetConnectUbFlag()) {
+    if (!Runtime::Instance()->GetConnectUbFlag()) {
         return RT_ERROR_NONE;
     }
 
     UbArgLoader *ubArgLoader = device_->UbArgLoaderPtr();
 
+    rtError_t ret = RT_ERROR_NONE;
     H2DCopyMgr *mgr = ubArgLoader->GetArgsAllocator();
     ret = ArgsPoolConvertAddr(mgr);
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
@@ -318,9 +320,8 @@ rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
     mgr = ubArgLoader->GetSuperArgsAllocator();
     ret = ArgsPoolConvertAddr(mgr);
     ERROR_RETURN(ret, "convert args pool addr failed, retCode=%#x.", ret);
-    
+
     return ret;
 }
-
 }
 } // namespace cce
