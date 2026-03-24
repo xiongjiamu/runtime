@@ -1124,7 +1124,7 @@ rtError_t ApiProfileDecorator::GetVisibleDeviceIdByLogicDeviceId(const int32_t l
 }
 
 rtError_t ApiProfileDecorator::GetHostAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t deviceId)
+    const uint32_t count, int32_t deviceId)
 {
     CallApiBegin(RT_PROF_API_GET_HOST_ATOMIC_CAPABILITIES);
     const rtError_t error = impl_->GetHostAtomicCapabilities(capabilities, operations, count, deviceId);
@@ -1133,7 +1133,7 @@ rtError_t ApiProfileDecorator::GetHostAtomicCapabilities(uint32_t* capabilities,
 }
 
 rtError_t ApiProfileDecorator::GetP2PAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations,
-    const uint32_t count, uint32_t srcDeviceId, uint32_t dstDeviceId)
+    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
 {
     CallApiBegin(RT_PROF_API_GET_P2P_ATOMIC_CAPABILITIES);
     const rtError_t error = impl_->GetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
