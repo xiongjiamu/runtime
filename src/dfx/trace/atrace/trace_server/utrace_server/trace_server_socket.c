@@ -156,8 +156,9 @@ STATIC void TraceServerDataProcess(char *recvBuf, uint32_t len)
     ADIAG_CHK_EXPR_ACTION(traceMsg->version < UTRACE_HEAD_VERSION, return,
         "check version of data from utrace failed, expect version = %hu, current version = %hu.",
         UTRACE_HEAD_VERSION, traceMsg->version);
-    ADIAG_CHK_EXPR_ACTION((traceMsg->dataLength == 0) || (traceMsg->dataLength > len), return,
-        "data length[%u] is out of range[0-%u].", traceMsg->dataLength, len);
+    uint32_t payloadLen = len - (uint32_t)sizeof(UtraceMsg);
+    ADIAG_CHK_EXPR_ACTION((traceMsg->dataLength == 0) || (traceMsg->dataLength > payloadLen), return,
+        "data length[%u] is out of range[0-%u].", traceMsg->dataLength, payloadLen);
 
     TraceEventMsg *eventMsg = (TraceEventMsg *)AdiagMalloc(sizeof(TraceEventMsg) + traceMsg->dataLength);
     if (eventMsg == NULL) {
