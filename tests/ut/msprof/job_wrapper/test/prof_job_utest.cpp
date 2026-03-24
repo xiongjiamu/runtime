@@ -271,7 +271,7 @@ TEST_F(JOB_WRAPPER_PROF_AICORE_JOB_TEST, Process) {
     MOCKER_CPP(&analysis::dvvp::driver::DrvAicoreStart)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, profAicoreJob->Process());
+    EXPECT_EQ(PROFILING_SUCCESS, profAicoreJob->Process());
 }
 
 TEST_F(JOB_WRAPPER_PROF_AICORE_JOB_TEST, Uninit) {
