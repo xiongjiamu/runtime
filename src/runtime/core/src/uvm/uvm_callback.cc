@@ -110,7 +110,7 @@ drv_uvm_location_type UvmCallback::ConvertUvmLocTypeToDrvUvmLocType(rtMemManaged
 
 int32_t UvmCallback::ConvertUvmLocIdForHostNumaType(drv_uvm_location_type drvUvmLocType, int32_t oriDrvUvmLocId)
 {
-    // 和drv侧有约定, 物理位置信息中的type为DRV_UVM_LOCATION_TYPE_HOST_NUM时候,需要把numa id加1传给drv层
+    // When location type is DRV_UVM_LOCATION_TYPE_HOST_NUM, runtime should pass (id + 1) to drv
     if (drvUvmLocType == DRV_UVM_LOCATION_TYPE_HOST_NUMA) {
         return oriDrvUvmLocId + 1;
     }
@@ -126,6 +126,7 @@ rtError_t UvmCallback::ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtM
 
     rtMemManagedLocationType memManagedLocType = memManagedLoc.type;
     int32_t drvUvmLocId = memManagedLoc.id;
+    // For hostNumaCurrent type, runtime need to get numa node id related to current thread
     if (memManagedLocType == rtMemLocationTypeHostNumaCurrent) {
         COND_RETURN_WARN(&halGetCurrentThreadNumaNode == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
             "[drv api] halGetCurrentThreadNumaNode does not exist.");
@@ -136,10 +137,9 @@ rtError_t UvmCallback::ConvertUvmLocationStruct(drv_uvm_location& drvUvmLoc, rtM
         }
         drvUvmLocId = currentNumaNode;
     }
-    drvUvmLocId = ConvertUvmLocIdForHostNumaType(tmpDrvUvmLocType, drvUvmLocId);
 
     drvUvmLoc.type = tmpDrvUvmLocType;
-    drvUvmLoc.id = drvUvmLocId;
+    drvUvmLoc.id = ConvertUvmLocIdForHostNumaType(tmpDrvUvmLocType, drvUvmLocId);
     return RT_ERROR_NONE;
 }
 
