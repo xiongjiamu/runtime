@@ -1883,7 +1883,7 @@ static void FusionCcuSubSqeCommonInit(const rtCcuTaskInfo_t * const subInfo, con
 
     /* word3 */
     sqe->sqeLength = fusionKernelTask->sqeLen - 1U;
-    sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
+    sqe->kernelCredit = static_cast<uint8_t>(GetAicoreKernelCredit(0U));
     sqe->timeout = subInfo->timeout;
     sqe->res4 = 0U;
 
