@@ -354,8 +354,7 @@ set(libruntime_v100_src_files
     src/task/task_fail_callback_manager.cc
     src/task/v100/stub_task.cc
     src/memory/mem_type.cc
-    src/memory/stream_mem_pool.cc
-    src/uvm/uvm_callback.cc
+    src/soma/stream_mem_pool.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
