@@ -36,6 +36,13 @@
 
 ![](figures/典型执行流程图.png)
 
+Runtime 支持两种主要的计算路径：
+
+- **自定义核函数路径**：开发者编写核函数（Kernel），编译为二进制后通过 Runtime API 加载并执行。适用于需要定制计算逻辑的场景。下文步骤 6 展示了这一路径的计算任务下发环节，完整的端到端示例见 [quickstart_ascendc](../../example/0_quickstart/quickstart_ascendc/)。
+- **aclnn 预置算子路径**：直接调用 CANN 预置的 aclnn 算子（如 `aclnnAdd`、`aclnnMatMul` 等），无需编写核函数。所有 aclnn 算子遵循统一的两段式调用范式——先调用 `aclnn<Op>GetWorkspaceSize` 获取所需临时内存大小和算子执行器（executor），再调用 `aclnn<Op>` 提交计算任务到 Stream。详细说明和完整示例见 [quickstart_aclnn](../../example/0_quickstart/quickstart_aclnn/)。
+
+以下以自定义核函数路径为例说明典型执行流程：
+
 1. Device初始化，以Device 0为例。
 
    ```
