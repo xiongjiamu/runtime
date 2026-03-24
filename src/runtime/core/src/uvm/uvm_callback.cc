@@ -81,13 +81,14 @@ bool UvmCallback::IsUvmMem(const void * const ptr, const uint64_t cnt)
 }
 
 void UvmCallback::CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam)
+    const rtMemcpyKind_t kind, checkKind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam)
 {
     memcpyCallbackParam->dst = dst;
     memcpyCallbackParam->destMax = destMax;
     memcpyCallbackParam->src = src;
     memcpyCallbackParam->cnt = cnt;
     memcpyCallbackParam->kind = kind;
+    memcpyCallbackParam->checkKind = checkKind;
     memcpyCallbackParam->stm = curStm;
 }
 }

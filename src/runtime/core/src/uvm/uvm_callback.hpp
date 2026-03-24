@@ -33,6 +33,7 @@ typedef struct rtMemcpyCallbackParam {
     const void * src;
     uint64_t cnt;
     rtMemcpyKind_t kind;
+    bool checkKind;
     Stream* stm;
 } rtMemcpyCallbackParam;
 
@@ -52,7 +53,7 @@ public :
 
     static bool IsUvmMem(const void * const ptr, const uint64_t cnt);
     static void CreateMemcpyCallbackParam(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam);
+    const rtMemcpyKind_t kind, bool checkKind, Stream * const curStm, rtMemcpyCallbackParam* memcpyCallbackParam);
 };    
 }
 }

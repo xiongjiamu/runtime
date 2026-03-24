@@ -2771,7 +2771,6 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
 {
     RT_LOG(RT_LOG_DEBUG, "async memcpy, count=%" PRIu64 ", kind=%d", cnt, kind);
     UNUSED(memcpyConfig);
-    UNUSED(checkKind);
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
@@ -2787,7 +2786,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
  	if (UvmCallback::IsUvmMem(src, cnt) || UvmCallback::IsUvmMem(dst, cnt)) {
         rtMemcpyCallbackParam *params = new (std::nothrow) rtMemcpyCallbackParam;
         NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
-        UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, curStm, params);
+        UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, params);
         rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params));
         ERROR_PROC_RETURN_MSG_INNER(error, delete params, "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
