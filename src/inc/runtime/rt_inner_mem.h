@@ -258,6 +258,28 @@ RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* size
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream);
 
+/**
+* @ingroup rt_mem
+* @brief Setting the access permission for memory allocation from the memory pool.
+* @param [IN] memPool of the target memory pool.
+* @param [IN] desc The stream to perform memory allocation task.
+* @param [IN] count The stream to perform memory allocation task.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count);
+ 
+/**
+ * @ingroup rt_mem
+ * @brief Free memory from memory pool asynchronously.
+ * @param [IN] memPool of the target memory pool.
+ * @param [IN] location The stream to perform memory releasing task.
+ * @param [OUT] flags The stream to perform memory releasing task.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
+
 #if defined(__cplusplus)
 }
 #endif
