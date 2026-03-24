@@ -194,6 +194,8 @@ drvError_t __attribute__((weak)) halMemPoolFree(soma_mem_pool_t pool, uint64_t v
 drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
 drvError_t __attribute__((weak)) halResAddrMapV2(unsigned int devId, struct res_map_info_in *res_info_in,
     struct res_map_info_out *res_info_out);
+drvError_t __attribute__((weak)) halMemPoolSetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_access_desc *desc, size_t count);
+drvError_t __attribute__((weak)) halMemPoolGetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_location *location, uint64_t *flags);
 };
 
 namespace cce {

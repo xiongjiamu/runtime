@@ -17,6 +17,7 @@
 #include <unordered_set>
 #include "driver/ascend_hal.h"
 #include "npu_driver_base.hpp"
+#include "stream_mem_pool.hpp"
 
 namespace cce {
 namespace runtime {
@@ -672,6 +673,8 @@ public:
     // soma
     rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) override;
     rtError_t StreamMemPoolDestroy(const uint32_t deviceId, const uint64_t poolId) override;
+    static rtError_t MemPoolSetAccess(SegmentManager *mempool, rtMemAccessDesc *desc, size_t count);
+    static rtError_t MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
 
     rtError_t GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                              int64_t &chipId, int64_t &dieId) override;

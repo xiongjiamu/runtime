@@ -42,6 +42,8 @@ public:
     virtual rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value) = 0;
     virtual rtError_t MemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, Stream * const exeStream) = 0;
  	virtual rtError_t MemPoolFreeAsync(void * const ptr, Stream * const stm) = 0;
+    virtual rtError_t MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count) = 0;
+    virtual rtError_t MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags) = 0;
  
 };
 }  // namespace runtime

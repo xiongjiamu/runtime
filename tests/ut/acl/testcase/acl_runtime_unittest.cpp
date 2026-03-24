@@ -7119,6 +7119,49 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolMallocAsync)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAccess)
+{
+    aclrtMemPool memPool = 0;
+    aclrtMemPoolProps poolProp;
+    poolProp.handleType = aclrtMemHandleType::ACL_MEM_HANDLE_TYPE_NONE;
+    poolProp.allocType = aclrtMemAllocationType::ACL_MEM_ALLOCATION_TYPE_PINNED;
+    poolProp.location.type = aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE;
+    poolProp.maxSize = 10;
+    memset_s(poolProp.reserved, sizeof(poolProp.reserved), 0, sizeof(poolProp.reserved));
+    rtError_t error = aclrtMemPoolCreate(&memPool, &poolProp);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // ret = aclrtMallocPhysical(&handle, size, &prop, 0);
+    // EXPECT_EQ(ret, ACL_SUCCESS);
+    // EXPECT_NE(handle, nullptr);
+
+    // ret = aclrtMapMem(virPtr, size, 0, handle, 0);
+    // EXPECT_EQ(ret, ACL_SUCCESS);
+
+    aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_NONE;
+    aclrtMemLocation location;
+    location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    location.id = 1U;
+    aclrtMemAccessDesc desc;
+    desc.flags = flags;
+    desc.location = location;
+
+    auto ret = aclrtMemPoolSetAccess(memPool, &desc, 3);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // ret = aclrtUnmapMem(virPtr);
+    // EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // ret = aclrtFreePhysical(handle);
+    // EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // ret = aclrtReleaseMemAddress(virPtr);
+    // EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
 {
     void *devArgs = nullptr;

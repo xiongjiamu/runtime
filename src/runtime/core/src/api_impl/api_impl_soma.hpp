@@ -29,6 +29,9 @@ public:
  	    const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd);
  	rtError_t SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * const launchNames, const uint32_t blockDim,
  	    const rtArgsEx_t * const argsInfo, const Stream * const stm, const uint32_t flags) const;
+    rtError_t MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count) = 0;
+    rtError_t MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags) = 0;
+ 
 };
 }  // namespace runtime
 }  // namespace cce

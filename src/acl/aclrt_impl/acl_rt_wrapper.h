@@ -308,6 +308,8 @@
     _(aclError, aclrtMemPoolGetAttr, (aclrtMemPool memPool, aclrtMemPoolAttr attr, void *value), (memPool, attr, value)) \
     _(aclError, aclrtMemPoolMallocAsync, (void **devPtr, size_t size, aclrtMemPool memPool, aclrtStream stream), (devPtr, size, memPool, stream)) \
  	_(aclError, aclrtMemPoolFreeAsync, (void *ptr, aclrtStream stream), (ptr, stream)) \
+    _(aclError, aclrtMemPoolSetAccess, (aclrtMemPool memPool, aclrtMemAccessDesc *desc, size_t count), (memPool, desc, count)) \
+    _(aclError, aclrtMemPoolGetAccess, (aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags), (memPool, location, flags)) \
 
 // aclrtAllocator interface map list
 #define ACL_RT_ALLOCATOR_FUNC_MAP(_)  \

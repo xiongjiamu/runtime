@@ -264,6 +264,9 @@ public:
     virtual rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     virtual rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm);
     virtual rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
+    virtual rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count);
+    virtual rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
+
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
     virtual rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags);
     virtual rtError_t rtFreePhysical(rtDrvMemHandle handle);

@@ -5670,6 +5670,29 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t v
  */
 DLLEXPORT DV_ONLINE drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
 
+/**
+ * @ingroup driver
+ * @brief apply for memory from the device memory pool
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  va: virtual memory address
+ * @param [in]  size: memory size
+ * @param [in]  policy: memory request policy
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DV_ONLINE drvError_t halMemPoolSetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_access_desc *desc, size_t count);
+ 
+/**
+ * @ingroup driver
+ * @brief release memory to the device memory pool
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  va: virtual memory address
+ * @param [in]  policy: memory release policy
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DV_ONLINE drvError_t halMemPoolGetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_location *location, uint64_t *flags);
+
 #ifdef __cplusplus
 }
 #endif

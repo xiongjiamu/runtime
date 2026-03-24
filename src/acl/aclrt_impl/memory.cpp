@@ -2117,3 +2117,37 @@ aclError aclrtMemPoolFreeAsyncImpl(void * ptr, aclrtStream stream)
     }
     return ACL_SUCCESS;
 }
+
+aclError aclrtMemPoolSetAccessImpl(aclrtMemPool memPool, aclrtMemAccessDesc *desc, size_t count)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolSetAccess);
+    ACL_LOG_INFO("start setting mempool access.");
+    
+    const rtError_t rtErr = rtMemPoolSetAccess(memPool, reinterpret_cast<rtMemAccessDesc*>(desc), count);
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("call aclrtMemPoolSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        } else {
+            ACL_LOG_CALL_ERROR("call aclrtMemPoolSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        }   
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtMemPoolSetAccess");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolGetAccessImpl(aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags) 
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAccess);
+    ACL_LOG_DEBUG("start getting mempool access.");
+    // ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(virPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(location);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(flags);
+
+    const rtError_t rtErr = rtMemPoolGetAccess(memPool, reinterpret_cast<rtMemLocation*>(location), reinterpret_cast<rtMemAccessFlags*>(flags));
+    if (rtErr != ACL_RT_SUCCESS) {
+        ACL_LOG_CALL_ERROR("Getting access failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}

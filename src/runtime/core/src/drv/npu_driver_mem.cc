@@ -2495,5 +2495,33 @@ rtError_t NpuDriver::GetAddrModuleId(void *memcpyAddr, uint32_t *moduleId)
     return RT_ERROR_NONE;
 }
 
+rtError_t NpuDriver::MemPoolSetAccess(SegmentManager *mempool, rtMemAccessDesc *desc, size_t count)
+{
+    drvError_t drvRet = DRV_ERROR_NONE;
+
+    COND_RETURN_WARN(&halMemPoolSetAccess == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolSetAccess does not exist");
+
+    drvRet = halMemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), RtPtrToPtr<struct drv_mem_access_desc *>(desc), count);
+    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolSetAccess does not support.");
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api]HalMemPoolSetAccess failed. drvRetCode=%d.", static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+rtError_t NpuDriver::MemPoolGetAccess(SegmentManager *mempool, rtMemLocation *location, uint64_t *flags)
+{
+    COND_RETURN_WARN(&halMemPoolGetAccess == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolGetAccess does not exist");
+
+    const drvError_t drvRet = halMemPoolGetAccess(location->id, mempool->MemPoolId(), <struct drv_mem_location *>(location), flags);
+    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolGetAccess does not support.");
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api]halMemGetAccess failed. drvRetCode=%d.", static_cast<int32_t>(drvRet));
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
 }  // namespace runtime
 }  // namespace cce

@@ -115,6 +115,33 @@ ACL_FUNC_VISIBILITY aclError aclrtMemPoolMallocAsync(void **ptr, size_t size, ac
 */
 ACL_FUNC_VISIBILITY aclError aclrtMemPoolFreeAsync(void *ptr, aclrtStream stream);
 
+/**
+* @ingroup AscendCL
+* @brief set access permissions for memory pool on specified device
+*
+* @param memPool [IN] unique ID of the target memory pool
+* @param descList [IN] pointer to the memory access description list
+* @param count [IN] number of access descriptions in the list
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolSetAccess(aclrtMemPool memPool, aclrtMemAccessDesc *descList, size_t count);
+
+/**
+* @ingroup AscendCL
+* @brief get access permissions of memory pool for specified device location
+*
+* @param memPool [IN] unique ID of the target memory pool
+* @param location [IN] pointer to the device memory location
+* @param flags [OUT] pointer to the access permission flags obtained from the memory pool
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolGetAccess(aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags);
+
+
 #ifdef __cplusplus
 }
 #endif

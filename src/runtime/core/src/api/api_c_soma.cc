@@ -30,6 +30,8 @@ TIMESTAMP_EXTERN(rtMemPoolSetAttr);
 TIMESTAMP_EXTERN(rtMemPoolGetAttr);
 TIMESTAMP_EXTERN(rtMemPoolMallocAsync);
 TIMESTAMP_EXTERN(rtMemPoolFreeAsync);
+TIMESTAMP_EXTERN(rtMemPoolSetAccess);
+TIMESTAMP_EXTERN(rtMemPoolGetAccess);
 }
 }
  
@@ -129,7 +131,34 @@ rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
- 
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolSetAccess);
+    const rtError_t error = apiInstance->MemPoolSetAccess(memPool, desc, count);
+    TIMESTAMP_END(rtMemPoolSetAccess);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolFreeAsync);
+    const rtError_t error = apiInstance->MemPoolGetAccess(memPool, location, flags);
+    TIMESTAMP_END(rtMemPoolFreeAsync);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
