@@ -477,3 +477,108 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     delete captureModel;
     delete captureModel1;
 }
+
+
+TEST_F(SnapshotTest, HandleModelRecordArgsAddrAndSize_V100)
+{
+    TaskInfo task;
+    task.type = TS_TASK_TYPE_MODEL_TASK_UPDATE;
+    task.u.mdlUpdateTask.tilingTabAddr = reinterpret_cast<void*>(0x1000);
+    task.u.mdlUpdateTask.tilingTabLen = 2;
+    task.u.mdlUpdateTask.tilingKeyAddr = reinterpret_cast<void*>(0x2000);
+    task.u.mdlUpdateTask.blockDimAddr = reinterpret_cast<void*>(0x3000);
+
+    TaskHandlers::HandleModelTaskUpdate(&task, deviceSnapshot_);
+
+    const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
+    EXPECT_EQ(addrs.size(), 3U);
+    EXPECT_EQ(addrs[0].first, reinterpret_cast<void*>(0x1000));
+    EXPECT_EQ(addrs[0].second, 2 * sizeof(TilingTabl));
+    EXPECT_EQ(addrs[1].first, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(addrs[1].second, sizeof(uint64_t));
+    EXPECT_EQ(addrs[2].first, reinterpret_cast<void*>(0x3000));
+    EXPECT_EQ(addrs[2].second, sizeof(uint64_t));
+}
+
+TEST_F(SnapshotTest, RecordArgsAddrAndSize_KernelAicore_MixScene)
+{
+    TaskInfo task;
+    task.type = TS_TASK_TYPE_KERNEL_AICORE;
+    task.u.aicTaskInfo.comm.args = reinterpret_cast<void*>(0x1000);
+    task.u.aicTaskInfo.comm.argsSize = 4096;
+    task.u.aicTaskInfo.descAlignBuf = reinterpret_cast<void*>(0x2000);
+
+    Kernel *mockKernel = new Kernel(nullptr, "f1", "", nullptr, 10);
+    mockKernel->SetMixType(1);
+    task.u.aicTaskInfo.kernel = mockKernel;
+
+    deviceSnapshot_->RecordArgsAddrAndSize(&task);
+
+    const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
+    EXPECT_EQ(addrs.size(), 2U);
+    EXPECT_EQ(addrs[0].first, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(addrs[0].second, sizeof(rtFftsPlusMixAicAivCtx_t));
+    EXPECT_EQ(addrs[1].first, reinterpret_cast<void*>(0x1000));
+    EXPECT_EQ(addrs[1].second, 4096U);
+    delete mockKernel;
+}
+
+TEST_F(SnapshotTest, RecordArgsAddrAndSize_KernelAicore_NoMixScene)
+{
+    TaskInfo task;
+    task.type = TS_TASK_TYPE_KERNEL_AICORE;
+    task.u.aicTaskInfo.comm.args = reinterpret_cast<void*>(0x1000);
+    task.u.aicTaskInfo.comm.argsSize = 4096;
+    task.u.aicTaskInfo.kernel = nullptr;
+
+    deviceSnapshot_->RecordArgsAddrAndSize(&task);
+
+    const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
+    EXPECT_EQ(addrs.size(), 1U);
+    EXPECT_EQ(addrs[0].first, reinterpret_cast<void*>(0x1000));
+    EXPECT_EQ(addrs[0].second, 4096U);
+}
+
+TEST_F(SnapshotTest, RecordArgsAddrAndSize_KernelAicpu_V100)
+{
+    TaskInfo task;
+    task.type = TS_TASK_TYPE_KERNEL_AICPU;
+    task.u.aicpuTaskInfo.comm.args = reinterpret_cast<void*>(0x2000);
+    task.u.aicpuTaskInfo.comm.argsSize = 84096;
+
+    deviceSnapshot_->RecordArgsAddrAndSize(&task);
+
+    const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
+    EXPECT_EQ(addrs.size(), 1U);
+    EXPECT_EQ(addrs[0].first, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(addrs[0].second, 84096U);
+}
+
+TEST_F(SnapshotTest, RecordArgsAddrAndSize_FftsPlus)
+{
+    TaskInfo task;
+    task.type = TS_TASK_TYPE_FFTS_PLUS;
+    task.u.fftsPlusTask.descAlignBuf = reinterpret_cast<void*>(0x3000);
+    task.u.fftsPlusTask.descBufLen = 16384;
+
+    deviceSnapshot_->RecordArgsAddrAndSize(&task);
+
+    const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
+    EXPECT_EQ(addrs.size(), 1U);
+    EXPECT_EQ(addrs[0].first, reinterpret_cast<void*>(0x3000));
+    EXPECT_EQ(addrs[0].second, 16384U);
+}
+
+TEST_F(SnapshotTest, GetHandlerMap_V100)
+{
+    const auto& handlerMap = deviceSnapshot_->GetHandlerMap();
+
+    EXPECT_EQ(handlerMap.size(), 7U);
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_STREAM_SWITCH), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_MEM_WAIT_VALUE), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_CAPTURE_WAIT), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_RDMA_PI_VALUE_MODIFY), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_STREAM_ACTIVE), handlerMap.end());
+    EXPECT_NE(handlerMap.find(TS_TASK_TYPE_MODEL_TASK_UPDATE), handlerMap.end());
+}
