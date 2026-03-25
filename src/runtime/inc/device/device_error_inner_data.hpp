@@ -259,6 +259,23 @@ struct StarsCoreTimeoutDfxInfo {
     StarsOneTimeoutCoreDfxInfo coreInfo[MAX_CORE_NUM];
 };
 
+struct DavidOneCoreTimeoutDfxInfo {
+    uint16_t coreId;
+    uint16_t coreType;
+    uint16_t streamId;
+    uint16_t taskId;
+    uint64_t currentPc;
+    uint64_t pcStart;
+    uint16_t subError;
+    uint16_t rsv1;
+    uint32_t rsv2;
+};
+
+struct DavidCoreTimeoutDfxInfo {
+    StarsErrorCommonInfo comm;
+    DavidOneCoreTimeoutDfxInfo coreInfo[MAX_CORE_NUM];
+};
+
 struct StarsSqeErrorInfo {
     uint16_t streamId;
     uint16_t sqId;
@@ -389,6 +406,7 @@ struct StarsDeviceErrorInfo {
         StarsFusionKernelErrorInfo   fusionKernelErrorInfo;
         StarsCcuErrorInfo            ccuErrorInfo;
         StarsCoreTimeoutDfxInfo      coreTimeoutDfxInfo;
+        DavidCoreTimeoutDfxInfo      davidCoreTimeoutDfxInfo;
     }u;
 };
 
