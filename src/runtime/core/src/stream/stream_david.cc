@@ -1283,7 +1283,7 @@ void DavidStream::ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPo
     }
 }
 
-void DavidStream::ArgReleaseStmPool(TaskInfo * const taskInfo)
+void DavidStream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
 {
     if (argManage_ != nullptr) {
         (void)argManage_->RecycleStmArgPos(taskInfo->id, taskInfo->stmArgPos);
@@ -1306,7 +1306,7 @@ void DavidStream::ArgReleaseMultipleTask(TaskInfo * const taskInfo)
     }
 }
 
-uint32_t DavidStream::GetArgPos()
+uint32_t DavidStream::GetArgPos() const
 {
     if (argManage_ != nullptr) {
         return argManage_->GetStmArgPos();
