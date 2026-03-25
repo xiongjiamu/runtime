@@ -3275,10 +3275,11 @@ rtError_t Stream::UpdateAllPersistentTask()
     }
 
     if (totalSendSqeNum == 0U && parentCaptureStream_ != nullptr) {
-        uint32_t nopSqeNum = 0U;
-        error = ConstructNopTask(this, sqeBufferBackup.get(), nopSqeNum);
-        ERROR_RETURN(error, "construct nop failed.");
-        totalSendSqeNum += nopSqeNum;
+        error = Context_()->NopTask(this);
+        ERROR_RETURN(error, "construct nop failed, stream_id=%d.", streamId_);
+
+        RT_LOG(RT_LOG_INFO, "construct nop success, stream_id=%d.", streamId_);
+        return RT_ERROR_NONE;
     }
 
     if (totalSendSqeNum > 0U) {

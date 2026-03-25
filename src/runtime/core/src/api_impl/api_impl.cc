@@ -9143,7 +9143,7 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
         RT_LOG(
             RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
             captureModel->GetCaptureModelStatus());
-        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+        return RT_ERROR_MODEL_UPDATE_FAILED;
     }
 
     rtError_t ret = captureModel->Update();
