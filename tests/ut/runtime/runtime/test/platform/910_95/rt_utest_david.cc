@@ -57,7 +57,7 @@
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
@@ -1510,7 +1510,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
+    MOCKER_CPP(&StarsArgManager::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);
