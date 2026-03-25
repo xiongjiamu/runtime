@@ -202,7 +202,7 @@ TEST_F(ApiTestUb, ub_doorbell_send_test_submit)
     dbSendInfo.info[1].piValue = 20;
     error = rtUbDbSend(&dbSendInfo, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream_)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
     taskResMang->ResetTaskRes();
 }
 
@@ -237,7 +237,7 @@ TEST_F(ApiTestUb, ub_direct_wqe_send_test_submit)
     free(sqe);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream_)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
     taskResMang->ResetTaskRes();
 }
 
@@ -263,7 +263,7 @@ TEST_F(ApiTestUb, ub_direct_wqe_send_test_submit_wqe2)
     free(sqe);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream_)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
     taskResMang->ResetTaskRes();
 }
 
@@ -1123,7 +1123,7 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_submit3)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     free(sqe);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream_)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
     taskResMang->ResetTaskRes();
 }
 
@@ -1169,7 +1169,7 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_normal)
     EXPECT_EQ(error, RT_ERROR_NONE);
     defaultStm->SetSqBaseAddr(oldSqAddr);
     stream_->SetSqBaseAddr(oldSqAddr);
-    taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(defaultStm)->taskResMang_));
+    taskResMang = ((TaskResManageDavid *)(defaultStm->taskResMang_));
     taskResMang->ResetTaskRes();
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1260,7 +1260,7 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_normal)
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     defaultStm->SetSqBaseAddr(oldSqAddr);
     free(sqe);
-    taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(defaultStm)->taskResMang_));
+    taskResMang = ((TaskResManageDavid *)(defaultStm->taskResMang_));
     taskResMang->ResetTaskRes();
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);

@@ -2092,10 +2092,8 @@ TEST_F(NewCloudV2ApiTest, notify_address_otherChipCloud)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    rtNotify_t notifyHandle = nullptr;
-    EXPECT_EQ(cce::runtime::InitInnerHandle<Notify>(notify, reinterpret_cast<void **>(&notifyHandle)), RT_ERROR_NONE);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
     error = rtGetNotifyAddress(notifyHandle, &address);
-    delete static_cast<cce::runtime::rtInnerObject *>(notifyHandle);
     delete notify;
     EXPECT_EQ(error, RT_ERROR_NONE);
 }

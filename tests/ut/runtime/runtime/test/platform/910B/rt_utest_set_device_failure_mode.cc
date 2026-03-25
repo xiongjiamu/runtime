@@ -432,7 +432,7 @@ TEST_F(CloudV2ReportErrorInfoForModelExecuteTaskTest, model_exe_result_for_softw
     Model *model = new Model();
     notify.SetEndGraphModel(model);
     taskInfo.u.notifywaitTask.u.notify = &notify;
-    taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
+    taskInfo.stream = stream;
     MOCKER_CPP(&Context::ModelIsExistInContext).stubs().will(returnValue(true));
 
     rtStarsCqeSwStatus_t swStatus = {};
