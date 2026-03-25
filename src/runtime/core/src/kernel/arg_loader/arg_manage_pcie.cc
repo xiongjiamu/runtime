@@ -13,7 +13,7 @@
 #include "stream.hpp"
 #include "task_res.hpp"
 #include "error_message_manage.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 
 namespace cce {
 namespace runtime {
@@ -39,7 +39,7 @@ void PcieArgManage::FreeArgMem()
     (void)dev->Driver_()->DevMemFree(devArgResBaseAddr_, devId);
 }
 
-bool PcieArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * const result)
+bool PcieArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * const result)
 {
     uint32_t startPos = UINT32_MAX;
     uint32_t endPos = UINT32_MAX;
@@ -51,7 +51,7 @@ bool PcieArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * con
     return true;
 }
 
-rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, DavidArgLoaderResult * const result)
+rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, StarsArgLoaderResult * const result)
 {
     rtError_t error = RT_ERROR_NONE;
     if (useArgPool && AllocStmPool(size, result)) {
@@ -69,7 +69,7 @@ rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool
     return error;
 }
 
-rtError_t PcieArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, void * const args, const uint32_t size)
+rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult * const result, void * const args, const uint32_t size)
 {
     rtError_t error = RT_ERROR_NONE;
     Handle *handle = static_cast<Handle *>(result->handle);
