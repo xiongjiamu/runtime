@@ -600,7 +600,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetValueParam002)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ret = rtModelUpdate(model);
-    EXPECT_NE(ret, RT_ERROR_NONE);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 
     uint32_t numTask = 2;
     rtTask_t inputTasks[numTask];
