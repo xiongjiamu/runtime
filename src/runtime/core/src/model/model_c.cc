@@ -587,6 +587,10 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const bool force)
 {
+    if (streamIn->IsAutoSplitSq && !streamIn->IsTsBind()) {
+        RT_LOG(RT_LOG_INFO, "no need to send unbind task, model_id=%u, stream_id=%d.", mdl->Id_(), streamIn->Id_());
+        return RT_ERROR_NONE;
+    }
     const uint32_t devId = streamIn->Device_()->Id_();
     const uint32_t tsId = streamIn->Device_()->DevGetTsId();
     const uint32_t sqId = streamIn->GetSqId();
@@ -635,6 +639,7 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     }
     defaultStream->StreamUnLock();
     defaultStream->Synchronize();
+    streamIn->SetIsTsBind(false);
     return RT_ERROR_NONE;
 }
 

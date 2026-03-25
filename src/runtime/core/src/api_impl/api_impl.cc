@@ -4102,7 +4102,7 @@ rtError_t ApiImpl::ModelBindStream(Model * const mdl, Stream * const stm, const 
 rtError_t ApiImpl::UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx)
 {
     for (Stream *slave : autoSplitCtx->slaveStreams) {
-        if (slave != nullptr && slave->isModelComplete == true) {
+        if (slave != nullptr) {
             rtError_t slaveErr = ctx->ModelUnbindStream(mdl, slave);
             if (slaveErr != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
