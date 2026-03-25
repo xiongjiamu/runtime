@@ -34,6 +34,7 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     value.maxModelNum = 2048U;
     value.rtsqDepth = rtsqDepth;
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
+    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {
