@@ -201,6 +201,35 @@ mk_dir() {
   echo "created ${create_dir}"
 }
 
+# validate sanitizer libraries
+validate_sanitizer_libs() {
+  if [[ "X$ENABLE_ASAN" = "Xon" ]]; then
+    echo "Validating sanitizer libraries..."
+    
+    local libs=("libasan.so")
+    local missing_libs=()
+    
+    for lib in "${libs[@]}"; do
+      local lib_path=$(gcc -print-file-name=$lib)
+      if [ -f "$lib_path" ]; then
+        echo "  ✓ $lib found at: $lib_path"
+        export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$lib_path"
+      else
+        echo "  ✗ $lib not found"
+        missing_libs+=("$lib")
+      fi
+    done
+    
+    if [ ${#missing_libs[@]} -ne 0 ]; then
+      echo ""
+      echo "ERROR: Missing sanitizer libraries: ${missing_libs[*]}"
+      echo "Please ensure gcc sanitizer libraries are installed."
+      echo "For libasan, ensure gcc version matches (e.g., gcc 9.5.0 matches libasan6)"
+      exit 1
+    fi
+  fi
+}
+
 # create build path
 build_rts() {
   echo "create build directory and build";
@@ -252,15 +281,8 @@ run_ut() {
     fi
 
     ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
-    if [[ "X$ENABLE_ASAN" = "Xon" ]]; then
-      LIBASAN_PATH=$(gcc -print-file-name=libasan.so)
-      if [ -f "$LIBASAN_PATH" ]; then
-        export LD_PRELOAD="$ORIGINAL_LD_PRELOAD:$LIBASAN_PATH"
-        echo "preload libasan from $LIBASAN_PATH"
-      else
-        echo "libasan not found for the current gcc version."
-      fi
-    fi
+    # validate sanitizer libraries if ASAN is enabled
+    validate_sanitizer_libs
 
     local report_dir="${OUTPUT_PATH}/report/ut" && mk_dir "${report_dir}"
     echo "${UT_TARGET}"
