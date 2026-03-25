@@ -994,7 +994,7 @@ TEST_F(CloudV2CaptureModelTest, capture_mode_api_hardsq)
     error = rtStreamCreate(&stream1, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // ²»Ö§³Ö FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
+    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

@@ -387,9 +387,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_TASK_UPDATE_TEST_1)
     rtFree(devMemSrc);
     rtFree(devMem);
  
-    Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
-    Stream *sinkStream = nullptr;
     UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -542,9 +540,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
 
     GlobalMockObject::verify();
  
-    Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
-    Stream *sinkStream = nullptr;
     UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -641,9 +637,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
         .will(returnValue(&task1));
     MOCKER_CPP(&DeviceSnapshot::OpMemoryRestore).stubs().will(returnValue(RT_ERROR_NONE));
  
-    Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
-    Stream *sinkStream = nullptr;
     UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));

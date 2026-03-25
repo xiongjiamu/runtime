@@ -2570,7 +2570,7 @@ TEST_F(TaskTest, SetSerialId)
     Stream *stream = new Stream(device, 0);
     stream->streamId_ = 100;
     TaskInfo davinciKernelTask_ = {};
-    InitByStream(&davinciKernelTask_, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(&davinciKernelTask_, stream);
     davinciKernelTask_.id = 65533;
     AicTaskInit(&davinciKernelTask_, 0, 1, 0, nullptr);
 
