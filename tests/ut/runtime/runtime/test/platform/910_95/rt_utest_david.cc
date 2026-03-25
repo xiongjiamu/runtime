@@ -2799,6 +2799,44 @@ TEST_F(DavidTaskTest, ccu_task_dev_error_proc)
     delete errorProc;
 }
 
+TEST_F(DavidTaskTest, aicore_timeout_task_dev_error_proc)
+{
+    rtSetDevice(1);
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(1, 0);
+    DeviceErrorProc* errorProc = new DeviceErrorProc(device);
+
+    StarsDeviceErrorInfo errorInfo = {};
+    errorInfo.u.davidCoreTimeoutDfxInfo.comm.chipId = 1;
+    errorInfo.u.davidCoreTimeoutDfxInfo.comm.dieId = 0;
+    errorInfo.u.davidCoreTimeoutDfxInfo.comm.streamId = 10;
+    errorInfo.u.davidCoreTimeoutDfxInfo.comm.taskId = 20;
+    errorInfo.u.davidCoreTimeoutDfxInfo.comm.coreNum = 5;
+
+    errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[0].subError = 0;
+    errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[1].subError = 0x1111;
+    errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[2].subError = 0;
+    errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[3].subError = 0x3333;
+    errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[4].subError = 0;
+
+    for (uint16_t i = 0; i < 5; i++) {
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].coreId = 30 + i;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].coreType = 3;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].streamId = 10;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].taskId = 20;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].currentPc = 0x3000 + i;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].taskSn = 300 + i;
+        errorInfo.u.davidCoreTimeoutDfxInfo.coreInfo[i].rsv = 0;
+    }
+
+    const uint64_t errorNumber = 11ULL;
+    rtError_t error = ProcessDavidStarsCoreTimeoutDfxInfo(&errorInfo, errorNumber, device, errorProc);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete errorProc;
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
+    rtDeviceReset(1);
+}
+
 TEST_F(DavidTaskTest, base_task_ubdma_direct)
 {
     TaskInfo task = {};
