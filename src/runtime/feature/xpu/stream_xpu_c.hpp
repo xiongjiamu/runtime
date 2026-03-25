@@ -16,7 +16,7 @@
 
 namespace cce {
 namespace runtime {
-void XpuStreamLaunchKernelRecycleAicpu(DavidArgLoaderResult &result, TaskInfo *&recycleTask, Stream *stm);
+void XpuStreamLaunchKernelRecycleAicpu(StarsArgLoaderResult &result, TaskInfo *&recycleTask, Stream *stm);
 
 }  // namespace runtime
 }  // namespace cce
