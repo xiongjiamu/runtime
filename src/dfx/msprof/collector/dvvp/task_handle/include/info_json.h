@@ -16,6 +16,7 @@
 #include "ai_drv_dsmi_api.h"
 #include "ai_drv_dev_api.h"
 #include "utils/utils.h"
+#include "json/json.h"
 namespace analysis {
 namespace dvvp {
 namespace host {
@@ -73,6 +74,7 @@ struct InfoMain {
     std::string platform;
     std::string platformVersion;
     std::string pid;
+    std::string pidName;
     std::string upTime;
     uint64_t memoryTotal;
     uint32_t cpuNums;
@@ -129,6 +131,10 @@ private:
     std::string GetHostOscFrequency() const;
     std::string GetDeviceOscFrequency(uint32_t deviceId, const std::string &freq) const;
     std::string EncodeInfoMainJson(SHARED_PTR_ALIA<InfoMain> infoMain) const;
+    void FillDeviceInfoArray(Json& infoMainJson, SHARED_PTR_ALIA<InfoMain> infoMain) const;
+    void FillNetCardInfoArray(Json& infoMainJson, SHARED_PTR_ALIA<InfoMain> infoMain) const;
+    void FillCpuInfoArray(Json& infoMainJson, SHARED_PTR_ALIA<InfoMain> infoMain) const;
+    void FillBasicInfoFields(Json& infoMainJson, SHARED_PTR_ALIA<InfoMain> infoMain) const;
     std::string GetHwtsFreq(std::string freq) const;
     void SetDrvVersion(SHARED_PTR_ALIA<InfoMain> infoMain) const;
 
