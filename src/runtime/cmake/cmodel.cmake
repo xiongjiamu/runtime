@@ -401,7 +401,7 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/model/v200/capture_adapt.cc
     ${RUNTIME_CORE_DIR}/src/model/v200/capture_model_adapt.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_ub.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/stars_arg_manager.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_pcie.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_ub.cc
     ${RUNTIME_CORE_DIR}/src/kernel/args/args_handle_allocator.cc
