@@ -374,8 +374,6 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    res = rtStreamCreateWithFlags(&stream2, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(res, RT_ERROR_NONE);
     ((Stream *)stream)->SetAutoSplitSq(true);
     AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
     autoSplitCtx_->masterStream = nullptr;
