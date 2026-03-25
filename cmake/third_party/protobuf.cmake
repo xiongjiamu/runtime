@@ -142,6 +142,7 @@ if (NEED_BUILD_PROTOBUF)
             CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND ""
         )
         add_dependencies(protobuf_src protobuf_src_dl abseil_build)
+        message("11111111111111111111111111 test downd abseil")
     else()
         ExternalProject_Add(protobuf_src
             DOWNLOAD_COMMAND ""
