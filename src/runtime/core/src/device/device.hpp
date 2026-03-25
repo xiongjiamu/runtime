@@ -484,7 +484,7 @@ public:
     virtual void ProgramSetMutexUnLock() = 0;
     virtual rtError_t RestoreSqCqPool() = 0;
     virtual void SetDeviceFaultInfo(const DeviceFaultInfo_t& info) = 0;
-    virtual DeviceFaultInfo_t GetDeviceFaultInfo() = 0;
+    virtual DeviceFaultInfo_t GetDeviceFaultInfo() const = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {
