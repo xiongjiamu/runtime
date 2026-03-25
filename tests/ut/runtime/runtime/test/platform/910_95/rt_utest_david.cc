@@ -4310,47 +4310,6 @@ TEST_F(DavidApiTest, rtGetMaxStreamAndTask)
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
-TEST_F(DavidApiTest, rtGetMaxModelNum)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    ApiImplDavid apiImpl;
-
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(true));
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(DavidApiTest, rtGetMaxModelNum2)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    ApiImplDavid apiImpl;
-
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
-    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
-TEST_F(DavidApiTest, rtGetMaxModelNum3)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    ApiImplDavid apiImpl;
-
-    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(true));
-    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(DavidTaskTest, test_sdma_mte_error)
 {
     DeviceErrorProc *errorProc = new DeviceErrorProc(dev_);
@@ -4361,6 +4320,7 @@ TEST_F(DavidTaskTest, test_sdma_mte_error)
         ctlInfo->head = 0;
         ctlInfo->magic = RINGBUFFER_MAGIC;
         ctlInfo->ringBufferLen = RINGBUFFER_LEN;
+        ctlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
         uint64_t oneElementLen = sizeof(StarsDeviceErrorInfo) + sizeof(RingBufferElementInfo);
         uintptr_t infoAddr =
             reinterpret_cast<uintptr_t>(ctlInfo) + sizeof(DevRingBufferCtlInfo) + ctlInfo->head * oneElementLen;

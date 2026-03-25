@@ -87,13 +87,13 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_mix_illegal_size)
     argsInfo.args = &args;
     argsInfo.argsSize = 40900U;
     bool mixOpt = false;
-    error = loader->LoadForMix(NULL, &argsInfo, device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
     argsInfo.argsSize = 128U;
-    error = loader->LoadForMix(NULL, &argsInfo, device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;
@@ -140,10 +140,10 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result);
+    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result2);
+    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = loader->Release(result.handle);
@@ -177,7 +177,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result);
+    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 
@@ -206,7 +206,7 @@ TEST_F(CloudV2ArgLoaderTest, stub_arg_loader2)
     argsInfo.argsSize = sizeof(args);
     argsInfo.argsSizeWithoutTiling = sizeof(args);
 
-    error = loader->LoadCpuKernelArgs(args, sizeof(args), device->PrimaryStream_(), &results);
+    error = loader->LoadCpuKernelArgs(args, sizeof(args), (Stream *)device->PrimaryStream_(), &results);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
 
@@ -233,7 +233,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
     loader->Init();
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     Stream *stream;
-    stream = device->PrimaryStream_();
+    stream = (Stream *)device->PrimaryStream_();
     stream->models_.clear();
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
