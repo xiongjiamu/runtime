@@ -4067,7 +4067,6 @@ TEST_F(ApiDavidTest, test_launch_dvpp_task_get_cmdlist_not_free_error)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_ = nullptr;
     UT_UNWRAP(Stream, stream, stream_);
     
     // 准备参数
@@ -4121,7 +4120,6 @@ TEST_F(ApiDavidTest, test_launch_dvpp_task_cfg_attrs_null_numattrs_zero)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_ = nullptr;
  	UT_UNWRAP(Stream, stream, stream_);
     
     // 准备参数
@@ -4171,7 +4169,6 @@ TEST_F(ApiDavidTest, test_launch_dvpp_task_success) {
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_ = nullptr;
  	UT_UNWRAP(Stream, stream, stream_);
     
     // 准备参数
