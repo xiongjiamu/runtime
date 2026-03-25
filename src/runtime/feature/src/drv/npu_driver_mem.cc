@@ -2294,7 +2294,9 @@ rtError_t NpuDriver::MemcpyBatch(uint64_t dsts[], uint64_t srcs[], size_t sizes[
     COND_RETURN_WARN(&halMemcpyBatch == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemcpyBatch symbol does not exist.");
     NpuDriverRecord record(static_cast<uint16_t>(RT_PROF_DRV_API_MemcpyBatch));
+    TIMESTAMP_BEGIN(rtsMemcpyBatch_drv);
     const drvError_t drvRet = halMemcpyBatch(dsts, srcs, sizes, count);
+    TIMESTAMP_END(rtsMemcpyBatch_drv);
     record.SaveRecord();
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] MemcpyBatch failed: drvRetCode=%d",
