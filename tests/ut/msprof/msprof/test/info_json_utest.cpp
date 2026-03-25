@@ -32,9 +32,19 @@ using namespace Analysis::Dvvp::Common::Config;
 using namespace analysis::dvvp::host;
 using namespace Dvvp::Collect::Platform;
 
+const int TEST_HOST_PID = 1;
+
 class INFO_JSON_TEST: public testing::Test {
+public:
+    std::string jobInfo;
+    std::string devices;
+    int hostpid;
 protected:
     virtual void SetUp() {
+        GlobalMockObject::verify();
+        jobInfo = "";
+        devices = "0";
+        hostpid = TEST_HOST_PID;
     }
     virtual void TearDown() {
     }
@@ -50,4 +60,30 @@ TEST(INFO_JSON_TEST, GetHwtsFreq) {
     EXPECT_EQ("1000", infoJson.GetHwtsFreq(freq));
     freq = "1000.1";
     EXPECT_EQ("1000.1", infoJson.GetHwtsFreq(freq));
+}
+
+TEST(INFO_JSON_TEST, SetPidInfo) {
+    GlobalMockObject::verify();
+    InfoJson infoJson(jobInfo, devices, hostpid);
+
+    int invalidPid = -1;
+    int validPid = 1; // system pid
+    // input pid is invalid
+    infoJson.SetPidInfo(invalidPid);
+    EXPECT_EQ("NA", infoJson.infoMain_.pid_name);
+    EXPECT_EQ("NA", infoJson.infoMain_.pid);
+
+    // proc file size is invalid
+    MOCKER_CPP(&analysis::dvvp::common::utils::Utils::GetFileSize)
+        .stubs()
+        .will(returnValue(MSVP_LARGE_FILE_MAX_LEN + 1))
+        .then(returnValue(MSVP_LARGE_FILE_MAX_LEN));
+    infoJson.SetPidInfo(validPid);
+    EXPECT_EQ("NA", infoJson.infoMain_.pid_name);
+    EXPECT_EQ("1", infoJson.infoMain_.pid);
+
+    // proc file size is valid
+    infoJson.SetPidInfo(validPid);
+    EXPECT_NE("NA", infoJson.infoMain_.pid_name);
+    EXPECT_EQ("1", infoJson.infoMain_.pid);
 }
