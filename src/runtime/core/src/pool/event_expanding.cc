@@ -43,9 +43,12 @@ void *EventExpandingPool::MallocBufferForEvent(const size_t size, void * const p
         "size=%u(bytes), kind=%d, device_id=%u, retCode=0x%#x",
         size, RT_MEMORY_DDR, dev->Id_(), static_cast<uint32_t>(error));
     error = dev->Driver_()->MemSetSync(addr, static_cast<uint64_t>(size), 0, static_cast<uint64_t>(size));
-    COND_RETURN_WARN(error != RT_ERROR_NONE, nullptr, "device memset sync failed, "
-        "size=%u(bytes), kind=%d, device_id=%u, retCode=0x%#x",
-        size, RT_MEMORY_DDR, dev->Id_(), static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        dev->Driver_()->DevMemFree(addr, static_cast<uint64_t>(size), RT_MEMORY_DDR, dev->Id_());
+        COND_RETURN_WARN(true, nullptr, "device memset sync failed, "
+            "size=%u(bytes), kind=%d, device_id=%u, retCode=0x%#x",
+            size, RT_MEMORY_DDR, dev->Id_(), static_cast<uint32_t>(error));
+    }
     return addr;
 }
 
