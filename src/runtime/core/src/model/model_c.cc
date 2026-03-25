@@ -589,7 +589,7 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const bool force)
 {
-    if (streamIn->IsAutoSplitSq && !streamIn->IsTsBind()) {
+    if (streamIn->IsAutoSplitSq() && !streamIn->IsTsBind()) {
         RT_LOG(RT_LOG_INFO, "no need to send unbind task, model_id=%u, stream_id=%d.", mdl->Id_(), streamIn->Id_());
         return RT_ERROR_NONE;
     }
