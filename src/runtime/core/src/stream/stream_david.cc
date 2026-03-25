@@ -132,7 +132,7 @@ rtError_t DavidStream::CreateStreamArgRes()
         argManage_ = new (std::nothrow) PcieArgManage(this);
     }
     if (argManage_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "new DavidArgManage fail.");
+        RT_LOG(RT_LOG_ERROR, "new StarsArgManager fail.");
         return RT_ERROR_CALLOC;
     }
 
