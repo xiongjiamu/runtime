@@ -12,7 +12,7 @@
 #include "runtime/rt.h"
 #include "utils.h"
 #include "xpu_context.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"
@@ -70,7 +70,7 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
 
     XpuStream *stream = static_cast<XpuStream *>(context_->StreamList_().front());
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    DavidArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
     error = stream->ArgManagePtr()->AllocCopyPtr(100, true, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -108,8 +108,8 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_03)
     rtError_t error = context_->StreamCreate(prio, flag, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
     XpuArgManage *xpuArgsManager = new XpuArgManage(context_->StreamList_().front());
-    DavidArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
-    MOCKER_CPP(&DavidArgManage::AllocStmArgPos).stubs().will(returnValue(false));
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    MOCKER_CPP(&StarsArgManager::AllocStmArgPos).stubs().will(returnValue(false));
     xpuArgsManager->AllocStmPool(100, &result1);
     delete xpuArgsManager;
     delete result;

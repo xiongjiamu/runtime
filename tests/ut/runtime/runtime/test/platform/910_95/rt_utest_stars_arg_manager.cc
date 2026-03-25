@@ -225,7 +225,7 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
 
     // alloc dev arg loader mem
     uint32_t argsSize = 1024;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result);
 
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -245,7 +245,7 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     EXPECT_NE(argHandle, nullptr);
     EXPECT_EQ(argHandle->argsAlloc, nullptr);
 
-    DavidArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
     result1 = {};
     ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -355,7 +355,7 @@ TEST_F(ArgManageUbTest, stream_arg_res_create)
     rtError_t ret = RT_ERROR_NONE;
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
 
-    // default stream, alloc DavidArgManage but not alloc argPoolRes
+    // default stream, alloc StarsArgManager but not alloc argPoolRes
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_NE(stm->ArgManagePtr(), nullptr);
@@ -363,9 +363,9 @@ TEST_F(ArgManageUbTest, stream_arg_res_create)
     EXPECT_EQ(device_->argStreamNum_, 1);
     stm->ReleaseStreamArgRes();
 
-    // Gen Mode, not alloc DavidArgManage, 校验在上层
+    // Gen Mode, not alloc StarsArgManager, 校验在上层
 
-    // FAST_LAUNCH stream, alloc DavidArgManage and argPoolRes
+    // FAST_LAUNCH stream, alloc StarsArgManager and argPoolRes
     stm->flags_ = RT_STREAM_FAST_LAUNCH;
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -382,8 +382,8 @@ TEST_F(ArgManageUbTest, stream_arg_res_create_exception)
     rtError_t ret = RT_ERROR_NONE;
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_FAST_LAUNCH, nullptr);
 
-    // exception1: dev->argStreamNum_ >= DAVID_ARG_STREAM_NUM_MAX
-    device_->argStreamNum_ = DAVID_ARG_STREAM_NUM_MAX;
+    // exception1: dev->argStreamNum_ >= STARS_ARG_STREAM_NUM_MAX
+    device_->argStreamNum_ = STARS_ARG_STREAM_NUM_MAX;
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(stm->isHasArgPool_, false);
@@ -464,7 +464,7 @@ TEST_F(ArgManageUbTest, persistent_force_copy)
     mdl->context_ = stm->Context_();
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL)).then(returnValue(1)).then(returnValue(NULL));
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     ret = stm->LoadArgsInfo(aicTask->argsInfo, true, &result);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(result.handle, nullptr);
@@ -499,7 +499,7 @@ TEST_F(ArgManageUbTest, stm_arg_pool_alloc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(stm->isHasArgPool_, true);
 
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     // alloc case1
     bool res = stm->ArgManagePtr()->AllocStmPool(995, &result);  // align 1000
     EXPECT_EQ(res, true);
