@@ -247,7 +247,7 @@ TEST_F(UbStreamTest, LaunchKernel_1)
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
     Stream * defaultStm = curCtx->DefaultStream_();
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(defaultStm)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(defaultStm->taskResMang_));
     taskResMang->ResetTaskRes();
     free(sqe);
     sqe = nullptr;
@@ -4085,7 +4085,7 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
     Stream * defaultStm = curCtx->DefaultStream_();
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(defaultStm)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(defaultStm->taskResMang_));
     taskResMang->ResetTaskRes();
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4776,7 +4776,7 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr1);
     defaultStm->SetSqBaseAddr(oldSqAddr2);
 
-    taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(defaultStm)->taskResMang_));
+    taskResMang = ((TaskResManageDavid *)(defaultStm->taskResMang_));
     taskResMang->ResetTaskRes();
 
     error = rtBinaryUnLoad(bin_handle);
