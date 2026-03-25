@@ -10,7 +10,7 @@
 #ifndef __CCE_RUNTIME_STREAM_DAVID_HPP__
 #define __CCE_RUNTIME_STREAM_DAVID_HPP__
 #include "stream.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 
 namespace cce {
 namespace runtime {
@@ -75,13 +75,13 @@ public:
     {
         return isHasArgPool_;
     }
-    DavidArgManage *ArgManagePtr() const
+    StarsArgManager *ArgManagePtr() const
     {
         return argManage_;
     }
 
     template<typename T>
-    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, DavidArgLoaderResult * const result)
+    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, StarsArgLoaderResult * const result)
     {
         if (argManage_ != nullptr) {
             return argManage_->LoadArgs(argsInfo, useArgPool, result);
@@ -114,7 +114,7 @@ private:
     Atomic<uint32_t> recordVersion_{0U};
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
-    DavidArgManage *argManage_{nullptr};
+    StarsArgManager *argManage_{nullptr};
     void ReleaseStreamArgRes();
     void FreeStreamIdAndSqCq();
 };
