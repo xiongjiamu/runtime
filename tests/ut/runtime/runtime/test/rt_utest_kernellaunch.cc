@@ -38,6 +38,7 @@
 #include "subscribe.hpp"
 #include "task_submit.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 
