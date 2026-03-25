@@ -32,6 +32,7 @@ TIMESTAMP_EXTERN(rtHostGetDevicePointer);
 TIMESTAMP_EXTERN(rtHostMemMapCapabilities);
 TIMESTAMP_EXTERN(rtsPointerGetAttributes);
 TIMESTAMP_EXTERN(rtsMemcpy);
+TIMESTAMP_EXTERN(rtsMemcpyBatch_drv);
 TIMESTAMP_EXTERN(rtsMemcpyBatch);
 TIMESTAMP_EXTERN(rtsMemcpyBatchAsync);
 TIMESTAMP_EXTERN(rtsMemcpyAsync);
