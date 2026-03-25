@@ -43,6 +43,7 @@
 #include "thread_local_container.hpp"
 #include "config_define.hpp"
 #include "task_res_da.hpp"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

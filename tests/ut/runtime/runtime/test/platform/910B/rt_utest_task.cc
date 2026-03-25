@@ -702,7 +702,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
     EXPECT_NE(task, nullptr);
 
     rtStarsSqe_t sqe[2];
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
     ToConstructSqe(task, sqe);
@@ -777,7 +777,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeNotFree)
     EXPECT_NE(task, nullptr);
     rtStarsSqe_t sqe;
 
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0x40U);
 
     ToConstructSqe(task, &sqe);
@@ -823,7 +823,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeFree)
     EXPECT_NE(task, nullptr);
     rtStarsSqe_t sqe;
 
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0x0U);
 
     ToConstructSqe(task, &sqe);
