@@ -1699,10 +1699,10 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
         "Kernel register failed, new Kernel failed.");
 
-    RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, type=%u, funcMode=%u, kernelInfoExt=%s, "
-        "offset1=%u, length1=%u, offset2=%u, length2=%u, mixType=%hhu, kernelVfType=%u, shareMemSize=%u.",
-        sizeof(Kernel), prog->Machine(), funcModeInner, RtPtrToPtr<const char_t *>(kernelInfoExt),
-        info1.offset, info1.length, info2.offset, info2.length, mixType, info1.kernelVfType, info1.shareMemSize);
+    RT_LOG(RT_LOG_INFO, "[CRC Debug] KernelRegister: program=%p, programId=%u, kernelInfoExt=%s, "
+        "offset1=%u, length1=%u, offset2=%u, length2=%u, mixType=%hhu",
+        prog, prog->Id_(), RtPtrToPtr<const char_t *>(kernelInfoExt),
+        info1.offset, info1.length, info2.offset, info2.length, mixType);
 
     const uint32_t nameOffset = prog->AppendKernelName(RtPtrToPtr<const char_t *>(kernelInfoExt));
     kernelPtr->SetNameOffset(nameOffset);
@@ -5229,6 +5229,12 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     size = prog->LoadSize();
     data = prog->Data();
     readonly = prog->IsReadOnly();
+    
+    RT_LOG(RT_LOG_INFO, 
+        "[CRC Debug] BinaryLoad: program=%p, programId=%u, deviceId=%u, "
+        "data(binary_)=%p, size=%u, readonly=%d",
+        prog, prog->Id_(), device->Id_(), data, size, readonly);
+    
     error = prog->RefreshSymbolAddr();      // May differ from the initially registered binary, mainly due to the symbol address
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_PROGRAM_DATA, "refresh symbol address failed!");
     NULL_PTR_RETURN_MSG(data, RT_ERROR_PROGRAM_NULL);
@@ -5268,6 +5274,10 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     }
     prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
+    RT_LOG(RT_LOG_INFO, 
+        "[CRC Debug] BinaryLoad: devMem(baseAddr_)=%p, alignDevMem=%p, deviceId=%u",
+        prog->GetBinBaseAddr(device->Id_()), devMem, device->Id_());
+
     if (isPoolMem) {
         error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
     } else {
@@ -5282,8 +5292,9 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         return error;
     }
 
-    RT_LOG(RT_LOG_DEBUG,
-        "Load on device addr=%p, size=%u(bytes), program id=%u.", devMem, size, prog->Id_());
+    RT_LOG(RT_LOG_INFO,
+        "[CRC Debug] BinaryLoad: SUCCESS - host(binary_)=%p -> device(baseAddr_)=%p, size=%u, programId=%u",
+        data, devMem, size, prog->Id_());
     return RT_ERROR_NONE;
 }
 
