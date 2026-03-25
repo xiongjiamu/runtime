@@ -59,8 +59,8 @@ protected:
     {
         GlobalMockObject::verify();
         (void)rtSetDevice(0);
-        rtError_t error1 = rtStreamCreate((rtStream_t *)&stream_, 0);
-        rtError_t error2 = rtEventCreate((rtEvent_t *)&event_);
+        rtError_t error1 = rtStreamCreate(&stream_, 0);
+        rtError_t error2 = rtEventCreate(&event_);
         std::cout << "CloudV2TaskTest start: " << error1 << ", " << error2 << std::endl;
     }
 
@@ -81,12 +81,12 @@ protected:
         GlobalMockObject::verify();
     }
 
-    static Stream *stream_;
-    static Event *event_;
+    static rtStream_t stream_;
+    static rtEvent_t event_;
 };
 
-Stream *CloudV2TaskTest::stream_ = NULL;
-Event *CloudV2TaskTest::event_ = NULL;
+rtStream_t CloudV2TaskTest::stream_ = nullptr;
+rtEvent_t CloudV2TaskTest::event_ = nullptr;
 
 drvError_t drvDeviceGetTransWay_cloud_v2_stub_1(void *src, void *dst, uint8_t *trans_type)
 {
@@ -115,7 +115,9 @@ TEST_F(CloudV2TaskTest, MemWaitModelIsNull)
 {
     TaskInfo task = {};
     uint64_t devAddr = 0;
-    task.stream = stream_;
+    Stream *stream_var = nullptr;
+    UT_UNWRAP(Stream, stream_, stream_var);
+    task.stream = stream_var;
     task.typeName = "EVENT_WAIT";
     task.type = TS_TASK_TYPE_CAPTURE_WAIT;
     rtError_t ret = MemWaitValueTaskInit(&task, (void *)(&devAddr), 0U, 0U);
@@ -333,7 +335,9 @@ TEST_F(CloudV2TaskTest, stars_eventreset_sqe)
     rtError_t error;
     rtStream_t stream = NULL;
     Event evt;
-    evt.device_ = stream_->Device_();
+    Stream *default_stream = nullptr;
+    UT_UNWRAP(Stream, stream_, default_stream);
+    evt.device_ = default_stream->Device_();
     uint32_t event_id = 0;
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -702,7 +706,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
     EXPECT_NE(task, nullptr);
 
     rtStarsSqe_t sqe[2];
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
     ToConstructSqe(task, sqe);
@@ -777,7 +781,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeNotFree)
     EXPECT_NE(task, nullptr);
     rtStarsSqe_t sqe;
 
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0x40U);
 
     ToConstructSqe(task, &sqe);
@@ -823,7 +827,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeFree)
     EXPECT_NE(task, nullptr);
     rtStarsSqe_t sqe;
 
-    InitByStream(task, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(task, stream);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0x0U);
 
     ToConstructSqe(task, &sqe);

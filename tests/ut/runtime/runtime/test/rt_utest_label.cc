@@ -30,6 +30,7 @@
 #include "task_res.hpp"
 #include "device/device_error_proc.hpp"
 #include "raw_device.hpp"
+#include "rt_unwrap.h"
 #undef private
 #undef protected
 

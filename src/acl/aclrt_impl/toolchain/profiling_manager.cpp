@@ -280,6 +280,7 @@ namespace acl {
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
         {AclProfType::AclrtMemPoolMallocAsync,                  "aclrtMemPoolMallocAsync"},
  	    {AclProfType::AclrtMemPoolFreeAsync,                    "aclrtMemPoolFreeAsync"},
+        {AclProfType::AclrtMemPoolTrimTo,                       "aclrtMemPoolTrimTo"},
         {AclProfType::AclmdlRITaskGetSeqId,                     "aclmdlRITaskGetSeqId"},
         {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
         {AclProfType::AclmdlRIGetTasksByStream,                 "aclmdlRIGetTasksByStream"},
@@ -290,6 +291,9 @@ namespace acl {
         {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
         {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},
         {AclProfType::AclmdlRITaskDisable,                      "aclmdlRITaskDisable"},
+        {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
+        {AclProfType::AclrtMemManagedGetAttr,                   "aclrtMemManagedGetAttr"},
+        {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
 };
 
 aclError RegisterType(const uint32_t index) {
