@@ -1990,8 +1990,9 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
 static rtError_t UBMemErrorResume(Device * const dev)
 {
     hal_fault_event_resume buf_context = {};
-    buf_context.event_id = dev->GetFaultEventId();
-    buf_context.node_type = dev->GetFaultNodeType();
+    const rtDeviceFaultInfo_t faultInfo = dev->GetDeviceFaultInfo();
+    buf_context.event_id = faultInfo.eventId;
+    buf_context.node_type = faultInfo.nodeType;
     buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
     const rtError_t error = NpuDriver::SetDeviceInfoByBuff(dev->Id_(), MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
         static_cast<void *>(&buf_context), sizeof(buf_context));
