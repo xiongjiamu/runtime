@@ -78,6 +78,7 @@ class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
 class CaptureModel;
+class StarsArgManager;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -195,6 +196,16 @@ public:
     virtual rtError_t SetupWithoutBindSq();
     virtual rtError_t SetupForAutoSplit();
     virtual rtError_t CreateStreamArgRes();
+
+    // ArgManager interface
+    bool GetIsHasArgPool() const
+    {
+        return isHasArgPool_;
+    }
+    virtual uint32_t GetArgPos() const;
+    virtual void ArgReleaseStmPool(TaskInfo* const taskInfo) const;
+    virtual void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool);
+    virtual void ArgReleaseMultipleTask(TaskInfo* const taskInfo);
 
     // init L2 addr
     rtError_t SetL2Addr();
@@ -1653,6 +1664,9 @@ public:
     bool isRecycleThreadProc_{false};
     struct sq_switch_stream_info *streamSwitchInfo_{nullptr};
 protected:
+    virtual void ReleaseStreamArgRes();
+    StarsArgManager* argManage_{nullptr};
+    bool isHasArgPool_{false};
     bool isCtrlStream_;
     uint32_t sqTailPos_;
     uint32_t sqHeadPos_;
