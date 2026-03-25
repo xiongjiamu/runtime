@@ -994,7 +994,7 @@ TEST_F(CloudV2CaptureModelTest, capture_mode_api_hardsq)
     error = rtStreamCreate(&stream1, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // ²»Ö§³Ö FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
+    MOCKER(halSupportFeature).stubs().will(returnValue(false)); // FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1259,9 +1259,11 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     Device* device = rtInstance->DeviceRetain(0, 0);
     RawDevice* rawDevice = RtPtrToPtr<RawDevice *>(device);
+    Stream *streamExeVar = nullptr;
+    UT_UNWRAP(Stream, streamExe, streamExeVar);
 
-    RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5000);
-    uint32_t streamId = (RtPtrToPtr<Stream *>(streamExe))->Id_();
+    streamExeVar->taskPosTail_.Set(5000);
+    uint32_t streamId = streamExeVar->Id_();
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
@@ -1288,10 +1290,10 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(head_stub))
         .will(returnValue(RT_ERROR_NONE));
-    RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(15);
+    streamExeVar->taskPosTail_.Set(15);
     rawDevice->PollEndGraphNotifyInfo();
 
-    RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(5);
+    streamExeVar->taskPosTail_.Set(5);
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 10);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
@@ -1302,7 +1304,7 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    RtPtrToPtr<Stream *>(streamExe)->taskPosTail_.Set(50);
+    streamExeVar->taskPosTail_.Set(50);
     rawDevice->PollEndGraphNotifyInfo();
 
     error = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 49);

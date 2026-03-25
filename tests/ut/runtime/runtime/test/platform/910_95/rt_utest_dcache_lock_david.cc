@@ -170,7 +170,7 @@ protected:
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
         Stream *dft = stream_->Context_()->DefaultStream_();
-        taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(dft)->taskResMang_));
+        taskResMang = ((TaskResManageDavid *)(dft->taskResMang_));
         taskResMang->ResetTaskRes();
         while (stream_->GetPendingNum() > 0) {
             stream_->pendingNum_.Sub(1U);
