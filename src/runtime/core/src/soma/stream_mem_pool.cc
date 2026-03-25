@@ -411,6 +411,7 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
     
     std::lock_guard<std::mutex> lock(mutex_);
     (void)entries_.insert(memPool);
+    (void)memPool->SetDevAccess(device);
     return RT_ERROR_NONE;
 }
 
