@@ -33,6 +33,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
     ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_v200.cc
 )
 
