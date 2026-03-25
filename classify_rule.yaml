@@ -19,6 +19,7 @@ rts:
     release:
       - src/runtime
     unrelease:
+      - src/runtime/config
       - src/runtime_compact
       - tests/depends/runtime
       - src/runtime/config
