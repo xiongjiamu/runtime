@@ -166,7 +166,6 @@ TIMESTAMP_EXTERN(rtMemAllocManaged);
 TIMESTAMP_EXTERN(rtMemcpy);
 TIMESTAMP_EXTERN(rtsMemcpy);
 TIMESTAMP_EXTERN(rtsMemcpyBatch);
-TIMESTAMP_EXTERN(rtsMemcpyBatchAsync);
 TIMESTAMP_EXTERN(rtMemcpy2D);
 TIMESTAMP_EXTERN(rtMemcpy2DAsync);
 TIMESTAMP_EXTERN(rtMemcpyAsync);
@@ -3549,6 +3548,7 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(rtMemcpy);
     TIMESTAMP_DUMP(rtsMemcpy);
     TIMESTAMP_DUMP(rtsMemcpyBatch);
+    TIMESTAMP_DUMP(rtsMemcpyBatch_drv);
     TIMESTAMP_DUMP(MemCopySync_drv);
     TIMESTAMP_DUMP(rtMemcpy2D);
     TIMESTAMP_DUMP(ModuleMemAlloc);
