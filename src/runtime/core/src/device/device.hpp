@@ -132,7 +132,7 @@ enum class TaskAbortCallbackType : uint8_t {
 typedef struct {
     uint32_t eventId;
     uint16_t nodeType;
-} rtDeviceFaultInfo_t;
+} DeviceFaultInfo_t;
 
 class TaskFactory;
 class Task;
@@ -483,8 +483,8 @@ public:
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
     virtual rtError_t RestoreSqCqPool() = 0;
-    virtual void SetDeviceFaultInfo(const rtDeviceFaultInfo_t& info) = 0;
-    virtual rtDeviceFaultInfo_t GetDeviceFaultInfo() = 0;
+    virtual void SetDeviceFaultInfo(const DeviceFaultInfo_t& info) = 0;
+    virtual DeviceFaultInfo_t GetDeviceFaultInfo() = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {
