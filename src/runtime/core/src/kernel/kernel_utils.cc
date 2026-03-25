@@ -201,7 +201,6 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->argsSize == 0U),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "argsSize cannot be 0.");
 
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     TaskCfg taskCfg = {};
     rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, kernelTaskParams->cfg);
     ERROR_RETURN(error, "convert task cfg failed, retCode=%#x.", error);
