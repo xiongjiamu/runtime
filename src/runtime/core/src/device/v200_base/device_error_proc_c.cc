@@ -766,6 +766,46 @@ rtError_t ProcessDavidStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * con
     return RT_ERROR_NONE;
 }
 
+rtError_t ProcessDavidStarsCoreTimeoutDfxInfo(const StarsDeviceErrorInfo *const info,
+    const uint64_t errorNumber, const Device *const dev, const DeviceErrorProc *const insPtr)
+{
+    UNUSED(insPtr);
+    if (info == nullptr || dev == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "info or device is null");
+        return RT_ERROR_NONE;
+    }
+    const bool isSupportAicoreTimeoutDfx = dev->CheckFeatureSupport(TS_FEATURE_AICORE_TIMEOUT_DFX);
+    if (!isSupportAicoreTimeoutDfx) {
+        RT_LOG(RT_LOG_INFO, "Does not support aicore timeout dfx process.");
+        return RT_ERROR_NONE;
+    }
+    StarsErrorCommonInfo common = info->u.davidCoreTimeoutDfxInfo.comm;
+    DavidAcsqTimeoutDfxInfo acsq_timeout_dfx = info->u.davidCoreTimeoutDfxInfo.acsqDfxInfo;
+    const uint16_t streamId = common.streamId;
+    const uint16_t taskId = common.taskId;
+    RT_LOG(RT_LOG_ERROR,
+        "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        "aicore task timeout dfx, stream_id=%u, task_id=%u, task_sn=%u, pc_start=%llu, own_bitmap=0.",
+        common.chipId, common.dieId, errorNumber, streamId, taskId, acsq_timeout_dfx.taskSn, acsq_timeout_dfx.pcStart);
+
+    TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), taskId);
+    if (errTaskPtr != nullptr) {
+        errTaskPtr->isRingbufferGet = true;
+    }
+    // core info, only print subError!=0
+    for (uint16_t coreIdx = 0U; coreIdx < common.coreNum; coreIdx++) {
+        DavidOneCoreTimeoutDfxInfo coreInfo = info->u.davidCoreTimeoutDfxInfo.coreInfo[coreIdx];
+        if (coreInfo.subError != 0) {
+            RT_LOG(RT_LOG_ERROR,
+                "aicore task timeout dfx, show core info, core_id=%u, core_type=%u, stream_id=%u, task_id=%u, "
+                "task_sn=%u, sub_error=%u, current_pc=%#" PRIx64 ".",
+                coreInfo.coreId, coreInfo.coreType, coreInfo.streamId, coreInfo.taskId, coreInfo.taskSn,
+                coreInfo.subError, coreInfo.currentPc);
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const devMem, const bool delFlag,
     const uint32_t len)
 {
