@@ -13,6 +13,7 @@
 #include "stars_base.hpp"
 #include "device_error_info.hpp"
 #include "stars_david.hpp"
+#include "base_david.hpp"
 
 namespace {
     constexpr uint32_t MAX_BIT_LEN = 64U;
@@ -259,6 +260,22 @@ struct StarsCoreTimeoutDfxInfo {
     StarsOneTimeoutCoreDfxInfo coreInfo[MAX_CORE_NUM];
 };
 
+struct DavidOneCoreTimeoutDfxInfo {
+    uint64_t currentPc;
+    uint16_t coreId;
+    uint16_t subError;
+    uint16_t coreType;
+    uint16_t streamId;
+    uint16_t sqHead;
+    uint32_t taskSn;
+    uint16_t rsv;
+};
+
+struct DavidCoreTimeoutDfxInfo {
+    StarsErrorCommonInfo comm;
+    DavidOneCoreTimeoutDfxInfo coreInfo[RT_DAVID_AICORE_NUM + RT_DAVID_AIVECTOR_NUM];
+};
+
 struct StarsSqeErrorInfo {
     uint16_t streamId;
     uint16_t sqId;
@@ -389,6 +406,7 @@ struct StarsDeviceErrorInfo {
         StarsFusionKernelErrorInfo   fusionKernelErrorInfo;
         StarsCcuErrorInfo            ccuErrorInfo;
         StarsCoreTimeoutDfxInfo      coreTimeoutDfxInfo;
+        DavidCoreTimeoutDfxInfo      davidCoreTimeoutDfxInfo;
     }u;
 };
 
