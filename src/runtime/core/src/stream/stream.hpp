@@ -1301,6 +1301,8 @@ public:
     std::vector<Stream*>& GetSlaveStreams() {
         return autoSplitCtx_->slaveStreams;
     }
+    bool IsTsBind() const { return isTsBind_; }
+    void SetIsTsBind(bool isTsBind) { isTsBind_ = isTsBind; }
     void IncHostSqeCount(uint32_t num) {
         if (autoSplitCtx_ != nullptr) {
             autoSplitCtx_->curStreamSqeCount += num;
@@ -1625,6 +1627,7 @@ protected:
     std::shared_ptr<Stream> myself = nullptr;
     bool isAutoSplitSq_{false};                // 是否为自动切分SQ模式
     bool isSlaveStream_{false};                // 是否为slave stream
+    bool isTsBind_{false};
     AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
 public:
     uint32_t fftsMemAllocCnt;
