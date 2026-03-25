@@ -89,7 +89,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_test_310M)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     for (uint32_t i = 0; i < 10; i++) {
-        error = loader->LoadCpuKernelArgs(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgs(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -131,7 +131,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader)
     argsInfo.argsSize = sizeof(args);
     for (uint32_t i = 0; i < 10; i++)
     {
-        error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -178,13 +178,13 @@ TEST_F(ArgLoaderTest, uma_arg_loader_mix_illegal_size)
     argsInfo.args = &args;
     argsInfo.argsSize = 40900U;
     bool mixOpt = false;
-    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(NULL, &argsInfo, device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
     argsInfo.argsSize = 128U;
-    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(NULL, &argsInfo, device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;
@@ -231,10 +231,10 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_sm)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result2);
+    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = loader->Release(result.handle);
@@ -275,7 +275,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info)
     argsInfo.argsSize = sizeof(args);
     for (uint32_t i = 0; i < 10; i++)
     {
-        error = loader->LoadCpuKernelArgs(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgs(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -318,7 +318,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_Ex00)
 
     for (uint32_t i = 0; i < 10; i++)
     {
-        error = loader->LoadCpuKernelArgsEx(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgsEx(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -360,7 +360,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_Ex01)
     argsInfo.argsSize = 6320;//sizeof(args);
     for (uint32_t i = 0; i < 1; i++)
     {
-        error = loader->LoadCpuKernelArgsEx(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgsEx(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -403,7 +403,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_Ex02)
     argsInfo.argsSize = 45000;//sizeof(args);
     for (uint32_t i = 0; i < 1; i++)
     {
-        error = loader->LoadCpuKernelArgsEx(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgsEx(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -446,7 +446,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_Ex03)
     argsInfo.argsSize = 80000;//sizeof(args);
     for (uint32_t i = 0; i < 1; i++)
     {
-        error = loader->LoadCpuKernelArgsEx(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgsEx(&argsInfo, device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -514,7 +514,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_super)
     argsInfo.argsSize = 6320;//sizeof(args);
     for (uint32_t i = 0; i < 1; i++)
     {
-        error = loader->LoadCpuKernelArgs(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);        
+        error = loader->LoadCpuKernelArgs(&argsInfo, device->PrimaryStream_(), &results[i]);        
     }
 
     for (uint32_t i = 0; i < 1; i++)
@@ -562,7 +562,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_super_fail)
     for (uint32_t i = 0; i < 1; i++)
     {
         memset(&results[i], 0, sizeof(results[i]));
-        error = loader->LoadCpuKernelArgs(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->LoadCpuKernelArgs(&argsInfo, device->PrimaryStream_(), &results[i]);
     }
 
     for (uint32_t i = 0; i < 1; i++)
@@ -617,7 +617,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_sm_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(NULL, &argsInfo, device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 
@@ -829,7 +829,7 @@ TEST_F(ArgLoaderTest, stub_arg_loader2)
     argsInfo.argsSize = sizeof(args);
     argsInfo.argsSizeWithoutTiling = sizeof(args);
 
-    error = loader->LoadCpuKernelArgs(args, sizeof(args), (Stream *)device->PrimaryStream_(), &results);
+    error = loader->LoadCpuKernelArgs(args, sizeof(args), device->PrimaryStream_(), &results);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
 
@@ -856,7 +856,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
     loader->Init();
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     Stream *stream;
-    stream = (Stream *)device->PrimaryStream_();
+    stream = device->PrimaryStream_();
     stream->models_.clear();
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
@@ -910,9 +910,9 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_switchN)
     UmaArgLoader *loader = new UmaArgLoader(device);
     loader->Init();
 
-    loader->LoadStreamSwitchNArgs((Stream *)device->PrimaryStream_(), &value, 2,
+    loader->LoadStreamSwitchNArgs(device->PrimaryStream_(), &value, 2,
         (Stream **)&trueStream, 2, RT_SWITCH_INT32, &result);
-    loader->LoadStreamSwitchNArgs((Stream *)device->PrimaryStream_(), &value, 2,
+    loader->LoadStreamSwitchNArgs(device->PrimaryStream_(), &value, 2,
         (Stream **)&trueStream, 2, RT_SWITCH_INT64, &result);
 
     error = rtStreamDestroy(streamA);

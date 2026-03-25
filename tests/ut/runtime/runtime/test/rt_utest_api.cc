@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "rt_utest_api.hpp"
+#include "rt_unwrap.h"
 
 class ApiTest7 : public testing::Test
 {
@@ -262,7 +263,7 @@ TEST_F(ApiTest, rtEventDestroySync_test2)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = (Event*) event;
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -291,7 +292,7 @@ TEST_F(ApiTest, rtEventDestroySync_test4)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = (Event*) event;
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
@@ -1242,7 +1243,7 @@ TEST_F(ApiTest, context_sync_failMode_stream_failed)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stream->failureMode_ = STOP_ON_FAILURE;
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize)
@@ -1267,7 +1268,7 @@ TEST_F(ApiTest, context_sync_stream_failed)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize)
         .stubs()
@@ -2129,7 +2130,7 @@ TEST_F(ApiTest, notify_ipc2)
     uint64_t devAddrOffset = 0;
 
     Notify notify1(0, 0);
-    error = rtNotifyGetAddrOffset((rtNotify_t)&notify1, &devAddrOffset);
+    error = rtNotifyGetAddrOffset(UnwrapOrNull(&notify1), &devAddrOffset);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtIpcOpenNotify(&notify, "test_ipc");
@@ -2166,7 +2167,7 @@ TEST_F(ApiTest, ipc_set_notify_pid3)
     int32_t pid[]={1};
     int num = 1;
 
-    error = rtNotifyGetAddrOffset((rtNotify_t)&notify1, &devAddrOffset);
+    error = rtNotifyGetAddrOffset(UnwrapOrNull(&notify1), &devAddrOffset);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtIpcOpenNotify(&notify, "test_ipc");
@@ -2407,7 +2408,7 @@ TEST_F(ApiTest, model_switch_stream_ex_impl)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api.StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    error = api.StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, rt_ut::UnwrapOrNull<Stream>(streamB),  rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2469,7 +2470,7 @@ TEST_F(ApiTest, model_switch_stream_ex_log)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiErrorDeco_->StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    error = apiErrorDeco_->StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, rt_ut::UnwrapOrNull<Stream>(streamB),  rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2594,7 +2595,7 @@ TEST_F(ApiTest, model_active_stream_error)
     error = rtsActiveStream(streamB, streamA);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = api.StreamActive((Stream*)streamB, (Stream*)streamA);
+    error = api.StreamActive(rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA));
     EXPECT_NE(error, RT_ERROR_NONE);
     error = rtModelExecute(model, exeStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3234,7 +3235,8 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_DUMP)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream0);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -3264,7 +3266,8 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_310M_TEST)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = nullptr;
+ 	UT_UNWRAP(Stream, stream, stream0);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -3463,7 +3466,7 @@ TEST_F(ApiTest, rtLabelCreateEx)
 
     error = rtLabelDestroy(labelEx);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4060,7 +4063,8 @@ TEST_F(ApiTest, notify_address_otherChipMini)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    error = rtGetNotifyAddress(static_cast<rtNotify_t>(notify), &address);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
+    error = rtGetNotifyAddress(notifyHandle, &address);
     rtInstance->SetChipType(type);
     GlobalContainer::SetRtChipType(type);
     delete notify;
@@ -4081,7 +4085,8 @@ TEST_F(ApiTest, notify_address_otherChip)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    error = rtGetNotifyAddress(static_cast<rtNotify_t>(notify), &address);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
+    error = rtGetNotifyAddress(notifyHandle, &address);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
@@ -4089,7 +4094,8 @@ TEST_F(ApiTest, notify_address_otherChip)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     Notify *notify1 = new Notify(device_id, 0);
     notify1->Setup();
-    error = rtGetNotifyAddress(static_cast<rtNotify_t>(notify1), &address);
+    rtNotify_t notifyHandle1 = reinterpret_cast<rtNotify_t>(notify1);
+    error = rtGetNotifyAddress(notifyHandle1, &address);
     rtInstance->SetChipType(type);
     GlobalContainer::SetRtChipType(type);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5668,7 +5674,7 @@ TEST_F(ApiTest, FftsPlusTaskLaunchApi)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Context::FftsPlusTaskLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    impl.FftsPlusTaskLaunch(&fftsPlusTaskInfo, static_cast<Stream *>(stream), 0);
+    impl.FftsPlusTaskLaunch(&fftsPlusTaskInfo, rt_ut::UnwrapOrNull<Stream>(stream), 0);
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5746,7 +5752,7 @@ TEST_F(ApiTest, api_register_all_kernel)
     Program *reg_unreg_prog;
     MOCKER_CPP(&Runtime::CheckKernelsName).stubs().will(returnValue(RT_ERROR_NONE));
 
-    Stream *stream = static_cast<Stream *>(stream_);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(stream_);
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
     error = api.KernelLaunchWithHandle((void*)reg_unreg_prog, 333, 1, NULL, stream, "info");
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5800,7 +5806,7 @@ TEST_F(ApiTest, api_mem_and_buf_test)
     rtError_t error;
     Api *api = Api::Instance();
     ApiDecorator apiDec(api);
-    Stream *stream = static_cast<Stream *>(stream_);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(stream_);
     char grpName[] = "group";
 
     error = apiDec.KernelLaunchEx("", (void *)1, 1, 0, stream);
@@ -8266,7 +8272,7 @@ TEST_F(ApiTest, LAUNCH_NPU_SAVE)
     rtStream_t stream;
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP_VIRTUAL(stm->Device_()->Driver_(), &Driver::MemCopySync)
        .stubs()

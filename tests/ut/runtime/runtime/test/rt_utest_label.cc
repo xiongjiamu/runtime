@@ -30,6 +30,7 @@
 #include "task_res.hpp"
 #include "device/device_error_proc.hpp"
 #include "raw_device.hpp"
+#include "rt_unwrap.h"
 #undef private
 #undef protected
 
@@ -121,7 +122,8 @@ TEST_F(LabelTest, label_switch)
 
     Model *model = new Model();
     error = rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = nullptr;
+ 	UT_UNWRAP(Stream, stream, stm);
     Context *ctx = (Context *)stm->Context_();
     Label *label = new Label(model);
     stm->SetModel(model);
@@ -152,9 +154,10 @@ TEST_F(LabelTest, label_StreamGoto)
 
     Model *model = new Model();
     error = rtStreamCreate(&stream, 0);
+    Stream *stm = nullptr;
+ 	UT_UNWRAP(Stream, stream, stm);
     usleep(100000);   // wait for create_stream task done
     TaskResManage *trm = new (std::nothrow) TaskResManage();
-    Stream *stm = (Stream *)stream;
     Context *ctx = (Context *)stm->Context_();
     Label *label = new Label(model);
     trm->taskPoolNum_ = 1;

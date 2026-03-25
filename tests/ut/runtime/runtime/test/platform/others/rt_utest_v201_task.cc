@@ -48,6 +48,7 @@
 #include "stars_model_execute_cond_isa_define.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "stars_dqs_cond_isa_helper.hpp"
+#include "rt_unwrap.h"
 #include "stream_creator_c.hpp"
 #include "stream_with_dqs.hpp"
 #include "dqs_c.hpp"
@@ -202,10 +203,10 @@ protected:
         MOCKER_CPP(&IoctlUtil::IoctlByCmd).defaults().will(invoke(IoctlByCmdMockRes));
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_DQS_CTRL);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         stream_->SetSqMemAttr(false);
-        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqHead)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))

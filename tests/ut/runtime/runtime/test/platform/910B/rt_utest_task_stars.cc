@@ -34,6 +34,7 @@
 #include "task_res.hpp"
 #include "davinci_kernel_task.h"
 #include "dvpp_c.hpp"
+#include "rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -1071,7 +1072,7 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     uint32_t  max = 1;
     uint32_t  labelInfoPtr[16] = {0};
     rtStarsSqe_t sqe;
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     error = StreamLabelSwitchByIndexTaskInit(&task, (void *)&ptr, max, (void *)labelInfoPtr);
     ToConstructSqe(&task, &sqe);
     error = rtLabelDestroy(label);
@@ -1079,10 +1080,10 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     TaskUnInitProc(&task);
     error = rtModelUnbindStream(model, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
-    ((Stream*)stream)->DelModel((Model*)model);
+    rt_ut::UnwrapOrNull<Stream>(stream)->DelModel((Model*)model);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Model*)model)->ModelRemoveStream((Stream*)stream);
+    ((Model*)model)->ModelRemoveStream(rt_ut::UnwrapOrNull<Stream>(stream));
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -1102,11 +1103,11 @@ TEST_F(StarsTaskTest, stars_wait_env)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtStarsSqe_t sqe;
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     NotifyWaitTaskInit(&task, 0, 0, nullptr, nullptr, false);
     ToConstructSqe(&task, &sqe);
 
-    InitByStream(&waittask, (Stream *)stream);
+    InitByStream(&waittask, rt_ut::UnwrapOrNull<Stream>(stream));
     EventWaitTaskInit(&waittask, &evt, event_id, 0, 0);
     ToConstructSqe(&waittask, &sqe);
     waittask.u.eventWaitTaskInfo.event->DeleteWaitFromMap(&waittask);
@@ -1247,7 +1248,7 @@ TEST_F(StarsTaskTest, HCCLFftsPlusTaskInitTest)
     Stream *stream = nullptr;
     dev_->SetTschVersion(((uint32_t)TS_BRANCH_TRUNK << 16) | TS_VERSION_FFTSPLUS_TIMEOUT);
     rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     InitByStream(&task, stream);
 
@@ -1277,7 +1278,7 @@ TEST_F(StarsTaskTest, HCCLFftsPlusTaskInitTest2)
     Stream *stream = nullptr;
     dev_->SetTschVersion(((uint32_t)TS_BRANCH_TRUNK << 16) | TS_VERSION_FFTSPLUS_TASKID_SAME_FIX);
     rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
     InitByStream(&task, stream);
     MOCKER_CPP_VIRTUAL(dev_->Driver_(), &Driver::DevMemAlloc).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(dev_->Driver_(), &Driver::MemCopySync).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1317,7 +1318,7 @@ TEST_F(StarsTaskTest, SameTaskIdForAll)
     Stream *stream = nullptr;
     dev_->SetTschVersion(((uint32_t)TS_BRANCH_TRUNK << 16) | TS_VERSION_TASK_SAME_FOR_ALL);
     rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
     InitByStream(&task, stream);
     MOCKER_CPP_VIRTUAL(dev_->Driver_(), &Driver::DevMemAlloc).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(dev_->Driver_(), &Driver::MemCopySync).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1556,7 +1557,7 @@ TEST_F(StarsTaskTest, SQE_SET_SchedMode)
     rtStream_t stream = NULL;
     auto error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    taskInfo.stream = (Stream* )stream;
+    taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
 
     // 优先级配置校验1
     taskInfo.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_NORMAL;
@@ -1598,7 +1599,7 @@ TEST_F(StarsTaskTest, SchedMode_CheckBlockDim)
     rtStream_t stream = NULL;
     auto error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    taskInfo.stream = (Stream* )stream;
+    taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
 
     // blockDim校验
     taskInfo.u.aicTaskInfo.comm.dim = 10;

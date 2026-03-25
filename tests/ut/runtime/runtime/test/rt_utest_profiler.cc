@@ -34,6 +34,7 @@
 #include "toolchain/prof_api.h"
 #include "thread_local_container.hpp"
 #include "onlineprof.hpp"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 
@@ -443,7 +444,7 @@ TEST_F(ProfilerTest, NameResource)
     error = rtNameEvent(event, "event1");
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Event *eventPtr = (Event*)event;
+    Event *eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     if (eventPtr->Name_())
     {
         name_length = strlen(eventPtr->Name_());
@@ -1821,7 +1822,7 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, (Stream *)stream, 0);
+    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1889,12 +1890,14 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
     Stream * stream = new Stream(device, 0);
 
     error = rtEventCreate(&event);
+    Event *evt = nullptr;
+ 	UT_UNWRAP(Event, event, evt);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamWaitEvent).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamWaitEvent((Stream *)stream, (Event *)event, 0);
+    error = profiler->apiProfileLogDecorator_->StreamWaitEvent((Stream *)stream, evt, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);

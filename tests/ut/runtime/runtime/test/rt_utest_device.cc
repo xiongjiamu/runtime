@@ -27,6 +27,7 @@
 #include "api_impl.hpp"
 #include "aicpu_err_msg.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #undef private
 #undef protected
 #include "rdma_task.h"
@@ -1576,8 +1577,12 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
     rtSetDevice(0);
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
+
+    Stream *streamVar = nullptr;
+ 	UT_UNWRAP(Stream, stream, streamVar);
+
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, streamVar);
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -1599,7 +1604,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = (streamVar)->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -1609,7 +1614,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = (streamVar)->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -1632,8 +1637,10 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
     rtSetDevice(0);
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
+    Stream *streamVar = nullptr;
+ 	UT_UNWRAP(Stream, stream, streamVar);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, streamVar);
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -1655,7 +1662,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.type = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.coreNum = 1;
-        errorInfo->u.sdmaErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.sdmaErrorInfo.comm.streamId = (streamVar)->Id_();
         errorInfo->u.sdmaErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaChannelId = 1;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaCxtid = 0x6;
@@ -1665,7 +1672,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.type = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.coreNum = 1;
-        errorInfo->u.aicpuErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.aicpuErrorInfo.comm.streamId = (streamVar)->Id_();
         errorInfo->u.aicpuErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuCxtid = 0x6;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuThreadid = 0x6;
@@ -1687,8 +1694,10 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_2)
     rtSetDevice(0);
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
+    Stream *streamVar = nullptr;
+ 	UT_UNWRAP(Stream, stream, streamVar);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, streamVar);
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);

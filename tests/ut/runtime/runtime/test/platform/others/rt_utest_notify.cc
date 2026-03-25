@@ -141,10 +141,10 @@ TEST_F(NotifyTest, notify_record)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
 
-    error = notify->Record((Stream *)ctx->DefaultStream_());
+    error = notify->Record(ctx->DefaultStream_());
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = notify->Wait((Stream *)ctx->DefaultStream_(), 600);
+    error = notify->Wait(ctx->DefaultStream_(), 600);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete notify;
@@ -175,9 +175,9 @@ TEST_F(NotifyTest, revised_notify_record)
 
     error = notify->SetName("test");
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = notify->Record((Stream *)ctx->DefaultStream_());
+    error = notify->Record(ctx->DefaultStream_());
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = notify->Wait((Stream *)ctx->DefaultStream_(), 600);
+    error = notify->Wait(ctx->DefaultStream_(), 600);
 
     delete notify;
 
@@ -304,10 +304,10 @@ TEST_F(NotifyTest, notify_record_taskinit_error)
     Context *ctx = refObject->GetVal();
     EXPECT_NE(ctx, (Context*)NULL);
 
-    error = notify->Record((Stream *)ctx->DefaultStream_());
+    error = notify->Record(ctx->DefaultStream_());
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = notify->Wait((Stream *)ctx->DefaultStream_(), 600);
+    error = notify->Wait(ctx->DefaultStream_(), 600);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     delete notify;
@@ -330,10 +330,10 @@ TEST_F(NotifyTest, notify_record_tasksubmit_error)
     Context *ctx = refObject->GetVal();
     EXPECT_NE(ctx, (Context*)NULL);
 
-    error = notify->Record((Stream *)ctx->DefaultStream_());
+    error = notify->Record(ctx->DefaultStream_());
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = notify->Wait((Stream *)ctx->DefaultStream_(), 600);
+    error = notify->Wait(ctx->DefaultStream_(), 600);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     delete notify;

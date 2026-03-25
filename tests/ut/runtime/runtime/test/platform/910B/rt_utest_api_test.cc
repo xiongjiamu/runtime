@@ -2092,7 +2092,8 @@ TEST_F(NewCloudV2ApiTest, notify_address_otherChipCloud)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    error = rtGetNotifyAddress(static_cast<rtNotify_t>(notify), &address);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
+    error = rtGetNotifyAddress(notifyHandle, &address);
     delete notify;
     EXPECT_EQ(error, RT_ERROR_NONE);
 }

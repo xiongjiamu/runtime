@@ -43,6 +43,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #include "config_define.hpp"
 #include "task_res.hpp"
 #include "task_david.hpp"
@@ -142,7 +143,7 @@ protected:
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         stream_->Context_()->DefaultStream_()->SetSqMemAttr(false);
         davidSqe_ = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
@@ -151,7 +152,7 @@ protected:
         stream_->SetSqBaseAddr(sqeAddr);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
 
-        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqHead)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
@@ -162,14 +163,14 @@ protected:
     {
         Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         stream_->SetSqBaseAddr(oldSqAddr_);
-        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+        TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
         taskResMang->ResetTaskRes();
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqHead)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
         Stream *dft = stream_->Context_()->DefaultStream_();
-        taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(dft)->taskResMang_));
+        taskResMang = ((TaskResManageDavid *)(dft->taskResMang_));
         taskResMang->ResetTaskRes();
         while (stream_->GetPendingNum() > 0) {
             stream_->pendingNum_.Sub(1U);

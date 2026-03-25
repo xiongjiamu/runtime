@@ -14,6 +14,7 @@
 #include "thread_local_container.hpp"
 #include "rts/rts.h"
 #include "global_state_manager.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -48,8 +49,9 @@ rtError_t rtModelExecuteSync(rtModel_t mdl, rtStream_t stm, uint32_t flag, int32
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
     const rtError_t error = apiInstance->ModelExecute(RtPtrToPtr<Model *>(mdl),
-        RtPtrToPtr<Stream *>(stm), flag, timeout);
+        exeStream, flag, timeout);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -69,7 +71,7 @@ rtError_t rtsModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
         ACL_ERROR_RT_PARAM_INVALID, flag, std::to_string(RT_MODEL_STREAM_FLAG_HEAD) + " or " + std::to_string(RT_MODEL_STREAM_FLAG_DEFAULT));
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream *bindStream = RtPtrToPtr<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, bindStream);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((bindStream != nullptr) &&
         ((bindStream->Flags() & RT_STREAM_PERSISTENT) == 0), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1001, "Non-persistent stream cannot be bound to a model.");
@@ -92,9 +94,10 @@ rtError_t rtsEndGraph(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    rtError_t error = apiInstance->SetStreamSqLockUnlock(RtPtrToPtr<Stream *>(stm), false);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
+    rtError_t error = apiInstance->SetStreamSqLockUnlock(exeStream, false);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    error = apiInstance->ModelEndGraph(RtPtrToPtr<Model *>(mdl), RtPtrToPtr<Stream *>(stm), 0U);
+    error = apiInstance->ModelEndGraph(RtPtrToPtr<Model *>(mdl), exeStream, 0U);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -135,7 +138,8 @@ rtError_t rtsModelExecuteAsync(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelExecuteAsync(RtPtrToPtr<Model *>(mdl), RtPtrToPtr<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    const rtError_t error = apiInstance->ModelExecuteAsync(RtPtrToPtr<Model *>(mdl), exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

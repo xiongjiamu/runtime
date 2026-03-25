@@ -29,6 +29,7 @@
 #include "uma_arg_loader.hpp"
 #include "stars_cond_isa_define.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #include "api_impl.hpp"
 #include "raw_device.hpp"
 #include "device/device_error_proc.hpp"
@@ -165,7 +166,7 @@ protected:
             .stubs()
             .will(invoke(Sub_LogicCqReportV2));
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         stream_->Context_()->DefaultStream_()->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -220,7 +221,7 @@ protected:
         dev_ = rtInstance->DeviceRetain(0, 0);
         dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
@@ -271,7 +272,7 @@ protected:
         dev_ = rtInstance->DeviceRetain(0, 0);
         dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
@@ -326,7 +327,7 @@ protected:
             .stubs()
             .will(invoke(Sub_LogicCqReportV2));
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         stream_->Context_()->DefaultStream_()->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1283,23 +1284,23 @@ TEST_F(DavidTaskTest, config_schem_mode_on_construct_davidsqe_for_aic_mix_task)
     stubProg.SetIsDcacheLockOp(true);
 
     task.u.aicTaskInfo.comm.dim = 10;
-    // 优先级配置校验1:cfg schemMode>算子.o
+    // 优先级配置校�?:cfg schemMode>算子.o
     task.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_NORMAL;
     kernel->SetSchedMode(RT_SCHEM_MODE_BATCH);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.schem, RT_SCHEM_MODE_NORMAL);
-    // 优先级配置校验2
+    // 优先级配置校�?
     task.u.aicTaskInfo.schemMode = RT_SCHEM_MODE_END;
     kernel->SetSchedMode(RT_SCHEM_MODE_BATCH);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.schem, RT_SCHEM_MODE_BATCH);
-    // AIV场景优先级配置
+    // AIV场景优先级配�?
     AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     kernel->SetMixType(MIX_AIV);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.schem, RT_SCHEM_MODE_BATCH);
-    // MIX_MAIN_AIC场景优先级配置
+    // MIX_MAIN_AIC场景优先级配�?
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
     kernel->SetMixType(MIX_AIC_AIV_MAIN_AIC);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
@@ -1790,21 +1791,21 @@ TEST_F(DavidTaskTest, base_task_ubdma_doorbell)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     task.id = 0;
     UbDbSendTaskInit(&task, &dbInfo);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t sqBaseAddr = 0U;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqe, sqBaseAddr);
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2637,7 +2638,7 @@ TEST_F(DavidTaskTest, ProcessStarsSdmaErrorInfoSupportRasAndHbmUceBlacklistError
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR); // if hit the blacklist， do nothing.
+    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR); // if hit the blacklist�?do nothing.
     GlobalMockObject::verify();
     delete errorProc;
 }
@@ -2811,7 +2812,7 @@ TEST_F(DavidTaskTest, base_task_ubdma_direct)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     TaskCommonInfoInit(&task);
     DirectSendTaskInfo *directSend = &(task.u.directSendTask);
     task.type = TS_TASK_TYPE_DIRECT_SEND;
@@ -2850,7 +2851,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForModelUpdateTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     uint16_t desStreamId = 0;
     uint16_t destaskId = 0;
     uint16_t exeStreamId = 0;
@@ -2866,14 +2867,14 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForModelUpdateTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     EXPECT_EQ(sqe->phSqe.taskType, TS_TASK_TYPE_MODEL_TASK_UPDATE);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2894,7 +2895,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForAicpuInfoLoadTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     const void *const aicpuInfo = nullptr;
     uint32_t length = 0;
     rtError_t ret = AicpuInfoLoadTaskInit(&task, aicpuInfo, length);
@@ -2905,13 +2906,13 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForAicpuInfoLoadTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2932,7 +2933,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForNopTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
     rtError_t ret = NopTaskInit(&task);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t sqBaseAddr = 0U;
@@ -2941,14 +2942,14 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForNopTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
 
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3941,7 +3942,7 @@ TEST_F(DavidTaskTest2, set_stars_result_for_aicpu_task_on_end_of_seq)
 TEST_F(DavidTaskTest1, construct_davidsqe_for_stream_active)
 {
     TaskInfo streamActiveTask = {};
-    InitByStream(&streamActiveTask, (Stream *)stream_);
+    InitByStream(&streamActiveTask, rt_ut::UnwrapOrNull<Stream>(stream_));
 
     rtError_t ret = RT_ERROR_NONE;
     uint32_t addr = 0x111;
@@ -3992,21 +3993,21 @@ TEST_F(DavidApiTest, test_memcpy_async_ptr_for_david)
     rtError_t error;
     rtStream_t stream;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
-    ((Stream *)stream)->SetSqMemAttr(false);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)(malloc(sizeof(rtDavidSqe_t)));
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     MOCKER(MemcpyAsyncTaskInitV1).stubs().will(invoke(MemcpyAsyncTaskInitV1Stub));
 
     void *addr = (void *)0x100;
     ApiImplDavid apiImpl;
-    ((Stream *)stream)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream)->Context_()->SetFailureError(RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
-    ((Stream *)stream)->SetFailureMode(STOP_ON_FAILURE);
-    error = apiImpl.MemcpyAsyncPtr(addr, 64, RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, (Stream *)stream, 0);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Context_()->SetFailureError(RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetFailureMode(STOP_ON_FAILURE);
+    error = apiImpl.MemcpyAsyncPtr(addr, 64, RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, rt_ut::UnwrapOrNull<Stream>(stream), 0);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
     free(sqe);
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
@@ -4112,8 +4113,8 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david1)
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    ((Event *)event)->SetRecord(true);
-    ((Event *)event)->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
+    (rt_ut::UnwrapOrNull<Event>(event))->SetRecord(true);
+    (rt_ut::UnwrapOrNull<Event>(event))->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
     error = rtEventQueryStatus(event, &status);
     if (status == RT_EVENT_RECORDED) {
         EXPECT_EQ(status, RT_EVENT_RECORDED);
@@ -4121,7 +4122,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david1)
         EXPECT_EQ(status, RT_EVENT_INIT);
     }
 
-    ((Event *)event)->SetRecord(false);
+    (rt_ut::UnwrapOrNull<Event>(event))->SetRecord(false);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -4389,7 +4390,7 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_device_down)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Engine *engine = ((RawDevice *)(((Stream *)stream)->Device_()))->Engine_();
+    Engine *engine = ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(stream))->Device_()))->Engine_();
     engine->GetDevice()->SetDevStatus(RT_ERROR_LOST_HEARTBEAT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, nullptr, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_LOST_HEARTBEAT);
@@ -4407,7 +4408,7 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_abortStatus_abnormal)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    ((Stream *)stream)->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, stream, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_DEVICE_TASK_ABORT);
     rtStreamDestroy(stream);

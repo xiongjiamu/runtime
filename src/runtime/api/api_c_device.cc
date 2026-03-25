@@ -17,6 +17,7 @@
 #include "prof_map_ge_model_device.hpp"
 #include "runtime_keeper.h"
 #include "global_state_manager.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -614,7 +615,7 @@ RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMod
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream * const targetStm = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, targetStm);
     const rtError_t ret = apiInstance->GetDeviceSatModeForStream(targetStm, floatOverflowMode);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;

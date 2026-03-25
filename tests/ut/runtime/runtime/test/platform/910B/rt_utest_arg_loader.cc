@@ -422,7 +422,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_rollback)
     loader->Init();
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     Stream *stream;
-    stream = (Stream *)device->PrimaryStream_();
+    stream = device->PrimaryStream_();
     stream->models_.clear();
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;

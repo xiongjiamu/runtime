@@ -1103,6 +1103,7 @@ target_compile_definitions(runtime_utest_intf_pub INTERFACE
     FEATURE_DEBUG
     CFG_DEV_PLATFORM_PC
     STATIC_RT_LIB
+    RT_UT_TEST
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
@@ -1190,6 +1191,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/runtime/runtime/rts
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
+    ${TOP_DIR}/tests/ut/runtime/runtime/test/common
     ${C_SEC_INCLUDE}
 )
 
@@ -1436,6 +1438,7 @@ target_compile_options(runtime_utest_task_v201 PUBLIC
 )
 
 target_compile_definitions(runtime_utest_task_v201 PUBLIC
+    RT_UT_TEST
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
 )

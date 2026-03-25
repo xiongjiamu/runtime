@@ -47,6 +47,7 @@
 #include "cond_op_task.h"
 #include "stream_task.h"
 #include "memcpy_c.hpp"
+#include "rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -122,13 +123,15 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
     EXPECT_TRUE(notify != nullptr);
 
     rtNotifyPhyInfo notifyInfo;
-    error = apiImpl.GetNotifyPhyInfo((Notify *)notify, &notifyInfo);
+    Notify *notifyPtr = nullptr;
+    UT_UNWRAP(Notify, notify, notifyPtr);
+    error = apiImpl.GetNotifyPhyInfo(notifyPtr, &notifyInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     phyDevid = notifyInfo.phyId;
     tsId = notifyInfo.tsId;
     EXPECT_EQ(tsId, 0);
 
-    error = apiImpl.NotifyDestroy((Notify *)notify);
+    error = apiImpl.NotifyDestroy(notifyPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->SetTschVersion(version);
@@ -160,13 +163,15 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info_with_flag_two)
     EXPECT_TRUE(notify != nullptr);
 
     rtNotifyPhyInfo notifyInfo;
-    error = apiImpl.GetNotifyPhyInfo((Notify *)notify, &notifyInfo);
+    Notify *notifyPtr = nullptr;
+    UT_UNWRAP(Notify, notify, notifyPtr);
+    error = apiImpl.GetNotifyPhyInfo(notifyPtr, &notifyInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     phyDevid = notifyInfo.phyId;
     tsId = notifyInfo.tsId;
     EXPECT_EQ(tsId, 0);
 
-    error = apiImpl.NotifyDestroy((Notify *)notify);
+    error = apiImpl.NotifyDestroy(notifyPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->SetTschVersion(version);
@@ -381,9 +386,11 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_TASK_UPDATE_TEST_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtFree(devMemSrc);
     rtFree(devMem);
- 
-    Stream *desStream = (Stream *)desStm;
-    Stream *sinkStream = (Stream *)sinkStm;
+    
+    Stream *desStream = nullptr;
+    UT_UNWRAP(Stream, desStm, desStream);
+    Stream *sinkStream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
  
@@ -444,7 +451,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_BACKUP)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     GlobalMockObject::verify();
 
-    Stream *sinkStream = (Stream *)sinkStm;
+    Stream *sinkStream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtModelUnbindStream(model, sinkStm);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -508,7 +516,10 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(head), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     uint16_t sinkTail = 1U;
-    uint32_t sinkSqId = ((Stream *)sinkStm)->GetSqId();
+    Stream *desStream = nullptr;
+    Stream *sinkStream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
+    uint32_t sinkSqId = sinkStream->GetSqId();
     MOCKER_CPP_VIRTUAL(dev->Driver_(), &Driver::GetSqTail)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), eq(sinkSqId), outBound(sinkTail))
@@ -532,8 +543,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
 
     GlobalMockObject::verify();
  
-    Stream *desStream = (Stream *)desStm;
-    Stream *sinkStream = (Stream *)sinkStm;
+    UT_UNWRAP(Stream, desStm, desStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
 
@@ -584,7 +594,9 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     TaskInfo task = {};
-    InitByStream(&task, (Stream *)desStm);
+    Stream *desStream = nullptr;
+    UT_UNWRAP(Stream, desStm, desStream);
+    InitByStream(&task, desStream);
     ModelExecuteTaskInit(&task, (Model *)model, 0, 1);
 
     uint32_t errorcode[3] = {10, 1, 0};
@@ -606,7 +618,9 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(head), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     uint16_t sinkTail = 1U;
-    uint32_t sinkSqId = ((Stream *)sinkStm)->GetSqId();
+    Stream *sinkStream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
+    uint32_t sinkSqId = sinkStream->GetSqId();
     MOCKER_CPP_VIRTUAL(dev->Driver_(), &Driver::GetSqTail)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), eq(sinkSqId), outBound(sinkTail))
@@ -625,8 +639,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
         .will(returnValue(&task1));
     MOCKER_CPP(&DeviceSnapshot::OpMemoryRestore).stubs().will(returnValue(RT_ERROR_NONE));
  
-    Stream *desStream = (Stream *)desStm;
-    Stream *sinkStream = (Stream *)sinkStm;
+    UT_UNWRAP(Stream, desStm, desStream);
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
  
@@ -659,7 +673,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_002)
     rtError_t error = rtStreamCreate(&sinkStm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)sinkStm;
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, stream);
     TaskInfo task = {};
     InitByStream(&task, stream);
     task.type = TS_TASK_TYPE_MODEL_TASK_UPDATE;
@@ -677,10 +692,11 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_003)
     rtError_t error = rtStreamCreate(&sinkStm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)sinkStm;
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, stream);
     TaskInfo task = {};
     InitByStream(&task, stream);
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = stream;
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(UpdateD2HTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     Context * const curCtx = Runtime::Instance()->CurrentContext();
@@ -698,7 +714,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_004)
     rtError_t error = rtStreamCreate(&sinkStm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)sinkStm;
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, stream);
     TaskInfo task = {};
     InitByStream(&task, stream);
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -716,7 +733,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_005)
     rtError_t error = rtStreamCreate(&sinkStm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)sinkStm;
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, stream);
     TaskInfo task = {};
     InitByStream(&task, stream);
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -735,7 +753,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_006)
     rtError_t error = rtStreamCreate(&sinkStm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)sinkStm;
+    Stream *stream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, stream);
     TaskInfo task = {};
     InitByStream(&task, stream);
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -806,23 +825,25 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     
     std::vector<std::pair<TaskInfo*, std::function<void()>>> testTasks;
     TaskInfo task1 = {};
-    InitByStream(&task1, (Stream *)sinkStm);
+    Stream *sinkStream = nullptr;
+    UT_UNWRAP(Stream, sinkStm, sinkStream);
+    InitByStream(&task1, sinkStream);
     AicpuTaskInit(&task1, 1, 0);
     task1.u.aicTaskInfo.comm.args = &args[0];
     task1.u.aicTaskInfo.comm.argsSize = 8;
-    ((Stream *)sinkStm)->AddTaskToStream(&task1);
+    sinkStream->AddTaskToStream(&task1);
     dev->GetDeviceSnapShot()->RecordArgsAddrAndSize(&task1);
     TaskInfo task2 = {};
-    InitByStream(&task2, (Stream *)sinkStm);
+    InitByStream(&task2, sinkStream);
     AicTaskInit(&task2, 0, 1, 0, nullptr);
     task2.u.aicTaskInfo.comm.args = &args[1];
     task2.u.aicTaskInfo.comm.argsSize = 8;
-    ((Stream *)sinkStm)->AddTaskToStream(&task2);
+    sinkStream->AddTaskToStream(&task2);
     dev->GetDeviceSnapShot()->RecordArgsAddrAndSize(&task2);
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     TaskInfo task3 = {};
-    InitByStream(&task3, (Stream *)sinkStm);
+    InitByStream(&task3, sinkStream);
     AicTaskInit(&task3, Program::MACH_AI_CORE, 1, 1, nullptr);
     PlainProgram stubProg(Program::MACH_AI_CORE);
     Program *program = &stubProg;
@@ -835,60 +856,60 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     task3.u.aicTaskInfo.comm.argsSize = 8;
     rtFftsPlusMixAicAivCtx_t * descAlignBuf = new rtFftsPlusMixAicAivCtx_t;
     task3.u.aicTaskInfo.descAlignBuf = descAlignBuf;
-    ((Stream *)sinkStm)->AddTaskToStream(&task3);
+    sinkStream->AddTaskToStream(&task3);
     dev->GetDeviceSnapShot()->RecordArgsAddrAndSize(&task3);
     TaskInfo task4 = {};
     rtFftsPlusTaskInfo_t  fftsPlusTaskInfo = {};
     MOCKER(FillFftsPlusSqe).stubs().will(returnValue(RT_ERROR_NONE));
-    InitByStream(&task4, (Stream *)sinkStm);
+    InitByStream(&task4, sinkStream);
     FftsPlusTaskInit(&task4, &fftsPlusTaskInfo, 0);
     FftsPlusTaskInfo *fftsPlusTask = &(task4.u.fftsPlusTask);
     fftsPlusTask->descAlignBuf = &args[4];
     fftsPlusTask->descBufLen = 8;
-    ((Stream *)sinkStm)->AddTaskToStream(&task4);
+    sinkStream->AddTaskToStream(&task4);
     dev->GetDeviceSnapShot()->RecordArgsAddrAndSize(&task4);
     TaskInfo task5 = {};
-    InitByStream(&task5, (Stream *)sinkStm);
-    StreamActiveTaskInit(&task5, (Stream *)sinkStm);
+    InitByStream(&task5, sinkStream);
+    StreamActiveTaskInit(&task5, sinkStream);
     StreamActiveTaskInfo *streamActiveTask = &(task5.u.streamactiveTask);
     streamActiveTask->funcCallSvmMem = &args[5];
     streamActiveTask->funCallMemSize = 8;
-    ((Stream *)sinkStm)->AddTaskToStream(&task5);
+    sinkStream->AddTaskToStream(&task5);
     testTasks.push_back({&task5, [&task5]() { StreamActiveTaskUnInit(&task5); }});
     TaskInfo task6 = {};
     task6.typeName = "MEM_WAIT_VALUE";
     task6.type = TS_TASK_TYPE_MEM_WAIT_VALUE;
-    InitByStream(&task6, (Stream *)sinkStm);
+    InitByStream(&task6, sinkStream);
     MemWaitValueTaskInit(&task6, &args[8], 0, 0);
     MemWaitValueTaskInfo *memWaitValueTask = &task6.u.memWaitValueTask;
     memWaitValueTask->funcCallSvmMem2 = &args[7];
     memWaitValueTask->funCallMemSize2 = 8;
     memWaitValueTask->devAddr = (uint64_t)(&args[8]);
-    ((Stream *)sinkStm)->AddTaskToStream(&task6);
+    sinkStream->AddTaskToStream(&task6);
     testTasks.push_back({&task6, [&task6]() { MemWaitTaskUnInit(&task6); }});
     TaskInfo task7 = {};
-    InitByStream(&task7, (Stream *)sinkStm);
+    InitByStream(&task7, sinkStream);
     StreamLabelSwitchByIndexTaskInit(&task7, &args[9], 10, &args[10]);
     StmLabelSwitchByIdxTaskInfo * stmLabelSwitchByIdxTaskInfo = &(task7.u.stmLabelSwitchIdxTask);
     stmLabelSwitchByIdxTaskInfo->funcCallSvmMem = &args[11];
     stmLabelSwitchByIdxTaskInfo->funCallMemSize = 8;
     testTasks.push_back({&task7, [&task7]() { StreamLabelSwitchByIndexTaskUnInit(&task7); }});
     TaskInfo task8 = {};
-    InitByStream(&task8, (Stream *)sinkStm);
+    InitByStream(&task8, sinkStream);
     task8.type = TS_TASK_TYPE_RDMA_PI_VALUE_MODIFY;
     RdmaPiValueModifyInfo *rdmaPiValueModifyInfo = &(task8.u.rdmaPiValueModifyInfo);
     rdmaPiValueModifyInfo->funCallMemAddr = &args[12];
     rdmaPiValueModifyInfo->funCallMemSize = 8;
     testTasks.push_back({&task8, []() {}});
     TaskInfo task9 = {};
-    InitByStream(&task9, (Stream *)sinkStm);
+    InitByStream(&task9, sinkStream);
     task9.type = TS_TASK_TYPE_STREAM_SWITCH;
     StreamSwitchTaskInfo* streamSwitchTask = &(task9.u.streamswitchTask);
     streamSwitchTask->funcCallSvmMem = &args[13];
     streamSwitchTask->funCallMemSize = 8;
     testTasks.push_back({&task9, []() {}});
     TaskInfo task10 = {};
-    InitByStream(&task10, (Stream *)sinkStm);
+    InitByStream(&task10, sinkStream);
     task10.type = TS_TASK_TYPE_MODEL_TASK_UPDATE;
     TilingTabl* tilingTbl = new TilingTabl;
     MdlUpdateTaskInfo *mdlUpdateTaskInfo = &(task10.u.mdlUpdateTask);
@@ -901,13 +922,13 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     TaskInfo task11 = {};
     task11.typeName = "CAPTURE_WAIT";
     task11.type = TS_TASK_TYPE_CAPTURE_WAIT;
-    InitByStream(&task11, (Stream *)sinkStm);
+    InitByStream(&task11, sinkStream);
     MemWaitValueTaskInit(&task11, &args[17], 0, 0);
     MemWaitValueTaskInfo *captureWaitTask = &task11.u.memWaitValueTask;
     captureWaitTask->funcCallSvmMem2 = &args[17];
     captureWaitTask->funCallMemSize2 = 8;
     captureWaitTask->devAddr = (uint64_t)(&args[18]);
-    ((Stream *)sinkStm)->AddTaskToStream(&task11);
+    sinkStream->AddTaskToStream(&task11);
     testTasks.push_back({&task11, [&task11]() { MemWaitTaskUnInit(&task11); }});
     for (auto& [task, cleanup] : testTasks) {
         dev->GetDeviceSnapShot()->RecordFuncCallAddrAndSize(task);
@@ -916,7 +937,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     for (auto& [task, cleanup] : testTasks) {
         cleanup();
     }
-    MOCKER_CPP_VIRTUAL((Stream *)sinkStm, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&DeviceSnapshot::OpMemoryInfoInit).stubs();
     error = dev->GetDeviceSnapShot()->OpMemoryBackup();
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -927,8 +948,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     MOCKER(SqeUpdateH2DTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(halMemAlloc).stubs().will(returnValue(DRV_ERROR_NONE));
-    ((Stream *)sinkStm)->SubmitMemCpyAsyncTask(&task10);
-    ((Stream *)sinkStm)->SubmitMemCpyAsyncTask(&task9);
+    sinkStream->SubmitMemCpyAsyncTask(&task10);
+    sinkStream->SubmitMemCpyAsyncTask(&task9);
     delete[] args;
     delete descAlignBuf;
     delete kernel;
