@@ -97,7 +97,6 @@ add_library(awatchdog_stub_share
 
 target_include_directories(awatchdog_stub_share
     PRIVATE
-        ${LIBC_SEC_HEADER}
         ${libawatchdogHeaderDir})
 
 target_compile_definitions(awatchdog_stub_share
@@ -128,6 +127,7 @@ target_link_options(awatchdog_stub_share
 target_link_libraries(awatchdog_stub_share
     PRIVATE
         $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:c_sec_headers>
     PUBLIC
         $<BUILD_INTERFACE:awatchdog_headers>
 )
