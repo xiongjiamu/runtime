@@ -591,7 +591,7 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetValueParam002)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     CreateValueTaskModel(stream, model, addr);
 
-    rtError_t ret = rtStreamCreate(&exeStream, 0);
+    ret = rtStreamCreate(&exeStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     uint32_t numStreams = 1;
