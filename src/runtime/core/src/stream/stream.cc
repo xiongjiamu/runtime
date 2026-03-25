@@ -812,6 +812,30 @@ rtError_t Stream::CreateStreamArgRes()
     return RT_ERROR_NONE;
 }
 
+void Stream::ReleaseStreamArgRes()
+{}
+
+uint32_t Stream::GetArgPos() const
+{
+    return UINT32_MAX;
+}
+
+void Stream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
+{
+    UNUSED(taskInfo);
+    UNUSED(freeStmPool);
+}
+
+void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
+{
+    UNUSED(taskInfo);
+}
+
+void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo)
+{
+    UNUSED(taskInfo);
+}
+
 rtError_t Stream::SetupWithoutBindSq()
 {
     rtError_t error;
