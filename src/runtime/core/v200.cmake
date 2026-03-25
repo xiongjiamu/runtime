@@ -33,6 +33,7 @@ set(xpu_tprt_src_file
     src/launch/xpu_aicpu_c.cc
     src/kernel/xpu/program_plat.cc
     src/kernel/json_parse.cc
+    src/api_impl/api_impl_xpu.cc
     src/api_impl/v200/api_impl_v200.cc
 )
 

@@ -47,7 +47,7 @@ set(libruntime_v100_task_src_files
     src/task/task_info/maintenance_task.cc
 
     src/task/v100/davinci_task.cc
-    src/task/v100/task_proc_func_register.cc
+    src/task/v100/task_proc_func_register_xpu.cc
     src/task/v100/task_checker.cc
     src/task/v100/memory_task.cc
 )
@@ -174,7 +174,28 @@ set(libruntime_api_src_files_optional
 set(xpu_tprt_api_file
     src/api_impl/api_error_xpu.cc
     src/api_impl/v100/api_impl_v100.cc
+    src/api_impl/api_impl_xpu.cc
     src/api_impl/api_decorator_xpu.cc
+)
+set(xpu_tprt_src_file
+    src/task/task_submit/xpu/task_xpu.cc
+    src/task/task_info/task_manager_xpu.cc
+    src/task/task_info/xpu_kernel_task.cc
+    src/task/task_recycle/xpu/task_xpu_recycle.cc
+    src/context/xpu_context.cc
+    src/stream/stream_sqcq_manage_xpu.cc
+    src/task/task_res_manage/v200/task_res_da.cc
+    src/stream/stream_xpu.cc
+    src/stream/stream_xpu_c.cc
+    src/device/xpu_device.cc
+    src/pool/h2h_copy_mgr.cc
+    src/drv/xpu_driver.cc
+    src/kernel/arg_loader/arg_loader_xpu.cc
+    src/kernel/arg_loader/arg_manage_david.cc
+    src/kernel/arg_loader/arg_manage_xpu.cc
+    src/launch/xpu_aicpu_c.cc
+    src/kernel/xpu/program_plat.cc
+    src/kernel/json_parse.cc
 )
 set(libruntime_v100_src_files
     src/common/inner_thread_local.cpp
@@ -282,6 +303,7 @@ set(libruntime_v100_src_files
     src/plugin_manage/v100/plugin_old_arch.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}
+    ${xpu_tprt_src_file}
 )
 
 set(RUNTIME_INC_DIR_OPEN
@@ -600,6 +622,7 @@ macro(add_runtime_v100_library target_name)
             $<$<AND:$<NOT:$<STREQUAL:${PRODUCT},ascend610>>,$<NOT:$<STREQUAL:${PRODUCT},ascend610Lite>>>:atrace_share>
             json
             platform
+            xpu_tprt
             runtime_common
             -Wl,--as-needed
             -Wl,-Bsymbolic
