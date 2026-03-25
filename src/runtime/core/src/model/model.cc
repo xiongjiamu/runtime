@@ -84,7 +84,6 @@ Model::~Model() noexcept
     DELETE_O(labelAllocator_);
     DELETE_O(endGraphNotify_);
 
-    const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
     const std::list<Stream *> streamsCpy(streams_);
     for (Stream * const streamObj : streamsCpy) {
         (void)UnbindStream(streamObj, true);
@@ -713,6 +712,7 @@ rtError_t Model::BindStreamToModel(void)
 
         error = BindSqPerStream(stm, streamFlag);
         COND_PROC(error != RT_ERROR_NONE, break);
+        stm->SetIsTsBind(true);
     }
     return error;
 }
@@ -793,11 +793,12 @@ rtError_t Model::BuildSqCqForAutoSplit()
     error = SendSqe();
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
+    error = ConfigSqTail();
+    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+
     error = BindStreamToModel();
     ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     
-    error = ConfigSqTail();
-    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
