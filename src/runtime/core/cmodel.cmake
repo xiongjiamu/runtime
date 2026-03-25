@@ -382,7 +382,7 @@ set(libruntime_cmodel_v200_src_files
     src/model/v200/capture_adapt.cc
     src/model/v200/capture_model_adapt.cc
     src/kernel/arg_loader/arg_loader_ub.cc
-    src/kernel/arg_loader/arg_manage_david.cc
+    src/kernel/arg_loader/stars_arg_manager.cc
     src/kernel/arg_loader/arg_manage_pcie.cc
     src/kernel/arg_loader/arg_manage_ub.cc
     src/kernel/args/args_handle_allocator.cc

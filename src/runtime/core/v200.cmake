@@ -222,7 +222,7 @@ set(libruntime_v200_v201_common_src_files
     src/model/capture_model.cc
     src/model/capture_model_utils.cc
     src/kernel/arg_loader/arg_loader_ub.cc
-    src/kernel/arg_loader/arg_manage_david.cc
+    src/kernel/arg_loader/stars_arg_manager.cc
     src/kernel/arg_loader/arg_manage_pcie.cc
     src/kernel/arg_loader/arg_manage_ub.cc
     src/kernel/args/args_handle_allocator.cc
