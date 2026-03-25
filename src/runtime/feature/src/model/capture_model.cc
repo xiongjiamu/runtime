@@ -512,7 +512,7 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
     /* reconstruct the model execute instr */
     SetFirstExecute(true);
 
-    if (isNeedUpdateEndGraph_) {
+    if (isNeedUpdateEndGraph_) { 
         error = UpdateNotifyId(exeStream);
         ERROR_PROC_RETURN_MSG_INNER(error,
             DELETE_A(sqCqArray_);
