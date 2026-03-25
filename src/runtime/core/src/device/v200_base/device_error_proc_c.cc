@@ -928,6 +928,63 @@ rtError_t ProcessDavidStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * con
     return RT_ERROR_NONE;
 }
 
+rtError_t ProcessDavidStarsCoreTimeoutDfxInfo(const StarsDeviceErrorInfo *const info,
+    const uint64_t errorNumber, const Device *const dev, const DeviceErrorProc *const insPtr)
+{
+    UNUSED(insPtr);
+    if (info == nullptr || dev == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "info or device is null");
+        return RT_ERROR_NONE;
+    }
+    StarsErrorCommonInfo common = info->u.davidCoreTimeoutDfxInfo.comm;
+    DavidAcsqTimeoutDfxInfo acsq_timeout_dfx = info->u.davidCoreTimeoutDfxInfo.acsqDfxInfo;
+    const uint16_t streamId = common.streamId;
+    const uint16_t taskId = common.taskId;
+    RT_LOG(RT_LOG_ERROR,
+        "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        "aicore task timeout dfx, stream_id=%u, task_id=%u, aic_own_bitmap0=%#" PRIx64 ", "
+        "aic_own_bitmap1=%#" PRIx64 ", aic_own_bitmap2=%#" PRIx64 ".",
+        common.chipId, common.dieId, errorNumber, streamId, taskId, acsq_timeout_dfx.aixOwnBitmap0,
+        acsq_timeout_dfx.aixOwnBitmap1, acsq_timeout_dfx.aixOwnBitmap2);
+
+    // core info, only print subError!=0
+    for (uint16_t coreIdx = 0U; coreIdx < common.coreNum; coreIdx++) {
+        DavidOneCoreTimeoutDfxInfo coreInfo = info->u.davidCoreTimeoutDfxInfo.coreInfo[coreIdx];
+        if (coreInfo.subError != 0) {
+            RT_LOG(RT_LOG_ERROR,
+                "aicore task timeout dfx, show core info, core_id=%u, core_type=%u, sub_error=%u, "
+                "current_pc=%#" PRIx64 ".",
+                coreInfo.coreId, coreInfo.coreType, coreInfo.subError, coreInfo.currentPc);
+        }
+    }
+
+    TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(common.streamId), common.taskId);
+    if (errTaskPtr != nullptr) {
+        errTaskPtr->isRingbufferGet = true;
+        AicTaskInfo *aicTaskInfo = &(errTaskPtr->u.aicTaskInfo);
+        std::string kernelNameStr;
+        std::string kernelInfoExt;
+        if (aicTaskInfo->kernel == nullptr) {
+            kernelNameStr = "none";
+            kernelInfoExt = "none";
+        } else {
+            kernelNameStr = aicTaskInfo->kernel->Name_().empty() ? "none" : aicTaskInfo->kernel->Name_();
+            kernelInfoExt = aicTaskInfo->kernel->KernelInfoExtString().empty() ? "none" :
+                aicTaskInfo->kernel->KernelInfoExtString();
+        }
+        RT_LOG(RT_LOG_ERROR,
+            "aicore task timeout dfx, show aicore task info, device_id=%u, stream_id=%u, task_id=%u, "
+            "blockDim=%u, kernelName=%s, kernelInfoExt=%s.",
+            dev->Id_(),
+            streamId,
+            taskId,
+            aicTaskInfo->comm.dim,
+            kernelNameStr.c_str(),
+            kernelInfoExt.c_str());
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const devMem, const bool delFlag,
     const uint32_t len)
 {
