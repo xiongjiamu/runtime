@@ -372,7 +372,6 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
     rtStream_t stream = 0;
-    rtStream_t stream2;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
     res = rtStreamCreateWithFlags(&stream2, 0, RT_STREAM_PERSISTENT);
@@ -383,12 +382,10 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
     autoSplitCtx_->curStreamSqeCount = 0U;
     ((Stream *)stream)->SetIsSlaveStream(false);
     ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
-    AutoSplitSqContext *autoSplitCtx2 = new (std::nothrow) AutoSplitSqContext();
-    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
     ((Stream *)stream)->SetSqBaseAddr(100);
-    ((Stream *)stream2)->SetIsSlaveStream(true);
-    ((Stream *)stream2)->SetAutoSplitCtx(autoSplitCtx2);
-    ((Stream *)stream2)->SetAutoSplitSq(true);
+    Stream *stream2 = nullptr;
+    ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
+    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
     rtStreamDestroy(stream);
 }
 
