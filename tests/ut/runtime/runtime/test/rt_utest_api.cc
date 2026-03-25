@@ -4063,10 +4063,8 @@ TEST_F(ApiTest, notify_address_otherChipMini)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    rtNotify_t notifyHandle = nullptr;
-    EXPECT_EQ(cce::runtime::InitInnerHandle<Notify>(notify, reinterpret_cast<void **>(&notifyHandle)), RT_ERROR_NONE);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
     error = rtGetNotifyAddress(notifyHandle, &address);
-    delete static_cast<cce::runtime::rtInnerObject *>(notifyHandle);
     rtInstance->SetChipType(type);
     GlobalContainer::SetRtChipType(type);
     delete notify;
@@ -4087,10 +4085,8 @@ TEST_F(ApiTest, notify_address_otherChip)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    rtNotify_t notifyHandle = nullptr;
-    EXPECT_EQ(cce::runtime::InitInnerHandle<Notify>(notify, reinterpret_cast<void **>(&notifyHandle)), RT_ERROR_NONE);
+    rtNotify_t notifyHandle = reinterpret_cast<rtNotify_t>(notify);
     error = rtGetNotifyAddress(notifyHandle, &address);
-    delete static_cast<cce::runtime::rtInnerObject *>(notifyHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
@@ -4098,10 +4094,8 @@ TEST_F(ApiTest, notify_address_otherChip)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     Notify *notify1 = new Notify(device_id, 0);
     notify1->Setup();
-    rtNotify_t notifyHandle1 = nullptr;
-    EXPECT_EQ(cce::runtime::InitInnerHandle<Notify>(notify1, reinterpret_cast<void **>(&notifyHandle1)), RT_ERROR_NONE);
+    rtNotify_t notifyHandle1 = reinterpret_cast<rtNotify_t>(notify1);
     error = rtGetNotifyAddress(notifyHandle1, &address);
-    delete static_cast<cce::runtime::rtInnerObject *>(notifyHandle1);
     rtInstance->SetChipType(type);
     GlobalContainer::SetRtChipType(type);
     EXPECT_EQ(error, RT_ERROR_NONE);

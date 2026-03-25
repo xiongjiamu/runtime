@@ -284,6 +284,7 @@ namespace acl {
         AclrtMemPoolGetAttr,
         AclrtMemPoolMallocAsync,
  	    AclrtMemPoolFreeAsync,
+        AclrtMemPoolTrimTo,
         AclmdlRITaskGetSeqId,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,
@@ -294,6 +295,9 @@ namespace acl {
         AclmdlRITaskSetParams,
         AclmdlRIUpdate,
         AclmdlRITaskDisable,
+        AclrtMemManagedGetAttr,
+        AclrtMemManagedGetAttrs,
+        AclrtMemManagedAdvise,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
