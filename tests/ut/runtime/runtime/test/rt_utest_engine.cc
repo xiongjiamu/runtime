@@ -228,7 +228,7 @@ TEST_F(EngineTest, ReportExceptProcNotSupport)
     rtError_t res = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
     Stream *stream = nullptr;
- 	UT_UNWRAP(Stream, streamHandle, stream);
+	UT_UNWRAP(Stream, streamHandle, stream);
     task.stream = stream;
     uint32_t payload = TS_ERROR_TASK_TYPE_NOT_SUPPORT;
     std::unique_ptr<HwtsEngine> engine = std::make_unique<AsyncHwtsEngine>(device_);
@@ -245,7 +245,7 @@ TEST_F(EngineTest, ReportExceptProcNotSupport_01)
     rtError_t res = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
     Stream *stream = nullptr;
- 	UT_UNWRAP(Stream, streamHandle, stream);
+	UT_UNWRAP(Stream, streamHandle, stream);
     task.stream = stream;
     uint32_t payload = TS_ERROR_DEBUG_AI_CORE_EXCEPTION;
     std::unique_ptr<HwtsEngine> engine = std::make_unique<AsyncHwtsEngine>(device_);
@@ -321,7 +321,7 @@ TEST_F(EngineTest, engine_report_last_error1)
     rtError_t res = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
     Stream *stream = nullptr;
- 	UT_UNWRAP(Stream, streamHandle, stream);
+	UT_UNWRAP(Stream, streamHandle, stream);
     EngineLogObserver observer;
 
     TaskFactory *taskFactory = const_cast<TaskFactory *>(device_->GetTaskFactory());

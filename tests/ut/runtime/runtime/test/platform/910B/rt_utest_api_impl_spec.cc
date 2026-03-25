@@ -100,7 +100,7 @@ drvError_t drvDeviceGetIndexByPhyId_stub1001(uint32_t phyId, uint32_t *devIndex)
 
 TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
 {
-    rtNotify_t notify = nullptr;
+    Notify *notify = nullptr;
     ApiImpl apiImpl;
     rtError_t error;
     int32_t device_id = 0;
@@ -111,27 +111,25 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
     MOCKER(drvDeviceGetIndexByPhyId).stubs().will(invoke(drvDeviceGetIndexByPhyId_stub1001));
     MOCKER(halGetChipFromDevice).stubs().will(returnValue(DRV_ERROR_NONE));
 
-    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 1U);
+    error = apiImpl.IpcOpenNotify(&notify, "notify", 1U);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_MC2_RTS_SUPPORT_HCCL);
 
-    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 1U);
+    error = apiImpl.IpcOpenNotify(&notify, "notify", 1U);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_TRUE(notify != nullptr);
 
     rtNotifyPhyInfo notifyInfo;
-    Notify *notifyPtr = nullptr;
-    UT_UNWRAP(Notify, notify, notifyPtr);
-    error = apiImpl.GetNotifyPhyInfo(notifyPtr, &notifyInfo);
+    error = apiImpl.GetNotifyPhyInfo(notify, &notifyInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     phyDevid = notifyInfo.phyId;
     tsId = notifyInfo.tsId;
     EXPECT_EQ(tsId, 0);
 
-    error = apiImpl.NotifyDestroy(notifyPtr);
+    error = apiImpl.NotifyDestroy(notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->SetTschVersion(version);
@@ -140,7 +138,7 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
 
 TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info_with_flag_two)
 {
-    rtNotify_t notify = nullptr;
+    Notify *notify = nullptr;
     ApiImpl apiImpl;
     rtError_t error;
     int32_t device_id = 0;
@@ -151,27 +149,25 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info_with_flag_two)
     MOCKER(drvDeviceGetIndexByPhyId).stubs().will(invoke(drvDeviceGetIndexByPhyId_stub1001));
     MOCKER(halGetChipFromDevice).stubs().will(returnValue(DRV_ERROR_NONE));
 
-    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 1U);
+    error = apiImpl.IpcOpenNotify(&notify, "notify", 1U);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_MC2_RTS_SUPPORT_HCCL);
 
-    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 2U);
+    error = apiImpl.IpcOpenNotify(&notify, "notify", 2U);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_TRUE(notify != nullptr);
 
     rtNotifyPhyInfo notifyInfo;
-    Notify *notifyPtr = nullptr;
-    UT_UNWRAP(Notify, notify, notifyPtr);
-    error = apiImpl.GetNotifyPhyInfo(notifyPtr, &notifyInfo);
+    error = apiImpl.GetNotifyPhyInfo(notify, &notifyInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     phyDevid = notifyInfo.phyId;
     tsId = notifyInfo.tsId;
     EXPECT_EQ(tsId, 0);
 
-    error = apiImpl.NotifyDestroy(notifyPtr);
+    error = apiImpl.NotifyDestroy(notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->SetTschVersion(version);
@@ -216,7 +212,7 @@ drvError_t halShrIdOpen_event_stub(const char *name, struct drvShrIdInfo *info)
 TEST_F(CloudV2ApiImplSpecTest, ModelTaskUpdateFail_001)
 {
     rtError_t error;
-
+ 
     Device * device = new RawDevice(0);
     device->Init();
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
@@ -225,12 +221,16 @@ TEST_F(CloudV2ApiImplSpecTest, ModelTaskUpdateFail_001)
 
     Stream * desStm = new Stream(device, 0);
     Stream * sinkStm = new Stream(device, 0);
+    rtStream_t desStmHandle = reinterpret_cast<rtStream_t>(desStm->InnerHandle());
+    rtStream_t sinkStmHandle = reinterpret_cast<rtStream_t>(sinkStm->InnerHandle());
     uint32_t desTaskId = 1;
-    rtMdlTaskUpdateInfo_t para;
+    rtMdlTaskUpdateInfo_t para = {};
+    para.tilingKeyAddr = reinterpret_cast<uint64_t *>(0x1);
+    para.blockDimAddr = reinterpret_cast<uint64_t *>(0x1);
+    para.hdl = reinterpret_cast<void *>(0x1);
 
-    error = rtModelTaskUpdate(desStm, desTaskId, sinkStm, &para);
+    error = rtModelTaskUpdate(desStmHandle, desTaskId, sinkStmHandle, &para);
     EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
-
     delete desStm;
     delete sinkStm;
     delete device;
@@ -386,7 +386,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_TASK_UPDATE_TEST_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtFree(devMemSrc);
     rtFree(devMem);
- 
+    
     Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
     Stream *sinkStream = nullptr;
@@ -516,6 +516,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(head), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     uint16_t sinkTail = 1U;
+    Stream *desStream = nullptr;
     Stream *sinkStream = nullptr;
     UT_UNWRAP(Stream, sinkStm, sinkStream);
     uint32_t sinkSqId = sinkStream->GetSqId();
@@ -542,10 +543,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
 
     GlobalMockObject::verify();
  
-    Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
-    Stream *sinkStream = nullptr;
-    UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
 
@@ -641,9 +639,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
         .will(returnValue(&task1));
     MOCKER_CPP(&DeviceSnapshot::OpMemoryRestore).stubs().will(returnValue(RT_ERROR_NONE));
  
-    Stream *desStream = nullptr;
     UT_UNWRAP(Stream, desStm, desStream);
-    Stream *sinkStream = nullptr;
     UT_UNWRAP(Stream, sinkStm, sinkStream);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));

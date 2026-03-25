@@ -275,7 +275,7 @@ TEST_F(StreamTest, stream_get_id_other_device)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream = nullptr;
- 	UT_UNWRAP(Stream, streamHandle, stream);
+	UT_UNWRAP(Stream, streamHandle, stream);
 
     Context *tmp_ctx = stream->context_;
     stream->context_ = NULL;
@@ -514,7 +514,7 @@ TEST_F(StreamTest, stream_sync_fail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     MOCKER_CPP(&Stream::IsPersistentTaskFull).stubs().will(returnValue(true));
     stream_var->GetTaskRevFlag(true);
@@ -602,7 +602,7 @@ TEST_F(StreamTest, SubscribeReport_CB)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     stream_var->GetCbRptCqid();
     stream_var->IsHostFuncCbReg();

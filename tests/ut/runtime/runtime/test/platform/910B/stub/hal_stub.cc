@@ -516,6 +516,17 @@ drvError_t halMemAdvise(DVdeviceptr ptr, size_t count, unsigned int advise, DVde
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemManagedAdvise(DVdeviceptr ptr, size_t size, uint32_t advise, struct drv_uvm_location location)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemManagedRangeGetAttributes(void **data, size_t *data_sizes, uint32_t *attributes,
+                                            size_t attribute_num, DVdeviceptr ptr, size_t size)
+{
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halMemFree(void *pp)
 {
     free(pp);
@@ -1952,6 +1963,11 @@ drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
 }
 
 drvError_t halMemPoolSetWatermark(uint32_t deviceId, uint64_t poolId, uint64_t size)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
 {
     return DRV_ERROR_NONE;
 }

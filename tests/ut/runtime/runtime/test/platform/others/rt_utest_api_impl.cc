@@ -439,7 +439,7 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
 
-    error = rtStreamDestroy(stream);
+    error = rtStreamDestroy(rt_stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -487,7 +487,7 @@ TEST_F(ApiImplTest, stream_create_with_priority_out_of_range)
 	error = api.StreamCreate((Stream**)&stream_, priority, 0, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamDestroy(stream_);
+    error = api.StreamDestroy(reinterpret_cast<Stream *>(stream_), true);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_ = nullptr;
 
@@ -496,7 +496,7 @@ TEST_F(ApiImplTest, stream_create_with_priority_out_of_range)
     error = api.StreamCreate((Stream**)&stream_, priority, 0, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamDestroy(stream_);
+    error = api.StreamDestroy(reinterpret_cast<Stream *>(stream_), true);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 

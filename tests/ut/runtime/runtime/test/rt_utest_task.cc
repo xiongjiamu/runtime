@@ -192,7 +192,7 @@ TEST_F(TaskTest, notify_wait_task_fail_print)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     InitByStream(&task, streamVar);
     NotifyWaitTaskInit(&task, 0, 0, nullptr, nullptr, false);
@@ -219,7 +219,7 @@ TEST_F(TaskTest, notify_wait_task_set_task_tag)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     const char *taskTag = "123456";
     error = rtSetTaskTag(taskTag);
@@ -272,7 +272,7 @@ TEST_F(TaskTest, model_execute_task_print)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     MOCKER_CPP(&Stream::IsPendingListEmpty).stubs().will(returnValue(false));
 
@@ -295,7 +295,7 @@ TEST_F(TaskTest, davinci_kernel_task_print)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
     InitByStream(&task, streamVar);
     AicpuTaskInit(&task, 1, 1);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICPU);
@@ -369,7 +369,7 @@ TEST_F(TaskTest, davinci_kernel_task_print_mixCtx)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     
     // new kernel
     const void *stubFunc = (void *)0x02;
@@ -429,7 +429,7 @@ TEST_F(TaskTest, davinci_mix_kernel_task_print)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CVMIX, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
@@ -481,7 +481,7 @@ TEST_F(TaskTest, davinci_kernel_aic_task_print)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
@@ -503,7 +503,7 @@ TEST_F(TaskTest, davinci_kernel_aic_task_print1)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
 
@@ -524,7 +524,7 @@ TEST_F(TaskTest, davinci_kernel_task_print2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -574,7 +574,7 @@ TEST_F(TaskTest, davinci_kernel_task_print3)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -597,7 +597,7 @@ TEST_F(TaskTest, davinci_kernel_task_print4)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -633,7 +633,7 @@ TEST_F(TaskTest, davinci_kernel_task_print5)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -659,7 +659,7 @@ TEST_F(TaskTest, davinci_kernel_task_print6)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -754,7 +754,7 @@ TEST_F(TaskTest, base_task_print0)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AddEndGraphTaskInit(&task, 0, 0, 0, 0, 0);
@@ -777,7 +777,7 @@ TEST_F(TaskTest, base_task_lock_unlock)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     SqLockUnlockTaskInit(&task, true);
@@ -806,7 +806,7 @@ TEST_F(TaskTest, model_update_task_to_command_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
 
@@ -833,7 +833,7 @@ TEST_F(TaskTest, commamdBodyForLabel)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
 
@@ -855,7 +855,7 @@ TEST_F(TaskTest, base_aicpu_info_load_task)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     char aicpu_info[16] = "aicpu info";
@@ -882,7 +882,7 @@ TEST_F(TaskTest, base_task_nop)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     NopTaskInit(&task);
@@ -924,7 +924,7 @@ TEST_F(TaskTest, davinci_kernel_task_ref_module)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     Device *dev = stream_var->Device_();
     {
@@ -1023,7 +1023,7 @@ TEST_F(TaskTest, stars_memcpy_async_sqe_d2d)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1055,7 +1055,7 @@ TEST_F(TaskTest, stars_memcpy_async_sqe_d2d_error)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1114,7 +1114,7 @@ TEST_F(TaskTest, stars_dsa_update_sqe_d2h_error_not_dsa)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1160,7 +1160,7 @@ TEST_F(TaskTest, stars_reduce_async_sqe)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     TaskInfo *pTask;
@@ -1187,7 +1187,7 @@ TEST_F(TaskTest, stars_notify_record_sqe_notify_null)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1210,7 +1210,7 @@ TEST_F(TaskTest, stars_notify_wait_sqe)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1233,7 +1233,7 @@ TEST_F(TaskTest, stars_stream_activate_sqe)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1255,7 +1255,7 @@ TEST_F(TaskTest, stars_ph_sqe)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -1552,7 +1552,7 @@ TEST_F(TaskTest, PreCheckTaskErr)
     EXPECT_EQ(error, RT_ERROR_NONE);
     
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     TaskInfo davinciKernelTask = {};
     davinciKernelTask.errorCode = TS_ERROR_REPEAT_NOTIFY_WAIT;
@@ -2063,7 +2063,7 @@ TEST_F(TaskTest, Task_base)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     CreateL2AddrTaskInit(&task, 0x1);
@@ -2570,7 +2570,7 @@ TEST_F(TaskTest, SetSerialId)
     Stream *stream = new Stream(device, 0);
     stream->streamId_ = 100;
     TaskInfo davinciKernelTask_ = {};
-    InitByStream(&davinciKernelTask_, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(&davinciKernelTask_, stream);
     davinciKernelTask_.id = 65533;
     AicTaskInit(&davinciKernelTask_, 0, 1, 0, nullptr);
 
@@ -2864,7 +2864,7 @@ TEST_F(TaskTest, davinci_kernel_task_abort)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     InitByStream(&task, stream_var);
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
@@ -2892,7 +2892,7 @@ TEST_F(TaskTest, stars_ipc_notify_record_sqe)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -2928,7 +2928,7 @@ TEST_F(TaskTest, stars_memcpy_async_miniv3)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);
@@ -2980,7 +2980,7 @@ TEST_F(TaskTest, stars_memcpy_async_miniv3_offline)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, stream_var);

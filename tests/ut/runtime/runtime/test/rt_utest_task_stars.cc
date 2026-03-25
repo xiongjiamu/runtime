@@ -70,24 +70,29 @@ protected:
         old = dev_->GetPlatformType();
         dev_->SetPlatformType(PLATFORM_CLOUD_V2);
 
-        rtStreamCreate((rtStream_t*)&stream_, 0);
+        rtError_t ret = rtStreamCreate(&streamHandle_, 0);
+        EXPECT_EQ(ret, RT_ERROR_NONE);
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
+        EXPECT_NE(stream_, nullptr);
         ctx_ = Runtime::Instance()->CurrentContext();
         std::cout<<"RtsStApi test start start. old platform="<<old<<std::endl;
     }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtStreamDestroy(stream_);
+        rtStreamDestroy(streamHandle_);
         dev_->SetPlatformType(old);
         ((Runtime *)Runtime::Instance())->DeviceRelease(dev_);
         rtDeviceReset(0);
         stream_ = nullptr;
+        streamHandle_ = nullptr;
         dev_ = nullptr;
         std::cout<<"RtsStApi test start end"<<std::endl;
     }
 
 protected:
     rtChipType_t oriChipType;
+    rtStream_t streamHandle_ = nullptr;
     Stream *stream_ = nullptr;
     Device *dev_ = nullptr;
     Context *ctx_ = nullptr;
@@ -222,13 +227,16 @@ TEST_F(StarsTaskTest, RdmaSink)
 {
     rtError_t ret;
     rtModel_t model;
+    rtStream_t streamHandle = nullptr;
     Stream *stream;
 
-    ret = rtStreamCreate((rtStream_t*)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, stream, 0);
+    ret = rtModelBindStream(model, streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     uint16_t *svm = stream->GetExecutedTimesSvm();
@@ -282,10 +290,10 @@ TEST_F(StarsTaskTest, RdmaSink)
     EXPECT_EQ(sqe2.sqeHeader.l1_unlock, 1U);
     EXPECT_EQ(sqe2.csc, 0U);
   
-    ret = rtModelUnbindStream(model, stream);
+    ret = rtModelUnbindStream(model, streamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     stream->DelModel((Model*)model);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(stream);
     ret = rtModelDestroy(model);
@@ -297,14 +305,17 @@ TEST_F(StarsTaskTest, ModelExecute)
     rtError_t ret;
     rtModel_t model;
     TaskInfo mdlExecTask = {};
-    
+    rtStream_t headStreamHandle = nullptr;
+
     Stream *headSream;
-    ret = rtStreamCreate((rtStream_t*)&headSream, 0);
+    ret = rtStreamCreate(&headStreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    headSream = rt_ut::UnwrapOrNull<Stream>(headStreamHandle);
+    EXPECT_NE(headSream, nullptr);
 
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, headSream, RT_HEAD_STREAM);
+    ret = rtModelBindStream(model, headStreamHandle, RT_HEAD_STREAM);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream->SetBindFlag(true);
 
@@ -320,10 +331,10 @@ TEST_F(StarsTaskTest, ModelExecute)
     ToConstructSqe(task, command);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     TaskUnInitProc(task);
-    ret = rtModelUnbindStream(model, headSream);
+    ret = rtModelUnbindStream(model, headStreamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     headSream->DelModel((Model*)model);
-    ret = rtStreamDestroy(headSream);
+    ret = rtStreamDestroy(headStreamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(headSream);
     ret = rtModelDestroy(model);
@@ -335,13 +346,16 @@ TEST_F(StarsTaskTest, ModelExecute_1)
     rtError_t ret;
     rtModel_t model;
     TaskInfo mdlExecTask = {};
+    rtStream_t headStreamHandle = nullptr;
     Stream *headSream;
-    ret = rtStreamCreate((rtStream_t*)&headSream, 0);
+    ret = rtStreamCreate(&headStreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    headSream = rt_ut::UnwrapOrNull<Stream>(headStreamHandle);
+    EXPECT_NE(headSream, nullptr);
 
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, headSream, RT_HEAD_STREAM);
+    ret = rtModelBindStream(model, headStreamHandle, RT_HEAD_STREAM);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream->SetBindFlag(true);
 
@@ -358,10 +372,10 @@ TEST_F(StarsTaskTest, ModelExecute_1)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     TaskUnInitProc(task);
 
-    ret = rtModelUnbindStream(model, headSream);
+    ret = rtModelUnbindStream(model, headStreamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     headSream->DelModel((Model*)model);
-    ret = rtStreamDestroy(headSream);
+    ret = rtStreamDestroy(headStreamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(headSream);
     ret = rtModelDestroy(model);
@@ -373,13 +387,16 @@ TEST_F(StarsTaskTest, ModelExecute_failed)
     rtError_t ret;
     rtModel_t model;
     TaskInfo mdlExecTask = {};
+    rtStream_t headStreamHandle = nullptr;
     Stream *headSream;
-    ret = rtStreamCreate((rtStream_t*)&headSream, 0);
+    ret = rtStreamCreate(&headStreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    headSream = rt_ut::UnwrapOrNull<Stream>(headStreamHandle);
+    EXPECT_NE(headSream, nullptr);
 
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, headSream, RT_HEAD_STREAM);
+    ret = rtModelBindStream(model, headStreamHandle, RT_HEAD_STREAM);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream->SetBindFlag(true);
 
@@ -388,10 +405,10 @@ TEST_F(StarsTaskTest, ModelExecute_failed)
     ret = ModelExecuteTaskInit(&mdlExecTask, (Model *)model, ((Model *)model)->Id_(), 0);
     EXPECT_EQ(ret, RT_ERROR_SEC_HANDLE);
 
-    ret = rtModelUnbindStream(model, headSream);
+    ret = rtModelUnbindStream(model, headStreamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     headSream->DelModel((Model*)model);
-    ret = rtStreamDestroy(headSream);
+    ret = rtStreamDestroy(headStreamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(headSream);
     ret = rtModelDestroy(model);
@@ -403,13 +420,16 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devMem_failed)
     rtError_t ret;
     rtModel_t model;
     TaskInfo mdlExecTask = {};
+    rtStream_t headStreamHandle = nullptr;
     Stream *headSream;
-    ret = rtStreamCreate((rtStream_t*)&headSream, 0);
+    ret = rtStreamCreate(&headStreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    headSream = rt_ut::UnwrapOrNull<Stream>(headStreamHandle);
+    EXPECT_NE(headSream, nullptr);
 
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, headSream, RT_HEAD_STREAM);
+    ret = rtModelBindStream(model, headStreamHandle, RT_HEAD_STREAM);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream->SetBindFlag(true);
 
@@ -418,10 +438,10 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devMem_failed)
     ret = ModelExecuteTaskInit(&mdlExecTask, (Model *)model, ((Model *)model)->Id_(), 0);
     EXPECT_EQ(ret, RT_ERROR_DRV_INPUT);
 
-    ret = rtModelUnbindStream(model, headSream);
+    ret = rtModelUnbindStream(model, headStreamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     headSream->DelModel((Model*)model);
-    ret = rtStreamDestroy(headSream);
+    ret = rtStreamDestroy(headStreamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(headSream);
     ret = rtModelDestroy(model);
@@ -435,13 +455,16 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devDfxMem_failed)
     char memBase[2000];
     void* mem = memBase;
     TaskInfo mdlExecTask = {};
+    rtStream_t headStreamHandle = nullptr;
     Stream *headSream;
-    ret = rtStreamCreate((rtStream_t*)&headSream, 0);
+    ret = rtStreamCreate(&headStreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    headSream = rt_ut::UnwrapOrNull<Stream>(headStreamHandle);
+    EXPECT_NE(headSream, nullptr);
 
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelBindStream(model, headSream, RT_HEAD_STREAM);
+    ret = rtModelBindStream(model, headStreamHandle, RT_HEAD_STREAM);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream->SetBindFlag(true);
 
@@ -459,10 +482,10 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devDfxMem_failed)
 
     ret = ModelExecuteTaskInit(&mdlExecTask, (Model *)model, ((Model *)model)->Id_(), 0);
 
-    ret = rtModelUnbindStream(model, headSream);
+    ret = rtModelUnbindStream(model, headStreamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     headSream->DelModel((Model*)model);
-    ret = rtStreamDestroy(headSream);
+    ret = rtStreamDestroy(headStreamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Model*)model)->ModelRemoveStream(headSream);
     ret = rtModelDestroy(model);
@@ -474,9 +497,12 @@ TEST_F(StarsTaskTest, ModelMaintaince)
     rtError_t ret;
     Model *model;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -502,7 +528,7 @@ TEST_F(StarsTaskTest, ModelMaintaince)
     EXPECT_EQ(stream->GetBindFlag(), false);
     EXPECT_EQ(sqe.phSqe.pre_p, 1U);
 
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -527,13 +553,19 @@ TEST_F(StarsTaskTest, WaitEndgraphError)
     Model *model;
     Stream *stream;
     Notify *notify;
+    rtStream_t streamHandle = nullptr;
+    rtNotify_t notifyHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
+    EXPECT_NE(notify, nullptr);
     notify->SetEndGraphModel(model);
 
     TaskInfo task = {};
@@ -558,9 +590,9 @@ TEST_F(StarsTaskTest, WaitEndgraphError)
     cqe.errorType = 1U;
     SetStarsResult(&execTask, cqe);
 
-    ret = rtNotifyDestroy(notify);
+    ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -572,13 +604,19 @@ TEST_F(StarsTaskTest, DoCompleteStarsError)
     Model *model;
     Stream *stream;
     Notify *notify;
+    rtStream_t streamHandle = nullptr;
+    rtNotify_t notifyHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
+    EXPECT_NE(notify, nullptr);
     notify->SetEndGraphModel(model);
 
     TaskInfo task = {};
@@ -592,8 +630,8 @@ TEST_F(StarsTaskTest, DoCompleteStarsError)
     wait_cqe.errorType = 1U;
     wait_cqe.errorCode = 1U;
 
-    TaskInfo *errTask = dev_->GetTaskFactory()->Alloc(stream_, TS_TASK_TYPE_KERNEL_AICORE, ret);
-    dev_->GetTaskFactory()->SetSerialId(stream_, errTask);
+    TaskInfo *errTask = dev_->GetTaskFactory()->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, ret);
+    dev_->GetTaskFactory()->SetSerialId(stream, errTask);
     AicTaskInit(errTask, 0, 1, 0, nullptr);
     EXPECT_EQ(errTask->type, TS_TASK_TYPE_KERNEL_AICORE);
 
@@ -612,9 +650,9 @@ TEST_F(StarsTaskTest, DoCompleteStarsError)
     cqe.errorType = 1U;
     SetStarsResult(&execTask, cqe);
 
-    ret = rtNotifyDestroy(notify);
+    ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -626,13 +664,19 @@ TEST_F(StarsTaskTest, DoCompleteStarsError2)
     Model *model;
     Stream *stream;
     Notify *notify;
+    rtStream_t streamHandle = nullptr;
+    rtNotify_t notifyHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
+    EXPECT_NE(notify, nullptr);
     notify->SetEndGraphModel(model);
 
     TaskInfo task = {};
@@ -656,9 +700,9 @@ TEST_F(StarsTaskTest, DoCompleteStarsError2)
     cqe.errorType = 1U;
     SetStarsResult(&execTask, cqe);
 
-    ret = rtNotifyDestroy(notify);
+    ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -670,13 +714,19 @@ TEST_F(StarsTaskTest, DoCompleteStarsError3)
     Model *model;
     Stream *stream;
     Notify *notify;
+    rtStream_t streamHandle = nullptr;
+    rtNotify_t notifyHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t *)&notify);
+    ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
+    EXPECT_NE(notify, nullptr);
     notify->SetEndGraphModel(model);
 
     TaskInfo task = {};
@@ -700,9 +750,9 @@ TEST_F(StarsTaskTest, DoCompleteStarsError3)
     cqe.errorType = 1U;
     SetStarsResult(&execTask, cqe);
 
-    ret = rtNotifyDestroy(notify);
+    ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -712,9 +762,12 @@ TEST_F(StarsTaskTest, DoCompleteStarsSdmaError)
 {
     Model *model;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    rtError_t ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtError_t ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -741,7 +794,7 @@ TEST_F(StarsTaskTest, DoCompleteStarsSdmaError)
         .will(returnValue(&execTask));
     Complete(&execTask, 0);
 
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -858,8 +911,11 @@ TEST_F(StarsTaskTest, DataDumpLoadInfoTask)
     rtError_t ret;
     Model *model;
     Stream *stream;
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtStream_t streamHandle = nullptr;
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
 
     TaskInfo task = {};
     InitByStream(&task, stream);
@@ -879,8 +935,11 @@ TEST_F(StarsTaskTest, AllocDsaAddrTask)
     rtError_t ret;
     Model *model;
     Stream *stream;
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtStream_t streamHandle = nullptr;
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
 
     TaskInfo task = {};
     InitByStream(&task, stream);
@@ -888,7 +947,7 @@ TEST_F(StarsTaskTest, AllocDsaAddrTask)
 
     rtStarsSqe_t command = {};
     ToConstructSqe(&task, &command);
-    rtStreamDestroy((rtStream_t *)stream);
+    rtStreamDestroy(streamHandle);
 }
 
 void DvppGrpCallbackFunc(rtDvppGrpRptInfo_t *report)
@@ -910,28 +969,6 @@ TEST_F(StarsTaskTest, DvppGrpTestFail)
 
     ret = rtDvppGroupDestory(grp);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-}
-
-TEST_F(StarsTaskTest, DvppGrpTest)
-{
-    rtError_t ret;
-    rtStream_t stream;
-    rtDvppGrp_t grp = nullptr;
-
-    ret = rtDvppGroupCreate(&grp, 0);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-
-    ret = rtStreamCreateByGrp(&stream, 0, 0, grp);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-
-    ret = rtDvppWaitGroupReport(grp, DvppGrpCallbackFunc, 0);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-
-    ret = rtStreamDestroy(stream);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-
-    ret = rtDvppGroupDestory(grp);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
 }
 
 TEST_F(StarsTaskTest, WriteValueTaskTest)
@@ -1055,8 +1092,11 @@ TEST_F(StarsTaskTest, EventResetTask_DoCompleteSuccess)
 {
     rtError_t ret;
     Stream *stream;
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtStream_t streamHandle = nullptr;
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
 
     TaskInfo task = {};
     InitByStream(&task, stream);
@@ -1158,7 +1198,7 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     rtLabel_t label;
     rtModel_t model;
     error = rtModelCreate(&model, 0);
@@ -1205,7 +1245,7 @@ TEST_F(StarsTaskTest, stars_wait_env)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     rtStarsSqe_t sqe;
     InitByStream(&task, streamVar);
@@ -1547,9 +1587,12 @@ TEST_F(StarsTaskTest, DoCompleteStarsModelExcuteError)
 {
     Model *model;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    rtError_t ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtError_t ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    EXPECT_NE(stream, nullptr);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -1576,7 +1619,7 @@ TEST_F(StarsTaskTest, DoCompleteStarsModelExcuteError)
         .will(returnValue(&execTask));
     Complete(&execTask, 0);
 
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);

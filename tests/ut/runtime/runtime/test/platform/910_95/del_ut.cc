@@ -14,7 +14,7 @@ TEST_F(ApiDavidTest, AllocTaskInfoForCapture_UpdateTask)
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     Stream *stream_var = nullptr;
- 	UT_UNWRAP(Stream, stream, stream_var);
+	UT_UNWRAP(Stream, stream, stream_var);
     error = stream_var->UpdateTaskGroupStatus(StreamTaskGroupStatus::UPDATE);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *dstStm = stream_var;

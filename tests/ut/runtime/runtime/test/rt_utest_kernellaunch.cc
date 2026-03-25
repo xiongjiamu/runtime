@@ -38,6 +38,7 @@
 #include "subscribe.hpp"
 #include "task_submit.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 
@@ -161,7 +162,7 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_to_command_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     InitByStream(&task, streamVar);
 
@@ -188,7 +189,7 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_fail_to_command_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *streamVar = nullptr;
- 	UT_UNWRAP(Stream, stream, streamVar);
+	UT_UNWRAP(Stream, stream, streamVar);
 
     InitByStream(&task, streamVar);
 

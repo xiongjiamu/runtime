@@ -413,7 +413,7 @@ TEST_F(ApiImplTest, CPU_KERNEL_LAUNCH_DUMP)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream *stream0 = nullptr;
- 	UT_UNWRAP(Stream, stream, stream0);
+	UT_UNWRAP(Stream, stream, stream0);
 
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
