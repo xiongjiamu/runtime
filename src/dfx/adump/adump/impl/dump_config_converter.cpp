@@ -620,6 +620,13 @@ bool DumpConfigConverter::CheckValueValidIfContain(const std::string key) const
 
 bool DumpConfigConverter::IsValueValid(const std::string key, const std::string value) const
 {
+    if (value.empty()) {
+        IDE_LOGE("configuration item %s in file %s is empty", key.c_str(), configPath_);
+        std::string errReason = "The configuration item value is empty";
+        ADUMP_INPUT_ERROR("EP0001", std::vector<std::string>({"item", "path", "reason"}),
+            std::vector<std::string>({key, configPath_, errReason}));
+        return false;
+    }
     if (dumpValidOptions.at(key).find(value) != dumpValidOptions.at(key).end()) {
         return true;
     }

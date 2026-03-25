@@ -83,6 +83,14 @@ ADX_API uint64_t AdumpGetDumpSwitch(const DumpType dumpType);
  */
 ADX_API int32_t AdumpSetDump(const char *dumpConfigData, size_t dumpConfigSize);
 
+typedef struct DumpConfigInfo {
+    const char *dumpConfigPath; // 配置文件路径
+    const char *dumpConfigData; // 配置文件数据内容
+    size_t dumpConfigSize;      // 配置文件数据内容的大小
+}DumpConfigInfo;
+
+ADX_API int32_t AdumpSetDumpConfig(const DumpConfigInfo configInfo);
+
 /**
  * @ingroup dump
  * @par 描述: 关闭dump功能
