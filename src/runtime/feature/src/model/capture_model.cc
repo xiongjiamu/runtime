@@ -890,7 +890,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             continue;
         }
         
-        RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
+        RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
             "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
             header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
     }
