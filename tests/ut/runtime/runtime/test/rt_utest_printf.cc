@@ -127,7 +127,7 @@ TEST_F(PrintfTest, TestParsePrintInfo)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
     dev->simdEnable_ = true;
-    error = dev->ParseSimdPrintInfo();
+    error = dev->P);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     auto props = dev->GetDevProperties();
@@ -866,7 +866,7 @@ TEST_F(PrintfTest, PrintDumpLargeTensorWithShape)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
     dev->simdEnable_ = true;
-    error = dev->ParseSimdPrintInfo();
+    error = dev->P);
     EXPECT_EQ(error, RT_ERROR_NONE);
     MOCKER_CPP_VIRTUAL(dev->driver_, &Driver::MemCopySync).stubs().will(invoke(MemCopySync_stub));
 
