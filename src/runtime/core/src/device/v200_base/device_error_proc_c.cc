@@ -415,7 +415,7 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId,
                     static_cast<uint32_t>(RT_ERROR_DEVICE_LINK_ERROR));
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
-                rtDeviceFaultInfo_t faultInfo = {};
+                DeviceFaultInfo_t faultInfo = {};
                 faultInfo.eventId = faultEventInfo[faultIndex].eventId;
                 faultInfo.nodeType = faultEventInfo[faultIndex].nodeType;
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultInfo(faultInfo);

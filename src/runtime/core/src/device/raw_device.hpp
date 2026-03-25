@@ -863,12 +863,12 @@ public:
         return aicoreQosCfgs_;
     }
 
-    void SetDeviceFaultInfo(const rtDeviceFaultInfo_t& info) override
+    void SetDeviceFaultInfo(const DeviceFaultInfo_t& info) override
     {
         devFaultInfo_ = info;
     }
 
-    rtDeviceFaultInfo_t GetDeviceFaultInfo() const override
+    DeviceFaultInfo_t GetDeviceFaultInfo() const override
     {
         return devFaultInfo_;
     }
@@ -1043,7 +1043,7 @@ private:
     std::mutex programMtx_;
     std::unordered_set<Program *> programSet_;
     qos_master_config_t aicoreQosCfgs_;
-    rtDeviceFaultInfo_t devFaultInfo_ = {};
+    DeviceFaultInfo_t devFaultInfo_ = {};
 };
 }
 }
