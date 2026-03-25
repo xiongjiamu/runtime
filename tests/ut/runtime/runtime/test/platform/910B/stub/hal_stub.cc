@@ -1941,18 +1941,29 @@ drvError_t halMemPoolDestroy(soma_mem_pool_t pool)
     return DRV_ERROR_NONE;
 }
 
-// drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
-// {
-//     return DRV_ERROR_NONE;
-// }
+drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
  
-// drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
-// {
-//     return DRV_ERROR_NONE;
-// }
+drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
 
 drvError_t halMemPoolSetWatermark(uint32_t deviceId, uint64_t poolId, uint64_t size)
 {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolSetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_access_desc *desc, size_t count)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolGetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_location *location, uint64_t *flags)
+{
+    *flags = RT_MEM_ACCESS_FLAGS_READWRITE;
     return DRV_ERROR_NONE;
 }
 

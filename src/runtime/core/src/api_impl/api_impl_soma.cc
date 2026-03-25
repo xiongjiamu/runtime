@@ -15,6 +15,7 @@
 #include "inner_thread_local.hpp"
 #include "soma.hpp"
 #include "aicpu_c.hpp"
+#include "npu_driver.hpp"
  
 namespace cce {
 namespace runtime {
@@ -179,21 +180,18 @@ rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint6
 rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count) 
 {
     SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
-    const rtError_t error = NpuDriver::MemPoolSetAccess(mempool, desc, count);
+    const rtError_t error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
 
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Setting access not support, "MemPool: %" PRIx64 ", DeviceID: %u", count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
-    ERROR_RETURN(error, "Setting access failed, "MemPool: %" PRIx64 ", DeviceID: %u", count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
+    ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
     return error;
 }
 
 rtError_t ApiImplSoma::MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
 {   
     SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
-    const rtError_t error = NpuDriver::MemPoolGetAccess(mempool, location, flags);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Setting access not support, "MemPool: %" PRIx64 ", DeviceID: %u", flags=%" PRIu64, mempool->MemPoolId(), location->id, flags);
-    ERROR_RETURN(error, "Getting access failed, "MemPool: %" PRIx64 ", DeviceID: %u", flags=%" PRIu64, mempool->MemPoolId(), location->id, flags);
+    const rtError_t error = NpuDriver::MemPoolGetAccess(mempool->DeviceId(), mempool->MemPoolId(), location, flags);
+
+    ERROR_RETURN(error, "Getting access failed, MemPool: %" PRIx64 ", DeviceID: %u, flags=%" PRIu64, mempool->MemPoolId(), location->id, flags);
     return error;
 }
  

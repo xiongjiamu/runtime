@@ -152,9 +152,10 @@ rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMem
     GLOBAL_STATE_WAIT_IF_LOCKED();
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    TIMESTAMP_BEGIN(rtMemPoolFreeAsync);
+    TIMESTAMP_BEGIN(rtMemPoolGetAccess);
     const rtError_t error = apiInstance->MemPoolGetAccess(memPool, location, flags);
-    TIMESTAMP_END(rtMemPoolFreeAsync);
+    TIMESTAMP_END(rtMemPoolGetAccess);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
