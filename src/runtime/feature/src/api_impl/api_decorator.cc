@@ -263,11 +263,6 @@ rtError_t ApiDecorator::FuncGetAddr(const Kernel * const funcHandle, void ** con
     return impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
 }
 
-rtError_t ApiDecorator::FuncGetSize(const Kernel *const funcHandle, size_t *const aicSize, size_t *const aivSize)
-{
-    return impl_->FuncGetSize(funcHandle, aicSize, aivSize);
-}
-
 rtError_t ApiDecorator::LaunchKernel(Kernel * const kernel, const uint32_t blockDim, const rtArgsEx_t * const argsInfo,
     Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
@@ -2555,21 +2550,6 @@ rtError_t ApiDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
 {
     return impl_->SetKernelDfxInfoCallback(type, func);
-}
-
-rtError_t ApiDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
-{
-    return impl_->ModelGetStreams(mdl, streams, numStreams);
-}
-
-rtError_t ApiDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
-{
-    return impl_->StreamGetTasks(stm, tasks, numTasks);
-}
-
-rtError_t ApiDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
-{
-    return impl_->TaskGetType(task, type);
 }
 
 }  // namespace runtime

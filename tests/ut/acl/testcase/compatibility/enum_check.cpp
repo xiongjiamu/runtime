@@ -831,7 +831,7 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtDevAttr)
   EXPECT_EQ(value, ACL_DEV_ATTR_PHY_CHIP_ID);
 
   value = (aclrtDevAttr)403U;
-  EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID);
+  EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_DEVICE_ID);
 
   value = (aclrtDevAttr)404U;
   EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_SERVER_ID);
@@ -1117,33 +1117,5 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtFuncAttribute)
   value = (aclrtFuncAttribute)1U;
   EXPECT_EQ(value, ACL_FUNC_ATTR_KERNEL_TYPE);
 
-  value = (aclrtFuncAttribute)2U;
-  EXPECT_EQ(value, ACL_FUNC_ATTR_KERNEL_RATIO);
-
   EXPECT_EQ(sizeof(aclrtFuncAttribute), 4);
-}
-
-TEST_F(UTEST_ACL_compatibility_enum_check, aclrtTaskType)
-{
-    aclrtTaskType value;
-    value = (aclrtTaskType)0;
-    EXPECT_EQ(value, ACL_RT_TASK_DEFAULT);
-
-    value = (aclrtTaskType)1;
-    EXPECT_EQ(value, ACL_RT_TASK_KERNEL);
-
-    value = (aclrtTaskType)2;
-    EXPECT_EQ(value, ACL_RT_TASK_EVENT_RECORD);
-
-    value = (aclrtTaskType)3;
-    EXPECT_EQ(value, ACL_RT_TASK_EVENT_WAIT);
-
-    value = (aclrtTaskType)4;
-    EXPECT_EQ(value, ACL_RT_TASK_EVENT_RESET);
-
-    value = (aclrtTaskType)5;
-    EXPECT_EQ(value, ACL_RT_TASK_VALUE_WRITE);
-
-    value = (aclrtTaskType)6;
-    EXPECT_EQ(value, ACL_RT_TASK_VALUE_WAIT);
 }

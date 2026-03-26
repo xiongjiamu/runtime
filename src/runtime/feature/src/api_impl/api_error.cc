@@ -586,19 +586,6 @@ rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void *
     return error;
 }
 
-rtError_t ApiErrorDecorator::FuncGetSize(const Kernel *const funcHandle, size_t *const aicSize, size_t *const aivSize)
-{
-    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
-    const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
-    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
-    const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
-    ERROR_RETURN(error, "Get func size by function handle failed.");
-    return error;
-}
-
 rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                                           Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
@@ -1935,7 +1922,7 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckParam(const rtMemcpyKind_t kind, co
 {
     if ((kind == RT_MEMCPY_HOST_TO_DEVICE_EX) || (kind == RT_MEMCPY_DEVICE_TO_HOST_EX)) {
         if (stm != nullptr) {
-            COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() != 0, RT_ERROR_INVALID_VALUE,
+            COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() != 0U, RT_ERROR_INVALID_VALUE,
                 "If stm is a model stream, parameter kind cannot be equal to %d for function MemcpyAsyncCheckParam.", kind);
         }
     }
@@ -2446,7 +2433,7 @@ rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, siz
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_HBM_P2P_HUGE1G),
+    COND_RETURN_ERROR_MSG_INNER((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G),
         RT_ERROR_INVALID_MEMORY_TYPE, "Invalid memInfoType=%d.", memInfoType);
     const rtError_t error = impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
     ERROR_RETURN(error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.",
@@ -6272,19 +6259,6 @@ rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFun
         (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)), RT_ERROR_INVALID_VALUE, 
         attrType, "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
 
-    if (attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
-        const Runtime * const rtInstance = Runtime::Instance();
-        NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-        const rtChipType_t chipType = rtInstance->GetChipType();
-        COND_RETURN_WARN(
-            !IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH),
-            ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support rtFunctionGetAttribute api, return.", 
-            static_cast<int32_t>(chipType));
-        const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
-        const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-        COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-            ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
-    }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
@@ -6329,27 +6303,6 @@ rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, 
         RT_ERROR_INVALID_VALUE, type, "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
     NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
     return impl_->SetKernelDfxInfoCallback(type, func);
-}
-
-rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
-{
-    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
-    return impl_->ModelGetStreams(mdl, streams, numStreams);
-}
-
-rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
-{
-    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
-    return impl_->StreamGetTasks(stm, tasks, numTasks);
-}
-
-rtError_t ApiErrorDecorator::TaskGetType(const TaskInfo * const task, rtTaskType *type)
-{
-    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
-    return impl_->TaskGetType(task, type);
 }
 
 }  // namespace runtime

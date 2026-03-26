@@ -66,7 +66,6 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_kernel.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_memory.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_stream.cc
-    ${TOP_DIR}/src/runtime/feature/src/api/api_c_task.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_model.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_event.cc
     ${TOP_DIR}/src/runtime/feature/src/api/api_c_mbuf.cc
@@ -299,7 +298,6 @@ set(runtimeut_910b_src_list
  	${TOP_DIR}/src/runtime/feature/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/feature/src/kernel/program_common.cc
-    ${TOP_DIR}/src/runtime/feature/src/kernel/kernel_utils.cc
     ${TOP_DIR}/src/runtime/feature/src/runtime_v100/runtime_adapt.cc
 )
 ###################################################################################################

@@ -18,7 +18,6 @@
 #include "npu_driver.hpp"
 #include "task.hpp"
 #include "error_message_manage.hpp"
-#include "mmpa/mmpa_api.h"
 #ifndef CFG_DEV_PLATFORM_PC
 #include "error_manager.h"
 #endif
@@ -657,6 +656,10 @@ rtError_t Stream::Setup()
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
             if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
                 error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
@@ -1596,7 +1599,7 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
-    const int32_t FAST_SYNC_TIMES = 20;
+    const int32_t FAST_SYNC_TIMES = 100; //40us
     int32_t syncTimes = 0;
     while (true) {
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
@@ -1610,6 +1613,8 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
             }
         }
         COND_RETURN_ERROR((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "stream_id=%d is abort.", streamId_);
+        COND_RETURN_ERROR((GetStreamStatus() != StreamStatus::NORMAL), RT_ERROR_STREAM_SYNC,
+ 	        "stream status is %u, device_id=%u, stream_id=%d.", GetStreamStatus(), device_->Id_(), Id_());
         error = CheckContextStatus(false);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
         if ((IsTaskExcuted(GetExecuteEndTaskId(), taskId)) || (sqHead == GetTaskPosTail())) {
@@ -3708,7 +3713,7 @@ void Stream::EnterFailureAbort()
         eventTaskList.clear();
     }
 }
-bool Stream::IsSeparateSendAndRecycle()
+bool Stream::IsSeparateSendAndRecycle() const
 {
     return device_->IsStarsPlatform() && device_->GetIsChipSupportRecycleThread() &&
          !IsBindDvppGrp() && !IsSoftwareSqEnable() && ((Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) == 0U);
@@ -3953,6 +3958,7 @@ void Stream::ResetStreamConstruct()
     errorMsg_.clear();
     taskIdToTaskTagMap_.clear();
     latestConcernedTaskId.Set(MAX_UINT16_NUM);
+    SetStreamStatus(StreamStatus::NORMAL);
     if (taskResMang_ != nullptr) {
         taskResMang_->ResetTaskRes();
     }
@@ -4783,47 +4789,6 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
  
     error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->DefaultStream_());
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
-    return RT_ERROR_NONE;
-}
-
-rtError_t Stream::StreamGetTasks(void **tasks, uint32_t *numTasks)
-{
-    RT_LOG(RT_LOG_INFO, "start to get all tasks in streams, streamId=%d, deviceId=%u, input numTasks=%u.",
-        streamId_, device_->Id_(), *numTasks);
-    std::vector<uint16_t> taskIdList;
-    {
-        const std::lock_guard<std::mutex> stmLock(streamMutex_);
-        taskIdList = delayRecycleTaskid_;
-    }
-    const uint32_t taskNum = static_cast<uint32_t>(taskIdList.size());
-    if (tasks == nullptr) {
-        *numTasks = taskNum;
-        RT_LOG(RT_LOG_INFO, "tasks is nullptr, the number of all tasks in the stream is %u, deviceId=%u, streamId=%d.",
-            *numTasks, device_->Id_(), streamId_);
-        return RT_ERROR_NONE;
-    }
-    const uint32_t retTaskNum = std::min(*numTasks, taskNum);
-    TaskFactory *taskFactory = device_->GetTaskFactory();
-    for (uint32_t i = 0U; i < retTaskNum; i++) {
-        const uint16_t taskId = taskIdList[i];
-        TaskInfo *task = taskFactory->GetTask(streamId_, taskId);
-        if (task == nullptr) {
-            RT_LOG(RT_LOG_ERROR, "task is nullptr, deviceId=%u, streamId=%d.", device_->Id_(), streamId_);
-            return RT_ERROR_INVALID_VALUE;
-        }
-        tasks[i] = reinterpret_cast<void *>(task);
-    }
-    // 如果numTasks大于实际task数量，剩余空间填充null
-    for (uint32_t i = retTaskNum; i < *numTasks; i++) {
-        tasks[i] = nullptr;
-    }
-    *numTasks = retTaskNum;
-    COND_RETURN_AND_MSG_OUTER(*numTasks < taskNum, RT_ERROR_INSUFFICIENT_INPUT_ARRAY, ErrorCode::EE1011, __func__,
-        *numTasks, "numTasks",
-        "The array space is insufficient. The array size is less than the total number of tasks in model streams " +
-        std::to_string(taskNum));
-    RT_LOG(RT_LOG_INFO, "end to get all tasks in streams, streamId=%d, deviceId=%u, output numTasks=%u, streamNumTasks=%u.",
-        streamId_, device_->Id_(), *numTasks, taskNum);
     return RT_ERROR_NONE;
 }
 

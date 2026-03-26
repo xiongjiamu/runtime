@@ -15,7 +15,6 @@
 #include "runtime/mem.h"
 #include "runtime/config.h"
 #include "runtime/kernel.h"
-#include "runtime/inner_kernel.h"
 #include "runtime/base.h"
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_model.h"
@@ -1272,7 +1271,7 @@ rtError_t aclStub::rtModelDestroy(rtModel_t mdl)
     return RT_ERROR_NONE;
 }
 
-rtError_t aclStub::rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr)
+rtError_t aclStub::rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr)
 {
     (void)mdl;
     (void)fn;
@@ -1280,7 +1279,7 @@ rtError_t aclStub::rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn
     return RT_ERROR_NONE;
 }
 
-rtError_t aclStub::rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn)
+rtError_t aclStub::rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn)
 {
     (void)mdl;
     (void)fn;
@@ -1336,11 +1335,6 @@ rtError_t aclStub::rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t
 }
 
 rtError_t aclStub::rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
-{
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclStub::rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
 {
     return RT_ERROR_NONE;
 }
@@ -2311,29 +2305,6 @@ rtError_t aclStub::rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *inf
 {
     (void)info;
     (void)func;
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclStub::rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
-{
-    (void)mdl;
-    (void)streams;
-    (void)numStreams;
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclStub::rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
-{
-    (void)stm;
-    (void)tasks;
-    (void)numTasks;
-    return RT_ERROR_NONE;
-}
-
-rtError_t aclStub::rtTaskGetType(rtTask_t task, rtTaskType *type)
-{
-    (void)task;
-    (void)type;
     return RT_ERROR_NONE;
 }
 
@@ -3534,12 +3505,12 @@ rtError_t rtModelDestroy(rtModel_t mdl)
     return MockFunctionTest::aclStubInstance().rtModelDestroy(mdl);
 }
 
-rtError_t rtModelDestroyRegisterCallback(rtModel_t mdl, rtCallback_t fn, void *ptr)
+rtError_t rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr)
 {
     return MockFunctionTest::aclStubInstance().rtModelDestroyRegisterCallback(mdl, fn, ptr);
 }
 
-rtError_t rtModelDestroyUnregisterCallback(rtModel_t mdl, rtCallback_t fn)
+rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn)
 {
     return MockFunctionTest::aclStubInstance().rtModelDestroyUnregisterCallback(mdl, fn);
 }
@@ -3583,11 +3554,6 @@ rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntr
 rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
 {
     return MockFunctionTest::aclStubInstance().rtsFuncGetAddr(funcHandle, aicAddr, aivAddr);
-}
-
-rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
-{
-    return MockFunctionTest::aclStubInstance().rtFuncGetSize(funcHandle, aicSize, aivSize);
 }
 
 rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
@@ -4210,19 +4176,4 @@ rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallb
 rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func)
 {
     return MockFunctionTest::aclStubInstance().rtGetFuncHandleFromExceptionInfo(info, func);
-}
-
-rtError_t rtModelGetStreams(rtModel_t mdl, rtStream_t *streams, uint32_t *numStreams)
-{
-    return MockFunctionTest::aclStubInstance().rtModelGetStreams(mdl, streams, numStreams);
-}
-
-rtError_t rtStreamGetTasks(rtStream_t stm, rtTask_t *tasks, uint32_t *numTasks)
-{
-    return MockFunctionTest::aclStubInstance().rtStreamGetTasks(stm, tasks, numTasks);
-}
-
-rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type)
-{
-    return MockFunctionTest::aclStubInstance().rtTaskGetType(task, type);
 }

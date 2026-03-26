@@ -1044,6 +1044,8 @@ TEST_F(JOB_WRAPPER_STARS_SOC_PROFILE_JOB_TEST, Init) {
     collectionJobCfg_->comParams->params->hostProfiling = true;
     EXPECT_EQ(PROFILING_FAILED, profStarsSocProfileJob->Init(collectionJobCfg_));
     collectionJobCfg_->comParams->params->hostProfiling = false;
+    EXPECT_EQ(PROFILING_SUCCESS, profStarsSocProfileJob->Init(collectionJobCfg_));
+    params->sysLp = "off";
     EXPECT_EQ(PROFILING_FAILED, profStarsSocProfileJob->Init(collectionJobCfg_));
  
     params->interconnection_profiling = "on";
@@ -1922,7 +1924,7 @@ TEST_F(JOB_WRAPPER_PROF_L2_CACHE_JOB_TEST, Init) {
     EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Init(collectionJobCfg_));
     collectionJobCfg_->comParams->params->l2CacheTaskProfiling = "on";
     collectionJobCfg_->comParams->params->l2CacheTaskProfilingEvents = "0x5b, 0x59, 0xfa";
-    EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Init(collectionJobCfg_));
+    EXPECT_EQ(PROFILING_FAILED, profL2CacheJob->Init(collectionJobCfg_));
     collectionJobCfg_->comParams->params->l2CacheTaskProfilingEvents = "0x5b, 0x59, 0x5c";
     EXPECT_EQ(PROFILING_SUCCESS, profL2CacheJob->Init(collectionJobCfg_));
     collectionJobCfg_->comParams->params->hostProfiling = true;

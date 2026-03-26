@@ -80,7 +80,11 @@ void ProcLogicCqUntilEmpty(const Stream *const stm)
 
         times++;
         bool isFinished = false;
-        (void)ProcReport(dev, streamId, UINT32_MAX, cnt, reportInfo, isFinished);
+        bool hasCqeReportErr = false;
+        (void)ProcReport(dev, streamId, UINT32_MAX, cnt, reportInfo, isFinished, hasCqeReportErr);
+        if (hasCqeReportErr) {
+            break;
+        }
     }
 
     return;
@@ -157,7 +161,7 @@ rtError_t TryRecycleTask(Stream * const stm)
     return RT_ERROR_NONE;
 }
 
-rtError_t TaskReclaimByStream(Stream *const stm, const bool limited, const bool needLog)
+rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
     if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {
         RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");

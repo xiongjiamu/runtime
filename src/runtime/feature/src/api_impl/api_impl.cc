@@ -58,11 +58,8 @@
 #include "mem_type.hpp"
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
-#include "rt_inner_stream.h"
-#include "rt_inner_task.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
-#include "kernel_utils.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1105,22 +1102,6 @@ rtError_t ApiImpl::FuncGetAddr(const Kernel * const funcHandle, void ** const ai
     } else {
         *aicAddr = reinterpret_cast<void *>(static_cast<uintptr_t>(funcAddr1));
         *aivAddr = reinterpret_cast<void *>(static_cast<uintptr_t>(funcAddr2));
-    }
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::FuncGetSize(const Kernel *const funcHandle, size_t *const aicSize, size_t *const aivSize)
-{
-    uint32_t funcSize1 = 0U;
-    uint32_t funcSize2 = 0U;
-    funcHandle->GetKernelLength(funcSize1, funcSize2);
-    if ((funcSize1 != 0U) && (funcSize2 == 0U) && (CheckVectorKernel(funcHandle))) {
-        // there is only one size, and the kernel is for vector core
-        *aivSize = (size_t)funcSize1;
-        *aicSize = (size_t)funcSize2;
-    } else {
-        *aicSize = (size_t)funcSize1;
-        *aivSize = (size_t)funcSize2;
     }
     return RT_ERROR_NONE;
 }
@@ -3863,7 +3844,8 @@ rtError_t ApiImpl::NewContext(const uint32_t deviceId, const uint32_t tsId, Cont
             "Failed to new context, device_id=%u.", deviceId);
     RT_LOG(RT_LOG_INFO, "curCtx=%p, device_id=%d, ts_id=%u, Runtime_alloc_size %zu", curCtx, deviceId, tsId, sizeof(Context));
     rtError_t error = curCtx->Setup();
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(curCtx);, "Failed to setup context, retCode=%#x", static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, curCtx->TearDown(); DELETE_O(curCtx);, "Failed to setup context, retCode=%#x",
+        static_cast<uint32_t>(error));
 
     *ctx = curCtx;
     return error;
@@ -4865,23 +4847,14 @@ rtError_t ApiImpl::IpcOpenNotify(Notify ** const retNotify, const char_t * const
         }
     }
 
-    *retNotify = new (std::nothrow) Notify(0U, dev->DevGetTsId());
+    *retNotify = new (std::nothrow) Notify(dev->Id_(), dev->DevGetTsId());
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *retNotify == nullptr, RT_ERROR_NOTIFY_NEW,
                                 "Ipc open notify failed, new notify failed.");
 
     rtError_t error = (*retNotify)->OpenIpcNotify(name, flag);
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retNotify);,
                                 "Ipc open notify failed, retCode=%#x", static_cast<uint32_t>(error));
-
-    if ((flag & RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS) != 0UL) {
-        uint32_t peerPhyDeviceId = 0U;
-        error = NpuDriver::GetIpcNotifyPeerPhyDevId(name, &peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-        error = dev->EnableP2PWithOtherDevice(peerPhyDeviceId);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    }
-
-    return RT_ERROR_NONE;
+    return error;
 }
 
 rtError_t ApiImpl::NotifyGetAddrOffset(Notify * const inNotify, uint64_t * const devAddrOffset)
@@ -5089,7 +5062,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
             /* get thread id */
             uint64_t threadId = 0UL;
             ret = rtInstance->GetThreadIdByStreamId(dev->Id_(), stm->Id_(), &threadId);
-            ERROR_RETURN(ret,
+            COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, (void)EventDestroy(curEvent),
                 "Get threadId by streamId failed, drv devId=%u, original stream_id=%d, "
                 "capture stream_id=%d, retCode=%#x.", dev->Id_(), stm->Id_(), launchStm->Id_(), ret);
             ret = rtInstance->SubscribeReport(threadId, launchStm, curEvent);
@@ -7098,6 +7071,8 @@ rtError_t ApiImpl::UnmapMem(void* devPtr)
 rtError_t ApiImpl::MemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count)
 {
     const rtError_t error = NpuDriver::MemSetAccess(virPtr, size, desc, count);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "failed, ptr=0x%llx, size=%" PRIu64 ", count=%" PRIu64, RtPtrToValue(virPtr), size, count);
     ERROR_RETURN(error, "failed, ptr=0x%llx, size=%" PRIu64 ", count=%" PRIu64, RtPtrToValue(virPtr), size, count);
     return error;
 }
@@ -8871,26 +8846,13 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
 {
     const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
     switch (attrType) {
-        case RT_FUNCTION_ATTR_KERNEL_TYPE: {
+        case RT_FUNCTION_ATTR_KERNEL_TYPE:
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
             COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
             break;
-        }
-        case RT_FUNCTION_ATTR_KERNEL_RATIO: {
-            uint32_t taskRatio = kernel->GetTaskRation();
-            uint32_t mixType = kernel->GetMixType();
-            uint16_t ratio[2];
-            ComputeRatio(ratio, mixType, taskRatio);
-            uint16_t* ratioArr = reinterpret_cast<uint16_t*>(attrValue);
-            ratioArr[1] = ratio[0]; //aicratio
-            ratioArr[0] = ratio[1]; //aivratio
-            RT_LOG(RT_LOG_DEBUG, "mixType=%u, ratio[0]=%u, ratio[1]=%u.", mixType, ratio[0], ratio[1]);
-            break;
-        }
-        default: {
+        default:
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
-        }
     }
     return RT_ERROR_NONE;
 }
@@ -8982,29 +8944,6 @@ rtError_t ApiImpl::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDf
         return error;
     }
     return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        "model context is not current ctx, model_id=%u.", mdl->Id_());
-
-    std::unique_lock<std::mutex> taskLock(curCtx->streamLock_);
-    return mdl->ModelGetStreams(streams, numStreams);
-}
-
-rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
-{
-    COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() == 0, RT_ERROR_INVALID_VALUE,
-        "The stream is not bound to a model.");
-    return stm->StreamGetTasks(tasks, numTasks);
-}
-
-rtError_t ApiImpl::TaskGetType(const TaskInfo * const task, rtTaskType *type)
-{
-    return GetTaskType(task, type);
 }
 
 }  // namespace runtime

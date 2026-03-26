@@ -10,7 +10,6 @@
 #ifndef CCE_RUNTIME_TASK_INFO_STRUCT_COND_HPP
 #define CCE_RUNTIME_TASK_INFO_STRUCT_COND_HPP
  
-#include "dev.h"
 #include "task_info_base.hpp"
  
 #define THREAD_FOR_PRE_LOAD (30U)
@@ -62,6 +61,7 @@ struct MemWaitValueTaskInfo {
     uint64_t devAddr;
     uint64_t value;
     uint64_t funCallMemSize2;
+    uint64_t profDisableStatusAddr;
     uint32_t flag;
     uint16_t curIndex;
     uint16_t awSize;

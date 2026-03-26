@@ -354,10 +354,7 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
         return ACL_ERROR_INVALID_FILE;
     }
     path = Utils::CanonicalizePath(path);
-    if (path.empty()) {
-        MSPROF_LOGE("Invalid path of profInit");
-        return ACL_ERROR_INVALID_FILE;
-    }
+    FUNRET_CHECK_EXPR_ACTION(path.empty(), return ACL_ERROR_INVALID_FILE, "Invalid path for aclprofInit");
 
     // Check path is valid
     if (!Utils::IsDirAccessible(path)) {
@@ -378,9 +375,18 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     // reset device index
     devUuid_.clear();
 
-    MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return ACL_ERROR_PROFILING_FAILURE);
+    FUNRET_CHECK_EXPR_ACTION(InitParams() != ACL_SUCCESS, return ACL_ERROR_PROFILING_FAILURE, "Failed to init params");
 
     mode_ = WORK_MODE_API_CTRL;
+    return ACL_SUCCESS;
+}
+
+int32_t ProfAclMgr::InitParams()
+{
+    if (params_ != nullptr) {
+        return ACL_SUCCESS;
+    }
+    MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return ACL_ERROR_PROFILING_FAILURE);
     return ACL_SUCCESS;
 }
 
@@ -503,18 +509,10 @@ void ProfAclMgr::AddProfLevelConf(SHARED_PTR_ALIA<analysis::dvvp::message::Profi
         ((dataTypeConfig & PROF_TASK_TIME_L2_MASK) != 0)) {
         params->prof_level = MSVP_LEVEL_L2;
     }
-    if (((dataTypeConfig & PROF_TASK_TIME_MASK) != 0) && ((dataTypeConfig & PROF_TASK_TIME_L1_MASK) != 0) &&
-        ((dataTypeConfig & PROF_TASK_TIME_L2_MASK) != 0) && ((dataTypeConfig & PROF_TASK_TIME_L3_MASK) != 0)) {
-        params->prof_level = MSVP_LEVEL_L3;
-    }
 }
 
 void ProfAclMgr::ChangeLevelConf(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const
 {
-    // change input config [on, l0, l1, l2, l3] to level0 level1 level2, level3
-    if (params->prof_level == MSVP_PROF_L3) {
-        params->prof_level = MSVP_LEVEL_L3;
-    }
     if (params->prof_level == MSVP_PROF_L2) {
         params->prof_level = MSVP_LEVEL_L2;
     }
@@ -659,7 +657,6 @@ std::string ProfAclMgr::GetParamJsonStr()
     }
     NanoJson::Json object;
     params_->ToObject(object);
-    object.RemoveByKey("memServiceflow");
     object.RemoveByKey("ubProfiling");
     object.RemoveByKey("ubInterval");
     object.RemoveByKey("scaleType");
@@ -1381,9 +1378,6 @@ void ProfAclMgr::ProfDataTypeConfigHandle(SHARED_PTR_ALIA<analysis::dvvp::messag
     if (params->ts_task_track == MSVP_PROF_ON || params->ts_task_time == MSVP_PROF_ON) {
         dataTypeConfig_ |= PROF_SCHEDULE_TRACE;
     }
-    if (params->prof_level == MSVP_LEVEL_L3) {
-        dataTypeConfig_ |= PROF_TASK_TIME_L3 | PROF_TASK_TIME_L2 | PROF_TASK_TIME_L1 | PROF_TASK_TIME;
-    }
     if (params->prof_level == MSVP_LEVEL_L2) {
         dataTypeConfig_ |= PROF_TASK_TIME_L2 | PROF_TASK_TIME_L1 | PROF_TASK_TIME;
     }
@@ -1405,7 +1399,6 @@ void ProfAclMgr::ProfDataTypeConfigHandle(SHARED_PTR_ALIA<analysis::dvvp::messag
     UpdateDataTypeConfigBySwitch(params->hwts_log, PROF_TASK_TIME);
     UpdateDataTypeConfigBySwitch(params->aicpuTrace, PROF_AICPU_TRACE);
     UpdateDataTypeConfigBySwitch(params->runtimeApi, PROF_RUNTIME_API);
-    UpdateDataTypeConfigBySwitch(params->taskTsfw, PROF_TASK_TSFW);
     UpdateDataTypeConfigBySwitch(params->runtimeTrace, PROF_RUNTIME_TRACE);
     UpdateDataTypeConfigBySwitch(params->ts_fw_training, PROF_TRAINING_TRACE);
     UpdateDataTypeConfigBySwitch(params->ts_keypoint, PROF_TRAINING_TRACE);
@@ -1481,21 +1474,14 @@ int32_t ProfAclMgr::MsprofAclJsonParamConstruct(NanoJson::Json &acljsonCfg)
     params_->runtimeApi = GetJsonStringParam(acljsonCfg, "runtime_api", MSVP_PROF_ON);
     params_->taskTrace = GetJsonStringParam(acljsonCfg, "task_time", MSVP_PROF_ON);
     params_->prof_level = params_->taskTrace;
-    if (GetJsonStringParam(acljsonCfg, "task_block", MSVP_PROF_OFF).compare(MSVP_PROF_ALL) == 0) {
-        params_->taskBlock = MSVP_PROF_ON;
-        params_->taskBlockShink = MSVP_PROF_OFF;
-    } else {
-        params_->taskBlock = GetJsonStringParam(acljsonCfg, "task_block", MSVP_PROF_OFF);
-        params_->taskBlockShink = params_->taskBlock.compare(MSVP_PROF_ON) ? MSVP_PROF_ON : MSVP_PROF_OFF;
-    }
-    params_->taskTsfw = GetJsonStringParam(acljsonCfg, "task_tsfw", MSVP_PROF_OFF);
+    params_->taskBlock = GetJsonStringParam(acljsonCfg, "task_block", MSVP_PROF_OFF);
+    params_->taskBlockShink = params_->taskBlock.compare(MSVP_PROF_ON) == 0 ? MSVP_PROF_ON : MSVP_PROF_OFF;
     params_->aicpuTrace = GetJsonStringParam(acljsonCfg, "aicpu", MSVP_PROF_OFF);
     params_->hcclTrace = GetJsonStringParam(acljsonCfg, "hccl", MSVP_PROF_OFF);
     params_->msproftx = GetJsonStringParam(acljsonCfg, "msproftx", MSVP_PROF_OFF);
     params_->l2CacheTaskProfiling = GetJsonStringParam(acljsonCfg, "l2", MSVP_PROF_OFF);
     Platform::instance()->L2CacheAdaptor(params_->npuEvents, params_->l2CacheTaskProfiling,
         params_->l2CacheTaskProfilingEvents);
-    params_->memServiceflow = GetJsonStringParam(acljsonCfg, "sys_mem_serviceflow", MSVP_PROF_EMPTY_STRING);
     ChangeLevelConf(params_);
     AddCcuInstruction(params_);
     MsprofAclJsonParamAdaper(params_);
@@ -1638,14 +1624,8 @@ void ProfAclMgr::MsprofInitGeOptionsParamAdaper(SHARED_PTR_ALIA<analysis::dvvp::
     params->taskTrace = GetJsonStringParam(geoptionCfg, "task_trace", MSVP_PROF_ON);
     params->taskTrace = GetJsonStringParam(geoptionCfg, "task_time", MSVP_PROF_ON);
     params->prof_level = params->taskTrace;
-    if (GetJsonStringParam(geoptionCfg, "task_block", MSVP_PROF_OFF).compare(MSVP_PROF_ALL) == 0) {
-        params->taskBlock = MSVP_PROF_ON;
-        params->taskBlockShink = MSVP_PROF_OFF;
-    } else {
-        params->taskBlock = GetJsonStringParam(geoptionCfg, "task_block", MSVP_PROF_OFF);
-        params->taskBlockShink = params->taskBlock.compare(MSVP_PROF_ON) ? MSVP_PROF_ON : MSVP_PROF_OFF;
-    }
-    params->taskTsfw = GetJsonStringParam(geoptionCfg, "task_tsfw", MSVP_PROF_OFF);
+    params->taskBlock = GetJsonStringParam(geoptionCfg, "task_block", MSVP_PROF_OFF);
+    params->taskBlockShink = params->taskBlock.compare(MSVP_PROF_ON) == 0 ? MSVP_PROF_ON : MSVP_PROF_OFF;
     params->aicpuTrace = GetJsonStringParam(geoptionCfg, "aicpu", MSVP_PROF_OFF);
     params->hcclTrace = GetJsonStringParam(geoptionCfg, "hccl", MSVP_PROF_OFF);
     params->ts_fw_training = GetJsonStringParam(geoptionCfg, "training_trace", MSVP_PROF_OFF);
@@ -1746,7 +1726,6 @@ int32_t ProfAclMgr::MsprofGeOptionsParamConstruct(const std::string &jobInfo,
         MSPROF_LOGW("storage_limit para is invalid");
     }
     storageLimit_ = params_->storageLimit;
-    params_->memServiceflow = GetJsonStringParam(geoptionCfg, "sys_mem_serviceflow", MSVP_PROF_EMPTY_STRING);
 
     params_->instrProfiling = GetJsonStringParam(geoptionCfg, "instr_profiling", MSVP_PROF_OFF);
     if (Platform::instance()->CheckIfSupport(PLATFORM_TASK_INSTR_PROFILING)) {
@@ -2455,7 +2434,7 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
         auto iter = devTasks_.find(devId);
         if (iter != devTasks_.end()) {
             MSPROF_LOGI("Processing ProfAclStop of device %u", devId);
-            HashData::instance()->SaveHashData(devId);
+            HashData::instance()->SaveNewHashData(true);
             iter->second.params->isCancel = true;
             if (ProfManager::instance()->IdeCloudProfileProcess(iter->second.params) != PROFILING_SUCCESS) {
                 MSPROF_LOGE("Failed to stop profiling on device %u", devId);
@@ -2658,16 +2637,16 @@ int32_t ProfAclMgr::CheckConfigConsistency(const MsprofConfig *config, const std
             continue;
         }
         if (dataTypeConfig != config->profSwitch) {
-            MSPROF_LOGE("DataTypeConfig %s: %" PRIu64 " different from start: %" PRIu64,
-                action.c_str(), config->profSwitch, dataTypeConfig);
+            MSPROF_LOGE("DataTypeConfig %s: 0x%" PRIx64 " different from start: 0x%" PRIx64,
+ 	            action.c_str(), config->profSwitch, dataTypeConfig);
             const int32_t bufLength = 64;
             char profSwitchbuf[bufLength] = {0};
             char dataTypeConfigbuf[bufLength] = {0};
-            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "%" PRIu64, config->profSwitch);
+            ret = snprintf_s(profSwitchbuf, bufLength, bufLength - 1, "0x%" PRIx64, config->profSwitch);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format config->profSwitch.");
             }
-            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "%" PRIu64, dataTypeConfig);
+            ret = snprintf_s(dataTypeConfigbuf, bufLength, bufLength - 1, "0x%" PRIx64, dataTypeConfig);
             if (ret == OSAL_EN_ERROR) {
                 MSPROF_LOGE("Unable to format dataTypeConfigbuf.");
             }
@@ -2966,8 +2945,6 @@ void ProfAclMgr::ChangeProfWarmupToStart(const std::vector<uint32_t> &devIds) co
     for (auto &devId : devIds) {
         ProfAclMgr::instance()->DumpStartInfoFile(devId);
     }
-    // flush drv data
-    ProfChannelManager::instance()->FlushChannel();
     UploaderMgr::instance()->SetUploadDataIfStart(true);
 }
 }   // namespace Api

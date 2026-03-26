@@ -647,7 +647,7 @@ static void UpdateQosCfgInFftsCtx(rtFftsPlusMixAicAivCtx_t *fftsCtx, TaskInfo* c
     QosMasterType masterType = GetQosMasterTypeForCtx(fftsCtx);
     RT_LOG(RT_LOG_INFO, "Begin to update fftsCtx qos info, masterType is %u.", static_cast<uint32_t>(masterType));
     if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
-        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const std::array<QosMasterConfigType, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
         const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
         if (aicoreQosCfg[index].mode == 0) {     // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
             fftsCtx->pmg = aicoreQosCfg[index].pmg;
@@ -1026,7 +1026,7 @@ static void UpdateQosCfgInAicoreSqe(RtFftsPlusKernelSqe *sqe, TaskInfo* const ta
     QosMasterType masterType = GetQosMasterTypeForSqe(sqe);
     RT_LOG(RT_LOG_INFO, "Begin to update sqe qos info, masterType is %u.", static_cast<uint32_t>(masterType));
     if (masterType >= QosMasterType::MASTER_AIC_DAT && masterType <= QosMasterType::MASTER_AIV_INS) {
-        const std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
+        const std::array<QosMasterConfigType, MAX_ACC_QOS_CFG_NUM> &aicoreQosCfg = dev->GetQosCfg().aicoreQosCfg;
         const auto index = static_cast<uint32_t>(masterType) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
         if (aicoreQosCfg[index].mode == 0) {    // mode=0 对应 tsch 中 replace_en=1，表示要替换sqe中的qos配置
             sqe->pmg = aicoreQosCfg[index].pmg;
@@ -1524,8 +1524,9 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
         RT_LOG(RT_LOG_ERROR, "[AIC_INFO] args(%u to %u) after execute:%s.",
             (j - 1U) * ARGS_PER_STRING_MAX_LEN, curLen - 1U, ss.str().c_str());
     }
-    RT_LOG(RT_LOG_ERROR, "tilingKey = %" PRIu64 ", print %u Times totalLen=(%u*8), argsSize=%u, blockDim=%hu",
-        tilingKey, argsTimes, totalLen, aicTaskInfo->comm.argsSize, aicTaskInfo->comm.dim);
+    RT_LOG(RT_LOG_ERROR, "tilingKey = %" PRIu64 ", print %u Times totalLen=(%u*8), argsSize=%u, schemMode=%u,"
+        " blockDim=%hu", tilingKey, argsTimes, totalLen, aicTaskInfo->comm.argsSize, GetSchemMode(aicTaskInfo),
+        aicTaskInfo->comm.dim);
     (void)dev->Driver_()->HostMemFree(hostMem);
     return RT_ERROR_NONE;
 }

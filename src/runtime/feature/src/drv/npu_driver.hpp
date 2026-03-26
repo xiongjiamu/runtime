@@ -356,6 +356,7 @@ public:
     static rtError_t DeviceGetPhyIdByIndex(const uint32_t devIndex, uint32_t * const phyId);
     static rtError_t DeviceGetIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex);
     static rtError_t EnableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc, const uint32_t flag);
+    rtError_t EnableP2PNotify(const uint32_t deviceId, const uint32_t peerPhyDeviceId, const uint32_t flag) override;
     static rtError_t DisableP2P(const uint32_t devIdDes, const uint32_t phyIdSrc);
     static rtError_t DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t dev, const uint32_t peerDevice);
     static rtError_t GetP2PStatus(const uint32_t devIdDes, const uint32_t phyIdSrc, uint32_t * const status);
@@ -663,9 +664,9 @@ public:
     static rtError_t SqRestore(const uint32_t deviceId, uint32_t *sqIdGroup, const size_t sqIdCnt);
 
     rtError_t GetCentreNotify(int32_t index, int32_t *value) override;
-    virtual rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
+    rtError_t GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32_t flag,
         struct halTsegInfo *tsegInfo) override;
-    virtual rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
+    rtError_t PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo) override;
 
     // soma
     rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) override;

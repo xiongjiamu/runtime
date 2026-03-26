@@ -447,7 +447,8 @@ typedef enum {
 
 typedef enum aclrtLaunchKernelAttrId {
     ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
-    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
+    ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE 
+ 	    ACL_DEPRECATED_MESSAGE("Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE instead") = 2, // DEPRECATED: Use ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
     ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE = 3,
     ACL_RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET = 4,
@@ -469,6 +470,7 @@ typedef struct {
 
 typedef union aclrtLaunchKernelAttrValue {
     uint8_t schemMode;
+    ACL_DEPRECATED_MESSAGE("Use dynUbufSize instead")
     uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
     uint32_t dynUBufSize;
     aclrtEngineType engineType;
@@ -505,16 +507,6 @@ typedef union {
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
-typedef enum aclrtTaskType {
-    ACL_RT_TASK_DEFAULT,
-    ACL_RT_TASK_KERNEL,
-    ACL_RT_TASK_EVENT_RECORD,
-    ACL_RT_TASK_EVENT_WAIT,
-    ACL_RT_TASK_EVENT_RESET,
-    ACL_RT_TASK_VALUE_WRITE,
-    ACL_RT_TASK_VALUE_WAIT,
-} aclrtTaskType;
-
 typedef enum {
     ACL_DEV_ATTR_AICPU_CORE_NUM  = 1,    // number of AI CPUs
 
@@ -524,7 +516,8 @@ typedef enum {
     ACL_DEV_ATTR_VECTOR_CORE_NUM = 201,  // number of Vector Cores
     ACL_DEV_ATTR_WARP_SIZE       = 202,  // number of threads in a Warp
     ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE = 203,    // maximum number of concurrent threads per Vector Core
-    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE  = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
+    ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
+ 	    ACL_DEPRECATED_MESSAGE("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
@@ -532,7 +525,8 @@ typedef enum {
 
     ACL_DEV_ATTR_SMP_ID = 401U,                 // indicates whether devices are on the same OS
     ACL_DEV_ATTR_PHY_CHIP_ID = 402U,            // physical chip id
-    ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID = 403U,    // super pod device id
+    ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID = 403U,    // DEPRECATED: Use ACL_DEV_ATTR_SUPER_POD_DEVICE_ID
+    ACL_DEV_ATTR_SUPER_POD_DEVICE_ID = 403U,    // super pod device id
     ACL_DEV_ATTR_SUPER_POD_SERVER_ID = 404U,    // super pod server id
     ACL_DEV_ATTR_SUPER_POD_ID = 405U,           // super pod id
     ACL_DEV_ATTR_CUST_OP_PRIVILEGE = 406U,      // indicates whether the custom operator privilege is enabled
@@ -728,7 +722,6 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
-    ACL_FUNC_ATTR_KERNEL_RATIO = 2,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -3068,17 +3061,6 @@ ACL_FUNC_VISIBILITY aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, vo
 
 /**
  * @ingroup AscendCL
- * @brief Get kernel size
- * @param [in] funcHandle function handle
- * @param [out] aicSize size of AI Cube kernel
- * @param [out] aivSize size of AI Vector kernel
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize);
-
-/**
- * @ingroup AscendCL
  * @brief Get memcpy desc size
  * @param [in] kind
  * @param [out] descSize
@@ -4284,40 +4266,6 @@ ACL_FUNC_VISIBILITY aclError aclmdlSetDump(const char *dumpCfgPath);
  * @retval OtherValues Failure
 */
 ACL_FUNC_VISIBILITY aclError aclmdlFinalizeDump();
-
-/**
- * @ingroup AscendCL
- * @brief get streams from the model
- * @param [in] modelRI: model handle
- * @param [in, out] streams: array to store the retrieved streams
- * @param [in] numStreams: size of streams array
- * @param [out] numStreams: actual number of streams retrieved
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclmdlRIGetStreams(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams);
-
-/**
- * @ingroup AscendCL
- * @brief get tasks from the model stream
- * @param [in] stream: model stream handle
- * @param [in, out] tasks: array to store the retrieved task
- * @param [in] numTasks: size of tasks array
- * @param [out] numTasks: actual number of tasks retrieved
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtStreamGetTasks(aclrtStream stream, aclrtTask *tasks, uint32_t *numTasks);
-
-/**
- * @ingroup AscendCL
- * @brief get the type of the task
- * @param [in] task: task handle
- * @param [in, out] type: variable to store the task type
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtTaskGetType(aclrtTask task, aclrtTaskType *type);
 
 /**
  * @ingroup AscendCL

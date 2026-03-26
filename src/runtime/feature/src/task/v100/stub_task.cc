@@ -12,6 +12,7 @@
 #include "task.hpp"
 #include "profiler.hpp"
 #include "stream_factory.hpp"
+#include "notify_record_task.h"
 
 namespace cce {
 namespace runtime {
@@ -21,7 +22,7 @@ TaskInfo* GetTaskInfo(const Device * const dev, uint32_t streamId, uint32_t id)
     return dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), static_cast<uint16_t>(id));
 }
 
-rtError_t TaskReclaimByStream(Stream *const stm, const bool limited, const bool needLog)
+rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
     UNUSED(stm);
     UNUSED(limited);
@@ -202,5 +203,11 @@ void RecycleThreadDoForStarsV2(Device *deviceInfo)
     UNUSED(deviceInfo);
     return;
 }
+
+void ConstructStarsSqeForNotifyRecordTask(TaskInfo *taskInfo, uint8_t *const command)
+{
+    ConstructSqeForNotifyRecordTask(taskInfo, RtPtrToPtr<rtStarsSqe_t *>(command));
+}
+
 }  // namespace runtime
 }  // namespace cce

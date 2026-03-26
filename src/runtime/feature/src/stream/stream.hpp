@@ -26,6 +26,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
+#include "event.h"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -146,6 +147,11 @@ enum class UpdateTaskFlag : int32_t {
     NOT_SUPPORT_AND_SKIP,
 };
 
+enum class StreamStatus : uint8_t {
+    NORMAL = 0U,
+    ABNORMAL = 1U
+};
+
 // A stream is a sequence of task that execute in order.
 class Stream : public NoCopy {
 public:
@@ -202,7 +208,7 @@ public:
     virtual rtError_t TearDown(const bool terminal = false, bool flag = true);
 
     virtual void EnterFailureAbort();
-    bool IsSeparateSendAndRecycle();
+    bool IsSeparateSendAndRecycle() const;
     // use ctrlsq to recycle task in stream
     rtError_t RecycleTaskWithCtrlsq(Device * const dev, const uint32_t logicCqId, const uint32_t recycleCnt);
 
@@ -847,7 +853,7 @@ public:
         isForceRecycle_ = flag;
     }
 
-    bool GetIsForceRecycle()
+    bool GetIsForceRecycle() const
     {
         return isForceRecycle_;
     }
@@ -1351,7 +1357,17 @@ public:
     {
         return argsHandle_;
     }
-    rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
+
+    void SetStreamStatus(StreamStatus status)
+    {
+        streamStatus_ = status;
+    }
+
+    StreamStatus GetStreamStatus() const
+    {
+        return streamStatus_;
+    }
+
     rtError_t RestoreForSoftwareSq();
 private:
     // submit create stream task
@@ -1501,6 +1517,7 @@ private:
     uint32_t beginCaptureThreadId_{UINT32_MAX};
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
+    StreamStatus streamStatus_{StreamStatus::NORMAL};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};

@@ -939,18 +939,18 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
-static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_type & aicoreQosCfg)
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, QosMasterConfigType & aicoreQosCfg)
 {
-    int32_t bufSize = static_cast<int32_t>(sizeof(qos_master_config_type));
+    int32_t bufSize = static_cast<int32_t>(sizeof(QosMasterConfigType));
     RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
         deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
     const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
         static_cast<void *>(&aicoreQosCfg), &bufSize);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support get aicore qos config.");
-    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(qos_master_config_type)))) {
+    if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(QosMasterConfigType)))) {
         RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
-            bufSize, sizeof(qos_master_config_type), static_cast<uint32_t>(error));
+            bufSize, sizeof(QosMasterConfigType), static_cast<uint32_t>(error));
         return RT_ERROR_DRV_ERR;
     }
     RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
@@ -958,9 +958,9 @@ static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, qos_master_config_t
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::InitQosCfg()
+rtError_t RawDevice::GetQosInfoByIpc()
 {
-    std::array<qos_master_config_type, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
+    std::array<QosMasterConfigType, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
     aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
@@ -972,7 +972,7 @@ rtError_t RawDevice::InitQosCfg()
             return RT_ERROR_NONE;
         }
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "InitQosCfg failed, error=%#x, index=%d.", static_cast<uint32_t>(error), i);
+            RT_LOG(RT_LOG_ERROR, "Get qos info by ipc failed, error=%#x, index=%d.", static_cast<uint32_t>(error), i);
             return error;
         }
         error = SetQosCfg(aicoreQosCfg[i], i);
@@ -982,6 +982,15 @@ rtError_t RawDevice::InitQosCfg()
         }
     }
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::InitQosCfg()
+{
+    rtError_t error = deviceErrorProc_->GetQosInfoFromRingbuffer();
+    if (error != RT_ERROR_NONE) {
+        error = GetQosInfoByIpc();
+    }
+    return error;
 }
 
 rtError_t RawDevice::Start()
@@ -1019,14 +1028,6 @@ rtError_t RawDevice::Start()
             error, ERROR_FREE, "alloc customer stack phy failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
-    if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
-        error = InitQosCfg();
-        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
-            static_cast<uint32_t>(error), deviceId_);
-    } else {
-        RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
-    }
-
     error = engine_->Start();
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Start runtime engine failed, retCode=%#x.", static_cast<uint32_t>(error));
 
@@ -1059,6 +1060,13 @@ rtError_t RawDevice::Start()
         error = deviceErrorProc_->CreateFastRingbuffer();
         COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;,
             "Failed to create fast ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
+        if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
+            error = InitQosCfg();
+            ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
+                static_cast<uint32_t>(error), deviceId_);
+        } else {
+            RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
+        }
     }
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
         error = SendTopicMsgVersionToAicpu();
@@ -1080,6 +1088,9 @@ rtError_t RawDevice::Start()
 #else
     Runtime::Instance()->RtTimeoutConfigInit();
 #endif
+
+    error = AllocProfSwitchAddr();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "alloc prof switch addr failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 
@@ -1133,6 +1144,62 @@ void RawDevice::FreeSqIdMemAddr(const uint64_t sqIdAddr)
         sqIdMemAddrPool_->FreeByItem(RtValueToPtr<void *>(sqIdAddr));
     }
 
+    return;
+}
+
+rtError_t RawDevice::AllocProfSwitchAddr(void)
+{
+    if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF)) {
+        return RT_ERROR_NONE;
+    }
+
+    void *addr = nullptr;
+    rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, deviceId_);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "alloc mem failed, "
+        "device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
+
+    profSwitchAddr_ = RtPtrToValue(addr);
+
+    /* init value */
+    uint64_t profSwitch = 0UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+        sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    return RT_ERROR_NONE;
+}
+
+void RawDevice::FreeProfSwitchAddr(void)
+{
+    if (profSwitchAddr_ != 0UL) {
+        (void)driver_->DevMemFree(RtValueToPtr<void *>(profSwitchAddr_), deviceId_);
+        profSwitchAddr_ = 0UL;
+    }
+
+    return;
+}
+
+void RawDevice::ProfSwitchDisable()
+{
+    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+        return;
+    }
+
+    uint64_t profSwitch = 0UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    RT_LOG(RT_LOG_INFO, "profling disable, device_id=%u", deviceId_);
+    return;
+}
+
+void RawDevice::ProfSwitchEnable()
+{
+    if (!CheckFeatureSupport(TS_FEATURE_MEM_WAIT_PROF)) {
+        return;
+    }
+
+    uint64_t profSwitch = 1UL;
+    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
+                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    RT_LOG(RT_LOG_INFO, "profling enable, device_id=%u", deviceId_);
     return;
 }
 
@@ -1216,6 +1283,7 @@ rtError_t RawDevice::Stop()
     (void)FreeSimtStackPhyBase();
     SetPageFaultBaseCnt(0U);
     SetPageFaultBaseTime(0U);
+    FreeProfSwitchAddr();
     return engine_->Stop();
 }
 
@@ -2217,9 +2285,9 @@ rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t m
     return ret;
 }
 
-rtError_t RawDevice::StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos)
+rtError_t RawDevice::StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos)
 {
-    auto key = std::make_tuple(exeStream, captureModel);
+    auto key = std::make_tuple(streamId, captureModel);
     uint32_t numOfPos = 0;
 
     captureModelExeInfoLock_.lock();
@@ -2237,13 +2305,13 @@ rtError_t RawDevice::StoreEndGraphNotifyInfo(Stream* exeStream, Model* captureMo
     captureModelExeInfoLock_.unlock();
 
     RT_LOG(RT_LOG_INFO, "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
-        exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
+        streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;    
 }
 
-rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureModel, uint32_t endGraphNotifyPos)
+rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos)
 {
-    auto key = std::make_tuple(exeStream, captureModel);
+    auto key = std::make_tuple(streamId, captureModel);
     uint32_t numOfPos = 0;
 
     captureModelExeInfoLock_.lock();
@@ -2270,7 +2338,7 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(Stream* exeStream, Model* captureM
     captureModelExeInfoLock_.unlock();
 
     RT_LOG(RT_LOG_INFO, "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
-        exeStream->Id_(), captureModel->Id_(), endGraphNotifyPos, numOfPos);
+        streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;
 }
 
@@ -2279,9 +2347,9 @@ rtError_t RawDevice::ClearEndGraphNotifyInfoByModel(Model* captureModel)
     captureModelExeInfoLock_.lock();
 
     for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
-        Stream* exeStream;
+        uint32_t streamId = 0U;
         Model* model;
-        std::tie(exeStream, model) = it->first;
+        std::tie(streamId, model) = it->first;
         
         if (model == captureModel) {
             it = captureModelExeInfoMap_.erase(it);
@@ -2354,14 +2422,19 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
 void RawDevice::PollEndGraphNotifyInfo()
 {
     captureModelExeInfoLock_.lock();
-
-    for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
-        Stream* exeStream;
+    std::shared_ptr<Stream> exeStream = nullptr;
+ 	uint32_t streamId = 0U;
+ 	for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
         Model* model;
-        std::tie(exeStream, model) = it->first;
-        
+        std::tie(streamId, model) = it->first;
+        rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
+            it = captureModelExeInfoMap_.erase(it);
+            continue;);
+
         std::list<uint32_t>& sqePosList = it->second;
-        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream, model, sqePosList);
+        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
+        exeStream.reset();
         if (isAlreadyExecuted) {
             it = captureModelExeInfoMap_.erase(it);
         } else {
@@ -2417,7 +2490,7 @@ rtError_t RawDevice::SetSupportHcomcpuFlag()
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::SetQosCfg(const qos_master_config_type& qosCfg, uint32_t index)
+rtError_t RawDevice::SetQosCfg(const QosMasterConfigType& qosCfg, uint32_t index)
 {
     COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE,
                     "index is invalid, index=%u.", index);

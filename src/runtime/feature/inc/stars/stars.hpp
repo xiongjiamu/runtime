@@ -30,6 +30,7 @@ constexpr uint16_t TS_FFTS_TYPE_AIC_ONLY = 0U;
 constexpr uint16_t TS_FFTS_TYPE_AIV_ONLY = 1U;
 constexpr uint16_t TS_FFTS_TYPE_AIC_AIV_MIX = 5U;
 constexpr uint8_t RT_STARS_DCACHE_LOCK_OP = 0x0AU;
+constexpr uint8_t RT_STARS_SQE_LEN = 64U;
 
 enum rtStarsSqeType {
     RT_STARS_SQE_TYPE_FFTS            = 0, // FFTS
@@ -233,6 +234,11 @@ struct RtFlipTaskTag {
     uint8_t reserved[46];
 };
 
+struct RtMemWaitTask {
+    uint16_t dest_sqe_pos;
+    uint8_t  reserved[46];
+};
+
 struct RtUpdateAddrTaskTag {
     uint64_t dev_addr;
     uint64_t len;
@@ -277,6 +283,7 @@ struct RtStarsPhSqe {
         RtMdlTaskUpdate mdTaskUpdateInfo;
         RtCommonCmd commonCmdInfo;
         RtStarsVersion starsVersionInfo;
+        RtMemWaitTask memWaitTask;
         uint32_t resv[12];
     } u;
 };

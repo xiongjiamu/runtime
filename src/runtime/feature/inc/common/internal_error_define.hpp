@@ -20,7 +20,7 @@ constexpr uint32_t MASK_32_BIT = 0xFFFFFFFFU;
 constexpr uint32_t MASK_17_BIT = 0x0001FFFFU;
 constexpr uint32_t RT_MAX_STRING_LEN = 512U;
 constexpr uint32_t RT_GENERAL_SQE_NUM = 3U;
-constexpr uint8_t MEM_WAIT_SQE_NUM = 3U;
+constexpr uint8_t MEM_WAIT_SQE_NUM = 4U;
 constexpr uint8_t MEM_WAIT_V2_SQE_NUM = 3U;
 
 constexpr uint64_t RT_MEMCPYASYNC_SPLIT_SIZE = 67108864UL; // 64*1024*1024
@@ -293,7 +293,6 @@ constexpr int32_t RT_ERROR_SOCKET_CLOSE             = 0x07110011;
 constexpr int32_t RT_ERROR_DEVICE_OOM               = 0x07110012;
 constexpr int32_t RT_ERROR_SEND_MSG                 = 0x07110013;
 constexpr int32_t RT_ERROR_NOT_SET_SYSPARAMOPT      = 0x07110014;
-constexpr int32_t RT_ERROR_INSUFFICIENT_INPUT_ARRAY = 0x07110015;
 
 constexpr int32_t RT_ERROR_DEBUG_BASE               = 0x07120000;
 constexpr int32_t RT_ERROR_DEBUG_NULL               = 0x07120001;

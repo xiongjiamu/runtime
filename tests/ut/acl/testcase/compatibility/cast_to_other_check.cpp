@@ -16,7 +16,6 @@
 #include "runtime/rt.h"
 #include "runtime/rts/rts.h"
 #include "runtime/rt_ras.h"
-#include "runtime/rt_inner_task.h"
 #undef private
 #endif
 
@@ -328,7 +327,7 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtDevAttr)
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_L2_CACHE_SIZE, (uint64_t)RT_DEV_ATTR_L2_CACHE_SIZE);
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_SMP_ID, (uint64_t)RT_DEV_ATTR_SMP_ID);
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_PHY_CHIP_ID, (uint64_t)RT_DEV_ATTR_PHY_CHIP_ID);
-    EXPECT_EQ((uint64_t)ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID, (uint64_t)RT_DEV_ATTR_SUPER_POD_DEVICE_ID);
+    EXPECT_EQ((uint64_t)ACL_DEV_ATTR_SUPER_POD_DEVICE_ID, (uint64_t)RT_DEV_ATTR_SUPER_POD_DEVICE_ID);
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_SUPER_POD_SERVER_ID, (uint64_t)RT_DEV_ATTR_SUPER_POD_SERVER_ID);
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_SUPER_POD_ID, (uint64_t)RT_DEV_ATTR_SUPER_POD_ID);
     EXPECT_EQ((uint64_t)ACL_DEV_ATTR_CUST_OP_PRIVILEGE, (uint64_t)RT_DEV_ATTR_CUST_OP_PRIVILEGE);
@@ -816,7 +815,6 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtKernelType)
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtFuncAttribute)
 {
     EXPECT_EQ((uint64_t)ACL_FUNC_ATTR_KERNEL_TYPE, (uint64_t)RT_FUNCTION_ATTR_KERNEL_TYPE);
-    EXPECT_EQ((uint64_t)ACL_FUNC_ATTR_KERNEL_RATIO, (uint64_t)RT_FUNCTION_ATTR_KERNEL_RATIO);
 
     EXPECT_EQ(sizeof(aclrtFuncAttribute), sizeof(rtFuncAttribute));
 }
@@ -842,17 +840,4 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtHostMemMapCapability)
 
    EXPECT_EQ(sizeof(aclrtHostMemMapCapability), sizeof(rtHostMemMapCapability));
 
-}
-
-TEST_F(UTEST_ACL_compatibility_cast_check, aclrtTaskType)
-{
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_DEFAULT, (uint64_t)RT_TASK_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_KERNEL, (uint64_t)RT_TASK_KERNEL);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_EVENT_RECORD, (uint64_t)RT_TASK_EVENT_RECORD);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_EVENT_WAIT, (uint64_t)RT_TASK_EVENT_WAIT);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_EVENT_RESET, (uint64_t)RT_TASK_EVENT_RESET);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_VALUE_WRITE, (uint64_t)RT_TASK_VALUE_WRITE);
-    EXPECT_EQ((uint64_t)ACL_RT_TASK_VALUE_WAIT, (uint64_t)RT_TASK_VALUE_WAIT);
-
-    EXPECT_EQ(sizeof(aclrtTaskType), sizeof(rtTaskType));
 }
