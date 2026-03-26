@@ -54,7 +54,7 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     if (argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE || (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
         ArgLoaderResult result = {};
         TIMESTAMP_BEGIN(rtKernelLaunch_CpuArgLoad);
-        error = devArgLdr->LoadCpuKernelArgsEx(argsInfo, stm, &result);
+        error = stm->LoadStarsArgsInfo(StarsArgsLoadReq::AicpuEx(argsInfo), &result);
         TIMESTAMP_END(rtKernelLaunch_CpuArgLoad);
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args, retCode=%#x", error);
         SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
@@ -108,7 +108,7 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
         (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
         ArgLoaderResult result{};
         TIMESTAMP_BEGIN(rtKernelLaunch_CpuArgLoad);
-        error = devArgLdr->LoadCpuKernelArgsEx(argsInfo, stm, &result);
+        error = stm->LoadStarsArgsInfo(StarsArgsLoadReq::AicpuEx(argsInfo), &result);
         TIMESTAMP_END(rtKernelLaunch_CpuArgLoad);
         // Set args for task
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args , retCode=%#x", error);
@@ -188,7 +188,7 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
     AicpuTaskInit(kernTask, static_cast<uint16_t>(coreDim), flag);
 
     // Set args for task
-    error = devArgLdr->LoadCpuKernelArgs(argsInfo, stm, &result);
+    error = stm->LoadStarsArgsInfo(StarsArgsLoadReq::Aicpu(argsInfo), &result);
     ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args , retCode=%#x", error);
     SetAicpuArgs(kernTask, result.kerArgs, argsInfo->argsSize, result.handle);
     // handle is owned by task.

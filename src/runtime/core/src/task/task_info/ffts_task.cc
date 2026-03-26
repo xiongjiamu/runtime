@@ -187,8 +187,8 @@ static rtError_t FftsPlusPoolH2D(TaskInfo* taskInfo, const rtFftsPlusTaskInfo_t 
 {
     ArgLoaderResult result = {};
     Device * const dev = taskInfo->stream->Device_();
-    const rtError_t error = dev->ArgLoader_()->PureLoad(static_cast<uint32_t>(fftsPlusTask->descBufLen),
-        fftsPlusTaskInfo->descBuf, &result);
+    const rtError_t error = taskInfo->stream->LoadStarsArgsInfo(
+        StarsArgsLoadReq::Pure(static_cast<uint32_t>(fftsPlusTask->descBufLen), fftsPlusTaskInfo->descBuf), &result);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "FftsPlusPoolH2D Failed, stream_id=%d,"
         " retCode=%#x, size=%" PRIu64, taskInfo->stream->Id_(), static_cast<uint32_t>(error), fftsPlusTask->descBufLen);
 

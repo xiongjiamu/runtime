@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "stream.hpp"
+#include "arg_loader.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "cond_c.hpp"
 #include "runtime.hpp"
@@ -800,6 +801,25 @@ void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
 void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo)
 {
     UNUSED(taskInfo);
+}
+
+rtError_t Stream::LoadStarsArgsInfo(const StarsArgsLoadReq& req, ArgLoaderResult* result)
+{
+    ArgLoader* loader = device_->ArgLoader_();
+    switch (req.scene) {
+        case StarsArgsLoadScene::AICORE:
+            return loader->Load(req.kernelType, req.argsInfo, this, result);
+        case StarsArgsLoadScene::AICORE_MIX:
+            return loader->LoadForMix(req.kernelType, req.argsInfo, this, result, *req.mixOpt);
+        case StarsArgsLoadScene::AICPU:
+            return loader->LoadCpuKernelArgs(req.argsInfo, this, result);
+        case StarsArgsLoadScene::AICPU_EX:
+            return loader->LoadCpuKernelArgsEx(req.aicpuArgsInfo, this, result);
+        case StarsArgsLoadScene::PURE:
+            return loader->PureLoad(req.pureSize, req.pureArgs, result);
+        default:
+            return RT_ERROR_INVALID_VALUE;
+    }
 }
 
 rtError_t Stream::SetupWithoutBindSq()
