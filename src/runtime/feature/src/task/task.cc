@@ -124,13 +124,16 @@ void TaskFactory::TryTaskReclaim(Stream *const streamPtr) const
 {
     if (streamPtr->IsSeparateSendAndRecycle()) {
         if (!streamPtr->Device_()->GetIsDoingRecycling()) {
+            RT_LOG(RT_LOG_ERROR, "qbb streamPtr->IsSeparateSendAndRecycle");
             streamPtr->Device_()->WakeUpRecycleThread();
         }
         return;
     }
     uint32_t reclaimTaskId = 0U;
     streamPtr->StreamSyncLock();
+    RT_LOG(RT_LOG_ERROR, "qbb streamPtr->Device_()->TaskReclaim start");
     (void)streamPtr->Device_()->TaskReclaim(static_cast<uint32_t>(streamPtr->Id_()), true, reclaimTaskId);
+    RT_LOG(RT_LOG_ERROR, "qbb streamPtr->Device_()->TaskReclaim end");
     streamPtr->StreamSyncUnLock();
 }
 

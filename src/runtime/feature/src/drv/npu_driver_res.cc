@@ -141,6 +141,7 @@ rtError_t NpuDriver::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUce
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
 rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
     void * const buf, int32_t * const size)
 {
@@ -148,7 +149,9 @@ rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
 
     COND_RETURN_WARN(&halGetDeviceInfoByBuff == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not exist");
+    TIMESTAMP_BEGIN(halGetDeviceInfoByBuff);
     drvRet = halGetDeviceInfoByBuff(deviceId, moduleType, infoType, buf, size);
+    TIMESTAMP_END(halGetDeviceInfoByBuff);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     if (drvRet != DRV_ERROR_NONE) {

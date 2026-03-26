@@ -395,6 +395,9 @@ rtError_t SubmitTaskDc(TaskInfo *submitTask, Stream *stm, uint32_t * const flipT
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start13)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start131)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start1312)
 rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId)
 {
     StarsEngine* engine = (StarsEngine*)(((RawDevice*)(stm->Device_()))->Engine_());
@@ -443,18 +446,23 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     taskInfo = stm->taskResMang_->AllocTaskInfoByTaskResId(stm, taskResId, taskId, submitTask->type);
     TIMESTAMP_END(TaskRes_AllocTaskNormal);
 
+    TIMESTAMP_BEGIN(AllocTaskAndSendStars_start13);
     uint64_t beginCnt = 0ULL;
     uint64_t endCnt = 0ULL;
     uint16_t checkCount = 0U;
 
     while (taskInfo == nullptr) {
+        TIMESTAMP_BEGIN(AllocTaskAndSendStars_start131);
         if (stm->GetBindFlag()) {
             stm->StreamUnLock();
             return RT_ERROR_STREAM_FULL;
         }
         stm->StreamUnLock();
         stm->StarsStmDfxCheck(beginCnt, endCnt, checkCount);
+        TIMESTAMP_BEGIN(AllocTaskAndSendStars_start1312);
         taskFactory->TryTaskReclaim(stm);
+        TIMESTAMP_END(AllocTaskAndSendStars_start1312);
+        TIMESTAMP_END(AllocTaskAndSendStars_start131);
 
         error = stm->CheckContextTaskSend(submitTask);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
@@ -472,8 +480,10 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
 
         TIMESTAMP_BEGIN(TaskRes_AllocTask);
         taskInfo = stm->taskResMang_->AllocTaskInfoByTaskResId(stm, taskResId, taskId, submitTask->type);
+        
         TIMESTAMP_END(TaskRes_AllocTask);
     }
+    TIMESTAMP_END(AllocTaskAndSendStars_start13);
 
     error =  LoadArgsInfo(submitTask, stm, taskResId);
     COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
