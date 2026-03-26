@@ -63,6 +63,10 @@ if (PRODUCT_SIDE STREQUAL "device")
     set(HOST_PROTOBUF_STATIC_CXXFLAGS ${DEV_PROTOBUF_STATIC_CXXFLAGS})
 endif()
 
+if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+    message("1111111111111111 test have shared DIRECTORY include")
+endif ()
+
 include(${CMAKE_CURRENT_LIST_DIR}/protobuf_sym_rename.cmake)
 set(HOST_PROTOBUF_SHARED_CXXFLAGS "${HOST_PROTOBUF_SHARED_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
 set(HOST_PROTOBUF_STATIC_CXXFLAGS "${HOST_PROTOBUF_STATIC_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
@@ -78,7 +82,10 @@ find_library(ASCEND_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS
 find_library(HOST_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
 
 if (NOT PRODUCT_SIDE STREQUAL "device") 
-    find_library(ASCEND_PROTOBUF_SHARED_LIB NAMES libascend_protobuf.so.3.13.0.0 PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
+    find_library(ASCEND_PROTOBUF_SHARED_LIB
+        NAMES libascend_protobuf.so.3.13.0.0
+        PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS}
+        NO_DEFAULT_PATH)
 endif()
 
 # 判断是否需要构建
@@ -111,19 +118,35 @@ if (NEED_BUILD_PROTOBUF)
         set(ABSEIL_PATH ${OPEN_SOURCE_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz)
     endif()
 
-    if (NOT EXISTS "${ABSEIL_PATH}" OR NOT EXISTS "${PROTOBUF_PATH}")
+    if (NOT EXISTS ${ABSEIL_PATH} OR NOT EXISTS ${PROTOBUF_PATH})
         set(REQ_URL "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
         set(ABS_REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
-        ExternalProject_Add(protobuf_src_dl URL ${REQ_URL} DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/ TLS_VERIFY OFF DOWNLOAD_NO_EXTRACT 1 CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND "")
-        ExternalProject_Add(abseil_src_dl URL ${ABS_REQ_URL} DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/abseil-cpp/ TLS_VERIFY OFF DOWNLOAD_NO_EXTRACT 1 CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND "")
+        ExternalProject_Add(protobuf_src_dl
+            URL ${REQ_URL}
+            DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/
+            TLS_VERIFY OFF
+            DOWNLOAD_NO_EXTRACT 1
+            CONFIGURE_COMMAND ""
+            BUILD_COMMAND ""
+            INSTALL_COMMAND "")
+        ExternalProject_Add(abseil_src_dl
+            URL ${ABS_REQ_URL}
+            DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/abseil-cpp/
+            TLS_VERIFY OFF
+            DOWNLOAD_NO_EXTRACT 1
+            CONFIGURE_COMMAND ""
+            BUILD_COMMAND ""
+            INSTALL_COMMAND "")
+        include(${CMAKE_CURRENT_LIST_DIR}/abseil-cpp.cmake)
         ExternalProject_Add(protobuf_src
             DOWNLOAD_COMMAND ""
             COMMAND tar -zxf ${PROTOBUF_DL_DIR}/protobuf-25.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}
             COMMAND tar -zxf ${PROTOBUF_DL_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}/third_party/abseil-cpp
-            PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch && cd ${SOURCE_DIR}/third_party/abseil-cpp && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf-hide_absl_symbols.patch
+            PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch
             CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND ""
         )
-        add_dependencies(protobuf_src protobuf_src_dl abseil_src_dl)
+        add_dependencies(protobuf_src protobuf_src_dl abseil_build)
+        message("11111111111111111111111111 test downd abseil")
     else()
         ExternalProject_Add(protobuf_src
             DOWNLOAD_COMMAND ""
@@ -148,6 +171,9 @@ if (NEED_BUILD_PROTOBUF)
     endif()
 endif()
 
+if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+    message("11111111111111112222 test have shared DIRECTORY include")
+endif ()
 
 # ==========================================================================================================
 # 5. Targets Definition & Linking
@@ -162,7 +188,14 @@ if (PROTOC_PATH)
 else()
     ExternalProject_Add(protobuf_host_build
         DEPENDS protobuf_src SOURCE_DIR ${PROTOBUF_SRC_DIR} DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
-        CONFIGURE_COMMAND ${CMAKE_COMMAND} -DCMAKE_CXX_STANDARD=14 -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER} -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER} -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_DIR} -Dprotobuf_BUILD_TESTS=OFF -Dprotobuf_WITH_ZLIB=OFF <SOURCE_DIR>
+        CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -DCMAKE_CXX_STANDARD=14
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_DIR}
+            -Dprotobuf_BUILD_TESTS=OFF
+            -Dprotobuf_WITH_ZLIB=OFF
+            <SOURCE_DIR>
         BUILD_COMMAND $(MAKE) protoc
         INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin COMMAND cp ${CMAKE_CURRENT_BINARY_DIR}/protobuf_host_build-prefix/src/protobuf_host_build-build/protoc ${CMAKE_BINARY_DIR}/bin/protoc
         EXCLUDE_FROM_ALL TRUE
@@ -190,9 +223,31 @@ elseif(TARGET protobuf_headers_target AND ASCEND_PROTOBUF_STATIC_LIB)
     set(PROTOBUF_STATIC_FINAL_PATH ${ASCEND_PROTOBUF_STATIC_LIB})
 else()
     ExternalProject_Add(protobuf_static_build
-        DEPENDS protobuf_src SOURCE_DIR ${PROTOBUF_SRC_DIR} DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
-        CONFIGURE_COMMAND ${CMAKE_COMMAND} -G ${CMAKE_GENERATOR} -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER} -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER} -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR} -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DCMAKE_CXX_STANDARD=14 -Dprotobuf_WITH_ZLIB=OFF -DLIB_PREFIX=ascend_ -DCMAKE_SKIP_RPATH=TRUE -Dprotobuf_BUILD_TESTS=OFF -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS} -DCMAKE_INSTALL_PREFIX=${PROTOBUF_STATIC_PKG_DIR} -Dprotobuf_BUILD_PROTOC_BINARIES=OFF -DABSL_COMPILE_OBJ=TRUE <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE) INSTALL_COMMAND $(MAKE) install EXCLUDE_FROM_ALL TRUE
+        DEPENDS protobuf_src
+        SOURCE_DIR ${PROTOBUF_SRC_DIR}
+        DOWNLOAD_COMMAND ""
+        UPDATE_COMMAND ""
+        CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
+            -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+            -DCMAKE_INSTALL_LIBDIR=lib
+            -DBUILD_SHARED_LIBS=OFF
+            -DCMAKE_CXX_STANDARD=14
+            -Dprotobuf_WITH_ZLIB=OFF
+            -DLIB_PREFIX=ascend_
+            -DCMAKE_SKIP_RPATH=TRUE
+            -Dprotobuf_BUILD_TESTS=OFF
+            -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS}
+            -DCMAKE_INSTALL_PREFIX=${PROTOBUF_STATIC_PKG_DIR}
+            -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
+            -DABSL_COMPILE_OBJ=TRUE
+            <SOURCE_DIR>
+        BUILD_COMMAND $(MAKE)
+        INSTALL_COMMAND $(MAKE)
+        install EXCLUDE_FROM_ALL TRUE
     )
     set_target_properties(ascend_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${PROTOBUF_STATIC_PKG_DIR}/lib/libascend_protobuf.a)
     target_include_directories(ascend_protobuf_static INTERFACE ${PROTOBUF_STATIC_PKG_DIR}/include)
@@ -208,13 +263,15 @@ add_library(ascend_protobuf_shared_lib UNKNOWN IMPORTED)
 add_library(ascend_protobuf INTERFACE)
 
 if (NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+message("11111111111111111 Shared protobuf1 ")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
     target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
-elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND ASCEND_PROTOBUF_SHARED_LIB)
+elseif(NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND TARGET protobuf_headers_target)
+message("11111111111111111 Shared protobuf2 ")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
     target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
@@ -223,16 +280,55 @@ elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
     add_dependencies(ascend_protobuf protobuf_headers_target)
 else()
-    ExternalProject_Add(protobuf_shared_build
-        DEPENDS protobuf_src SOURCE_DIR ${PROTOBUF_SRC_DIR} DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
-        CONFIGURE_COMMAND ${CMAKE_COMMAND} -G ${CMAKE_GENERATOR} -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR} -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER} -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER} -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON -DCMAKE_CXX_STANDARD=14 -Dprotobuf_WITH_ZLIB=OFF -DLIB_PREFIX=ascend_ -DCMAKE_SKIP_RPATH=TRUE -Dprotobuf_BUILD_TESTS=OFF -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS} -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR} -Dprotobuf_BUILD_PROTOC_BINARIES=OFF <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE) INSTALL_COMMAND $(MAKE) install EXCLUDE_FROM_ALL TRUE
+message("11111111111111111 Shared protobuf3 ")
+    if(NOT PRODUCT_SIDE STREQUAL "device") 
+        message("111111113333 not device")
+    endif()
+    if(ASCEND_PROTOBUF_SHARED_LIB) 
+        message("111111114444 ASCEND_PROTOBUF_SHARED_LIB")
+    endif()
+    if(TARGET PROTOBUF_INCLUDE_DIRS) 
+        message("111111115555 PROTOBUF_INCLUDE_DIRS")
+    endif()
+    ExternalProject_Add(protobuf_shared_build	 
+        DEPENDS protobuf_src
+        SOURCE_DIR ${PROTOBUF_SRC_DIR}
+        DOWNLOAD_COMMAND ""
+        UPDATE_COMMAND ""	 
+        CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
+            -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
+            -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DCMAKE_INSTALL_LIBDIR=lib
+            -DBUILD_SHARED_LIBS=ON
+            -DCMAKE_CXX_STANDARD=14
+            -Dprotobuf_WITH_ZLIB=OFF
+            -DLIB_PREFIX=ascend_
+            -DCMAKE_SKIP_RPATH=TRUE
+            -Dprotobuf_BUILD_TESTS=OFF
+            -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS}
+            -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR}
+            -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
+            <SOURCE_DIR>
+        BUILD_COMMAND $(MAKE)
+        INSTALL_COMMAND $(MAKE)
+        install EXCLUDE_FROM_ALL TRUE
     )
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
+    if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+        message("11111111111111113333 test have shared DIRECTORY include")
+    endif ()
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES 
+        INTERFACE_INCLUDE_DIRECTORIES ${PROTOBUF_SHARED_PKG_DIR}/include
+        IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
     target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_SHARED_PKG_DIR}/include)
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     add_dependencies(ascend_protobuf protobuf_shared_build)
     set(PROTOBUF_SHARED_LIB_DIR "${PROTOBUF_SHARED_PKG_DIR}/lib")
+    if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+        message("11111111111111114444 test have shared DIRECTORY include")
+    endif ()
 endif()
 
 # ---------------------------------------------------------
