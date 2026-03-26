@@ -10,6 +10,7 @@
 
 #include "task_info.h"
 #include "task_manager.h"
+#include "task_manager_xpu.hpp"
 
 namespace cce {
 namespace runtime {

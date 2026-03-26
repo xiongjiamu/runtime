@@ -237,7 +237,6 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/kernel/v100/kernel.cc
     ${RUNTIME_CORE_DIR}/src/kernel/elf.cc
     ${RUNTIME_CORE_DIR}/src/kernel/kernel.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/module.cc
     ${RUNTIME_CORE_DIR}/src/kernel/program.cc
     ${RUNTIME_CORE_DIR}/src/kernel/program_common.cc

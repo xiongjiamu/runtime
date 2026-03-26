@@ -61,6 +61,12 @@ rtError_t ApiImpl::XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t
     return RT_ERROR_NONE;
 }
 
+rtError_t XpuProfilingHandle(uint32_t type, void *data, uint32_t len)
+{
+    Api * const apiInstance = Runtime::Instance()->ApiImpl_();
+    return apiInstance->XpuProfilingCommandHandle(type, data, len);
+}
+
 rtError_t ApiImpl::SetXpuDevice(const rtXpuDevType devType, const uint32_t devId)
 {
     RT_LOG(RT_LOG_INFO, "Set xpu device device_id=%u, devType=%u.", devId, devType);

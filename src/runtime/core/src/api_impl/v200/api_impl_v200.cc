@@ -25,13 +25,6 @@
 
 namespace cce {
 namespace runtime {
-
-rtError_t XpuProfilingHandle(uint32_t type, void *data, uint32_t len)
-{
-    Api * const apiInstance = Runtime::Instance()->ApiImpl_();
-    return apiInstance->XpuProfilingCommandHandle(type, data, len);
-}
-
 rtError_t ApiImplDavid::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
                                   Stream * const stm, const rtKernelLaunchCfg_t * const cfg)
 {
@@ -70,5 +63,4 @@ rtError_t ApiImplDavid::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim,
     return LaunchKernelByArgsWithType(kernel, blockDim, curStm, argsWithType, taskCfg);
 }
 
-}
 }
