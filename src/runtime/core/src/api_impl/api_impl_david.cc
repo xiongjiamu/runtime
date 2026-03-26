@@ -1990,7 +1990,7 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
 static rtError_t UBMemErrorResume(Device * const dev)
 {
     hal_fault_event_resume buf_context = {};
-    const DeviceFaultInfo_t faultInfo = dev->GetDeviceFaultInfo();
+    const DeviceFaultInfo faultInfo = dev->GetDeviceFaultInfo();
     buf_context.event_id = faultInfo.eventId;
     buf_context.node_type = faultInfo.nodeType;
     buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
