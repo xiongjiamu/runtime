@@ -23,7 +23,7 @@ aclError aclrtCntNotifyCreate(aclrtCntNotify *cntNotify, uint64_t flag)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| cntNotify | 输入 | CntNotify的指针。 |
+| cntNotify | 输出 | CntNotify的指针。 |
 | flag | 输入 | 预留参数，当前固定配置为0。 |
 
 ## 返回值说明
