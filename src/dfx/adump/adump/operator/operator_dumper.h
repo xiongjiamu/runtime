@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include "proto/op_mapping.pb.h"
+#include "adump_pub.h"
 #include "dump_setting.h"
 #include "dump_tensor.h"
 
@@ -24,16 +25,25 @@ public:
     OperatorDumper &OutputDumpTensor(const std::vector<DumpTensor> &outputTensors);
     OperatorDumper &RuntimeStream(aclrtStream stream);
     int32_t Launch();
+    int32_t LaunchWithCfg(const DumpCfg &dumpCfg);
+    int32_t UpdateDevMemCache();
+    static void FreeDevMemCache();
 
 private:
-    int32_t FillOpMappinfInfo();
+    int32_t FillOpMappingInfo();
     int32_t FillDumpPath(int32_t deviceId);
     int32_t FillDumpTask(int32_t deviceId);
     void DumpInput(toolkit::aicpu::dump::Task &task);
     void DumpOutput(toolkit::aicpu::dump::Task &task);
+    toolkit::aicpu::dump::AddressType ConvertAddressType(const DumpTensor &dumpTensor);
+    int32_t InitDevMemDumpSwitch();
+    int32_t SetDevMemDumpSwitch();
+    uint64_t GetDevMemDumpSwitch();
+    void FillOpMappingInfoWithCfg(const DumpCfg &dumpCfg, bool &synchronize);
 
-    int32_t LaunchDumpKernal() const;
-    int32_t LaunchDumpKernal(const void *const protoMsgDevMem, const void *const protoMsgSizeDevMem) const;
+    int32_t LaunchDumpKernal(bool synchronize = true) const;
+    int32_t LaunchDumpKernal(const void *const protoMsgDevMem, const void *const protoMsgSizeDevMem,
+        bool synchronize) const;
 
     std::string opType_;
     std::string opName_;
