@@ -7199,13 +7199,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAccess)
     rtError_t error = aclrtMemPoolCreate(&memPool, &poolProp);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // ret = aclrtMallocPhysical(&handle, size, &prop, 0);
-    // EXPECT_EQ(ret, ACL_SUCCESS);
-    // EXPECT_NE(handle, nullptr);
-
-    // ret = aclrtMapMem(virPtr, size, 0, handle, 0);
-    // EXPECT_EQ(ret, ACL_SUCCESS);
-
     aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_NONE;
     aclrtMemLocation location;
     location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
@@ -7219,15 +7212,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAccess)
 
     ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
     EXPECT_EQ(ret, ACL_SUCCESS);
-
-    // ret = aclrtUnmapMem(virPtr);
-    // EXPECT_EQ(ret, ACL_SUCCESS);
-
-    // ret = aclrtFreePhysical(handle);
-    // EXPECT_EQ(ret, ACL_SUCCESS);
-
-    // ret = aclrtReleaseMemAddress(virPtr);
-    // EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
