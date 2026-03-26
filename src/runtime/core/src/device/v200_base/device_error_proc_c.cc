@@ -16,6 +16,7 @@
 #include "task_fail_callback_manager.hpp"
 #include "profiler_c.hpp"
 #include "acc_error_info.h"
+#include "error_code.h"
 
 namespace cce {
 namespace runtime {
@@ -803,8 +804,6 @@ static void HandleFusionKernelCcuException(rtExceptionExpandInfo_t * const expan
 
 static void MapCcuErrorCodeForFastRecovery(const uint8_t status, const uint8_t subStatus, TaskInfo* taskInfo)
 {
-    CcuLaunchTaskInfo *ccuLaunchTsk = &(taskInfo->u.ccuLaunchTask);
-
     // Verify device status
     const auto device = taskInfo->stream->Device_();
     COND_RETURN_VOID(device == nullptr, "Invalid device");
