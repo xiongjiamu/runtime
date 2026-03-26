@@ -47,9 +47,7 @@ aclError aclprofInit(const char *profilerResultPath, size_t length)
 
 aclError aclprofFinalize()
 {
-    int32_t ret = ProfAclFinalize(ACL_API_TYPE);
-    MSPROF_LOGE("aclprofFinalize execute successfully");
-    return ret;
+    return ProfAclFinalize(ACL_API_TYPE);
 }
 
 namespace {
@@ -224,7 +222,7 @@ aclError aclprofDestroyConfig(ACL_PROF_CONFIG_CONST_PTR profilerConfig)
             MSPROF_LOGE("destroy profilerConfig failed, %s", error_msg.c_str());
             return ACL_ERROR_INVALID_PARAM;
         }
-        MSPROF_LOGE("Successfully destroy prof config");
+        MSPROF_LOGI("Successfully destroy prof config");
         return ACL_SUCCESS;
 }
 
