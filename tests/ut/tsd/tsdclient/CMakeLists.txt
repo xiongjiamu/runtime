@@ -28,7 +28,6 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/hdc_client.cpp
     ${TSD_SRC_PATH}/common/src/hdc_common.cpp
     ${TSD_SRC_PATH}/common/src/internal_api.cpp
-    ${TSD_SRC_PATH}/common/src/log.cpp
     ${TSD_SRC_PATH}/common/src/message_parse_client.cpp
     ${TSD_SRC_PATH}/common/src/message_parse_interface.cpp
     ${TSD_SRC_PATH}/common/src/package_process_config.cpp
@@ -55,7 +54,6 @@ set(TSD_UT_TEST_SRC_FILE
     test/version_verify_utest.cpp
     test/package_worker_utils_utest.cpp
     test/path_mgr_utest.cpp
-    test/log_utest.cpp
     test/internal_api_utest.cpp
     test/main.cpp
     test/common_util_func.cpp
