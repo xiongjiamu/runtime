@@ -111,8 +111,8 @@ public:
     Segment* StreamOpportReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* StreamEventReuse(uint64_t size, const int32_t streamId, ReuseFlag &flag);
     void AddEventIdToSegment(const int32_t streamId, const int32_t eventId);
-    bool GetDevAccess(uint32_t devid) const { return devAccess_[devid]; }
-    void SetDevAccess(uint32_t devid) { devAccess_[devid] = true; }
+    bool GetDevAccess(uint32_t devid);
+    void SetDevAccess(uint32_t devid);
 
 private:
     void MaintainList(Segment *seg);
@@ -121,6 +121,7 @@ private:
     std::mutex mutex_;
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
+    std::unordered_map<uint32_t, bool> devAccessMap_;
 
     PoolDependencyFea state_;
     Segment *tail_;
@@ -133,7 +134,7 @@ private:
     uint32_t deviceId_;
     bool canDelete_;
     bool isIPCPool_;
-    bool devAccess_[128]; // 1 rw, 0 none
+    // bool devAccess_[128]; // 1 rw, 0 none
 };
 
 struct SegmentManagerComparator {

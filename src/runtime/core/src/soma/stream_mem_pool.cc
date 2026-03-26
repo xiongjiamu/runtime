@@ -344,6 +344,20 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
     return RT_ERROR_NONE;
 }
 
+bool SegmentManager::GetDevAccess(uint32_t devId)
+{
+    // std::lock_guard<std::mutex> lock(mutex_);
+    auto it = devAccessMap_.find(devId);
+    if (it == devAccessMap_.end()) return false;
+    return it->second;
+}
+
+void SegmentManager::SetDevAccess(uint32_t devId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    devAccessMap_[devId] = true;
+}
+
 rtError_t PoolRegistry::Init()
 {
     std::lock_guard<std::mutex> lock(mutex_);

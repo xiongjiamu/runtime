@@ -31,6 +31,7 @@ rtError_t ApiImplSoma::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPool
 rtError_t ApiImplSoma::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
     NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR(!RtPtrToPtr<SegmentManager *>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()), RT_ERROR_DEVICE_LIMIT, "falied.");
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool destroy, poolId=%#" PRIx64 ".", RtPtrToValue(memPool));
     return SomaApi::StreamMemPoolDestroy(memPool);
 }
@@ -41,6 +42,7 @@ rtError_t ApiImplSoma::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr a
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR((attr == rtMemPoolAttrReservedMemCurrent) || (attr == rtMemPoolAttrUsedMemCurrent),
         RT_ERROR_POOL_OP_INVALID, "Read only attribute does not allow setting.");
+    COND_RETURN_ERROR(!RtPtrToPtr<SegmentManager *>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()), RT_ERROR_DEVICE_LIMIT, "falied.");
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool set attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolSetAttr(memPool, attr, value);
 }
@@ -49,7 +51,7 @@ rtError_t ApiImplSoma::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr a
 {
     NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
-    // COND_RETURN_ERROR(memPool->devid != rt->devid && !getaccess(rt->devid), RT_ERROR_DEVICE_LIMIT, "falied.");
+    COND_RETURN_ERROR(!RtPtrToPtr<SegmentManager *>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()), RT_ERROR_DEVICE_LIMIT, "falied.");
     RT_LOG(RT_LOG_DEBUG, "Stream memory pool get attribute, poolId=%#" PRIx64 ", attr=%u.", RtPtrToValue(memPool), static_cast<uint32_t>(attr));
     return SomaApi::StreamMemPoolGetAttr(memPool, attr, value);
 }
@@ -61,6 +63,7 @@ rtError_t ApiImplSoma::MemPoolMallocAsync(void ** const devPtr, const uint64_t s
     COND_RETURN_ERROR(stm == nullptr, RT_ERROR_STREAM_NULL, "Invalid stream for malloc pool async.");
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != Runtime::Instance()->CurrentContext(), RT_ERROR_STREAM_CONTEXT,
         "Memory allocated failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR(!RtPtrToPtr<SegmentManager *>(memPoolId)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()), RT_ERROR_DEVICE_LIMIT, "falied.");
     
     const int32_t streamId = stm->Id_();
     RT_LOG(RT_LOG_DEBUG, "Memory allocation stream_id=%d.", streamId);
@@ -95,6 +98,7 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
  
     rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
+    COND_RETURN_ERROR(!RtPtrToPtr<SegmentManager *>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()), RT_ERROR_DEVICE_LIMIT, "falied.");
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
     uint64_t va = RtPtrToValue(ptr);
     rtError_t error = SomaApi::FreeToMemPool(ptr);
@@ -182,9 +186,9 @@ rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *de
 {
     SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
     const rtError_t error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
-    for (int i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
-
     ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
+    // [todo] NOT_SUPPORT no log return
+    for (int i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
     return error;
 }
 
