@@ -3464,6 +3464,7 @@ TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
 TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3568,6 +3569,7 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(rtMemcpy);
     TIMESTAMP_DUMP(rtsMemcpy);
     TIMESTAMP_DUMP(rtsMemcpyBatch);
+    TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
     TIMESTAMP_DUMP(MemCopySync_drv);
     TIMESTAMP_DUMP(rtMemcpy2D);
     TIMESTAMP_DUMP(ModuleMemAlloc);
