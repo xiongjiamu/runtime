@@ -280,7 +280,7 @@ rtError_t UmaArgLoader::LoadForMix(const uint32_t kernelType, const rtArgsEx_t *
                                    Stream * const stm, ArgLoaderResult * const result, bool &mixOpt)
 {
     Handle *argHandle = nullptr;
-    rtError_t error;
+    rtError_t error = RT_ERROR_NONE;
     void *kerArgs = argsInfo->args;
     bool copyArgs = false;
     const uint32_t size = argsInfo->argsSize;
@@ -304,8 +304,6 @@ rtError_t UmaArgLoader::LoadForMix(const uint32_t kernelType, const rtArgsEx_t *
             argsInfo);
         ERROR_GOTO_MSG_INNER(error, RECYCLE, "load args(size=%u) failed, retCode=%#x.", size, static_cast<uint32_t>(error));
     }
-
-    ERROR_GOTO(error, RECYCLE, "load L2 description failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     argHandle->kerArgs = umaArgAllocator->GetDevAddr(kerArgs);
     argHandle->freeArgs = true;
