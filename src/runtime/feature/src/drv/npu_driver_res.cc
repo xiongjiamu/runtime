@@ -141,6 +141,7 @@ rtError_t NpuDriver::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUce
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
 rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
     void * const buf, int32_t * const size)
 {
@@ -148,7 +149,9 @@ rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
 
     COND_RETURN_WARN(&halGetDeviceInfoByBuff == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not exist");
+    TIMESTAMP_BEGIN(halGetDeviceInfoByBuff);
     drvRet = halGetDeviceInfoByBuff(deviceId, moduleType, infoType, buf, size);
+    TIMESTAMP_END(halGetDeviceInfoByBuff);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     if (drvRet != DRV_ERROR_NONE) {
@@ -589,6 +592,7 @@ rtError_t NpuDriver::QuerySq(const uint32_t deviceId, const uint32_t tsId, const
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_halSqCqQuery1);
 rtError_t NpuDriver::GetSqHead(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId, uint16_t &head, bool needLog)
 {
     UNUSED(needLog);
@@ -605,7 +609,9 @@ rtError_t NpuDriver::GetSqHead(const uint32_t deviceId, const uint32_t tsId, con
     uint32_t retryCount = 0U;
 
     while (retryCount < GET_SQ_HEAD_MAX_RETRY_TIMES) {
+        TIMESTAMP_BEGIN(AllocTaskAndSendStars_halSqCqQuery1);
         const drvError_t drvRet = halSqCqQuery(deviceId, &queryInfoIn);
+        TIMESTAMP_END(AllocTaskAndSendStars_halSqCqQuery1);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
             "[drv api] halSqCqQuery device_id=%u, ts_id=%u, sq_id=%u, drvRetCode=%d.", deviceId, tsId, sqId,
             static_cast<int32_t>(drvRet));
@@ -636,6 +642,7 @@ rtError_t NpuDriver::GetSqHead(const uint32_t deviceId, const uint32_t tsId, con
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_halSqCqQuery)
 rtError_t NpuDriver::GetSqTail(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId, uint16_t &tail)
 {
     struct halSqCqQueryInfo queryInfoIn = {};
@@ -650,7 +657,9 @@ rtError_t NpuDriver::GetSqTail(const uint32_t deviceId, const uint32_t tsId, con
     uint32_t retryCount = 0U;
 
     while (retryCount < GET_SQ_HEAD_MAX_RETRY_TIMES) {
+        TIMESTAMP_BEGIN(AllocTaskAndSendStars_halSqCqQuery);
         const drvError_t drvRet = halSqCqQuery(deviceId, &queryInfoIn);
+        TIMESTAMP_END(AllocTaskAndSendStars_halSqCqQuery);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
             "[drv api] halSqCqQuery device_id=%u, ts_id=%u, sq_id=%u, drvRetCode=%d.", deviceId, tsId, sqId,
             static_cast<int32_t>(drvRet));
