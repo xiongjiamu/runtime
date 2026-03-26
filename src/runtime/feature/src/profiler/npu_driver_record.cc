@@ -34,7 +34,7 @@ NpuDriverRecord::NpuDriverRecord(const uint16_t opType)
 
 void NpuDriverRecord::PrintRecord(const rtProfileRecordSyncDrv_t &recordSyncDrv) const
 {
-    RT_LOG(RT_LOG_INFO, "DrvApiCall: RecordType=%hu OperationType=%hu"
+    RT_LOG(RT_LOG_ERROR, "DrvApiCall: RecordType=%hu OperationType=%hu"
         " pid=%u tid=%u seq=%u start=%" PRIu64 " end=%" PRIu64 "",
         recordSyncDrv.type, recordSyncDrv.drvOpType,
         recordSyncDrv.pid, recordSyncDrv.tid, recordSyncDrv.seqId,

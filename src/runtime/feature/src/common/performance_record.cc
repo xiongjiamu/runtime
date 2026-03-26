@@ -216,5 +216,16 @@ TIMESTAMP_DEFINE(AicoreLoad);
 TIMESTAMP_DEFINE(rtLaunchDvppTask);
 TIMESTAMP_DEFINE(rtMemcpyAsyncWithCfg);
 TIMESTAMP_DEFINE(BinaryMemCpy);
+TIMESTAMP_DEFINE(halGetDeviceInfoByBuff);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_TryRecycleTask);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_LoadArgsInfo);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_ReportProfData);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_AddTaskToStream);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start1);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start2);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start3);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start11);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start12);
+TIMESTAMP_DEFINE(AllocTaskAndSendStars_start13);
 }  // namespace runtime
 }  // namespace cce

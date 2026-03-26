@@ -83,6 +83,16 @@ TIMESTAMP_EXTERN(rtNotifyCreateWithFlag);
 TIMESTAMP_EXTERN(rtNotifyDestroy);
 TIMESTAMP_EXTERN(rtGetServerIDBySDID);
 TIMESTAMP_EXTERN(rtMemcpyAsyncWithCfg);
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_TryRecycleTask)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_LoadArgsInfo)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_ReportProfData)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_AddTaskToStream)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start1)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start2)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start3)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start11)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start12)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start13)
 }  // namespace runtime
 }  // namespace cce
 
