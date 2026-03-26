@@ -483,6 +483,20 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
     return RT_ERROR_NONE;
 }
 
+bool SegmentManager::GetDevAccess(uint32_t devId)
+{
+    // std::lock_guard<std::mutex> lock(mutex_);
+    auto it = devAccessMap_.find(devId);
+    if (it == devAccessMap_.end()) return false;
+    return it->second;
+}
+
+void SegmentManager::SetDevAccess(uint32_t devId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    devAccessMap_[devId] = true;
+}
+
 rtError_t PoolRegistry::Init()
 {
     if (poolAllocator_ != nullptr) {
@@ -549,6 +563,7 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
         "Failed to allocate New SegmentManager: Host out of memory.");
     std::lock_guard<std::mutex> lock(mutex_);
     (void)entries_.insert(memPool);
+    (void)memPool->SetDevAccess(device);
     return RT_ERROR_NONE;
 }
 
