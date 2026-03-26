@@ -950,7 +950,6 @@ rtError_t Stream::SetupForAutoSplit()
             static_cast<uint32_t>(error));
         return error;
     }
-    ERROR_RETURN_MSG_INNER(error, "Alloc Sq Cq failed, retCode=%#x.", error);
 
     UpdateSqCq(&sqCqInfo);
 
