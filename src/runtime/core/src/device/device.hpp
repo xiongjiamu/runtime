@@ -129,10 +129,10 @@ enum class TaskAbortCallbackType : uint8_t {
     TASK_ABORT_TYPE_MAX
 };
 
-struct {
+struct DeviceFaultInfo_t {
     uint32_t eventId;
     uint16_t nodeType;
-} DeviceFaultInfo_t;
+};
 
 class TaskFactory;
 class Task;
