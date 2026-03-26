@@ -62,6 +62,18 @@
         <file value="prereq_check.csh"/>
         <file value="prereq_check.fish"/>
     </file_info>
+    <file_info value="runtime_cmake" copy_type="" dst_path="$(TARGET_ENV)/lib64/cmake/runtime" install_path="$(TARGET_ENV)/lib64/cmake/runtime">
+        <file value="runtime-config.cmake"/>
+        <file value="runtime-config-version.cmake"/>
+        <file value="runtime-targets.cmake"/>
+        <file value="runtime-targets-release.cmake"/>
+    </file_info>
+    <file_info value="runtime_cmake" copy_type="" dst_path="$(TARGET_ENV)/lib64/cmake/device/runtime" install_path="$(TARGET_ENV)/lib64/cmake/device/runtime">
+        <file value="runtime-config.cmake"/>
+        <file value="runtime-config-version.cmake"/>
+        <file value="runtime-targets.cmake"/>
+        <file value="runtime-targets-release.cmake"/>
+    </file_info>
     <block_info dependtree="false" dst_path="runtime" block_conf_path="ascend">
         <block name="EngineeringCommon"/>
         <block name="EngineeringFiles"/>
@@ -78,6 +90,10 @@
         <path value="share/info/runtime" install_mod="750"/>
         <path value="share/info/runtime/bin" install_mod="550"/>
         <path value="share/info/runtime/script" install_mod="550"/>
+        <path value="$(TARGET_ENV)/lib64/cmake" install_mod="550"/>
+        <path value="$(TARGET_ENV)/lib64/cmake/runtime" install_mod="550"/>
+        <path value="$(TARGET_ENV)/lib64/cmake/device" install_mod="550"/>
+        <path value="$(TARGET_ENV)/lib64/cmake/device/runtime" install_mod="550"/>
         <path value="$(TARGET_ENV)/lib64/device" install_mod="550"/>
         <path value="$(TARGET_ENV)/lib64/device/lib64" install_mod="550"/>
         <path value="$(TARGET_ENV)/devlib/device"/>

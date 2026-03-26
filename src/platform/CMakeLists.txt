@@ -45,7 +45,6 @@ target_include_directories(platform_headers INTERFACE
     $<BUILD_INTERFACE:${RUNTIME_DIR}/include/dfx/base>
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/platform>
-    $<INSTALL_INTERFACE:include/platform/platform>
 )
 
 add_dependencies(platform_headers platform_infos_proto)
@@ -72,7 +71,6 @@ target_include_directories(platform PRIVATE
         ${RUNTIME_DIR}/include/dfx/base
         $<INSTALL_INTERFACE:include>
         $<INSTALL_INTERFACE:include/platform>
-        $<INSTALL_INTERFACE:include/platform/platform>
         ${CMAKE_BINARY_DIR}/proto/platform_infos_proto)
 
 target_compile_options(platform PRIVATE
@@ -100,7 +98,6 @@ target_include_directories(platform_static PRIVATE
         ${RUNTIME_DIR}/include/dfx/base
         $<INSTALL_INTERFACE:include>
         $<INSTALL_INTERFACE:include/platform>
-        $<INSTALL_INTERFACE:include/platform/platform>
         ${CMAKE_BINARY_DIR}/proto/platform_infos_proto/)
 
 target_compile_options(platform_static PRIVATE
@@ -155,10 +152,12 @@ if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
     )
 
     install(TARGETS platform OPTIONAL
-        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub
+        LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR}/stub
     )
 else()
     install(TARGETS platform_static
         DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
     )
 endif()
+
+install(TARGETS platform_headers EXPORT runtime-targets)
