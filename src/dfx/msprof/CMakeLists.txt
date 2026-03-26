@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.14)
 include(CMakePackageConfigHelpers)
 
 set(MSPROF_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+set(INSTALL_LIBRARY_DIR lib)
 set(INSTALL_CONFIG_DIR  ${CMAKE_CURRENT_BINARY_DIR}/lib/cmake)
 
 add_library(msprof_headers INTERFACE)
@@ -26,7 +26,6 @@ target_include_directories(msprof_headers INTERFACE
     $<INSTALL_INTERFACE:include/msprof/toolchain>
 )
 
-install(TARGETS msprof_headers EXPORT runtime-targets)
 add_subdirectory(collector)
 
 add_custom_target(profiling

@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../)
-set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+set(INSTALL_LIBRARY_DIR lib)
 
 ############### adda ###################
 set(addaCppList

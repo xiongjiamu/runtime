@@ -23,7 +23,6 @@ set_runtime_params()
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
 
 add_subdirectories_relative(${RUNTIME_DIR}
     ${RUNTIME_DIR}/src/mmpa
@@ -41,10 +40,9 @@ add_dependencies(platform c_sec)
 
 sign_file(
   OUTPUT_TARGET sign_tsch_fw
-  INPUT "${CMAKE_BINARY_DIR}/lib_acl/libtsch_fw_plugin_910b.o"
+  INPUT "${RUNTIME_DIR}/build/lib_acl/libtsch_fw_plugin_910b.o"
   CONFIG "${RUNTIME_DIR}/scripts/package/sign.xml" 
   RESULT_VAR "tsch_fw_sign_file"
-  DEPENDS copy_acl_headers_and_libs
 )
 
 pack_targets_and_files(
@@ -69,27 +67,3 @@ install(FILES
 )
 
 set_subprj_package()
-
-add_library(runtime_headers_include INTERFACE)
-target_include_directories(runtime_headers_include INTERFACE
-  $<BUILD_INTERFACE:$(RUNTIME_DIR)/include>
-  $<INSTALL_INTERFACE:include>
- )
-
-add_library(runtime_headers_pkg_inc INTERFACE)
-target_include_directories(runtime_headers_pkg_inc INTERFACE
-  $<BUILD_INTERFACE:$(RUNTIME_DIR)/pkg_inc>
-  $<INSTALL_INTERFACE:pkg_inc>
-)
-
-add_library(runtime_headers INTERFACE)
-target_link_libraries(runtime_headers INTERFACE
-  runtime_headers_include
-  runtime_headers_pkg_inc
-)
-
-install(TARGETS runtime_headers runtime_headers_include runtime_headers_pkg_inc
-  EXPORT runtime-targets  
-)
-
-include(${RUNTIME_DIR}/cmake/runtime_cmake_export.cmake)

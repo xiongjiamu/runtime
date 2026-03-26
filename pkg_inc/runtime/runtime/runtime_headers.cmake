@@ -21,5 +21,3 @@ target_include_directories(npu_runtime_headers INTERFACE
     $<INSTALL_INTERFACE:include/runtime/external>
     $<INSTALL_INTERFACE:include/runtime/external/runtime>
 )
-
-install(TARGETS npu_runtime_headers EXPORT runtime-targets)

@@ -14,10 +14,10 @@
 message(STATUS "CMAKE_INSTALL_PREFIX = ${CMAKE_INSTALL_PREFIX}")
 
 if (ENABLE_OPEN_SRC)
-    set(INSTALL_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+    set(INSTALL_DIR runtime/lib)
     set(SCHED_TARGETS dgw_client tsdclient)
 else()
-    set(INSTALL_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+    set(INSTALL_DIR lib)
     set(SCHED_TARGETS dgw_client tsdclient)
 endif()
 
@@ -74,7 +74,7 @@ install(FILES ${CMAKE_BINARY_DIR}/version.npu-runtime.info
 )
 
 install(FILES ${CONF_FILES}
-    DESTINATION conf
+    DESTINATION runtime/conf
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -84,12 +84,12 @@ install(FILES ${PACKAGE_FILES}
     COMPONENT npu-runtime
 )
 install(FILES ${RUNTIME_DIR}/src/acl/config/swFeatureList.json
-    DESTINATION data/ascendcl_config
+    DESTINATION runtime/data/ascendcl_config
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 install(FILES ${RUNTIME_DIR}/src/dfx/error_manager/error_code.json
-    DESTINATION conf/error_manager
+    DESTINATION runtime/conf/error_manager
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -115,7 +115,7 @@ install(FILES ${RUNTIME_DIR}/scripts/package/runtime/set_env.sh
 )
 
 install(DIRECTORY ${RUNTIME_DIR}/include
-    DESTINATION .
+    DESTINATION runtime
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -123,7 +123,7 @@ install(DIRECTORY ${RUNTIME_DIR}/include
 install(FILES
     ${LIBC_SEC_HEADER}/securec.h
     ${LIBC_SEC_HEADER}/securectype.h
-    DESTINATION include
+    DESTINATION runtime/include
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -133,7 +133,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/dump/adump_api.h
     ${RUNTIME_DIR}/pkg_inc/dump/adump_pub.h
     ${RUNTIME_DIR}/pkg_inc/dump/adump_device_pub.h
-    DESTINATION pkg_inc/dump
+    DESTINATION runtime/pkg_inc/dump
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -153,7 +153,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/runtime/rt_external_stars_define.h
     ${RUNTIME_DIR}/pkg_inc/runtime/rt_external_stream.h
     ${RUNTIME_DIR}/pkg_inc/runtime/rt_external_dqs.h
-    DESTINATION pkg_inc/runtime
+    DESTINATION runtime/pkg_inc/runtime
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -182,7 +182,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rt.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/stars_interface.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/stream.h
-    DESTINATION pkg_inc/runtime/runtime
+    DESTINATION runtime/pkg_inc/runtime/runtime
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -201,13 +201,13 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_stream.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/rts/rts_snapshot.h
-    DESTINATION pkg_inc/runtime/runtime/rts
+    DESTINATION runtime/pkg_inc/runtime/runtime/rts
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 
 install(DIRECTORY ${RUNTIME_DIR}/include/driver
-    DESTINATION pkg_inc
+    DESTINATION runtime/pkg_inc
     COMPONENT npu-runtime
 )
 
@@ -216,14 +216,14 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/profiling/devprof_pub.h
     ${RUNTIME_DIR}/pkg_inc/profiling/prof_api.h
     ${RUNTIME_DIR}/pkg_inc/profiling/prof_common.h
-    DESTINATION pkg_inc/profiling
+    DESTINATION runtime/pkg_inc/profiling
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 
 install(FILES
     ${RUNTIME_DIR}/pkg_inc/toolchain/prof_api.h
-    DESTINATION pkg_inc/toolchain
+    DESTINATION runtime/pkg_inc/toolchain
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -231,7 +231,7 @@ install(FILES
 install(FILES
     ${RUNTIME_DIR}/pkg_inc/trace/atrace_pub.h
     ${RUNTIME_DIR}/pkg_inc/trace/atrace_types.h
-    DESTINATION pkg_inc/trace
+    DESTINATION runtime/pkg_inc/trace
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -239,14 +239,14 @@ install(FILES
 install(FILES
     ${RUNTIME_DIR}/pkg_inc/watchdog/awatchdog_types.h
     ${RUNTIME_DIR}/pkg_inc/watchdog/awatchdog.h
-    DESTINATION pkg_inc/watchdog
+    DESTINATION runtime/pkg_inc/watchdog
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 
 install(FILES
     ${RUNTIME_DIR}/pkg_inc/mmpa/mmpa_api.h
-    DESTINATION pkg_inc/mmpa
+    DESTINATION runtime/pkg_inc/mmpa
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -255,7 +255,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/mmpa/sub_inc/mmpa_linux.h
     ${RUNTIME_DIR}/pkg_inc/mmpa/sub_inc/mmpa_typedef_linux.h
     ${RUNTIME_DIR}/pkg_inc/mmpa/sub_inc/mmpa_env_define.h
-    DESTINATION pkg_inc/mmpa/sub_inc
+    DESTINATION runtime/pkg_inc/mmpa/sub_inc
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -264,7 +264,7 @@ install(DIRECTORY
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched
     ${RUNTIME_DIR}/pkg_inc/queue_schedule
     ${RUNTIME_DIR}/pkg_inc/tsd
-    DESTINATION pkg_inc
+    DESTINATION runtime/pkg_inc
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -274,7 +274,7 @@ install(FILES
     ${RUNTIME_DIR}/pkg_inc/base/dlog_pub.h
     ${RUNTIME_DIR}/pkg_inc/base/log_types.h
     ${RUNTIME_DIR}/pkg_inc/base/plog.h
-    DESTINATION pkg_inc/base
+    DESTINATION runtime/pkg_inc/base
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -282,26 +282,26 @@ install(FILES
 install(FILES
     ${RUNTIME_DIR}/src/dfx/log/inc/toolchain/alog_pub.h
     ${RUNTIME_DIR}/src/dfx/log/inc/toolchain/log_types.h
-    DESTINATION include/dfx/base
+    DESTINATION runtime/include/dfx/base
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
  
 install(FILES
     ${RUNTIME_DIR}/src/dfx/error_manager/error_manager.h
-    DESTINATION include/experiment/metadef/common/util/error_manager
+    DESTINATION runtime/include/experiment/metadef/common/util/error_manager
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 
 install(DIRECTORY ${RUNTIME_DIR}/pkg_inc/platform
-    DESTINATION include
+    DESTINATION runtime/include
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
 
 install(DIRECTORY ${RUNTIME_DIR}/src/platform/platform_config
-    DESTINATION data
+    DESTINATION runtime/data
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -313,20 +313,17 @@ install(FILES
 )
 
 # TODO: ge so packed temporarily for debugging, this need be reverted after ge code has been moved to ge repository.
-install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime runtime_common runtime_v100 runtime_v201
+install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime xpu_tprt runtime_common runtime_v100 runtime_v201
         mmpa static_mmpa error_manager platform awatchdog_share runtime_v200
         LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
         ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
-if(ENABLE_OPEN_SRC)
 if(TARGET shared_c_sec)
     install(TARGETS shared_c_sec
-            EXPORT runtime-targets
             LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
             ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     )
-endif()
 endif()
 
 install(TARGETS platform
@@ -335,13 +332,13 @@ install(TARGETS platform
 )
 
 install(TARGETS platform stub_acl_rt stub_acl_tdt_channel stub_acl_tdt_queue stub_acl_prof stub_error_manager ascend_hal_stub
-        LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${HOST_ARCH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
-        ARCHIVE DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${HOST_ARCH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+        LIBRARY DESTINATION runtime/devlib/linux/${HOST_ARCH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+        ARCHIVE DESTINATION runtime/devlib/linux/${HOST_ARCH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(FILES
     ${CMAKE_BINARY_DIR}/lib_acl/stub/linux/${HOST_ARCH}/libascendcl.so
-    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${HOST_ARCH}
+    DESTINATION runtime/devlib/linux/${HOST_ARCH}
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -352,33 +349,28 @@ install(TARGETS ${SCHED_TARGETS}
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
-install(TARGETS alog unified_dlog slog_headers slog
-    EXPORT runtime-targets
+install(TARGETS alog unified_dlog
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS adcore ascend_dump adump_server ascend_dump_static
-    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS profapi_share msprofiler_fwk_share profimpl_fwk_share
-    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS atrace_share
-    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS asc_dumper
-    EXPORT runtime-targets
-    RUNTIME DESTINATION bin
+    RUNTIME DESTINATION runtime/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
@@ -406,13 +398,11 @@ install(DIRECTORY
 )
 
 install(TARGETS queue_schedule_so
-    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
  
 install(TARGETS queue_schedule
-    EXPORT runtime-targets
-    RUNTIME DESTINATION bin
+    RUNTIME DESTINATION runtime/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )

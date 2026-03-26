@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.14)
 
-set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+set(INSTALL_LIBRARY_DIR lib)
 set(SRC_LIST
     common/acl_rt.c
     common/model_config_rt.c

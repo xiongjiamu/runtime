@@ -10,7 +10,7 @@
 
 ####################### 预准备 ###########################
 set(ADUMP_ADUMP_DIR ${CMAKE_CURRENT_LIST_DIR})
-set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+set(INSTALL_LIBRARY_DIR lib)
 
 ####################### 预准备: 构建生成依赖的proto源码文件 ###########################
 set(adumpHostProto
@@ -37,12 +37,12 @@ target_include_directories(adump_headers INTERFACE
     $<BUILD_INTERFACE:${ADUMP_DIR}/inc/metadef/external>
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/include/external>
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/pkg_inc/dump>
-    $<BUILD_INTERFACE:${RUNTIME_DIR}/src/dfx/error_manager>
+    ${RUNTIME_DIR}/src/dfx/error_manager
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/adump>
     $<INSTALL_INTERFACE:include/adump/external>
 )
-install(TARGETS adump_headers EXPORT runtime-targets)
+
 ########################### build artifacts ##########################
 if(PRODUCT)
     if(PRODUCT STREQUAL "ascend031")

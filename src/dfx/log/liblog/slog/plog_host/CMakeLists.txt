@@ -166,7 +166,7 @@ set_target_properties(alog
 )
 
 install(TARGETS alog
-    LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
+    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
 )
 
 ############################# libunified_npu_log.so(linux)   #############################
@@ -237,5 +237,5 @@ install(TARGETS unified_dlog
 )
 
 install(TARGETS unified_dlog
-    LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
+    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
 )
