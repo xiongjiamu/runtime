@@ -928,8 +928,26 @@ rtError_t Stream::SetupForAutoSplit()
     error = AllocSqeBufferForAutoSplit();
     ERROR_RETURN_MSG_INNER(error, "Alloc sqe buffer failed.");
 
-    rtDeviceSqCqInfo_t sqCqInfo;
-    error = device_->GetDeviceSqCqManage()->AllocSqCq(1U, &sqCqInfo);
+    rtDeviceSqCqInfo_t sqCqInfo = {};
+    error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+    if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
+        if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
+            if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
+                error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+            }
+        }
+    }
+
+    if (error != RT_ERROR_NONE) {
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(error));
+        return error;
+    }
     ERROR_RETURN_MSG_INNER(error, "Alloc Sq Cq failed, retCode=%#x.", error);
 
     UpdateSqCq(&sqCqInfo);
