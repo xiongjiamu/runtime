@@ -2044,21 +2044,5 @@ rtError_t NpuDriver::GetAddrModuleId(void *memcpyAddr, uint32_t *moduleId)
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemAccessDesc *desc, size_t count)
-{
-    UNUSED(mempool);
-    UNUSED(desc);
-    UNUSED(count);
-    return RT_ERROR_NONE;
-}
-
-rtError_t NpuDriver::MemPoolGetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemLocation *location, rtMemAccessFlags *flags)
-{
-    UNUSED(mempool);
-    UNUSED(location);
-    UNUSED(flags);
-    return RT_ERROR_NONE;
-}
-
 }  // namespace runtime
 }  // namespace cce
