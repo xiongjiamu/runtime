@@ -368,7 +368,7 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
     MOCKER_CPP(&SqAddrMemoryOrder::FreeSqAddr)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqLazy)
+    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqToDrv)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
     rtStream_t stream = 0;
