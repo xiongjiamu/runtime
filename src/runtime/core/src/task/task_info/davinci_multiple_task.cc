@@ -143,7 +143,7 @@ void CommonConstructAICpuSqe(TaskInfo* const taskInfo, rtStarsSqe_t *const comma
     rtError_t error = RT_ERROR_NONE;
     RtStarsAicpuKernelSqe *const aicpuSqe = &(command[params->idx].aicpuSqe);
 
-    error = devArgLdr->LoadCpuKernelArgs(&(params->argsInfo), stream, &result);
+    error = stream->LoadStarsArgsInfo(StarsArgsLoadReq::Aicpu(&(params->argsInfo)), &result);
     if (error != RT_ERROR_NONE) {
         aicpuSqe->header.type = RT_STARS_SQE_TYPE_INVALID;
         RT_LOG(RT_LOG_ERROR, "Failed to load cpu Kernel args , retCode=%#x", error);
