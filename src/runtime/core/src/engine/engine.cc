@@ -204,7 +204,7 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
 void Engine::ReportProfData(TaskInfo * const workTask) const
 {
     Profiler *profilerPtr = Runtime::Instance()->Profiler_();
-    if ((profilerPtr != nullptr) && (!device_->IsDeviceRelease()) && !device_->IsCtrlSQStream(workTask->stream)) {
+    if ((profilerPtr != nullptr) && (!device_->IsDeviceRelease())) {
         profilerPtr->ReportTaskTrack(workTask, device_->Id_());
     }
 }
