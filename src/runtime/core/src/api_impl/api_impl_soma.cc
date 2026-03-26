@@ -225,7 +225,8 @@ rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *de
     SegmentManager* mempool = RtPtrToPtr<SegmentManager*>(memPool);
     const rtError_t error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
     ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
-    // [todo] NOT_SUPPORT no log return
+    // [soma todo] NOT_SUPPORT no log return
+    // [soma todo] add to npu_driver_tiny_stub.cc
     for (size_t i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
     return error;
 }
