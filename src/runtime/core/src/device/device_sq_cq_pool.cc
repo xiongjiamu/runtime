@@ -172,6 +172,33 @@ rtError_t DeviceSqCqPool::AllocSqCq(const uint32_t allcocNum, rtDeviceSqCqInfo_t
     return RT_ERROR_NONE;
 }
 
+rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqList)
+{
+    RT_LOG(RT_LOG_DEBUG, "deviceId=%u, tsId=%u", device_->Id_(), device_->DevGetTsId());
+    if ((sqCqList == nullptr)) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    rtDeviceSqCqInfo_t sqCqInfo = {};
+    (void)memset_s(&sqCqInfo, sizeof(sqCqInfo), 0x0, sizeof(sqCqInfo));
+    rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
+    COND_RETURN_INFO((error != RT_ERROR_NONE), error, "alloc sq cq, retCode=0x%#x.",
+        static_cast<uint32_t>(error));
+
+    error = AllocSqRegVirtualAddr(sqCqInfo.sqId, sqCqInfo.sqRegVirtualAddr);
+    /* Failure rollback: The SQ and CQ requested in the current loop need to be released;
+        instead, those obtained in previous loops are retained in the freeList. */
+    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)FreeSqCqToDrv(sqCqInfo.sqId, sqCqInfo.cqId),
+        "Failed to alloc sq reg addr, retCode=0x%#x.", static_cast<uint32_t>(error));
+
+    RT_LOG(RT_LOG_DEBUG, "Alloc SqCq: sq_id=%u, cq_id=%u, virtualAddr=%u, error=%u",
+        sqCqInfo.sqId, sqCqInfo.cqId, sqCqInfo.sqRegVirtualAddr, error);
+    
+    *sqCqList = sqCqInfo;
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t DeviceSqCqPool::FreeSqCqToDrv(const uint32_t sqId, const uint32_t cqId) const
 {
     if (device_->GetDevRunningState() != static_cast<uint32_t>(DEV_RUNNING_DOWN)) {
