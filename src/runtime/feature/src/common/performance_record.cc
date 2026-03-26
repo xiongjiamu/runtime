@@ -216,5 +216,6 @@ TIMESTAMP_DEFINE(AicoreLoad);
 TIMESTAMP_DEFINE(rtLaunchDvppTask);
 TIMESTAMP_DEFINE(rtMemcpyAsyncWithCfg);
 TIMESTAMP_DEFINE(BinaryMemCpy);
+TIMESTAMP_DEFINE(halGetDeviceInfoByBuff);
 }  // namespace runtime
 }  // namespace cce
