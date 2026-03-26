@@ -368,7 +368,3 @@ install(FILES
     DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
 )
 endif()
-
- if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
-        message("11111111111111115555 test have shared DIRECTORY include")
-    endif ()
