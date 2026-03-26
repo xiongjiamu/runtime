@@ -135,3 +135,5 @@ endif()
 if (WIN32)
     install(FILES $<TARGET_PDB_FILE:mmpa> DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL)
 endif()
+
+install(TARGETS mmpa_headers EXPORT runtime-targets)
