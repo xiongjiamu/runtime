@@ -237,12 +237,11 @@ rtError_t ContextManage::DeviceTaskAbort(const int32_t devId, const uint32_t tim
     ERROR_GOTO_MSG_INNER(error, TIMEINFO, "DeviceClean, retCode=%#x", static_cast<uint32_t>(error));
 
     currentTime = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_GOTO_ERROR((ctx->Device_() == nullptr), TIMEINFO, error, RT_ERROR_CONTEXT_NULL, "ctx device is null.");
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+    Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
+    if (dev != nullptr) {
         (void)NpuDriver::GetPageFaultCount(static_cast<uint32_t>(devId), &value);
-        ctx->Device_()->SetPageFaultBaseCnt(value);
-        ctx->Device_()->SetPageFaultBaseTime(currentTime);
+        dev->SetPageFaultBaseCnt(value);
+        dev->SetPageFaultBaseTime(currentTime);
     }
     mmGetTimeOfDay(&tv[++index], nullptr);
 
