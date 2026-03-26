@@ -30,6 +30,7 @@ typedef enum {
     ACL_FLOAT6_E2M3 = 39,   // 当前不支持该类型
     ACL_FLOAT4_E2M1 = 40,   // 当前不支持该类型
     ACL_FLOAT4_E1M2 = 41,   // 当前不支持该类型
+    ACL_HIFLOAT4 = 42,      // 当前不支持该类型
 } aclDataType;
 ```
 

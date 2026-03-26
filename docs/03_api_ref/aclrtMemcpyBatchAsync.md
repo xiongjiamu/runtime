@@ -28,7 +28,7 @@ aclError aclrtMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | dsts | 输入 | 目的内存地址数组。 |
-| destMax | 输入 | 内存复制最大长度数组，用于存放每一段要复制的内存的最大长度，单位Byte。 |
+| destMaxs | 输入 | 内存复制最大长度数组，用于存放每一段要复制的内存的最大长度，单位Byte。 |
 | srcs | 输入 | 源内存地址数组。 |
 | sizes | 输入 | 内存复制长度数组，用于存放每一段要复制的内存大小，单位Byte。 |
 | numBatches | 输入 | dsts、srcs和sizes数组的长度。 |

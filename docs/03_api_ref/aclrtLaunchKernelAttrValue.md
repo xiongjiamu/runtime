@@ -3,6 +3,7 @@
 ```
 typedef union aclrtLaunchKernelAttrValue {
     uint8_t schemMode;
+    uint32_t localMemorySize;  // 废弃，请使用dynUBufSize
     uint32_t dynUBufSize;
     aclrtEngineType engineType; 
     uint32_t blockDimOffset; 
@@ -17,6 +18,7 @@ typedef union aclrtLaunchKernelAttrValue {
 
 | 成员名称 | 描述 |
 | --- | --- |
+| localMemorySize | 废弃，请使用dynUBufSize。 |
 | schemMode | 调度模式。<br>取值如下：<br><br>  - 0：普通调度模式，有空闲的核，就启动算子执行。例如，当blockDim为8时，表示算子核函数将会在8个核上执行，这时如果指定普通调度模式，则表示只要有1个核空闲了，就启动算子执行。<br>  - 1：batch调度模式，必须所有所需的核都空闲了，才启动算子执行。例如，当blockDim为8时，表示算子核函数将会在8个核上执行，这时如果指定batch调度模式，则表示必须等8个核都空闲了，才启动算子执行。 |
 | dynUBufSize | 用于指定SIMT（Single Instruction Multiple Thread）算子执行时需要的VECTOR CORE内部UB buffer的大小，单位Byte。<br>当前不支持该参数，配置该参数不生效。 |
 | engineType | 算子执行引擎。取值请参见[aclrtEngineType](aclrtEngineType.md)。<br>以下产品型号配置该参数不生效：<br><br>  - Atlas A3 训练系列产品/Atlas A3 推理系列产品<br>  - Atlas A2 训练系列产品/Atlas A2 推理系列产品 |

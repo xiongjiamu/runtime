@@ -4,7 +4,7 @@
 typedef struct { 
     aclrtRandomNumFuncType funcType;
     union { 
-        aclrtDropoutBitMaskInfo dropoutBitmaskInfo; 
+        aclrtDropoutBitmaskInfo dropoutBitmaskInfo;
         aclrtUniformDisInfo uniformDisInfo;
         aclrtNormalDisInfo normalDisInfo; 
     } paramInfo; 

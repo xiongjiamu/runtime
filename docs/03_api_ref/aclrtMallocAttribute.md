@@ -10,6 +10,6 @@ typedef struct {
 
 | 成员名称 | 说明 |
 | --- | --- |
-| attrs | 属性类型。 |
+| attr | 属性类型。 |
 | value | 属性值。 |
 

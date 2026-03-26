@@ -11,6 +11,7 @@ typedef enum {
     ACL_AICORE_L2_CACHE = 6,                //读写cache命中次数和缺失后重新分配次数，支持的产品型号：
                                             //Atlas A2 训练系列产品/Atlas A2 推理系列产品
                                             //Atlas A3 训练系列产品/Atlas A3 推理系列产品
+    ACL_AICORE_PIPE_EXECUTE_UTILIZATION = 7, //各计算单元执行指令占比
     ACL_AICORE_MEMORY_ACCESS = 8,           //算子在核上访存的带宽数据量，支持的产品型号：
                                             //Atlas A2 训练系列产品/Atlas A2 推理系列产品
                                             //Atlas A3 训练系列产品/Atlas A3 推理系列产品
