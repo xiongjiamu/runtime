@@ -146,7 +146,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         stm->Id_(), taskInfo->id);
     uint32_t kernelType = kernel->KernelType_();
     ArgLoaderResult result = {};
-    error = dev->ArgLoader_()->Load(kernelType, argsInfo, stm, &result);
+    error = stm->LoadStarsArgsInfo(StarsArgsLoadReq::Aicore(kernelType, argsInfo), &result);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
