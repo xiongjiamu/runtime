@@ -226,7 +226,7 @@ rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *de
     const rtError_t error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
     ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
     // [todo] NOT_SUPPORT no log return
-    for (int i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
+    for (size_t i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
     return error;
 }
 
