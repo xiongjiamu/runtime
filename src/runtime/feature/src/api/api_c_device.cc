@@ -20,6 +20,12 @@
 
 using namespace cce::runtime;
 
+namespace cce {
+namespace runtime {
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
+}
+}
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
