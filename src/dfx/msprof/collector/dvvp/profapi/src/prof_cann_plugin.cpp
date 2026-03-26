@@ -195,7 +195,7 @@ int32_t ProfCannPlugin::RegisterProfileCallbackForAtls(int32_t callbackType, VOI
 
 int32_t ProfCannPlugin::RegisterProfileCallback(int32_t callbackType, VOID_PTR callback, uint32_t /* len */)
 {
-    MSPROF_EVENT("RegisterProfileCallback, callback type is %d", callbackType);
+    MSPROF_LOGE("RegisterProfileCallback, callback type is %d", callbackType);
     auto ret = PROFILING_SUCCESS;
     switch (callbackType) {
         case PROFILE_CTRL_CALLBACK:
@@ -209,9 +209,11 @@ int32_t ProfCannPlugin::RegisterProfileCallback(int32_t callbackType, VOID_PTR c
             MSPROF_LOGI("Register type %d for atls msprof just return success", callbackType);
             break;
         case PROFILE_REPORT_COMPACT_CALLBACK:
+            MSPROF_LOGE("reg compact info");
             atlsReportCompactInfo_ = reinterpret_cast<decltype(atlsReportCompactInfo_)>(callback);
             break;
         case PROFILE_REPORT_ADDITIONAL_CALLBACK:
+            MSPROF_LOGE("reg additional info");
             atlsReportAdditionalInfo_ = reinterpret_cast<decltype(atlsReportAdditionalInfo_)>(callback);
             break;
         default:
@@ -446,9 +448,11 @@ int32_t ProfCannPlugin::ProfReportEvent(uint32_t agingFlag, const MsprofEvent* e
  */
 int32_t ProfCannPlugin::ProfReportCompactInfo(uint32_t agingFlag, const VOID_PTR data, uint32_t len)
 {
+    MSPROF_LOGE("report compact info");
     if (atlsReportCompactInfo_ != nullptr) {
         return atlsReportCompactInfo_(agingFlag, data, len);
     }
+    MSPROF_LOGE("report compact info to prof");
     return compactBuffer_.TryPush(agingFlag, *reinterpret_cast<const MsprofCompactInfo *>(data));
 }
 
@@ -462,9 +466,11 @@ int32_t ProfCannPlugin::ProfReportCompactInfo(uint32_t agingFlag, const VOID_PTR
  */
 int32_t ProfCannPlugin::ProfReportAdditionalInfo(uint32_t agingFlag, const VOID_PTR data, uint32_t length)
 {
+    MSPROF_LOGE("report additional info");
     if (atlsReportAdditionalInfo_ != nullptr) {
         return atlsReportAdditionalInfo_(agingFlag, data, length);
     }
+    MSPROF_LOGE("report additional info to prof");
     if (length > MAX_VARIABLE_DATA_LENGTH) {
         MSPROF_LOGE("Additional info length exceeds the maximum");
         return PROFILING_FAILED;
