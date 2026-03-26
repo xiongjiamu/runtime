@@ -193,6 +193,15 @@ TIMESTAMP_EXTERN(rtStreamDestroy_drvMemReleaseL2buffAddr);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvStreamIdFree);
 TIMESTAMP_EXTERN(rtStreamSynchronize);
 TIMESTAMP_EXTERN(rtStreamSynchronizeWithTimeout);
+TIMESTAMP_EXTERN(say__Memcpy_AllocTask);
+TIMESTAMP_EXTERN(say__Memcpy_TaskInit);
+TIMESTAMP_EXTERN(say__Memcpy_AllocTmpMem);
+TIMESTAMP_EXTERN(say__Memcpy_ConvertType);
+TIMESTAMP_EXTERN(say__Memcpy_AddrTranslate);
+TIMESTAMP_EXTERN(say__Memcpy_SubmitTask);
+TIMESTAMP_EXTERN(say__Sync_WaitForTask);
+TIMESTAMP_EXTERN(say__EventRec_AllocTask);
+TIMESTAMP_EXTERN(say__EventRec_Submit);
 TIMESTAMP_EXTERN(SaveTaskInfo);
 TIMESTAMP_EXTERN(SqTaskSend);
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
@@ -3567,6 +3576,15 @@ void ApiImpl::DumpTimeStampPart2() const
     TIMESTAMP_DUMP(rtEventSynchronize);
     TIMESTAMP_DUMP(rtHostRegisterV2);
  	TIMESTAMP_DUMP(rtHostGetDevicePointer);
+    TIMESTAMP_DUMP(say__Memcpy_AllocTask);
+    TIMESTAMP_DUMP(say__Memcpy_TaskInit);
+    TIMESTAMP_DUMP(say__Memcpy_AllocTmpMem);
+    TIMESTAMP_DUMP(say__Memcpy_ConvertType);
+    TIMESTAMP_DUMP(say__Memcpy_AddrTranslate);
+    TIMESTAMP_DUMP(say__Memcpy_SubmitTask);
+    TIMESTAMP_DUMP(say__Sync_WaitForTask);
+    TIMESTAMP_DUMP(say__EventRec_AllocTask);
+    TIMESTAMP_DUMP(say__EventRec_Submit);
 }
 
 rtError_t ApiImpl::DeviceReset(const int32_t devId, const bool isForceReset)

@@ -25,6 +25,8 @@
 #include "memory_task.h"
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(say__EventRec_AllocTask);
+TIMESTAMP_EXTERN(say__EventRec_Submit);
 Event::Event()
     : NoCopy(), device_(nullptr), isNeedDestroy_(false), eventId_(INVALID_EVENT_ID), recordPos_(UINT16_MAX),
       timestamp_(UINT64_MAX), isNewMode_(false),  context_(nullptr), freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX),
@@ -454,7 +456,9 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     const bool oldHasRecord = HasRecord();
     int32_t newEventId = INVALID_EVENT_ID;
     rtTaskGenCallback callback = nullptr;
+    TIMESTAMP_BEGIN(say__EventRec_AllocTask);
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
+    TIMESTAMP_END(say__EventRec_AllocTask);
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when event record, stream_id=%d.", stm->Id_());
     if (isNewMode_ || eventFlag_ == RT_EVENT_DEFAULT) {
@@ -481,7 +485,9 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Get timeline buffer failed, retCode=%#x.",
         static_cast<uint32_t>(error));
     callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
+    TIMESTAMP_BEGIN(say__EventRec_Submit);
     error = dev->SubmitTask(tsk, callback);
+    TIMESTAMP_END(say__EventRec_Submit);
     TryFreeLastEventId();
     if (error == RT_ERROR_NONE) {
         stm->InsertEventTask(tsk);

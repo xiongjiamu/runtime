@@ -53,6 +53,7 @@ TIMESTAMP_EXTERN(rtStreamDestroy_drvMemReleaseL2buffAddr);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvMemFreeManaged);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvStreamIdFree);
 TIMESTAMP_EXTERN(rtStreamDestroy_drvMemFreeManaged_arg);
+TIMESTAMP_EXTERN(say__Sync_WaitForTask);
 constexpr uint32_t ERROR_MESSAGE_MAX_SIZE = 10U;
 __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
@@ -1519,11 +1520,13 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
     if (device_->IsStarsPlatform()) {
+        TIMESTAMP_BEGIN(say__Sync_WaitForTask);
         if (!IsSeparateSendAndRecycle() || GetBindFlag()) {
             error = StarsWaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
         } else {
             error = SynchronizeImpl(static_cast<uint16_t>(lastTaskId_), latestConcernedTaskId.Value(), timeout);
         }
+        TIMESTAMP_END(say__Sync_WaitForTask);
         if (context_ != nullptr) {
             context_->PopContextErrMsg();
         }
@@ -1531,7 +1534,9 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
     }
 
     if (Runtime::Instance()->GetDisableThread()) {
+        TIMESTAMP_BEGIN(say__Sync_WaitForTask);
         error = WaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
+        TIMESTAMP_END(say__Sync_WaitForTask);
         return GetSynchronizeError(error);
     }
     COND_RETURN_ERROR((GetFailureMode() == ABORT_ON_FAILURE), GetError(),

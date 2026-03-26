@@ -171,6 +171,9 @@ TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part1);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part2);
+TIMESTAMP_EXTERN(say__Memcpy_AllocTask);
+TIMESTAMP_EXTERN(say__Memcpy_TaskInit);
+TIMESTAMP_EXTERN(say__Memcpy_SubmitTask);
 
 Context::Context(Device * const ctxDevice, const bool primaryCtx)
     : NoCopy(),
@@ -2215,10 +2218,14 @@ rtError_t Context::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         return RT_ERROR_STREAM_NULL;
     }
 
+    TIMESTAMP_BEGIN(say__Memcpy_AllocTask);
     TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    TIMESTAMP_END(say__Memcpy_AllocTask);
     NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
 
+    TIMESTAMP_BEGIN(say__Memcpy_TaskInit);
     rtError_t error = MemcpyAsyncTaskInitV3(rtMemcpyAsyncTask, kind, src, dst, cpySize, cfgInfo, addrCfg);
+    TIMESTAMP_END(say__Memcpy_TaskInit);
     if (error != RT_ERROR_NONE) {
         goto ERROR_RECYCLE;
     }
@@ -2227,7 +2234,9 @@ rtError_t Context::MemcpyAsync(void * const dst, const uint64_t destMax, const v
         rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.guardMemVec->emplace_back(guardMem);
     }
 
+    TIMESTAMP_BEGIN(say__Memcpy_SubmitTask);
     error = device_->SubmitTask(rtMemcpyAsyncTask, taskGenCallback_);
+    TIMESTAMP_END(say__Memcpy_SubmitTask);
     if (error != RT_ERROR_NONE) {
         goto ERROR_RECYCLE;
     }
