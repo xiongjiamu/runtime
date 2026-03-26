@@ -66,7 +66,7 @@ set_target_properties(log_proxy
 ###################################################################
 set(INSTALL_BASE_DIR "")
 set(INSTALL_INCLUDE_DIR include)
-set(INSTALL_LIBRARY_DIR lib)
+set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 set(INSTALL_RUNTIME_DIR bin)
 set(INSTALL_CONFIG_DIR lib/cmake)
 

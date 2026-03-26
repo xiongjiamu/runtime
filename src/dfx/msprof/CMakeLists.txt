@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.14)
 include(CMakePackageConfigHelpers)
 
 set(MSPROF_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-set(INSTALL_LIBRARY_DIR lib)
+set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 set(INSTALL_CONFIG_DIR  ${CMAKE_CURRENT_BINARY_DIR}/lib/cmake)
 
 add_library(msprof_headers INTERFACE)

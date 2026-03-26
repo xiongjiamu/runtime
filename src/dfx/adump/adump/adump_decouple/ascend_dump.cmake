@@ -201,7 +201,7 @@ target_link_libraries(ascend_dump_static PRIVATE
     $<BUILD_INTERFACE:adump_headers>
     $<BUILD_INTERFACE:adcore_headers>
     $<BUILD_INTERFACE:adcore>
-    json
+    $<BUILD_INTERFACE:json>
     -Wl,--no-as-needed
     ascend_protobuf
     unified_dlog
