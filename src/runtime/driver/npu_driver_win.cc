@@ -2044,7 +2044,7 @@ rtError_t NpuDriver::GetAddrModuleId(void *memcpyAddr, uint32_t *moduleId)
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::MemPoolSetAccess(SegmentManager *mempool, rtMemAccessDesc *desc, size_t count)
+rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemAccessDesc *desc, size_t count)
 {
     UNUSED(mempool);
     UNUSED(desc);
@@ -2052,7 +2052,7 @@ rtError_t NpuDriver::MemPoolSetAccess(SegmentManager *mempool, rtMemAccessDesc *
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::MemPoolGetAccess(SegmentManager *mempool, rtMemLocation *location, rtMemAccessFlags *flags)
+rtError_t NpuDriver::MemPoolGetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemLocation *location, rtMemAccessFlags *flags)
 {
     UNUSED(mempool);
     UNUSED(location);
