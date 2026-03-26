@@ -34,6 +34,9 @@ constexpr uint8_t MEM_WAIT_SQE_INDEX_2 = 2U;
 
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvDeviceGetTransWay);
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvMemConvertAddr);
+TIMESTAMP_EXTERN(say__Memcpy_AllocTmpMem);
+TIMESTAMP_EXTERN(say__Memcpy_ConvertType);
+TIMESTAMP_EXTERN(say__Memcpy_AddrTranslate);
 
 #if F_DESC("MemcpyAsyncTask")
 rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
@@ -493,6 +496,7 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
     const int32_t devId = static_cast<int32_t>(stream->Device_()->Id_());
     memcpyAsyncTaskInfo->dmaAddr.offsetAddr.devid = static_cast<uint32_t>(devId);
 
+    TIMESTAMP_BEGIN(say__Memcpy_AllocTmpMem);
     if (Runtime::Instance()->isRK3588HostCpu()) {
         error = AllocCpyTmpMemFor3588(taskInfo, cpyType, srcAddr, desAddr, cpySize);
     } else if (stream->Device_()->IsStarsV2Platform()){
@@ -500,9 +504,12 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
     } else {
         error = AllocCpyTmpMem(taskInfo, cpyType, srcAddr, desAddr, cpySize);
     }
+    TIMESTAMP_END(say__Memcpy_AllocTmpMem);
     ERROR_RETURN_MSG_INNER(error, "Alloc copy memory failed, retCode=%#x, size=%" PRIu64 "(bytes)", error, cpySize);
 
+    TIMESTAMP_BEGIN(say__Memcpy_ConvertType);
     error = ConvertCpyType(taskInfo, cpyType, srcAddr, desAddr);
+    TIMESTAMP_END(say__Memcpy_ConvertType);
     ERROR_RETURN_MSG_INNER(error, "Convert copy type failed, retCode=%#x, size=%" PRIu64 "(bytes).",
         error, cpySize);
     memcpyAsyncTaskInfo->size = cpySize;
@@ -531,10 +538,15 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
     if (copyType == RT_MEMCPY_ADDR_D2D_SDMA && !stream->Device_()->IsStarsV2Platform()) {
         uint64_t sourceAddr;
         uint64_t destAddr;
+        TIMESTAMP_BEGIN(say__Memcpy_AddrTranslate);
         error = driver->MemAddressTranslate(devId, reinterpret_cast<uintptr_t>(srcAddr), &sourceAddr);
-        ERROR_RETURN_MSG_INNER(error,
-            "Convert D2D source memory address from virtual to physic failed, retCode=%#x.", error);
+        if (error != RT_ERROR_NONE) {
+            TIMESTAMP_END(say__Memcpy_AddrTranslate);
+            ERROR_RETURN_MSG_INNER(error,
+                "Convert D2D source memory address from virtual to physic failed, retCode=%#x.", error);
+        }
         error = driver->MemAddressTranslate(devId, reinterpret_cast<uintptr_t>(desAddr), &destAddr);
+        TIMESTAMP_END(say__Memcpy_AddrTranslate);
         ERROR_RETURN_MSG_INNER(error,
             "Convert D2D dest memory address from virtual to dma physic failed, retCode=%#x.", error);
 

@@ -210,5 +210,14 @@ TIMESTAMP_DEFINE(AicpuLoad);
 TIMESTAMP_DEFINE(AicoreLoad);
 TIMESTAMP_DEFINE(rtLaunchDvppTask);
 TIMESTAMP_DEFINE(rtMemcpyAsyncWithCfg);
+TIMESTAMP_DEFINE(say__Memcpy_AllocTask);
+TIMESTAMP_DEFINE(say__Memcpy_TaskInit);
+TIMESTAMP_DEFINE(say__Memcpy_AllocTmpMem);
+TIMESTAMP_DEFINE(say__Memcpy_ConvertType);
+TIMESTAMP_DEFINE(say__Memcpy_AddrTranslate);
+TIMESTAMP_DEFINE(say__Memcpy_SubmitTask);
+TIMESTAMP_DEFINE(say__Sync_WaitForTask);
+TIMESTAMP_DEFINE(say__EventRec_AllocTask);
+TIMESTAMP_DEFINE(say__EventRec_Submit);
 }  // namespace runtime
 }  // namespace cce
