@@ -21,6 +21,7 @@ protobuf_generate(adumpHostProto adumpHostProtoSrcs adumpHostProtoHeaders ${adum
 
 set(adumpBaseProtoList
     "${ADUMP_DIR}/proto/op_mapping.proto"
+    "${ADUMP_DIR}/proto/op_mapping_v2.proto"
 )
 
 protobuf_generate(ascend_dump_protos adumpBaseProtoSrcs adumpBaseProtoHeaders ${adumpBaseProtoList} TARGET)
