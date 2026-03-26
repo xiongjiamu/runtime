@@ -5199,6 +5199,7 @@ static void BinaryMemFree(const Device * const device, Program * const prog, uin
     return;
 }
 
+TIMESTAMP_DEFINE(BinaryPoolMemCopySync);
 rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
 {
     void *devMem = nullptr;
@@ -5254,7 +5255,9 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
     if (isPoolMem) {
+        TIMESTAMP_BEGIN(BinaryPoolMemCopySync);
         error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
+        TIMESTAMP_END(BinaryPoolMemCopySync);
     } else {
         uint32_t adviseSize = devSize + INSTR_ALIGN_SIZE;
         error = prog->BinaryMemCopySync(devMem, adviseSize, size, data, device, readonly);
