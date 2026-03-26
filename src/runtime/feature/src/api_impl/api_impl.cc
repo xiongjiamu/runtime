@@ -3464,6 +3464,11 @@ TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
 TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_TryRecycleTask)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_LoadArgsInfo)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_ReportProfData)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_AddTaskToStream)
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3568,11 +3573,16 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(rtMemcpy);
     TIMESTAMP_DUMP(rtsMemcpy);
     TIMESTAMP_DUMP(rtsMemcpyBatch);
+    TIMESTAMP_DUMP(halGetDeviceInfoByBuff);
     TIMESTAMP_DUMP(MemCopySync_drv);
     TIMESTAMP_DUMP(rtMemcpy2D);
     TIMESTAMP_DUMP(ModuleMemAlloc);
     TIMESTAMP_DUMP(ModuleMemCpy);
     TIMESTAMP_DUMP(PushTask);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_TryRecycleTask);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_LoadArgsInfo);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_ReportProfData);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_AddTaskToStream);
 }
 
 void ApiImpl::DumpTimeStampPart2() const

@@ -395,10 +395,16 @@ rtError_t SubmitTaskDc(TaskInfo *submitTask, Stream *stm, uint32_t * const flipT
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_TryRecycleTask)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_LoadArgsInfo)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_ReportProfData)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_AddTaskToStream)
 rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId)
 {
     StarsEngine* engine = (StarsEngine*)(((RawDevice*)(stm->Device_()))->Engine_());
+    TIMESTAMP_BEGIN(AllocTaskAndSendStars_TryRecycleTask);
     rtError_t error = engine->TryRecycleTask(stm);
+    TIMESTAMP_END(AllocTaskAndSendStars_TryRecycleTask);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -475,7 +481,9 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
         TIMESTAMP_END(TaskRes_AllocTask);
     }
 
+    TIMESTAMP_BEGIN(AllocTaskAndSendStars_LoadArgsInfo);
     error =  LoadArgsInfo(submitTask, stm, taskResId);
+    TIMESTAMP_END(AllocTaskAndSendStars_LoadArgsInfo);
     COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
         error, stm->StreamUnLock(); (void)taskFactory->Recycle(taskInfo);,
         "LoadArgsInfo failed.");
@@ -488,7 +496,9 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     SaveTaskInfo(taskInfo, submitTask);
     TIMESTAMP_END(SaveTaskInfo);
     COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+    TIMESTAMP_BEGIN(AllocTaskAndSendStars_ReportProfData);
     engine->ReportProfData(taskInfo);
+    TIMESTAMP_END(AllocTaskAndSendStars_ReportProfData);
 
     // set stream for task after task alloc
     const uint32_t sendSqeNum = GetSendSqeNum(taskInfo);
@@ -516,7 +526,9 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     TIMESTAMP_END(ToCommandV1);
 
     // update the host-side head and tail
+    TIMESTAMP_BEGIN(AllocTaskAndSendStars_AddTaskToStream);
     error = engine->AddTaskToStream(taskInfo, sendSqeNum);
+    TIMESTAMP_END(AllocTaskAndSendStars_AddTaskToStream);
     if (error != RT_ERROR_NONE) {
         stm->pendingNum_.Sub(1U);
         stm->StreamUnLock();
