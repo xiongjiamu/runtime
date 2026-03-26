@@ -63,6 +63,10 @@ if (PRODUCT_SIDE STREQUAL "device")
     set(HOST_PROTOBUF_STATIC_CXXFLAGS ${DEV_PROTOBUF_STATIC_CXXFLAGS})
 endif()
 
+if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+    message("1111111111111111 test have shared DIRECTORY include")
+endif ()
+
 include(${CMAKE_CURRENT_LIST_DIR}/protobuf_sym_rename.cmake)
 set(HOST_PROTOBUF_SHARED_CXXFLAGS "${HOST_PROTOBUF_SHARED_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
 set(HOST_PROTOBUF_STATIC_CXXFLAGS "${HOST_PROTOBUF_STATIC_CXXFLAGS} ${PROTOBUF_SYM_RENAME}")
@@ -167,6 +171,9 @@ if (NEED_BUILD_PROTOBUF)
     endif()
 endif()
 
+if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+    message("11111111111111112222 test have shared DIRECTORY include")
+endif ()
 
 # ==========================================================================================================
 # 5. Targets Definition & Linking
@@ -299,7 +306,10 @@ message("11111111111111111 Shared protobuf3 ")
         BUILD_COMMAND $(MAKE)
         INSTALL_COMMAND $(MAKE)
         install EXCLUDE_FROM_ALL TRUE
-     )
+    )
+    if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+        message("11111111111111113333 test have shared DIRECTORY include")
+    endif ()
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES 
         INTERFACE_INCLUDE_DIRECTORIES ${PROTOBUF_SHARED_PKG_DIR}/include
         IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
@@ -307,6 +317,9 @@ message("11111111111111111 Shared protobuf3 ")
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     add_dependencies(ascend_protobuf protobuf_shared_build)
     set(PROTOBUF_SHARED_LIB_DIR "${PROTOBUF_SHARED_PKG_DIR}/lib")
+    if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+        message("11111111111111114444 test have shared DIRECTORY include")
+    endif ()
 endif()
 
 # ---------------------------------------------------------
@@ -346,3 +359,7 @@ install(FILES
     DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
 )
 endif()
+
+ if (NOT EXISTS ${PROTOBUF_SHARED_PKG_DIR}/include)
+        message("11111111111111115555 test have shared DIRECTORY include")
+    endif ()
