@@ -7638,14 +7638,6 @@ TEST_F(ApiDavidTest, rtsRepairErrorForLinkError)
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     Device *device = rtInstance->DeviceRetain(0, 0);
-    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
-
-    MOCKER(halGetFaultEvent)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-
-    rtErrType errorType = RT_ERROR_OTHERS;
-    
     device->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
     error = rtsGetErrorVerbose(0, &errorInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
