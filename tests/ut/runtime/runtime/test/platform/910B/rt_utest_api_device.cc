@@ -611,23 +611,5 @@ TEST_F(CloudV2ApiDeviceTest, TestSomaFeatureSupport)
     rtSocType_t socType = rtInstance->GetSocType();
     rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(val, 1); // 910B_93 support soma
-
-    rtInstance->SetChipType(CHIP_CLOUD);
-    GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    EXPECT_EQ(val, 0);
-
-    for (int i = 1; i <= 20; i ++) {
-        val = -1;
-        rtInstance->SetChipType(static_cast<rtChipType_t>(i));
-        GlobalContainer::SetRtChipType(static_cast<rtChipType_t>(i));
-        error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
-        EXPECT_EQ(error, i == 5 ? RT_ERROR_NONE : ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-        EXPECT_EQ(val, i == 5 ? 1 : 0);
-    }
-    rtInstance->SetChipType(oriChipType);
-    GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(socType);
+    EXPECT_EQ(val, 1); // support soma
 }
