@@ -415,10 +415,8 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
     desc.location.id = deviceId; 
     desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
     accessDescs.push_back(desc);
-
     RawDevice *device = new RawDevice(0);
     device->Init();
-
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {
         .side = 1,
@@ -427,7 +425,6 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
         .maxSize = (10UL << 30),
         .reserve = 0
     };
-    
     size_t totalSize = (16UL * 1024 * 1024 * 1024);
     MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
         .stubs()
@@ -435,10 +432,8 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
         .will(returnValue(RT_ERROR_NONE));
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtMemPoolSetAccess(memPool, accessDescs.data(), accessDescs.size());
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     rtMemLocation location;
     location.type = RT_MEMORY_LOC_DEVICE;
     location.id = 0;
@@ -446,7 +441,6 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
     error = rtMemPoolGetAccess(memPool, &location, &flags);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(flags, RT_MEM_ACCESS_FLAGS_READWRITE);
-
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
@@ -454,20 +448,6 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
 
 TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
 {
-    rtStream_t streamId;
-    (void)rtStreamCreate(&streamId, 0);
-
-    std::vector<rtMemAccessDesc> accessDescs;
-    rtMemAccessDesc desc;
-    int32_t deviceId = 1;
-    desc.location.type = static_cast<rtMemLocationType>(1);
-    desc.location.id = deviceId; 
-    desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
-    accessDescs.push_back(desc);
-
-    RawDevice *device = new RawDevice(0);
-    device->Init();
-
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {
         .side = 1,
@@ -476,29 +456,34 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
         .maxSize = (10UL << 30),
         .reserve = 0
     };
-    
     size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    rtStream_t streamId;
+    (void)rtStreamCreate(&streamId, 0);
+    std::vector<rtMemAccessDesc> accessDescs;
+    rtMemAccessDesc desc;
+    int32_t deviceId = 1;
+    desc.location.type = static_cast<rtMemLocationType>(1);
+    desc.location.id = deviceId; 
+    desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    accessDescs.push_back(desc);
+    RawDevice *device = new RawDevice(0);
+    device->Init();
     MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
         .will(returnValue(RT_ERROR_NONE));
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     size_t size = 1;
     void *devPtr = nullptr;
     rtError_t ret = rtMemPoolMallocAsync(&devPtr, size, memPool, streamId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
- 
     error = rtSetDevice(1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-
     int32_t curDevId = -1;
     error = rtGetDevice(&curDevId);
-
     rtStream_t streamId1;
     (void)rtStreamCreate(&streamId1, 0);
-
     ret = rtMemPoolFreeAsync(devPtr, streamId1);
     EXPECT_NE(ret, RT_ERROR_NONE); // no permission
 

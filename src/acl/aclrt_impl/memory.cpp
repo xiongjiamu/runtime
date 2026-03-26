@@ -2261,7 +2261,6 @@ aclError aclrtMemPoolGetAccessImpl(aclrtMemPool memPool, aclrtMemLocation *locat
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAccess);
     ACL_LOG_DEBUG("start getting mempool access.");
-    // ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(virPtr);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(location);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(flags);
 
