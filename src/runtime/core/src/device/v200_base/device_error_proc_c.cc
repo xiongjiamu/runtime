@@ -953,11 +953,11 @@ static void TaskFailCallBackForCcuTask(const TaskInfo * const taskInfo, const ui
     rtExceptionExpandInfo_t *expandInfo = &(exceptionInfo.expandInfo);
 
     ParseAndGetCcuExceptionInfo(expandInfo, taskInfo, info);
-    rtError_t rtErrCode = RT_ERROR_TSFW_BASE;
+    rtError_t errCode = RT_ERROR_TSFW_BASE;
     if (taskInfo->mte_error != 0) {
-        (void)GetTsErrCodeMap(taskInfo->mte_error, &rtErrCode);
+        (void)GetTsErrCodeMap(taskInfo->mte_error, &errCode);
     }
-    exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
+    exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(errCode));
     exceptionInfo.taskid = taskInfo->taskSn;
     exceptionInfo.streamid = static_cast<uint32_t>(streamId);
     exceptionInfo.tid = threadId;
