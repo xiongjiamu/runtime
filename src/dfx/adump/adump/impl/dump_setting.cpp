@@ -133,6 +133,16 @@ bool DumpSetting::GetDumpStatus() const
     return dumpStatus_;
 }
 
+bool DumpSetting::GetDumpStatusEx() const
+{
+    return dumpStatus_;
+}
+
+bool DumpSetting::IsDumpDataStats() const
+{
+    return dumpData_.compare(DUMP_STATS_DATA) == 0;
+}
+
 bool DumpSetting::GetDumpDebugStatus() const
 {
     return dumpDebugStatus_;
