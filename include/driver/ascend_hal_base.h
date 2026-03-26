@@ -5695,7 +5695,7 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *si
  * @param [in]  policy: memory request policy
  * @return   0 for success, others for fail
  */
-DLLEXPORT DV_ONLINE drvError_t halMemPoolSetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_access_desc *desc, size_t count);
+DLLEXPORT DV_ONLINE drvError_t halMemPoolSetAccess(soma_mem_pool_t pool, struct drv_mem_access_desc *desc, size_t count);
  
 /**
  * @ingroup driver
@@ -5706,7 +5706,7 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolSetAccess(uint32_t devId, uint64_t pool
  * @param [in]  policy: memory release policy
  * @return   0 for success, others for fail
  */
-DLLEXPORT DV_ONLINE drvError_t halMemPoolGetAccess(uint32_t devId, uint64_t poolId, struct drv_mem_location *location, uint64_t *flags);
+DLLEXPORT DV_ONLINE drvError_t halMemPoolGetAccess(soma_mem_pool_t pool, struct drv_mem_location *location, uint64_t *flags);
 
 #ifdef __cplusplus
 }

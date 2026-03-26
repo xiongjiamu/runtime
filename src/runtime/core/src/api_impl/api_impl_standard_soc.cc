@@ -298,7 +298,6 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     RT_LOG(RT_LOG_INFO, "get device info by attr misc, deviceId=%u attr=%d", deviceId, attr);
 
     uint32_t userDeviceId = 0U;
-    rtChipType_t chipType = CHIP_BEGIN;
     rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(static_cast<uint32_t>(deviceId), &userDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "Get userDeviceId failed, error=%#x, drv devId=%u",
@@ -311,7 +310,18 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
             break;
         case RT_DEV_ATTR_WARP_SIZE:
             [[fallthrough]];
-
+        case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
+            [[fallthrough]];
+        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
+            error = GetDeviceSimtInfo(deviceId, attr, val);
+            break;
+        case RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE:
+            error = MemGetInfoByDeviceId(deviceId, false, &freeSize, &totalSize);
+            *val = static_cast<int64_t>(totalSize);
+            break;
+        case RT_DEV_ATTR_L2_CACHE_SIZE:
+            error = GetDeviceInfoFromPlatformInfo(userDeviceId, "SoCInfo", "l2_size", val);
+            break;
         case RT_DEV_ATTR_IS_VIRTUAL:
             unsigned int split_mode;
             drvError_t drvError;
@@ -333,10 +343,8 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
             error = RT_GET_DRV_ERRCODE(drvError);
             break;
         case RT_DEV_ATTR_IS_SUPPORT_SOMA:
-            chipType = Runtime::Instance()->GetChipType();
             *val = 1;
-            if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_SOMA) ||
-                &halMemPoolCreate == nullptr || &halMemPoolDestroy == nullptr || &halMemPoolMalloc == nullptr ||
+            if (&halMemPoolCreate == nullptr || &halMemPoolDestroy == nullptr || &halMemPoolMalloc == nullptr ||
                 &halMemPoolFree == nullptr) {
                 *val = 0;
                 RT_LOG(RT_LOG_WARNING, "[drv api] SOMA's drv apis don't exist, SOMA feature does not support.");
