@@ -845,6 +845,7 @@ rtError_t ApiImpl::AppendLaunchHostInfo(rtLaunchArgs_t* const hdl, size_t const 
 
 rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const prog)
 {
+    TIMESTAMP_BEGIN(api_BinaryLoad);
     RT_LOG(RT_LOG_DEBUG, "BinaryLoad, magic=%#x, binary length=%u.", bin->magic, bin->length);
     Program *programPtr = nullptr;
     Context * const curCtx = CurrentContext();
@@ -865,7 +866,9 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
     }
 
     Device * const dev = curCtx->Device_();
+    TIMESTAMP_BEGIN(runtime_BinaryLoad);
     error = Runtime::Instance()->BinaryLoad(dev, programPtr);
+    TIMESTAMP_END(runtime_BinaryLoad);
     if (error != RT_ERROR_NONE) {
         delete programPtr;
         RT_LOG(RT_LOG_WARNING, "BinaryLoad failed, retCode=%#x", error);
@@ -874,6 +877,7 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
 
     *prog = programPtr;
     RT_LOG(RT_LOG_DEBUG, "BinaryLoad device_id=%u, hdl=0x%x.", dev->Id_(), programPtr);
+    TIMESTAMP_END(api_BinaryLoad);
     return RT_ERROR_NONE;
 }
 
@@ -3464,6 +3468,13 @@ TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
 TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
+TIMESTAMP_EXTERN(api_BinaryLoad);
+TIMESTAMP_EXTERN(runtime_BinaryLoad);
+TIMESTAMP_EXTERN(MemAdvise);
+TIMESTAMP_EXTERN(DevMemAllocHugePageManaged_halMemAlloc);
+TIMESTAMP_EXTERN(DevMemAlloc1GHugePage_halMemAlloc);
+TIMESTAMP_EXTERN(DevMemAllocManaged_halMemAlloc);
+TIMESTAMP_EXTERN(BinaryPoolMemCopySync);
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3573,6 +3584,13 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(ModuleMemAlloc);
     TIMESTAMP_DUMP(ModuleMemCpy);
     TIMESTAMP_DUMP(PushTask);
+    TIMESTAMP_DUMP(api_BinaryLoad);
+    TIMESTAMP_DUMP(runtime_BinaryLoad);
+    TIMESTAMP_DUMP(MemAdvise);
+    TIMESTAMP_DUMP(DevMemAllocHugePageManaged_halMemAlloc);
+    TIMESTAMP_DUMP(DevMemAlloc1GHugePage_halMemAlloc);
+    TIMESTAMP_DUMP(DevMemAllocManaged_halMemAlloc);
+    TIMESTAMP_DUMP(BinaryPoolMemCopySync);
 }
 
 void ApiImpl::DumpTimeStampPart2() const
