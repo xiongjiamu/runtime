@@ -74,7 +74,7 @@
         <file value="runtime-targets.cmake"/>
         <file value="runtime-targets-release.cmake"/>
     </file_info>
-    <block_info dependtree="false" dst_path="runtime" block_conf_path="ascend">
+    <block_info dependtree="false" dst_path="" block_conf_path="ascend">
         <block name="EngineeringCommon"/>
         <block name="EngineeringFiles"/>
         <block name="SetEnvCommon"/>

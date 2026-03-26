@@ -210,14 +210,18 @@ add_library(ascend_protobuf INTERFACE)
 if (NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
+    target_include_directories(ascend_protobuf INTERFACE 
+        $<BUILD_INTERFACE:${PROTOBUF_INCLUDE_DIRS}
+    )
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
 elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND ASCEND_PROTOBUF_SHARED_LIB)
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
+    target_include_directories(ascend_protobuf INTERFACE 
+        $<BUILD_INTERFACE:${PROTOBUF_INCLUDE_DIRS}>
+    )
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
@@ -229,7 +233,9 @@ else()
         BUILD_COMMAND $(MAKE) INSTALL_COMMAND $(MAKE) install EXCLUDE_FROM_ALL TRUE
     )
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_SHARED_PKG_DIR}/include)
+    target_include_directories(ascend_protobuf INTERFACE 
+        $<BUILD_INTERFACE:${PROTOBUF_SHARED_PKG_DIR}/include>
+    )
     target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
     add_dependencies(ascend_protobuf protobuf_shared_build)
     set(PROTOBUF_SHARED_LIB_DIR "${PROTOBUF_SHARED_PKG_DIR}/lib")
@@ -272,3 +278,7 @@ install(FILES
     DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
 )
 endif()
+
+install(TARGETS ascend_protobuf
+    EXPORT runtime-targets
+)

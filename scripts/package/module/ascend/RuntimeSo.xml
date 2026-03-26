@@ -70,7 +70,7 @@
         <file value="libascend_hal.so" file_type="shared"/>
         <file value="libascendcl.so" file_type="shared"/>
     </file_info>
-        <file_info value="runtime_lib_devlib_X86" copy_type="delivery" src_path="" dst_path="devlib/linux/x86_64" install_path="$(TARGET_ENV)/devlib/linux/x86_64" install_mod="440" optional="true">
+        <file_info value="runtime_lib_devlib_X86" copy_type="delivery" src_path="" dst_path="$(TARGET_ENV)/devlib/linux/x86_64" install_path="$(TARGET_ENV)/devlib/linux/x86_64" install_mod="440" optional="true">
         <file value="libacl_rt.so" file_type="shared"/>
         <file value="libacl_tdt_channel.so" file_type="shared"/>
         <file value="libacl_tdt_queue.so" file_type="shared"/>

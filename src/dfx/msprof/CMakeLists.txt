@@ -26,6 +26,7 @@ target_include_directories(msprof_headers INTERFACE
     $<INSTALL_INTERFACE:include/msprof/toolchain>
 )
 
+install(TARGETS msprof_headers export runtime-targets)
 add_subdirectory(collector)
 
 add_custom_target(profiling

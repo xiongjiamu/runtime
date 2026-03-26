@@ -313,8 +313,9 @@ install(FILES
 )
 
 # TODO: ge so packed temporarily for debugging, this need be reverted after ge code has been moved to ge repository.
-install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime runtime_common runtime_v100 runtime_v201
+install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel xpu_tprt runtime runtime_common runtime_v100 runtime_v201
         mmpa static_mmpa error_manager platform awatchdog_share runtime_v200
+        EXPORT runtime-targets
         LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
         ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
@@ -348,6 +349,7 @@ install(FILES
 
 # cpu scheduler targets 
 install(TARGETS ${SCHED_TARGETS}
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )

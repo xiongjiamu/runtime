@@ -72,13 +72,13 @@ set_subprj_package()
 
  add_library(runtime_headers_include INTERFACE)
  	 target_include_directories(runtime_headers_include INTERFACE
- 	   $<BUILD_INTERFACE:$(RUNTIME_DIR)/include>
+ 	   $<BUILD_INTERFACE:${RUNTIME_DIR}/include>
  	   $<INSTALL_INTERFACE:include>
  	  )
  	 
  	 add_library(runtime_headers_pkg_inc INTERFACE)
  	 target_include_directories(runtime_headers_pkg_inc INTERFACE
- 	   $<BUILD_INTERFACE:$(RUNTIME_DIR)/pkg_inc>
+ 	   $<BUILD_INTERFACE:${RUNTIME_DIR}/pkg_inc>
  	   $<INSTALL_INTERFACE:pkg_inc>
  	 )
  	 
