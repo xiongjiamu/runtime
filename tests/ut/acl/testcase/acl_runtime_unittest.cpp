@@ -7199,16 +7199,30 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAccess)
     rtError_t error = aclrtMemPoolCreate(&memPool, &poolProp);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_NONE;
+    aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_READWRITE;
     aclrtMemLocation location;
     location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
     location.id = 1U;
-    aclrtMemAccessDesc desc;
-    desc.flags = flags;
-    desc.location = location;
+    aclrtMemAccessDesc desc[1];
+    desc[0].flags = flags;
+    desc[0].location = location;
+    constexpr uint32_t rsvMaxSize = sizeof(aclrtMemAccessDesc::rsv) / sizeof(uint8_t);
+    for (uint32_t i = 0U; i < rsvMaxSize; i++) {
+        desc[0].rsv[i] = 0U;
+    }
 
-    auto ret = aclrtMemPoolSetAccess(memPool, &desc, 3);
+    auto ret = aclrtMemPoolSetAccess(memPool, desc, 1);
     EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolSetAccess(_,_,_))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+                .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
     EXPECT_EQ(ret, ACL_SUCCESS);

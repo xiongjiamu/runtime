@@ -951,6 +951,9 @@ public:
     MOCK_METHOD3(rtIpcMemImportPidInterServer, rtError_t(const char *key, const rtServerPid *serverPids, size_t num));
     MOCK_METHOD4(rtMemSetAccess, rtError_t(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count));
     MOCK_METHOD3(rtMemGetAccess, rtError_t(void *virPtr, rtMemLocation *location, uint64_t *flag));
+    
+    MOCK_METHOD3(rtMemPoolSetAccess, rtError_t(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count));
+    MOCK_METHOD3(rtMemPoolGetAccess, rtError_t(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags));
 
     MOCK_METHOD2(rtsNotifyBatchReset, rtError_t(rtNotify_t *notifies, uint32_t num));
     MOCK_METHOD4(rtsNotifyGetExportKey, rtError_t(rtNotify_t notify, char_t *key, uint32_t len, uint64_t flags));

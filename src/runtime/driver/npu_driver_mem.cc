@@ -2560,10 +2560,13 @@ rtError_t NpuDriver::GetAddrModuleId(void *memcpyAddr, uint32_t *moduleId)
 rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemAccessDesc *desc, size_t count)
 {
     drvError_t drvRet = DRV_ERROR_NONE;
-
     COND_RETURN_WARN(&halMemPoolSetAccess == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolSetAccess does not exist");
 
-    drvRet = halMemPoolSetAccess(deviceId, poolId, RtPtrToPtr<struct drv_mem_access_desc *>(desc), count);
+    soma_mem_pool_t pool = {
+        .poolId = poolId,
+        .devId = deviceId
+    };
+    drvRet = halMemPoolSetAccess(pool, RtPtrToPtr<struct drv_mem_access_desc *>(desc), count);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolSetAccess does not support.");
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api]HalMemPoolSetAccess failed. drvRetCode=%d.", static_cast<int32_t>(drvRet));
@@ -2575,10 +2578,14 @@ rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t po
 
 rtError_t NpuDriver::MemPoolGetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemLocation *location, rtMemAccessFlags *flags)
 {
-    UNUSED(deviceId);
     COND_RETURN_WARN(&halMemPoolGetAccess == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolGetAccess does not exist");
 
-    const drvError_t drvRet = halMemPoolGetAccess(location->id, poolId, RtPtrToPtr<struct drv_mem_location *>(location), RtPtrToPtr<uint64_t*>(flags));
+    soma_mem_pool_t pool = {
+        .poolId = poolId,
+        .devId = deviceId
+    };
+
+    const drvError_t drvRet = halMemPoolGetAccess(pool, RtPtrToPtr<struct drv_mem_location *>(location), RtPtrToPtr<uint64_t*>(flags));
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] HalMemPoolGetAccess does not support.");
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api]halMemGetAccess failed. drvRetCode=%d.", static_cast<int32_t>(drvRet));
