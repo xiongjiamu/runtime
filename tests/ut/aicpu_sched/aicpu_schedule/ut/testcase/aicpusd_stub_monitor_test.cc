@@ -28,7 +28,6 @@ TEST_F(AicpuStubMonitorTEST, HandleOpTimeoutTest) {
     AicpuMonitor::GetInstance().HandleOpTimeout();
     AicpuMonitor::GetInstance().InitAsyncOpTimer();
     AicpuMonitor::GetInstance().SendKillMsgToTsd();
-    AicpuMonitor::GetInstance().SendKillMsgToTsd(10);
     AicpuMonitor::GetInstance().SetOpTimeoutFlag(0U);
     aicpu::TimerHandle timerId = 0UL;
     AicpuMonitor::GetInstance().SetOpTimerEndTime(timerId);
@@ -42,7 +41,7 @@ TEST_F(AicpuStubMonitorTEST, InitMonitorTest) {
 }
 
 TEST_F(AicpuStubMonitorTEST, SendKillMsgToTsdTest) {
-    AicpuMonitor::GetInstance().SendKillMsgToTsd(2);
+    AicpuMonitor::GetInstance().SendKillMsgToTsd();
     EXPECT_EQ(AicpuMonitor::GetInstance().deviceId_, 0);
 }
 
