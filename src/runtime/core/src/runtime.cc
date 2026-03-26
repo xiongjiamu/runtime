@@ -81,8 +81,26 @@ enum AiCpuProfilingConfig : uint32_t {
     PROFILING_FEATURE_MODEL_MODE = 2U,   // bit2 means profiling mode of model
     PROFILING_FEATURE_TIME = 3U,         // bit3 means l0
     PROFILING_FEATURE_TIME_L1 = 4U,      // bit4 means l1
-    PROFILING_FEATURE_TIME_L2 = 5U       // bit5 means l2
+    PROFILING_FEATURE_TIME_L2 = 5U,      // bit5 means l2
+    PROFILING_FEATURE_TIME_L3 = 6U,      // bit6 means l3
 };
+
+static const char_t* g_snapShotStageStr[] = {
+    "RT_SNAPSHOT_LOCK_PRE",
+    "RT_SNAPSHOT_BACKUP_PRE",
+    "RT_SNAPSHOT_BACKUP_POST",
+    "RT_SNAPSHOT_RESTORE_PRE",
+    "RT_SNAPSHOT_RESTORE_POST",
+    "RT_SNAPSHOT_UNLOCK_POST"
+};
+
+static const char_t* GetSnapShotStageString(rtSnapShotStage stage)
+{
+    if (stage >= RT_SNAPSHOT_LOCK_PRE && stage <= RT_SNAPSHOT_UNLOCK_POST) {
+        return g_snapShotStageStr[stage];
+    }
+    return "UNKNOWN";
+}
 }
 
 TIMESTAMP_EXTERN(rtBinaryLoad_DevMemAlloc);
@@ -1336,10 +1354,6 @@ rtError_t Runtime::Init()
     error = InitSetRuntimeVersion();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
-    
-    error = PoolRegistry::Instance().Init();
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
-        error, "Failed to Init PoolRegistry.");
 
     TsdClientInit();
     excptCallBack_ = nullptr;
@@ -1698,6 +1712,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     (void)GetPrefetchCnt(prog, kernelPtr);
     kernelPtr->SetKernelVfType_(info1.kernelVfType);
     kernelPtr->SetShareMemSize_(info1.shareMemSize);
+    kernelPtr->SetKernelType_(prog->Machine());
     if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
@@ -2927,7 +2942,9 @@ rtError_t Runtime::HandleAiCpuProfiling(
     if ((profConfig & PROF_TASK_TIME_L2_MASK) != 0UL) {
         profSwitch |= (1U << static_cast<uint32_t>(PROFILING_FEATURE_TIME_L2));
     }
-
+    if ((profConfig & PROF_TASK_TIME_L3_MASK) != 0UL) {
+        profSwitch |= (1U << static_cast<uint32_t>(PROFILING_FEATURE_TIME_L3));
+    }
     profSwitch |= ((profSwitchHi >> 32ULL) & 0xFFFF0000ULL);  // 32是因为profSwitch是uint32，且只需要profSwitchHi的高16位
 
     RT_LOG(RT_LOG_INFO, "Handle aicpu profiling, profSwitch=%#" PRIx64, profSwitch);
@@ -4626,15 +4643,10 @@ rtError_t Runtime::SnapShotCallbackRegister(const rtSnapShotStage stage, rtSnapS
     const auto &callBackIter = std::find_if(callBackList.begin(),
         callBackList.end(),
         [callback](const SnapShotCallBackInfo &info) { return info.callback == callback; });
-    if (callBackIter != callBackList.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function already registered for this stage, stage:%d, callback=%p.",
-            stage,
-            callback);
-        return RT_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != callBackList.end(), RT_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED,
+        "Callback function %p has been registered in the %s phase.", callback, GetSnapShotStageString(stage));
     callBackList.push_back({callback, args});
-    RT_LOG(RT_LOG_EVENT, "register snapshot callback finish, stage:%d, callback=%p.", stage, callback);
+    RT_LOG(RT_LOG_EVENT, "register snapshot callback finish, stage:%s, callback=%p.", GetSnapShotStageString(stage), callback);
     return RT_ERROR_NONE;
 }
 
@@ -4647,7 +4659,7 @@ rtError_t Runtime::SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSna
     NULL_PTR_RETURN_MSG_OUTER(callback, RT_ERROR_INVALID_VALUE);
     const std::unique_lock<std::mutex> snapShotMapLock(snapShotCallBackMapMutex_);
     if (snapShotCallBackMap_.find(stage) == snapShotCallBackMap_.end()) {
-        RT_LOG(RT_LOG_ERROR, "no callback function was registered for this stage, stage:%d.", stage);
+        RT_LOG(RT_LOG_ERROR, "no callback function was registered for this stage, stage:%s.", GetSnapShotStageString(stage));
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -4655,12 +4667,10 @@ rtError_t Runtime::SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSna
     const auto &callBackIter = std::find_if(callBackList.begin(),
         callBackList.end(),
         [callback](const SnapShotCallBackInfo &info) { return info.callback == callback; });
-    if (callBackIter == callBackList.end()) {
-        RT_LOG(RT_LOG_ERROR, "this callback function was not registered for this stage, stage:%d, callback=%p.", stage, callback);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter == callBackList.end(), RT_ERROR_INVALID_VALUE,
+        "Callback function %p has not been registered in the %s phase.", callback, GetSnapShotStageString(stage));
     (void)callBackList.erase(callBackIter);
-    RT_LOG(RT_LOG_EVENT, "unregister snapshot callback successfully, stage:%d, callback=%p.", stage, callback);
+    RT_LOG(RT_LOG_EVENT, "unregister snapshot callback successfully, stage:%s, callback=%p.", GetSnapShotStageString(stage), callback);
     return RT_ERROR_NONE;
 }
 
@@ -4669,7 +4679,7 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
     const std::unique_lock<std::mutex> SnapShotMapLock(snapShotCallBackMapMutex_);
     const auto& iter = snapShotCallBackMap_.find(stage);
     if (iter == snapShotCallBackMap_.end()) {
-        RT_LOG(RT_LOG_INFO, "no callback function was registered for this stage, stage:%d.", stage);
+        RT_LOG(RT_LOG_INFO, "no callback function was registered for this stage, stage:%s.", GetSnapShotStageString(stage));
         return RT_ERROR_NONE;
     }
 
@@ -4692,8 +4702,8 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
             error = snapShotCallBackInfo.callback(userDeviceId, snapShotCallBackInfo.args);
             COND_RETURN_ERROR_MSG_INNER(
                 error != RT_ERROR_NONE, RT_ERROR_SNAPSHOT_CALLBACK_FAILED,
-                "snapshot call back func execution failed, drv devId=%d, user devId=%u, stage:%d, error=%#x", devId,
-                userDeviceId, stage, static_cast<uint32_t>(error))
+                "snapshot call back func execution failed, drv devId=%d, user devId=%u, stage:%s, error=%#x", devId,
+                userDeviceId, GetSnapShotStageString(stage), static_cast<uint32_t>(error))
         }
     }
     return RT_ERROR_NONE;

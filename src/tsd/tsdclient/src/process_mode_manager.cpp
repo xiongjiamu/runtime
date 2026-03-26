@@ -2239,6 +2239,7 @@ TSD_StatusT ProcessModeManager::CompareAndSendCommonSinkPkg(const std::string &p
         if (this->IsCommonSinkHostAndDevicePkgSame(pkgPureName)) {
             TSD_INFO("checksum of driver package[%s] is same as device[%u], idle[%d], skip send",
                 this->GetHostCommonSinkPackHashValue(pkgPureName).c_str(),
+                this->logicDeviceId_,
                 this->deviceIdle_);
             return true;
         }
@@ -2273,7 +2274,7 @@ bool ProcessModeManager::SupportLoadPkg(const std::string &pkgName) const
         }
     }
 
-    TSD_INFO("current device chip:%u dose not support package:%s", currentChipType, pkgName.c_str());
+    TSD_RUN_INFO("current device chip:%u does not support package:%s", currentChipType, pkgName.c_str());
     return false;
 }
 

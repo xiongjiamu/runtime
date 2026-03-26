@@ -29,6 +29,7 @@
 #include "device_state_callback_manager.hpp"
 #include "task_fail_callback_manager.hpp"
 #include "prof_ctrl_callback_manager.hpp"
+#include "event_state_callback_manager.hpp"
 #include "profiling_agent.hpp"
 #include "error_message_manage.hpp"
 #include "device_msg_handler.hpp"
@@ -65,6 +66,7 @@
 #include "event_task.h"
 #include "kernel_utils.hpp"
 #include "uvm_callback.hpp"
+#include "api_soma.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1672,8 +1674,16 @@ rtError_t ApiImpl::StreamSynchronize(Stream * const stm, const int32_t timeout)
         RT_LOG(RT_LOG_INFO, "Ctx switch back, stream_id=%d, current ctx=%#" PRIx64,
             curStm->Id_(), static_cast<uint64_t>(reinterpret_cast<uintptr_t>(CurrentContext())));
     }
+
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
+
     return errCode;
 }
+
 
 rtError_t ApiImpl::StreamQuery(Stream * const stm)
 {
@@ -2045,6 +2055,7 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
 rtError_t ApiImpl::EventDestroy(Event *evt)
 {
     TIMESTAMP_NAME(__func__);
+    EventStateCallbackManager::Instance().Notify(nullptr, evt, EventStatePeriod::EVENT_STATE_PERIOD_DESTROY);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
         IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
@@ -2252,7 +2263,12 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
         error = evt->Synchronize(timeout);
     }
     ERROR_RETURN(error, "Synchronize event failed.");
-    RT_LOG(RT_LOG_INFO, "Event synchronize exit");
+    RT_LOG(RT_LOG_INFO, "Event synchronize success, trigger implicit mempool trim (exclude graph pool).");
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
+
     return error;
 }
 
@@ -2332,8 +2348,20 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
 
     const uint64_t tmpSize = (((size + 0x1FU) >> 5U) << 5U); // 32 byte align
 
-    return (curCtx->Device_()->Driver_())
-        ->DevMemAlloc(devPtr, tmpSize, type, curCtx->Device_()->Id_(), moduleId);
+    auto driver = curCtx->Device_()->Driver_();
+    uint32_t devId = curCtx->Device_()->Id_();
+    rtError_t ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
+
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
+        rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(true);
+        if (trimRet != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+        }
+        ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
+        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "DevMemAlloc retry after trim failed, ret=%d.", ret);
+    }
+    return ret;
 }
 
 rtError_t ApiImpl::DevFree(void * const devPtr)
@@ -2341,6 +2369,18 @@ rtError_t ApiImpl::DevFree(void * const devPtr)
     RT_LOG(RT_LOG_INFO, "device free mem=0x%llx", reinterpret_cast<uint64_t *>(devPtr));
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext(false);
+    rtError_t error = DevFreeStatic(devPtr, curCtx);
+
+    if ((error == RT_ERROR_NONE) && Runtime::Instance()->ApiSoma_()->InMemPoolRegion(devPtr)) {
+        RT_LOG(RT_LOG_INFO, "Pointer %#" PRIx64 " is in SOMA memory pool range, assuming it's allocated by async api.",
+            RtPtrToValue(devPtr));
+        return Runtime::Instance()->ApiSoma_()->MemPoolFreeSync(devPtr);
+    }
+    return error;
+}
+
+rtError_t ApiImpl::DevFreeStatic(void * const devPtr, Context * const curCtx)
+{
     Driver *curDrv = nullptr;
     Runtime* rt = Runtime::Instance();
     uint32_t id = RT_MAX_DEV_NUM;
@@ -2770,7 +2810,6 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
 {
     RT_LOG(RT_LOG_DEBUG, "async memcpy, count=%" PRIu64 ", kind=%d", cnt, kind);
-    UNUSED(checkKind);
     UNUSED(memcpyConfig);
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext();
@@ -2783,6 +2822,15 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     }
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+
+ 	if (UvmCallback::IsUvmMem(src, cnt) || UvmCallback::IsUvmMem(dst, cnt)) {
+        rtMemcpyCallbackParam *params = new (std::nothrow) rtMemcpyCallbackParam;
+        NULL_PTR_RETURN_MSG(params, RT_ERROR_MEMORY_ALLOCATION);
+        UvmCallback::CreateMemcpyCallbackParam(dst, destMax, src, cnt, kind, checkKind, curStm, params);
+        rtError_t error = LaunchHostFunc(curStm, UvmCallback::MemcpyAsyncCallback, static_cast<void *>(params));
+        ERROR_PROC_RETURN_MSG_INNER(error, delete params, "CallbackLaunch fails in MemcopyAsync, err:%#x.", static_cast<uint32_t>(error));
+        return RT_ERROR_NONE;
+    }
 
     if (addrCfg != nullptr) {
         Device* device = curStm->Device_();
@@ -3763,7 +3811,15 @@ rtError_t ApiImpl::DeviceSynchronize(const int32_t timeout)
     TIMESTAMP_NAME(__func__);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    return curCtx->Synchronize(timeout);
+    rtError_t error = curCtx->Synchronize(timeout);
+
+    RT_LOG(RT_LOG_INFO, "Trigger implicit mempool trim (exclude graph pool).");
+    rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(false);
+    if (trimRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "Implicit mempool trim with errors, ret=%d.", trimRet);
+    }
+
+    return error;
 }
 
 rtError_t ApiImpl::DeviceTaskAbort(const int32_t devId, const uint32_t timeout)
@@ -5447,6 +5503,11 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     RT_LOG(RT_LOG_INFO, "GetRtCapability chip_type=%d", chipType);
+
+    if (featureType == FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH) {
+        *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+        return RT_ERROR_NONE;
+    }
 
     if ((featureType == FEATURE_TYPE_MEMCPY) && (featureInfo == static_cast<int32_t>(MEMCPY_INFO_SUPPORT_ZEROCOPY))) {
         *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
@@ -9057,7 +9118,7 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
             error = UpdateWaitValueTaskParams(taskInfo, params);
             break;
         default:
-            RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[0, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");
+            RT_LOG_OUTER_MSG_INVALID_PARAM(params->type, "[1, " + std::to_string(RT_TASK_VALUE_WAIT) + "]");
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
@@ -9078,11 +9139,15 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
 
+    if (captureModel->GetCaptureModelStatus() == RT_CAPTURE_MODEL_STATUS_READY) {
+        return RT_ERROR_NONE;
+    }
+
     if (captureModel->GetCaptureModelStatus() != RT_CAPTURE_MODEL_STATUS_UPDATING) {
         RT_LOG(
             RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
             captureModel->GetCaptureModelStatus());
-        return RT_ERROR_MODEL_NOT_READY_FOR_UPDATE;
+        return RT_ERROR_MODEL_UPDATE_FAILED;
     }
 
     rtError_t ret = captureModel->Update();
