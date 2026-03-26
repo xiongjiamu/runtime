@@ -2323,6 +2323,7 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* ca
         if (posIt != posList.end()) {
             posList.erase(posIt);
         } else {
+            captureModelExeInfoLock_.unlock();
             return RT_ERROR_NONE;
         }
 
