@@ -59,7 +59,7 @@ target_include_directories(atrace_headers INTERFACE
     $<INSTALL_INTERFACE:include/atrace>
     $<INSTALL_INTERFACE:include/atrace/utrace>
 )
-
+install(TARGETS atrace_headers EXPORT runtime-targets)
 add_subdirectory(common)
 add_subdirectory(atrace)
 add_subdirectory(awatchdog)
