@@ -69,3 +69,27 @@ install(FILES
 )
 
 set_subprj_package()
+
+ add_library(runtime_headers_include INTERFACE)
+ 	 target_include_directories(runtime_headers_include INTERFACE
+ 	   $<BUILD_INTERFACE:$(RUNTIME_DIR)/include>
+ 	   $<INSTALL_INTERFACE:include>
+ 	  )
+ 	 
+ 	 add_library(runtime_headers_pkg_inc INTERFACE)
+ 	 target_include_directories(runtime_headers_pkg_inc INTERFACE
+ 	   $<BUILD_INTERFACE:$(RUNTIME_DIR)/pkg_inc>
+ 	   $<INSTALL_INTERFACE:pkg_inc>
+ 	 )
+ 	 
+ 	 add_library(runtime_headers INTERFACE)
+ 	 target_link_libraries(runtime_headers INTERFACE
+ 	   runtime_headers_include
+ 	   runtime_headers_pkg_inc
+ 	 )
+ 	 
+ 	 install(TARGETS runtime_headers runtime_headers_include runtime_headers_pkg_inc
+ 	   EXPORT runtime-targets  
+ 	 )
+ 	 
+ 	 include(${RUNTIME_DIR}/cmake/runtime_cmake_export.cmake)
