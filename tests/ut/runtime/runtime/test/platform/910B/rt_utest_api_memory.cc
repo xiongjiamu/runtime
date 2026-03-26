@@ -449,12 +449,7 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
 TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
 {
     rtMemPool_t memPool = nullptr;
-    rtMemPoolProps poolProps = {
-        .side = 1,
-        .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
-        .maxSize = (10UL << 30),
-        .reserve = 0
+    rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0
     };
     size_t totalSize = (16UL * 1024 * 1024 * 1024);
     rtStream_t streamId;
@@ -468,10 +463,7 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
     accessDescs.push_back(desc);
     RawDevice *device = new RawDevice(0);
     device->Init();
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx) .stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize))).will(returnValue(RT_ERROR_NONE));
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
     size_t size = 1;
@@ -486,10 +478,8 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
     (void)rtStreamCreate(&streamId1, 0);
     ret = rtMemPoolFreeAsync(devPtr, streamId1);
     EXPECT_NE(ret, RT_ERROR_NONE); // no permission
-
     error = rtMemPoolSetAccess(memPool, accessDescs.data(), accessDescs.size());
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     rtMemLocation location;
     location.type = RT_MEMORY_LOC_DEVICE;
     location.id = 0;
@@ -497,13 +487,10 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
     error = rtMemPoolGetAccess(memPool, &location, &flags);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(flags, RT_MEM_ACCESS_FLAGS_READWRITE);
-
     ret = rtMemPoolFreeAsync(devPtr, streamId1);
     EXPECT_EQ(ret, RT_ERROR_NONE); // no permission
-
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     error = rtDeviceReset(1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
