@@ -129,7 +129,7 @@ enum class TaskAbortCallbackType : uint8_t {
     TASK_ABORT_TYPE_MAX
 };
 
-typedef struct {
+struct {
     uint32_t eventId;
     uint16_t nodeType;
 } DeviceFaultInfo_t;
