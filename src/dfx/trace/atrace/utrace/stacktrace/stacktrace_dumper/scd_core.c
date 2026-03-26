@@ -13,6 +13,7 @@
 #include "scd_log.h"
 #include "scd_util.h"
 #include "stacktrace_err_code.h"
+#include <unistd.h>
 
 #define SCD_ARGC_NUM 2
 #define SCD_SLEEP_INTERVAL      (100 * 1000) // ms
@@ -76,6 +77,7 @@ int32_t MAIN(int32_t argc, const char **argv)
         SCD_DLOG_ERR("init log cat failed, ret=%d.", ret);
         return SCD_ERR_CODE_INIT_LOGCAT;
     }
+    sleep(11);
     STACKTRACE_LOG_RUN("sub process start, pid=%d.", getpid());
     STACKTRACE_LOG_RUN("handle signal(%d) received by thread(%u).", args.signo, args.crashTid);
     ret = ScdProcessDump(&args);
