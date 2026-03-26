@@ -167,7 +167,6 @@ private:
     int32_t graphId_;
     bool canDelete_;
     bool isIPCPool_;
-    // bool devAccess_[128]; // 1 rw, 0 none
 };
 
 struct SegmentManagerComparator {

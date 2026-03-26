@@ -311,18 +311,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
             break;
         case RT_DEV_ATTR_WARP_SIZE:
             [[fallthrough]];
-        case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
-            [[fallthrough]];
-        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
-            error = GetDeviceSimtInfo(deviceId, attr, val);
-            break;
-        case RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE:
-            error = MemGetInfoByDeviceId(deviceId, false, &freeSize, &totalSize);
-            *val = static_cast<int64_t>(totalSize);
-            break;
-        case RT_DEV_ATTR_L2_CACHE_SIZE:
-            error = GetDeviceInfoFromPlatformInfo(userDeviceId, "SoCInfo", "l2_size", val);
-            break;
+
         case RT_DEV_ATTR_IS_VIRTUAL:
             unsigned int split_mode;
             drvError_t drvError;
