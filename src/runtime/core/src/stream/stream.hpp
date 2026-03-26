@@ -70,6 +70,68 @@ class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
 class CaptureModel;
+class StarsArgManager;
+struct ArgLoaderResult;
+
+// OBP 参数加载场景枚举，用于 LoadStarsArgsInfo 统一入口的 scene 分发
+enum class StarsArgsLoadScene : uint8_t {
+    AICORE = 0, // UmaArgLoader::Load()
+    AICORE_MIX, // UmaArgLoader::LoadForMix()
+    AICPU,      // UmaArgLoader::LoadCpuKernelArgs()
+    AICPU_EX,   // UmaArgLoader::LoadCpuKernelArgsEx()
+    PURE        // UmaArgLoader::PureLoad()
+};
+
+// 参数加载请求结构体，封装不同 scene 下的参数
+struct StarsArgsLoadReq {
+    StarsArgsLoadScene scene;
+    uint32_t kernelType{0U};
+    const rtArgsEx_t* argsInfo{nullptr};
+    const rtAicpuArgsEx_t* aicpuArgsInfo{nullptr};
+    bool* mixOpt{nullptr};
+    uint32_t pureSize{0U};
+    const void* pureArgs{nullptr};
+
+    static StarsArgsLoadReq Aicore(uint32_t kt, const rtArgsEx_t* argsInfo)
+    {
+        StarsArgsLoadReq req{};
+        req.scene = StarsArgsLoadScene::AICORE;
+        req.kernelType = kt;
+        req.argsInfo = argsInfo;
+        return req;
+    }
+    static StarsArgsLoadReq AicoreMix(uint32_t kt, const rtArgsEx_t* argsInfo, bool* mixOpt)
+    {
+        StarsArgsLoadReq req{};
+        req.scene = StarsArgsLoadScene::AICORE_MIX;
+        req.kernelType = kt;
+        req.argsInfo = argsInfo;
+        req.mixOpt = mixOpt;
+        return req;
+    }
+    static StarsArgsLoadReq Aicpu(const rtArgsEx_t* argsInfo)
+    {
+        StarsArgsLoadReq req{};
+        req.scene = StarsArgsLoadScene::AICPU;
+        req.argsInfo = argsInfo;
+        return req;
+    }
+    static StarsArgsLoadReq AicpuEx(const rtAicpuArgsEx_t* aicpuArgsInfo)
+    {
+        StarsArgsLoadReq req{};
+        req.scene = StarsArgsLoadScene::AICPU_EX;
+        req.aicpuArgsInfo = aicpuArgsInfo;
+        return req;
+    }
+    static StarsArgsLoadReq Pure(uint32_t sz, const void* args)
+    {
+        StarsArgsLoadReq req{};
+        req.scene = StarsArgsLoadScene::PURE;
+        req.pureSize = sz;
+        req.pureArgs = args;
+        return req;
+    }
+};
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -167,6 +229,19 @@ public:
 
     virtual rtError_t SetupWithoutBindSq();
     virtual rtError_t CreateStreamArgRes();
+
+    // ArgManager interface
+    bool GetIsHasArgPool() const
+    {
+        return isHasArgPool_;
+    }
+    virtual uint32_t GetArgPos() const;
+    virtual void ArgReleaseStmPool(TaskInfo* const taskInfo) const;
+    virtual void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool);
+    virtual void ArgReleaseMultipleTask(TaskInfo* const taskInfo);
+
+    // 参数加载统一入口：按 scene 分发到 UmaArgLoader 对应方法
+    rtError_t LoadStarsArgsInfo(const StarsArgsLoadReq& req, ArgLoaderResult* result);
 
     // init L2 addr
     rtError_t SetL2Addr();
@@ -1558,6 +1633,9 @@ public:
     void *memContainOverflowAddr_{nullptr};
     bool isRecycleThreadProc_{false};
 protected:
+    virtual void ReleaseStreamArgRes();
+    StarsArgManager* argManage_{nullptr};
+    bool isHasArgPool_{false};
     bool isCtrlStream_;
     uint32_t sqTailPos_;
     uint32_t sqHeadPos_;

@@ -10,7 +10,7 @@
 #ifndef __CCE_RUNTIME_STREAM_DAVID_HPP__
 #define __CCE_RUNTIME_STREAM_DAVID_HPP__
 #include "stream.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 
 namespace cce {
 namespace runtime {
@@ -71,17 +71,13 @@ public:
     void RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum);
     void ExpandStreamRecycleModelBindStreamAllTask() override;
 
-    bool GetIsHasArgPool() const
-    {
-        return isHasArgPool_;
-    }
-    DavidArgManage *ArgManagePtr() const
+    StarsArgManager *ArgManagePtr() const
     {
         return argManage_;
     }
 
     template<typename T>
-    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, DavidArgLoaderResult * const result)
+    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, StarsArgLoaderResult * const result)
     {
         if (argManage_ != nullptr) {
             return argManage_->LoadArgs(argsInfo, useArgPool, result);
@@ -90,15 +86,12 @@ public:
         return RT_ERROR_NONE;
     }
 
-    uint32_t GetArgPos();
-
-    void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
-    void ArgReleaseStmPool(TaskInfo * const taskInfo);
-    void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
+    uint32_t GetArgPos() const override;
+    void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool) override;
+    void ArgReleaseStmPool(TaskInfo* const taskInfo) const override;
+    void ArgReleaseMultipleTask(TaskInfo* const taskInfo) override;
 
     void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
-protected:
-    bool isHasArgPool_{false};
 
 private:
     uint64_t sqAddr_{0ULL};
@@ -107,8 +100,7 @@ private:
     Atomic<uint32_t> recordVersion_{0U};
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
-    DavidArgManage *argManage_{nullptr};
-    void ReleaseStreamArgRes();
+    void ReleaseStreamArgRes() override;
 };
 
 }  // namespace runtime
