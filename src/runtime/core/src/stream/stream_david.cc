@@ -55,6 +55,12 @@ DavidStream::~DavidStream()
         }
         (void)FreeExecutedTimesSvm();
 
+        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
+            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
+                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
+        }
+        sqRegVirtualAddr_ = 0U;
+
         if ((!NeedDelSelfStream()) && (Device_()->GetTaskFactory() != nullptr)) {
             device_->GetTaskFactory()->FreeStreamRes(streamId_);
         }
@@ -109,13 +115,6 @@ DavidStream::~DavidStream()
 
 void DavidStream::FreeStreamIdAndSqCq()
 {
-    if (!IsAutoSplitSq()) {
-        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
-            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
-                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
-        }
-        sqRegVirtualAddr_ = 0U;
-    }
     
     if (IsAutoSplitSq()) {
         // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
@@ -133,7 +132,7 @@ void DavidStream::FreeStreamIdAndSqCq()
         if (autoSplitCtx_ != nullptr && isSlaveStream_) {
             DELETE_O(autoSplitCtx_);
         }
-        uint32_t streamNum = 1;
+        uint32_t streamNum = 1U;
         struct sq_switch_stream_info *switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
         switchInfo_[0].stream_id = UINT32_MAX;
         switchInfo_[0].sq_id = GetSqId();
@@ -142,9 +141,7 @@ void DavidStream::FreeStreamIdAndSqCq()
 
         /* stream unbind sq */
         (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
-
-        rtDeviceSqCqInfo_t sqCqInfo{sqId_, cqId_, sqRegVirtualAddr_};
-        (void)device_->GetDeviceSqCqManage()->FreeSqCqLazy(&sqCqInfo, 1U);
+        (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
         DELETE_A(switchInfo_);
     }
     FreeStreamId();
