@@ -216,5 +216,12 @@ TIMESTAMP_DEFINE(AicoreLoad);
 TIMESTAMP_DEFINE(rtLaunchDvppTask);
 TIMESTAMP_DEFINE(rtMemcpyAsyncWithCfg);
 TIMESTAMP_DEFINE(BinaryMemCpy);
+TIMESTAMP_DEFINE(api_BinaryLoad);
+TIMESTAMP_DEFINE(runtime_BinaryLoad);
+TIMESTAMP_DEFINE(MemAdvise);
+TIMESTAMP_DEFINE(DevMemAllocHugePageManaged_halMemAlloc);
+TIMESTAMP_DEFINE(DevMemAlloc1GHugePage_halMemAlloc);
+TIMESTAMP_DEFINE(DevMemAllocManaged_halMemAlloc);
+TIMESTAMP_DEFINE(BinaryPoolMemCopySync);
 }  // namespace runtime
 }  // namespace cce

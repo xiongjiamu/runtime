@@ -712,12 +712,15 @@ rtError_t NpuDriver::MemSetSync(const void * const devPtr, const uint64_t destMa
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(MemAdvise);
 rtError_t NpuDriver::MemAdvise(void * const devPtr, const uint64_t cnt, const uint32_t advise, const uint32_t devid)
 {
     COND_RETURN_WARN(&halMemAdvise == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halMemAdvise does not exist.");
+    TIMESTAMP_BEGIN(MemAdvise);
     const drvError_t drvRet = halMemAdvise(RtPtrToPtr<DVdeviceptr>(devPtr),
         static_cast<size_t>(cnt), advise, static_cast<DVdevice>(devid));
+    TIMESTAMP_END(MemAdvise);
     if (drvRet != DRV_ERROR_NONE) {
         if ((drvRet == DRV_ERROR_INVALID_VALUE) && (advise == RT_ADVISE_ACCESS_READWRITE || advise == RT_ADVISE_ACCESS_READONLY)) {
             RT_LOG(RT_LOG_WARNING, "[drv api] old version does not support the advise, advise=%u, device_id=%u", advise, devid);
@@ -845,6 +848,7 @@ rtError_t NpuDriver::ManagedMemFree(const void * const dptr)
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(DevMemAllocHugePageManaged_halMemAlloc);
 rtError_t NpuDriver::DevMemAllocHugePageManaged(void ** const dptr, const uint64_t size, const rtMemType_t type,
     const uint32_t deviceId, const uint16_t moduleId, const bool isLogError, const bool readOnlyFlag,
     const bool cpOnlyFlag)
@@ -892,7 +896,9 @@ rtError_t NpuDriver::DevMemAllocHugePageManaged(void ** const dptr, const uint64
     }
 
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
+    TIMESTAMP_BEGIN(DevMemAllocHugePageManaged_halMemAlloc);
     drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+    TIMESTAMP_END(DevMemAllocHugePageManaged_halMemAlloc);
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
@@ -913,6 +919,7 @@ rtError_t NpuDriver::DevMemAllocHugePageManaged(void ** const dptr, const uint64
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_EXTERN(DevMemAlloc1GHugePage_halMemAlloc);
 rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t size, const rtMemType_t type,
     const uint32_t memPolicy, const uint32_t deviceId, const uint16_t moduleId, const bool isLogError)
 {
@@ -947,7 +954,9 @@ rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t si
     }
 
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
+    TIMESTAMP_BEGIN(DevMemAlloc1GHugePage_halMemAlloc);
     const drvError_t drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+    TIMESTAMP_END(DevMemAlloc1GHugePage_halMemAlloc);
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
@@ -968,6 +977,7 @@ rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t si
     return RT_ERROR_NONE;
 }
 
+TIMESTAMP_DEFINE(DevMemAllocManaged_halMemAlloc);
 rtError_t NpuDriver::DevMemAllocManaged(void ** const dptr, const uint64_t size, const rtMemType_t type,
     const uint32_t deviceId, const uint16_t moduleId, const bool isLogError, const bool readOnlyFlag,
     const bool starsTillingFlag, const bool cpOnlyFlag) const
@@ -1014,7 +1024,9 @@ rtError_t NpuDriver::DevMemAllocManaged(void ** const dptr, const uint64_t size,
     COND_PROC(cpOnlyFlag == true, drvFlag = FlagAddCpOnlyBit(drvFlag));
 
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
+    TIMESTAMP_BEGIN(DevMemAllocManaged_halMemAlloc);
     drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
+    TIMESTAMP_END(DevMemAllocManaged_halMemAlloc);
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         if (isLogError) {
@@ -1039,6 +1051,7 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
     const uint32_t deviceId, const uint16_t moduleId, const bool isLogError, const bool readOnlyFlag,
     const bool starsTillingFlag, const bool isNewApi, const bool cpOnlyFlag)
 {
+    RT_LOG(RT_LOG_WARNING, "xxxxxxx7.0 DevMemAllocOnline begin.");
     const uint32_t memPolicy = static_cast<uint32_t>(type) & (~(static_cast<uint32_t>(MEM_ALLOC_TYPE_BIT)));
     type = type & MEM_ALLOC_TYPE_BIT;
     RT_LOG(RT_LOG_DEBUG, "memory policy=0x%x.", memPolicy);
@@ -1061,9 +1074,11 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
             // HugePage
             temptRet = DevMemAllocHugePageManaged(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag,
                 cpOnlyFlag);
+            RT_LOG(RT_LOG_WARNING, "xxxxxxx7 DevMemAllocHugePageManaged called.");
             if (temptRet != RT_ERROR_NONE) {
                 temptRet = DevMemAllocManaged(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag,
                     starsTillingFlag, cpOnlyFlag);
+                RT_LOG(RT_LOG_WARNING, "xxxxxxx8 DevMemAllocManaged called.");
                 if (temptRet != RT_ERROR_NONE) {
                     RT_LOG(RT_LOG_WARNING, "DevMemAlloc huge page failed: device_id=%u, type=%u, "
                         "size=%" PRIu64 "(bytes), drvRetCode=%d!", deviceId, type, size, temptRet);
@@ -1073,6 +1088,7 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
         } else {
             temptRet = DevMemAllocManaged(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag,
                 starsTillingFlag, cpOnlyFlag);
+            RT_LOG(RT_LOG_WARNING, "xxxxxxx9 DevMemAllocManaged called.");
             if (temptRet != RT_ERROR_NONE) {
                 RtLogErrorLevelControl(isLogError, "DevMemAllocManaged failed: device_id=%u, type=%u, size=%"
                 PRIu64 "(bytes), drvRetCode=%d!", deviceId, type, size, temptRet);
@@ -1082,6 +1098,7 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
     } else if ((memPolicy == RT_MEMORY_POLICY_HUGE_PAGE_ONLY) || isP2pHugeOnly) {
         temptRet = DevMemAllocHugePageManaged(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag,
             cpOnlyFlag);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx10 DevMemAllocHugePageManaged called.");
         if (temptRet != RT_ERROR_NONE) {
             RtLogErrorLevelControl(isLogError, "DevMemAllocHugePageManaged failed: device_id=%u, type=%u, size=%"
             PRIu64 "(bytes), memPolicy=%u(RT_MEMORY_POLICY_HUGE_PAGE_ONLY), drvRetCode=%d!",
@@ -1090,6 +1107,7 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
         }
     } else if ((memPolicy == RT_MEMORY_POLICY_HUGE1G_PAGE_ONLY) || (memPolicy == RT_MEMORY_POLICY_HUGE1G_PAGE_ONLY_P2P)) {
         temptRet = DevMemAlloc1GHugePage(dptr, size, type, memPolicy, deviceId, moduleId, isLogError);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx11 DevMemAlloc1GHugePage called.");
         if (temptRet != RT_ERROR_NONE) {
             RtLogErrorLevelControl(isLogError, "DevMemAlloc1GHugePage: device_id=%u, type=%u, size=%"
             PRIu64 "(bytes), memPolicy=%u, drvRetCode=%d!", deviceId, type, size, memPolicy, temptRet);
@@ -1098,6 +1116,7 @@ rtError_t NpuDriver::DevMemAllocOnline(void ** const dptr, const uint64_t size, 
     } else {
         temptRet = DevMemAllocManaged(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag,
             starsTillingFlag, cpOnlyFlag);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx12 DevMemAllocManaged called.");
         if (temptRet != RT_ERROR_NONE) {
             RtLogErrorLevelControl(isLogError, "DevMemAllocManaged failed: device_id=%u, type=%u, size=%"
             PRIu64 "(bytes), drvRetCode=%d!", deviceId, type, size, temptRet);
@@ -1285,12 +1304,14 @@ rtError_t NpuDriver::DevMemAlloc(void ** const dptr, const uint64_t size, const 
     if (devRunMode == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) {
         temptRet = DevMemAllocOnline(dptr, size, type, deviceId, moduleId, isLogError, readOnlyFlag, starsTillingFlag,
             isNewApi, cpOnlyFlag);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx5 DevMemAllocOnline called.");
     } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) && (IsOfflineNotSupportMemType(type))) {
         RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "P2P memory type at OFFLINE mode");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     } else if ((devRunMode == static_cast<uint32_t>(RT_RUN_MODE_OFFLINE)) ||
         (devRunMode == static_cast<uint32_t>(RT_RUN_MODE_AICPU_SCHED))) {
         temptRet = DevMemAllocOffline(dptr, size, type, deviceId, moduleId);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx6 DevMemAllocOffline called.");
     } else {
         // no operation
     }
@@ -2086,10 +2107,12 @@ drvError_t NpuDriver::MemCopySyncAdapter(void * const dst, const uint64_t destMa
             RT_LOG(RT_LOG_WARNING, "[drv api] halMemcpy does not exist, [drv api] drvMemcpy is called.");
         } else {
             struct memcpy_info drvDir = {static_cast<drvMemcpyKind_t>(kind), devId, {0, 0}};
+            RT_LOG(RT_LOG_WARNING, "xxxxxxx3 halMemcpy called.");
             return halMemcpy(dst, static_cast<size_t>(destMax), const_cast<void *>(src),
                 static_cast<size_t>(size), &drvDir);
         }
     }
+    RT_LOG(RT_LOG_WARNING, "xxxxxxx4 halMemcpy called.");
     return drvMemcpy(RtPtrToPtr<UINT64>(dst), destMax,
         RtPtrToPtr<UINT64>(src), size);
 }
@@ -2118,8 +2141,10 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
         (&halSdmaCopy != nullptr)) {
         drvRet = halSdmaCopy(RtPtrToPtr<UINT64>(dst),
             destMax, RtPtrToPtr<UINT64>(src), size);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx1 halSdmaCopy called.");
     } else {
         drvRet = MemCopySyncAdapter(dst, destMax, src, size, kind, devId);
+        RT_LOG(RT_LOG_WARNING, "xxxxxxx2 MemCopySyncAdapter called.");
     }
 #else
     drvRet = cmodelDrvMemcpy(RtPtrToPtr<DVdeviceptr>(dst),
