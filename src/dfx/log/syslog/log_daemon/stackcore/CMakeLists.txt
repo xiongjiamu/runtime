@@ -1,5 +1,5 @@
 
-set(INSTALL_LIBRARY_DIR lib)
+set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 
 set(stackcoreSrcList
     ${CMAKE_CURRENT_SOURCE_DIR}/stackcore.c

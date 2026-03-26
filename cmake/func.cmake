@@ -148,6 +148,7 @@ macro(install_package)
 
     unset(PKG_NAME)
     unset(TARGET_LIST)
+    unset(INSTALL_CONFIG_DIR)
     if (file_count GREATER 0)
         foreach(i RANGE 1 ${file_count})
             unset(FILES_${i})
@@ -482,7 +483,7 @@ macro(set_common_params base_dir)
 
     include(${base_dir}/cmake/intf_pub_linux.cmake)
 
-    set(INSTALL_LIBRARY_DIR lib)
+    set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
     set(INSTALL_RUNTIME_DIR bin)
     set(INSTALL_INCLUDE_DIR include)
     set(INSTALL_CONFIG_DIR cmake)
@@ -522,7 +523,7 @@ endmacro()
 macro(set_runtime_params)
     set(BASE_DIR ${RUNTIME_DIR})
     set(RUNTIME_PYTHON "python3" CACHE PATH "Python Path")
-    set(DEVICE_LIBRARY_PATH "runtime/lib/device")
+    set(DEVICE_LIBRARY_PATH ${CMAKE_HOST_SYSTEM_PROCESSOR}-linux/devlib/device)
 endmacro()
 
 # 通过相对父目录方式添加子目录
