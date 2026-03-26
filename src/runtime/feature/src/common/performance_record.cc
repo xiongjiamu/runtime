@@ -37,6 +37,7 @@ TIMESTAMP_DEFINE(rtHostMemMapCapabilities);
 TIMESTAMP_DEFINE(rtHostGetDevicePointer);
 TIMESTAMP_DEFINE(rtsPointerGetAttributes);
 TIMESTAMP_DEFINE(rtsMemcpy);
+TIMESTAMP_DEFINE(rtsMemcpyBatch_drv);
 TIMESTAMP_DEFINE(rtsMemcpyBatch);
 TIMESTAMP_DEFINE(rtsMemcpyBatchAsync);
 TIMESTAMP_DEFINE(rtsMemcpyAsync);
