@@ -16,6 +16,7 @@
 #include "error_message_manage.hpp"
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(halGetDeviceInfoByBuff);
 
 constexpr uint32_t GET_SQ_HEAD_MAX_RETRY_TIMES = 100U;
 constexpr uint32_t GET_SQ_HEAD_QUERY_FAIL_STAT_TIMES = 1000U;
@@ -148,7 +149,9 @@ rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
 
     COND_RETURN_WARN(&halGetDeviceInfoByBuff == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not exist");
+    TIMESTAMP_BEGIN(halGetDeviceInfoByBuff);
     drvRet = halGetDeviceInfoByBuff(deviceId, moduleType, infoType, buf, size);
+    TIMESTAMP_END(halGetDeviceInfoByBuff);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     if (drvRet != DRV_ERROR_NONE) {
