@@ -52,6 +52,41 @@ typedef enum rtMemPoolReleaseFlag {
     rtMemPoolReleaseFlagAll = 0x2
 } rtMemPoolReleaseFlag;
 
+typedef enum tagRtMemManagedRangeAttribute {
+    rtMemRangeAttributeReadMostly = 1,
+    rtMemRangeAttributePreferredLocation,
+    rtMemRangeAttributeAccessedBy,
+    rtMemRangeAttributePreferredLocationType,
+    rtMemRangeAttributePreferredLocationId,
+    rtMemRangeAttributeLastPrefetchLocation,
+    rtMemRangeAttributeLastPrefetchLocationType,
+    rtMemRangeAttributeLastPrefetchLocationId
+} rtMemManagedRangeAttribute;
+
+typedef enum rtMemManagedAdvise {
+    rtMemAdviseSetReadMostly = 0,
+    rtMemAdviseUnSetReadMostly,
+    rtMemAdviseSetPreferredLocation,
+    rtMemAdviseUnSetPreferredLocation,
+    rtMemAdviseSetAccessedBy,
+    rtMemAdviseUnSetAccessedBy
+} rtMemManagedAdviseType;
+
+typedef enum rtMemManagedLocationType {
+    rtMemLocationTypeInvalid = 0,
+    rtMemLocationTypeDevice,
+    rtMemLocationTypeHost,
+    rtMemLocationTypeHostNuma,
+    rtMemLocationTypeHostNumaCurrent
+} rtMemManagedLocationType;
+
+typedef struct rtMemManagedLocation{
+    rtMemManagedLocationType type;
+    int32_t id;
+} rtMemManagedLocation;
+
+
+
 /**
 * @ingroup rt_mem
 * @brief Create new memory pool.
@@ -138,6 +173,90 @@ RTS_API rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rt
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief Set/cancel the properties of a section of UVM memory
+ * @param [in] Ptr      memory pointer
+ * @param [in] size     memory count
+ * @param [in] advise   advise type
+ * @param [in] location the location information of physical memory
+ * @return RT_ERROR_NONE for ok
+ * @return others for error
+ */
+RTS_API rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief query the attribute of UVM memory
+ * @param [in] attribute    The type of the attribute
+ * @param [in] ptr          memory pointer
+ * @param [in] size         memory size
+ * @param [out] data        the result of the query
+ * @param [in] dataSize     the size of the buffer where the query result are stored  
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief query the attributes of UVM memory
+ * @param [in] attributes       The type of the attributes
+ * @param [in] numAttributes    The number of the attributes
+ * @param [in] ptr              memory pointer
+ * @param [in] size             memory size
+ * @param [out] data            the result of the query
+ * @param [in] dataSizes        the size of the buffer where the query result are stored
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                      size_t size, void **data, size_t *dataSizes);
+
+/**
+ * @ingroup rts_mem
+ * @brief Trim the specified memory pool to retain the specified minimum free memory.
+ * @param [IN] memPool Id of the target memory pool.
+ * @param [IN] minBytesToKeep The minimum number of bytes to keep in the memory pool.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+
+/**
+* @ingroup rt_mem
+ * @brief Asynchronous prefetch memory to the specified destination device.
+ * @param [in] ptr      UVM(unified virtual memory) address which will be prefetched.
+ * @param [in] size     size of memory in bytes.
+ * @param [in] location destination physics memory location to prefetch to.
+ * @param [in] flags    reserved, must be 0.
+ * @param [in] stream   stream to enqueue prefetch operation.
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, rtStream_t stream);
+
+/**
+ * @ingroup rt_mem
+ * @brief Performs a batch of memory prefetches asynchronously.
+ * @param [in] ptrs            array of UVM(unified virtual memory) address which will be prefetched.
+ * @param [in] sizes           array of each prefetched memory size (in byte).
+ * @param [in] count           size of dptrs and sizes arrays.
+ * @param [in] prefetchLocs    array of destination physics memory location to prefetch to.
+ * @param [in] prefetchLocIdxs index array mapping prefetchLocs elements to a range of prefetch operations:
+                               prefetchLocs[k] applies to operations from prefetchLocIdxs[k] to prefetchLocIdxs[k+1]-1;
+                               prefetchLocs[numPrefetchLocs - 1] applies from prefetchLocIdxs[numPrefetchLocs-1] to count-1.
+ * @param [in] numPrefetchLocs size of prefetchLocs and prefetchLocIdxs arrays.
+ * @param [in] flags           reserved, must be 0.
+ * @param [in] stream          stream to enqueue prefetch operation.
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream);
 
 #if defined(__cplusplus)
 }
