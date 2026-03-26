@@ -366,7 +366,7 @@ void Profiler::ReportRecv(const TaskInfo *const taskInfo) const
     recordAsyncRecv.type = PROFILE_RECORD_TYPE_RT_ASYNC_RECV;
     recordAsyncRecv.pid = processId_;
     recordAsyncRecv.taskId = taskInfo->id;
-    recordAsyncRecv.streamId = static_cast<uint32_t>(stm->GetExposedStreamId());
+    recordAsyncRecv.streamId = static_cast<uint32_t>(stm->Id_());
     recordAsyncRecv.recvStamp = GetTickCount();
 
     RT_LOG(RT_LOG_DEBUG,
@@ -398,12 +398,12 @@ void Profiler::ReportTrackData(const Stream *const s, const uint16_t taskId) con
         return;
     }
 
-    const int32_t steamId = s->GetExposedStreamId();
+    const int32_t steamId = s->Id_();
     const uint32_t devId = s->Device_()->Id_();
-    RT_LOG(RT_LOG_DEBUG, "Report track data, deviceId=%u, streamId=%d, taskId=%u", devId, steamId, taskId);
+    RT_LOG(RT_LOG_DEBUG, "Report track data, deviceId=%u, streamId=%d, master streamId=%d, taskId=%u", devId, steamId, s->GetExposedStreamId(), taskId);
     TaskInfo *task = GetTaskInfo(s->Device_(), static_cast<uint32_t>(steamId), static_cast<uint32_t>(taskId));
     if (task == nullptr) {
-        RT_LOG(RT_LOG_WARNING, "Get task info is null, deviceId=%u, streamId=%d, taskId=%u", devId, steamId, taskId);
+        RT_LOG(RT_LOG_WARNING, "Get task info is null, deviceId=%u, streamId=%d, master streamId=%d, taskId=%u", devId, steamId, s->GetExposedStreamId(), taskId);
         return;
     }
 
@@ -416,7 +416,7 @@ void Profiler::ReportTrackData(const Stream *const s, const uint16_t taskId) con
     trackData.compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofRuntimeTrack));
 
     trackData.compactInfo.data.runtimeTrack.deviceId = static_cast<uint16_t>(devId);
-    trackData.compactInfo.data.runtimeTrack.streamId = static_cast<uint32_t>(steamId);
+    trackData.compactInfo.data.runtimeTrack.streamId = static_cast<uint32_t>(s->GetExposedStreamId());
     trackData.compactInfo.data.runtimeTrack.taskId = GetProfTaskId(task);
     trackData.compactInfo.data.runtimeTrack.taskType = task->type;
     ChangeTrackDataTaskType(trackData.compactInfo.data.runtimeTrack, task);
