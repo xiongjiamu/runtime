@@ -193,7 +193,11 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
+<<<<<<< HEAD
     RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
+=======
+    RtOptionalFeatureType::RT_FEATURE_TYPE_AICPU_OVERFLOW_DUMP
+>>>>>>> 48c6a026... runtime support new dump process
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
