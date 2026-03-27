@@ -94,6 +94,7 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     if (ctrlMsgHandlerArr[idx] != nullptr) {
         error = ctrlMsgHandlerArr[idx](taskInfo, param);
     } else {
+        stream_->StreamUnLock();
         RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", static_cast<uint32_t>(msgType));
         return RT_ERROR_INVALID_VALUE;
     }
