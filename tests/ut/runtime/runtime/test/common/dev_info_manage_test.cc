@@ -302,3 +302,10 @@ TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesKirin9030)
     rtError_t result = info.GetDevProperties(CHIP_9030, out);
     EXPECT_NE(result, RT_ERROR_NONE);
 }
+
+TEST_F(DevInfoManageTest, DevInfoManageChipFeatureDavid)
+{
+    DevInfoManage info;
+    bool ret = info.IsSupportChipFeature(CHIP_DAVID, RtOptionalFeatureType::RT_FEATURE_TYPE_AICPU_OVERFLOW_DUMP);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
