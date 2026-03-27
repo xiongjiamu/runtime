@@ -386,7 +386,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     uint32_t tail = taskResTail_;
     if ((taskResTail_ + 1U) % taskPoolNum_ == head) {
         taskTailMutex_.unlock();
-        RT_LOG(RT_LOG_DEBUG, "taskRes Queue full, taskResId=%u, head=%u, taskResTail_=%u.",
+        RT_LOG(RT_LOG_ERROR, "taskRes Queue full, taskResId=%u, head=%u, taskResTail_=%u.",
                taskResId, head, taskResTail_);
         return nullptr;
     }
@@ -394,7 +394,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     bool flag1 = (head < taskResTail_) && ((taskResId >= head) && (taskResId < taskResTail_));
     bool flag2 = (head > taskResTail_) && (!((taskResId >= taskResTail_) && (taskResId < head)));
     if (flag1 || flag2) {
-        RT_LOG(RT_LOG_WARNING, "taskResId is invalid, device_id=%u, stream_id=%u, taskResId=%u, head=%u, "
+        RT_LOG(RT_LOG_ERROR, "taskResId is invalid, device_id=%u, stream_id=%u, taskResId=%u, head=%u, "
             "taskResHead_=%hu, taskResTail_=%hu", deviceId_, streamId_, taskResId, head, taskResHead_, taskResTail_);
         taskTailMutex_.unlock();
         return nullptr;
@@ -404,7 +404,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     while (taskResId != tail) {
         if ((taskResId + 1U) % taskPoolNum_ == head) {
             taskTailMutex_.unlock();
-            RT_LOG(RT_LOG_DEBUG, "taskRes Queue full 2, taskResId=%u, head=%u, tail=%u.",
+            RT_LOG(RT_LOG_ERROR, "taskRes Queue full 2, taskResId=%u, head=%u, tail=%u.",
                 taskResId, head, tail);
             return nullptr;
         }
@@ -413,7 +413,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
         task->id = 0xFFFFU;
         task->isValidInO1 = true;
         tail = (tail + 1U) % taskPoolNum_;
-        RT_LOG(RT_LOG_DEBUG, "taskResId is not equal taskResTail_, taskResId=%u, taskResTail_=%u",
+        RT_LOG(RT_LOG_ERROR, "taskResId is not equal taskResTail_, taskResId=%u, taskResTail_=%u",
             taskResId, taskResTail_);
     }
 
@@ -428,7 +428,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     taskResTail_ = (taskResId + 1U) % taskPoolNum_;
     __sync_synchronize();
     taskTailMutex_.unlock();
-    RT_LOG(RT_LOG_DEBUG, "alloc taskinfo success, device_id=%u, stream_id=%u, taskResId=%u, taskResHead_=%u, "
+    RT_LOG(RT_LOG_ERROR, "alloc taskinfo success, device_id=%u, stream_id=%u, taskResId=%u, taskResHead_=%u, "
         "taskResTail_=%u, taskPoolNum_=%u.",
         deviceId_, streamId_, taskResId, taskResHead_, taskResTail_, taskPoolNum_);
 

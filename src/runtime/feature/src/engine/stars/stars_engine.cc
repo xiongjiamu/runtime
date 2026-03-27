@@ -441,7 +441,9 @@ rtError_t StarsEngine::FinishedTaskReclaim(Stream * const stm, const bool limite
 
     COND_PROC((AdjustRecycleTaskID(stm, endTaskId, pos) != RT_ERROR_NONE), return RT_ERROR_NONE;);
 
+    RT_LOG(RT_LOG_ERROR, "qbb StarsEngine::FinishedTaskReclaim-RecycleTask start");
     RecycleTask(static_cast<uint32_t>(stm->Id_()), endTaskId);
+    RT_LOG(RT_LOG_ERROR, "qbb StarsEngine::FinishedTaskReclaim-RecycleTask end");
 
     /* update recycle taskId */
     if (stm->GetRecycleEndTaskId() != MAX_UINT16_NUM) {
@@ -482,6 +484,7 @@ rtError_t StarsEngine::TaskReclaimByStm(Stream * const stm, const bool limited, 
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
+    RT_LOG(RT_LOG_ERROR, "qbb StarsEngine::TaskReclaimByStm-SendingProcReport");
     error = SendingProcReport(stm, limited, sqHead, taskId);
     return error;
 }
@@ -552,10 +555,12 @@ rtError_t StarsEngine::TaskReclaim(const uint32_t streamId, const bool limited, 
     const Device * const dev = GetDevice();
     dev->GetStreamSqCqManage()->GetAllStreamId(allStreams);
     RT_LOG(RT_LOG_INFO, "Travel all streams, num=%zu.", allStreams.size());
+    RT_LOG(RT_LOG_ERROR, "qbb sStarsEngine::TaskReclaim start");
     for (const uint32_t streamLoop : allStreams) {
         const rtError_t error = TaskReclaimByStreamId(streamLoop, limited, taskId);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
+    RT_LOG(RT_LOG_ERROR, "qbb sStarsEngine::TaskReclaim end");
 
     return RT_ERROR_NONE;
 }
@@ -702,6 +707,7 @@ rtError_t StarsEngine::SendingProcReport(Stream * const stm, const bool limited,
     if (!stm->GetNeedRecvCqeFlag()) {
         if (!stm->IsExistCqe()) {
             const uint32_t taskHead = stm->GetTaskPosHead();   // head of not release task
+            RT_LOG(RT_LOG_ERROR, "qbb StarsEngine::SendingProcReport-FinishedTaskReclaim");
             return FinishedTaskReclaim(stm, limited, static_cast<uint16_t>(taskHead), sqHead, taskId);
         }
     }
@@ -709,6 +715,7 @@ rtError_t StarsEngine::SendingProcReport(Stream * const stm, const bool limited,
     if (ProcLogicCqUntilEmpty(stm, taskId) != RT_ERROR_NONE) {
         // process finish task by sqHead when can not get logic CQ report
         const uint32_t taskHead = stm->GetTaskPosHead();   // head of not release task
+        RT_LOG(RT_LOG_ERROR, "qbb StarsEngine::SendingProcReport-FinishedTaskReclaim");
         return FinishedTaskReclaim(stm, limited, static_cast<uint16_t>(taskHead), sqHead, taskId);
     }
 

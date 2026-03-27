@@ -83,6 +83,9 @@ TIMESTAMP_EXTERN(rtNotifyCreateWithFlag);
 TIMESTAMP_EXTERN(rtNotifyDestroy);
 TIMESTAMP_EXTERN(rtGetServerIDBySDID);
 TIMESTAMP_EXTERN(rtMemcpyAsyncWithCfg);
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start13)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start131)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start1312)
 }  // namespace runtime
 }  // namespace cce
 
