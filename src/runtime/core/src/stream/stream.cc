@@ -152,6 +152,7 @@ Stream::Stream(const Context * const stmCtx, const uint32_t prio,
 
 Stream::~Stream()
 {
+    InvalidateInnerObject_();
     if (device_ != nullptr) {
         if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
             RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
@@ -637,6 +638,7 @@ rtError_t Stream::Setup()
         streamId_ = static_cast<int32_t>(MAX_INT32_NUM);
         RT_LOG(RT_LOG_DEBUG, "create a forbidden stream, stream_id=%u", streamId_);
         StreamStateCallbackManager::Instance().Notify(this, true);
+        InitInnerObject_();
         return RT_ERROR_NONE;
     }
     if ((flags_ & RT_STREAM_AICPU) != 0U) {
@@ -644,6 +646,7 @@ rtError_t Stream::Setup()
         ERROR_RETURN_MSG_INNER(error, "Failed to alloc aicpu stream id, retCode=%#x, stream_id=%d.",
             static_cast<uint32_t>(error), streamId_);
         StreamStateCallbackManager::Instance().Notify(this, true);
+        InitInnerObject_();
         return RT_ERROR_NONE; // AiCpuStream not participate in scheduling
     }
 
@@ -752,6 +755,7 @@ rtError_t Stream::Setup()
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
     StreamStateCallbackManager::Instance().Notify(this, true);
+    InitInnerObject_();
     return RT_ERROR_NONE;
 }
 
@@ -840,6 +844,7 @@ rtError_t Stream::SetupWithoutBindSq()
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
     StreamStateCallbackManager::Instance().Notify(this, true);
+    InitInnerObject_();
     return RT_ERROR_NONE;
 }
 
@@ -3275,11 +3280,10 @@ rtError_t Stream::UpdateAllPersistentTask()
     }
 
     if (totalSendSqeNum == 0U && parentCaptureStream_ != nullptr) {
-        error = Context_()->NopTask(this);
-        ERROR_RETURN(error, "construct nop failed, stream_id=%d.", streamId_);
-
-        RT_LOG(RT_LOG_INFO, "construct nop success, stream_id=%d.", streamId_);
-        return RT_ERROR_NONE;
+        uint32_t nopSqeNum = 0U;
+        error = ConstructNopTask(this, sqeBufferBackup.get(), nopSqeNum);
+        ERROR_RETURN(error, "construct nop failed.");
+        totalSendSqeNum += nopSqeNum;
     }
 
     if (totalSendSqeNum > 0U) {
@@ -4544,44 +4548,44 @@ bool Stream::IsStreamFull(const uint32_t head, const uint32_t tail, const uint32
 
 void Stream::GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &notifyId, uint64_t &devAddr) const
 {
-    EventRecordTaskInfo *eventRecordTask = nullptr;
-    EventWaitTaskInfo *eventWaitTask = nullptr;
-    EventResetTaskInfo *eventResetTask = nullptr;
-    NotifyWaitTaskInfo* notifyWaitTask = nullptr;
-    NotifyRecordTaskInfo *notifyRecord = nullptr;
-    MemWriteValueTaskInfo *memWriteValueTask = nullptr;
-    MemWaitValueTaskInfo *memWaitValueTask = nullptr;
+    EventRecordTaskInfo *eventRecordTaskInfo = nullptr;
+    EventWaitTaskInfo *eventWaitTaskInfo = nullptr;
+    EventResetTaskInfo *eventResetTaskInfo = nullptr;
+    NotifyWaitTaskInfo* notifyWaitTaskInfo = nullptr;
+    NotifyRecordTaskInfo *notifyRecordInfo = nullptr;
+    MemWriteValueTaskInfo *memWriteValueTaskInfo = nullptr;
+    MemWaitValueTaskInfo *memWaitValueTaskInfo = nullptr;
 
     switch (taskInfo->type) {
         case TS_TASK_TYPE_EVENT_RECORD:
-            eventRecordTask = &(taskInfo->u.eventRecordTaskInfo);
-            eventId = eventRecordTask->eventid;
+            eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
+            eventId = eventRecordTaskInfo->eventid;
             break;
         case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-            eventWaitTask = &(taskInfo->u.eventWaitTaskInfo);
-            eventId = eventWaitTask->eventId;
+            eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
+            eventId = eventWaitTaskInfo->eventId;
             break;
         case TS_TASK_TYPE_EVENT_RESET:
-            eventResetTask = &(taskInfo->u.eventResetTaskInfo);
-            eventId = eventResetTask->eventid;
+            eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
+            eventId = eventResetTaskInfo->eventid;
             break;
         case TS_TASK_TYPE_NOTIFY_WAIT:
-            notifyWaitTask = &(taskInfo->u.notifywaitTask);
-            notifyId = notifyWaitTask->notifyId;
+            notifyWaitTaskInfo = &(taskInfo->u.notifywaitTask);
+            notifyId = notifyWaitTaskInfo->notifyId;
             break;
         case TS_TASK_TYPE_NOTIFY_RECORD:
-            notifyRecord = &(taskInfo->u.notifyrecordTask);
-            notifyId = notifyRecord->notifyId;
+            notifyRecordInfo = &(taskInfo->u.notifyrecordTask);
+            notifyId = notifyRecordInfo->notifyId;
             break;
         case TS_TASK_TYPE_CAPTURE_RECORD:
         case TS_TASK_TYPE_MEM_WRITE_VALUE:
-            memWriteValueTask = &taskInfo->u.memWriteValueTask;
-            devAddr = memWriteValueTask->devAddr;
+            memWriteValueTaskInfo = &taskInfo->u.memWriteValueTask;
+            devAddr = memWriteValueTaskInfo->devAddr;
             break;
         case TS_TASK_TYPE_CAPTURE_WAIT:
         case TS_TASK_TYPE_MEM_WAIT_VALUE:
-            memWaitValueTask = &taskInfo->u.memWaitValueTask;
-            devAddr = memWaitValueTask->devAddr;
+            memWaitValueTaskInfo = &taskInfo->u.memWaitValueTask;
+            devAddr = memWaitValueTaskInfo->devAddr;
             break;
 
         default:

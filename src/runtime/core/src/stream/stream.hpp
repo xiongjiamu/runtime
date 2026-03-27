@@ -27,6 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
+#include "internal.h"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -258,6 +259,16 @@ public:
     int32_t Id_() const
     {
         return streamId_;
+    }
+
+    rtInnerObject *GetInnerHandle()
+    {
+        return &innerObject_;
+    }
+
+    rtInnerObject *InnerHandle()
+    {
+        return GetInnerHandle();
     }
 
     // profiling needs to record the actual stream that executes the task.
@@ -1390,7 +1401,17 @@ public:
     }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
-private:
+    void InitInnerObject_()
+    {
+        InitEmbeddedInnerObject<Stream>(innerObject_, this);
+    }
+
+    void InvalidateInnerObject_()
+    {
+        ResetEmbeddedInnerObject(innerObject_);
+    }
+
+    rtInnerObject innerObject_ {};
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
     virtual rtError_t GetSynchronizeError(rtError_t error);
