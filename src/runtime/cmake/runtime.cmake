@@ -47,7 +47,7 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance_task.cc
 
     ${RUNTIME_CORE_DIR}/src/task/v100/davinci_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register.cc
+    ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register_xpu.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/memory_task.cc
 )
@@ -174,7 +174,28 @@ set(libruntime_api_src_files_optional
 set(xpu_tprt_api_file
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator_xpu.cc
+)
+set(xpu_tprt_src_file
+    ${RUNTIME_CORE_DIR}/src/task/task_submit/xpu/task_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/xpu_kernel_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_recycle/xpu/task_xpu_recycle.cc
+    ${RUNTIME_CORE_DIR}/src/context/xpu_context.cc
+    ${RUNTIME_CORE_DIR}/src/stream/stream_sqcq_manage_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_res_manage/v200/task_res_da.cc
+    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu_c.cc
+    ${RUNTIME_CORE_DIR}/src/device/xpu_device.cc
+    ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
+    ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
 )
 set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
@@ -216,7 +237,6 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/kernel/v100/kernel.cc
     ${RUNTIME_CORE_DIR}/src/kernel/elf.cc
     ${RUNTIME_CORE_DIR}/src/kernel/kernel.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/module.cc
     ${RUNTIME_CORE_DIR}/src/kernel/program.cc
     ${RUNTIME_CORE_DIR}/src/kernel/program_common.cc
@@ -282,6 +302,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/plugin_manage/v100/plugin_old_arch.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}
+    ${xpu_tprt_src_file}
 )
 
 set(RUNTIME_INC_DIR_OPEN
@@ -538,6 +559,7 @@ set(libruntime_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/xpu/dev_info_so_reg_v100.cc
 )
 
 macro(add_runtime_v100_library target_name)
@@ -601,6 +623,7 @@ macro(add_runtime_v100_library target_name)
             $<$<AND:$<NOT:$<STREQUAL:${PRODUCT},ascend610>>,$<NOT:$<STREQUAL:${PRODUCT},ascend610Lite>>>:atrace_share>
             json
             platform
+            xpu_tprt
             runtime_common
             -Wl,--as-needed
             -Wl,-Bsymbolic
