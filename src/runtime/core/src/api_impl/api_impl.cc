@@ -5318,12 +5318,15 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
 
     if (featureType == FEATURE_TYPE_AICPU_OVERFLOW_DUMP) {
         return GetOverflowDetectionCapability(chipType, val);
+<<<<<<< HEAD
     }
 
     if (featureType == FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH) {
         Context * const curCtx = CurrentContext();
         (void)HandlePersistentStreamFeature(chipType, val, curCtx);
         return RT_ERROR_NONE;
+=======
+>>>>>>> b89cf013... runtime support new dump process
     }
 
     DevProperties props;
@@ -8875,8 +8878,8 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
-    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+ 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
