@@ -259,7 +259,7 @@ void DavidStream::DebugDotPrintForModelStm()
 
     RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
     TaskInfo* nextTask = nullptr;
-    for (uint32_t i = head; i < tail;) {
+    for (uint32_t i = head; i <= tail;) {
         nextTask = GetTaskInfo(this->Device_(), Id_(), i);
         if (unlikely(nextTask == nullptr)) {
             i++;
@@ -433,7 +433,7 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
     pid_t pid = getpid();
     uint32_t taskDur = 0;
     
-    for (uint32_t i = head; i < tail;) {
+    for (uint32_t i = head; i <= tail;) {
         TaskInfo* nextTask = GetTaskInfo(this->Device_(), Id_(), i);
         if (unlikely(nextTask == nullptr)) {
             i++;
