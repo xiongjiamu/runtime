@@ -138,13 +138,11 @@ void DavidStream::FreeStreamIdAndSqCq()
             switchInfo_[0].sq_id = GetSqId();
             switchInfo_[0].sq_depth = GetSqDepth();
             switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+            /* stream unbind sq */
+            (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
+            DELETE_A(switchInfo_);
         }
-
-        /* stream unbind sq */
-        (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
         (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
-        DELETE_A(switchInfo_);
-        
     }
     FreeStreamId();
     if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {

@@ -794,11 +794,11 @@ rtError_t Model::BuildSqCqForAutoSplit()
     error = SendSqe();
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    error = ConfigSqTail();
-    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-
     error = BindStreamToModel();
     ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+
+    error = ConfigSqTail();
+    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     
     return RT_ERROR_NONE;
 }
