@@ -244,6 +244,7 @@ set(xpu_tprt_api_file
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator_xpu.cc
+    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c_stub.cc
 )
 
 set(libruntime_cmodel_src_files
