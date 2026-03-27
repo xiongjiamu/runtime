@@ -10,6 +10,7 @@
 
 include(ExternalProject)
 set(ABL_CSEC ${RUNTIME_DIR}/../abl/libc_sec)
+set(INSTALL_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 if (ENABLE_OPEN_SRC)
     add_library(c_sec_headers INTERFACE)
     if (EXISTS "${ABL_CSEC}" AND IS_DIRECTORY "${ABL_CSEC}")
@@ -24,7 +25,7 @@ if (ENABLE_OPEN_SRC)
         set(LIBC_SEC_HEADER ${ABL_CSEC}/include)
         add_library(c_sec ALIAS shared_c_sec)
         if(PRODUCT_SIDE STREQUAL "host")
-            install(TARGETS static_c_sec DESTINATION runtime/lib COMPONENT npu-runtime)
+            install(TARGETS static_c_sec DESTINATION ${INSTALL_DIR} COMPONENT npu-runtime)
         else()
             install(TARGETS shared_c_sec DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime)
         endif()
@@ -108,7 +109,7 @@ if (ENABLE_OPEN_SRC)
         else()
             install(FILES
                 ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION runtime/lib COMPONENT npu-runtime
+                DESTINATION ${INSTALL_DIR} COMPONENT npu-runtime
             )
         endif()    
         set(LIBC_SEC_HEADER ${CSEC_SOURCE_DIR}/include)
