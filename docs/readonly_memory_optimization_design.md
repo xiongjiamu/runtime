@@ -327,11 +327,11 @@ if (exceptionInfo->expandInfo.type == RT_EXCEPTION_AICORE) {
   - 当前状态：已支持 CRC 校验
   
 - **Fusion Kernel 子任务异常**：
-  - **aicError**：AICORE 异常（AIC 段）
-  - **aivError**：AIVECTOR 异常（AIV 段）
-  - **aicpuError**：AICPU 异常
+  - **aicError**：AICORE 异常（AIC 段）- **需要 CRC 校验**
+  - **aivError**：AIVECTOR 异常（AIV 段）- **需要 CRC 校验**
+  - **aicpuError**：AICPU 异常 - **不需要 CRC 校验**（AICPU 执行的是独立程序，不涉及设备端 kernel 内存）
+  - **ccuError**：CCU 异常 - **不需要 CRC 校验**
   - 上游调用：`device_error_proc_c.cc` 中的 `ProcessDavidStarsFusionKernelErrorInfo`
-  - 当前状态：需要补充 CRC 校验调用
 
 #### 4.1.1 TriggerMemoryCorruptionCheck 函数扩展
 
@@ -436,11 +436,11 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
     
     if (info->u.fusionKernelErrorInfo.aicpuError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.aicpuInfo));
-        // 触发 CRC 校验
-        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
+        // AICPU 异常不需要 CRC 校验，因为 AICPU 执行的是独立程序，不涉及设备端 kernel 内存
         (void)ProcessStarsAicpuErrorInfo(errInfo, errorNumber, dev, insPtr);
     } else if (info->u.fusionKernelErrorInfo.ccuError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.ccuInfo));
+        // CCU 异常不需要 CRC 校验
         (void)ProcessDavidStarsCcuErrorInfo(errInfo, errorNumber, dev, insPtr);
     } else {
         // 分别处理aicpuerror和ccuerror，其他情况不处理
@@ -448,14 +448,14 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
 
     if (info->u.fusionKernelErrorInfo.aicError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.aicInfo));
-        // 触发 CRC 校验
+        // AICORE 异常需要 CRC 校验
         TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
     }
     if (info->u.fusionKernelErrorInfo.aivError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.u.aivInfo));
-        // 触发 CRC 校验
+        // AIVECTOR 异常需要 CRC 校验
         TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
@@ -736,6 +736,576 @@ constexpr uint32_t MEDIUM_CHECK_THRESHOLD = 1024U * 1024U; // 中等校验阈值
 - `RT_LOG_ERROR`：错误日志，记录内存损坏等严重问题
 - `RT_LOG_INFO`：信息日志，记录校验过程和结果
 - `RT_LOG_DEBUG`：调试日志，记录详细的内存布局信息
+
+## 11. 单元测试设计
+
+### 11.1 测试目标
+
+确保只读内存风险优化功能的正确性和完整性，覆盖所有需求涉及的代码路径。
+
+### 11.2 测试文件
+
+- **测试文件**：`tests/ut/runtime/runtime/test/platform/910_95/rt_utest_david_task.cc`
+- **被测文件**：
+  - `src/runtime/core/src/task/task_fail_callback_manager.cc`
+  - `src/runtime/core/src/task/v200/memory_corruption_checker.cc`
+  - `src/runtime/core/src/device/v200_base/device_error_proc_c.cc`
+
+### 11.3 测试用例设计
+
+#### 11.3.1 TriggerMemoryCorruptionCheck 函数测试
+
+**测试场景1：RT_EXCEPTION_AICORE 异常**
+```cpp
+TEST_F(TaskFailCallBackTest, TriggerMemoryCorruptionCheck_AicoreException)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = mockBinHandle;
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x12345678));
+    
+    // 执行测试
+    TriggerMemoryCorruptionCheck(&exceptionInfo, &mockDevice, deviceId);
+    
+    // 验证结果
+    // 检查是否调用了CRC校验函数
+}
+```
+
+**测试场景2：RT_EXCEPTION_FUSION + RT_FUSION_AICORE_CCU 异常**
+```cpp
+TEST_F(TaskFailCallBackTest, TriggerMemoryCorruptionCheck_FusionAicoreCcuException)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
+    exceptionInfo.expandInfo.u.fusionInfo.type = RT_FUSION_AICORE_CCU;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin = mockBinHandle;
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x12345678));
+    
+    // 执行测试
+    TriggerMemoryCorruptionCheck(&exceptionInfo, &mockDevice, deviceId);
+    
+    // 验证结果
+}
+```
+
+**测试场景3：直接传入 binHandle 和 kernelInfo**
+```cpp
+TEST_F(TaskFailCallBackTest, TriggerMemoryCorruptionCheck_DirectParameters)
+{
+    // 准备测试数据
+    rtExceptionArgsInfo_t kernelInfo;
+    memset(&kernelInfo, 0, sizeof(kernelInfo));
+    kernelInfo.exceptionKernelInfo.bin = mockBinHandle;
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x12345678));
+    
+    // 执行测试（传入 nullptr 和直接参数）
+    TriggerMemoryCorruptionCheck(nullptr, &mockDevice, deviceId, mockBinHandle, &kernelInfo);
+    
+    // 验证结果
+}
+```
+
+**测试场景4：其他异常类型（不触发CRC校验）**
+```cpp
+TEST_F(TaskFailCallBackTest, TriggerMemoryCorruptionCheck_OtherException)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_UB;  // 其他异常类型
+    
+    // 执行测试
+    TriggerMemoryCorruptionCheck(&exceptionInfo, &mockDevice, deviceId);
+    
+    // 验证结果：不应该调用CRC校验函数
+}
+```
+
+**测试场景5：binHandle 为 nullptr**
+```cpp
+TEST_F(TaskFailCallBackTest, TriggerMemoryCorruptionCheck_NullBinHandle)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    
+    // 执行测试
+    TriggerMemoryCorruptionCheck(&exceptionInfo, &mockDevice, deviceId);
+    
+    // 验证结果：不应该调用CRC校验函数
+}
+```
+
+#### 11.3.2 TaskFailCallBackNotify 函数测试
+
+**测试场景1：正常调用流程**
+```cpp
+TEST_F(TaskFailCallBackTest, TaskFailCallBackNotify_NormalFlow)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.deviceid = deviceId;
+    
+    // 设置期望
+    EXPECT_CALL(mockRuntime, GetUserDevIdByDeviceId(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    EXPECT_CALL(mockRuntime, GetDevice(_, _, _))
+        .WillOnce(Return(&mockDevice));
+    
+    // 执行测试
+    TaskFailCallBackNotify(&exceptionInfo);
+    
+    // 验证结果
+}
+```
+
+**测试场景2：Device 为 nullptr**
+```cpp
+TEST_F(TaskFailCallBackTest, TaskFailCallBackNotify_NullDevice)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.deviceid = deviceId;
+    
+    // 设置期望
+    EXPECT_CALL(mockRuntime, GetUserDevIdByDeviceId(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    EXPECT_CALL(mockRuntime, GetDevice(_, _, _))
+        .WillOnce(Return(nullptr));
+    
+    // 执行测试
+    TaskFailCallBackNotify(&exceptionInfo);
+    
+    // 验证结果：应该提前返回
+}
+```
+
+#### 11.3.3 OpTaskFailCallbackNotify 函数测试
+
+**测试场景1：RT_EXCEPTION_AICORE 异常，有回调**
+```cpp
+TEST_F(TaskFailCallBackTest, OpTaskFailCallbackNotify_AicoreWithCallback)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = mockBinHandle;
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, opExceptionCallback_)
+        .WillOnce(Return(mockCallback));
+    EXPECT_CALL(mockCallback, Call(_, _))
+        .Times(1);
+    
+    // 执行测试
+    OpTaskFailCallbackNotify(&exceptionInfo);
+    
+    // 验证结果：应该调用回调函数
+}
+```
+
+**测试场景2：RT_EXCEPTION_FUSION + RT_FUSION_AICORE_CCU 异常**
+```cpp
+TEST_F(TaskFailCallBackTest, OpTaskFailCallbackNotify_FusionAicoreCcu)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
+    exceptionInfo.expandInfo.u.fusionInfo.type = RT_FUSION_AICORE_CCU;
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin = mockBinHandle;
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, opExceptionCallback_)
+        .WillOnce(Return(mockCallback));
+    EXPECT_CALL(mockCallback, Call(_, _))
+        .Times(1);
+    
+    // 执行测试
+    OpTaskFailCallbackNotify(&exceptionInfo);
+    
+    // 验证结果：应该调用回调函数
+}
+```
+
+**测试场景3：binHandle 为 nullptr**
+```cpp
+TEST_F(TaskFailCallBackTest, OpTaskFailCallbackNotify_NullBinHandle)
+{
+    // 准备测试数据
+    rtExceptionInfo_t exceptionInfo;
+    memset(&exceptionInfo, 0, sizeof(exceptionInfo));
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_AICORE;
+    exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin = nullptr;
+    
+    // 执行测试
+    OpTaskFailCallbackNotify(&exceptionInfo);
+    
+    // 验证结果：应该提前返回
+}
+```
+
+#### 11.3.4 ProcessDavidStarsFusionKernelErrorInfo 函数测试
+
+**测试场景1：aicpuError 场景**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_AicpuError)
+{
+    // 准备测试数据
+    StarsDeviceErrorInfo errorInfo;
+    memset(&errorInfo, 0, sizeof(errorInfo));
+    errorInfo.u.fusionKernelErrorInfo.aicpuError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.comm.streamId = streamId;
+    errorInfo.u.fusionKernelErrorInfo.comm.taskId = taskId;
+    
+    // Mock TaskInfo
+    TaskInfo mockTaskInfo;
+    mockTaskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    
+    // 设置期望
+    EXPECT_CALL(mockDevice, GetTaskInfo(_, _))
+        .WillOnce(Return(&mockTaskInfo));
+    EXPECT_CALL(mockDevice, Id_())
+        .WillOnce(Return(deviceId));
+    
+    // 执行测试
+    ProcessDavidStarsFusionKernelErrorInfo(&errorInfo, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：应该调用 TriggerMemoryCorruptionCheck
+}
+```
+
+**测试场景2：aicError 场景**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_AicError)
+{
+    // 准备测试数据
+    StarsDeviceErrorInfo errorInfo;
+    memset(&errorInfo, 0, sizeof(errorInfo));
+    errorInfo.u.fusionKernelErrorInfo.aicError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.comm.streamId = streamId;
+    errorInfo.u.fusionKernelErrorInfo.comm.taskId = taskId;
+    
+    // Mock TaskInfo
+    TaskInfo mockTaskInfo;
+    mockTaskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    
+    // 设置期望
+    EXPECT_CALL(mockDevice, GetTaskInfo(_, _))
+        .WillOnce(Return(&mockTaskInfo));
+    EXPECT_CALL(mockDevice, Id_())
+        .WillOnce(Return(deviceId));
+    
+    // 执行测试
+    ProcessDavidStarsFusionKernelErrorInfo(&errorInfo, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：应该调用 TriggerMemoryCorruptionCheck
+}
+```
+
+**测试场景3：aivError 场景**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_AivError)
+{
+    // 准备测试数据
+    StarsDeviceErrorInfo errorInfo;
+    memset(&errorInfo, 0, sizeof(errorInfo));
+    errorInfo.u.fusionKernelErrorInfo.aivError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.comm.streamId = streamId;
+    errorInfo.u.fusionKernelErrorInfo.comm.taskId = taskId;
+    
+    // Mock TaskInfo
+    TaskInfo mockTaskInfo;
+    mockTaskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    
+    // 设置期望
+    EXPECT_CALL(mockDevice, GetTaskInfo(_, _))
+        .WillOnce(Return(&mockTaskInfo));
+    EXPECT_CALL(mockDevice, Id_())
+        .WillOnce(Return(deviceId));
+    
+    // 执行测试
+    ProcessDavidStarsFusionKernelErrorInfo(&errorInfo, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：应该调用 TriggerMemoryCorruptionCheck
+}
+```
+
+**测试场景4：ccuError 场景（不触发CRC校验）**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_CcuError)
+{
+    // 准备测试数据
+    StarsDeviceErrorInfo errorInfo;
+    memset(&errorInfo, 0, sizeof(errorInfo));
+    errorInfo.u.fusionKernelErrorInfo.ccuError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.comm.streamId = streamId;
+    errorInfo.u.fusionKernelErrorInfo.comm.taskId = taskId;
+    
+    // Mock TaskInfo
+    TaskInfo mockTaskInfo;
+    mockTaskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    
+    // 设置期望
+    EXPECT_CALL(mockDevice, GetTaskInfo(_, _))
+        .WillOnce(Return(&mockTaskInfo));
+    
+    // 执行测试
+    ProcessDavidStarsFusionKernelErrorInfo(&errorInfo, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：不应该调用 TriggerMemoryCorruptionCheck
+}
+```
+
+**测试场景5：errTaskPtr 为 nullptr**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_NullTaskPtr)
+{
+    // 准备测试数据
+    StarsDeviceErrorInfo errorInfo;
+    memset(&errorInfo, 0, sizeof(errorInfo));
+    errorInfo.u.fusionKernelErrorInfo.aicError = 1U;
+    errorInfo.u.fusionKernelErrorInfo.comm.streamId = streamId;
+    errorInfo.u.fusionKernelErrorInfo.comm.taskId = taskId;
+    
+    // 设置期望
+    EXPECT_CALL(mockDevice, GetTaskInfo(_, _))
+        .WillOnce(Return(nullptr));
+    
+    // 执行测试
+    ProcessDavidStarsFusionKernelErrorInfo(&errorInfo, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：不应该调用 TriggerMemoryCorruptionCheck
+}
+```
+
+**测试场景6：info 为 nullptr**
+```cpp
+TEST_F(DeviceErrorProcTest, ProcessDavidStarsFusionKernelErrorInfo_NullInfo)
+{
+    // 执行测试
+    rtError_t ret = ProcessDavidStarsFusionKernelErrorInfo(nullptr, errorNumber, &mockDevice, &mockInsPtr);
+    
+    // 验证结果：应该返回 RT_ERROR_NONE
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+```
+
+#### 11.3.5 CheckKernelMemoryCorruption 函数测试
+
+**测试场景1：内存正常（CRC匹配）**
+```cpp
+TEST_F(MemoryCorruptionCheckerTest, CheckKernelMemoryCorruption_Normal)
+{
+    // 准备测试数据
+    rtExceptionArgsInfo_t kernelInfo;
+    memset(&kernelInfo, 0, sizeof(kernelInfo));
+    kernelInfo.exceptionKernelInfo.kernelName = "test_kernel";
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockKernel, Offset_())
+        .WillOnce(Return(0));
+    EXPECT_CALL(mockKernel, AicKernelLength_())
+        .WillOnce(Return(1024));
+    EXPECT_CALL(mockProgram, Data())
+        .WillOnce(Return(mockData));
+    EXPECT_CALL(mockProgram, GetBinBaseAddr(_))
+        .WillOnce(Return(mockDeviceAddr));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x12345678));  // 与Host端CRC相同
+    
+    // 执行测试
+    CheckKernelMemoryCorruption(&mockProgram, &mockDevice, deviceId, &kernelInfo);
+    
+    // 验证结果：不应该输出错误日志
+}
+```
+
+**测试场景2：内存损坏（CRC不匹配）**
+```cpp
+TEST_F(MemoryCorruptionCheckerTest, CheckKernelMemoryCorruption_Corruption)
+{
+    // 准备测试数据
+    rtExceptionArgsInfo_t kernelInfo;
+    memset(&kernelInfo, 0, sizeof(kernelInfo));
+    kernelInfo.exceptionKernelInfo.kernelName = "test_kernel";
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockKernel, Offset_())
+        .WillOnce(Return(0));
+    EXPECT_CALL(mockKernel, AicKernelLength_())
+        .WillOnce(Return(1024));
+    EXPECT_CALL(mockProgram, Data())
+        .WillOnce(Return(mockData));
+    EXPECT_CALL(mockProgram, GetBinBaseAddr(_))
+        .WillOnce(Return(mockDeviceAddr));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x87654321));  // 与Host端CRC不同
+    
+    // 执行测试
+    CheckKernelMemoryCorruption(&mockProgram, &mockDevice, deviceId, &kernelInfo);
+    
+    // 验证结果：应该输出错误日志
+}
+```
+
+**测试场景3：kernel 为 nullptr**
+```cpp
+TEST_F(MemoryCorruptionCheckerTest, CheckKernelMemoryCorruption_NullKernel)
+{
+    // 准备测试数据
+    rtExceptionArgsInfo_t kernelInfo;
+    memset(&kernelInfo, 0, sizeof(kernelInfo));
+    kernelInfo.exceptionKernelInfo.kernelName = "test_kernel";
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(nullptr));
+    
+    // 执行测试
+    CheckKernelMemoryCorruption(&mockProgram, &mockDevice, deviceId, &kernelInfo);
+    
+    // 验证结果：应该提前返回
+}
+```
+
+**测试场景4：kernelInfo 为 nullptr**
+```cpp
+TEST_F(MemoryCorruptionCheckerTest, CheckKernelMemoryCorruption_NullKernelInfo)
+{
+    // 执行测试
+    CheckKernelMemoryCorruption(&mockProgram, &mockDevice, deviceId, nullptr);
+    
+    // 验证结果：应该提前返回
+}
+```
+
+**测试场景5：大kernel（部分校验）**
+```cpp
+TEST_F(MemoryCorruptionCheckerTest, CheckKernelMemoryCorruption_LargeKernel)
+{
+    // 准备测试数据
+    rtExceptionArgsInfo_t kernelInfo;
+    memset(&kernelInfo, 0, sizeof(kernelInfo));
+    kernelInfo.exceptionKernelInfo.kernelName = "test_kernel";
+    
+    // 设置期望
+    EXPECT_CALL(mockProgram, GetKernelByName(_))
+        .WillOnce(Return(&mockKernel));
+    EXPECT_CALL(mockKernel, Offset_())
+        .WillOnce(Return(0));
+    EXPECT_CALL(mockKernel, AicKernelLength_())
+        .WillOnce(Return(2 * 1024 * 1024));  // 2MB，大于1MB阈值
+    EXPECT_CALL(mockProgram, Data())
+        .WillOnce(Return(mockData));
+    EXPECT_CALL(mockProgram, GetBinBaseAddr(_))
+        .WillOnce(Return(mockDeviceAddr));
+    EXPECT_CALL(mockDevice, CalcDeviceCrc32(_, _, _, _))
+        .WillOnce(Return(0x12345678));
+    
+    // 执行测试
+    CheckKernelMemoryCorruption(&mockProgram, &mockDevice, deviceId, &kernelInfo);
+    
+    // 验证结果：应该只校验部分内存
+}
+```
+
+### 11.4 测试覆盖率要求
+
+#### 11.4.1 代码覆盖率目标
+
+- **行覆盖率**：≥ 90%
+- **分支覆盖率**：≥ 85%
+- **函数覆盖率**：100%
+
+#### 11.4.2 覆盖范围
+
+**task_fail_callback_manager.cc**：
+- ✅ `TriggerMemoryCorruptionCheck` 函数：所有分支
+- ✅ `TaskFailCallBackNotify` 函数：正常流程和异常流程
+- ✅ `OpTaskFailCallbackNotify` 函数：所有异常类型
+- ✅ `TaskFailCallBackReg` 函数：基本功能
+- ✅ `OpTaskFailCallbackReg` 函数：基本功能
+
+**memory_corruption_checker.cc (v200)**：
+- ✅ `CheckKernelMemoryCorruption` 函数：所有分支
+- ✅ `CalculateCrc32` 函数：边界条件
+- ✅ `CalculateCheckSize` 函数：不同kernel大小
+- ✅ `CalcDeviceCrc32` 函数：正常和异常流程
+
+**device_error_proc_c.cc**：
+- ✅ `ProcessDavidStarsFusionKernelErrorInfo` 函数：所有子任务错误类型
+- ✅ `GetExceptionArgsForFusionKernelTask` 函数：正常流程
+
+### 11.5 测试执行
+
+#### 11.5.1 编译测试
+
+```bash
+cd /mnt/workspace/gitCode/Jett_Woo/runtime
+bash build.sh --ut -v v200
+```
+
+#### 11.5.2 运行测试
+
+```bash
+cd build/v200/tests/ut/runtime/runtime/test/platform/910_95
+./runtime_utest_task_david --gtest_filter="*TaskFailCallBack*:*MemoryCorruption*:*FusionKernelError*"
+```
+
+#### 11.5.3 生成覆盖率报告
+
+```bash
+cd /mnt/workspace/gitCode/Jett_Woo/runtime
+bash build.sh --coverage -v v200
+```
+
+### 11.6 测试数据准备
+
+#### 11.6.1 Mock 对象
+
+- `MockDevice`：模拟 Device 类
+- `MockProgram`：模拟 Program 类
+- `MockKernel`：模拟 Kernel 类
+- `MockRuntime`：模拟 Runtime 类
+
+#### 11.6.2 测试数据
+
+- 正常的 kernel 二进制数据
+- 损坏的 kernel 二进制数据
+- 不同大小的 kernel（小、中、大）
+- 各种异常类型的 exceptionInfo
 
 ---
 
