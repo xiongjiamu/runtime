@@ -272,7 +272,7 @@ install(TARGETS unified_slog
 )
 
 install(TARGETS unified_slog
-    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
+    LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
 )
 
 ################################# libunified_npu_log.so(runtime) ##########################################
@@ -354,5 +354,5 @@ install(TARGETS unified_dlog
 )
 
 install(TARGETS unified_dlog
-    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
+    LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR} OPTIONAL
 )
