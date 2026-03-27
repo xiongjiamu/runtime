@@ -5,7 +5,7 @@
 当前 Runtime 代码中存在以下问题：
 
 1. **MacroInit 硬编码芯片规格**：Runtime 在 `MacroInit` 和各平台的 `dev_info_proc_func.cc` 中硬编码了每款芯片的调度规格，每新增一款芯片都需要修改业务代码，维护成本高且不灵活。
-2. **RtMacroValue 结构臃肿**：`RtMacroValue` 结构体包含 19 个字段，部分字段已废弃，其余字段需迁移到 DevProperties，结构体应整体删除。
+2. **RtMacroValue 结构臃肿**：`RtMacroValue` 结构体包含 20 个字段，部分字段已废弃，其余字段需迁移到 DevProperties，结构体应整体删除。
 3. **芯片规格查询接口冗余**：存在多个已无人调用的芯片规格查询接口（如 `rtGetAiCoreMemoryRates` 等），需要清理。
 4. **目录名与 soc version 耦合**：`feature/cce_file/ascend950` 目录名仍使用芯片名称，需改为 npu-arch 编码以解耦。
 
@@ -19,7 +19,7 @@ CANN 已有 platformInfo 模块（基于 ini 配置文件）提供芯片规格�
 | --- | --- | --- |
 | 1 | MacroInit 删除 | 删除各平台 `dev_info_proc_func.cc` 中的 MacroInit 硬编码逻辑，统一从 ini 文件读取 |
 | 2 | ini 文件解析 | 所有芯片平台统一通过 platformInfo 的 ini 配置获取调度规格 |
-| 3 | RtMacroValue 删除 | 删除 RtMacroValue 结构体，19 个字段按需迁移到 DevProperties（14 个，含 1 个已有字段改造），删除（5 个），彻底消除 MacroInit 硬编码机制 |
+| 3 | RtMacroValue 删除 | 删除 RtMacroValue 结构体，20 个字段按需迁移到 DevProperties（15 个，含 1 个已有字段改造），删除（5 个），彻底消除 MacroInit 硬编码机制 |
 | 4 | cce_file 目录名修改 | `feature/cce_file/ascend950` 改为 `feature/cce_file/dav_3510` |
 | 5 | 5 个接口删除 | 删除 5 个无人调用的芯片规格查询接口 |
 
@@ -58,7 +58,7 @@ Runtime::Open() / rtSetSocVersion()
 
 ### 3.2 RtMacroValue 字段详细分析
 
-当前结构体定义位于 `src/runtime/feature/inc/device/dev_info.h`，共 19 个字段。以下逐字段分析其在各平台的取值、使用方和处理建议。
+当前结构体定义位于 `src/runtime/feature/inc/device/dev_info.h`，共 20 个字段。以下逐字段分析其在各平台的取值、使用方和处理建议。
 
 #### 3.2.1 maxPersistTaskNum
 
@@ -959,7 +959,34 @@ GetRuntimeStreamNum()（runtime.cc:6202）—— return maxAllocStreamNum + rsvA
 
 **处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `rsvAicpuStreamNum` 字段**。910_B_93 平台在 `dev_info_reg.cc` 中注册为 1024，其余平台注册为 0。
 
-#### 3.2.19 DevProperties 重复字段分析
+#### 3.2.19 maxPhysicalStreamNum
+
+**含义**：设备上可用的最大物理流（physical stream）数量。在 `rtGetMaxStreamAndTask()` 中，当 `streamType` 非 `RT_HUGE_STREAM` 时，通过 `*maxStrCount = Runtime::macroValue_.maxPhysicalStreamNum` 返回给 GE/上层框架，用于普通流的资源规划。该值通常等于 `maxAllocStreamNum`，但在部分平台（如 910_B_93）由于硬件保留流的存在，物理流上限小于可分配流上限。
+
+**各平台取值**：
+
+| 平台 | 值 | 说明 |
+| --- | --- | --- |
+| default | = maxAllocStreamNum（56） | runtime.cc 默认值 |
+| cloud | = maxAllocStreamNum | |
+| mini / mini_v3 / tiny | = maxAllocStreamNum | |
+| dc | = maxAllocStreamNum | |
+| 610_lite / adc | = maxAllocStreamNum | |
+| as31xm1 / mc62cm12a | = maxAllocStreamNum | |
+| 910_96 | = maxAllocStreamNum | |
+| 950 | = maxAllocStreamNum | |
+| 910_B_93 | **2038**（2048 - 10，10 条流为系统预留） | 唯一与 maxAllocStreamNum 不同的平台 |
+
+**使用方调用栈**：
+
+```
+rtGetMaxStreamAndTask()（api_impl.cc:1800）—— *maxStrCount = Runtime::macroValue_.maxPhysicalStreamNum
+  → GE/上层框架调用，获取当前设备最大可用普通流数和每条流最大任务数
+```
+
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `maxPhysicalStreamNum` 字段**。大部分平台注册值等于 `maxAllocStreamNum`，910_B_93 平台在 `dev_info_reg.cc` 中注册为 2038。
+
+#### 3.2.20 DevProperties 重复字段分析
 
 `DevProperties`（定义于 `device_properties.h:208-303`）中已存在以下与 `RtMacroValue` 含义重复或相关的字段：
 
@@ -973,7 +1000,7 @@ GetRuntimeStreamNum()（runtime.cc:6202）—— return maxAllocStreamNum + rsvA
 
 **处理原则**：对于已在 DevProperties 中存在的重复字段，直接复用 DevProperties 的字段，不再重复迁移。
 
-#### 3.2.20 字段处理总结
+#### 3.2.21 字段处理总结
 
 | 字段 | 处理方式 | 目标位置 | 各平台取值是否一致 | 备注 | 待确认疑问 |
 | --- | --- | --- | --- | --- | --- |
@@ -996,6 +1023,7 @@ GetRuntimeStreamNum()（runtime.cc:6202）—— return maxAllocStreamNum + rsvA
 | expandStreamSqDepthAdapt | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为7 | dev_info_reg.cc注册 | - |
 | expandStreamAdditionalSqeNum | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为8 | dev_info_reg.cc注册 | - |
 | rsvAicpuStreamNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致（910_B_93为1024） | 910_B_93平台为1024，其余为0 | - |
+| maxPhysicalStreamNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致（910_B_93为2038，其余等于maxAllocStreamNum） | `rtGetMaxStreamAndTask()`返回值，dev_info_reg.cc注册 | - |
 
 ### 3.3 5 个接口删除（已完成）
 
@@ -1169,7 +1197,7 @@ rtsq_depth=4096               # 对应 rtsqDepth
 
 ### 4.2 RtMacroValue 精简
 
-**目标**：删除 `RtMacroValue` 结构体，将保留的 4 个字段迁移到 `DevProperties`（从 ini 读取或计算），9 个仍有使用方的字段迁移到 `DevProperties` 新增字段（由 `dev_info_reg.cc` 注册），5 个废弃字段直接删除，彻底消除 MacroInit 硬编码机制。
+**目标**：删除 `RtMacroValue` 结构体，将保留的 4 个字段迁移到 `DevProperties`（从 ini 读取或计算），10 个仍有使用方的字段迁移到 `DevProperties` 新增字段（由 `dev_info_reg.cc` 注册），5 个废弃字段直接删除，彻底消除 MacroInit 硬编码机制。
 
 **保留字段及 ini 映射关系（迁移到 DevProperties）**：
 
@@ -1200,6 +1228,7 @@ rtsq_depth=4096               # 对应 rtsqDepth
 | `expandStreamSqDepthAdapt` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | `expandStreamAdditionalSqeNum` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | `rsvAicpuStreamNum` | 迁移到 DevProperties 新增字段，910_B_93 为 1024，其余为 0 |
+| `maxPhysicalStreamNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册（910_B_93 为 2038，其余等于 maxAllocStreamNum） |
 
 **DevProperties 需新增/复用的字段汇总**：
 
@@ -1220,6 +1249,7 @@ rtsq_depth=4096               # 对应 rtsqDepth
 | `baseAicpuStreamId` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 910_B_93 根据驱动特性动态选择（2048/32768），其余平台 1024 |
 | `rsvAicpuStreamNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 910_B_93 为 1024，其余为 0 |
 | `expandStreamAdditionalSqeNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 仅部分平台非零 |
+| `maxPhysicalStreamNum` | 新增 | 各平台 `dev_info_reg.cc` 注册 | 最大物理流数，910_B_93 为 2038，其余等于 maxAllocStreamNum |
 
 **具体实施步骤**：
 
@@ -1227,7 +1257,7 @@ rtsq_depth=4096               # 对应 rtsqDepth
 2. 在 `DevProperties` 中新增上述字段
 3. 4 个保留字段（maxAllocStreamNum / maxTaskNumPerStream / maxTaskNumPerHugeStream / rtsqDepth）从 ini 读取或计算后填入 `DevProperties`
 4. `maxAllocHugeStreamNum` 已在 DevProperties 中存在，改为从 ini `huge_stream_num` 读取
-5. 9 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
+5. 10 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum / maxPhysicalStreamNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
 6. 所有使用 `macroValue_` 的地方改为通过 `DevProperties` 获取
 7. 删除 5 个废弃字段及其使用方（maxSinkTaskNum / pctraceFileLength / pctraceFileHead / stubEventCount / maxModelNum）
 8. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
@@ -1279,9 +1309,9 @@ rtsq_depth=4096               # 对应 rtsqDepth
 
 ## 7 最终结论
 
-### 7.1 RtMacroValue 19 个字段最终处置
+### 7.1 RtMacroValue 20 个字段最终处置
 
-经过详细的代码分析和调用栈梳理，RtMacroValue 的 19 个字段按以下方式处置（保留迁移 4 个 + 迁移到 DevProperties 新增字段 9 个 + 已有字段改造 1 个 + 新增辅助字段 1 个 + 直接删除 5 个 = 20，其中 `rtsqReservedTaskNum` 为新增辅助字段不属于原 19 个）：
+经过详细的代码分析和调用栈梳理，RtMacroValue 的 20 个字段按以下方式处置（保留迁移 4 个 + 迁移到 DevProperties 新增字段 10 个 + 已有字段改造 1 个 + 新增辅助字段 1 个 + 直接删除 5 个 = 21，其中 `rtsqReservedTaskNum` 为新增辅助字段不属于原 20 个）：
 
 | 序号 | 字段 | 处理方式 | 目标位置 | 来源 | 说明 | 问题 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1304,6 +1334,7 @@ rtsq_depth=4096               # 对应 rtsqDepth
 | 17 | `expandStreamSqDepthAdapt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 7，其余为 0 | 同上 |
 | 18 | `expandStreamAdditionalSqeNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | 同上 |
 | 19 | `rsvAicpuStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 为 1024，影响 RT_MAX_STREAM_ID | - |
+| 20 | `maxPhysicalStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 最大物理流数，`rtGetMaxStreamAndTask()` 返回给上层。910_B_93 为 2038（2048-10），其余平台等于 maxAllocStreamNum | - |
 | - | `rtsqReservedTaskNum` | **新增辅助字段** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅场景二（减法计算）平台注册非零值（950/910_B_93/910_96/mc62cm12a 注册 35），其余平台注册 0 | - |
 
 ### 7.2 整体迁移方案
