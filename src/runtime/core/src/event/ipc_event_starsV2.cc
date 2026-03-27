@@ -33,6 +33,10 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
             stm->Id_(), static_cast<uint32_t>(error));
     }
 
+    uint16_t curIndex = 0U;
+    error = GetIpcRecordIndex(&curIndex);
+    ERROR_RETURN_MSG_INNER(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
+    
     std::function<void()> const errRecycle = [this, &tsk, &stm, &pos]() {
         IpcVaLock();
         ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--;
@@ -44,9 +48,7 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     };
     ScopeGuard tskErrRecycle(errRecycle);
 
-    uint16_t curIndex = 0U;
-    error = GetIpcRecordIndex(&curIndex);
-    ERROR_RETURN_MSG_INNER(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
+    
 
     SaveTaskCommonInfo(tsk, stm, pos);
 
