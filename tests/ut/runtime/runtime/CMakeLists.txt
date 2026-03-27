@@ -1294,6 +1294,7 @@ set(runtimeut_v201_src_task_list
     ${TOP_DIR}/src/runtime/core/src/launch/v201/dqs_c.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v201/api_impl_v200_adapt.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/notify_task_to_sqe.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v201/memory_corruption_checker.cc
 )
 
 set(runtimeut_v201_src_list
