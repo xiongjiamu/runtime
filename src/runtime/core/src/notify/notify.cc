@@ -34,6 +34,7 @@ Notify::Notify(const uint32_t devId, const uint32_t taskSchId)
 
 Notify::~Notify() noexcept
 {
+    InvalidateInnerObject_();
     if (dev_ != nullptr) {
         dev_->RemoveNotify(this);
     }
@@ -110,6 +111,7 @@ rtError_t Notify::Setup()
     dev_ = dev;
     dev_->PushNotify(this);
     notifyid_ = curNotifyId;
+    InitInnerObject_();
     return RT_ERROR_NONE;
 }
 

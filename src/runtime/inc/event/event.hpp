@@ -18,6 +18,7 @@
 #include "context.hpp"
 #include "device.hpp"
 #include "task.hpp"
+#include "internal.h"
 
 namespace cce {
 namespace runtime {
@@ -214,6 +215,15 @@ public:
     {
         return context_;
     }
+    rtInnerObject *GetInnerHandle()
+    {
+        return &innerObject_;
+    }
+
+    rtInnerObject *InnerHandle()
+    {
+        return GetInnerHandle();
+    }
     void SetCaptureEvent(Event *captureEvt)
     {
         captureEvent_ = captureEvt;
@@ -271,6 +281,16 @@ protected:
     Context          *context_;
 
 private:
+    void InitInnerObject_()
+    {
+        InitEmbeddedInnerObject<Event>(innerObject_, this);
+    }
+
+    void InvalidateInnerObject_()
+    {
+        ResetEmbeddedInnerObject(innerObject_);
+    }
+
     int32_t          freeEventId_;
     uint64_t         timeline_;
     bool             isNotify_;
@@ -289,6 +309,7 @@ private:
     std::mutex waitStmMutex_;
     std::unordered_map<int32_t, uint32_t> idMap_;
     std::unordered_map<uint32_t, Notifier *> notifierMap_;
+    rtInnerObject innerObject_ {};
 };
 }
 }

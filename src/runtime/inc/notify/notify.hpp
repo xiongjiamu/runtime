@@ -13,6 +13,7 @@
 #include <string>
 #include "context.hpp"
 #include "device.hpp"
+#include "internal.h"
 
 #define RT_NOTIFY_GET_EVENT_ID(key) ((key) & 0x3FFU)
 #define RT_NOTIFY_FLAG_SHR_ID_SHADOW (0x1U << 6)
@@ -134,6 +135,15 @@ public:
     {
         return isIpcNotify_;
     }
+    rtInnerObject *GetInnerHandle()
+    {
+        return &innerObject_;
+    }
+
+    rtInnerObject *InnerHandle()
+    {
+        return GetInnerHandle();
+    }
 
     bool IsIpcCreator() const
     {
@@ -147,6 +157,16 @@ public:
     rtError_t AllocId();
     rtError_t FreeId();
 private:
+    void InitInnerObject_()
+    {
+        InitEmbeddedInnerObject<Notify>(innerObject_, this);
+    }
+
+    void InvalidateInnerObject_()
+    {
+        ResetEmbeddedInnerObject(innerObject_);
+    }
+
     rtError_t RevisedWait(Stream * const streamIn, const uint32_t timeout = 0);
     uint32_t notifyid_;
     uint32_t phyId_;
@@ -170,6 +190,7 @@ private:
     bool isPod_;
     Device *dev_{nullptr};
     uint64_t notifyVa_{0ULL};
+    rtInnerObject innerObject_ {};
 };
 }
 }

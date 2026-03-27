@@ -14,6 +14,7 @@
 #include "thread_local_container.hpp"
 #include "notify.hpp"
 #include "global_state_manager.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -40,6 +41,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(evt, RT_ERROR_INVALID_VALUE);
     if ((flag & ~RT_EVENT_FLAG_VALID_MASK) != 0U) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(flag, "exclusive OR value with RT_EVENT_FLAG");
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
@@ -49,10 +51,12 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    Event *realEvent = nullptr;
     TIMESTAMP_BEGIN(rtsEventCreate);
-    const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
+    const rtError_t error = apiInstance->EventCreate(&realEvent, flag);
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -60,14 +64,17 @@ VISIBILITY_DEFAULT
 rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(evt, RT_ERROR_INVALID_VALUE);
     if (flag == RT_EVENT_FLAG_DEFAULT || (flag & ~RT_EVENT_FLAG_VALID_MASK) != 0U) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(flag, "exclusive OR value with RT_EVENT_FLAG and cannot be 0");
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
+    Event *realEvent = nullptr;
+    const rtError_t error = apiInstance->EventCreateEx(&realEvent, flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -135,6 +142,7 @@ VISIBILITY_DEFAULT
 rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(notify, RT_ERROR_INVALID_VALUE);
     if (flag != RT_NOTIFY_FLAG_DEFAULT && flag != RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(flag,
             std::to_string(RT_NOTIFY_FLAG_DEFAULT) + " or " + std::to_string(RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV));
@@ -148,9 +156,11 @@ rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
     
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify), flag);
+    Notify *realNotify = nullptr;
+    const rtError_t error = apiInstance->NotifyCreate(deviceId, &realNotify, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -218,7 +228,7 @@ rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t *key,  uint32_t len, u
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Notify * const notifyPtr = static_cast<Notify *>(notify);
+    RT_GET_AND_VALIDATE_OBJECT(notify, Notify, notifyPtr);
     const rtError_t error = apiInstance->IpcSetNotifyName(notifyPtr, key, len, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);

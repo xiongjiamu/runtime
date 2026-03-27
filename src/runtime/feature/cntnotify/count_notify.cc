@@ -31,6 +31,7 @@ CountNotify::CountNotify(const uint32_t devId, const uint32_t taskSchId)
 
 CountNotify::~CountNotify() noexcept
 {
+    InvalidateInnerObject_();
     if (driver_ == nullptr) {
         return;
     }
@@ -63,6 +64,7 @@ rtError_t CountNotify::Setup()
         deviceId_, static_cast<uint32_t>(error));
 
     notifyid_ = curNotifyId;
+    InitInnerObject_();
     return RT_ERROR_NONE;
 }
 
