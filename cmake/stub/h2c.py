@@ -103,13 +103,13 @@ def implement_function(func):
     function_def = func[:len(func) - 1].replace(";", "")
     function_def += '\n'
     function_def += '{\n'
-    if not func.startswith("void"):
-        if not func.startswith("DLLEXPORT void"):
-            function_def += '    return 0;'
-    if func.startswith("DLLEXPORT void *"):
+    if func.startswith("void *") or func.startswith("void*") \
+            or func.startswith("const void *") or func.startswith("const void*") \
+            or func.startswith("DLLEXPORT void *") or func.startswith("DLLEXPORT void*") \
+            or func.startswith("DLLEXPORT const void *") or func.startswith("DLLEXPORT const void*"):
         function_def += '    return NULL;'
-    if func.startswith("DLLEXPORT void*"):
-        function_def += '    return NULL;'
+    elif not func.startswith("void"):
+        function_def += '    return 0;'
     function_def += '\n'
     function_def += '}'
     return function_def
