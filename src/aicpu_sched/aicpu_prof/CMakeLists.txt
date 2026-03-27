@@ -63,7 +63,7 @@ target_compile_options(aicpu_prof PRIVATE
     -fPIC
 )
 
-set(INSTALL_LIBRARY_DIR lib)
+set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 if (AOSCORE_LLVM_MUSL)
     add_definitions(-D_AOSCORE_)
 endif()
