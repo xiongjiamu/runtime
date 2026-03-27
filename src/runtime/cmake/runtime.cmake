@@ -189,7 +189,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_CORE_DIR}/src/stream/stream_xpu_c.cc
     ${RUNTIME_CORE_DIR}/src/device/xpu_device.cc
     ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
-    ${RUNTIME_CORE_DIR}/src/drv/xpu_driver.cc
+    ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_xpu.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_xpu.cc
