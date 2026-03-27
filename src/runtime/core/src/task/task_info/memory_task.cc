@@ -1514,8 +1514,9 @@ void DoCompleteSuccessForIpcRecordTask(TaskInfo* taskInfo, const uint32_t devId)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWriteValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWriteValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWriteValueTask->curIndex;
     event->IpcVaLock();
     if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
@@ -1568,15 +1569,16 @@ void StarsV2IpcEventWaitTaskUnInit(TaskInfo* taskInfo)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWaitValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWaitValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWaitValueTask->curIndex;
     event->IpcVaLock();
-    if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
+    if (vaHandle->deviceMemRef[curIndex] > 0U) {
         vaHandle->deviceMemRef[curIndex]--;
     } else {
-        RT_LOG(RT_LOG_ERROR, "event_id=%u, current_id=%u, count already is zero",
-            curIndex, vaHandle->currentIndex);
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
+            stream->Device_()->Id_(), curIndex, vaHandle->currentIndex);
     }
     if (vaHandle->deviceMemRef[curIndex] == 0U) {
         uint8_t* addr = event->GetCurrentHostMem() + curIndex;
@@ -1595,8 +1597,8 @@ void StarsV2IpcEventWaitTaskUnInit(TaskInfo* taskInfo)
         memWaitValueTask->writeValueAddr = nullptr;
     }
     memWaitValueTask->funCallMemSize2 = 0UL;
-    RT_LOG(RT_LOG_INFO, "ipc wait complete, stream_id=%d, task_id=%hu, event_id=%u",
-        stream->Id_(), taskInfo->id, curIndex);
+    RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, curIndex);
 }
  
 void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo)
@@ -1605,15 +1607,16 @@ void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWriteValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWriteValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWriteValueTask->curIndex;
     event->IpcVaLock();
-    if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
+    if (vaHandle->deviceMemRef[curIndex] > 0U) {
         vaHandle->deviceMemRef[curIndex]--;
     } else {
-        RT_LOG(RT_LOG_ERROR, "event_id=%u, current_id=%u, count already is zero",
-            curIndex, vaHandle->currentIndex);
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
+            stream->Device_()->Id_(), curIndex, vaHandle->currentIndex);
     }
     if (vaHandle->deviceMemRef[curIndex] == 0U) {
         uint8_t* addr = event->GetCurrentHostMem() + curIndex;
@@ -1624,8 +1627,8 @@ void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo)
     event->IpcVaUnLock();
  
     IpcEventDestroy(&event, MAX_INT32_NUM, false);
-    RT_LOG(RT_LOG_INFO, "ipc record complete stream_id=%d, task_id=%hu, event_id=%u",
-        stream->Id_(), taskInfo->id, curIndex);
+    RT_LOG(RT_LOG_INFO, "ipc wait complete, device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, curIndex);
 }
 
 uint32_t GetSendSqeNumForMemWaitTask(const TaskInfo * const taskInfo)
@@ -1901,8 +1904,9 @@ void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWaitValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWaitValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWaitValueTask->curIndex;
     event->IpcVaLock();
     if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
