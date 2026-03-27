@@ -13,6 +13,7 @@
 #include <string>
 #include "context.hpp"
 #include "device.hpp"
+#include "internal.h"
 
 namespace cce {
 namespace runtime {
@@ -39,14 +40,34 @@ public:
     {
         return tsId_;
     }
+    rtInnerObject *GetInnerHandle()
+    {
+        return &innerObject_;
+    }
+
+    rtInnerObject *InnerHandle()
+    {
+        return GetInnerHandle();
+    }
 
 private:
+    void InitInnerObject_()
+    {
+        InitEmbeddedInnerObject<CountNotify>(innerObject_, this);
+    }
+
+    void InvalidateInnerObject_()
+    {
+        ResetEmbeddedInnerObject(innerObject_);
+    }
+
     uint32_t notifyid_{MAX_UINT32_NUM};
     uint32_t phyId_{0U};
     Driver *driver_{nullptr};
     uint32_t tsId_;
     uint32_t deviceId_;
     uint32_t notifyFlag_{0U};
+    rtInnerObject innerObject_ {};
 };
 }
 }

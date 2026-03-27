@@ -20,6 +20,7 @@
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
 #include "global_state_manager.hpp"
+#include "internal.h"
  
 using namespace cce::runtime;
 namespace cce {
@@ -46,7 +47,6 @@ rtError_t rtMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
     TIMESTAMP_BEGIN(rtMemPoolCreate);
     const rtError_t error = apiInstance->StreamMemPoolCreate(memPool, poolProps);
     TIMESTAMP_END(rtMemPoolCreate);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -60,7 +60,6 @@ rtError_t rtMemPoolDestroy(const rtMemPool_t memPool)
     TIMESTAMP_BEGIN(rtMemPoolDestroy);
     const rtError_t error = apiInstance->StreamMemPoolDestroy(memPool);
     TIMESTAMP_END(rtMemPoolDestroy);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -99,16 +98,13 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
     GLOBAL_STATE_WAIT_IF_LOCKED();
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
- 
-    Stream * const exeStream = static_cast<Stream *>(stm);
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(exeStream);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     TIMESTAMP_BEGIN(rtMemPoolMallocAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t error = apiInstance->MemPoolMallocAsync(devPtr, size, memPoolId, exeStream);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtMemPoolMallocAsync);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
  
     return ACL_RT_SUCCESS;
@@ -118,7 +114,7 @@ VISIBILITY_DEFAULT
 rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     
@@ -129,7 +125,6 @@ rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtMemPoolFreeAsync);
  
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -141,7 +136,6 @@ rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemPoolTrimTo(memPool, minBytesToKeep);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

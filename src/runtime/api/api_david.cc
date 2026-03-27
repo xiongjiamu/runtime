@@ -16,9 +16,10 @@
 #include "error_code.h"
 #include "inner.hpp"
 #include "osal.hpp"
-#include "notify.hpp"
+#include "count_notify.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
+#include "internal.h"
 
 using namespace cce::runtime;
 
@@ -29,20 +30,26 @@ extern "C" {
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNotify)
 {
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(cntNotify, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify));
+    CountNotify *realNotify = nullptr;
+    const rtError_t error = apiInstance->CntNotifyCreate(deviceId, &realNotify);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *cntNotify = reinterpret_cast<rtCntNotify_t>(realNotify->GetInnerHandle());
     return error;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * const cntNotify, const uint32_t flags)
 {
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(cntNotify, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify), flags);
+    CountNotify *realNotify = nullptr;
+    const rtError_t error = apiInstance->CntNotifyCreate(deviceId, &realNotify, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *cntNotify = reinterpret_cast<rtCntNotify_t>(realNotify->GetInnerHandle());
     return error;
 }
 
@@ -52,8 +59,8 @@ rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const st
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyRecord(notifyPtr, exeStream, info);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
@@ -66,8 +73,8 @@ rtError_t rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyWaitWithTimeout(notifyPtr, exeStream, info);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
@@ -79,8 +86,8 @@ rtError_t rtCntNotifyReset(rtCntNotify_t const inCntNotify, rtStream_t const stm
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyReset(notifyPtr, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
@@ -92,10 +99,9 @@ rtError_t rtCntNotifyDestroy(rtCntNotify_t const inCntNotify)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
     const rtError_t error = apiInstance->CntNotifyDestroy(notifyPtr);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-
     return error;
 }
 
@@ -105,7 +111,7 @@ rtError_t rtGetCntNotifyAddress(rtCntNotify_t const inCntNotify, uint64_t * cons
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
     const rtError_t error = apiInstance->GetCntNotifyAddress(notifyPtr, cntNotifyAddress, regType);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
@@ -117,7 +123,7 @@ rtError_t rtGetCntNotifyId(rtCntNotify_t inCntNotify, uint32_t * const notifyId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(inCntNotify);
+    RT_GET_AND_VALIDATE_OBJECT(inCntNotify, CountNotify, notifyPtr);
     const rtError_t error = apiInstance->GetCntNotifyId(notifyPtr, notifyId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
@@ -142,8 +148,8 @@ rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotif
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyRecord(notifyPtr,
         exeStream, RtPtrToPtr<rtCntNtyRecordInfo_t *>(info));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -156,8 +162,8 @@ rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm,
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyWaitWithTimeout(notifyPtr,
         exeStream, RtPtrToPtr<rtCntNtyWaitInfo_t *>(info));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -169,8 +175,8 @@ rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->CntNotifyReset(notifyPtr, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return error;
@@ -181,7 +187,7 @@ rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t *notifyId)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    CountNotify * const notifyPtr = static_cast<CountNotify *>(cntNotify);
+    RT_GET_AND_VALIDATE_OBJECT(cntNotify, CountNotify, notifyPtr);
     const rtError_t error = apiInstance->GetCntNotifyId(notifyPtr, notifyId);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return error;
@@ -190,9 +196,9 @@ rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t *notifyId)
 VISIBILITY_DEFAULT
 rtError_t rtUbDbSend(rtUbDbInfo_t *dbInfo,  rtStream_t stm)
 {
-    Stream * const exeStream = static_cast<Stream *>(stm);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->UbDbSend(dbInfo, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return error;
@@ -201,9 +207,9 @@ rtError_t rtUbDbSend(rtUbDbInfo_t *dbInfo,  rtStream_t stm)
 VISIBILITY_DEFAULT
 rtError_t rtUbDirectSend(rtUbWqeInfo_t *wqeInfo, rtStream_t stm)
 {
-    Stream * const exeStream = static_cast<Stream *>(stm);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->UbDirectSend(wqeInfo, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return error;
@@ -214,7 +220,8 @@ rtError_t rtFusionLaunch(void * const fusionInfo, rtStream_t const stm, rtFusion
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->FusionLaunch(fusionInfo, static_cast<Stream *>(stm), argsInfo);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
+    const rtError_t error = apiInstance->FusionLaunch(fusionInfo, exeStream, argsInfo);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -224,7 +231,8 @@ rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->CCULaunch(taskInfo, static_cast<Stream *>(stm));
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
+    const rtError_t error = apiInstance->CCULaunch(taskInfo, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return error;

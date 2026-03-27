@@ -52,6 +52,7 @@ Event::Event(Device * device, uint64_t eventFlag, Context *ctx, bool isSync, boo
 
 Event::~Event() noexcept
 {
+    InvalidateInnerObject_();
     if (eventId_ != INVALID_EVENT_ID && isIdAllocFromDrv_) {
         device_->FreeEventIdFromDrv(eventId_, eventFlag_, GetDestroySync());
     }
@@ -835,15 +836,9 @@ rtError_t Event::WaitTask(const int32_t timeout)
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
-    if (stm->IsSeparateSendAndRecycle()) {
-        // no timeline，MAX_UINT16_NUM is used to indicate that task reclamation does not need to be waited for.
-        uint32_t concernedTaskId = ((eventFlag_ & RT_EVENT_TIME_LINE) == 0) ? MAX_UINT16_NUM : taskId;
-        error = stm->SynchronizeImpl(taskId, static_cast<uint16_t>(concernedTaskId), timeout);
-    } else {
-        // if set stream fail mode, need to reclaim task to update error info
-        bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);
-        error = stm->WaitTask(isReclaim, taskId, timeout);
-    }
+    // if set stream fail mode, need to reclaim task to update error info
+    bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);
+    error = stm->WaitTask(isReclaim, taskId, timeout);
     stm.reset();
     return error;
 }
@@ -915,6 +910,7 @@ rtError_t Event::Setup()
     isIdAllocFromDrv_ = true;
     isNotify_ = true;
     RT_LOG(RT_LOG_DEBUG, "Setup suc device_id=%u, event_id=%d", deviceId, eventId_);
+    InitInnerObject_();
     return RT_ERROR_NONE;
 }
 
