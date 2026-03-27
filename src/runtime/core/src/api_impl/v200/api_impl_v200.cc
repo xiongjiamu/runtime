@@ -64,3 +64,4 @@ rtError_t ApiImplDavid::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim,
 }
 
 }
+}
