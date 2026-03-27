@@ -13,6 +13,28 @@ project (rts)
 
 include(${RUNTIME_DIR}/src/inc/runtime/runtime_inner_headers.cmake)
 
+add_library(runtime_headers_include INTERFACE)
+target_include_directories(runtime_headers_include INTERFACE
+  $<BUILD_INTERFACE:${RUNTIME_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+ )
+
+add_library(runtime_headers_pkg_inc INTERFACE)
+target_include_directories(runtime_headers_pkg_inc INTERFACE
+  $<BUILD_INTERFACE:${RUNTIME_DIR}/pkg_inc>
+  $<INSTALL_INTERFACE:pkg_inc>
+)
+
+add_library(runtime_headers INTERFACE)
+target_link_libraries(runtime_headers INTERFACE
+  runtime_headers_include
+  runtime_headers_pkg_inc
+)
+
+install(TARGETS runtime_headers runtime_headers_include runtime_headers_pkg_inc
+  EXPORT runtime-targets  
+)
+
 add_subdirectory(aicpu_sched)
 add_subdirectory(queue_schedule)
 add_subdirectory(mmpa)
@@ -50,5 +72,6 @@ if(NOT ENABLE_COV AND NOT ENABLE_UT)
         add_dependencies(${depend} pre_npu_runtime)
     endforeach()
 
+    include(${RUNTIME_DIR}/cmake/runtime_cmake_export.cmake)
     include(${RUNTIME_DIR}/cmake/package.cmake)
 endif()

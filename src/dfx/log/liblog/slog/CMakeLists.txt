@@ -15,8 +15,7 @@ target_include_directories(slog_headers INTERFACE
     $<BUILD_INTERFACE:${TOOLAHCIN_LOG_DIR}/../../../pkg_inc>
     $<BUILD_INTERFACE:${TOOLAHCIN_LOG_DIR}/../../../pkg_inc/base>
     $<INSTALL_INTERFACE:include>
-    $<INSTALL_INTERFACE:include/slog>
-    $<INSTALL_INTERFACE:include/slog/toolchain>
+    $<INSTALL_INTERFACE:pkg_inc/base>
 )
 
 message("PRODUCT_SIDE: ${PRODUCT_SIDE}")

@@ -109,6 +109,6 @@ add_dependencies(platform_llt_tiling platform_infos_proto)
 
 set(INSTALL_BASE_DIR "")
 set(INSTALL_INCLUDE_DIR include)
-set(INSTALL_LIBRARY_DIR lib)
+set(INSTALL_LIBRARY_DIR ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
 set(INSTALL_CONFIG_DIR  lib/cmake)
 add_subdirectory(ut)
