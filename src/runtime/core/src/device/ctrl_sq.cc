@@ -49,6 +49,12 @@ rtError_t CtrlSQ::Setup()
 rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &param, uint32_t * const msgId)
 {
     NULL_PTR_RETURN_MSG(stream_, RT_ERROR_STREAM_NULL);
+    // 根据type找到对应的setupFunc
+    const uint32_t idx = static_cast<uint32_t>(msgType);
+    if (idx >= static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MAX) || ctrlMsgHandlerArr[idx] == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", idx);
+        return RT_ERROR_INVALID_VALUE;
+    }
     if (device_->IsDavidPlatform()) {
         return CreateDavidCtrlMsg(msgType, param, msgId);
     }
@@ -57,21 +63,15 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
     TaskInfo *taskInfo = stream_->AllocTask(&submitTask, param.taskType, error);
     NULL_PTR_RETURN_MSG(taskInfo, error);
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
-    // 根据type找到对应的setupFunc
-    const uint32_t idx = static_cast<uint32_t>(msgType);
-    if (ctrlMsgHandlerArr[idx] != nullptr) {
-        error = ctrlMsgHandlerArr[idx](taskInfo, param);
-    } else {
-        RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", static_cast<uint32_t>(msgType));
-        return RT_ERROR_INVALID_VALUE;
-    }
-    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", static_cast<uint32_t>(msgType));
+
+    (void)ctrlMsgHandlerArr[idx](taskInfo, param);
+    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
 
     error = device_->SubmitTask(taskInfo, param.sendParam.callback, msgId, param.sendParam.timeout);
     if (error != RT_ERROR_NONE) {
          (void)device_->GetTaskFactory()->Recycle(taskInfo);
     }
-    RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
+    RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
 
@@ -81,6 +81,8 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     rtError_t error = CheckTaskCanSend(stream_);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stream_->Id_(),
         static_cast<uint32_t>(error));
+    // 根据type找到对应的setupFunc
+    const uint32_t idx = static_cast<uint32_t>(msgType);
     uint32_t pos = 0xFFFFU;
     stream_->StreamLock();
     error = AllocTaskInfo(&taskInfo, stream_, pos);
@@ -90,15 +92,9 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
 
     SaveTaskCommonInfo(taskInfo, stream_, pos);
     // 根据type找到对应的setupFunc
-    const uint32_t idx = static_cast<uint32_t>(msgType);
-    if (ctrlMsgHandlerArr[idx] != nullptr) {
-        error = ctrlMsgHandlerArr[idx](taskInfo, param);
-    } else {
-        stream_->StreamUnLock();
-        RT_LOG(RT_LOG_ERROR, "Ctrl msg handler not found, msgType=%u.", static_cast<uint32_t>(msgType));
-        return RT_ERROR_INVALID_VALUE;
-    }
-    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", static_cast<uint32_t>(msgType));
+    (void)ctrlMsgHandlerArr[idx](taskInfo, param);
+    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
+
     error = DavidSendTask(taskInfo, stream_);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 TaskUnInitProc(taskInfo);
@@ -110,7 +106,7 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
         *msgId = taskInfo->taskSn;
     }
 
-    RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", static_cast<uint32_t>(msgType));
+    RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
 
