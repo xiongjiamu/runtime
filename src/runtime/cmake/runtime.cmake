@@ -558,6 +558,7 @@ set(libruntime_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/xpu/dev_info_so_reg_v100.cc
 )
 
 macro(add_runtime_v100_library target_name)
