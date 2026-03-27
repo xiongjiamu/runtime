@@ -33,6 +33,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
     ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_v200.cc
 )
 
@@ -448,6 +449,7 @@ set(libruntime_v200_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/xpu/dev_info_so_reg_v200.cc
 )
 
 set(libruntime_v201_dev_info_src_files
