@@ -130,79 +130,78 @@ static uint32_t CalcDeviceCrc32(const Device *device, Program *program, uint32_t
     return deviceCrcValue;
 }
 
+static void LogMemoryLayoutInfo(Program *program, uint32_t deviceId, uint32_t offset, 
+    uint32_t length, uint32_t memoryCheckSize)
+{
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] ========== Memory Layout Analysis ==========");
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Program Info: program=%p, programId=%u, binary_=%p, textData=%p, binarySize=%u",
+        program, program->Id_(), program->GetBinary(), program->Data(), program->GetBinarySize());
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Device Memory: deviceId=%u, deviceBaseAddr=%p",
+        deviceId, program->GetBinBaseAddr(deviceId));
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] All Device BaseAddrs: dev0=%p, dev1=%p, dev2=%p, dev3=%p, dev4=%p, dev5=%p, dev6=%p, dev7=%p",
+        program->GetBinBaseAddr(0), program->GetBinBaseAddr(1), 
+        program->GetBinBaseAddr(2), program->GetBinBaseAddr(3),
+        program->GetBinBaseAddr(4), program->GetBinBaseAddr(5),
+        program->GetBinBaseAddr(6), program->GetBinBaseAddr(7));
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Kernel Segment: offset=%u, length=%u, checkSize=%u",
+        offset, length, memoryCheckSize);
+}
+
+static void LogAddressMapping(const void *textData, uint32_t offset, 
+    const void *deviceBaseAddr, const uint8_t *hostAddr, const void *deviceKernelAddr)
+{
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Address Mapping:");
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug]   Host:   textData=%p + offset=%u = hostAddr=%p",
+        textData, offset, hostAddr);
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug]   Device: baseAddr_=%p + offset=%u = deviceKernelAddr=%p",
+        deviceBaseAddr, offset, deviceKernelAddr);
+}
+
+static void LogCrcValues(const uint8_t *hostAddr, const uint8_t *deviceFirstBytes, 
+    uint32_t memoryCheckSize, uint32_t hostCrcValue, uint32_t deviceCrcValue)
+{
+    if (memoryCheckSize >= 4U) {
+        RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Host first 4 bytes: 0x%02x 0x%02x 0x%02x 0x%02x",
+            hostAddr[0], hostAddr[1], hostAddr[2], hostAddr[3]);
+        RT_LOG(RT_LOG_DEBUG, "[CRC Debug] Device first 4 bytes: 0x%02x 0x%02x 0x%02x 0x%02x",
+            deviceFirstBytes[0], deviceFirstBytes[1], deviceFirstBytes[2], deviceFirstBytes[3]);
+    }
+    RT_LOG(RT_LOG_DEBUG, "[CRC Debug] CRC Result: hostCrc=0x%x, deviceCrc=0x%x, match=%s",
+        hostCrcValue, deviceCrcValue, (hostCrcValue == deviceCrcValue) ? "yes" : "no");
+}
+
 static bool CheckMemorySegment(Program *program, const Device *device, 
     uint32_t deviceId, uint32_t offset, uint32_t length)
 {
     uint32_t memoryCheckSize = CalculateCheckSize(length);
     
-    const void *binaryData = program->GetBinary();
+    LogMemoryLayoutInfo(program, deviceId, offset, length, memoryCheckSize);
+    
     const void *textData = program->Data();
-    uint32_t binarySize = program->GetBinarySize();
     void *deviceBaseAddr = program->GetBinBaseAddr(deviceId);
     
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] ========== Memory Layout Analysis ==========");
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Program Info: program=%p, programId=%u, binary_=%p, textData=%p, binarySize=%u",
-        program, program->Id_(), binaryData, textData, binarySize);
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Device Memory: deviceId=%u, deviceBaseAddr=%p",
-        deviceId, deviceBaseAddr);
-    
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] All Device BaseAddrs: dev0=%p, dev1=%p, dev2=%p, dev3=%p, dev4=%p, dev5=%p, dev6=%p, dev7=%p",
-        program->GetBinBaseAddr(0), program->GetBinBaseAddr(1), 
-        program->GetBinBaseAddr(2), program->GetBinBaseAddr(3),
-        program->GetBinBaseAddr(4), program->GetBinBaseAddr(5),
-        program->GetBinBaseAddr(6), program->GetBinBaseAddr(7));
-    
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Kernel Segment: offset=%u, length=%u, checkSize=%u",
-        offset, length, memoryCheckSize);
-    
     if (textData == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "[CRC Debug] textData is nullptr, skip check");
+        RT_LOG(RT_LOG_DEBUG, "[CRC Debug] textData is nullptr, skip check");
         return true;
     }
     if (deviceBaseAddr == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "[CRC Debug] deviceBaseAddr is nullptr, skip check");
+        RT_LOG(RT_LOG_DEBUG, "[CRC Debug] deviceBaseAddr is nullptr, skip check");
         return true;
     }
     
     const uint8_t *hostAddr = static_cast<const uint8_t *>(textData) + offset;
     void *deviceKernelAddr = static_cast<uint8_t *>(deviceBaseAddr) + offset;
     
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Address Mapping:");
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug]   Host:   textData=%p + offset=%u = hostAddr=%p",
-        textData, offset, hostAddr);
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug]   Device: baseAddr_=%p + offset=%u = deviceKernelAddr=%p",
-        deviceBaseAddr, offset, deviceKernelAddr);
-    
-    if (memoryCheckSize >= 4U) {
-        RT_LOG(RT_LOG_INFO, 
-            "[CRC Debug] Host first 4 bytes: 0x%02x 0x%02x 0x%02x 0x%02x",
-            hostAddr[0], hostAddr[1], hostAddr[2], hostAddr[3]);
-    }
+    LogAddressMapping(textData, offset, deviceBaseAddr, hostAddr, deviceKernelAddr);
     
     uint32_t hostCrcValue = CalculateCrc32(hostAddr, memoryCheckSize);
     
     uint8_t deviceFirstBytes[4] = {0U, 0U, 0U, 0U};
     uint32_t deviceCrcValue = CalcDeviceCrc32(device, program, deviceId, offset, memoryCheckSize,
         deviceFirstBytes, 4U);
-
-    if (memoryCheckSize >= 4U) {
-        RT_LOG(RT_LOG_INFO, 
-            "[CRC Debug] Device first 4 bytes: 0x%02x 0x%02x 0x%02x 0x%02x",
-            deviceFirstBytes[0], deviceFirstBytes[1], deviceFirstBytes[2], deviceFirstBytes[3]);
-    }
-
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] CRC Result: hostCrc=0x%x, deviceCrc=0x%x, match=%s",
-        hostCrcValue, deviceCrcValue, (hostCrcValue == deviceCrcValue) ? "yes" : "no");
-
+    
+    LogCrcValues(hostAddr, deviceFirstBytes, memoryCheckSize, hostCrcValue, deviceCrcValue);
+    
     if (deviceCrcValue != 0U && hostCrcValue != deviceCrcValue) {
         RT_LOG(RT_LOG_ERROR, "Memory corruption! offset=%u, len=%u, hostCrc=0x%x, devCrc=0x%x",
             offset, length, hostCrcValue, deviceCrcValue);
@@ -223,7 +222,7 @@ static void CheckSingleKernelMemoryCorruption(Program *program, const Kernel *ke
     kernel->GetKernelLength(aicSegmentLength, aivSegmentLength);
 
     RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] CheckSingleKernelMemoryCorruption: kernel=%s, offset1=%u, offset2=%u, "
+        "CheckSingleKernelMemoryCorruption: kernel=%s, offset1=%u, offset2=%u, "
         "aicLen=%u, aivLen=%u, program=%p, deviceId=%u",
         kernelName, kernel->Offset_(), kernel->Offset2_(), 
         aicSegmentLength, aivSegmentLength, program, deviceId);
