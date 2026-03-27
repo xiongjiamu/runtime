@@ -1383,3 +1383,35 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
+
+TEST_F(CloudV2CaptureModelTest, DELETE_END_GRAPH_NOTIFY_INFO_NOT_FOUND)
+{
+    rtContext_t ctx;
+    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtStream_t stream;
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtModel_t model;
+    ret = rtModelCreate(&model, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t streamId = 1;
+    RawDevice *rawDevice = (RawDevice *)Runtime::Instance()->DeviceRetain(0, 0);
+
+    ret = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model), 100);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model), 200);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rawDevice->DeleteEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model), 100);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    Runtime::Instance()->DeviceRelease(rawDevice);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+    EXPECT_EQ(rtCtxDestroy(ctx), RT_ERROR_NONE);
+}
