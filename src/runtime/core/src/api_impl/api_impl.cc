@@ -4770,9 +4770,10 @@ rtError_t ApiImpl::NotifyWait(Notify * const inNotify, Stream * const stm, const
         RT_ERROR_STREAM_CONTEXT,
         "Notify wait failed, stream is not in current ctx, stream_id=%d.",
         curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE,
-        RT_ERROR_INVALID_VALUE,
-        "Notify wait failed, ipc notify can not notify wait.");
+    COND_RETURN_AND_MSG_OUTER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
+        ErrorCode::EE1012, __func__, dev->Id_(), "current deviceId",
+            "The current device cannot deliver Notify Wait, the corresponding Notify Wait must be delivered on "
+            "the device that creates the IPC Notify");
 
     uint32_t timeOutTmp = timeOut;
     if (!IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_NOTIFY_WAIT) &&
@@ -8954,7 +8955,7 @@ rtError_t ApiImpl::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info,
 
 rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo *>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
@@ -9006,7 +9007,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 
 rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9105,13 +9106,13 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo *>(task);
     return ConvertTaskType(taskInfo, type);
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
-    TaskInfo* const taskInfo = static_cast<TaskInfo * const>(task);
+    TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
  	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
@@ -9128,7 +9129,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 
 rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
 {
-    const TaskInfo* const taskInfo = static_cast<const TaskInfo * const>(task);
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo *>(task);
     const Stream* stm = taskInfo->stream;
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const Model* mdl = stm->Model_();

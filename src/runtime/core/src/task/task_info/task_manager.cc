@@ -1208,7 +1208,6 @@ static void RegPrintErrorInfoFunc(void)
     g_printErrorInfoFunc[TS_TASK_TYPE_CMO] = &PrintErrorInfoForCmoTask;
 }
 
-
 void TaskFuncReg(void)
 {
     RegTaskToCommandFunc();
