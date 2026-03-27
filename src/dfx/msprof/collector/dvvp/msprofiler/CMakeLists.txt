@@ -349,6 +349,6 @@ endif()
 # )
 
 # install(TARGETS stub_msprofiler OPTIONAL
-#     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub
+#     LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${CMAKE_SYSTEM_PROCESSOR}/stub
 # )
 # ###################### stub/libmsprofiler.so #######################
