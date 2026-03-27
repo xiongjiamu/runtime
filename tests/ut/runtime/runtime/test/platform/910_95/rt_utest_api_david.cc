@@ -7488,6 +7488,10 @@ TEST_F(ApiDavidTest, rtsRepairError)
     errorInfo.errorType = RT_ERROR_L2;
     error = rtsRepairError(0, &errorInfo);
     EXPECT_NE(error, RT_ERROR_NONE);
+
+    errorInfo.errorType = RT_ERROR_LINK;
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_NE(error, RT_ERROR_NONE);
     
     errorInfo.errorType = RT_ERROR_OTHERS;
     error = rtsRepairError(0,  &errorInfo);
@@ -7617,6 +7621,36 @@ TEST_F(ApiDavidTest, rtsGetErrorVerboseForLinkError)
     device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
 }
 
+TEST_F(ApiDavidTest, rtsRepairErrorForLinkError)
+{
+    rtError_t error;
+    rtErrorInfo errorInfo = {};
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t type = rtInstance->chipType_;
+
+    rtInstance->SetChipType(CHIP_MINI);
+    GlobalContainer::SetRtChipType(CHIP_MINI);
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    rtInstance->SetChipType(CHIP_DAVID);
+    GlobalContainer::SetRtChipType(CHIP_DAVID);
+    Device *device = rtInstance->DeviceRetain(0, 0);
+    device->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_LINK);
+    EXPECT_EQ(errorInfo.tryRepair, 1);
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtInstance->chipType_ = type;
+    GlobalContainer::SetRtChipType(type);
+}
+
 TEST_F(ApiDavidTest, rtsRepairErrorForAicError)
 {
     rtError_t error;
@@ -7683,7 +7717,7 @@ TEST_F(ApiDavidTest, captureEvent4)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_ACTIVE);
+    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7722,7 +7756,7 @@ TEST_F(ApiDavidTest, captureEvent6)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_ACTIVE);
+    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7902,7 +7936,7 @@ TEST_F(ApiDavidTest, captureStreamCascade)
 
     CaptureModel *mdl = dynamic_cast<CaptureModel *>(model);
     ((Stream *)stream1)->SetModel(model);
-    mdl->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_ACTIVE);
+    mdl->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7923,7 +7957,7 @@ TEST_F(ApiDavidTest, captureStreamCascade)
     ((Event *)event)->SetCaptureEvent(nullptr);
     ((Stream *)stream)->UpdateCaptureStream(nullptr);
     ((Stream *)stream1)->DelModel(mdl);
-    mdl->SetModelCaptureStatus(RT_MODEL_CAPTURE_STATUS_NONE);
+    mdl->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_NONE);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
     error = ctx->ModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -9696,5 +9730,112 @@ TEST_F(ApiDavidTest, rtCheckArchCompatibility_socVersion)
 
     error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
     EXPECT_EQ(canCompatible, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+drvError_t halShrIdOpen_stub(const char *name, struct drvShrIdInfo *info)
+{
+    info->devid = 0;
+    info->shrid = 1;
+    info->id_type = SHR_ID_NOTIFY_TYPE;
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(ApiDavidTest, IpcOpenNotifyApi)
+{
+    rtNotify_t notify = nullptr;
+    ApiImpl apiImpl;
+    rtError_t error;
+    uint32_t devIndex = 1;
+    uint32_t phyId = 3;
+    MOCKER(halShrIdOpen).stubs().will(invoke(halShrIdOpen_stub));
+    MOCKER(drvDeviceGetIndexByPhyId)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&devIndex, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(drvDeviceGetPhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&phyId, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
+
+    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 0U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_TRUE(notify != nullptr);
+
+    error = apiImpl.NotifyDestroy((Notify *)notify);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, IpcOpenNotifyApi_Fail)
+{
+    rtNotify_t notify = nullptr;
+    ApiImpl apiImpl;
+    rtError_t error;
+    uint32_t devIndex = 1;
+    uint32_t phyId = 3;
+
+    MOCKER(halShrIdOpen).stubs().will(invoke(halShrIdOpen_stub));
+    MOCKER(drvDeviceGetIndexByPhyId)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&devIndex, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(drvDeviceGetPhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&phyId, sizeof(uint32_t)))
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
+        MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+
+    error = apiImpl.IpcOpenNotify((Notify **)&notify, "notify", 0U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_TRUE(notify != nullptr);
+
+    error = apiImpl.NotifyDestroy((Notify *)notify);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, GetNotifyAddressApi)
+{
+    uint64_t address = 50;
+    rtNotify_t notify;
+    int32_t devId = 0;
+    rtError_t error = rtSetDevice(devId);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtNotifyCreate(devId, &notify);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(halResAddrMap)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&address, sizeof(uint64_t)), mockcpp::any())
+        .will(returnValue(DRV_ERROR_NONE));
+    error = rtGetNotifyAddress(notify, &address);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(address, 50);
+
+    struct res_map_info_out res_info_out;
+    res_info_out.va = 50;
+    MOCKER(halResAddrMapV2)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&res_info_out, sizeof(res_map_info_out)))
+        .will(returnValue(DRV_ERROR_NONE));
+
+    uint32_t len = 65;
+    char name[65] = {0};
+    error = rtsNotifyGetExportKey(notify, name, len, RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    // ipc notify
+    rtNotify_t importNotify;
+    error = rtsNotifyImportByKey(&importNotify, name, RT_NOTIFY_FLAG_DEFAULT);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtGetNotifyAddress(importNotify, &address);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(address, 50);
+
+    error = rtNotifyDestroy(notify);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtNotifyDestroy(importNotify);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    error = rtDeviceReset(devId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }

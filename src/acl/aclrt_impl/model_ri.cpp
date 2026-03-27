@@ -10,11 +10,10 @@
 
 #include "acl_rt_impl.h"
 #include "runtime/rt_model.h"
-#include "runtime/rt_inner_model.h"
 #include "runtime/stream.h"
 #include "runtime/rts/rts_model.h"
-#include "runtime/rt_inner_model.h"
 #include "runtime/rts/rts_stream.h"
+#include "runtime/rt_inner_model.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
@@ -115,6 +114,18 @@ aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI *modelRI)
     *modelRI = static_cast<aclmdlRI>(rtModel);
 
     ACL_LOG_INFO("successfully execute aclmdlRICaptureEnd");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIUpdateImpl(aclmdlRI modelRI)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIUpdate);
+    const rtError_t rtErr = rtModelUpdate(static_cast<rtModel_t>(modelRI));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("model update failed, runtime result=%d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclmdlRIUpdate");
     return ACL_SUCCESS;
 }
 

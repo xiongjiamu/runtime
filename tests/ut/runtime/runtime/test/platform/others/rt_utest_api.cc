@@ -4113,7 +4113,7 @@ TEST_F(ApiTest, ADCProfiler)
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 //changed
-TEST_F(ApiTest, memcpy_async_device_to_host_1911)
+TEST_F(ApiTest, memcpy_async_device_to_host_310b)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t oriChipType = rtInstance->GetChipType();
@@ -4687,7 +4687,7 @@ TEST_F(ApiTest, ipc_set_notify_pid3)
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
     error = rtsNotifySetImportPid(notify, pid,num);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);

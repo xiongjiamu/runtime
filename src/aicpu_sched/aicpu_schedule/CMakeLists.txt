@@ -126,6 +126,7 @@ set(hwts_kernel_src_file
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_cust_so.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_queue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_model_control.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/hwts_kernel/hwts_kernel_soma.cpp
 )
 
 
@@ -363,7 +364,7 @@ if(${PRODUCT_SIDE} STREQUAL host)
 
     if(ENABLE_OPEN_SRC)
         install(TARGETS host_aicpu_scheduler_so
-            DESTINATION runtime/lib
+            DESTINATION runtime/lib COMPONENT npu-runtime
         )
     else()
         install(TARGETS host_aicpu_scheduler_so
