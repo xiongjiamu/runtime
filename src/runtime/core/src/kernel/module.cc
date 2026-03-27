@@ -79,12 +79,6 @@ rtError_t Module::Load(Program * const prog)
     bool isPoolMem = true;
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
 
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Module::Load: program=%p, programId=%u, deviceId=%u, "
-        "binary_=%p, existingBaseAddr=%p",
-        prog, prog->Id_(), device_->Id_(), prog->GetBinary(), 
-        prog->GetBinBaseAddr(device_->Id_()));
-
     const uint32_t machineType = prog->Machine();
     if (machineType == Program::MACH_AI_CPU) {
         size = prog->GetBinarySize();
@@ -123,10 +117,6 @@ rtError_t Module::Load(Program * const prog)
 
     error = prog->RefreshSymbolAddr();
     ERROR_GOTO(error, FAIL_FREE, "refresh symbol address failed!");
-    
-    RT_LOG(RT_LOG_INFO, 
-        "[CRC Debug] Module::Load: After RefreshSymbolAddr, deviceId=%u, binary_=%p, size=%u",
-        device_->Id_(), prog->GetBinary(), size);
 
     COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(size == 0U, FAIL_FREE, error, RT_ERROR_PROGRAM_SIZE,
         "Module load failed, prog size should be larger than 0, but current prog size is 0.");
