@@ -142,7 +142,11 @@ aclError aclmdlSetDumpImpl(const char *dumpCfgPath)
     // base dump
     if (!configStr.empty()) {
         ACL_LOG_INFO("Start to set dump.");
-        const auto adxRet = Adx::AdumpSetDump(configStr.c_str(), configStr.size());
+        Adx::DumpConfigInfo configInfo;
+        configInfo.dumpConfigPath = dumpCfgPath;
+        configInfo.dumpConfigData = configStr.c_str();
+        configInfo.dumpConfigSize = configStr.size();
+        const auto adxRet = Adx::AdumpSetDumpConfig(configInfo);
         if (adxRet != ADX_ERROR_NONE) {
             ret =
                 (adxRet == Adx::ADUMP_INPUT_FAILED) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
