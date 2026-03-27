@@ -68,8 +68,6 @@ install(FILES
   COMPONENT npu-runtime
 )
 
-set_subprj_package()
-
 add_library(runtime_headers_include INTERFACE)
 target_include_directories(runtime_headers_include INTERFACE
   $<BUILD_INTERFACE:${RUNTIME_DIR}/include>
@@ -93,3 +91,7 @@ install(TARGETS runtime_headers runtime_headers_include runtime_headers_pkg_inc
 )
 
 include(${RUNTIME_DIR}/cmake/runtime_cmake_export.cmake)
+
+if(TOPLEVEL_PROJECT)
+  set_subprj_package()
+endif()
