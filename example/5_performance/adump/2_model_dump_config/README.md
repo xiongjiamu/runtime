@@ -3,10 +3,14 @@
 ## 描述
 本用例展示了如何使用 `aclmdlInitDump`、`aclmdlSetDump`、`acldumpGetPath` 和 `aclmdlFinalizeDump` 这组模型级 Dump 配置接口，在单算子 API 场景下按配置文件启用 Dump，并查询当前生效的 Dump 输出路径。
 
-## 支持的产品型号
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品
-- Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件
-- Atlas 训练系列产品
+## 产品支持情况
+
+本样例支持以下产品：
+
+| 产品 | 是否支持 |
+| --- | --- |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../README.md)。

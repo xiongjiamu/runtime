@@ -3,10 +3,14 @@
 ## 描述
 本用例展示了单算子执行场景下如何通过回调函数接收Dump数据块。示例会注册 `acldumpRegCallback` 回调，在回调中解析 `acldumpChunk` 的文件名、偏移、分块标记、flag 和数据预览，并输出汇总统计信息。
 
-## 支持的产品型号
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品
-- Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件
-- Atlas 训练系列产品
+## 产品支持情况
+
+本样例支持以下产品：
+
+| 产品 | 是否支持 |
+| --- | --- |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../README.md)。
@@ -60,6 +64,3 @@ export ASCENDC_CMAKE_DIR=${cmake_path}
 ## 已知issue
 
    暂无
-
-
-
