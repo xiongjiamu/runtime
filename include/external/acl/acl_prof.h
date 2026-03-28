@@ -97,7 +97,7 @@ typedef enum {
 } aclprofConfigType;
 
 typedef enum {
-    MESSAGE_TYPE_TENSOR_INFO = 0
+    ACL_PROF_MESSAGE_TYPE_TENSOR_INFO = 0
 } aclprofMessageType;
 
 typedef struct aclprofConfig aclprofConfig;
