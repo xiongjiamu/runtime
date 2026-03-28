@@ -2386,7 +2386,7 @@ bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
     fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);	 
     bool ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
     if (!ret) {
-        TSD_RUN_WARN("get short_soc_version by PlatformInfoManager::GetPlatformRes failed.");
+        TSD_RUN_WARN("get short_soc_version by fe::PlatFormInfos::GetPlatformRes failed.");
         return false;
     } 
     TSD_RUN_INFO("get short_soc_version:%s", shortSocVersion.c_str());
