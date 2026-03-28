@@ -84,10 +84,11 @@ rtError_t CondLabelSet(Label* const lbl, Stream* const stm)
     SaveTaskCommonInfo(labelTask, dstStm, pos);
     (void)LabelSetTaskInit(labelTask, lbl->Id_(), lbl->DevDstAddr_());
 
+    uint32_t realPos = pos;
     if (dstStm->IsAutoSplitSq()) {
-        pos = dstStm->GetCurSqPos();
+        realPos = dstStm->GetCurSqPos();
     }
-    SetSqPos(labelTask, pos);
+    SetSqPos(labelTask, realPos);
 
     error = DavidSendTask(labelTask, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(labelTask); TaskRollBack(dstStm, pos); stm->StreamUnLock();,
