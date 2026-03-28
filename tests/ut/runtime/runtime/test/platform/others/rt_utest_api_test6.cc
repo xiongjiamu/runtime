@@ -151,7 +151,7 @@ TEST_F(ApiTest6, Translate_VA_2_PA_TEST_SYNC)
 {
     uint64_t devAddr = 0;
     uint64_t len = 1;
-    rtStream_t stream;
+    rtStream_t stream = nullptr;
     bool isAsync = false;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t ori_chipType = rtInstance->GetChipType();
@@ -167,7 +167,7 @@ TEST_F(ApiTest6, Translate_VA_2_PA_TEST_SYNC_FAIL)
 {
     uint64_t devAddr = 0;
     uint64_t len = 0;
-    rtStream_t stream;
+    rtStream_t stream = nullptr;
     bool isAsync = false;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t ori_chipType = rtInstance->GetChipType();
