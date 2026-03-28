@@ -171,6 +171,7 @@ public:
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t DevFree(void * const devPtr) override;
+    static rtError_t DevFreeStatic(void * const devPtr, Context * const curCtx);
     rtError_t DevDvppMalloc(void ** const devPtr, const uint64_t size, const uint32_t flag,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t DevDvppFree(void * const devPtr) override;
@@ -190,6 +191,7 @@ public:
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t ManagedMemFree(const void * const ptr) override;
     rtError_t MemAdvise(void *devPtr, uint64_t count, uint32_t advise) override;
+    rtError_t MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location) override;
     rtError_t DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     rtError_t FlushCache(const uint64_t base, const size_t len) override;
@@ -224,6 +226,9 @@ public:
     rtError_t MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
         size_t * const totalSize) override;
     rtError_t PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr) override;
+    rtError_t MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize) override;
+    rtError_t MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes) override;
     rtError_t PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes) override;
     rtError_t MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId) override;
     rtError_t MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
@@ -275,6 +280,11 @@ public:
     rtError_t MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
         const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
         Stream* const stm) override;
+    rtError_t MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+        uint32_t flags, Stream* const stream) override;
+    rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+        rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+        Stream* const stream) override;
 
     // device API
     rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) override;

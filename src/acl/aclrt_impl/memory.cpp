@@ -380,6 +380,33 @@ aclError aclrtPointerGetAttributesImpl(const void *ptr, aclrtPtrAttributes *attr
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemManagedGetAttrImpl(aclrtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data,
+                                    size_t dataSize)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttr);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttr");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttr(static_cast<rtMemManagedRangeAttribute>(attribute), ptr, size, data, dataSize), rtMemManagedGetAttr);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedGetAttrsImpl(aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr,
+                                    size_t size, void **data, size_t *dataSizes)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedGetAttrs);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttrs");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(attributes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataSizes);
+    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttrs(reinterpret_cast<rtMemManagedRangeAttribute *>(attributes), 
+                                            numAttributes, ptr, size, data, dataSizes), rtMemManagedGetAttrs);
+    return ACL_SUCCESS;
+}
+
 aclError aclrtHostRegisterImpl(void *ptr, uint64_t size, aclrtHostRegisterType type, void **devPtr)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtHostRegister);
@@ -564,6 +591,22 @@ aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
         ACL_LOG_CALL_ERROR("alloc uvm memory failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedAdviseImpl(const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, 
+                                    aclrtMemManagedLocation location)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedAdvise);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedAdvise");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(size);
+
+    rtMemManagedLocation memLocation;
+    memLocation.id = location.id;
+    memLocation.type = static_cast<rtMemManagedLocationType>(location.type);
+    
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedAdvise(ptr, size, advise, memLocation), rtMemManagedAdvise);
     return ACL_SUCCESS;
 }
 
@@ -2115,5 +2158,82 @@ aclError aclrtMemPoolFreeAsyncImpl(void * ptr, aclrtStream stream)
         ACL_LOG_CALL_ERROR("Free memory pool failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolTrimToImpl(aclrtMemPool memPool, size_t minBytesToKeep)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolTrimTo);
+    ACL_LOG_INFO("Start to execute aclrtMemPoolTrimTo.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+
+    const auto rtErr = rtMemPoolTrimTo(static_cast<rtMemPool_t>(memPool), minBytesToKeep);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Call rtMemPoolTrimTo failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+static rtMemManagedLocationType ConvertMemManagedLocationType(aclrtMemManagedLocationType const locationType)
+{
+    switch (locationType) {
+        case ACL_MEM_LOCATIONTYPE_DEVICE:
+            return rtMemLocationTypeDevice;
+        case ACL_MEM_LOCATIONTYPE_HOST:
+            return rtMemLocationTypeHost;
+        case ACL_MEM_LOCATIONTYPE_HOST_NUMA:
+            return rtMemLocationTypeHostNuma;
+        case ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT:
+            return rtMemLocationTypeHostNumaCurrent;
+        default:
+            return rtMemLocationTypeInvalid;
+    }
+}
+
+aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags,
+    aclrtStream stream)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchAsync);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchAsync");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM,
+        "size in aclrtMemManagedPrefetchAsync must be large than 0 !");
+    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemManagedPrefetchAsync must be 0 !");
+    rtMemManagedLocation uvmLocation = { ConvertMemManagedLocationType(location.type), location.id };
+    ACL_REQUIRES_CALL_RTS_OK(rtMemManagedPrefetchAsync(ptr, size, uvmLocation, flags, static_cast<rtStream_t>(stream)),
+        rtMemManagedPrefetchAsync);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes, size_t count,
+    aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    aclrtStream stream)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchBatchAsync);
+    ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchBatchAsync");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptrs);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(sizes);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocs);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocIdxs);
+    ACL_REQUIRES_TRUE(count > 0UL, ACL_ERROR_INVALID_PARAM,
+        "count in aclrtMemManagedPrefetchBatchAsync must be large than 0 !");
+    ACL_REQUIRES_TRUE(numPrefetchLocs > 0UL, ACL_ERROR_INVALID_PARAM,
+        "numPrefetchLocs in aclrtMemManagedPrefetchBatchAsync must be large than 0 !");
+    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemManagedPrefetchBatchAsync must be 0 !");
+    ACL_REQUIRES_TRUE(count >= numPrefetchLocs, ACL_ERROR_INVALID_PARAM,
+            "count must be greater than or equal to numPrefetchLocs");
+
+    rtMemManagedLocation* uvmPrefetchLocs = new rtMemManagedLocation[numPrefetchLocs];
+    ACL_CHECK_MALLOC_RESULT(uvmPrefetchLocs);
+
+    for (size_t numPrefetchIdx = 0; numPrefetchIdx < numPrefetchLocs; numPrefetchIdx++) {
+        uvmPrefetchLocs[numPrefetchIdx].id = prefetchLocs[numPrefetchIdx].id;
+        uvmPrefetchLocs[numPrefetchIdx].type = ConvertMemManagedLocationType(prefetchLocs[numPrefetchIdx].type);
+    }
+
+    const rtError_t rtErr = rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, uvmPrefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, static_cast<rtStream_t>(stream));
+    ACL_DELETE_ARRAY_AND_SET_NULL(uvmPrefetchLocs);
+    ACL_REQUIRES_CALL_RTS_OK(rtErr, rtMemManagedPrefetchBatchAsync);
     return ACL_SUCCESS;
 }

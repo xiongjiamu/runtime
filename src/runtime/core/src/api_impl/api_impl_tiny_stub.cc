@@ -317,5 +317,86 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     UNUSED(stm);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
+
+rtError_t ApiImpl::MemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(advise);
+    UNUSED(location);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    UNUSED(attribute);
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(data);
+    UNUSED(dataSize);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::MemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes)
+{
+    UNUSED(attributes);
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(data);
+    UNUSED(numAttributes);
+    UNUSED(dataSizes);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+rtError_t ApiImplSoma::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
+{
+    UNUSED(memPool);
+    UNUSED(minBytesToKeep);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolTrimImplicit(bool includeGraphPool)
+{
+    UNUSED(includeGraphPool);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+bool ApiImplSoma::InMemPoolRegion(void * const ptr)
+{
+    UNUSED(ptr);
+    return false;
+}
+
+rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
+{
+    UNUSED(ptr);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, Stream* const stream)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(location);
+    UNUSED(flags);
+    UNUSED(stream);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    Stream* const stream)
+{
+    UNUSED(ptrs);
+    UNUSED(sizes);
+    UNUSED(count);
+    UNUSED(prefetchLocs);
+    UNUSED(prefetchLocIdxs);
+    UNUSED(numPrefetchLocs);
+    UNUSED(flags);
+    UNUSED(stream);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }

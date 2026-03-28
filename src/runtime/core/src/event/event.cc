@@ -23,6 +23,8 @@
 #include "capture_model.hpp"
 #include "stub_task.hpp"
 #include "memory_task.h"
+#include "event_state_callback_manager.hpp"
+
 namespace cce {
 namespace runtime {
 Event::Event()
@@ -487,6 +489,7 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
                          static_cast<uint32_t>(error));
     if (isApiCall) {
         GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
+        EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_RECORD);
     }
     isNotify_ = false;
     return RT_ERROR_NONE;
@@ -622,6 +625,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit wait task, retCode=%#x.",
                          static_cast<uint32_t>(error));
     GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
+    EventStateCallbackManager::Instance().Notify(stm, this, EventStatePeriod::EVENT_STATE_PERIOD_WAIT);
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:
@@ -831,9 +835,15 @@ rtError_t Event::WaitTask(const int32_t timeout)
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
-    // if set stream fail mode, need to reclaim task to update error info
-    bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);
-    error = stm->WaitTask(isReclaim, taskId, timeout);
+    if (stm->IsSeparateSendAndRecycle()) {
+        // no timeline，MAX_UINT16_NUM is used to indicate that task reclamation does not need to be waited for.
+        uint32_t concernedTaskId = ((eventFlag_ & RT_EVENT_TIME_LINE) == 0) ? MAX_UINT16_NUM : taskId;
+        error = stm->SynchronizeImpl(taskId, static_cast<uint16_t>(concernedTaskId), timeout);
+    } else {
+        // if set stream fail mode, need to reclaim task to update error info
+        bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);
+        error = stm->WaitTask(isReclaim, taskId, timeout);
+    }
     stm.reset();
     return error;
 }

@@ -26,11 +26,14 @@
 #include "runtime/rt_ras.h"
 #include "rt_error_codes.h"
 #include "acl/acl_base.h"
+#include "internal_error_define.hpp"
 
 #include <stdlib.h>
 #include <string.h>
 #include "securec.h"
 #include "acl_stub.h"
+
+using namespace cce::runtime;
 
 rtError_t aclStub::rtSetDevice(int32_t device)
 {
@@ -413,6 +416,37 @@ rtError_t aclStub::rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, c
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    (void)ptr;
+    (void)size;
+    (void)advise;
+    (void)location;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    (void)attribute;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSize;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                            size_t size, void **data, size_t *dataSizes)
+{
+    (void)attributes;
+    (void)numAttributes;
+    (void)ptr;
+    (void)size;
+    (void)data;
+    (void)dataSizes;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock)
 {
     return RT_ERROR_NONE;
@@ -420,7 +454,23 @@ rtError_t aclStub::rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtS
 
 rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId)
 {
- 	return MockFunctionTest::aclStubInstance().rtMemAllocManaged(ptr, size, flag, moduleId);
+    return MockFunctionTest::aclStubInstance().rtMemAllocManaged(ptr, size, flag, moduleId);
+}
+
+rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedAdvise(ptr, size, advise, location);
+}
+
+rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedGetAttr(attribute, ptr, size, data, dataSize);
+}
+
+rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr,
+                            size_t size, void **data, size_t *dataSizes)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedGetAttrs(attributes, numAttributes, ptr, size, data, dataSizes);
 }
 
 rtError_t aclStub::rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackFunc, void * const fnData)
@@ -918,11 +968,41 @@ rtError_t aclStub::rtMemPoolMallocAsync(void **devPtr, const uint64_t size, cons
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
 
 rtError_t aclStub::rtUnmapMem(void *devPtr) {
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, rtStream_t stream)
+{
+    (void)ptr;
+    (void)size;
+    (void)location;
+    (void)flags;
+    (void)stream;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream)
+{
+    (void)ptrs;
+    (void)sizes;
+    (void)count;
+    (void)prefetchLocs;
+    (void)prefetchLocIdxs;
+    (void)numPrefetchLocs;
+    (void)flags;
+    (void)stream;
     return RT_ERROR_NONE;
 }
 
@@ -3317,6 +3397,10 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
   return MockFunctionTest::aclStubInstance().rtMemPoolMallocAsync(devPtr, size, memPoolId, stm);
 }
 
+rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolTrimTo(memPool, minBytesToKeep);
+}
+
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
     *handle = (rtDrvMemHandle)0x01U;
     return MockFunctionTest::aclStubInstance().rtMallocPhysical(handle, size, prop, flags);
@@ -4311,4 +4395,17 @@ rtError_t rtModelTaskDisable(rtTask_t task)
 rtError_t rtModelUpdate(rtModel_t mdl)
 {
     return MockFunctionTest::aclStubInstance().rtModelUpdate(mdl);
+}
+
+rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location, uint32_t flags, rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+}
+
+rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
 }
