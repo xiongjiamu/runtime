@@ -7196,37 +7196,6 @@ TEST_F(ApiTest, get_taskid_streamid)
 
 }
 
-TEST_F(ApiTest, rtGetMaxModelNum)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    MOCKER_CPP(&ApiImpl::CurrentContext)
-        .stubs()
-        .will(invoke(CurrentContextStub));
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtGetMaxModelNum2)
-{
-    rtError_t error;
-    uint32_t maxModelCount;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    bool oldHaveDevice = rtInstance->isHaveDevice_;
-    bool oldOffline = rtInstance->GetIsUserSetSocVersion();
-    rtInstance->isHaveDevice_ = false;
-    rtInstance->SetIsUserSetSocVersion(false);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    rtInstance->isHaveDevice_ = true;
-    rtInstance->SetIsUserSetSocVersion(true);
-    error = rtGetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->isHaveDevice_ = oldHaveDevice;
-    rtInstance->SetIsUserSetSocVersion(oldOffline);
-}
 
 TEST_F(ApiTest, rts_api_get_taskid)
 {

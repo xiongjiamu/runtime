@@ -26,8 +26,6 @@ constexpr uint32_t DEVICE_RINGBUFFER_SIZE_ON_95_96 = 4U * 1024U * 1024U; // 4M
 constexpr uint32_t PREFETCH_CNT_8 = 8U;
 constexpr uint32_t PREFETCH_CNT_10 = 10U;
 constexpr int32_t MAX_GROUP_ID = 3;
-constexpr uint32_t NUM_RESET_WITH_FIXED_VALUE = 0x1U;
-constexpr uint32_t NUM_RESET_WITH_DRIVER = 0x2U;
 constexpr uint32_t MAP_WHEN_GET_INFO = 0x1U;
 constexpr uint32_t MAP_WHEN_SET_INFO = 0x2U;
 
@@ -241,7 +239,6 @@ struct DevProperties final {
     uint32_t memInfoType;
     uint32_t taskPrefetchCount;
     uint32_t maxAllocHugeStreamNum;
-    uint32_t resetMaxModelNum;
     bool reduceAicNum;
     TimeoutUpdateMethod timeoutUpdateMethod;
     uint32_t hugePolicyFlag;
