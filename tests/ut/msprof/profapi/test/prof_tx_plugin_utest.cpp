@@ -127,7 +127,7 @@ TEST_F(PROF_TX_UTTEST, RuntimePluginBase)
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
 {
-    aclprofTensor tensors[5];
+    ProfTensor tensors[5];
     for (int i = 0; i < 5; i++) {
         tensors[i].type = i;
         tensors[i].format = i + 1;
@@ -138,7 +138,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
         }
     }
     
-    aclprofTensorInfo tensorInfo;
+    ProfTensorInfo tensorInfo;
     tensorInfo.opNameId = 12345;
     tensorInfo.tensorNum = 5;
     tensorInfo.tensors = tensors;
@@ -155,7 +155,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ZeroTensorNum)
 {
-    aclprofTensorInfo tensorInfo;
+    ProfTensorInfo tensorInfo;
     tensorInfo.opNameId = 12345;
     tensorInfo.tensorNum = 0;
     tensorInfo.tensors = nullptr;
@@ -172,7 +172,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ZeroTensorNum)
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
 {
-    aclprofTensor tensor;
+    ProfTensor tensor;
     tensor.type = 0;
     tensor.format = 1;
     tensor.dataType = 2;
@@ -181,7 +181,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
         tensor.shape[j] = j + 1;
     }
     
-    aclprofTensorInfo tensorInfo;
+    ProfTensorInfo tensorInfo;
     tensorInfo.opNameId = 67890;
     tensorInfo.tensorNum = 1;
     tensorInfo.tensors = &tensor;
@@ -198,7 +198,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_MaxTensors)
 {
-    aclprofTensor tensors[5];
+    ProfTensor tensors[5];
     for (int i = 0; i < 5; i++) {
         tensors[i].type = i;
         tensors[i].format = i + 1;
@@ -209,7 +209,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_MaxTensors)
         }
     }
     
-    aclprofTensorInfo tensorInfo;
+    ProfTensorInfo tensorInfo;
     tensorInfo.opNameId = 99999;
     tensorInfo.tensorNum = 5;
     tensorInfo.tensors = tensors;
@@ -226,7 +226,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_MaxTensors)
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ReportFailed)
 {
-    aclprofTensor tensor;
+    ProfTensor tensor;
     tensor.type = 0;
     tensor.format = 1;
     tensor.dataType = 2;
@@ -234,7 +234,7 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ReportFailed)
     tensor.shape[0] = 10;
     tensor.shape[1] = 20;
     
-    aclprofTensorInfo tensorInfo;
+    ProfTensorInfo tensorInfo;
     tensorInfo.opNameId = 11111;
     tensorInfo.tensorNum = 1;
     tensorInfo.tensors = &tensor;
