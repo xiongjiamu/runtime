@@ -2664,14 +2664,20 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
         ((sdmaCopyMethod == SdmaCopyMethod::SDMA_COPY_BY_HAL_WITH_OFFLINE) && (GetRunMode() == RT_RUN_MODE_OFFLINE) &&
         (size >= MEM_LENGTH_2M) && (kind == RT_MEMCPY_DEVICE_TO_DEVICE))) &&
         (&halSdmaCopy != nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "halSdmaCopy start");
         drvRet = halSdmaCopy(RtPtrToPtr<UINT64>(dst),
             destMax, RtPtrToPtr<UINT64>(src), size);
+        RT_LOG(RT_LOG_ERROR, "halSdmaCopy end");
     } else {
+        RT_LOG(RT_LOG_ERROR, "MemCopySyncAdapter start");
         drvRet = MemCopySyncAdapter(dst, destMax, src, size, kind, devId);
+        RT_LOG(RT_LOG_ERROR, "MemCopySyncAdapter end");
     }
 #else
+    RT_LOG(RT_LOG_ERROR, "cmodelDrvMemcpy start");
     drvRet = cmodelDrvMemcpy(RtPtrToPtr<DVdeviceptr>(dst),
         destMax, RtPtrToPtr<DVdeviceptr>(src), size, static_cast<drvMemcpyKind_t>(kind));
+    RT_LOG(RT_LOG_ERROR, "cmodelDrvMemcpy end");
 #endif // end of ifndef CFG_DEV_PLATFORM_PC
     TIMESTAMP_END(MemCopySync_drv);
     record.SaveRecord();
