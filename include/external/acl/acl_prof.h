@@ -46,6 +46,8 @@ extern "C" {
 #define ACL_PROF_MAX_OP_NAME_LEN        257
 #define ACL_PROF_MAX_OP_TYPE_LEN        65
 
+#define ACL_PROF_TENSOR_DATA_SHAPE_LEN 8
+
 typedef enum {
     ACL_AICORE_ARITHMETIC_UTILIZATION = 0,
     ACL_AICORE_PIPE_UTILIZATION = 1,
@@ -105,7 +107,7 @@ typedef struct aclprofTensor {
     uint32_t format;                                      // format类型: aclFormat
     uint32_t dataType;                                    // dataType类型 aclDataType
     uint32_t shapeDim;                                    // shape dim <= 8
-    uint32_t shape[MSPROF_GE_TENSOR_DATA_SHAPE_LEN];      // tensor内存大小
+    uint32_t shape[ACL_PROF_TENSOR_DATA_SHAPE_LEN];      // tensor内存大小
 } aclprofTensor;
 
 typedef struct aclprofTensorInfo {
