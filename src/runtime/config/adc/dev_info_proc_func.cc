@@ -12,8 +12,6 @@
 #include "platform/platform_info.h"
 #include "soc_info.h"
 namespace {
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT_MDC = 1;
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 }  // namespace
 
 namespace cce {
@@ -61,16 +59,10 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
 
 static void MacroInitMdc(rtSocType_t socType, RtMacroValue &value)
 {
-    value.stubEventCount = 1024U;
     value.maxAllocStreamNum = 255U;      // one is reserved for SDMA safety processing
-    value.maxPersistTaskNum = 32760U;
     value.maxTaskNumPerStream = 1018U;
-    value.maxSupportTaskNum = 2000000U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT_MDC;
     value.maxTaskNumPerHugeStream = 0U;
     value.maxAllocHugeStreamNum = 0U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
     ParseIniFile(socType, value);
 }
 

@@ -175,6 +175,17 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .aicNumForCoreStack = 1U,
     .engineWaitCompletionTImeout = ENGINE_WAIT_COMPLETION_TIMEOUT,
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
+    .maxPersistTaskNum = 32760U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 65536U,
+    .maxReportTimeoutCnt = 1,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 64U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_AS31XM1, CHIP_AS31XM1_PROPERTIES);

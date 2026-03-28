@@ -10,8 +10,6 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 }  // namespace
 
 namespace cce {
@@ -20,18 +18,11 @@ static void MacroInitSolomon(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
     uint32_t rtsqDepth = 2049U;
-    value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.maxSupportTaskNum = 1000000U;
     value.maxAllocStreamNum = 2016U;
-    value.stubEventCount = 131072U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
     value.maxTaskNumPerHugeStream = 0U;
     value.maxAllocHugeStreamNum = 0U;
     value.rtsqDepth = rtsqDepth;
-    value.rtcqDepth = rtsqDepth;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_V5_PROC_FUNC = {

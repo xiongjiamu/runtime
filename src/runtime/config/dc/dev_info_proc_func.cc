@@ -10,8 +10,6 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 }  // namespace
 
 namespace cce {
@@ -19,17 +17,11 @@ namespace runtime {
 static void MacroInitDc(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxPersistTaskNum = 32760U;
     value.maxTaskNumPerStream = 2042U;
-    value.maxSupportTaskNum = 1024U * 2042U;
     value.maxAllocStreamNum = 992U;
-    value.stubEventCount = 1024U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
     value.maxTaskNumPerHugeStream = 0U;
     value.maxAllocHugeStreamNum = 0U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
     value.rtsqDepth = 2048U;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 static DevDynInfoProcFunc CHIP_DC_PROC_FUNC = {
