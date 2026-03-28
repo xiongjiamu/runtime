@@ -5764,7 +5764,6 @@ rtError_t ApiImpl::NpuClearFloatStatus(const uint32_t checkMode, Stream * const 
 
     return curCtx->NpuClearFloatStatus(checkMode, curStm, false);
 }
-
 rtError_t ApiImpl::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode,
     Stream * const stm)
 {
