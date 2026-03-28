@@ -27,35 +27,31 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     stm->StreamLock();
 
     error = AllocTaskInfo(&tsk, stm, pos);
-    if (error != RT_ERROR_NONE) {
-        stm->StreamUnLock();
-        ERROR_RETURN_MSG_INNER(error, "Failed to alloc task when ipc record, stream_id=%d, retCode=%#x.",
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        stm->StreamUnLock();,
+        "Failed to alloc task when ipc record, stream_id=%d, retCode=%#x.",
             stm->Id_(), static_cast<uint32_t>(error));
-    }
 
     uint16_t curIndex = 0U;
     error = GetIpcRecordIndex(&curIndex);
-    ERROR_RETURN_MSG_INNER(error, "context is abort, status=%#x.", static_cast<uint32_t>(error)); //StreamUnLock  ,TaskRollBack(stm, pos);
+    ERROR_PROC_RETURN_MSG_INNER(error, 
         TaskRollBack(stm, pos);
+        stm->StreamUnLock();,
+        "context is abort, status=%#x.", static_cast<uint32_t>(error));
+    
+    SaveTaskCommonInfo(tsk, stm, pos);
 
-    std::function<void()> const errRecycle = [this, &tsk, &stm, &pos]() {
+    uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
+    error = MemWriteValueTaskInit(tsk, RtPtrToPtr<void*>(addr), static_cast<uint64_t>(1U));
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        stm->StreamUnLock();
         IpcVaLock();
         ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--;
         IpcEventCountSub();
         IpcVaUnLock();
-        TaskUnInitProc(tsk);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
-    };
-    
-    ScopeGuard tskErrRecycle(errRecycle);
-    SaveTaskCommonInfo(tsk, stm, pos);
-
-    uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
-    error = MemWriteValueTaskInit(tsk, RtPtrToPtr<void*>(addr), static_cast<uint64_t>(1U)); //除了TaskUnInitProc
-    ERROR_RETURN_MSG_INNER(error, "mem write value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        stm->Id_(), tsk->id, static_cast<uint32_t>(error));
-
+        TaskRollBack(stm, pos);,
+        "mem write value init failed, stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), tsk->id, static_cast<uint32_t>(error));
+   
     tsk->typeName = "IPC_RECORD";
     tsk->type = TS_TASK_TYPE_IPC_RECORD;
     MemWriteValueTaskInfo *memWriteValueTask = &tsk->u.memWriteValueTask;
@@ -63,11 +59,13 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     memWriteValueTask->event = this;
     memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
 
-    error = DavidSendTask(tsk, stm);//TaskUnInitProc,TaskRollBack,StreamUnLock
-    ERROR_RETURN_MSG_INNER(error, "Failed to submit ipc record task, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    error = DavidSendTask(tsk, stm);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        TaskUnInitProc(tsk);
+        TaskRollBack(stm, pos);
+        stm->StreamUnLock();,
+        "Failed to submit ipc record task, retCode=%#x.", static_cast<uint32_t>(error));
 
-    tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
 
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), tsk->taskSn);
@@ -116,23 +114,18 @@ rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
             stm->Id_(), static_cast<uint32_t>(error));
     }
 
-    std::function<void()> const errRecycle = [this, &tsk, &stm, &pos]() {
+    SaveTaskCommonInfo(tsk, stm, pos, MEM_WAIT_V2_SQE_NUM);
+
+    uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
+    error = MemWaitValueTaskInit(tsk, RtPtrToPtr<void*>(addr), 1, 0x0);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        stm->StreamUnLock();
         IpcVaLock();
         ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--;
         IpcEventCountSub();
         IpcVaUnLock();
-        TaskUnInitProc(tsk);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
-    };
-    ScopeGuard tskErrRecycle(errRecycle);
-
-    SaveTaskCommonInfo(tsk, stm, pos, MEM_WAIT_V2_SQE_NUM);
-
-    uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
-    error = MemWaitValueTaskInit(tsk, RtPtrToPtr<void*>(addr), 1, 0x0);//除了TaskUnInitProc(tsk);
-    ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        stm->Id_(), tsk->id, static_cast<uint32_t>(error));
+        TaskRollBack(stm, pos);,
+        "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), tsk->id, static_cast<uint32_t>(error));
 
     tsk->typeName = "IPC_WAIT";
     tsk->type = TS_TASK_TYPE_IPC_WAIT;
@@ -141,11 +134,12 @@ rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
     memWaitValueTask->event = this;
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT;
 
-    error = DavidSendTask(tsk, stm);//TaskUnInitProc TaskRollBack StreamUnLock
-    ERROR_RETURN_MSG_INNER(error, "Failed to submit ipc wait task, retCode=%#x.",
-        static_cast<uint32_t>(error));
-
-    tskErrRecycle.ReleaseGuard();
+    error = DavidSendTask(tsk, stm);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        TaskUnInitProc(tsk);
+        TaskRollBack(stm, pos);
+        stm->StreamUnLock();,
+        "Failed to submit ipc wait task, retCode=%#x.", static_cast<uint32_t>(error));
     stm->StreamUnLock();
 
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), tsk->taskSn);
