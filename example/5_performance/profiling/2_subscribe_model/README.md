@@ -36,7 +36,8 @@ export ASCEND_HOME_PATH=${install_root}/cann
 在该sample中，涉及模型的关键功能点及其关键接口，如下所示：
 - 调用aclmdlLoadFromFile接口，加载模型
 - 调用aclmdlExecute接口，执行模型
-请移步LINK[https://gitcode.com/cann/ge]查看模型相关流程
+
+请移步[LINK](https://gitcode.com/cann/ge)查看模型相关流程
 
 ## 已知issue
 
