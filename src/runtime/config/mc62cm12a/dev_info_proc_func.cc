@@ -17,11 +17,7 @@ namespace runtime {
 static void MacroInitMC62CM12A(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.rtsqDepth = 4089U;
-    value.maxAllocStreamNum = 159U;  // one is reserved for SDMA safety processing
-    value.maxTaskNumPerStream = value.rtsqDepth - 35U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_MC62CM12A_PROC_FUNC = {

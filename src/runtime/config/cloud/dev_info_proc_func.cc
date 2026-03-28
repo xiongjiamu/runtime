@@ -18,10 +18,7 @@ namespace runtime {
 static void MacroInitCloud(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxTaskNumPerStream = 2042U;
-    value.maxAllocStreamNum = 2016U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_PROC_FUNC = {

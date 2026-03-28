@@ -1128,7 +1128,7 @@ uint64_t RawDevice::AllocSqIdMemAddr(void)
 {
     if (sqIdMemAddrPool_ == nullptr) {
         sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT,
-                                                              Runtime::macroValue_.maxAllocStreamNum,
+                                                              GetDevProperties().maxAllocStreamNum,
                                                               BufferAllocator::LINEAR,
                                                               &MallocBufferForSqIdMem,
                                                               &FreeBufferForSqIdMem, this);
@@ -1544,7 +1544,7 @@ rtError_t RawDevice::DatadumpInfoLoad(const void * const dumpInfo, const uint32_
 
 rtError_t RawDevice::AllocMemForSqVirtualArr()
 {
-    const uint64_t allocSize = static_cast<uint64_t>(Runtime::macroValue_.rtsqDepth * sizeof(uint64_t));
+    const uint64_t allocSize = static_cast<uint64_t>(GetDevProperties().rtsqDepth * sizeof(uint64_t));
     rtError_t error = driver_->DevMemAlloc(&sqVirtualArrBaseAddr_, allocSize, RT_MEMORY_DDR, deviceId_);
     ERROR_RETURN_MSG_INNER(error, "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
                                   "size = %#" PRIx64 "(bytes).", static_cast<uint32_t>(error), deviceId_, allocSize);

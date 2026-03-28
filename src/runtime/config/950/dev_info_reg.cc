@@ -312,6 +312,11 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 8U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 65535U,
+    .maxAllocStreamNum = 65535U,
+    .rtsqDepth = 2049U,
+    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DAVID, CHIP_DAVID_PROPERTIES);

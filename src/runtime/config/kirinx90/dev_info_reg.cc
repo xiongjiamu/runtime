@@ -149,6 +149,11 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 56U,
+    .maxAllocStreamNum = 56U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 1018U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_X90, CHIP_KIRINX90_PROPERTIES);

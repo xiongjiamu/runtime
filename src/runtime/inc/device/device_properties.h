@@ -315,6 +315,12 @@ struct DevProperties final {
     uint32_t expandStreamAdditionalSqeNum;
     uint32_t rsvAicpuStreamNum;
     uint32_t maxPhysicalStreamNum;
+    // 以下字段从 RtMacroValue 迁移，后续由 RtIniAttributes 赋值
+    uint32_t maxAllocStreamNum;
+    uint32_t rtsqDepth;
+    uint32_t maxTaskNumPerStream;
+    uint32_t maxTaskNumPerHugeStream;
+    uint32_t rtsqReservedTaskNum;
 };
 }
 }

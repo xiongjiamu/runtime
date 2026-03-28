@@ -17,12 +17,7 @@ namespace runtime {
 static void MacroInitSolomon(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    uint32_t rtsqDepth = 2049U;
-    value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.maxAllocStreamNum = 2016U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.rtsqDepth = rtsqDepth;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_V5_PROC_FUNC = {

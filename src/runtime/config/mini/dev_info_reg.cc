@@ -147,6 +147,11 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 992U,
+    .maxAllocStreamNum = 992U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 65500U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MINI, CHIP_MINI_PROPERTIES);

@@ -17,11 +17,7 @@ namespace runtime {
 static void MacroInitAS31XM1(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxTaskNumPerStream = 4058U; // inherit 11 DC . 38 tasks are reserved. 4096 - 38
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.maxAllocStreamNum = 64U;
-    value.rtsqDepth = 4096U; // rtsq depth
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_AS31XM1_PROC_FUNC = {

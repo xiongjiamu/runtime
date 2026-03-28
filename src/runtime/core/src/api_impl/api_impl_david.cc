@@ -2159,7 +2159,7 @@ rtError_t ApiImplDavid::GetMaxStreamAndTask(const uint32_t streamType, uint32_t 
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
         *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
+        *maxTaskCount = props.maxTaskNumPerHugeStream;
         return RT_ERROR_NONE;
     }
 

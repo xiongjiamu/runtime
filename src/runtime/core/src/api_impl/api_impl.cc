@@ -1794,11 +1794,11 @@ rtError_t ApiImpl::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * con
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
         *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
+        *maxTaskCount = props.maxTaskNumPerHugeStream;
         return RT_ERROR_NONE;
     }
     *maxStrCount = props.maxPhysicalStreamNum;
-    *maxTaskCount = Runtime::macroValue_.maxTaskNumPerStream;
+    *maxTaskCount = props.maxTaskNumPerStream;
     RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
     return RT_ERROR_NONE;
 }
@@ -1822,8 +1822,12 @@ rtError_t ApiImpl::GetAvailStreamNum(const uint32_t streamType, uint32_t * const
         *streamCount = props.maxAllocHugeStreamNum;
         return RT_ERROR_NONE;
     }
-    *streamCount = Runtime::macroValue_.maxAllocStreamNum;
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    {
+        DevProperties stmProps;
+        GET_DEV_PROPERTIES(chipType, stmProps);
+        *streamCount = stmProps.maxAllocStreamNum;
+    }
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         return NpuDriver::GetAvailStreamNum(deviceId, tsId, streamCount);
     }

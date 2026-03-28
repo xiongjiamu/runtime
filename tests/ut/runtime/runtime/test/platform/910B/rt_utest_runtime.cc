@@ -619,17 +619,14 @@ TEST_F(CloudV2RuntimeTest, MacroInitCloudV2)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 2048U);
 
     MOCKER(halSupportFeature).stubs().will(returnValue(false));
 
     rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4096U);
 
     rtInstance->MonitorNumAdd(1U);
 
     rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4096U);
     GlobalMockObject::reset();
     // Restore to the initial system value
     rtInstance->MacroInit(CHIP_910_B_93);

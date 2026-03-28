@@ -258,13 +258,11 @@ bool Runtime::ChipIsHaveStars() const
 
 void Runtime::MacroInitDefault(RtMacroValue &value) const
 {
-    value.maxTaskNumPerStream = 1018U;
-    value.maxAllocStreamNum = 56U;
+    UNUSED(value);
 }
 
 void Runtime::MacroInit(const rtChipType_t chipTypeValue)
 {
-    macroValue_.rtsqDepth = 4096U;
     DevDynInfoProcFunc func{};
     const rtError_t ret = GET_DEV_INFO_PROC_FUNC(chipTypeValue, func);
     if ((ret != RT_ERROR_NONE) || (func.macroInitFunc == nullptr)) {
@@ -276,7 +274,11 @@ void Runtime::MacroInit(const rtChipType_t chipTypeValue)
         return;
     }
     func.macroInitFunc(socType_, macroValue_);
-    starsPendingMax_ = macroValue_.rtsqDepth * 3U / 4U;
+    {
+        DevProperties pendingProps;
+        GET_DEV_PROPERTIES(chipTypeValue, pendingProps);
+        starsPendingMax_ = pendingProps.rtsqDepth * 3U / 4U;
+    }
     return;
 }
 
@@ -1036,8 +1038,12 @@ rtError_t Runtime::InitProgramAllocator()
         if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_KERNEL_DOT_PROGRAM_ALLOCATOR)) {
             maxProgramNum_ = 20000U;
         }
-        RT_LOG(RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.",
-               runMode, maxProgramNum_, macroValue_.rtsqDepth);
+        {
+            DevProperties logProps;
+            GET_DEV_PROPERTIES(chipType_, logProps);
+            RT_LOG(RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.",
+                   runMode, maxProgramNum_, logProps.rtsqDepth);
+        }
     }
 #endif
 
@@ -6225,7 +6231,7 @@ uint32_t GetRuntimeStreamNum(void)
         DevProperties stmProps;
         GET_DEV_PROPERTIES(rt->GetChipType(), stmProps);
         RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", stmProps.rsvAicpuStreamNum);
-        return Runtime::macroValue_.maxAllocStreamNum + stmProps.rsvAicpuStreamNum;
+        return stmProps.maxAllocStreamNum + stmProps.rsvAicpuStreamNum;
     }
     RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", 3U * 1024U);
     return 3072U;

@@ -381,9 +381,6 @@ TEST_F(ArgManageUbTest, persistent_force_copy)
 
 TEST_F(ArgManageUbTest, stm_arg_pool_alloc)
 {
-    uint32_t oldDepth = ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth;
-    ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth = 2049;
-
     rtError_t ret = RT_ERROR_NONE;
     DavidStream *stm = new (std::nothrow)
         DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
@@ -439,8 +436,6 @@ TEST_F(ArgManageUbTest, stm_arg_pool_alloc)
 
     stm->ReleaseStreamArgRes();
     delete stm;
-
-    ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth = oldDepth;
 }
 
 class ArgManagePcieTest : public testing::Test {
