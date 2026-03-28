@@ -224,15 +224,15 @@ TEST_F(ArgManageUbTest, ub_arg_loader_init_exception)
 
     // malloc_ub_buffer_exception
     H2DCopyMgr *argAllocator = new (std::nothrow) H2DCopyMgr(
-        device_, 4096, 1024, Runtime::macroValue_.maxSupportTaskNum, BufferAllocator::LINEAR, COPY_POLICY_UB);
+        device_, 4096, 1024, 2000000U, BufferAllocator::LINEAR, COPY_POLICY_UB);
     EXPECT_EQ(argAllocator->devAllocator_->allocFuncState_, false);
     delete argAllocator;
-    argAllocator = new (std::nothrow) H2DCopyMgr(device_, 4096, 1024, Runtime::macroValue_.maxSupportTaskNum,
+    argAllocator = new (std::nothrow) H2DCopyMgr(device_, 4096, 1024, 2000000U,
                                                  BufferAllocator::LINEAR, COPY_POLICY_UB);
     EXPECT_EQ(argAllocator->devAllocator_->allocFuncState_, false);
     delete argAllocator;
     // free_ub_buffer_exception
-    argAllocator = new (std::nothrow) H2DCopyMgr(device_, 4096, 1024, Runtime::macroValue_.maxSupportTaskNum,
+    argAllocator = new (std::nothrow) H2DCopyMgr(device_, 4096, 1024, 2000000U,
                                                  BufferAllocator::LINEAR, COPY_POLICY_UB);
     CpyUbInfo para = {};
     argAllocator->FreeUbBuffer(mem1, &para);

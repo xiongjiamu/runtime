@@ -303,6 +303,18 @@ struct DevProperties final {
     uint32_t aicNumForCoreStack;
     uint64_t engineWaitCompletionTImeout;
     int32_t reportWaitTimeout;
+    // 以下字段从 RtMacroValue 迁移而来
+    uint32_t maxPersistTaskNum;
+    uint32_t maxSupportTaskNum;
+    uint32_t stubEventCount;
+    int32_t maxReportTimeoutCnt;
+    uint32_t rtcqDepth;
+    uint32_t baseAicpuStreamId;
+    uint32_t expandStreamRsvTaskNum;
+    uint32_t expandStreamSqDepthAdapt;
+    uint32_t expandStreamAdditionalSqeNum;
+    uint32_t rsvAicpuStreamNum;
+    uint32_t maxPhysicalStreamNum;
 };
 }
 }

@@ -2795,7 +2795,7 @@ rtError_t Stream::SetSqRegVirtualAddrToDevice(uint64_t sqRegVirtualAddr) const
 bool Stream::IsPersistentTaskFull()
 {
     const std::lock_guard<std::mutex> stmLock(persistentTaskMutex_);
-    return (persistentTaskid_.size() >= Runtime::macroValue_.maxPersistTaskNum);
+    return (persistentTaskid_.size() >= device_->GetDevProperties().maxPersistTaskNum);
 }
 
 void Stream::InsertPendingList(uint32_t hostTaskType, HostTaskBase *base)
@@ -4341,7 +4341,7 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
     COND_PROC_RETURN_ERROR(IsTaskGroupBreak(), RT_ERROR_STREAM_TASKGRP_INTR,
         SetTaskGroupErrCode(RT_ERROR_STREAM_TASKGRP_INTR), "the task group interrupted.");
 
-    if ((curCaptureStream->GetCaptureSqeNum() + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) >=
+    if ((curCaptureStream->GetCaptureSqeNum() + CAPTURE_TASK_RESERVED_NUM + device_->GetDevProperties().expandStreamRsvTaskNum) >=
          curCaptureStream->GetSqDepth()) {
         Stream *newCaptureStream = nullptr;
         Context * const ctx = Context_();
@@ -4613,7 +4613,7 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
         // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
-        SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
+        SetSqDepth(sqDepthAfterUpdate - device_->GetDevProperties().expandStreamSqDepthAdapt);
     }
 
     return ret;

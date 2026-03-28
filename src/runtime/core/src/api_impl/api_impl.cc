@@ -1785,9 +1785,9 @@ rtError_t ApiImpl::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
+    DevProperties props;
+    GET_DEV_PROPERTIES(rt->GetChipType(), props);
     if (streamType == RT_HUGE_STREAM) {
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
         if (props.maxAllocHugeStreamNum == 0U) {
             RT_LOG(RT_LOG_WARNING, "Get max stream and task failed, unsupported huge stream mode in chipType=%d, "
                                    "streamType=%u", rt->GetChipType(), streamType);
@@ -1797,7 +1797,7 @@ rtError_t ApiImpl::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * con
         *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
         return RT_ERROR_NONE;
     }
-    *maxStrCount = Runtime::macroValue_.maxPhysicalStreamNum;
+    *maxStrCount = props.maxPhysicalStreamNum;
     *maxTaskCount = Runtime::macroValue_.maxTaskNumPerStream;
     RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
     return RT_ERROR_NONE;
@@ -1849,7 +1849,9 @@ rtError_t ApiImpl::GetAvailEventNum(uint32_t * const eventCount)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const uint32_t deviceId = curCtx->Device_()->Id_();
     const uint32_t tsId = curCtx->Device_()->DevGetTsId();
-    *eventCount = Runtime::macroValue_.stubEventCount;
+    DevProperties eventProps;
+    GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), eventProps);
+    *eventCount = eventProps.stubEventCount;
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         Driver* driver = curCtx->Device_()->Driver_();

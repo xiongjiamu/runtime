@@ -301,6 +301,17 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .maxPersistTaskNum = 60000U,
+    .maxSupportTaskNum = 134215680U,
+    .stubEventCount = 131072U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 2049U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 8U,
+    .expandStreamSqDepthAdapt = 7U,
+    .expandStreamAdditionalSqeNum = 8U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 65535U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DAVID, CHIP_DAVID_PROPERTIES);

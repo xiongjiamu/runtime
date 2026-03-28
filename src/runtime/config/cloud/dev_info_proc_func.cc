@@ -10,8 +10,6 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 }  // namespace
 
 namespace cce {
@@ -20,16 +18,10 @@ namespace runtime {
 static void MacroInitCloud(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = 2042U;
-    value.maxSupportTaskNum = 2048U * 2042U;
     value.maxAllocStreamNum = 2016U;
-    value.stubEventCount = 65536U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
     value.maxTaskNumPerHugeStream = 0U;
     value.maxAllocHugeStreamNum = 0U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_PROC_FUNC = {
