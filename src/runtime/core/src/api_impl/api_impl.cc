@@ -8656,7 +8656,6 @@ rtError_t ApiImpl::GetCmoDescSize(size_t *size)
     DevProperties properties;
     (void)GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
     *size = properties.cmoDDRStructInfoSize;
-
     return RT_ERROR_NONE;
 }
 
