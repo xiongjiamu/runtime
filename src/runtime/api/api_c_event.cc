@@ -10,6 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
+#include "internal.h"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
 #include "notify.hpp"
@@ -50,9 +51,11 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsEventCreate);
-    const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
+    Event *realEvent = nullptr;
+    const rtError_t error = apiInstance->EventCreate(&realEvent, flag);
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -66,8 +69,10 @@ rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
+    Event *realEvent = nullptr;
+    const rtError_t error = apiInstance->EventCreateEx(&realEvent, flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -148,9 +153,11 @@ rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
     
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify), flag);
+    Notify *realNotify = nullptr;
+    const rtError_t error = apiInstance->NotifyCreate(deviceId, &realNotify, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -218,7 +225,7 @@ rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t *key,  uint32_t len, u
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Notify * const notifyPtr = static_cast<Notify *>(notify);
+    RT_GET_AND_VALIDATE_OBJECT(notify, Notify, notifyPtr);
     const rtError_t error = apiInstance->IpcSetNotifyName(notifyPtr, key, len, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
