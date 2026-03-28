@@ -102,11 +102,11 @@ set(libruntime_v201_task_src_files
 
     # v201 专用差异化文件
     ${RUNTIME_CORE_DIR}/src/task/v201/task_proc_func_register.cc
-    ${RUNTIME_CORE_DIR}/src/task/v201/dqs_task.cc
+    ${RUNTIME_FEATURE_DIR}/dps/dqs_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/memcpy_task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/aicpu_task_to_sqe.cc
-    ${RUNTIME_CORE_DIR}/src/launch/v201/dqs_c.cc
+    ${RUNTIME_FEATURE_DIR}/dps/dqs_c.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/notify_task_to_sqe.cc
 )
 
@@ -141,7 +141,7 @@ set(libruntime_v201_stream_src_files
 
     ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
-    ${RUNTIME_CORE_DIR}/src/stream/v201/stream_with_dqs.cc
+    ${RUNTIME_FEATURE_DIR}/dps/stream_with_dqs.cc
     ${RUNTIME_CORE_DIR}/src/stream/v201/stream_creator_c.cc
 )
 
@@ -209,7 +209,8 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/device/device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_res.cc
-    ${RUNTIME_CORE_DIR}/src/device/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_adpt_david.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_msg.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_sq.cc
@@ -333,9 +334,10 @@ set(libruntime_v201_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v201/api_impl_v200_adapt.cc
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201/ioctl_utils.cc
     ${RUNTIME_DIR}/src/runtime/driver/v201/npu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/task/v201/stars_dqs_cond_isa_helper.cc
+    ${RUNTIME_FEATURE_DIR}/dps/stars_dqs_cond_isa_helper.cc
     ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
-    ${RUNTIME_CORE_DIR}/src/device/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
     ${libruntime_v201_task_src_files}
     ${libruntime_v200_context_src_files}
     ${libruntime_v201_stream_src_files}
@@ -363,6 +365,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/dfx
     ${RUNTIME_DIR}/src/runtime/inc/dqs
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_DIR}/src/runtime/inc/drv
     ${RUNTIME_DIR}/src/runtime/inc/engine
     ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
@@ -387,6 +390,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
@@ -400,6 +404,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/memory
     ${RUNTIME_FEATURE_DIR}/soma
     ${RUNTIME_FEATURE_DIR}/cntnotify
+    ${RUNTIME_FEATURE_DIR}/snapshot
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
     ${RUNTIME_DIR}/src/inc
@@ -432,8 +437,9 @@ set(RUNTIME_INC_DIR_V201
     ${RUNTIME_INC_DIR_COMMON_V200}
     ${RUNTIME_DIR}/src/runtime/inc/sqe/v201
     ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v201
-    ${RUNTIME_CORE_DIR}/src/task/inc/v201
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/stream/v201
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201
 )
 
