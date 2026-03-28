@@ -126,7 +126,7 @@ static const std::unordered_map<std::string, rtArchType_t> archMap_ = {
     {"15", ARCH_END}
 };
 
-RtMacroValue Runtime::macroValue_ = {};
+RtIniAttributes Runtime::iniAttrs_ = {};
 uint32_t Runtime::starsPendingMax_ = 0U;
 uint32_t Runtime::maxProgramNum_ = 0U;
 
@@ -256,29 +256,52 @@ bool Runtime::ChipIsHaveStars() const
     return ret;
 }
 
-void Runtime::MacroInitDefault(RtMacroValue &value) const
+void Runtime::CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const char *fieldName)
 {
-    UNUSED(value);
+    if (iniValue == 0U) {
+        return;
+    }
+    if (iniValue == propsValue) {
+        return;
+    }
+    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], skip update.",
+           fieldName, iniValue, propsValue);
+}
+
+void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes &iniAttrs)
+{
+    DevProperties props;
+    GET_DEV_PROPERTIES(chipTypeValue, props);
+
+    CompareAndUpdate(props.maxAllocStreamNum, iniAttrs.normalStreamNum, "maxAllocStreamNum");
+    CompareAndUpdate(props.rtsqDepth, iniAttrs.normalStreamDepth, "rtsqDepth");
+    CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
+    CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
+
+    // maxTaskNumPerStream: 场景二需先从 normalStreamDepth 计算
+    if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
+        const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
+        CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+    } else if (iniAttrs.normalStreamDepth != 0U) {
+        CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
+    }
+
+    starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 }
 
 void Runtime::MacroInit(const rtChipType_t chipTypeValue)
 {
     DevDynInfoProcFunc func{};
     const rtError_t ret = GET_DEV_INFO_PROC_FUNC(chipTypeValue, func);
-    if ((ret != RT_ERROR_NONE) || (func.macroInitFunc == nullptr)) {
+    if ((ret != RT_ERROR_NONE) || (func.iniAttrsInitFunc == nullptr)) {
         RT_LOG(RT_LOG_WARNING,
             "can not get chip[%d] reg info, ret[%d], use default value.",
             static_cast<int32_t>(chipTypeValue),
             ret);
-        MacroInitDefault(macroValue_);
         return;
     }
-    func.macroInitFunc(socType_, macroValue_);
-    {
-        DevProperties pendingProps;
-        GET_DEV_PROPERTIES(chipTypeValue, pendingProps);
-        starsPendingMax_ = pendingProps.rtsqDepth * 3U / 4U;
-    }
+    func.iniAttrsInitFunc(socType_, iniAttrs_);
+    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
     return;
 }
 

@@ -303,7 +303,7 @@ struct DevProperties final {
     uint32_t aicNumForCoreStack;
     uint64_t engineWaitCompletionTImeout;
     int32_t reportWaitTimeout;
-    // 以下字段从 RtMacroValue 迁移而来
+    // 以下字段从 RtIniAttributes 迁移而来
     uint32_t maxPersistTaskNum;
     uint32_t maxSupportTaskNum;
     uint32_t stubEventCount;
@@ -315,7 +315,7 @@ struct DevProperties final {
     uint32_t expandStreamAdditionalSqeNum;
     uint32_t rsvAicpuStreamNum;
     uint32_t maxPhysicalStreamNum;
-    // 以下字段从 RtMacroValue 迁移，后续由 RtIniAttributes 赋值
+    // 以下字段由 RtIniAttributes 赋值
     uint32_t maxAllocStreamNum;
     uint32_t rtsqDepth;
     uint32_t maxTaskNumPerStream;

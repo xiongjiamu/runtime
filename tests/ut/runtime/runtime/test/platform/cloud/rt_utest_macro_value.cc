@@ -39,6 +39,6 @@ TEST_F(MacroInitValueTest, MacroInitValue)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
-    RtMacroValue &value = Runtime::macroValue_;
-    UNUSED(value);
+    RtIniAttributes &attrs = Runtime::iniAttrs_;
+    UNUSED(attrs);
 }

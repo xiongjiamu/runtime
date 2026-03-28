@@ -417,7 +417,7 @@ public:
     }
     SpinLock ipcMemNameLock_;
     std::unordered_map<uint64_t, ipcMemInfo_t> ipcMemNameMap_;
-    static RtMacroValue macroValue_;
+    static RtIniAttributes iniAttrs_;
     static uint32_t starsPendingMax_;
     static uint32_t maxProgramNum_;
 
@@ -837,7 +837,8 @@ public:
     }
 
 private:
-    void MacroInitDefault(RtMacroValue &value) const;
+    static void CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const char *fieldName);
+    void UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes &iniAttrs);
     void SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreqLevel);
     void TsdClientInit();
     void LoadFunction(void *const handlePtr, const char_t * const libSoName);
