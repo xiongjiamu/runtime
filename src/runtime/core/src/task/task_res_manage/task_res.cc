@@ -226,7 +226,7 @@ uint16_t TaskResManage::GetTaskPoolSizeByChipType(const rtChipType_t chipType) c
         return 0U;
     }
     if (prop.taskPoolSizeFromMacroValue) {
-        return Runtime::macroValue_.rtsqDepth;
+        return prop.rtsqDepth;
     }
     return prop.taskPoolSize;
 }

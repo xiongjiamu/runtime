@@ -168,6 +168,11 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 480U,
+    .maxAllocStreamNum = 480U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2010U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_ASCEND_031, CHIP_5612_PROPERTIES);

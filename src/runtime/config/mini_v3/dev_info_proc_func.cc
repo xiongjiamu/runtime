@@ -17,11 +17,7 @@ namespace runtime {
 static void MacroInitMiniV3(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxTaskNumPerStream = 2010U;
-    value.maxAllocStreamNum = 480U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.rtsqDepth = 2048U;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_MINI_V3_PROC_FUNC = {

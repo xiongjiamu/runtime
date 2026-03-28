@@ -175,6 +175,11 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 112U,
+    .maxAllocStreamNum = 112U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 1024U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_610LITE, CHIP_610LITE_PROPERTIES);

@@ -17,11 +17,7 @@ namespace runtime {
 static void MacroInitDc(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    value.maxTaskNumPerStream = 2042U;
-    value.maxAllocStreamNum = 992U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.rtsqDepth = 2048U;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_DC_PROC_FUNC = {

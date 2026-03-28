@@ -27,8 +27,8 @@ static void InitMDCStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
         RT_LOG(RT_LOG_EVENT, "taskNumStr[%s] is inValid.", taskNumStr.c_str());
     }
 
+    UNUSED(value);
     RT_LOG(RT_LOG_INFO, "taskNum:%u.", taskNum);
-    value.maxTaskNumPerStream = (taskNum == 0U) ? value.maxTaskNumPerStream : taskNum;
     return;
 }
 
@@ -59,10 +59,6 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
 
 static void MacroInitMdc(rtSocType_t socType, RtMacroValue &value)
 {
-    value.maxAllocStreamNum = 255U;      // one is reserved for SDMA safety processing
-    value.maxTaskNumPerStream = 1018U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
     ParseIniFile(socType, value);
 }
 
