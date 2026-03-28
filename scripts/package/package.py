@@ -185,7 +185,7 @@ def create_softlink(source, target) -> bool:
     link_target_path = os.path.dirname(target)
     link_target_name = os.path.basename(target)
     relative_path = os.path.relpath(source, link_target_path)
-    if os.path.isfile(target):
+    if os.path.isfile(target) or os.path.islink(target):
         cmd_list = ['rm', '-f', target]
         try:
             result = subprocess.run(cmd_list, capture_output=True, text=True, check=False)

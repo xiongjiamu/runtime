@@ -275,7 +275,7 @@ install(DIRECTORY
 )
 
 # 单独安装type_def.h到aicpu/common目录
-install(DIRECTORY
+install(FILES
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/common/type_def.h
     DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/pkg_inc/aicpu/common
     ${INSTALL_OPTIONAL}
@@ -284,7 +284,7 @@ install(DIRECTORY
 
 install(DIRECTORY
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/aicpu_schedule/
-    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/pkg_inc/aicpu_sched/aicpu_schedule
+    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/pkg_inc/aicpu/aicpu_schedule
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -298,7 +298,7 @@ install(DIRECTORY
 
 install(DIRECTORY
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/cpu_kernels/
-    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/pkg_inc/aicpu/cpu_kernels/
+    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/pkg_inc/aicpu/cpu_kernels
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
@@ -311,7 +311,7 @@ install(DIRECTORY
 )
 
 install(DIRECTORY
-    ${RUNTIME_DIR}/pkg_inc/acl/
+    ${RUNTIME_DIR}/include/external/acl/
     DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/acl
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
@@ -324,7 +324,7 @@ install(DIRECTORY
     COMPONENT npu-runtime
 )
 
-install(DIRECTORY
+install(FILES
     ${RUNTIME_DIR}/include/external/acl/error_codes/ge_error_codes.h
     DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/ge
     ${INSTALL_OPTIONAL}
