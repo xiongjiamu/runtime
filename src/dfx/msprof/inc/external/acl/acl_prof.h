@@ -96,6 +96,10 @@ typedef enum {
     ACL_PROF_ARGS_MAX                   = 15
 } aclprofConfigType;
 
+typedef enum {
+    ACL_PROF_MESSAGE_TYPE_TENSOR_INFO = 0
+} aclprofMessageType;
+
 typedef struct aclprofConfig aclprofConfig;
 typedef struct aclprofStopConfig aclprofStopConfig;
 typedef struct aclprofAicoreEvents aclprofAicoreEvents;
