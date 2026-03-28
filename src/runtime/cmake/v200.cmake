@@ -337,7 +337,7 @@ set(libruntime_v201_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v201/api_impl_v200_adapt.cc
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201/ioctl_utils.cc
     ${RUNTIME_DIR}/src/runtime/driver/v201/npu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/task/v201/stars_dqs_cond_isa_helper.cc
+    ${RUNTIME_FEATURE_DIR}/dps/stars_dqs_cond_isa_helper.cc
     ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc

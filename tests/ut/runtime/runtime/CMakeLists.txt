@@ -1125,7 +1125,6 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/abl/libc_sec/include
     ${TOP_DIR}/src/runtime/inc
     ${TOP_DIR}/src/runtime/core/inc_c
-    ${TOP_DIR}/src/runtime/feature/xpu
     ${TOP_DIR}/src/runtime/feature/dps
     ${TOP_DIR}/src/runtime/inc/context
     ${TOP_DIR}/src/runtime/inc/spec
