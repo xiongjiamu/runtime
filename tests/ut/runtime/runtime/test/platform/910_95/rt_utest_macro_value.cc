@@ -40,10 +40,5 @@ TEST_F(MacroInitValueTest, MacroInitValue)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
     RtMacroValue &value = Runtime::macroValue_;
-    uint32_t rtsqDepth = 2049U;
-    EXPECT_EQ(value.maxTaskNumPerStream, rtsqDepth - 35U);
-    EXPECT_EQ(value.maxAllocStreamNum, 65535U);
-    EXPECT_EQ(value.maxTaskNumPerHugeStream, 0U);
-    EXPECT_EQ(value.maxAllocHugeStreamNum, 0U);
-    EXPECT_EQ(value.rtsqDepth, rtsqDepth);
+    UNUSED(value);
 }

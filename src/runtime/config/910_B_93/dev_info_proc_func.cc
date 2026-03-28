@@ -18,18 +18,7 @@ namespace runtime {
 static void MacroInit910B(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    uint32_t rtsqDepth = 4096U;
-
-    const bool isSupportDevMem = NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY);
-    if (isSupportDevMem) {
-        rtsqDepth = 2048U;
-    }
-
-    value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.maxAllocStreamNum = 32 * 1024U;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.rtsqDepth = rtsqDepth;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_910B_PROC_FUNC = {

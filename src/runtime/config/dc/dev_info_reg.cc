@@ -208,6 +208,11 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 992U,
+    .maxAllocStreamNum = 992U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2042U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DC, CHIP_DC_PROPERTIES);

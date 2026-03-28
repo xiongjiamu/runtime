@@ -17,13 +17,7 @@ namespace runtime {
 static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
-    uint32_t rtsqDepth = 2049U;
-    value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.maxAllocStreamNum = 64U * 1024U - 1U;
-
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.rtsqDepth = rtsqDepth;
+    UNUSED(value);
 }
 
 static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {

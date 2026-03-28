@@ -215,6 +215,11 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 2016U,
+    .maxAllocStreamNum = 2016U,
+    .rtsqDepth = 2049U,
+    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD_V5, CHIP_CLOUD_V5_PROPERTIES);

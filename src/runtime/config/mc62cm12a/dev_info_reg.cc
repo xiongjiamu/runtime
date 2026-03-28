@@ -208,6 +208,11 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .expandStreamAdditionalSqeNum = 0U,
     .rsvAicpuStreamNum = 0U,
     .maxPhysicalStreamNum = 159U,
+    .maxAllocStreamNum = 159U,
+    .rtsqDepth = 4089U,
+    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

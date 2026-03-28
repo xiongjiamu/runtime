@@ -18,6 +18,7 @@ namespace cce {
 namespace runtime {
 static void InitLiteStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
 {
+    UNUSED(value);
     std::string normalNumStr;
     uint32_t normalNum = 0U;
     (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_num", normalNumStr);
@@ -56,11 +57,6 @@ static void InitLiteStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos
 
     RT_LOG(RT_LOG_INFO, "normalNum:%u, normalDepth:%u, hugeNum:%u, hugeDepth:%u.",
         normalNum, normalDepth, hugeNum, hugeDepth);
-    value.maxAllocStreamNum = (normalNum == 0U) ? value.maxAllocStreamNum : normalNum;
-    value.maxTaskNumPerStream = (normalDepth == 0U) ? value.maxTaskNumPerStream : normalDepth;
-    value.maxAllocHugeStreamNum = hugeNum; // huge stream can set zero
-    value.maxTaskNumPerHugeStream = (hugeDepth == 0U) ? value.maxTaskNumPerHugeStream : hugeDepth;
-
     return;
 }
 
@@ -91,10 +87,6 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
 
 static void MacroInit610Lite(rtSocType_t socType, RtMacroValue &value)
 {
-    value.maxAllocStreamNum = 112U;
-    value.maxTaskNumPerStream = 1024U;
-    value.maxTaskNumPerHugeStream = 8192U;
-    value.maxAllocHugeStreamNum = 16U;
     ParseIniFile(socType, value);
     return;
 }
