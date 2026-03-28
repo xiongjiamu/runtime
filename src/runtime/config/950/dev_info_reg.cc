@@ -192,7 +192,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL,
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
-    RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE
+    RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -293,7 +294,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .cmoDDRStructInfoSize = sizeof(rtDavidCmoAddrInfo),
     .streamWaitEventTimeout = StreamWaitEventTimeout::CUSTOM,
     .timelineEventId = TIMELINE_EVENT_ID_DEFAULT,
-    .deviceSatStatusImpl = 3U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::DEVICE_SAT_STATUS_STREAM_LEVEL,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_HOST_AGENT,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_MEM_SYNC_ADAPTER,
     .eventPoolSize = 0U,

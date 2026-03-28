@@ -220,13 +220,14 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
     ${TOP_DIR}/src/runtime/core/src/device/raw_device.cc
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc
-    ${TOP_DIR}/src/runtime/core/src/device/device_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/device_snapshot.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/snapshot_process_helper.cc
     ${TOP_DIR}/src/runtime/core/src/device/device_sq_cq_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/sq_addr_memory_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/ctrl_sq.cc
     ${TOP_DIR}/src/runtime/core/src/device/ctrl_msg.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/driver.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_dcache_lock_common.cpp
+    ${TOP_DIR}/src/runtime/driver/driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_common.cpp
     ${TOP_DIR}/src/runtime/core/src/model/model.cc
     ${TOP_DIR}/src/runtime/core/src/model/model_rebuild.cc
     ${TOP_DIR}/src/runtime/core/src/model/capture_model.cc
@@ -241,8 +242,8 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/kernel/module.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program.cc
-    ${TOP_DIR}/src/runtime/core/src/soma/soma.cc
-    ${TOP_DIR}/src/runtime/core/src/soma/stream_mem_pool.cc
+    ${TOP_DIR}/src/runtime/feature/soma/soma.cc
+    ${TOP_DIR}/src/runtime/feature/soma/stream_mem_pool.cc
     ${TOP_DIR}/src/runtime/core/src/launch/cmo_barrier_common.cc
     ${TOP_DIR}/src/runtime/core/src/launch/cmo_barrier_stars.cc
     ${TOP_DIR}/src/runtime/core/src/launch/label.cc
@@ -286,7 +287,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/stream/dvpp_grp.cc
     ${TOP_DIR}/src/runtime/api/inner.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_to_sqe.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_tiny.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_tiny.cpp
     ${TOP_DIR}/src/runtime/core/src/engine/engine.cc
     ${TOP_DIR}/src/runtime/core/src/engine/hwts/package_rebuilder.cc
     ${TOP_DIR}/src/runtime/core/src/engine/stars/stars_engine.cc
@@ -379,6 +380,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/inc/arg_loader
     ${TOP_DIR}/src/runtime/inc/notify
     ${TOP_DIR}/src/runtime/inc/profiler
+    ${TOP_DIR}/src/runtime/feature/cntnotify
     ${TOP_DIR}/src/runtime/inc/engine/hwts
     ${TOP_DIR}/src/runtime/inc/dqs
     ${TOP_DIR}/src/runtime/api
@@ -393,7 +395,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/pool
     ${TOP_DIR}/src/runtime/core/src/ttlv
     ${TOP_DIR}/src/runtime/core/src/device
-    ${TOP_DIR}/src/runtime/core/src/drv
+    ${TOP_DIR}/src/runtime/driver
     ${TOP_DIR}/src/runtime/core/src/common
     ${TOP_DIR}/src/runtime/core/src/plugin_manage
     ${TOP_DIR}/src/runtime/core/src/kernel
@@ -430,7 +432,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/pkg_inc/platform
     ${TOP_DIR}/src/platform
     ${TOP_DIR}/src/runtime/core/src/memory/
-    ${TOP_DIR}/src/runtime/core/src/soma/
+    ${TOP_DIR}/src/runtime/feature/soma/
+    ${TOP_DIR}/src/runtime/feature/snapshot/
     ${TOP_DIR}/src/runtime/core/src/event
     ${C_SEC_INCLUDE}
 )
@@ -514,16 +517,17 @@ target_link_libraries(intf_910b_llt_pub INTERFACE
 ###################################################################################################
 add_executable(runtime_utest_task_910B
     ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     stub/hal_stub.cc
+    stub/rt_utest_api_common_defination.cc
     main.cc
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc
@@ -562,13 +566,13 @@ target_link_libraries(runtime_utest_task_910B PRIVATE
 ###################################################################################################
 add_executable(runtime_utest_api_910B
     ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     stub/hal_stub.cc
@@ -615,6 +619,10 @@ add_executable(runtime_utest_api_910B
     rt_utest_uvm.cc
     rt_utest_api_soma.cc
     rt_utest_soma.cc
+)
+
+target_include_directories(runtime_utest_api_910B PRIVATE
+    ${TOP_DIR}/tests/ut/runtime/runtime
 )
 
 target_compile_definitions(runtime_utest_api_910B PUBLIC

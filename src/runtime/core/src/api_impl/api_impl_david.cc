@@ -139,7 +139,7 @@ rtError_t ApiImplDavid::CpuKernelLaunchExAll(const Kernel * const kernel, const 
     }
 
     const rtError_t error = StreamLaunchCpuKernelExWithArgs(coreDim,
-        static_cast<const rtAicpuArgsEx_t* const>(&argsInfo->baseArgs), taskCfg, stm,
+        static_cast<const rtAicpuArgsEx_t *>(&argsInfo->baseArgs), taskCfg, stm,
         flag, kernelType, kernel, argsInfo->cpuParamHeadOffset);
 
     ERROR_RETURN_MSG_INNER(error, "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error=%#x.", error);
@@ -1062,9 +1062,10 @@ rtError_t ApiImplDavid::NotifyWait(Notify * const inNotify, Stream * const stm, 
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Notify wait failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE,
-        RT_ERROR_INVALID_VALUE,
-        "Notify wait failed, ipc notify can not notify wait.");
+    COND_RETURN_AND_MSG_OUTER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
+        ErrorCode::EE1012, __func__, curCtx->Device_()->Id_(), "current deviceId",
+            "The current device cannot deliver Notify Wait, the corresponding Notify Wait must be delivered on "
+            "the device that creates the IPC Notify");
     const uint32_t timeOutTmp = timeOut;
     const rtError_t error = NtyWait(inNotify, curStm, timeOutTmp);
     const uint32_t notifyId = inNotify->GetNotifyId();
@@ -1987,6 +1988,24 @@ static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId
     return error;
 }
 
+static rtError_t UBMemErrorResume(Device * const dev)
+{
+    hal_fault_event_resume buf_context = {};
+    const DeviceFaultInfo faultInfo = dev->GetDeviceFaultInfo();
+    buf_context.event_id = faultInfo.eventId;
+    buf_context.node_type = faultInfo.nodeType;
+    buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(dev->Id_(), MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
+        static_cast<void *>(&buf_context), sizeof(buf_context));
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        "Not support UBMem resume.");
+    COND_PROC((error != RT_ERROR_NONE),
+        RT_LOG(RT_LOG_ERROR, "UBMem err repair failed, deviceId=%u, retCode=%#x.",
+            dev->Id_(), static_cast<uint32_t>(error)));
+    dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+    return error;
+}
+
 rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -2004,6 +2023,9 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
             break;
         case RT_ERROR_MEMORY:
             error = MemUceErrorResume(dev, deviceId, errorInfo);
+            break;
+        case RT_ERROR_LINK:
+            error = UBMemErrorResume(dev);
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;
@@ -2139,34 +2161,6 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
         "mem wait value failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     return CondMemWaitValue(devAddr, value, flag, curStm);
-}
-
-rtError_t ApiImplDavid::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * const maxStrCount,
-    uint32_t * const maxTaskCount)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice() && !rt->GetIsUserSetSocVersion()) {
-        RT_LOG(RT_LOG_WARNING, "No device exists, Resources cannot be queried without set soc version.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-
-    if (streamType == RT_HUGE_STREAM) {
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
-        if (props.maxAllocHugeStreamNum == 0U) {
-            RT_LOG(RT_LOG_WARNING, "Get max stream and task failed, unsupported huge stream mode in chipType=%d, "
-                                   "streamType=%u", rt->GetChipType(), streamType);
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-        *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
-        return RT_ERROR_NONE;
-    }
-
-    *maxStrCount = MAX_SINGLE_OP_STREAM_CNT;
-    *maxTaskCount = MAX_SINGLE_OP_STREAM_TASK_CNT;
-    RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
-    return RT_ERROR_NONE;
 }
 
 }  // namespace runtime
