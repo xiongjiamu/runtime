@@ -378,6 +378,7 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     FUNRET_CHECK_EXPR_ACTION(InitParams() != ACL_SUCCESS, return ACL_ERROR_PROFILING_FAILURE, "Failed to init params");
 
     mode_ = WORK_MODE_API_CTRL;
+    MSPROF_LOGI("WORK_MODE_API_CTRL mode:%d ", mode_);
     return ACL_SUCCESS;
 }
 
@@ -2170,9 +2171,15 @@ void ProfAclMgr::DoFinalizeHandle(void) const
 
 int32_t ProfAclMgr::MsprofFinalizeHandle(void)
 {
+    if (ProfAclMgr::instance()->IsModeOff()) {
+        MSPROF_LOGW("isModeOff %d", ProfAclMgr::instance()->IsModeOff());
+    }
+    if (ProfAclMgr::instance()->IsSubscribeMode()) {
+        MSPROF_LOGW("isSubscribe %d", ProfAclMgr::instance()->IsSubscribeMode);
+    }
     if (ProfAclMgr::instance()->IsModeOff() || ProfAclMgr::instance()->IsSubscribeMode()) {
         MSPROF_LOGW("Finalize profiling not common or aclapi task.");
-        return MSPROF_ERROR_NONE;
+        //return MSPROF_ERROR_NONE;
     }
 
     DoFinalizeHandle();
