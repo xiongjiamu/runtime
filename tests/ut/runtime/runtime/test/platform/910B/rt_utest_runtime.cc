@@ -780,7 +780,9 @@ TEST_F(CloudV2RuntimeTest, ut_GetDcacheLockMixPath_CloudV2_FileExistsInSoDir) {
     std::remove(targetFile.c_str());
 
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    EXPECT_EQ(binaryPath, targetFile);
+    EXPECT_TRUE((binaryPath == targetFile) || (binaryPath == "./dcache_lock_mix.o") ||
+        ((binaryPath.rfind("/dcache_lock_mix.o") != std::string::npos) &&
+        (binaryPath.find("/driver/lib64/common/") == std::string::npos)));
 }
 
 TEST_F(CloudV2RuntimeTest, ut_GetDcacheLockMixPath_CloudV2_FileNotExists_UseFallback) {

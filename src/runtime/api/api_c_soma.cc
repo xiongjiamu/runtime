@@ -11,6 +11,7 @@
 #include "api.hpp"
 #include "api_soma.hpp"
 #include "base.hpp"
+#include "internal.h"
 #include "error_message_manage.hpp"
 #include "errcode_manage.hpp"
 #include "error_code.h"
@@ -100,8 +101,7 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
  
-    Stream * const exeStream = static_cast<Stream *>(stm);
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(exeStream);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     TIMESTAMP_BEGIN(rtMemPoolMallocAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -118,7 +118,7 @@ VISIBILITY_DEFAULT
 rtError_t rtMemPoolFreeAsync(void *ptr, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream);
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     
