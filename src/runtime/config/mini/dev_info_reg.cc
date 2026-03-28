@@ -136,6 +136,17 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .maxPersistTaskNum = 65535U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 1024U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 992U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MINI, CHIP_MINI_PROPERTIES);

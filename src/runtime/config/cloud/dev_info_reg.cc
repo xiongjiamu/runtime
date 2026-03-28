@@ -185,6 +185,17 @@ static const DevProperties CHIP_CLOUD_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .maxPersistTaskNum = 60000U,
+    .maxSupportTaskNum = 4182016U,
+    .stubEventCount = 65536U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 2016U,
 };
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD, CHIP_CLOUD_PROPERTIES);
 }

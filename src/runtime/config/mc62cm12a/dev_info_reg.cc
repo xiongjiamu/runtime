@@ -197,6 +197,17 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .maxPersistTaskNum = 32760U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 512U,
+    .maxReportTimeoutCnt = 1,
+    .rtcqDepth = 1024U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 159U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

@@ -10,8 +10,6 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 namespace {
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT_MDC = 1;
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 }  // namespace
 
 namespace cce {
@@ -20,17 +18,10 @@ static void MacroInitMC62CM12A(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
     value.rtsqDepth = 4089U;
-    value.rtcqDepth = 1024U;
-    value.stubEventCount = 512U;
     value.maxAllocStreamNum = 159U;  // one is reserved for SDMA safety processing
-    value.maxPersistTaskNum = 32760U;
     value.maxTaskNumPerStream = value.rtsqDepth - 35U;
-    value.maxSupportTaskNum = 2000000U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT_MDC;
     value.maxTaskNumPerHugeStream = 0U;
     value.maxAllocHugeStreamNum = 0U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 static DevDynInfoProcFunc CHIP_MC62CM12A_PROC_FUNC = {

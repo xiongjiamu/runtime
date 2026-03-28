@@ -15,22 +15,11 @@
 namespace cce {
 namespace runtime {
 struct RtMacroValue {
-    uint32_t maxPersistTaskNum;
     uint32_t maxTaskNumPerStream;
-    uint32_t maxSupportTaskNum;
     uint32_t maxAllocStreamNum;
-    uint32_t stubEventCount;
-    int32_t maxReportTimeoutCnt;
     uint32_t maxTaskNumPerHugeStream;
     uint32_t maxAllocHugeStreamNum;
     uint32_t rtsqDepth;
-    uint32_t rtcqDepth;
-    uint32_t baseAicpuStreamId;
-    uint32_t expandStreamRsvTaskNum;
-    uint32_t expandStreamSqDepthAdapt;
-    uint32_t expandStreamAdditionalSqeNum;
-    uint32_t rsvAicpuStreamNum;
-    uint32_t maxPhysicalStreamNum;
 };
 
 using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);

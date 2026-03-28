@@ -40,13 +40,8 @@ TEST_F(MacroInitValueTest, MacroInitValue)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
     RtMacroValue &value = Runtime::macroValue_;
-    EXPECT_EQ(value.maxPersistTaskNum, 60000U);
     EXPECT_EQ(value.maxTaskNumPerStream, 2042U);
-    EXPECT_EQ(value.maxSupportTaskNum, 2048U * 2042U);
     EXPECT_EQ(value.maxAllocStreamNum, 2016U);
-    EXPECT_EQ(value.stubEventCount, 65536U);
-    EXPECT_EQ(value.maxReportTimeoutCnt, 36);
     EXPECT_EQ(value.maxTaskNumPerHugeStream, 0U);
     EXPECT_EQ(value.maxAllocHugeStreamNum, 0U);
-    EXPECT_EQ(value.baseAicpuStreamId, 1024U);
 }

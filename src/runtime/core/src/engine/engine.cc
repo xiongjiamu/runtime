@@ -810,7 +810,7 @@ void Engine::ReportTimeoutProc(const rtError_t error, int32_t &timeoutCnt, const
         return;
     }
     timeoutCnt++;
-    if (timeoutCnt >= Runtime::macroValue_.maxReportTimeoutCnt) {
+    if (timeoutCnt >= device_->GetDevProperties().maxReportTimeoutCnt) {
         timeoutCnt = 0;
         const mmTimespec curTimeSpec = mmGetTickCount();
         const uint64_t curmsec = static_cast<uint64_t>(curTimeSpec.tv_sec) * RT_MS_PER_S +
