@@ -88,10 +88,8 @@ int main(int argc, char *argv[])
     aclrtSetDevice(deviceIdList[0]);
     aclrtStream stream = nullptr;
     aclrtCreateStream(&stream);
-    // 模型加载，加载成功后，返回标识模型的modelId
     uint32_t modelId = 0;
-    // auto err = aclmdlLoadFromFile(nullptr, &modelId);
-    // if (err != ACL_ERROR_NONE) {return 1;} 
+    // 模型加载aclmdlLoadFromFile，加载成功后，返回标识模型的modelId
 
     // 模拟aclmdlLoadFromFile内部的注册动作，正常使能aclmdlLoadFromFile请删除
     MsprofSetDeviceIdByGeModelIdx(modelId, deviceIdList[0]);
@@ -111,8 +109,7 @@ int main(int argc, char *argv[])
     pthread_t subTid = 0;
     CHECK_ERROR(pthread_create(&subTid, nullptr, profDataRead, &subFd[0]));
 
-    // 执行模型
-    // ret = aclmdlExecute(modelId, input, output);
+    // 模型执行aclmdlExecute
 
     // 模拟模型执行耗时，正常使能aclmdlExecute请删除
     INFO_LOG("Running ...... \n");
