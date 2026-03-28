@@ -215,10 +215,10 @@ int32_t ProfTxPlugin::CopyTensorData(const aclprofTensorInfo* tensorInfo, uint8_
         msTensor.tensorType = tensor.type;
         msTensor.format = tensor.format;
         msTensor.dataType = tensor.dataType;
-        for (size_t j = 0; j < tensor.shapeDim && j < ACL_PROF_TENSOR_DATA_SHAPE_LEN; ++j) {
+        for (size_t j = 0; j < tensor.shapeDim && j < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++j) {
             msTensor.shape[j] = tensor.shape[j];
         }
-        for (size_t k = tensor.shapeDim; k < ACL_PROF_TENSOR_DATA_SHAPE_LEN; ++k) {
+        for (size_t k = tensor.shapeDim; k < MSPROF_GE_TENSOR_DATA_SHAPE_LEN; ++k) {
             msTensor.shape[k] = 0;
         }
         errno_t err = memcpy_s(dest + destOffset, maxCopySize - destOffset, &msTensor, sizeof(MsrofTensorData));
