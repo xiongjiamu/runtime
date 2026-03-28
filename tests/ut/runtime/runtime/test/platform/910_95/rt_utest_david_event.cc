@@ -43,6 +43,7 @@
 #include "thread_local_container.hpp"
 #include "config_define.hpp"
 #include "task_res_da.hpp"
+#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -128,7 +129,7 @@ protected:
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         stream_->SetSqMemAttr(false);
         TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -170,7 +171,7 @@ TEST_F(EventTestDavid, TestAllocEventIdResource)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     int32_t eventId = 0;
     evt->eventFlag_ = RT_EVENT_TIME_LINE;
@@ -213,7 +214,7 @@ TEST_F(EventTestDavid, TestWaitSendCheck)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     int32_t eventId = -1;
     evt->isNewMode_ = true;
@@ -264,7 +265,7 @@ TEST_F(EventTestDavid, TestWaitTask)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     uint64_t mode = stm->GetFailureMode();
     std::shared_ptr<Stream> stmSharedPtr = stm->GetSharedPtr();
     MOCKER_CPP(&StreamSqCqManage::GetStreamSharedPtrById)
@@ -501,7 +502,7 @@ TEST_F(EventTestDavid, TestQuery)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     TaskInfo taskInfo = {0};
     taskInfo.stream = stm;
@@ -527,7 +528,7 @@ TEST_F(EventTestDavid, TestSynchronize)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP_VIRTUAL(evt, &DavidEvent::WaitTask).stubs().will(returnValue(RT_ERROR_NONE));
     evt->SetRecord(false);
@@ -553,7 +554,7 @@ TEST_F(EventTestDavid, TestQueryEventStatus)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP_VIRTUAL(evt, &DavidEvent::QueryEventTask).stubs().will(returnValue(RT_ERROR_NONE));
     evt->SetRecord(false);
@@ -582,7 +583,7 @@ TEST_F(EventTestDavid, TestQueryEventTask)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     rtEventStatus_t status1 = RT_EVENT_RECORDED;
     MOCKER_CPP(&StreamSqCqManage::GetStreamById)
@@ -614,7 +615,7 @@ TEST_F(EventTestDavid, TestQueryEventWaitStatus)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     TaskInfo taskInfo = {0};
     taskInfo.stream = stm;
@@ -657,7 +658,7 @@ TEST_F(EventTestDavid, TestProcStreamRecordTask)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Device *dev = stm->Device_();
     MOCKER(DavidEventRecordTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = ProcStreamRecordTask(stm, 0);
@@ -677,7 +678,7 @@ TEST_F(EventTestDavid, TestRecordDavidEventComplete)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream *stm = (Stream *)stream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     TaskInfo taskInfo = {0};
     taskInfo.stream = stm;
@@ -781,7 +782,7 @@ TEST_F(EventTestDavid, GetCaptureEvent1)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Event *curEvent = evt->GetCaptureEvent();
 
     rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
@@ -804,7 +805,7 @@ TEST_F(EventTestDavid, GetCaptureEvent2)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Event *curEvent = evt->GetCaptureEvent();
 
     rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
@@ -827,7 +828,7 @@ TEST_F(EventTestDavid, CaptureResetEvent1)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
     EXPECT_NE(error,RT_ERROR_NONE);
@@ -848,7 +849,7 @@ TEST_F(EventTestDavid, CaptureResetEvent2)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     rtError_t error = apiImpl.CaptureResetEvent(evt, stm);
     EXPECT_NE(error,RT_ERROR_NONE);
@@ -864,7 +865,7 @@ TEST_F(EventTestDavid, EvtRecordSoftwareMode1)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo* fakeTask = new TaskInfo();
@@ -899,7 +900,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode1)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -929,7 +930,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode2)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     
-    error = EvtWaitSoftwareMode(evt, (Stream*)stream);
+    error = EvtWaitSoftwareMode(evt, rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_NE(error,RT_ERROR_NONE);
 
     rtEventDestroy(event);
@@ -944,7 +945,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode3)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_DRV_ERR));
 
@@ -964,7 +965,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode4)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     evt->SetEventAddr(nullptr);
@@ -985,7 +986,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode5)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -1010,7 +1011,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode6)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -1038,7 +1039,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode7)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -1068,7 +1069,7 @@ TEST_F(EventTestDavid, EvtWaitSoftwareMode8)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -1098,7 +1099,7 @@ TEST_F(EventTestDavid, EvtResetSoftwareMode1)
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream *)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     void *eventAddr = malloc(RT_STARS_WRITE_VALUE_SIZE_TYPE_8BIT);
@@ -1129,7 +1130,7 @@ TEST_F(EventTestDavid, TestEventSynchronizeWithEventInModel)
     rtEventCreate(&event);
     DavidEvent* evt = (DavidEvent*)event;
     rtStreamCreate(&stream, 0);
-    Stream* stm = (Stream*)stream;
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     DavidRecordTaskInfo latestRecord = {stm->Id_(), 0U};
     evt->UpdateLatestRecord(latestRecord, DavidEventState_t::EVT_RECORDED, UINT64_MAX);

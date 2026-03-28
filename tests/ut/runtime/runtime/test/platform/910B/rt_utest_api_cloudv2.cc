@@ -392,7 +392,7 @@ TEST_F(RtApiTest, capture_api_20)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = static_cast<Stream *>(stream);
+    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(model);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);
@@ -427,7 +427,7 @@ TEST_F(RtApiTest, capture_api_21)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = static_cast<Stream *>(stream);
+    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(model);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);
@@ -462,7 +462,7 @@ TEST_F(RtApiTest, capture_api_22)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = static_cast<Stream *>(stream);
+    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(captureMdl);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);
@@ -1219,7 +1219,7 @@ TEST_F(RtApiTest, model_json_print_record_wait)
 
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     error = rtModelDebugJsonPrint(model, "test.json", 0);
     EXPECT_EQ(error, RT_ERROR_NONE);

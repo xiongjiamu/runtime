@@ -39,6 +39,7 @@
 #include "task_execute_time.h"
 #include "model.hpp"
 #include "stub_task.hpp"
+#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -99,12 +100,12 @@ protected:
         engine_ = ((RawDevice *)device_)->engine_;
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         grp_ = new DvppGrp(device_, 0);
         rtDvppGrp_t grp_t = (rtDvppGrp_t *)grp_;
         rtError_t ret = rtStreamCreateByGrp(&streamHandleDvpp_, 0, 0, grp_t);
-        streamDvpp_ = (Stream *)streamHandleDvpp_;
+        streamDvpp_ = rt_ut::UnwrapOrNull<Stream>(streamHandleDvpp_);
         streamDvpp_->SetLimitFlag(true);
         EXPECT_EQ(res, RT_ERROR_NONE);
     }
@@ -1537,7 +1538,7 @@ TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_taskRecycle)
     rtStream_t streamHandle;
     error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = (Stream *)streamHandle;
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->pendingNum_.Set(1U);
     device_->SetMonitorExitFlag(false);
     MOCKER_CPP(&StarsEngine::TaskReclaimByStreamId)
