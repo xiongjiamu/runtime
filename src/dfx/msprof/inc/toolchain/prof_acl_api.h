@@ -93,7 +93,7 @@ struct ProfTensorInfo {
     uint32_t kernelType;
     uint32_t blockNums;
     void *stream;           // stream信息
-    aclprofTensor *tensors;
+    ProfTensor *tensors;
 };
 
 struct ProfEventAttributes {
@@ -101,7 +101,7 @@ struct ProfEventAttributes {
     uint16_t size;
     uint32_t messageType;   // MESSAGE_TYPE_TENSOR_INFO
     union Message {
-        aclprofTensorInfo *tensorInfo;
+        ProfTensorInfo *tensorInfo;
     } message;
 };
 
