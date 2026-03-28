@@ -1201,7 +1201,7 @@ static rtError_t GetDcacheLockMixPath(std::string& binaryPath, string binaryName
 
 static rtError_t GetDavidDcacheLockMixPath(std::string& binaryPath)
 {
-    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix_ascend950.o") == RT_ERROR_NONE) {
+    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix_dav_3510.o") == RT_ERROR_NONE) {
         return RT_ERROR_NONE;
     }
     std::string libPath;
