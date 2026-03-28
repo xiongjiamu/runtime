@@ -19,7 +19,7 @@ CANN 已有 platformInfo 模块（基于 ini 配置文件）提供芯片规格�
 | --- | --- | --- |
 | 1 | MacroInit 删除 | 删除各平台 `dev_info_proc_func.cc` 中的 MacroInit 硬编码逻辑，统一从 ini 文件读取 |
 | 2 | ini 文件解析 | 所有芯片平台统一通过 platformInfo 的 ini 配置获取调度规格 |
-| 3 | RtMacroValue 重构 | 将 RtMacroValue 重命名为 RtIniAttributes，原有 20 个字段全部删除，替换为 4 个 ini 读取字段（normalStreamNum / normalStreamDepth / hugeStreamNum / hugeStreamDepth）；11 个仍有使用方的字段迁移到 DevProperties，5 个废弃字段直接删除 |
+| 3 | RtMacroValue 重构 | 将 RtMacroValue 重命名为 RtIniAttributes，原有 20 个字段全部删除，替换为 4 个 ini 读取字段（normalStreamNum / normalStreamDepth / hugeStreamNum / hugeStreamDepth）；16 个字段迁移到 DevProperties（其中 5 个从 RtIniAttributes 赋值，11 个由 `dev_info_reg.cc` 注册），4 个废弃字段直接删除 |
 | 4 | cce_file 目录名修改 | `feature/cce_file/ascend950` 改为 `feature/cce_file/dav_3510` |
 | 5 | 5 个接口删除 | 删除 5 个无人调用的芯片规格查询接口 |
 
@@ -229,7 +229,7 @@ GE 调用 rtModelBindStream()
 
 > **待确认**：需要问下曾哥该字段是否还有存在的必要，即 `IsPersistentTaskFull()` 的持久任务上限判断在当前版本是否仍需要保留。
 
-#### 3.2.2 maxTaskNumPerStream（保留）
+#### 3.2.2 maxTaskNumPerStream（迁移到 DevProperties）
 
 **含义**：每条普通流（normal stream）可下发的最大 SQE 数。通过 `rtGetMaxStreamAndTask()` 接口返回给 GE/上层框架，GE 据此决定一条模型下沉流最多能容纳多少个 task。该值通常由 `rtsqDepth - N`（N 为预留 SQE 数）计算得到，预留的 SQE 用于 Runtime 内部的流控制任务（如 barrier、profiling 等）。
 
@@ -259,7 +259,7 @@ GE 调用 rtModelBindStream()
         → 读取 macroValue_.maxTaskNumPerStream（api_impl.cc:1780）
 ```
 
-**处理建议**：**保留，迁移到 DevProperties**。各平台的 maxTaskNumPerStream 存在三种赋值场景，需分别处理：
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。DevProperties 中的 `maxTaskNumPerStream` 从 `RtIniAttributes.normalStreamDepth`（即 rtsqDepth）计算得到。各平台的 maxTaskNumPerStream 存在三种赋值场景，需分别处理：
 
 **场景一：固定值（直接注册）**
 
@@ -283,14 +283,14 @@ GE 调用 rtModelBindStream()
 | 910_96 | 35 | rtsqDepth - 35 |
 | mc62cm12a | 35 | 4089 - 35 = 4054 |
 
-**场景三：先设默认值，再从 ini 更新**
+**场景三：先设默认值，再从 RtIniAttributes 更新**
 
-610_lite 和 adc 平台先在 `dev_info_reg.cc` 中注册默认值，然后在 `InitChipAndSocType()` 完成后从 ini 文件读取覆盖。ini 值为 0 或不存在时保留默认值。
+610_lite 和 adc 平台先在 `dev_info_reg.cc` 中注册默认值，然后从 `RtIniAttributes.normalStreamDepth`（即 rtsqDepth）获取值进行更新。`normalStreamDepth` 为 0 时保留默认值。
 
-| 平台 | 默认值 | ini 字段 | 说明 |
+| 平台 | 默认值 | 更新来源 | 说明 |
 | --- | --- | --- | --- |
-| adc | 1018 | `SoCInfo.task_num` | 已有 ParseIniFile 逻辑 |
-| 610_lite | 1024 | `SoCInfo.normal_stream_depth` | 已有 ParseIniFile 逻辑 |
+| adc | 1018 | `RtIniAttributes.normalStreamDepth`（ini `normal_stream_depth`） | 原 ParseIniFile 读取 `task_num`，现统一从 `normalStreamDepth` 获取 |
+| 610_lite | 1024 | `RtIniAttributes.normalStreamDepth`（ini `normal_stream_depth`） | 原 ParseIniFile 已有该逻辑 |
 
 **统一处理流程**：
 
@@ -299,10 +299,11 @@ DevProperties 新增字段：
 - maxTaskNumPerStream       // 最终值（场景一直接注册，场景二/三注册默认值）
 - rtsqReservedTaskNum       // 仅场景二使用，场景一/三注册为 0
 
-计算流程（在 InitChipAndSocType 之后，原 MacroInit 位置）：
-1. 若 rtsqReservedTaskNum > 0，则 maxTaskNumPerStream = rtsqDepth - rtsqReservedTaskNum
-2. 若 ini 中配置了对应字段（normal_stream_depth / task_num），用 ini 值覆盖 maxTaskNumPerStream
-3. 否则保持 dev_info_reg.cc 中注册的默认值
+计算流程（在 RtIniAttributes 从 ini 读取完成之后）：
+1. 从 RtIniAttributes.normalStreamDepth 更新 DevProperties.rtsqDepth
+2. 若 rtsqReservedTaskNum > 0，则 maxTaskNumPerStream = rtsqDepth - rtsqReservedTaskNum
+3. 若场景三平台，用 RtIniAttributes.normalStreamDepth 的值覆盖 maxTaskNumPerStream（非 0 时）
+4. 否则保持 dev_info_reg.cc 中注册的默认值
 ```
 
 各平台 `dev_info_reg.cc` 注册汇总：
@@ -314,8 +315,8 @@ DevProperties 新增字段：
 | cloud / dc | 2042 | 0 | 场景一：固定值 |
 | as31xm1 | 4058 | 0 | 场景一：固定值 |
 | 950 / 910_B_93 / 910_96 / mc62cm12a | 0 | 35 | 场景二：由 rtsqDepth - 35 计算 |
-| adc | 1018 | 0 | 场景三：默认值，可被 ini `task_num` 覆盖 |
-| 610_lite | 1024 | 0 | 场景三：默认值，可被 ini `normal_stream_depth` 覆盖 |
+| adc | 1018 | 0 | 场景三：默认值，从 RtIniAttributes.normalStreamDepth 更新 |
+| 610_lite | 1024 | 0 | 场景三：默认值，从 RtIniAttributes.normalStreamDepth 更新 |
 
 #### 3.2.3 maxSinkTaskNum
 
@@ -424,7 +425,7 @@ if (device_->Driver_()->GetRunMode() == RT_RUN_MODE_OFFLINE) {
 }
 ```
 
-#### 3.2.6 maxAllocStreamNum（保留）
+#### 3.2.6 maxAllocStreamNum（迁移到 DevProperties）
 
 **含义**：设备上最大可分配的普通流（normal stream）数量。该值有四个作用：（1）通过 `rtGetMaxStreamAndTask()` 和 `rtGetAvailStreamNum()` 返回给 GE/上层框架，用于流资源规划；（2）在 `AllocSqIdMemAddr()` 中用于为每条流分配 SQ ID 对应的内存地址空间；（3）在 `GetRuntimeStreamNum()` 中与 `rsvAicpuStreamNum` 相加得到 Runtime 支持的最大流总数（`RT_MAX_STREAM_ID` 宏），影响 shm_cq、task_allocator、dvpp_grp 等模块的数组/map 预分配大小。
 
@@ -469,7 +470,7 @@ GetRuntimeStreamNum()（runtime.cc:6202）—— maxAllocStreamNum + rsvAicpuStr
     → shm_cq.cc / task_allocator.cc / dvpp_grp.cc 等模块的数组/map 初始化
 ```
 
-**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `normal_stream_num` 读取。
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。DevProperties 中的 `maxAllocStreamNum` 从 `RtIniAttributes.normalStreamNum` 赋值。
 
 #### 3.2.7 stubEventCount
 
@@ -556,7 +557,7 @@ DirectHwtsEngine::Init()（direct_hwts_engine.cc:97）
 
 **处理建议**：**从 RtMacroValue 中删除，挪到 DevProperties 中新增 `maxReportTimeoutCnt` 字段**。该字段非芯片硬件规格，但仍有使用方（MDC、STARS 等），不能直接删除使用逻辑。注意与 DevProperties 已有的 `reportWaitTimeout`（超时时间 ms）概念不同（一个是重试次数，一个是单次等待时间），需新增独立字段。各平台在 `dev_info_reg.cc` 中注册对应值。
 
-#### 3.2.9 maxTaskNumPerHugeStream（保留）
+#### 3.2.9 maxTaskNumPerHugeStream（迁移到 DevProperties）
 
 **含义**：每条大流（huge stream）可下发的最大任务数（即 huge stream 的 SQ 深度）。在 `Stream::Setup()` 中决定 huge stream 的 sqDepth；在 `Engine::SendTask()` 和 `Stream::StarsAddTaskToStream()` 中用于判断任务提交时的 SQ 深度边界；通过 `rtGetMaxStreamAndTask()` 返回给 GE，GE 据此决定大流模型的任务容量。当前仅 610_lite 平台启用了 huge stream（默认 8192），其余平台均为 0（不启用）。
 
@@ -589,9 +590,9 @@ Engine::SendTask()（engine.cc:1040）—— 用 maxTaskNumPerHugeStream 计算 
     → 读取 macroValue_.maxTaskNumPerHugeStream（行1776）
 ```
 
-**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `huge_stream_depth` 读取。
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。DevProperties 中的 `maxTaskNumPerHugeStream` 从 `RtIniAttributes.hugeStreamDepth` 赋值。
 
-#### 3.2.10 maxAllocHugeStreamNum（保留）
+#### 3.2.10 maxAllocHugeStreamNum（迁移到 DevProperties）
 
 **含义**：设备上最大可分配的大流（huge stream）数量。通过 `rtGetMaxStreamAndTask()` 和 `rtGetAvailStreamNum()` 返回给 GE/上层框架，用于大流资源规划。注意：业务代码中实际使用的是 DevProperties 中的同名字段 `props.maxAllocHugeStreamNum`，RtMacroValue 中的该字段赋值后从未被读取。
 
@@ -610,7 +611,7 @@ RtMacroValue 中的 maxAllocHugeStreamNum 赋值后无代码读取。
 
 **特殊情况**：`DevProperties` 中已存在 `maxAllocHugeStreamNum` 字段（device_properties.h:237），且各平台 `dev_info_reg.cc` 中已有注册。`api_impl.cc` 中已优先使用 `props.maxAllocHugeStreamNum`。
 
-**处理建议**：**直接从 RtMacroValue 中删除**。业务代码中仅使用 `props.maxAllocHugeStreamNum`（DevProperties），`macroValue_.maxAllocHugeStreamNum` 赋值后从未被读取。但整改后需将 DevProperties 中该字段的值改为从 ini 的 `huge_stream_num` 读取（当前是 `dev_info_reg.cc` 硬编码注册）。
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。业务代码中仅使用 `props.maxAllocHugeStreamNum`（DevProperties 已有该字段），`macroValue_.maxAllocHugeStreamNum` 赋值后从未被读取。整改后 DevProperties 中该字段的值改为从 `RtIniAttributes.hugeStreamNum`（ini `huge_stream_num`）赋值。
 
 #### 3.2.11 maxModelNum
 
@@ -638,7 +639,7 @@ RtMacroValue 中的 maxAllocHugeStreamNum 赋值后无代码读取。
 
 **处理建议**：**删除**。`rtGetMaxModelNum()` 接口同步删除（GE 已不再调用）。`ApiImpl::GetMaxModelNum()` 及其装饰器、C API 入口一并删除。`resetMaxModelNum` flag 相关的复杂逻辑（根据 TS 版本动态调整）一并删除。DevProperties 中的 `resetMaxModelNum` 字段一并清理——经分析，`resetMaxModelNum` 的唯一读取者为 `ApiImpl::GetMaxModelNum()`（api_impl.cc:1960,1971,1975），该函数将随 `rtGetMaxModelNum` 接口一起删除，因此 `resetMaxModelNum` 字段声明（device_properties.h:238）、相关常量 `NUM_RESET_WITH_FIXED_VALUE` / `NUM_RESET_WITH_DRIVER`（device_properties.h:29-30）、以及 15 个平台 `dev_info_reg.cc` 中的注册代码均可一并清理。
 
-#### 3.2.12 rtsqDepth（保留）
+#### 3.2.12 rtsqDepth（迁移到 DevProperties）
 
 **含义**：硬件 RTSQ（Runtime Submit Queue）的最大 SQE（Submit Queue Entry）深度，即一条流的 SQ 队列最多可容纳的 SQE 条目数。这是 Runtime 中使用最广泛的字段，贯穿任务提交的整个生命周期：（1）`Stream` 构造时初始化 `sqDepth_`；（2）`NpuDriverRes::AllocSqCqRes()` 向驱动申请 SQ/CQ 资源时指定队列深度；（3）`DavidArgManage::CreateArgRes()` 按 rtsqDepth 分配参数池内存；（4）`RawDevice::AllocMemForSqVirtualArr()` 分配 SQ 虚拟地址数组；（5）`GetSqPosAddr()` 和 `UpdateTaskIdFlip()` 中做 SQ 位置的环形回绕判断；（6）`AdjustRecycleTaskID()` 中做任务回收 ID 映射；（7）`InterChipDqsTaskInit()` 中计算 DQS 分组数。
 
@@ -761,7 +762,7 @@ NpuDriver::NormalSqCqAllocate()（npu_driver_res.cc:1449）
           → rtStreamCreate 等流创建 API
 ```
 
-**处理建议**：**保留，迁移到 DevProperties**。从 ini 的 `rtsq_depth` 读取。该字段使用最广泛（9 条链路），迁移时需仔细核对所有引用点。注意与 DevProperties 已有的 `sqeDepth` 不等价，需独立新增字段。
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties**。DevProperties 中新增 `rtsqDepth` 字段，从 `RtIniAttributes.normalStreamDepth` 赋值。该字段使用最广泛（9 条链路），迁移时需仔细核对所有引用点。注意与 DevProperties 已有的 `sqeDepth` 不等价，需独立新增字段。
 
 #### 3.2.13 rtcqDepth
 
@@ -1005,18 +1006,18 @@ rtGetMaxStreamAndTask()（api_impl.cc:1800）—— *maxStrCount = Runtime::macr
 | 字段 | 处理方式 | 目标位置 | 各平台取值是否一致 | 备注 | 待确认疑问 |
 | --- | --- | --- | --- | --- | --- |
 | maxPersistTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | 所有平台模型下沉流均使用，dev_info_reg.cc注册 | 问曾哥该字段是否还有存在的必要 |
-| **maxTaskNumPerStream** | **保留** | **DevProperties** | 不一致，三种来源 | 场景一：固定值注册；场景二：rtsqDepth - rtsqReservedTaskNum；场景三：ini 覆盖 | 详见 3.2.2 节 |
+| maxTaskNumPerStream | 迁移到DevProperties | DevProperties（从 RtIniAttributes.normalStreamDepth 赋值） | 不一致，三种来源 | 场景一：固定值注册；场景二：rtsqDepth - rtsqReservedTaskNum；场景三：从 normalStreamDepth 更新 | 详见 3.2.2 节 |
 | maxSinkTaskNum | 删除 | - | 不一致 | 使用方改为超大值 | - |
 | maxSupportTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | 4个使用场景，dev_info_reg.cc注册 | - |
 | pctraceFileLength | 删除 | - | 两组值 | 老算子注册接口funcMode已废弃，连同 ConfigPCTraceTask 及 context.cc 中 offline pctrace 代码块整体删除 | - |
 | pctraceFileHead | 删除 | - | 两组值 | 同上 | - |
-| **maxAllocStreamNum** | **保留** | **DevProperties** | 不一致 | 从ini读取 | - |
+| maxAllocStreamNum | 迁移到DevProperties | DevProperties（从 RtIniAttributes.normalStreamNum 赋值） | 不一致 | ini `normal_stream_num` | - |
 | stubEventCount | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | `aclrtGetEventAvailNum` 已对外开放，dev_info_reg.cc注册 | - |
 | maxReportTimeoutCnt | 迁移到DevProperties | DevProperties（新增字段） | 3组值 | 与reportWaitTimeout不等价，需新增字段 | - |
-| **maxTaskNumPerHugeStream** | **保留** | **DevProperties** | 几乎全0，仅610_lite为8192 | 从ini读取 | - |
-| maxAllocHugeStreamNum | 删除（RtMacroValue中无使用方） | DevProperties已有，改为从ini读取 | 几乎全0，仅610_lite为16 | `macroValue_`赋值后未被读取，`props`中已有 | - |
+| maxTaskNumPerHugeStream | 迁移到DevProperties | DevProperties（从 RtIniAttributes.hugeStreamDepth 赋值） | 几乎全0，仅610_lite为8192 | ini `huge_stream_depth` | - |
+| maxAllocHugeStreamNum | 迁移到DevProperties | DevProperties（已有，从 RtIniAttributes.hugeStreamNum 赋值） | 几乎全0，仅610_lite为16 | `macroValue_`赋值后未被读取，`props`中已有，改由 ini 更新 | - |
 | maxModelNum | 删除 | - | 不一致 | 同步删除 rtGetMaxModelNum 接口，一并清理 DevProperties 中 resetMaxModelNum 字段及相关常量 | - |
-| **rtsqDepth** | **保留** | **DevProperties** | 不一致 | 从ini读取，使用最广泛 | - |
+| rtsqDepth | 迁移到DevProperties | DevProperties（从 RtIniAttributes.normalStreamDepth 赋值） | 不一致 | ini `normal_stream_depth`，使用最广泛 | - |
 | rtcqDepth | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台 | 不能与已有cqeDepth合并，两者值不同 | - |
 | baseAicpuStreamId | 迁移到DevProperties | DevProperties（新增字段） | 不一致（910_B_93为2048/32768） | 910_B_93根据驱动特性动态选择 | - |
 | expandStreamRsvTaskNum | 迁移到DevProperties | DevProperties（新增字段） | 仅950平台为8 | dev_info_reg.cc注册 | - |
@@ -1173,7 +1174,7 @@ huge_stream_depth=8192        # 对应 RtIniAttributes.hugeStreamDepth，每条�
 | 平台 | 现状 | 改造方式 |
 | --- | --- | --- |
 | **adc** | 已有 `ParseIniFile`，读取 `task_num` | 扩展读取字段（补充 `normal_stream_num` 等），删除硬编码 |
-| **610_lite** | 已有 `ParseIniFile`，读取 4 个字段 | 补充 `rtsq_depth` 读取，删除硬编码 |
+| **610_lite** | 已有 `ParseIniFile`，读取 4 个字段 | 补充 `normal_stream_depth` 读取，删除硬编码 |
 | cloud / dc / 910_B_93 / 950 / 910_96 / mini / mini_v3 / tiny / as31xm1 / mc62cm12a | 纯硬编码 | 新增 `ParseIniFile`（复用 adc/610_lite 的代码模式），删除硬编码 |
 
 #### 4.1.5 涉及修改的文件
@@ -1189,7 +1190,7 @@ huge_stream_depth=8192        # 对应 RtIniAttributes.hugeStreamDepth，每条�
 
 ### 4.2 RtMacroValue 重构为 RtIniAttributes
 
-**目标**：将 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，删除原有全部 20 个字段，替换为 4 个语义清晰的 ini 读取字段。`RtIniAttributes` 作为 ini 配置的统一承载结构，仅负责从 ini 文件中读取流和任务的核心调度规格；原有字段中仍有使用方的迁移到 `DevProperties`（由 `dev_info_reg.cc` 注册），废弃字段直接删除。
+**目标**：将 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，删除原有全部 20 个字段，替换为 4 个语义清晰的 ini 读取字段（初始值均为 0）。`RtIniAttributes` 复用原 `RtMacroValue` 的 ini 读取方式，作为 ini 配置的统一承载结构；原有 20 个字段全部迁移到 `DevProperties` 或直接删除，DevProperties 中相关字段的值从 `RtIniAttributes` 赋值或由 `dev_info_reg.cc` 注册。
 
 #### 4.2.1 RtIniAttributes 新结构体定义
 
@@ -1207,36 +1208,76 @@ struct RtIniAttributes {
 | RtIniAttributes 字段 | ini 键名 | 含义 | 对应原 RtMacroValue 字段 |
 | --- | --- | --- | --- |
 | `normalStreamNum` | `SoCInfo.normal_stream_num` | 最大可分配普通流数 | `maxAllocStreamNum` |
-| `normalStreamDepth` | `SoCInfo.normal_stream_depth` | 每条普通流的最大任务数（SQE 深度） | `rtsqDepth` / `maxTaskNumPerStream`（合并语义） |
+| `normalStreamDepth` | `SoCInfo.normal_stream_depth` | 普通流的 SQE 深度，即 `rtsqDepth` | `rtsqDepth`（`maxTaskNumPerStream` 由此值计算得到，详见 3.2.2 节） |
 | `hugeStreamNum` | `SoCInfo.huge_stream_num` | 最大可分配大流数 | `maxAllocHugeStreamNum` |
 | `hugeStreamDepth` | `SoCInfo.huge_stream_depth` | 每条大流的最大任务数 | `maxTaskNumPerHugeStream` |
 
-#### 4.2.3 DevProperties 字段从 RtIniAttributes 更新赋值
+#### 4.2.3 DevProperties 字段从 RtIniAttributes 比对更新
 
-`RtIniAttributes` 从 ini 读取后，DevProperties 中的相关字段将从 `RtIniAttributes` 中更新赋值：
+`RtIniAttributes` 从 ini 读取后，DevProperties 中的相关字段将从 `RtIniAttributes` 中比对更新。更新规则如下：
+
+1. **RtIniAttributes 中的值为 0 时，不更新**（ini 字段不存在或解析失败时值为 0，保留 DevProperties 中由 `dev_info_reg.cc` 注册的原值）
+2. **RtIniAttributes 中的值非 0 且与 DevProperties 中的值一致时，正常更新**
+3. **RtIniAttributes 中的值非 0 但与 DevProperties 中的值不一致时，打印 Error 日志（写明两者的值），暂不更新**（确保切换期间行为不变，待确认 ini 值与原硬编码值对齐后再放开）
 
 | DevProperties 字段 | 赋值来源 | 说明 |
 | --- | --- | --- |
-| `maxAllocStreamNum` | `iniAttrs.normalStreamNum` | 直接赋值 |
-| `maxTaskNumPerStream` | 由 `iniAttrs.normalStreamDepth` 计算或直接赋值 | 部分平台需减去 rtsqReservedTaskNum |
-| `rtsqDepth` | `iniAttrs.normalStreamDepth` | 直接赋值，硬件 RTSQ 最大 SQE 深度 |
-| `maxAllocHugeStreamNum` | `iniAttrs.hugeStreamNum` | 直接赋值，DevProperties 中已有该字段 |
-| `maxTaskNumPerHugeStream` | `iniAttrs.hugeStreamDepth` | 直接赋值 |
+| `maxAllocStreamNum` | `iniAttrs.normalStreamNum` | 比对更新 |
+| `maxTaskNumPerStream` | 由 `iniAttrs.normalStreamDepth` 计算或直接赋值 | 部分平台需减去 rtsqReservedTaskNum，计算后再比对 |
+| `rtsqDepth` | `iniAttrs.normalStreamDepth` | 比对更新，硬件 RTSQ 最大 SQE 深度 |
+| `maxAllocHugeStreamNum` | `iniAttrs.hugeStreamNum` | 比对更新，DevProperties 中已有该字段 |
+| `maxTaskNumPerHugeStream` | `iniAttrs.hugeStreamDepth` | 比对更新 |
+
+**比对更新伪代码**：
+
+```cpp
+// 通用比对更新函数
+void CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const char *fieldName)
+{
+    if (iniValue == 0U) {
+        return;  // ini 未配置或解析失败，保留原值
+    }
+    if (iniValue == propsValue) {
+        propsValue = iniValue;  // 值一致，正常更新
+        return;
+    }
+    // 值不一致，打印 Error 日志，暂不更新
+    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], skip update.",
+           fieldName, iniValue, propsValue);
+}
+
+// 使用示例
+CompareAndUpdate(props.maxAllocStreamNum, iniAttrs.normalStreamNum, "maxAllocStreamNum");
+CompareAndUpdate(props.rtsqDepth, iniAttrs.normalStreamDepth, "rtsqDepth");
+CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
+CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
+
+// maxTaskNumPerStream 需先计算再比对
+if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
+    uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
+    CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+} else if (iniAttrs.normalStreamDepth != 0U) {
+    CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
+}
+```
+
+> **设计意图**：切换初期通过比对验证确保 ini 配置值与原硬编码值完全一致，避免因 ini 配置错误导致运行时行为变化。当所有平台验证通过后，可去掉比对逻辑改为直接赋值。
 
 #### 4.2.4 原 RtMacroValue 20 个字段处置方式
 
 原 `RtMacroValue` 的 20 个字段全部从结构体中删除，按以下方式处置：
 
-**（一）由 RtIniAttributes 替代（4 个）**：这些字段的值改为通过 `RtIniAttributes` 从 ini 读取，再更新到 DevProperties。
+**（一）迁移到 DevProperties，值从 RtIniAttributes 赋值（5 个）**：这些字段迁移到 DevProperties 后，其值由 `RtIniAttributes` 从 ini 读取后赋值更新。
 
-| 原字段 | 替代的 RtIniAttributes 字段 | ini 键名 |
-| --- | --- | --- |
-| `maxAllocStreamNum` | `normalStreamNum` | `normal_stream_num` |
-| `rtsqDepth` / `maxTaskNumPerStream` | `normalStreamDepth` | `normal_stream_depth` |
-| `maxAllocHugeStreamNum` | `hugeStreamNum` | `huge_stream_num` |
-| `maxTaskNumPerHugeStream` | `hugeStreamDepth` | `huge_stream_depth` |
+| 原字段 | DevProperties 字段 | 赋值来源（RtIniAttributes） | ini 键名 |
+| --- | --- | --- | --- |
+| `maxAllocStreamNum` | `maxAllocStreamNum` | `normalStreamNum` | `normal_stream_num` |
+| `rtsqDepth` | `rtsqDepth`（新增） | `normalStreamDepth` | `normal_stream_depth` |
+| `maxTaskNumPerStream` | `maxTaskNumPerStream`（新增） | `normalStreamDepth` 计算得到（部分平台需减去 rtsqReservedTaskNum） | `normal_stream_depth` |
+| `maxAllocHugeStreamNum` | `maxAllocHugeStreamNum`（已存在） | `hugeStreamNum` | `huge_stream_num` |
+| `maxTaskNumPerHugeStream` | `maxTaskNumPerHugeStream`（新增） | `hugeStreamDepth` | `huge_stream_depth` |
 
-**（二）迁移到 DevProperties 新增字段（11 个）**：仍有使用方，由各平台 `dev_info_reg.cc` 注册。
+**（二）迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册（11 个）**：仍有使用方，由各平台硬编码注册。
 
 | 原字段 | 处理方式 |
 | --- | --- |
@@ -1252,7 +1293,7 @@ struct RtIniAttributes {
 | `rsvAicpuStreamNum` | 迁移到 DevProperties 新增字段，910_B_93 为 1024，其余为 0 |
 | `maxPhysicalStreamNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册（910_B_93 为 2038，其余等于 normalStreamNum） |
 
-**（三）直接删除（5 个）**：已废弃或无使用方。
+**（三）直接删除（4 个）**：已废弃或无使用方。
 
 | 原字段 | 删除理由 |
 | --- | --- |
@@ -1260,17 +1301,16 @@ struct RtIniAttributes {
 | `pctraceFileLength` | 老算子注册接口 funcMode 已废弃，连同 ConfigPCTraceTask 整体删除 |
 | `pctraceFileHead` | 同上 |
 | `maxModelNum` | 同步删除 rtGetMaxModelNum 接口，一并清理 DevProperties 中 `resetMaxModelNum` 字段及相关常量 |
-| `maxAllocHugeStreamNum` | `macroValue_` 赋值后无读取方，DevProperties 已有该字段，改由 `RtIniAttributes.hugeStreamNum` 更新 |
 
 #### 4.2.5 具体实施步骤
 
 1. 在 `dev_info.h` 中将 `RtMacroValue` 重命名为 `RtIniAttributes`，删除原有 20 个字段，替换为 4 个新字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`）
 2. 各芯片 ini 文件确认 `normal_stream_num`、`normal_stream_depth`、`huge_stream_num`、`huge_stream_depth` 字段已配置
 3. `ParseIniFile` 统一读取 4 个 ini 字段填入 `RtIniAttributes`
-4. 从 `RtIniAttributes` 更新赋值 DevProperties 中的对应字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）
+4. 从 `RtIniAttributes` 赋值更新 DevProperties 中的 5 个字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）
 5. 11 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / stubEventCount / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum / maxPhysicalStreamNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
-6. 所有使用 `macroValue_` 的地方改为通过 `RtIniAttributes` 或 `DevProperties` 获取
-7. 删除 5 个废弃字段及其使用方
+6. 所有使用 `macroValue_` 的地方改为通过 DevProperties 获取
+7. 删除 4 个废弃字段及其使用方
 8. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
 9. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
 
@@ -1301,18 +1341,18 @@ struct RtIniAttributes {
 2. 各芯片 ini 文件确认 `normal_stream_num`、`normal_stream_depth`、`huge_stream_num`、`huge_stream_depth` 字段已配置
 3. `ParseIniFile` 统一读取 4 个 ini 字段填入 `RtIniAttributes`，再从 `RtIniAttributes` 更新赋值 DevProperties 中的对应字段
 4. 11 个迁移字段在各平台 `dev_info_reg.cc` 中注册到 DevProperties
-5. 所有使用 `macroValue_` 的地方改为通过 `RtIniAttributes` 或 `DevProperties` 获取
-6. 删除 5 个废弃字段及其使用方（maxModelNum 对应接口同步删除）
+5. 所有使用 `macroValue_` 的地方改为通过 DevProperties 获取
+6. 删除 4 个废弃字段及其使用方（maxModelNum 对应接口同步删除）
 7. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
 8. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
-9. 5 个废弃接口已在 commit `7f5acca1` 中完成删除；额外删除 `rtGetMaxModelNum` 接口（GE 已不再调用）；`rtGetAvailEventNum` 接口标记 deprecated
+9. 5 个废弃接口已在 commit `7f5acca1` 中完成删除；额外删除 `rtGetMaxModelNum` 接口（GE 已不再调用）；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 接口保留（`stubEventCount` 迁移到 DevProperties）
 10. cce_file 目录名改为 dav_3510
 
 ## 6 风险与约束
 
 | 风险项 | 说明 | 应对措施 |
 | --- | --- | --- |
-| ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | 切换前做比对验证，不一致时打印 error 日志 |
+| ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | RtIniAttributes 更新 DevProperties 时做比对验证：值为 0 不更新，值非 0 但不一致时打印 Error 日志并暂不更新，确保切换期间行为不变 |
 | `maxTaskNumPerStream` 三种场景 | 该字段存在三种赋值场景：固定值（6个平台）、rtsqDepth 减法（4个平台）、ini 覆盖（2个平台），需确保统一到 DevProperties 后各平台行为不变 | 场景一直接注册固定值；场景二通过 rtsqReservedTaskNum 计算；场景三注册默认值后从 ini 覆盖。详见 3.2.2 节 |
 | `maxReportTimeoutCnt` 迁移 | 该字段非芯片规格但 MDC/STARS 仍在使用 | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 保留 | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 因 `aclrtGetEventAvailNum` 已对外开放需保留，`stubEventCount` 迁移到 DevProperties |
@@ -1322,41 +1362,41 @@ struct RtIniAttributes {
 
 ### 7.1 RtMacroValue 重构为 RtIniAttributes
 
-原 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段。原字段按以下方式处置（由 RtIniAttributes 替代 4 个 + 迁移到 DevProperties 新增字段 11 个 + 直接删除 5 个 = 20）：
+原 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段。原字段按以下方式处置（迁移到 DevProperties 16 个（其中 5 个从 RtIniAttributes 赋值，11 个由 `dev_info_reg.cc` 注册）+ 直接删除 4 个 = 20）：
 
 | 序号 | 原字段 | 处理方式 | 目标位置 | 来源 | 说明 | 问题 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `maxAllocStreamNum` | **由 RtIniAttributes 替代** | `RtIniAttributes.normalStreamNum` → DevProperties | ini `normal_stream_num` | 最大可分配普通流数 | - |
-| 2 | `rtsqDepth` | **由 RtIniAttributes 替代** | `RtIniAttributes.normalStreamDepth` → DevProperties | ini `normal_stream_depth` | 硬件 RTSQ 最大 SQE 深度 | - |
-| 3 | `maxTaskNumPerStream` | **由 RtIniAttributes 替代** | `RtIniAttributes.normalStreamDepth` → DevProperties | ini `normal_stream_depth`（部分平台需减去 rtsqReservedTaskNum） | 每条普通流最大任务数，详见 3.2.2 节 | - |
-| 4 | `maxTaskNumPerHugeStream` | **由 RtIniAttributes 替代** | `RtIniAttributes.hugeStreamDepth` → DevProperties | ini `huge_stream_depth` | 每条大流最大任务数 | - |
-| 5 | `maxAllocHugeStreamNum` | **直接删除** | DevProperties（已存在），改由 `RtIniAttributes.hugeStreamNum` 更新 | ini `huge_stream_num` | `macroValue_` 赋值后无读取方，DevProperties 已有该字段 | - |
+| 1 | `maxAllocStreamNum` | **迁移到 DevProperties** | DevProperties（从 `RtIniAttributes.normalStreamNum` 赋值） | ini `normal_stream_num` | 最大可分配普通流数 | - |
+| 2 | `rtsqDepth` | **迁移到 DevProperties** | DevProperties（新增字段，从 `RtIniAttributes.normalStreamDepth` 赋值） | ini `normal_stream_depth` | 硬件 RTSQ 最大 SQE 深度 | - |
+| 3 | `maxTaskNumPerStream` | **迁移到 DevProperties** | DevProperties（从 `RtIniAttributes.normalStreamDepth` 计算） | ini `normal_stream_depth`（部分平台需减去 rtsqReservedTaskNum） | 每条普通流最大任务数，详见 3.2.2 节 | - |
+| 4 | `maxTaskNumPerHugeStream` | **迁移到 DevProperties** | DevProperties（从 `RtIniAttributes.hugeStreamDepth` 赋值） | ini `huge_stream_depth` | 每条大流最大任务数 | - |
+| 5 | `maxAllocHugeStreamNum` | **迁移到 DevProperties** | DevProperties（已存在，从 `RtIniAttributes.hugeStreamNum` 赋值） | ini `huge_stream_num` | `macroValue_` 赋值后无读取方，DevProperties 已有该字段 | - |
 | 6 | `maxPersistTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 所有平台模型下沉流均使用 | 需问曾哥该字段是否还有存在的必要 |
 | 7 | `maxSupportTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 4 个使用场景，各平台取值差异大 | - |
-| 8 | `maxReportTimeoutCnt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 与已有 `reportWaitTimeout` 概念不同 | - |
-| 9 | `rtcqDepth` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 不能与已有 `cqeDepth` 合并 | - |
-| 10 | `baseAicpuStreamId` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 根据驱动特性动态选择（2048/32768） | - |
-| 11 | `expandStreamRsvTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | - |
-| 12 | `expandStreamSqDepthAdapt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 7，其余为 0 | - |
-| 13 | `expandStreamAdditionalSqeNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | - |
-| 14 | `rsvAicpuStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 为 1024，影响 RT_MAX_STREAM_ID | - |
-| 15 | `maxPhysicalStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 最大物理流数，910_B_93 为 2038，其余等于 normalStreamNum | - |
-| 16 | `maxSinkTaskNum` | **直接删除** | - | - | 不应拦截用户 task 总数，使用方改为超大值 | - |
-| 17 | `pctraceFileLength` | **直接删除** | - | - | 老算子注册接口 funcMode 已废弃，整体删除 | - |
-| 18 | `pctraceFileHead` | **直接删除** | - | - | 同上 | - |
-| 19 | `stubEventCount` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | `aclrtGetEventAvailNum` 已对外开放，不能删除。各平台取值不同（512/1024/65536/131072） | - |
+| 8 | `stubEventCount` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | `aclrtGetEventAvailNum` 已对外开放，不能删除。各平台取值不同（512/1024/65536/131072） | - |
+| 9 | `maxReportTimeoutCnt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 与已有 `reportWaitTimeout` 概念不同 | - |
+| 10 | `rtcqDepth` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 不能与已有 `cqeDepth` 合并 | - |
+| 11 | `baseAicpuStreamId` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 根据驱动特性动态选择（2048/32768） | - |
+| 12 | `expandStreamRsvTaskNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | - |
+| 13 | `expandStreamSqDepthAdapt` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 7，其余为 0 | - |
+| 14 | `expandStreamAdditionalSqeNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅 950 平台为 8，其余为 0 | - |
+| 15 | `rsvAicpuStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 910_B_93 为 1024，影响 RT_MAX_STREAM_ID | - |
+| 16 | `maxPhysicalStreamNum` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 最大物理流数，910_B_93 为 2038，其余等于 normalStreamNum | - |
+| 17 | `maxSinkTaskNum` | **直接删除** | - | - | 不应拦截用户 task 总数，使用方改为超大值 | - |
+| 18 | `pctraceFileLength` | **直接删除** | - | - | 老算子注册接口 funcMode 已废弃，整体删除 | - |
+| 19 | `pctraceFileHead` | **直接删除** | - | - | 同上 | - |
 | 20 | `maxModelNum` | **直接删除** | - | - | 同步删除 rtGetMaxModelNum 接口 | - |
 | - | `rtsqReservedTaskNum` | **新增辅助字段** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅场景二平台注册非零值（35），其余为 0 | - |
 
 ### 7.2 整体迁移方案
 
-1. **RtMacroValue → RtIniAttributes**：将 `RtMacroValue` 重命名为 `RtIniAttributes`，结构体仅保留 4 个从 ini 读取的字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`），作为 ini 配置的统一承载结构。
+1. **RtMacroValue → RtIniAttributes**：将 `RtMacroValue` 重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`，初始值均为 0），复用原有的 ini 读取方式。
 
 2. **统一 ini 读取**：所有 12 个芯片平台统一复用 adc/610_lite 已有的 `ParseIniFile` 模式，通过 `PlatformInfoManager` → `GetPlatformRes("SoCInfo", "字段名", str)` 从 ini 文件读取调度规格填入 `RtIniAttributes`。
 
-3. **DevProperties 更新赋值**：`RtIniAttributes` 读取完成后，将 4 个字段的值更新到 DevProperties 中对应字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）。
+3. **DevProperties 赋值更新**：`RtIniAttributes` 读取完成后，将值赋值更新到 DevProperties 中对应的 5 个字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）。
 
-4. **迁移字段注册**：11 个仍有使用方的原字段迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册。
+4. **迁移字段注册**：另外 11 个仍有使用方的原字段迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册。
 
 5. **已完成工作**：5 个无人调用的芯片规格查询接口已在 commit `7f5acca1`（2026-01-04）中完成删除，涉及 18 个文件 729 行代码。
 
@@ -1364,10 +1404,10 @@ struct RtIniAttributes {
 
 | 决策项 | 结论 | 理由 |
 | --- | --- | --- |
-| RtMacroValue 处理方式 | 重命名为 RtIniAttributes，仅保留 4 个 ini 字段 | 原结构体 20 个字段职责混杂，重构后语义清晰，仅承载 ini 配置读取 |
+| RtMacroValue 处理方式 | 重命名为 RtIniAttributes，原有字段全部删除或迁移到 DevProperties，替换为 4 个 ini 字段（初始值为 0） | 原结构体 20 个字段职责混杂，复用读取方式，仅承载 ini 配置读取 |
 | RtIniAttributes 字段设计 | normalStreamNum / normalStreamDepth / hugeStreamNum / hugeStreamDepth | 围绕流（stream）的两个维度（数量 + 深度）× 两种类型（普通流 + 大流）设计，覆盖核心调度规格 |
-| DevProperties 更新方式 | 从 RtIniAttributes 更新赋值 | RtIniAttributes 负责 ini 读取，DevProperties 负责运行时使用，职责分离 |
+| DevProperties 更新方式 | 5 个字段从 RtIniAttributes 赋值，11 个字段由 dev_info_reg.cc 注册 | RtIniAttributes 负责 ini 读取，DevProperties 负责运行时使用，职责分离 |
 | maxPersistTaskNum 归属 | 迁移到 DevProperties | 所有平台模型下沉流均使用，非 ini 配置项 |
-| maxAllocHugeStreamNum 处理 | 直接从 RtIniAttributes.hugeStreamNum 更新 DevProperties 已有字段 | `macroValue_` 赋值后无读取方，DevProperties 已有该字段 |
+| maxAllocHugeStreamNum 处理 | 迁移到 DevProperties（已有字段），从 RtIniAttributes.hugeStreamNum 赋值 | `macroValue_` 赋值后无读取方，DevProperties 已有该字段 |
 | baseAicpuStreamId 处理 | 迁移到 DevProperties | 910_B_93 平台取值不同（2048/32768，根据驱动特性动态选择），不能改为常量 |
 | 复用方案选择 | 复用 adc/610_lite 的 ParseIniFile | 已经过现网验证，代码模式成熟稳定 |
