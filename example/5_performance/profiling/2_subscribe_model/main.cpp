@@ -80,7 +80,7 @@ void *profDataRead(void *fd)
 
 int main(int argc, char *argv[])
 {
-    INFO_LOG("-------- Start --------");
+    INFO_LOG("-------- Start -------- \n");
     // 调用aclInit初始化
     aclInit(nullptr);
     // 申请运行管理资源
@@ -134,6 +134,6 @@ int main(int argc, char *argv[])
     aclrtDestroyStream(stream);
     aclrtResetDeviceForce(deviceIdList[0]);
     aclFinalize();
-    INFO_LOG("-------- End --------");
+    INFO_LOG("-------- End -------- \n");
     return 0;
 }
