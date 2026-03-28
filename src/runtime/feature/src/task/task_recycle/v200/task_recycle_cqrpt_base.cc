@@ -291,8 +291,8 @@ static void SaveCurrCtxForRecyleThread(Device * const dev, uint32_t streamId)
 // =================================================== static 函数区 ======================================== //
 
 // ================================================== 对外出口区 ======================================== //
-rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncPos, const uint32_t cnt,
-    const rtLogicCqReport_t * const logicReport, bool &isFinished, bool &hasCqeReportErr)
+rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncPos, const uint32_t cnt,	 
+     rtLogicCqReport_t * const logicReport, bool &isFinished, bool &hasCqeReportErr)
 {
     bool isResumeRtsq = true;
     TaskInfo *reclaimTask = nullptr;
