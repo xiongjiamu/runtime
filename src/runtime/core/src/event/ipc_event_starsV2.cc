@@ -29,8 +29,7 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     error = AllocTaskInfo(&tsk, stm, pos);
     ERROR_PROC_RETURN_MSG_INNER(error,
         stm->StreamUnLock();,
-        "Failed to alloc task when ipc record, stream_id=%d, retCode=%#x.",
-            stm->Id_(), static_cast<uint32_t>(error));
+        "Failed to alloc task when ipc record, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     uint16_t curIndex = 0U;
     error = GetIpcRecordIndex(&curIndex);
@@ -44,13 +43,14 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
     error = MemWriteValueTaskInit(tsk, RtPtrToPtr<void*>(addr), static_cast<uint64_t>(1U));
     ERROR_PROC_RETURN_MSG_INNER(error,
+        TaskRollBack(stm, pos);
         stm->StreamUnLock();
         IpcVaLock();
         ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--;
         IpcEventCountSub();
-        IpcVaUnLock();
-        TaskRollBack(stm, pos);,
-        "mem write value init failed, stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), tsk->id, static_cast<uint32_t>(error));
+        IpcVaUnLock();,
+        "mem write value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
+        stm->Id_(), tsk->id, static_cast<uint32_t>(error));
    
     tsk->typeName = "IPC_RECORD";
     tsk->type = TS_TASK_TYPE_IPC_RECORD;
@@ -71,7 +71,7 @@ rtError_t IpcEvent::IpcEventRecordStarsV2(Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), tsk->taskSn);
     error = SubmitTaskPostProc(stm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
+    stm->Id_(), static_cast<uint32_t>(error));
 
     eventStatus_ = INIT;
     RT_LOG(RT_LOG_INFO, "ipc event task submit success, device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
@@ -119,12 +119,12 @@ rtError_t IpcEvent::IpcEventWaitStarsV2(Stream * const stm)
     uint8_t* addr = RtPtrToPtr<uint8_t*>(currentDeviceMem_) + curIndex;
     error = MemWaitValueTaskInit(tsk, RtPtrToPtr<void*>(addr), 1, 0x0);
     ERROR_PROC_RETURN_MSG_INNER(error,
+        TaskRollBack(stm, pos);
         stm->StreamUnLock();
         IpcVaLock();
         ipcHandleVa_->deviceMemRef[ipcHandleVa_->currentIndex]--;
         IpcEventCountSub();
-        IpcVaUnLock();
-        TaskRollBack(stm, pos);,
+        IpcVaUnLock();,
         "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.", stm->Id_(), tsk->id, static_cast<uint32_t>(error));
 
     tsk->typeName = "IPC_WAIT";
