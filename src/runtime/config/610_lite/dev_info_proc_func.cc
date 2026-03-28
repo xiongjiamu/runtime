@@ -16,51 +16,44 @@ namespace {
 
 namespace cce {
 namespace runtime {
-static void InitLiteStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
+static uint32_t ReadIniUint32(fe::PlatFormInfos *platInfos, const char *fieldName)
 {
-    UNUSED(value);
-    std::string normalNumStr;
-    uint32_t normalNum = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_num", normalNumStr);
+    std::string strValue;
+    uint32_t val = 0U;
+    (void)platInfos->GetPlatformRes("SoCInfo", fieldName, strValue);
     try {
-        normalNum = static_cast<uint32_t>(std::stoi(normalNumStr));
+        val = static_cast<uint32_t>(std::stoi(strValue));
     } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "normalNumStr[%s] is inValid.", normalNumStr.c_str());
+        RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%s] is inValid.", fieldName, strValue.c_str());
     }
-
-    std::string normalDepthStr;
-    uint32_t normalDepth = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_depth", normalDepthStr);
-    try {
-        normalDepth = static_cast<uint32_t>(std::stoi(normalDepthStr));
-    } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "normalDepthStr[%s] is inValid.", normalDepthStr.c_str());
-    }
-
-    std::string hugeNumStr;
-    uint32_t hugeNum = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "huge_stream_num", hugeNumStr);
-    try {
-        hugeNum = static_cast<uint32_t>(std::stoi(hugeNumStr));
-    } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "hugeNumStr[%s] is inValid.", hugeNumStr.c_str());
-    }
-
-    std::string hugeDepthStr;
-    uint32_t hugeDepth = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "huge_stream_depth", hugeDepthStr);
-    try {
-        hugeDepth = static_cast<uint32_t>(std::stoi(hugeDepthStr));
-    } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "hugeDepthStr[%s] is inValid.", hugeDepthStr.c_str());
-    }
-
-    RT_LOG(RT_LOG_INFO, "normalNum:%u, normalDepth:%u, hugeNum:%u, hugeDepth:%u.",
-        normalNum, normalDepth, hugeNum, hugeDepth);
-    return;
+    return val;
 }
 
-static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
+static void InitStreamInfo(RtIniAttributes &iniAttrs, fe::PlatFormInfos *platInfos)
+{
+    const uint32_t normalNum = ReadIniUint32(platInfos, "normal_stream_num");
+    const uint32_t normalDepth = ReadIniUint32(platInfos, "normal_stream_depth");
+    const uint32_t hugeNum = ReadIniUint32(platInfos, "huge_stream_num");
+    const uint32_t hugeDepth = ReadIniUint32(platInfos, "huge_stream_depth");
+
+    if (normalNum != 0U) {
+        iniAttrs.normalStreamNum = normalNum;
+    }
+    if (normalDepth != 0U) {
+        iniAttrs.normalStreamDepth = normalDepth;
+    }
+    if (hugeNum != 0U) {
+        iniAttrs.hugeStreamNum = hugeNum;
+    }
+    if (hugeDepth != 0U) {
+        iniAttrs.hugeStreamDepth = hugeDepth;
+    }
+
+    RT_LOG(RT_LOG_INFO, "iniAttrs: normalStreamNum=%u, normalStreamDepth=%u, hugeStreamNum=%u, hugeStreamDepth=%u.",
+        iniAttrs.normalStreamNum, iniAttrs.normalStreamDepth, iniAttrs.hugeStreamNum, iniAttrs.hugeStreamDepth);
+}
+
+static void ParseIniFile(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
     const std::string socVersion = GetSocVersionStrByType(socType);
     if (socVersion.empty()) {
@@ -80,19 +73,19 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
         return;
     }
 
-    InitLiteStreamInfo(value, &platInfos);
+    InitStreamInfo(iniAttrs, &platInfos);
 
     return;
 }
 
-static void MacroInit610Lite(rtSocType_t socType, RtMacroValue &value)
+static void MacroInit610Lite(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
-    ParseIniFile(socType, value);
+    ParseIniFile(socType, iniAttrs);
     return;
 }
 
 static DevDynInfoProcFunc CHIP_610LITE_PROC_FUNC = {
-    .macroInitFunc = &MacroInit610Lite,
+    .iniAttrsInitFunc = &MacroInit610Lite,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_610LITE, CHIP_610LITE_PROC_FUNC);

@@ -14,19 +14,18 @@
 
 namespace cce {
 namespace runtime {
-struct RtMacroValue {
-    uint32_t maxTaskNumPerStream;
-    uint32_t maxAllocStreamNum;
-    uint32_t maxTaskNumPerHugeStream;
-    uint32_t maxAllocHugeStreamNum;
-    uint32_t rtsqDepth;
+struct RtIniAttributes {
+    uint32_t normalStreamNum = 0U;      // ini SoCInfo.normal_stream_num
+    uint32_t normalStreamDepth = 0U;    // ini SoCInfo.normal_stream_depth
+    uint32_t hugeStreamNum = 0U;        // ini SoCInfo.huge_stream_num
+    uint32_t hugeStreamDepth = 0U;      // ini SoCInfo.huge_stream_depth
 };
 
-using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);
+using INI_ATTRS_INIT_FUNC = void (*)(rtSocType_t, RtIniAttributes &);
 
 // Dynamic attribute processing, which is registered in the SO opened in dlopen mode,
 struct DevDynInfoProcFunc {
-    MACRO_VALUE_INIT_FUNC macroInitFunc;
+    INI_ATTRS_INIT_FUNC iniAttrsInitFunc;
 };
 }  // namespace runtime
 }  // namespace cce
