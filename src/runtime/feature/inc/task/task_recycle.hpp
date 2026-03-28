@@ -23,8 +23,8 @@ rtError_t FinishedTaskReclaim(const Stream * const stm, const bool limited, cons
 rtError_t GetDrvSqHead(const Stream * const stm, uint16_t &sqHead, bool needLog = true);
 bool ProcReportIsDvppErrorAndRetry(const rtLogicCqReport_t& report, TaskInfo *const reportTask);
 void TryReclaimToTask(TaskInfo *workTask);
-rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncPos, const uint32_t cnt,
-    rtLogicCqReport_t * const logicReport, bool &isFinished, bool &hasCqeReportErr);
+rtError_t ProcReport(Device * const dev, uint32_t streamId, const uint32_t syncPos, const uint32_t cnt,	 
+     rtLogicCqReport_t * const logicReport, bool &isFinished, bool &hasCqeReportErr);
 void ProcCqReportException(Device * const dev, rtLogicCqReport_t &logicCq,
     TaskInfo *reportTask, uint16_t streamId);
 // 处理完异常CQE后rt侧拉起sq
