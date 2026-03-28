@@ -19,7 +19,7 @@ CANN 已有 platformInfo 模块（基于 ini 配置文件）提供芯片规格�
 | --- | --- | --- |
 | 1 | MacroInit 删除 | 删除各平台 `dev_info_proc_func.cc` 中的 MacroInit 硬编码逻辑，统一从 ini 文件读取 |
 | 2 | ini 文件解析 | 所有芯片平台统一通过 platformInfo 的 ini 配置获取调度规格 |
-| 3 | RtMacroValue 重构 | 将 RtMacroValue 重命名为 RtIniAttributes，原有 20 个字段全部删除，替换为 4 个 ini 读取字段（normalStreamNum / normalStreamDepth / hugeStreamNum / hugeStreamDepth）；10 个仍有使用方的字段迁移到 DevProperties，6 个废弃字段直接删除 |
+| 3 | RtMacroValue 重构 | 将 RtMacroValue 重命名为 RtIniAttributes，原有 20 个字段全部删除，替换为 4 个 ini 读取字段（normalStreamNum / normalStreamDepth / hugeStreamNum / hugeStreamDepth）；11 个仍有使用方的字段迁移到 DevProperties，5 个废弃字段直接删除 |
 | 4 | cce_file 目录名修改 | `feature/cce_file/ascend950` 改为 `feature/cce_file/dav_3510` |
 | 5 | 5 个接口删除 | 删除 5 个无人调用的芯片规格查询接口 |
 
@@ -495,7 +495,7 @@ GetRuntimeStreamNum()（runtime.cc:6202）—— maxAllocStreamNum + rsvAicpuStr
         → 读取 macroValue_.stubEventCount（行1831）
 ```
 
-**处理建议**：**删除**。设计文档明确指出 stub 相关字段为离线编译态的东西，GE 已不再使用。删除后 `api_impl.cc` 中 `rtGetAvailEventNum()` 的 stub 场景打印 WARNING 日志提示接口已废弃（如：`RT_LOG(RT_LOG_WARNING, "rtGetAvailEventNum is deprecated.")`）。
+**处理建议**：**从 RtMacroValue 中删除，迁移到 DevProperties 中新增 `stubEventCount` 字段**。虽然 GE 已不再直接使用该接口，但 `aclrtGetEventAvailNum`（ACL 层封装，内部调用 `rtGetAvailEventNum`）已对外开放，不能删除该字段和接口。各平台在 `dev_info_reg.cc` 中注册对应值。
 
 #### 3.2.8 maxReportTimeoutCnt
 
@@ -1011,7 +1011,7 @@ rtGetMaxStreamAndTask()（api_impl.cc:1800）—— *maxStrCount = Runtime::macr
 | pctraceFileLength | 删除 | - | 两组值 | 老算子注册接口funcMode已废弃，连同 ConfigPCTraceTask 及 context.cc 中 offline pctrace 代码块整体删除 | - |
 | pctraceFileHead | 删除 | - | 两组值 | 同上 | - |
 | **maxAllocStreamNum** | **保留** | **DevProperties** | 不一致 | 从ini读取 | - |
-| stubEventCount | 删除 | - | 不一致 | GE不再使用，接口标记 deprecated | - |
+| stubEventCount | 迁移到DevProperties | DevProperties（新增字段） | 不一致 | `aclrtGetEventAvailNum` 已对外开放，dev_info_reg.cc注册 | - |
 | maxReportTimeoutCnt | 迁移到DevProperties | DevProperties（新增字段） | 3组值 | 与reportWaitTimeout不等价，需新增字段 | - |
 | **maxTaskNumPerHugeStream** | **保留** | **DevProperties** | 几乎全0，仅610_lite为8192 | 从ini读取 | - |
 | maxAllocHugeStreamNum | 删除（RtMacroValue中无使用方） | DevProperties已有，改为从ini读取 | 几乎全0，仅610_lite为16 | `macroValue_`赋值后未被读取，`props`中已有 | - |
@@ -1236,12 +1236,13 @@ struct RtIniAttributes {
 | `maxAllocHugeStreamNum` | `hugeStreamNum` | `huge_stream_num` |
 | `maxTaskNumPerHugeStream` | `hugeStreamDepth` | `huge_stream_depth` |
 
-**（二）迁移到 DevProperties 新增字段（10 个）**：仍有使用方，由各平台 `dev_info_reg.cc` 注册。
+**（二）迁移到 DevProperties 新增字段（11 个）**：仍有使用方，由各平台 `dev_info_reg.cc` 注册。
 
 | 原字段 | 处理方式 |
 | --- | --- |
 | `maxPersistTaskNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册 |
 | `maxSupportTaskNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册 |
+| `stubEventCount` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册。`aclrtGetEventAvailNum` 已对外开放，不能删除 |
 | `maxReportTimeoutCnt` | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | `rtcqDepth` | 迁移到 DevProperties 新增字段，不与已有 cqeDepth 合并 |
 | `baseAicpuStreamId` | 迁移到 DevProperties 新增字段，910_B_93 根据驱动特性动态设置 |
@@ -1251,14 +1252,13 @@ struct RtIniAttributes {
 | `rsvAicpuStreamNum` | 迁移到 DevProperties 新增字段，910_B_93 为 1024，其余为 0 |
 | `maxPhysicalStreamNum` | 迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册（910_B_93 为 2038，其余等于 normalStreamNum） |
 
-**（三）直接删除（6 个）**：已废弃或无使用方。
+**（三）直接删除（5 个）**：已废弃或无使用方。
 
 | 原字段 | 删除理由 |
 | --- | --- |
 | `maxSinkTaskNum` | 不应拦截用户 task 总数，使用方改为超大值 |
 | `pctraceFileLength` | 老算子注册接口 funcMode 已废弃，连同 ConfigPCTraceTask 整体删除 |
 | `pctraceFileHead` | 同上 |
-| `stubEventCount` | GE 不再使用，接口标记 deprecated |
 | `maxModelNum` | 同步删除 rtGetMaxModelNum 接口，一并清理 DevProperties 中 `resetMaxModelNum` 字段及相关常量 |
 | `maxAllocHugeStreamNum` | `macroValue_` 赋值后无读取方，DevProperties 已有该字段，改由 `RtIniAttributes.hugeStreamNum` 更新 |
 
@@ -1268,9 +1268,9 @@ struct RtIniAttributes {
 2. 各芯片 ini 文件确认 `normal_stream_num`、`normal_stream_depth`、`huge_stream_num`、`huge_stream_depth` 字段已配置
 3. `ParseIniFile` 统一读取 4 个 ini 字段填入 `RtIniAttributes`
 4. 从 `RtIniAttributes` 更新赋值 DevProperties 中的对应字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）
-5. 10 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum / maxPhysicalStreamNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
+5. 11 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / stubEventCount / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum / maxPhysicalStreamNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
 6. 所有使用 `macroValue_` 的地方改为通过 `RtIniAttributes` 或 `DevProperties` 获取
-7. 删除 6 个废弃字段及其使用方
+7. 删除 5 个废弃字段及其使用方
 8. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
 9. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
 
@@ -1293,16 +1293,16 @@ struct RtIniAttributes {
 
 **剩余清理项**：
 - 删除 `rtGetMaxModelNum` 接口（`maxModelNum` 字段删除后，GE 已不再调用，接口同步删除）
-- `rtGetAvailEventNum` 接口标记 deprecated（`stubEventCount` 字段删除后，接口简化实现并打印 WARNING 日志）
+- `rtGetAvailEventNum` / `aclrtGetEventAvailNum` 接口保留（`stubEventCount` 字段迁移到 DevProperties 后，接口改为从 DevProperties 读取）
 
 ## 5 实现计划
 
 1. 将 `RtMacroValue` 重命名为 `RtIniAttributes`，删除原有 20 个字段，替换为 4 个 ini 读取字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`）
 2. 各芯片 ini 文件确认 `normal_stream_num`、`normal_stream_depth`、`huge_stream_num`、`huge_stream_depth` 字段已配置
 3. `ParseIniFile` 统一读取 4 个 ini 字段填入 `RtIniAttributes`，再从 `RtIniAttributes` 更新赋值 DevProperties 中的对应字段
-4. 10 个迁移字段在各平台 `dev_info_reg.cc` 中注册到 DevProperties
+4. 11 个迁移字段在各平台 `dev_info_reg.cc` 中注册到 DevProperties
 5. 所有使用 `macroValue_` 的地方改为通过 `RtIniAttributes` 或 `DevProperties` 获取
-6. 删除 6 个废弃字段及其使用方（stubEventCount、maxModelNum 对应接口标记 deprecated）
+6. 删除 5 个废弃字段及其使用方（maxModelNum 对应接口同步删除）
 7. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
 8. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
 9. 5 个废弃接口已在 commit `7f5acca1` 中完成删除；额外删除 `rtGetMaxModelNum` 接口（GE 已不再调用）；`rtGetAvailEventNum` 接口标记 deprecated
@@ -1315,14 +1315,14 @@ struct RtIniAttributes {
 | ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | 切换前做比对验证，不一致时打印 error 日志 |
 | `maxTaskNumPerStream` 三种场景 | 该字段存在三种赋值场景：固定值（6个平台）、rtsqDepth 减法（4个平台）、ini 覆盖（2个平台），需确保统一到 DevProperties 后各平台行为不变 | 场景一直接注册固定值；场景二通过 rtsqReservedTaskNum 计算；场景三注册默认值后从 ini 覆盖。详见 3.2.2 节 |
 | `maxReportTimeoutCnt` 迁移 | 该字段非芯片规格但 MDC/STARS 仍在使用 | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
-| 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` 标记 deprecated | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 保留但简化实现 |
+| 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 保留 | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 因 `aclrtGetEventAvailNum` 已对外开放需保留，`stubEventCount` 迁移到 DevProperties |
 | cce_file 路径变更 | 加载算子二进制的路径变更可能影响运行时 | 确保 Runtime 加载逻辑同步更新 |
 
 ## 7 最终结论
 
 ### 7.1 RtMacroValue 重构为 RtIniAttributes
 
-原 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段。原字段按以下方式处置（由 RtIniAttributes 替代 4 个 + 迁移到 DevProperties 新增字段 10 个 + 直接删除 6 个 = 20）：
+原 `RtMacroValue` 结构体重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段。原字段按以下方式处置（由 RtIniAttributes 替代 4 个 + 迁移到 DevProperties 新增字段 11 个 + 直接删除 5 个 = 20）：
 
 | 序号 | 原字段 | 处理方式 | 目标位置 | 来源 | 说明 | 问题 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1344,7 +1344,7 @@ struct RtIniAttributes {
 | 16 | `maxSinkTaskNum` | **直接删除** | - | - | 不应拦截用户 task 总数，使用方改为超大值 | - |
 | 17 | `pctraceFileLength` | **直接删除** | - | - | 老算子注册接口 funcMode 已废弃，整体删除 | - |
 | 18 | `pctraceFileHead` | **直接删除** | - | - | 同上 | - |
-| 19 | `stubEventCount` | **直接删除** | - | - | GE 已不再使用，接口标记 deprecated | - |
+| 19 | `stubEventCount` | **迁移到 DevProperties** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | `aclrtGetEventAvailNum` 已对外开放，不能删除。各平台取值不同（512/1024/65536/131072） | - |
 | 20 | `maxModelNum` | **直接删除** | - | - | 同步删除 rtGetMaxModelNum 接口 | - |
 | - | `rtsqReservedTaskNum` | **新增辅助字段** | DevProperties（新增字段） | `dev_info_reg.cc` 注册 | 仅场景二平台注册非零值（35），其余为 0 | - |
 
@@ -1356,7 +1356,7 @@ struct RtIniAttributes {
 
 3. **DevProperties 更新赋值**：`RtIniAttributes` 读取完成后，将 4 个字段的值更新到 DevProperties 中对应字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）。
 
-4. **迁移字段注册**：10 个仍有使用方的原字段迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册。
+4. **迁移字段注册**：11 个仍有使用方的原字段迁移到 DevProperties 新增字段，由各平台 `dev_info_reg.cc` 注册。
 
 5. **已完成工作**：5 个无人调用的芯片规格查询接口已在 commit `7f5acca1`（2026-01-04）中完成删除，涉及 18 个文件 729 行代码。
 
