@@ -114,36 +114,8 @@ DavidStream::~DavidStream()
 
 void DavidStream::FreeStreamIdAndSqCq()
 {
-    
-    if (IsAutoSplitSq()) {
-        // 释放 AutoSplitSqContext 资源（仅 master stream 执行）
-        if (autoSplitCtx_ != nullptr && !isSlaveStream_) {
-            // 释放所有 slave streams
-            for (Stream *slave : autoSplitCtx_->slaveStreams) {
-                if (slave != nullptr) {
-                    (void)Context_()->TearDownStream(slave, true);
-                }
-            }
-            autoSplitCtx_->slaveStreams.clear();
-            DELETE_O(autoSplitCtx_);
-        }
-        // slave stream 仅清空指针
-        if (autoSplitCtx_ != nullptr && isSlaveStream_) {
-            DELETE_O(autoSplitCtx_);
-        }
-        if (GetSqBaseAddr() != 0U) {
-            uint32_t streamNum = 1U;
-            struct sq_switch_stream_info *switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
-            switchInfo_[0].stream_id = UINT32_MAX;
-            switchInfo_[0].sq_id = GetSqId();
-            switchInfo_[0].sq_depth = GetSqDepth();
-            switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
-            /* stream unbind sq */
-            (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
-            DELETE_A(switchInfo_);
-        }
-        (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
-    }
+    DELETE_O(autoSplitCtx_);
+    (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
     FreeStreamId();
     if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
         SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
@@ -503,6 +475,15 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     uint16_t tail = 0U;
     uint32_t tryWaitCnt = 0U;
 
+    if (IsAutoSplitSq() && autoSplitCtx_ != nullptr && !isSlaveStream_) {
+        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+            if (slave != nullptr) {
+                (void)Context_()->TearDownStream(slave, true);
+            }
+        }
+        autoSplitCtx_->slaveStreams.clear();
+    }
+    
     if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
         RecycleModelBindStreamAllTask(this, false);
         return RT_ERROR_NONE;

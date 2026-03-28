@@ -730,12 +730,12 @@ rtError_t Model::SendSqe(void)
                 static_cast<uint32_t>(stm->Id_()),
                 RtValueToPtr<void *>(stm->GetSqBaseAddr()), RtPtrToPtr<void *, uint8_t *>(stm->GetSqeBuffer()),
                 totalSqeNum);
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill fail. device_id=%u, "
-                "stream_id=%d, model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill fail. device_id=%u, software_sq_enable=%d, auto_split_sq=%d, "
+                "stream_id=%d, model_id=%u, sqe_num=%u, retCode=%#x.", deviceId, stm->IsSoftwareSqEnable(), stm->IsAutoSplitSq(), stm->Id_(), Id_(), totalSqeNum, static_cast<uint32_t>(ret));
         }
 
-        RT_LOG(RT_LOG_INFO, "send sqe success, device_id=%u, stream_id=%d, model_id=%u, sqeNum=%u, sqAddr=0x%llx.",
-            deviceId, stm->Id_(), Id_(), totalSqeNum, stm->GetSqBaseAddr());
+        RT_LOG(RT_LOG_INFO, "send sqe success, device_id=%u, software_sq_enable=%d, auto_split_sq=%d, stream_id=%d, model_id=%u, sqe_num=%u, sq_addr=0x%llx.",
+            deviceId, stm->IsSoftwareSqEnable(), stm->IsAutoSplitSq(), stm->Id_(), Id_(), totalSqeNum, stm->GetSqBaseAddr());
     }
 
     isSqeSendFinish_ = true;
@@ -750,8 +750,8 @@ rtError_t Model::ConfigSqTail(void) const
     for (auto stm : StreamList_()) {
         error = dev->Driver_()->SetSqTail(dev->Id_(), dev->DevGetTsId(), stm->GetSqId(), stm->GetCurSqPos());
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "set sq tail failed, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
+            "set sq tail failed, device_id=%u, model_id=%u, software_sq_enable=%d, auto_split_sq=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
+            dev->Id_(), Id_(), stm->IsSoftwareSqEnable(), stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
     }
     return error;
 }
@@ -769,7 +769,7 @@ rtError_t Model::BuildSqCqForAutoSplit()
     if (switchInfo_ == nullptr) {
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
         COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
-            "new sq switch info failed, sqNum=%u", streamNum);
+            "new sq switch info failed, model_id=%u, auto_split_sq=%d, sqNum=%u.", Id_(), IsAutoSplitSq(), streamNum);
     }
 
     uint32_t index = 0U;
@@ -781,24 +781,24 @@ rtError_t Model::BuildSqCqForAutoSplit()
         switchInfo_[index].sq_depth = stm->GetSqDepth();
         switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
         index++;
-        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
-            dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
+        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, auto_split_sq=%d, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
+            dev->Id_(), Id_(), stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
     }
 
     /* switch stream to sq */
     rtError_t error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, streamNum);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "stream bind sq failed, device_id=%u, model_id=%u, sqNum=%u, retCode=%#x.",
-        dev->Id_(), Id_(), streamNum, static_cast<uint32_t>(error));
+        "stream bind sq failed, device_id=%u, model_id=%u, auto_split_sq=%d, sqNum=%u, retCode=%#x.",
+        dev->Id_(), Id_(), IsAutoSplitSq(), streamNum, static_cast<uint32_t>(error));
 
     error = SendSqe();
-    ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
     error = BindStreamToModel();
-    ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
     error = ConfigSqTail();
-    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
     
     return RT_ERROR_NONE;
 }
@@ -808,7 +808,7 @@ rtError_t Model::LoadComplete()
     if (IsAutoSplitSq()) {
         rtError_t error = BuildSqCqForAutoSplit();
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "build sq cq failed, model_id=%u", Id_());  
+        "build sq cq failed, model_id=%u, auto_split_sq=%d.", Id_(), IsAutoSplitSq());  
     }
     Device * const dev = context_->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
