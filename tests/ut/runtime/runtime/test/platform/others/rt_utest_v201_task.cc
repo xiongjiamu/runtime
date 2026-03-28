@@ -62,6 +62,7 @@
 #include "aix_c.hpp"
 #include "para_convertor.hpp"
 #include "api_decorator.hpp"
+#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -202,7 +203,7 @@ protected:
         MOCKER_CPP(&IoctlUtil::IoctlByCmd).defaults().will(invoke(IoctlByCmdMockRes));
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_DQS_CTRL);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         stream_->SetSqMemAttr(false);
         TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -1593,9 +1594,9 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     uint32_t pos = 0;
     MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(), outBound(pos), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
     MOCKER(halSqTaskSend).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-    ((Stream *)stream)->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
-    ((Notify *)notify)->isIpcNotify_ = true;
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+    (rt_ut::UnwrapOrNull<Notify>(notify))->isIpcNotify_ = true;
+    ret = NtyRecord(rt_ut::UnwrapOrNull<Notify>(notify), rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_NE(ret, RT_ERROR_DRV_INPUT);
 
     ret = rtNotifyDestroy(notify);

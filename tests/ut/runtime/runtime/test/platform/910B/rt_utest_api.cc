@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../rt_utest_api.hpp"
+#include "common/rt_unwrap.h"
 #include "platform_manager_v2.h"
 
 class CloudV2ApiTest : public testing::Test
@@ -871,22 +872,22 @@ TEST_F(CloudV2ApiTest, mem_wait_record_task_04)
     error = rtsValueWait(devPtr, 0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api.MemWriteValue(devPtr, 0, 0, static_cast<Stream *>(stream_));
+    error = api.MemWriteValue(devPtr, 0, 0, rt_ut::UnwrapOrNull<Stream>(stream_));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api.MemWaitValue(devPtr, 0, 1, static_cast<Stream *>(stream));
+    error = api.MemWaitValue(devPtr, 0, 1, rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api_2.MemWriteValue(devPtr, 0, 0, static_cast<Stream *>(stream_));
+    error = api_2.MemWriteValue(devPtr, 0, 0, rt_ut::UnwrapOrNull<Stream>(stream_));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api_2.MemWaitValue(devPtr, 0, 1, static_cast<Stream *>(stream));
+    error = api_2.MemWaitValue(devPtr, 0, 1, rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api_3.MemWriteValue(devPtr, 0, 0, static_cast<Stream *>(stream_));
+    error = api_3.MemWriteValue(devPtr, 0, 0, rt_ut::UnwrapOrNull<Stream>(stream_));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api_3.MemWaitValue(devPtr, 0, 1, static_cast<Stream *>(stream));
+    error = api_3.MemWaitValue(devPtr, 0, 1, rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     GlobalMockObject::verify();
@@ -1120,7 +1121,7 @@ TEST_F(CloudV2ApiTest2, rtStreamSetModeTest_normal)
     rtStream_t stm;
     rtEvent_t event;
     error = rtStreamCreate(&stm, 0);
-    Stream *stream = static_cast<Stream *>(stm);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(stm);
     rtError_t contextStatus = stream->Context_()->GetFailureError();
     TsStreamFailureMode ctxMode =  stream->Context_()->GetCtxMode();
     stream->Context_()->SetCtxMode(STOP_ON_FAILURE);
@@ -2300,7 +2301,7 @@ TEST_F(CloudV2ApiTest, rtLaunchSqeUpdateTask_PARAM_NORMAL_TEST)
     error = rtLaunchSqeUpdateTask(dsa_streamId, dsa_taskid, testWrongDevPtr, dsa_update_size, execStream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    Stream* modelStream = static_cast<Stream *>(sinkStream);
+    Stream* modelStream = rt_ut::UnwrapOrNull<Stream>(sinkStream);
     modelStream->SetBindFlag(false);
     error = rtLaunchSqeUpdateTask(dsa_streamId, dsa_taskid, devPtr, dsa_update_size, execStream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -2691,7 +2692,7 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_CACHE_OP_INFO, &setvalue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
     MOCKER_CPP(&StreamSqCqManage::GetStreamById)
         .stubs()
@@ -2749,7 +2750,7 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_switch_off)
     error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
     MOCKER_CPP(&StreamSqCqManage::GetStreamById)
         .stubs()
@@ -2791,7 +2792,7 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_memcpy_error)
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_CACHE_OP_INFO, &setvalue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
     MOCKER_CPP(&StreamSqCqManage::GetStreamById)
         .stubs()
@@ -2828,7 +2829,7 @@ TEST_F(CloudV2ApiTest, set_stream_cache_opinfo_switch_coverage_apierrordecorator
     error = api.SetStreamCacheOpInfoSwitch(nullptr, cacheOpInfoSwitch);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     const uint32_t invalidCacheOpInfoSwitch = 3;
     error = api.SetStreamCacheOpInfoSwitch(exeStream, invalidCacheOpInfoSwitch);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
@@ -2929,7 +2930,7 @@ TEST_F(CloudV2ApiTest, get_stream_cache_opinfo_switch_coverage_apierrordecorator
     error = api.GetStreamCacheOpInfoSwitch(nullptr, &cacheOpInfoSwitch);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = api.GetStreamCacheOpInfoSwitch(exeStream, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -2953,7 +2954,7 @@ TEST_F(CloudV2ApiTest, set_stream_cache_opinfo_switch_coverage_apidecorator)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = api.SetStreamCacheOpInfoSwitch(exeStream, cacheOpInfoSwitch);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2977,7 +2978,7 @@ TEST_F(CloudV2ApiTest, get_stream_cache_opinfo_switch_coverage_apidecorator)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = api.GetStreamCacheOpInfoSwitch(exeStream, &cacheOpInfoSwitch);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
