@@ -16,23 +16,44 @@ namespace {
 
 namespace cce {
 namespace runtime {
-static void InitMDCStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
+static uint32_t ReadIniUint32(fe::PlatFormInfos *platInfos, const char *fieldName)
 {
-    std::string taskNumStr;
-    uint32_t taskNum = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "task_num", taskNumStr);
+    std::string strValue;
+    uint32_t val = 0U;
+    (void)platInfos->GetPlatformRes("SoCInfo", fieldName, strValue);
     try {
-        taskNum = static_cast<uint32_t>(std::stoi(taskNumStr));
+        val = static_cast<uint32_t>(std::stoi(strValue));
     } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "taskNumStr[%s] is inValid.", taskNumStr.c_str());
+        RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%s] is inValid.", fieldName, strValue.c_str());
     }
-
-    UNUSED(value);
-    RT_LOG(RT_LOG_INFO, "taskNum:%u.", taskNum);
-    return;
+    return val;
 }
 
-static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
+static void InitStreamInfo(RtIniAttributes &iniAttrs, fe::PlatFormInfos *platInfos)
+{
+    const uint32_t normalNum = ReadIniUint32(platInfos, "normal_stream_num");
+    const uint32_t normalDepth = ReadIniUint32(platInfos, "normal_stream_depth");
+    const uint32_t hugeNum = ReadIniUint32(platInfos, "huge_stream_num");
+    const uint32_t hugeDepth = ReadIniUint32(platInfos, "huge_stream_depth");
+
+    if (normalNum != 0U) {
+        iniAttrs.normalStreamNum = normalNum;
+    }
+    if (normalDepth != 0U) {
+        iniAttrs.normalStreamDepth = normalDepth;
+    }
+    if (hugeNum != 0U) {
+        iniAttrs.hugeStreamNum = hugeNum;
+    }
+    if (hugeDepth != 0U) {
+        iniAttrs.hugeStreamDepth = hugeDepth;
+    }
+
+    RT_LOG(RT_LOG_INFO, "iniAttrs: normalStreamNum=%u, normalStreamDepth=%u, hugeStreamNum=%u, hugeStreamDepth=%u.",
+        iniAttrs.normalStreamNum, iniAttrs.normalStreamDepth, iniAttrs.hugeStreamNum, iniAttrs.hugeStreamDepth);
+}
+
+static void ParseIniFile(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
     const std::string socVersion = GetSocVersionStrByType(socType);
     if (socVersion.empty()) {
@@ -52,18 +73,18 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
         return;
     }
 
-    InitMDCStreamInfo(value, &platInfos);
+    InitStreamInfo(iniAttrs, &platInfos);
 
     return;
 }
 
-static void MacroInitMdc(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitMdc(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
-    ParseIniFile(socType, value);
+    ParseIniFile(socType, iniAttrs);
 }
 
 static DevDynInfoProcFunc CHIP_ADC_PROC_FUNC = {
-    .macroInitFunc = &MacroInitMdc,
+    .iniAttrsInitFunc = &MacroInitMdc,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_ADC, CHIP_ADC_PROC_FUNC);
