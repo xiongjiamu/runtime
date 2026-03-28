@@ -399,6 +399,9 @@ aclError aclInitImpl(const char *configPath)
     ret = acl::HandleErrorManagerConfig(configPath, error_mode);
     if (ret != ACL_SUCCESS) {
         ACL_LOG_INNER_ERROR("[Process][ErrorMsg]process HandleErrorManagerConfig failed, ret=%d", ret);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_FILE_MSG,
+            std::vector<const char *>({"path", "reason"}),
+            std::vector<const char *>({configPath, "parse json from file failed"}));
         return ret;
     }
 
