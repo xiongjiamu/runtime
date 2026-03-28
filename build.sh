@@ -56,7 +56,7 @@ checkopts() {
   BUILD_TYPE="Release"
   CUSTOM_SIGN_SCRIPT="${BASEPATH}/scripts/sign/community_sign_build.py"
   ENABLE_SIGN="OFF"
-  BUILD_HOST_ONLY="OFF"
+  ENABLE_BUILD_DEVICE="ON"
   VERSION_INFO="8.5.0"
 
   if [ -z "$ASCEND_INSTALL_PATH" ]; then
@@ -104,7 +104,7 @@ checkopts() {
         shift
         ;;
       --build_host_only)
-        BUILD_HOST_ONLY="on"
+        ENABLE_BUILD_DEVICE="OFF"
         shift
         ;;
       --build-type)
@@ -213,28 +213,12 @@ mk_dir() {
   echo "created ${create_dir}"
 }
 
-extra_libascendcl_to_build() {
-  # find and extract tar.gz file
-  local targz_file=$(ls acl-compat*.tar.gz 2>/dev/null | head -n1)
-  if [ -z "$targz_file" ]; then
-    echo "acl-compat*.tar.gz not found in outer tar" >&2
-    return 0
-  fi
-
-  local tmpdir=".extract_tmp"
-  rm -rf "$tmpdir" && mkdir -p "$tmpdir" && tar -zxf "$targz_file" -C "$tmpdir" && {
-    rm -rf lib_acl/ && cp -rp "$tmpdir/lib64" lib_acl/
-    rm -rf include_acl/ && cp -rp "$tmpdir/include" include_acl/
-  }
-}
-
 # create build path
 build_rts() {
   echo "create build directory and build";
   mk_dir "${BUILD_PATH}"
   mk_dir "${OUTPUT_PATH}"
   cd "${BUILD_PATH}"
-  extra_libascendcl_to_build
   CMAKE_ARGS="-DENABLE_OPEN_SRC=True \
               -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
               -DVERSION=${VERSION} \
@@ -246,7 +230,7 @@ build_rts() {
               -DENABLE_ASAN=${ENABLE_ASAN} \
               -DENABLE_UT=${ENABLE_UT} \
               -DENABLE_SIGN=${ENABLE_SIGN} \
-              -DBUILD_HOST_ONLY=${BUILD_HOST_ONLY} \
+              -DENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE} \
               -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT} \
               -DVERSION_INFO=${VERSION_INFO}"
 

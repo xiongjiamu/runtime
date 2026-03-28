@@ -29,7 +29,7 @@
 #include "env_internal_api.h"
 #include "inc/package_process_config.h"
 #include "inc/process_util_common.h"
-#include "platform_manager_v2.h"
+#include "platform_info.h"
 
 namespace {
 // 每个OS上的1980芯片数目,每个芯片上每一种类型的进程都要创建一个，所以以芯片数为依据
@@ -2239,6 +2239,7 @@ TSD_StatusT ProcessModeManager::CompareAndSendCommonSinkPkg(const std::string &p
         if (this->IsCommonSinkHostAndDevicePkgSame(pkgPureName)) {
             TSD_INFO("checksum of driver package[%s] is same as device[%u], idle[%d], skip send",
                 this->GetHostCommonSinkPackHashValue(pkgPureName).c_str(),
+                this->logicDeviceId_,
                 this->deviceIdle_);
             return true;
         }
@@ -2273,7 +2274,7 @@ bool ProcessModeManager::SupportLoadPkg(const std::string &pkgName) const
         }
     }
 
-    TSD_INFO("current device chip:%u dose not support package:%s", currentChipType, pkgName.c_str());
+    TSD_RUN_INFO("current device chip:%u does not support package:%s", currentChipType, pkgName.c_str());
     return false;
 }
 
@@ -2379,13 +2380,15 @@ bool ProcessModeManager::GetShortSocVersion(std::string &shortSocVersion) const
         return false;
     }
     TSD_INFO("get soc_version:%s", socVersion);
-    std::string label = "version";
-    std::string key = "Short_SoC_version";
-    const auto ret = PlatformManagerV2::Instance().GetSocSpec(std::string(socVersion), label, key, shortSocVersion);
-    if (ret != TSD_OK) {
-        TSD_RUN_WARN("get short_soc_version by PlatformManagerV2::GetSocSpec failed");
+    fe::PlatformInfoManager::Instance().InitializePlatformInfo();	 
+    fe::OptionalInfos optionalInfos;	 
+    fe::PlatFormInfos platformInfos;	 
+    fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platformInfos, optionalInfos);	 
+    bool ret = platformInfos.GetPlatformRes("version", "Short_SoC_version", shortSocVersion);
+    if (!ret) {
+        TSD_RUN_WARN("get short_soc_version by fe::PlatFormInfos::GetPlatformRes failed.");
         return false;
-    }
+    } 
     TSD_RUN_INFO("get short_soc_version:%s", shortSocVersion.c_str());
     return true;
 }

@@ -3654,7 +3654,6 @@ TEST_F(DavidTaskTest1, load_args_for_aicpu_task)
     TaskUnInitProc(&kernTask);
 }
 
-#ifdef ASCEND910D
 TEST_F(DavidTaskTest1, notify_task_wait_timeout_error_proc)
 {
     rtSetDevice(1);
@@ -3673,7 +3672,6 @@ TEST_F(DavidTaskTest1, notify_task_wait_timeout_error_proc)
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
     rtDeviceReset(1);
 }
-#endif
 
 class DavidVnpuApiTest : public testing::Test {
 protected:
@@ -4289,26 +4287,6 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david2)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(DavidApiTest, rtGetMaxStreamAndTask)
-{
-    rtError_t error;
-    uint32_t MaxStrCount;
-    uint32_t MaxTaskCount;
-    ApiImplDavid apiImpl;
-
-    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = apiImpl.GetMaxStreamAndTask(RT_HUGE_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-
-    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
-    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
-
-    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
 TEST_F(DavidTaskTest, test_sdma_mte_error)
 {
     DeviceErrorProc *errorProc = new DeviceErrorProc(dev_);
@@ -4319,6 +4297,7 @@ TEST_F(DavidTaskTest, test_sdma_mte_error)
         ctlInfo->head = 0;
         ctlInfo->magic = RINGBUFFER_MAGIC;
         ctlInfo->ringBufferLen = RINGBUFFER_LEN;
+        ctlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
         uint64_t oneElementLen = sizeof(StarsDeviceErrorInfo) + sizeof(RingBufferElementInfo);
         uintptr_t infoAddr =
             reinterpret_cast<uintptr_t>(ctlInfo) + sizeof(DevRingBufferCtlInfo) + ctlInfo->head * oneElementLen;

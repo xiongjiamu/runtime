@@ -11,6 +11,10 @@
 cmake_minimum_required(VERSION 3.14)
 project (rts)
 
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
 include(cmake/func.cmake)
 set_common_params("${RUNTIME_DIR}")
@@ -59,22 +63,19 @@ if (ENABLE_COV OR ENABLE_UT)
     add_subdirectory(tests)
 endif()
 
-if(DEFINED ENV{TOOLCHAIN_DIR} AND NOT BUILD_HOST_ONLY)
+if(DEFINED ENV{TOOLCHAIN_DIR} AND ENABLE_BUILD_DEVICE)
     set(ENABLE_DEVICE ON)
 else()
     set(ENABLE_DEVICE OFF)
 endif()
 
 if(ENABLE_DEVICE)
-    message(STATUS "start build device")
-    message(STATUS $ENV{TOOLCHAIN_DIR})
-
+    message(STATUS "Enable device.")
     set(TOOLCHAIN_DIR $ENV{TOOLCHAIN_DIR})
     # 对于libc_sec，只有makefile，需要传递编译器路径
     set(CMAKE_CXX_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
     set(CMAKE_C_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc")
     set(CMAKE_C_AR "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ar")
-    set(CHILD_INSTALL_DIR ${CMAKE_BINARY_DIR}/device_install)
     ExternalProject_Add(device
         SOURCE_DIR ${RUNTIME_DIR}/cmake/device
         BINARY_DIR ${CMAKE_BINARY_DIR}/device_build
@@ -82,7 +83,7 @@ if(ENABLE_DEVICE)
             -DENABLE_GCOV=${ENABLE_GCOV}
             -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
             -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
-            -DCMAKE_INSTALL_PREFIX=${CHILD_INSTALL_DIR}
+            -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/device_install
             -DCMAKE_TOOLCHAIN_FILE=${RUNTIME_DIR}/cmake/aarch64-hcc-toolchain.cmake
             -DOPEN_SOURCE_DIR=${OPEN_SOURCE_DIR}
             -DCMAKE_C_AR=${CMAKE_C_AR}
@@ -90,28 +91,22 @@ if(ENABLE_DEVICE)
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}
             -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
             -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-            -DINSTALL_LIBRARY_DIR=${INSTALL_LIBRARY_DIR}
             -DENABLE_SIGN=${ENABLE_SIGN}
             -DCUSTOM_SIGN_SCRIPT=${CUSTOM_SIGN_SCRIPT}
             -DVERSION_INFO=${VERSION_INFO}
-            -DCMAKE_SKIP_RPATH=TRUE
             -DENABLE_OPEN_SRC=TRUE
         INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
         BUILD_ALWAYS TRUE
     )
-    add_dependencies(device copy_acl_headers_and_libs)
 
     install(FILES
         ${CMAKE_BINARY_DIR}/device_build/device-npu-runtime.tar.gz
-        DESTINATION subprjs
+        DESTINATION .
         COMPONENT npu-runtime
     )
-    if(TARGET protobuf_host_build)
-        add_dependencies(device protobuf_host_build)
-    endif()
 endif()
 
-if (ENABLE_OPEN_SRC AND NOT ENABLE_COV AND NOT ENABLE_UT)
+if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
     include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
     # ============= CPack =============
     # acl-compat do not need pack
@@ -125,7 +120,7 @@ if (ENABLE_OPEN_SRC AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
     set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
     set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ARCH "${HOST_ARCH}")
+    set(CPACK_ARCH "${TARGET_ARCH}")
     set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)

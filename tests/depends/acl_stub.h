@@ -70,6 +70,10 @@ public:
 
     // runtime function
     virtual rtError_t rtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId);
+    virtual rtError_t rtMemManagedAdvise(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location);
+    virtual rtError_t rtMemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize);
+    virtual rtError_t rtMemManagedGetAttrs(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                        size_t size, void **data, size_t *dataSizes);
     virtual rtError_t rtSubscribeReport(uint64_t threadId, rtStream_t stream);
     virtual rtError_t rtRegTaskFailCallbackByModule(const char *moduleName, rtTaskFailCallback callback);
     virtual rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock);
@@ -264,6 +268,7 @@ public:
     virtual rtError_t rtMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
     virtual rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm);
     virtual rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
+    virtual rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
     virtual rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags);
     virtual rtError_t rtFreePhysical(rtDrvMemHandle handle);
@@ -296,6 +301,12 @@ public:
         const void *shareableHandle, rtMemSharedHandleType handleType, int pid[], uint32_t pidNum);
     virtual rtError_t rtMemGetAllocationGranularity(rtDrvMemProp_t *prop,
                                                     rtDrvMemGranularityOptions option, size_t *granularity);
+    virtual rtError_t rtMemManagedPrefetchAsync(const void *ptr, size_t size, rtMemManagedLocation location,
+        uint32_t flags, rtStream_t stream);
+    virtual rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+        rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+        rtStream_t stream);
+
     virtual rtError_t rtDeviceGetBareTgid(uint32_t *pid);
     virtual rtError_t rtGetL2CacheOffset(uint32_t deivceId, uint64_t *offset);
     virtual rtError_t rtRegKernelLaunchFillFunc(const char *symbol, rtKernelLaunchFillFunc func);
@@ -526,6 +537,7 @@ public:
     virtual int AdxDataDumpServerInit();
     virtual int AdxDataDumpServerUnInit();
     virtual int32_t AdumpSetDump(const char *dumpConfigData, size_t dumpConfigSize);
+    virtual int32_t AdumpSetDumpConfig(const Adx::DumpConfigInfo configInfo);
     virtual int32_t AdumpUnSetDump();
 
     // slog function
@@ -565,6 +577,10 @@ public:
     MOCK_METHOD2(TdtHostPopData, int32_t(const std::string &channelName, std::vector<tdt::DataItem> &item));
     // runtime function stub
     MOCK_METHOD4(rtMemAllocManaged, rtError_t(void **ptr, uint64_t size, uint32_t flag, const uint16_t moduleId));
+    MOCK_METHOD4(rtMemManagedAdvise, rtError_t(const void *const ptr, uint64_t size, uint16_t advise, rtMemManagedLocation location));
+    MOCK_METHOD5(rtMemManagedGetAttr, rtError_t(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize));
+    MOCK_METHOD6(rtMemManagedGetAttrs, rtError_t(rtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, 
+                                size_t size, void **data, size_t *dataSizes));
     MOCK_METHOD2(rtSubscribeReport, rtError_t(uint64_t threadId, rtStream_t stream));
     MOCK_METHOD2(rtRegTaskFailCallbackByModule, rtError_t(const char *moduleName, rtTaskFailCallback callback));
     MOCK_METHOD4(rtCallbackLaunch, rtError_t(rtCallback_t callBackFunc, void *fnData, rtStream_t stream, bool isBlock));
@@ -729,11 +745,18 @@ public:
     MOCK_METHOD5(rtReserveMemAddress, rtError_t(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags));
     MOCK_METHOD3(rtMemGetAddressRange, rtError_t(void *ptr, void **pbase, size_t *psize));
     MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
+    MOCK_METHOD2(rtMemPoolTrimTo, rtError_t(rtMemPool_t memPool, uint64_t minBytesToKeep));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));
     MOCK_METHOD4(rtMallocPhysical, rtError_t(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags));
     MOCK_METHOD1(rtFreePhysical, rtError_t(rtDrvMemHandle handle));
     MOCK_METHOD5(rtMapMem, rtError_t(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags));
     MOCK_METHOD1(rtUnmapMem, rtError_t(void *devPtr));
+
+    MOCK_METHOD5(rtMemManagedPrefetchAsync, rtError_t(const void *ptr, size_t size, rtMemManagedLocation location,
+        uint32_t flags, rtStream_t stream));
+    MOCK_METHOD8(rtMemManagedPrefetchBatchAsync, rtError_t(const void** ptrs, size_t* sizes, size_t count,
+        rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+        rtStream_t stream));
 
     MOCK_METHOD3(rtBinaryLoadWithoutTilingKey, rtError_t(const void *data, const uint64_t length, rtBinHandle *binHandle));
     MOCK_METHOD1(rtBinaryUnLoad, rtError_t(rtBinHandle binHandle));
@@ -993,6 +1016,7 @@ public:
     MOCK_METHOD0(AdxDataDumpServerInit, int());
     MOCK_METHOD0(AdxDataDumpServerUnInit, int());
     MOCK_METHOD2(AdumpSetDump, int32_t(const char *dumpConfigData, size_t dumpConfigSize));
+    MOCK_METHOD1(AdumpSetDumpConfig, int32_t(const Adx::DumpConfigInfo configInfo));
     MOCK_METHOD0(AdumpUnSetDump, int32_t());
 
     // slog function stub
