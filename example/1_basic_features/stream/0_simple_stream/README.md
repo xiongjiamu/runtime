@@ -3,12 +3,14 @@
 ## 描述
 本样例展示单Stream下发任务的场景，包括默认Stream下发任务、新建Stream下发任务、在一个Stream多次下发任务并查询状态三个部分。
 
-## 支持的产品型号
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品 
-- Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件
-- Atlas 200I/500 A2 推理产品
-- Atlas 推理系列产品
-- Atlas 训练系列产品
+## 产品支持情况
+
+本样例支持以下产品：
+
+| 产品 | 是否支持 |
+| --- | --- |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../README.md)。

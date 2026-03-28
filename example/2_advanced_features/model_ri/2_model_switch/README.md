@@ -3,11 +3,20 @@
 ## 描述
 本样例展示了如何使用aclmdlRIBuildBegin接口创建模型实例，并且在任务中实现了Stream跳转以及Stream激活。
 
-## 支持的产品型号
-- Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件
-- Atlas 200I/500 A2 推理产品
-- Atlas 推理系列产品
-- Atlas 训练系列产品
+## 产品支持情况
+
+本样例关键接口在不同产品上的支持情况如下：
+
+| 接口 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 |
+| --- | --- | --- |
+| aclmdlRIBuildBegin | √ | √ |
+| aclmdlRIBindStream | √ | √ |
+| aclmdlRIEndTask | √ | √ |
+| aclmdlRIBuildEnd | √ | √ |
+| aclmdlRIUnbindStream | √ | √ |
+| aclmdlRIExecuteAsync | √ | √ |
+| aclrtSwitchStream | x | √ |
+| aclrtActiveStream | x | √ |
 
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../README.md)。

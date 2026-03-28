@@ -6,13 +6,14 @@ CANN 支持对自定义 AscendC Kernel 使用内核调用符 `<<<>>>` 进行调�
 
 本样例提供一个最小可运行示例，演示如何使用 `<<<>>>` 调用自定义 Kernel 完成 8 元素向量加法。运行成功后，结果应与 [0_hello_cann](../0_hello_cann/README.md) 中的向量加法结果一致。
 
-## 支持的产品型号
+## 产品支持情况
 
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品
-- Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件
-- Atlas 200I/500 A2 推理产品
-- Atlas 推理系列产品
-- Atlas 训练系列产品
+本样例支持以下产品：
+
+| 产品 | 是否支持 |
+| --- | --- |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 运行前环境变量
 
@@ -39,6 +40,25 @@ bash run.sh
 ```
 
 `run.sh` 只负责构建；构建成功后，执行 `./build/main` 运行样例。
+
+## CANN RUNTIME API
+
+在本样例中，涉及的关键功能点及其关键接口如下所示：
+- 初始化
+    - 调用 `aclInit` 接口初始化 ACL。
+    - 调用 `aclFinalize` 接口释放 ACL 资源。
+- Device 与 Stream 管理
+    - 调用 `aclrtSetDevice` 接口设置计算设备。
+    - 调用 `aclrtCreateStream` 接口创建 Stream。
+    - 调用 `aclrtSynchronizeStream` 接口等待 Stream 上任务完成。
+    - 调用 `aclrtDestroyStream` 接口销毁 Stream。
+    - 调用 `aclrtResetDeviceForce` 接口重置设备。
+- 内存管理与数据传输
+    - 调用 `aclrtMalloc` 接口分配 Device 内存。
+    - 调用 `aclrtMemcpy` 接口完成 Host/Device 数据传输。
+    - 调用 `aclrtFree` 接口释放 Device 内存。
+- Kernel 调用
+    - 使用 `<<<>>>` 内核调用符下发自定义 AscendC Kernel。
 
 ## 运行结果
 
