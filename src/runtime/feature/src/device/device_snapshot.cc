@@ -274,11 +274,11 @@ rtError_t DeviceSnapshot::ArgsPoolRestore(void) const
     void* outAddr = nullptr;
     rtError_t ret = RT_ERROR_NONE;
 
-    for (const auto &argPcieBarInfo : argPcieBarInfos) {
-        ret = device_->Driver_()->PcieHostRegister(
-            argPcieBarInfo.first, static_cast<uint64_t>(argPcieBarInfo.second), device_->Id_(), outAddr);
-        ERROR_RETURN(ret, "PcieHostRegister failed, retCode=%#x.", ret);
-    }
+    // for (const auto &argPcieBarInfo : argPcieBarInfos) {
+    //     ret = device_->Driver_()->PcieHostRegister(
+    //         argPcieBarInfo.first, static_cast<uint64_t>(argPcieBarInfo.second), device_->Id_(), outAddr);
+    //     ERROR_RETURN(ret, "PcieHostRegister failed, retCode=%#x.", ret);
+    // }
 
     H2DCopyMgr *mgr = umaArgLoader->GetArgsAllocator();
     ret = ArgsPoolConvertAddr(mgr);
