@@ -86,7 +86,6 @@ const std::unordered_map<int, TaskHandlerFunc>& GetHandlerMap() {
 
 namespace cce {
 namespace runtime {
-
 DeviceSnapshot::DeviceSnapshot(Device *dev)
 {
     device_ = dev;
