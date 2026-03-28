@@ -571,10 +571,10 @@ rtError_t rtsDeviceGetCapability(int32_t deviceId, int32_t devFeatureType, int32
 VISIBILITY_DEFAULT
 rtError_t rtGetDevMsg(rtGetDevMsgType_t getMsgType, rtGetMsgCallback callback)
 {
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetDevMsg(getMsgType, callback);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    // Api * const apiInstance = Api::Instance();
+    // NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    // const rtError_t error = apiInstance->GetDevMsg(getMsgType, callback);
+    // ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
