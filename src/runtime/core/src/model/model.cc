@@ -511,6 +511,10 @@ rtError_t Model::DisableSq(const Stream * const streamIn) const
 
 rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force)
 {
+     if (streamIn->IsAutoSplitSq() && !streamIn->IsTsBind()) {
+        RT_LOG(RT_LOG_INFO, "no need to send unbind task, model_id=%u, stream_id=%d.", mdl->Id_(), streamIn->Id_());
+        return RT_ERROR_NONE;
+    }
     Device * const dev = context_->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return MdlUnBindTaskSubmit(this, streamIn, force);
