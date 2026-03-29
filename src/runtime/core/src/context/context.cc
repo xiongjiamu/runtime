@@ -2513,6 +2513,9 @@ bool Context::TearDownIsCanExecute()
 rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 {
     rtError_t error = RT_ERROR_NONE;
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    const bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+    const bool isTsSupport = device_->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
     Model *newModel = (type == RT_MODEL_CAPTURE_MODEL) ?
         new (std::nothrow) CaptureModel() :
         new (std::nothrow) Model();
@@ -2521,9 +2524,6 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    const bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
-    const bool isTsSupport = device_->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
 
     if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
         newModel->SetAutoSplitSq(true);
