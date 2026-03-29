@@ -169,18 +169,20 @@ static Stream *GetAutoSplitCurStream(AutoSplitSqContext *masterCtx) noexcept
 static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_t sqeNum,
     Stream *&curStream)
 {
-    AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
-    COND_RETURN_ERROR(curCtx == nullptr, RT_ERROR_INVALID_VALUE,
+    AutoSplitSqContext *splitCtx = curStream->GetAutoSplitCtx();
+    COND_RETURN_ERROR(splitCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
 
-    if ((curCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
+    if ((splitCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
         return RT_ERROR_NONE;  // 容量充足，无需创建
     }
 
     Stream *prevStream = curStream;
     Context *ctx = masterStm->Context_();
 
-    // 释放锁创建新 stream
+    // 必须先释放 StreamLock 再调用 CreateAutoSplitSlaveStream，否则会在
+    // 持有 StreamLock 的同时尝试获取 context 内部锁，导致 AB-BA 死锁。
+    // 不可删除此处的 UnLock/Lock 对。
     masterStm->StreamUnLock();
     Stream *newSlaveStream = nullptr;
     rtError_t error = ctx->CreateAutoSplitSlaveStream(masterStm, &newSlaveStream);
@@ -200,10 +202,6 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
-        masterStm->GetSlaveStreams().pop_back();
-        masterStm->StreamUnLock();
-        ctx->StreamDestroy(newSlaveStream, true);
-        masterStm->StreamLock();  // 重新获取锁后再返回
         RT_LOG(RT_LOG_ERROR, "CondStreamActive failed, slave_stream_id=%d, retCode=%#x.",
             newSlaveStream->Id_(), error);
         return error;  // 返回时锁被持有
@@ -216,9 +214,9 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
 // 在 auto-split stream 上分配 TaskInfo
 rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, TaskInfo **taskInfo, uint32_t &pos)
 {
-    AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
+    AutoSplitSqContext *splitCtx = curStream->GetAutoSplitCtx();
     // 检查是否需要扩容 host SQ buffer
-    if ((curCtx->curStreamSqeCount + sqeNum) > (curStream->GetSqeBufferSize() / sizeof(rtDavidSqe_t))) {
+    if ((splitCtx->curStreamSqeCount + sqeNum) > (curStream->GetSqeBufferSize() / sizeof(rtDavidSqe_t))) {
         rtError_t error = ExpandHostSqeBufferLocked(curStream);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Expand host SQ buffer failed, retCode=%#x.", error);
 
@@ -238,7 +236,7 @@ rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, Tas
     Runtime::Instance()->AllocTaskSn((*taskInfo)->taskSn);
     pos = (*taskInfo)->id;
 
-    curCtx->curStreamSqeCount += sqeNum;
+    splitCtx->curStreamSqeCount += sqeNum;
     return RT_ERROR_NONE;
 }
 
@@ -260,8 +258,8 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
     rtError_t error = TryCreateAutoSplitSlaveStream(stm, sqeNum, curStream);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Try create slave stream failed.");
 
-    AutoSplitSqContext *curCtx = curStream->GetAutoSplitCtx();
-    COND_RETURN_ERROR(curCtx == nullptr, RT_ERROR_INVALID_VALUE,
+    AutoSplitSqContext *splitCtx = curStream->GetAutoSplitCtx();
+    COND_RETURN_ERROR(splitCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
 
     // 分配 TaskInfo
@@ -270,7 +268,7 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
 
     dstStm = curStream;
     RT_LOG(RT_LOG_DEBUG, "Alloc auto-split task, master_stream_id=%d, cur_stream_id=%d, sqeNum=%u, ctxSqeNum=%u",
-        stm->Id_(), curStream->Id_(), sqeNum, curCtx->curStreamSqeCount);
+        stm->Id_(), curStream->Id_(), sqeNum, splitCtx->curStreamSqeCount);
     return RT_ERROR_NONE;
 }
 
