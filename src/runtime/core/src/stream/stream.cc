@@ -45,6 +45,8 @@
 namespace cce {
 namespace runtime {
 namespace {
+constexpr uint32_t DEBUG_JSON_PRINT_VERBOSE = 1U;
+
 bool NeedReBuildSqe(const TaskInfo *const task)
 {
     const tsTaskType_t type = task->type;
@@ -4680,13 +4682,17 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
         oss << ",\"Active Stream Id\":" << record.args.activeStreamId;
     }
     if (record.args.numBlocks != -1) {
-        oss << ",\"numBlocks\":" << record.args.numBlocks;
+        oss << ",\"Numblocks\":" << record.args.numBlocks;
     }
     if (record.args.taskType.rfind("KERNEL_MIX", 0) == 0) {
         oss << ",\"Task Ration\":" << record.args.taskRation;
     }
     if (record.args.schemMode != static_cast<int>(RT_SCHEM_MODE_END)) {
-        oss << ",\"schemMode\":" << record.args.schemMode;
+        oss << ",\"Schem Mode\":" << record.args.schemMode;
+    }
+    if (record.args.argsSize != 0U) {
+        oss << ",\"Kernel Args\":\"" << record.args.kernelArgs << "\"";
+        oss << ",\"Kernel Args Size\":" << record.args.argsSize;
     }
     oss << "}";
     oss << "}";
@@ -4709,7 +4715,35 @@ std::string Stream::GetTaskTypeForMixKernel(const uint8_t mixType, const std::st
     }
 }
 
-void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
+void Stream::SetTraceKernelArgs(const AicTaskInfo *const aicTaskInfo, const uint16_t taskId, TraceArgs &args)
+{
+    RT_LOG(RT_LOG_DEBUG, "Start to set trace kernel agrs, device_id=%u, stream_id=%d, taskId=%u.",
+        device_->Id_(), Id_(), taskId);
+    const void const* deviceAddr = aicTaskInfo->comm.args;
+    const uint32_t argsSize = aicTaskInfo->comm.argsSize;
+    COND_RETURN_VOID(((deviceAddr == nullptr) || (rgsSize == 0U)),
+        "Can't find kernel args! streamId=%d, taskId=%u", Id_(), taskId);
+
+    args.argsSize = argsSize;
+    std::vector<uint8_t> hostData(argsSize + 1U, 0U);
+    const rtError_t error = device_->Driver_()->MemCopySync(&hostData[0U], static_cast<uint64_t>(argsSize + 1U),
+        deviceAddr, static_cast<uint64_t>(argsSize), RT_MEMCPY_DEVICE_TO_HOST);
+    COND_RETURN_VOID((error != RT_ERROR_NONE), "Call d2h memcpy failed!");
+
+    const uint32_t totalLen = argsSize / static_cast<uint32_t>(sizeof(void *));
+    std::stringstream ss;
+    for (uint32_t i = 0U; i < totalLen ; ++i) {
+        // 每个u64数值按16进制，16位打印完整，用0补齐
+        ss << "0x" << std::hex << std::setw(16) << std::setfill('0') << *(RtPtrToPtr<uint64_t *>(&hostData[0U]) + i);
+        if (i + 1 < totalLen) {
+            ss << " ";
+        }
+    }
+    args.kernelArgs = s.str();
+}
+
+void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm,
+    const uint32_t flags)
 {
     if (!GetBindFlag()) {
         RT_LOG(RT_LOG_DEBUG, "non-model stream, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
@@ -4740,6 +4774,9 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
             taskType = GetTaskTypeForMixKernel(kernel->GetMixType(), taskType);
             kernelNameStr = (kernel != nullptr) ? kernel->Name_() : "AICORE_KERNEL";
             taskName = kernelNameStr;
+            if ((flags & DEBUG_JSON_PRINT_VERBOSE) == 1U) {
+                SetTraceKernelArgs(aicTaskInfo, record.args);
+            }
         } else if (task->type == TS_TASK_TYPE_KERNEL_AICPU) {
             AicpuTaskInfo *aicpuTaskInfo = &(task->u.aicpuTaskInfo);
             record.args.numBlocks = static_cast<int>(aicpuTaskInfo->comm.dim);
