@@ -117,6 +117,17 @@ void DavidStream::FreeStreamIdAndSqCq()
 {
     DELETE_O(autoSplitCtx_);
     if (IsAutoSplitSq()) {
+        if (GetSqBaseAddr() != 0U) {
+            uint32_t streamNum = 1U;
+            struct sq_switch_stream_info *switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
+            switchInfo_[0].stream_id = UINT32_MAX;
+            switchInfo_[0].sq_id = GetSqId();
+            switchInfo_[0].sq_depth = GetSqDepth();
+            switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+            /* stream unbind sq */
+            (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, streamNum);
+            DELETE_A(switchInfo_);
+        }
         (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
     }
     FreeStreamId();
