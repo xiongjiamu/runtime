@@ -898,6 +898,8 @@ rtError_t Stream::AllocSqeBufferForAutoSplit()
 
 rtError_t Stream::SetupForAutoSplit()
 {
+    RT_LOG(RT_LOG_DEBUG, "Enter SetupForAutoSplit, master_stream_id=%d, cur_stream_id=%d",
+        GetExposedStreamId(), Id_());
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
     rtError_t error = InitAutoSplitBasicParams();
@@ -916,7 +918,8 @@ rtError_t Stream::SetupForAutoSplit()
     device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc stream id, retCode=%#x.", error);
-    RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
+    RT_LOG(RT_LOG_DEBUG, "Alloc stream for auto split, master_stream_id=%d, cur_stream_id=%d",
+        GetExposedStreamId(), Id_());
 
     error = AllocExecutedTimesSvm();
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
@@ -933,6 +936,8 @@ rtError_t Stream::SetupForAutoSplit()
     rtDeviceSqCqInfo_t sqCqInfo = {};
     error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        RT_LOG(RT_LOG_DEBUG, "Auto-split SQ/CQ alloc no resources, retry recycling, master_stream_id=%d, cur_stream_id=%d",
+            GetExposedStreamId(), Id_());
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
         if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
             Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
@@ -956,8 +961,8 @@ rtError_t Stream::SetupForAutoSplit()
     SetMaxTaskId(isDisableThread);
     isFlowCtrl = false;
 
-    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, stream_id=%d, sqId=%u, cqId=%u, deviceId=%u, sqeBufferSize=%u",
-           streamId_, sqId_, cqId_, device_->Id_(), sqeBufferSize_);
+    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, master_stream_id=%d, cur_stream_id=%d, sqId=%u, cqId=%u, deviceId=%u, sqeBufferSize=%u",
+           GetExposedStreamId(), Id_(), sqId_, cqId_, device_->Id_(), sqeBufferSize_);
 
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;

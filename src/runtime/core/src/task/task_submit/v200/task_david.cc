@@ -115,9 +115,12 @@ static inline void UpdateNeedLogStatus(bool *needLog, uint32_t *needLogCnt, cons
 // 注意：此函数假设调用者已持有 ctx->mutex 锁
 static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
 {
+    RT_LOG(RT_LOG_DEBUG, "Enter ExpandHostSqeBufferLocked, master_stream_id=%d, cur_stream_id=%d",
+        stm->GetExposedStreamId(), stm->Id_());
     AutoSplitSqContext *ctx = stm->GetAutoSplitCtx();
     if (ctx == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "AutoSplitSqContext is null, stream_id=%d", stm->Id_());
+        RT_LOG(RT_LOG_ERROR, "AutoSplitSqContext is null, master_stream_id=%d, cur_stream_id=%d",
+            stm->GetExposedStreamId(), stm->Id_());
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -129,7 +132,8 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
     errno_t ret = memset_s(newBuffer, newSize, 0U, newSize);
     if (ret != EOK) {
         delete[] newBuffer;
-        RT_LOG(RT_LOG_ERROR, "Memset new sqeBuffer failed, retCode=%d.", ret);
+        RT_LOG(RT_LOG_ERROR, "Memset new sqeBuffer failed, master_stream_id=%d, cur_stream_id=%d, retCode=%d.",
+            stm->GetExposedStreamId(), stm->Id_(), ret);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -140,7 +144,8 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
             oldBuffer, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t));
         if (ret != EOK) {
             DELETE_A(newBuffer);
-            RT_LOG(RT_LOG_ERROR, "memcpy_s sqeBuffer failed, retCode=%d.", ret);
+            RT_LOG(RT_LOG_ERROR, "memcpy_s sqeBuffer failed, master_stream_id=%d, cur_stream_id=%d, retCode=%d.",
+                stm->GetExposedStreamId(), stm->Id_(), ret);
             return RT_ERROR_MEMORY_ALLOCATION;
         }
         DELETE_A(oldBuffer);
@@ -148,7 +153,8 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
 
     stm->SetSqeBuffer(newBuffer);
     stm->SetSqeBufferSize(newSize);
-    RT_LOG(RT_LOG_INFO, "Expanded host SQ buffer, stream_id=%d, newSize=%u", stm->Id_(), newSize);
+    RT_LOG(RT_LOG_INFO, "Expanded host SQ buffer, master_stream_id=%d, cur_stream_id=%d, newSize=%u",
+        stm->GetExposedStreamId(), stm->Id_(), newSize);
     return RT_ERROR_NONE;
 }
 
@@ -169,6 +175,8 @@ static Stream *GetAutoSplitCurStream(AutoSplitSqContext *masterCtx) noexcept
 static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_t sqeNum,
     Stream *&curStream)
 {
+    RT_LOG(RT_LOG_DEBUG, "Enter TryCreateAutoSplitSlaveStream, master_stream_id=%d, cur_stream_id=%d, sqeNum=%u",
+        masterStm->GetExposedStreamId(), curStream->Id_(), sqeNum);
     AutoSplitSqContext *splitCtx = curStream->GetAutoSplitCtx();
     COND_RETURN_ERROR(splitCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
@@ -189,7 +197,8 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Create slave stream failed, retCode=%#x.", error);
+        RT_LOG(RT_LOG_ERROR, "Create slave stream failed, master_stream_id=%d, cur_stream_id=%d, retCode=%#x.",
+            masterStm->GetExposedStreamId(), prevStream->Id_(), error);
         return error;  // 返回时锁被持有
     }
 
@@ -202,8 +211,8 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "CondStreamActive failed, slave_stream_id=%d, retCode=%#x.",
-            newSlaveStream->Id_(), error);
+        RT_LOG(RT_LOG_ERROR, "CondStreamActive failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
+            masterStm->GetExposedStreamId(), newSlaveStream->Id_(), error);
         return error;  // 返回时锁被持有
     }
 
@@ -214,6 +223,8 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
 // 在 auto-split stream 上分配 TaskInfo
 rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, TaskInfo **taskInfo, uint32_t &pos)
 {
+    RT_LOG(RT_LOG_DEBUG, "Enter AllocTaskInfoOnAutoSplitStream, master_stream_id=%d, cur_stream_id=%d, sqeNum=%u",
+        curStream->GetExposedStreamId(), curStream->Id_(), sqeNum);
     AutoSplitSqContext *splitCtx = curStream->GetAutoSplitCtx();
     // 检查是否需要扩容 host SQ buffer
     if ((splitCtx->curStreamSqeCount + sqeNum) > (curStream->GetSqeBufferSize() / sizeof(rtDavidSqe_t))) {
@@ -229,7 +240,8 @@ rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, Tas
         if (error == RT_ERROR_NONE) {
             error = RT_ERROR_MEMORY_ALLOCATION;
         }
-        RT_LOG(RT_LOG_ERROR, "Alloc task info failed, stream_id=%d, error=%#x", curStream->Id_(), error);
+        RT_LOG(RT_LOG_ERROR, "Alloc task info failed, master_stream_id=%d, cur_stream_id=%d, error=%#x",
+            curStream->GetExposedStreamId(), curStream->Id_(), error);
         return error;
     }
     (*taskInfo)->stream = curStream;
@@ -242,6 +254,9 @@ rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, Tas
 
 static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, Stream *&dstStm, uint32_t sqeNum)
 {
+    RT_LOG(RT_LOG_DEBUG, "Enter AllocAutoSplitTaskInfo, master_stream_id=%d, sqeNum=%u",
+        stm->GetExposedStreamId(), sqeNum);
+
     AutoSplitSqContext *masterCtx = stm->GetAutoSplitCtx();
     COND_RETURN_ERROR(masterCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "AutoSplitSqContext is null, stream_id=%d", stm->Id_());
@@ -252,6 +267,8 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
     Stream *slaveStream = GetAutoSplitCurStream(masterCtx);
     if (slaveStream != nullptr) {
         curStream = slaveStream;
+        RT_LOG(RT_LOG_DEBUG, "Auto-split using slave stream, master_stream_id=%d, cur_stream_id=%d",
+            stm->GetExposedStreamId(), curStream->Id_());
     }
 
     // 检查容量并创建 slave stream
@@ -268,7 +285,7 @@ static rtError_t AllocAutoSplitTaskInfo(TaskInfo **taskInfo, Stream * const stm,
 
     dstStm = curStream;
     RT_LOG(RT_LOG_DEBUG, "Alloc auto-split task, master_stream_id=%d, cur_stream_id=%d, sqeNum=%u, ctxSqeNum=%u",
-        stm->Id_(), curStream->Id_(), sqeNum, splitCtx->curStreamSqeCount);
+        stm->GetExposedStreamId(), curStream->Id_(), sqeNum, splitCtx->curStreamSqeCount);
     return RT_ERROR_NONE;
 }
 

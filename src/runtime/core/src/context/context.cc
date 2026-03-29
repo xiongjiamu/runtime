@@ -2278,6 +2278,8 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
 {
     COND_RETURN_ERROR(masterStm == nullptr, RT_ERROR_INVALID_VALUE, "Master stream is null");
     COND_RETURN_ERROR(newSlaveStream == nullptr, RT_ERROR_INVALID_VALUE, "Output stream pointer is null");
+    RT_LOG(RT_LOG_DEBUG, "Enter CreateAutoSplitSlaveStream, master_stream_id=%d",
+        masterStm->GetExposedStreamId());
 
     Stream *slaveStream = nullptr;
     rtError_t error = StreamCreate(masterStm->Priority(), masterStm->Flags(), &slaveStream, nullptr, false, true);
@@ -2293,18 +2295,20 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
     Model *model = masterStm->Model_();
     if (model == nullptr) {
         StreamDestroy(slaveStream, true);
-        RT_LOG(RT_LOG_ERROR, "Master stream has no model, master_stream_id=%d.", masterStm->Id_());
+        RT_LOG(RT_LOG_ERROR, "Master stream has no model, master_stream_id=%d, slave_stream_id=%d.",
+            masterStm->GetExposedStreamId(), slaveStream->Id_());
         return RT_ERROR_INVALID_VALUE;
     }
     error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Add stream to model failed, retCode=%#x.", error);
+        RT_LOG(RT_LOG_ERROR, "Add stream to model failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
+            masterStm->GetExposedStreamId(), slaveStream->Id_(), error);
         return error;
     }
 
     *newSlaveStream = slaveStream;
     RT_LOG(RT_LOG_INFO, "Created slave stream, master_stream_id=%d, slave_stream_id=%d",
-        masterStm->Id_(), slaveStream->Id_());
+        masterStm->GetExposedStreamId(), slaveStream->Id_());
     return RT_ERROR_NONE;
 }
 
