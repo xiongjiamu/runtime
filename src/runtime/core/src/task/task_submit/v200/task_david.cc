@@ -588,6 +588,37 @@ static void SetFlipTaskNum(Stream *const stream, uint32_t prePos, uint32_t sqeNu
     return;
 }
 
+static rtError_t WriteAutoSplitSqeToHostBuffer(TaskInfo *taskInfo, Stream * const stm, rtDavidSqe_t *sqeAddr)
+{
+    AutoSplitSqContext *ctx = stm->GetAutoSplitCtx();
+    uint8_t *sqeBuffer = stm->GetSqeBuffer();
+    if (ctx == nullptr || sqeBuffer == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "auto-split ctx or sqeBuffer is null, stream_id=%d, task_id=%u",
+            stm->Id_(), taskInfo->id);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    const uint32_t hostPos = ctx->curStreamSqeCount - taskInfo->sqeNum;
+    // 边界检查：确保写入位置在有效范围内
+    uint32_t hostSqeCapacity = stm->GetSqeBufferSize() / sizeof(rtDavidSqe_t);
+    if ((hostPos + taskInfo->sqeNum) > hostSqeCapacity) {
+        RT_LOG(RT_LOG_ERROR, "hostSqeBuffer boundary check failed, stream_id=%d, task_id=%u, "
+            "hostPos=%u, sqeNum=%u, capacity=%u",
+            stm->Id_(), taskInfo->id, hostPos, taskInfo->sqeNum, hostSqeCapacity);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    uint8_t *hostSqPos = sqeBuffer + hostPos * sizeof(rtDavidSqe_t);
+    const errno_t ret = memcpy_s(hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t),
+        sqeAddr, taskInfo->sqeNum * sizeof(rtDavidSqe_t));
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s to host SQ buffer failed, stream_id=%d, task_id=%u, error=%d",
+            stm->Id_(), taskInfo->id, ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    RT_LOG(RT_LOG_DEBUG, "Auto-split SQE written to host buffer, stream_id=%d, task_id=%u, sqeNum=%u, hostPos=%u",
+        stm->Id_(), taskInfo->id, taskInfo->sqeNum, hostPos);
+    return RT_ERROR_NONE;
+}
+
 rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
 {
     rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
@@ -627,30 +658,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
 
     // auto-split stream 处理：SQE 写入 host SQ buffer
     if (stm->IsAutoSplitSq()) {
-        AutoSplitSqContext *ctx = stm->GetAutoSplitCtx();
-        uint8_t *sqeBuffer = stm->GetSqeBuffer();
-        if (ctx != nullptr && sqeBuffer != nullptr) {
-            const uint32_t hostPos = ctx->curStreamSqeCount - taskInfo->sqeNum;
-            // 边界检查：确保写入位置在有效范围内
-            uint32_t hostSqeCapacity = stm->GetSqeBufferSize() / sizeof(rtDavidSqe_t);
-            if ((hostPos + taskInfo->sqeNum) > hostSqeCapacity) {
-                RT_LOG(RT_LOG_ERROR, "hostSqeBuffer boundary check failed, stream_id=%d, task_id=%u, "
-                    "hostPos=%u, sqeNum=%u, capacity=%u",
-                    stm->Id_(), taskInfo->id, hostPos, taskInfo->sqeNum, hostSqeCapacity);
-                return RT_ERROR_INVALID_VALUE;
-            }
-            uint8_t *hostSqPos = sqeBuffer + hostPos * sizeof(rtDavidSqe_t);
-            const errno_t ret = memcpy_s(hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t),
-                sqeAddr, taskInfo->sqeNum * sizeof(rtDavidSqe_t));
-            if (ret != EOK) {
-                RT_LOG(RT_LOG_ERROR, "memcpy_s to host SQ buffer failed, stream_id=%d, task_id=%u, error=%d",
-                    stm->Id_(), taskInfo->id, ret);
-                return RT_ERROR_INVALID_VALUE;
-            }
-            RT_LOG(RT_LOG_DEBUG, "Auto-split SQE written to host buffer, stream_id=%d, task_id=%u, sqeNum=%u, hostPos=%u",
-                stm->Id_(), taskInfo->id, taskInfo->sqeNum, hostPos);
-        }
-        return RT_ERROR_NONE;
+        return WriteAutoSplitSqeToHostBuffer(taskInfo, stm, sqeAddr);
     }
 
     if (stm->IsSoftwareSqEnable()) {
