@@ -2257,11 +2257,17 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     if (isAutoSplitEnable) {
         newStream->SetAutoSplitSq(true);
         error = newStream->SetupForAutoSplit();
+        RT_LOG(RT_LOG_INFO, "Stream setup with auto split, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
     } else if (isSoftWareSqEnable) {
         newStream->SetSoftWareSqEnable();
         error = newStream->SetupWithoutBindSq();
+        RT_LOG(RT_LOG_INFO, "Stream setup without bind sq, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
     } else {
         error = newStream->Setup();
+        RT_LOG(RT_LOG_INFO, "Stream setup normal, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
@@ -2301,28 +2307,21 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
 
     // 设置 slave stream 的 AutoSplitCtx 关联信息
     AutoSplitSqContext *slaveCtx = slaveStream->GetAutoSplitCtx();
-    if (slaveCtx == nullptr) {
-        StreamDestroy(slaveStream, true);
-        RT_LOG(RT_LOG_ERROR, "Get auto split context failed.");
-        return RT_ERROR_INVALID_VALUE;
-    }
     slaveCtx->masterStream = masterStm;
     slaveCtx->exposedStreamId = masterStm->Id_();
     slaveStream->SetAutoSplitSq(true);
     slaveStream->SetIsSlaveStream(true);
-    std::unique_lock<std::mutex> lock(streamLock_);
-    streams_.remove(slaveStream);
-    lock.unlock();
-
     // 绑定 slave stream 到 master stream 所在的 model
     Model *model = masterStm->Model_();
-    if (model != nullptr) {
-        error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
-        if (error != RT_ERROR_NONE) {
-            StreamDestroy(slaveStream, true);
-            RT_LOG(RT_LOG_ERROR, "Add stream to model failed, retCode=%#x.", error);
-            return error;
-        }
+    if (model == nullptr) {
+        StreamDestroy(slaveStream, true);
+        RT_LOG(RT_LOG_ERROR, "Master stream has no model, master_stream_id=%d.", masterStm->Id_());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Add stream to model failed, retCode=%#x.", error);
+        return error;
     }
 
     *newSlaveStream = slaveStream;
@@ -2522,15 +2521,12 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
-    {
-        const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-        bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
-        Device * const dev = this->Device_();
-        bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    const bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+    const bool isTsSupport = device_->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
 
-        if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
-            newModel->SetAutoSplitSq(true);
-        }
+    if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport) {
+        newModel->SetAutoSplitSq(true);
     }
     modelLock_.Lock();
     models_.push_back(newModel);
