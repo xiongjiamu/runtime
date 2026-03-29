@@ -1180,9 +1180,46 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
     return error;
 }
 
+void SetLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
+{
+    // 非capture模式下，不需要设置
+    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
+        return;
+    }
+    // 非aicore任务，不需要设置
+    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
+    // 若当前task
+    if (launchParam.placeHoderPtr != nullptr) {
+        delete [](launchParam.placeHoderPtr);
+        launchParam.placeHoderPtr = nullptr;
+        launchParam.placeHoderNum = 0U;
+    }
+    launchParam.placeHoderNum = argsInfo->hostInputInfoNum;
+    if (launchParam.hasTiling) {
+        launchParam.placeHoderNum++;
+    }
+    if (launchParam.placeHoderNum > 0U) {
+        launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[launchParam.placeHoderNum];
+        // check null，在uninit时delete
+    }
+    memcpy_s(launchParam.placeHoderPtr, launchParam.placeHoderNum * sizeof(rtHostInputInfo_t), argsInfo->hostInputInfoPtr,
+        argsInfo->hostInputInfoNum * sizeof(rtHostInputInfo_t));
+    // check ret
+
+    const size_t idx = argsInfo->hostInputInfoNum;
+    for (launchParam.hasTiling) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
+    }
+}
+
 rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
     ArgLoaderResult &result, const Program * const programPtr)
 {
+    SetLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {
         return LaunchUpdateKernelSubmit(submitTask, stm, argsInfo, result);
     }
