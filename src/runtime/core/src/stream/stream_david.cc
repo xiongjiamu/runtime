@@ -116,7 +116,9 @@ DavidStream::~DavidStream()
 void DavidStream::FreeStreamIdAndSqCq()
 {
     DELETE_O(autoSplitCtx_);
-    (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
+    if (IsAutoSplitSq()) {
+        (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
+    }
     FreeStreamId();
     if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
         SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
