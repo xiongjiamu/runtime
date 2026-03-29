@@ -5344,7 +5344,6 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
         HandlePersistentStreamFeature(chipType, val);
         return RT_ERROR_NONE;
     }
-    }
 
     DevProperties props;
     rtError_t error = GET_DEV_PROPERTIES(chipType, props);
@@ -8888,7 +8887,7 @@ rtError_t ApiImpl::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *nu
 rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 {
     const TaskInfo* const taskInfo = static_cast<const TaskInfo*>(task);
-    return GetTaskType(taskInfo, type);
+    return ConvertTaskType(taskInfo, type);
 }
 
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
