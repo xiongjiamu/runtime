@@ -896,6 +896,45 @@ rtError_t Stream::AllocSqeBufferForAutoSplit()
     return RT_ERROR_NONE;
 }
 
+rtError_t Stream::AllocStreamIdForAutoSplit()
+{
+    TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
+    rtError_t error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
+    TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "Failed to alloc stream id, retCode=%#x.", error);
+    RT_LOG(RT_LOG_DEBUG, "Alloc stream for auto split, master_stream_id=%d, cur_stream_id=%d",
+        GetExposedStreamId(), Id_());
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocSqCqForAutoSplitWithRetry()
+{
+    rtDeviceSqCqInfo_t sqCqInfo = {};
+    rtError_t error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+    if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        RT_LOG(RT_LOG_DEBUG, "Auto-split SQ/CQ alloc no resources, retry recycling, master_stream_id=%d, cur_stream_id=%d",
+            GetExposedStreamId(), Id_());
+        DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
+        if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
+            if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
+                error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+            }
+        }
+    }
+
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+
+    UpdateSqCq(&sqCqInfo);
+    return RT_ERROR_NONE;
+}
+
 rtError_t Stream::SetupForAutoSplit()
 {
     RT_LOG(RT_LOG_DEBUG, "Enter SetupForAutoSplit, master_stream_id=%d, cur_stream_id=%d",
@@ -913,13 +952,8 @@ rtError_t Stream::SetupForAutoSplit()
     error = CreateStreamArgRes();
     ERROR_RETURN_MSG_INNER(error, "Create stream arg res failed.");
 
-    TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
-    error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
-    TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
-    ERROR_RETURN_MSG_INNER(error, "Failed to alloc stream id, retCode=%#x.", error);
-    RT_LOG(RT_LOG_DEBUG, "Alloc stream for auto split, master_stream_id=%d, cur_stream_id=%d",
-        GetExposedStreamId(), Id_());
+    error = AllocStreamIdForAutoSplit();
+    ERROR_RETURN_MSG_INNER(error, "Failed to alloc stream id for auto split.");
 
     error = AllocExecutedTimesSvm();
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
@@ -933,30 +967,8 @@ rtError_t Stream::SetupForAutoSplit()
     error = AllocSqeBufferForAutoSplit();
     ERROR_RETURN_MSG_INNER(error, "Alloc sqe buffer failed.");
 
-    rtDeviceSqCqInfo_t sqCqInfo = {};
-    error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
-    if (error == RT_ERROR_DRV_NO_RESOURCES) {
-        RT_LOG(RT_LOG_DEBUG, "Auto-split SQ/CQ alloc no resources, retry recycling, master_stream_id=%d, cur_stream_id=%d",
-            GetExposedStreamId(), Id_());
-        DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
-        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
-            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
-        }
-
-        if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
-            if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
-                error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
-            }
-        }
-    }
-
-    if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
-            static_cast<uint32_t>(error));
-        return error;
-    }
-
-    UpdateSqCq(&sqCqInfo);
+    error = AllocSqCqForAutoSplitWithRetry();
+    ERROR_RETURN_MSG_INNER(error, "Alloc sq cq for auto split failed.");
 
     SetMaxTaskId(isDisableThread);
     isFlowCtrl = false;
