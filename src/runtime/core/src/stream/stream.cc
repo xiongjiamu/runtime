@@ -849,12 +849,12 @@ rtError_t Stream::InitAutoSplitBasicParams()
 {
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
     SetIsSupportASyncRecycle(false);
-    posToTaskIdMapSize_ = GetSqDepth();
     return RT_ERROR_NONE;
 }
 
 rtError_t Stream::AllocPosToTaskIdMap()
 {
+    posToTaskIdMapSize_ = GetSqDepth();
     posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
     COND_RETURN_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW,
         "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
