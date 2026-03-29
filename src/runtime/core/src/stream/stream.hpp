@@ -1461,6 +1461,8 @@ private:
     rtError_t AllocPosToTaskIdMap();
     rtError_t AllocAutoSplitContext();
     rtError_t AllocSqeBufferForAutoSplit();
+    rtError_t AllocStreamIdForAutoSplit();
+    rtError_t AllocSqCqForAutoSplitWithRetry();
 public:
     bool isDeviceSyncFlag = false;
     uint32_t streamResId;
