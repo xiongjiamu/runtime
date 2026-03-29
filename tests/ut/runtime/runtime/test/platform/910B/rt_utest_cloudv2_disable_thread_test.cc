@@ -1059,7 +1059,7 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
     ((Stream *)stream1)->SetBindFlag(true);
     ((Stream *)stream1)->StarsAddTaskToStream(&task, 1);
     std::ofstream outputFile("graph_dump.json");
-    ((Stream *)stream1)->DebugJsonPrintForModelStm(outputFile, 0, true);
+    ((Stream *)stream1)->DebugJsonPrintForModelStm(outputFile, 0, true, 1);
     ((Stream *)stream1)->SetBindFlag(false);
     outputFile.close();
 
