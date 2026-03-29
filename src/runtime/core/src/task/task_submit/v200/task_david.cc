@@ -139,11 +139,11 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
         ret = memcpy_s(newBuffer, newSize,
             oldBuffer, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t));
         if (ret != EOK) {
-            delete[] newBuffer;
+            DELETE_A(newBuffer);
             RT_LOG(RT_LOG_ERROR, "memcpy_s sqeBuffer failed, retCode=%d.", ret);
             return RT_ERROR_MEMORY_ALLOCATION;
         }
-        delete[] oldBuffer;
+        DELETE_A(oldBuffer);
     }
 
     stm->SetSqeBuffer(newBuffer);
