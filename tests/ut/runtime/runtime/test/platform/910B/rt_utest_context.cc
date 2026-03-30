@@ -2373,10 +2373,10 @@ TEST_F(CloudV2ContextTest, memcpy2d_invalid_stream)
     ctx = refObject->GetVal();
 
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, NULL, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, NULL, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_DEVICE, &realSize, NULL, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_DEVICE, &realSize, NULL, 100);
     EXPECT_NE(error, RT_ERROR_INVALID_VALUE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2505,6 +2505,7 @@ TEST_F(CloudV2ContextTest, MemCopy2DAsync_invalid_stream)
     RawDevice *device = new RawDevice(0);
     device->Init();
     Stream *stream = new Stream(device, 0);
+    stream->context_ = ctx;
 
     rtFftsPlusSqe_t fftsSqe = {{}, 0};
     void *descBuf = nullptr;
@@ -2517,12 +2518,14 @@ TEST_F(CloudV2ContextTest, MemCopy2DAsync_invalid_stream)
     taskInfo.stream = stream;
     MOCKER_CPP(&TaskFactory::Alloc).stubs().will(returnValue(&taskInfo));
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(static_cast<Device*>(device), &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_INVALID));
 
     uint64_t realSize;
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_EQ(error, RT_ERROR_STREAM_INVALID);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+    stream->context_ = nullptr;
     delete stream;
     delete device;
     GlobalMockObject::verify();
@@ -3416,18 +3419,20 @@ TEST_F(CloudV2ContextTest, MemCopy2DAsync_test)
     EXPECT_NE(refObject, nullptr);
     ctx = refObject->GetVal();
     EXPECT_NE(ctx, nullptr);
+    stream->context_ = ctx;
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskInitV2).stubs().will(returnValue(RT_ERROR_NONE)).then(returnValue(1));
-    MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    MOCKER_CPP_VIRTUAL(static_cast<Device*>(device), &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     stream->taskResMang_ = preVal;
+    stream->context_ = nullptr;
     delete stream;
     delete device;
     GlobalMockObject::verify();
