@@ -39,6 +39,13 @@ typedef struct {
     unsigned char reserved[32];
 } aclrtMemPoolProps;
 
+typedef struct {
+    uint32_t devId;
+    uint32_t shareId;
+    uint64_t offset;
+    uint64_t size;
+} aclrtMemPoolPtrExportData;
+
 /**
 * @ingroup AscendCL
 * @brief Create new memory pool
@@ -125,6 +132,85 @@ ACL_FUNC_VISIBILITY aclError aclrtMemPoolFreeAsync(void *ptr, aclrtStream stream
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemPoolTrimTo(aclrtMemPool memPool, size_t minBytesToKeep);
+
+/**
+* @ingroup AscendCL
+* @brief set access permissions for memory pool on specified device
+*
+* @param memPool [IN] unique ID of the target memory pool
+* @param descList [IN] pointer to the memory access description list
+* @param count [IN] number of access descriptions in the list
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolSetAccess(aclrtMemPool memPool, aclrtMemAccessDesc *descList, size_t count);
+
+/**
+* @ingroup AscendCL
+* @brief get access permissions of memory pool for specified device location
+*
+* @param memPool [IN] unique ID of the target memory pool
+* @param location [IN] pointer to the device memory location
+* @param flags [OUT] pointer to the access permission flags obtained from the memory pool
+*
+* @retval ACL_SUCCESS The function is successfully executed.
+* @retval OtherValues Failure
+*/
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolGetAccess(aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags);
+
+
+/**
+ * @ingroup AscendCL
+ * @brief Export shareablehandle from SOMA memPool
+ *
+ * @param shareableHandle [OUT] Shareable handle
+ * @param memPool [IN] SOMA memPool
+ * @param handleType [IN] HandleType
+ * @param flags [IN] Always 0
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportToShareableHandle(void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief Import shareablehandle to create SOMA memPool
+ *
+ * @param memPool [OUT] SOMA memPool
+ * @param shareableHandle [IN] Shareable handle
+ * @param handleType [IN] HandleType
+ * @param flags [IN] Always 0
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportFromShareableHandle(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief Trim the specified memory pool to retain the specified minimum free memory
+ *
+ * @param exportData [OUT] 
+ * @param ptr [IN] Memory address needed to share with another process.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportPointer(aclrtMemPoolPtrExportData *exportData, void *ptr);
+
+/**
+ * @ingroup AscendCL
+ * @brief Trim the specified memory pool to retain the specified minimum free memory
+ *
+ * @param ptr [OUT] memory to be imported from another 
+ * @param mempool [IN] virtural mem pool handle.
+ * @param exportData [IN]
+ * 
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportPointer(void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData);
 
 #ifdef __cplusplus
 }

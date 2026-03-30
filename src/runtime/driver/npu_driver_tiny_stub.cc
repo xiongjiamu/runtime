@@ -212,5 +212,59 @@ rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t p
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t NpuDriver::MemPoolSetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemAccessDesc *desc, size_t count)
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(desc);
+    UNUSED(count);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t NpuDriver::MemPoolGetAccess(const uint32_t deviceId, const uint64_t poolId, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(location);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t NpuDriver::MemPoolExportToShareableHandle(void *shareableHandle, const uint32_t deviceId, const uint64_t poolId, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(shareableHandle);
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+rtError_t NpuDriver::MemPoolImportFromShareableHandle(const uint32_t deviceId, const uint64_t poolId, const uint64_t poolBase, const uint64_t poolSize, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(shareableHandle);
+    UNUSED(handleType);
+    UNUSED(flags);
+    UNUSED(poolBase);
+    UNUSED(poolSize);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_t va) 
+{
+    UNUSED(exportData);
+    UNUSED(va);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t NpuDriver::MemPoolImportPointer(const uint32_t deviceId, const uint64_t poolId, rtMemPoolSharePtr *exportData) 
+{
+    UNUSED(deviceId);
+    UNUSED(poolId);
+    UNUSED(exportData);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }

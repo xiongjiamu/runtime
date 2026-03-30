@@ -272,6 +272,13 @@ public:
     virtual rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm);
     virtual rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm);
     virtual rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
+    virtual rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count);
+    virtual rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
+
+    virtual rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
+    virtual rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+    virtual rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr);
+    virtual rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData);
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
     virtual rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags);
     virtual rtError_t rtFreePhysical(rtDrvMemHandle handle);
@@ -752,6 +759,10 @@ public:
     MOCK_METHOD3(rtMemGetAddressRange, rtError_t(void *ptr, void **pbase, size_t *psize));
     MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
     MOCK_METHOD2(rtMemPoolTrimTo, rtError_t(rtMemPool_t memPool, uint64_t minBytesToKeep));
+    MOCK_METHOD4(rtMemPoolExportToShareableHandle, rtError_t(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags));
+    MOCK_METHOD4(rtMemPoolImportFromShareableHandle, rtError_t(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags));
+    MOCK_METHOD2(rtMemPoolExportPointer, rtError_t(rtMemPoolSharePtr *exportData, void *ptr));
+    MOCK_METHOD3(rtMemPoolImportPointer, rtError_t(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));
     MOCK_METHOD4(rtMallocPhysical, rtError_t(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags));
     MOCK_METHOD1(rtFreePhysical, rtError_t(rtDrvMemHandle handle));
@@ -956,6 +967,9 @@ public:
     MOCK_METHOD3(rtIpcMemImportPidInterServer, rtError_t(const char *key, const rtServerPid *serverPids, size_t num));
     MOCK_METHOD4(rtMemSetAccess, rtError_t(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count));
     MOCK_METHOD3(rtMemGetAccess, rtError_t(void *virPtr, rtMemLocation *location, uint64_t *flag));
+    
+    MOCK_METHOD3(rtMemPoolSetAccess, rtError_t(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count));
+    MOCK_METHOD3(rtMemPoolGetAccess, rtError_t(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags));
 
     MOCK_METHOD2(rtsNotifyBatchReset, rtError_t(rtNotify_t *notifies, uint32_t num));
     MOCK_METHOD4(rtsNotifyGetExportKey, rtError_t(rtNotify_t notify, char_t *key, uint32_t len, uint64_t flags));
