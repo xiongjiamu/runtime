@@ -277,23 +277,16 @@ bool ProfAclMgr::IsPureCpuMode()
 static ProfAclMgr* profAclMgrObjPtr = NULL;
 
 static void newSigHandler(int signum) {
-    MSPROF_LOGI("enter new sig handler");
     if (profAclMgrObjPtr != NULL) {
-        MSPROF_LOGI("do finalize");
         profAclMgrObjPtr->MsprofFinalizeHandle();
     }
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        MSPROF_LOGI("do old handler");
         oldSigHandler(signum);
     }
-    MSPROF_LOGI("exit sig handler");
 }
 
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) {
-        MSPROF_LOGI("second register, skip");
-        return;
-    }
+    if (oldSigHandler != NULL) return;
     oldSigHandler = signal(SIGINT, newSigHandler);
     profAclMgrObjPtr = ptr;
     MSPROF_LOGI("RegisterSiganlHandler done");
