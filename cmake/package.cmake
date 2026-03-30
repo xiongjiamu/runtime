@@ -479,7 +479,7 @@ install(FILES
     ${CMAKE_BINARY_DIR}/lib_acl/dcache_lock_mix.o
     ${CMAKE_BINARY_DIR}/lib_acl/libascend_kms.so
     DESTINATION ${INSTALL_DIR}
-    ${OPTIONAL}
+    OPTIONAL
     COMPONENT npu-runtime
 )
 
