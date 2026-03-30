@@ -16,9 +16,9 @@ constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 
 namespace cce {
 namespace runtime {
-static void MacroInitSolomon(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitSolomon(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     uint32_t rtsqDepth = 2049U;
     value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = rtsqDepth - 35U;

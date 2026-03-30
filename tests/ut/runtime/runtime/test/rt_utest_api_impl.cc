@@ -1104,14 +1104,6 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
     rtInstance->SetArchType(archType);
 }
 
-TEST_F(ApiImplTest, ut_GetSocVersionStrEx_null)
-{
-    rtError_t error = -1;
-    rtSocType_t socType = SOC_END;
-    const std::string ret = GetSocVersionStrByType(socType);
-    EXPECT_EQ(ret == std::string(), true);
-}
-
 TEST_F(ApiImplTest, SetIpcMemPid_01)
 {
     rtError_t error;
