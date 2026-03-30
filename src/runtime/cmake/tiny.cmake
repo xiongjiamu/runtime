@@ -260,7 +260,6 @@ set(libruntime_common_src_files
 )
 
 set(libruntime_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
 )
 
 #------------------------- runtime v100 -------------------------
