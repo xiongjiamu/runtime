@@ -304,23 +304,23 @@ struct DevProperties final {
     uint64_t engineWaitCompletionTImeout;
     int32_t reportWaitTimeout;
     // 以下字段从 RtIniAttributes 迁移而来
-    uint32_t maxPersistTaskNum;
-    uint32_t maxSupportTaskNum;
-    uint32_t stubEventCount;
-    int32_t maxReportTimeoutCnt;
-    uint32_t rtcqDepth;
-    uint32_t baseAicpuStreamId;
-    uint32_t expandStreamRsvTaskNum;
-    uint32_t expandStreamSqDepthAdapt;
-    uint32_t expandStreamAdditionalSqeNum;
-    uint32_t rsvAicpuStreamNum;
-    uint32_t maxPhysicalStreamNum;
+    uint32_t maxPersistTaskNum = 0U;
+    uint32_t maxSupportTaskNum = 0U;
+    uint32_t stubEventCount = 0U;
+    int32_t maxReportTimeoutCnt = 0;
+    uint32_t rtcqDepth = 0U;
+    uint32_t baseAicpuStreamId = 0U;
+    uint32_t expandStreamRsvTaskNum = 0U;
+    uint32_t expandStreamSqDepthAdapt = 0U;
+    uint32_t expandStreamAdditionalSqeNum = 0U;
+    uint32_t rsvAicpuStreamNum = 0U;
+    uint32_t maxPhysicalStreamNum = 0U;
     // 以下字段由 RtIniAttributes 赋值
-    uint32_t maxAllocStreamNum;
-    uint32_t rtsqDepth;
-    uint32_t maxTaskNumPerStream;
-    uint32_t maxTaskNumPerHugeStream;
-    uint32_t rtsqReservedTaskNum;
+    uint32_t maxAllocStreamNum = 0U;
+    uint32_t rtsqDepth = 0U;
+    uint32_t maxTaskNumPerStream = 0U;
+    uint32_t maxTaskNumPerHugeStream = 0U;
+    uint32_t rtsqReservedTaskNum = 0U;
 };
 }
 }

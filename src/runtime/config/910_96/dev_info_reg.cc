@@ -208,7 +208,7 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .maxSupportTaskNum = 1000000U,
     .stubEventCount = 131072U,
     .maxReportTimeoutCnt = 36,
-    .rtcqDepth = 4096U,
+    .rtcqDepth = 2049U,
     .baseAicpuStreamId = 1024U,
     .expandStreamRsvTaskNum = 0U,
     .expandStreamSqDepthAdapt = 0U,
@@ -217,7 +217,7 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .maxPhysicalStreamNum = 2016U,
     .maxAllocStreamNum = 2016U,
     .rtsqDepth = 2049U,
-    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerStream = 2014U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
 };

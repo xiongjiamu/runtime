@@ -304,6 +304,12 @@ void Runtime::MacroInit(const rtChipType_t chipTypeValue)
     }
     func.iniAttrsInitFunc(socType_, iniAttrs_);
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
+    if (func.devPropsUpdateFunc != nullptr) {
+        DevProperties props;
+        GET_DEV_PROPERTIES(chipTypeValue, props);
+        func.devPropsUpdateFunc(props);
+        SET_DEV_PROPERTIES(chipTypeValue, props);
+    }
     return;
 }
 

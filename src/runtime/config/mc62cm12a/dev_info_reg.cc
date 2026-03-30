@@ -210,7 +210,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .maxPhysicalStreamNum = 159U,
     .maxAllocStreamNum = 159U,
     .rtsqDepth = 4089U,
-    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerStream = 4054U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
 };

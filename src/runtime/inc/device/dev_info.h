@@ -23,9 +23,13 @@ struct RtIniAttributes {
 
 using INI_ATTRS_INIT_FUNC = void (*)(rtSocType_t, RtIniAttributes &);
 
+struct DevProperties;
+using DEV_PROPS_UPDATE_FUNC = void (*)(DevProperties &);
+
 // Dynamic attribute processing, which is registered in the SO opened in dlopen mode,
 struct DevDynInfoProcFunc {
     INI_ATTRS_INIT_FUNC iniAttrsInitFunc;
+    DEV_PROPS_UPDATE_FUNC devPropsUpdateFunc = nullptr;
 };
 }  // namespace runtime
 }  // namespace cce

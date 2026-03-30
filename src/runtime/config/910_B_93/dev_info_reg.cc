@@ -267,7 +267,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .maxPhysicalStreamNum = 2038U,
     .maxAllocStreamNum = 32768U,
     .rtsqDepth = 2048U,
-    .maxTaskNumPerStream = 0U,
+    .maxTaskNumPerStream = 2013U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
 };

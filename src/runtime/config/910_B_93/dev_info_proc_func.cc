@@ -10,6 +10,7 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 #include "ini_parse_utils.h"
+#include "npu_driver.hpp"
 
 namespace cce {
 namespace runtime {
@@ -18,8 +19,16 @@ static void MacroInit910B(rtSocType_t socType, RtIniAttributes &iniAttrs)
     ParseIniFile(socType, iniAttrs);
 }
 
+static void UpdateDevProps910B(DevProperties &props)
+{
+    if (NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND)) {
+        props.baseAicpuStreamId = 32768U;  // 32*1024
+    }
+}
+
 static DevDynInfoProcFunc CHIP_910B_PROC_FUNC = {
     .iniAttrsInitFunc = &MacroInit910B,
+    .devPropsUpdateFunc = &UpdateDevProps910B,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_910_B_93, CHIP_910B_PROC_FUNC);

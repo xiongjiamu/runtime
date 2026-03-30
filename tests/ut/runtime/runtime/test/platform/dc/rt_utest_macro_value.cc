@@ -40,9 +40,6 @@ TEST_F(MacroInitValueTest, MacroInitValue)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
-    RtIniAttributes &attrs = Runtime::iniAttrs_;
-    UNUSED(attrs);
-
     DevProperties props;
     EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_DC, props), RT_ERROR_NONE);
     EXPECT_EQ(props.maxPersistTaskNum, 32760U);
