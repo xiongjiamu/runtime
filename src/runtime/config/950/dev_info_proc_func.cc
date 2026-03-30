@@ -9,44 +9,19 @@
  */
 #include "dev_info.h"
 #include "dev_info_manage.h"
-namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
-}  // namespace
+#include "ini_parse_utils.h"
 
 namespace cce {
 namespace runtime {
-static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitDavid(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
-    UNUSED(socType);
-    uint32_t rtsqDepth = 2049U;
-    value.maxPersistTaskNum = 60000U;
-    value.maxTaskNumPerStream = rtsqDepth - 35U;
-    value.pctraceFileLength = 4864U;
-    value.pctraceFileHead = 128U;
-    value.maxAllocStreamNum = 64U * 1024U - 1U;
-    value.maxSinkTaskNum = value.maxAllocStreamNum * 2048U;
-    value.maxSupportTaskNum = value.maxAllocStreamNum * 2048U;
-
-    value.stubEventCount = 131072U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.maxModelNum = 2048U;
-    value.rtsqDepth = rtsqDepth;
-    value.rtcqDepth = rtsqDepth;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.expandStreamRsvTaskNum = 8U;
-    value.expandStreamSqDepthAdapt = 7U;
-    value.expandStreamAdditionalSqeNum = 8U;
-    value.rsvAicpuStreamNum = 0U;
-    value.maxPhysicalStreamNum = 2016U;
+    ParseIniFile(socType, iniAttrs);
 }
 
 static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {
-    .macroInitFunc = &MacroInitDavid,
+    .iniAttrsInitFunc = &MacroInitDavid,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_DAVID, CHIP_DAVID_PROC_FUNC);
-}
-}
+}  // namespace runtime
+}  // namespace cce
