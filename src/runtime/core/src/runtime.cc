@@ -264,8 +264,9 @@ void Runtime::CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const ch
     if (iniValue == propsValue) {
         return;
     }
-    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], skip update.",
+    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.",
            fieldName, iniValue, propsValue);
+    propsValue = iniValue;
 }
 
 void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes &iniAttrs)
@@ -286,6 +287,7 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
         CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
     }
 
+    SET_DEV_PROPERTIES(chipTypeValue, props);
     starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 }
 

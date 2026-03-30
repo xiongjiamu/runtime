@@ -205,8 +205,9 @@
 
 - [ ] 实现 `CompareAndUpdate()` 函数：
   - `RtIniAttributes` 值为 0 → 不更新，保留 DevProperties 原值
-  - `RtIniAttributes` 值非 0 且与 DevProperties 值一致 → 正常更新
-  - `RtIniAttributes` 值非 0 但与 DevProperties 值不一致 → 打印 Error 日志（含两者的值），暂不更新
+  - `RtIniAttributes` 值非 0 且与 DevProperties 值一致 → 无需更新
+  - `RtIniAttributes` 值非 0 但与 DevProperties 值不一致 → 打印 Error 日志（含两者的值），以 ini 值为准更新
+- [ ] 比对更新完成后，通过 `SET_DEV_PROPERTIES` 将更新后的 props 写回 `DevInfoManage`
 - [ ] 对 5 个字段执行比对更新：
   - [ ] `maxAllocStreamNum` ← `normalStreamNum`
   - [ ] `rtsqDepth` ← `normalStreamDepth`

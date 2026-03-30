@@ -1231,22 +1231,25 @@ struct RtIniAttributes {
 **比对更新伪代码**：
 
 ```cpp
-// 通用比对更新函数
+// 通用比对更新函数：ini 值非零时用 ini 值更新 DevProperties 字段，值不一致时打 Error 日志
 void CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const char *fieldName)
 {
     if (iniValue == 0U) {
         return;  // ini 未配置或解析失败，保留原值
     }
     if (iniValue == propsValue) {
-        propsValue = iniValue;  // 值一致，正常更新
-        return;
+        return;  // 值一致，无需更新
     }
-    // 值不一致，打印 Error 日志，暂不更新
-    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], skip update.",
+    // 值不一致，打印 Error 日志并更新为 ini 值
+    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.",
            fieldName, iniValue, propsValue);
+    propsValue = iniValue;
 }
 
 // 使用示例
+DevProperties props;
+GET_DEV_PROPERTIES(chipTypeValue, props);
+
 CompareAndUpdate(props.maxAllocStreamNum, iniAttrs.normalStreamNum, "maxAllocStreamNum");
 CompareAndUpdate(props.rtsqDepth, iniAttrs.normalStreamDepth, "rtsqDepth");
 CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
@@ -1259,9 +1262,13 @@ if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
 } else if (iniAttrs.normalStreamDepth != 0U) {
     CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
 }
+
+// 将更新后的 props 写回 DevInfoManage
+SET_DEV_PROPERTIES(chipTypeValue, props);
+starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 ```
 
-> **设计意图**：切换初期通过比对验证确保 ini 配置值与原硬编码值完全一致，避免因 ini 配置错误导致运行时行为变化。当所有平台验证通过后，可去掉比对逻辑改为直接赋值。
+> **设计意图**：ini 值为最终权威配置源。当 ini 值与 DevProperties 硬编码值不一致时，打 Error 日志以便排查配置差异，同时以 ini 值为准更新 DevProperties。更新后通过 `SET_DEV_PROPERTIES` 写回 `DevInfoManage`，确保后续所有通过 `GET_DEV_PROPERTIES` 获取的值为 ini 覆盖后的最终值。
 
 #### 4.2.4 原 RtMacroValue 20 个字段处置方式
 
