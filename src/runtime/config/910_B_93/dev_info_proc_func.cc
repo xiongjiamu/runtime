@@ -9,16 +9,10 @@
  */
 #include "dev_info.h"
 #include "dev_info_manage.h"
-#include "ini_parse_utils.h"
 #include "npu_driver.hpp"
 
 namespace cce {
 namespace runtime {
-static void IniAttrsInit910B(rtSocType_t socType, RtIniAttributes &iniAttrs)
-{
-    ParseIniFile(socType, iniAttrs);
-}
-
 static void UpdateDevProps910B(DevProperties &props)
 {
     if (NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND)) {
@@ -27,7 +21,6 @@ static void UpdateDevProps910B(DevProperties &props)
 }
 
 static DevDynInfoProcFunc CHIP_910B_PROC_FUNC = {
-    .iniAttrsInitFunc = &IniAttrsInit910B,
     .devPropsUpdateFunc = &UpdateDevProps910B,
 };
 

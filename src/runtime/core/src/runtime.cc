@@ -45,6 +45,7 @@
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
 #include "soc_info.h"
+#include "ini_parse_utils.h"
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
@@ -297,29 +298,23 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
 
 void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
 {
-    DevDynInfoProcFunc func{};
-    const rtError_t ret = GET_DEV_INFO_PROC_FUNC(chipTypeValue, func);
-    if ((ret != RT_ERROR_NONE) || (func.iniAttrsInitFunc == nullptr)) {
-        RT_LOG(RT_LOG_WARNING,
-            "can not get chip[%d] reg info, ret[%d], use default value.",
-            static_cast<int32_t>(chipTypeValue),
-            ret);
-        DevProperties fallbackProps;
-        if (GET_DEV_PROPERTIES(chipTypeValue, fallbackProps) == RT_ERROR_NONE) {
-            starsPendingMax_ = fallbackProps.rtsqDepth * 3U / 4U;
-        }
-        return;
-    }
     const rtSocType_t socType = GlobalContainer::GetSocType();
-    func.iniAttrsInitFunc(socType, iniAttrs_);
+    ParseIniFile(socType, iniAttrs_);
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
-    if (func.devPropsUpdateFunc != nullptr) {
+
+    DevDynInfoProcFunc func{};
+    if (GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE &&
+        func.devPropsUpdateFunc != nullptr) {
         DevProperties props;
         GET_DEV_PROPERTIES(chipTypeValue, props);
         func.devPropsUpdateFunc(props);
         SET_DEV_PROPERTIES(chipTypeValue, props);
     }
-    return;
+
+    DevProperties finalProps;
+    if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
+        starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+    }
 }
 
 void Runtime::TsdClientInit()
