@@ -34,7 +34,6 @@
 #include "ctrl_stream.hpp"
 #include "runtime.hpp"
 #include "runtime_keeper.h"
-#include "config.hpp"
 #include "mockcpp/mockcpp.hpp"
 #include "uma_arg_loader.hpp"
 #include "driver/ascend_hal.h"
