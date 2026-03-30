@@ -1131,6 +1131,26 @@ rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(shareableHandle);
+    UNUSED(memPool);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(memPool);
+    UNUSED(shareableHandle);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams)
 {
     UNUSED(mdl);

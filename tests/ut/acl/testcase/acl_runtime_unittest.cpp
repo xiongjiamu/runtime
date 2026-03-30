@@ -12,7 +12,6 @@
 #include <iostream>
 
 #include "acl/acl.h"
-#include "acl/error_codes/rt_error_codes.h"
 #include "common/log_inner.h"
 #include "acl/acl_rt.h"
 #include "acl_rt_impl_base.h"
@@ -7457,4 +7456,36 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportToShareableHandle)
+{
+    aclrtMemHandleType handleType = ACL_MEM_HANDLE_TYPE_POSIX;
+    unsigned int flag = 0ULL;
+    void *shareableHandle = nullptr;
+    aclrtMemPool memPool = (void*)0xff;
+    aclError error = aclrtMemPoolExportToShareableHandle(shareableHandle, memPool, handleType, flag);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolExportToShareableHandle(_, _, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolExportToShareableHandle(shareableHandle, memPool, handleType, flag);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportToShareableHandle)
+{
+    aclrtMemHandleType handleType = ACL_MEM_HANDLE_TYPE_POSIX;
+    unsigned int flag = 0ULL;
+    void *shareableHandle = (void*)0xff;
+    aclrtMemPool memPool = (void*)0xff;
+    aclError error = aclrtMemPoolImportToShareableHandle(&memPool, shareableHandle, handleType, flag);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportToShareableHandle(_, _, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolImportToShareableHandle(&memPool, shareableHandle, handleType, flag);
+    EXPECT_NE(error, ACL_SUCCESS);
 }

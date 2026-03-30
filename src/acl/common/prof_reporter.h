@@ -285,6 +285,8 @@ namespace acl {
         AclrtMemPoolMallocAsync,
  	    AclrtMemPoolFreeAsync,
         AclrtMemPoolTrimTo,
+        AclrtMemPoolExportToShareableHandle,
+        AclrtMemPoolImportToShareableHandle,
         AclmdlRITaskGetSeqId,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,

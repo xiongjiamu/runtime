@@ -372,6 +372,24 @@ rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(shareableHandle);
+    UNUSED(memPool);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(memPool);
+    UNUSED(shareableHandle);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
 {

@@ -119,7 +119,7 @@ enum class ReuseFlag : int32_t {
 
 class SegmentManager {
 public:
-    SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete);
+    SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete, bool isIPCPool);
     ~SegmentManager();
     rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag);
     rtError_t SegmentFree(uint64_t ptr, bool forceFree = false);
@@ -190,10 +190,10 @@ public:
     }
     rtError_t Init();
     ~PoolRegistry();
-    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
+    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool, bool isIPCPool);
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
     rtError_t RemoveMemPool(SegmentManager* memPool);
-    static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
+    static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction, bool isIPCPool);
     static inline void DeleteManager(SegmentManager*& manager);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const;

@@ -5685,6 +5685,10 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va,
  */
 DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
 
+DLLEXPORT DV_ONLINE drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
+
 #ifdef __cplusplus
 }
 #endif

@@ -127,6 +127,32 @@ ACL_FUNC_VISIBILITY aclError aclrtMemPoolFreeAsync(void *ptr, aclrtStream stream
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemPoolTrimTo(aclrtMemPool memPool, size_t minBytesToKeep);
 
+/**
+ * @ingroup AscendCL
+ * @brief Export shareablehandle from SOMA memPool
+ *
+ * @param shareableHandle [OUT] Shareable handle
+ * @param memPool [IN] SOMA memPool
+ * @param handleType [IN] HandleType
+ * @param flags [IN] Always 0
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportToShareableHandle(void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief Import shareablehandle to create SOMA memPool
+ *
+ * @param memPool [OUT] SOMA memPool
+ * @param shareableHandle [IN] Shareable handle
+ * @param handleType [IN] HandleType
+ * @param flags [IN] Always 0
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportToShareableHandle(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags);
+
 #ifdef __cplusplus
 }
 #endif
