@@ -936,12 +936,12 @@ TEST_F(ADX_DUMP_FP16_UTEST, AdxDumpFP16_InfAndNan)
 
     // NaN
     Adx::fp16_t nanVal(0x7C01);
-    std::cout << "NaN  (0x7C01) -> " << nanVal << std::endl;
+    std::cout << "NaN  (0x7C01) -> " << nanVal.toFloat() << std::endl;
     EXPECT_TRUE(std::isnan(nanVal.toFloat()));
     
     // NaN
     Adx::fp16_t nanVal2(0x7FFF);
-    std::cout << "NaN  (0x7FFF) -> " << nanVal2 << std::endl;
+    std::cout << "NaN  (0x7FFF) -> " << nanVal2.toFloat() << std::endl;
     EXPECT_TRUE(std::isnan(nanVal2.toFloat()));
 }
 
