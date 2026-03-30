@@ -9,38 +9,19 @@
  */
 #include "dev_info.h"
 #include "dev_info_manage.h"
-namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT_STARS = 360;
-}  // namespace
+#include "ini_parse_utils.h"
 
 namespace cce {
 namespace runtime {
-// 1910b tiny
-static void MacroInitMini5612(rtSocType_t socType, RtMacroValue &value)
+static void IniAttrsInitMini5612(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
-    UNUSED(socType);
-    value.maxPersistTaskNum = 65535U;
-    value.maxTaskNumPerStream = 2010U;
-    value.maxSinkTaskNum = 1000000U;
-    value.maxSupportTaskNum = 2000000U;
-    value.pctraceFileLength = (4U * 1024U) + 6U;
-    value.maxAllocStreamNum = 480U;
-    value.pctraceFileHead = 32U;
-    value.stubEventCount = 1024U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT_STARS;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.maxModelNum = 2048U;
-    value.rtsqDepth = 2048U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
+    ParseIniFile(socType, iniAttrs);
 }
 
 static DevDynInfoProcFunc CHIP_5612_PROC_FUNC = {
-    .macroInitFunc = &MacroInitMini5612,
+    .iniAttrsInitFunc = &IniAttrsInitMini5612,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_ASCEND_031, CHIP_5612_PROC_FUNC);
-}
-}
+}  // namespace runtime
+}  // namespace cce

@@ -9,37 +9,19 @@
  */
 #include "dev_info.h"
 #include "dev_info_manage.h"
-namespace {
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
-}  // namespace
+#include "ini_parse_utils.h"
 
 namespace cce {
 namespace runtime {
-
-static void MacroInitCloud(rtSocType_t socType, RtMacroValue &value)
+static void IniAttrsInitCloud(rtSocType_t socType, RtIniAttributes &iniAttrs)
 {
-    UNUSED(socType);
-    value.maxPersistTaskNum = 60000U;
-    value.maxTaskNumPerStream = 2042U;
-    value.maxSinkTaskNum = 2048U * 2042U;
-    value.maxSupportTaskNum = 2048U * 2042U;
-    value.pctraceFileLength = 4864U;
-    value.pctraceFileHead = 128U;
-    value.maxAllocStreamNum = 2016U;
-    value.stubEventCount = 65536U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
-    value.maxTaskNumPerHugeStream = 0U;
-    value.maxAllocHugeStreamNum = 0U;
-    value.maxModelNum = 1024U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
+    ParseIniFile(socType, iniAttrs);
 }
 
 static DevDynInfoProcFunc CHIP_CLOUD_PROC_FUNC = {
-    .macroInitFunc = &MacroInitCloud,
+    .iniAttrsInitFunc = &IniAttrsInitCloud,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_CLOUD, CHIP_CLOUD_PROC_FUNC);
-}
-}
+}  // namespace runtime
+}  // namespace cce
