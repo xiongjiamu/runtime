@@ -89,7 +89,7 @@ static void Fp16Normalize(int16_t &exp, uint16_t &man)
  * @return  Return float/fp32 value of fpVal which is the value of fp16_t object
  */
 static float fp16ToFloat(const uint16_t &fpVal)
-{ 
+{
     uint16_t hfSign;
     uint16_t hfMan;
     int16_t hfExp;
