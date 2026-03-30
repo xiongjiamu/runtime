@@ -160,29 +160,28 @@ TEST_F(ChipRuntimeTest, SocTypeInit)
     rtInstance->CheckVirtualMachineMode(aicoreNum, virAicoreNum);
 }
 
-
-TEST_F(ChipRuntimeTest, MacroInit)
+TEST_F(ChipRuntimeTest, IniAttrsInit)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->MacroInit(CHIP_CLOUD);
+    rtInstance->IniAttrsInit(CHIP_CLOUD);
 
-    rtInstance->MacroInit(CHIP_ADC);
+    rtInstance->IniAttrsInit(CHIP_ADC);
 
-    rtInstance->MacroInit(CHIP_DC);
+    rtInstance->IniAttrsInit(CHIP_DC);
 
-    rtInstance->MacroInit(CHIP_END);
+    rtInstance->IniAttrsInit(CHIP_END);
 
-    rtInstance->MacroInit(CHIP_AS31XM1);
+    rtInstance->IniAttrsInit(CHIP_AS31XM1);
 
-    rtInstance->MacroInit(CHIP_610LITE);
+    rtInstance->IniAttrsInit(CHIP_610LITE);
 
-    rtInstance->MacroInit(CHIP_END);
+    rtInstance->IniAttrsInit(CHIP_END);
 
-    rtInstance->MacroInit(CHIP_AS31XM1);
+    rtInstance->IniAttrsInit(CHIP_AS31XM1);
 
-    rtInstance->MacroInit(CHIP_610LITE);
+    rtInstance->IniAttrsInit(CHIP_610LITE);
 }
 
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)
