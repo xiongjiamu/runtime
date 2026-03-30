@@ -14,7 +14,7 @@ namespace Adx {
 namespace {
 inline float uint32ToFloat(uint32_t val) {
     float result;
-    std::memcpy(&result, &val, sizeof(float));
+    memcpy_s(&result, sizeof(result), &val, sizeof(val));
     return result;
 }
 }
@@ -89,8 +89,6 @@ static void Fp16Normalize(int16_t &exp, uint16_t &man)
  */
 static float fp16ToFloat(const uint16_t &fpVal)
 {
-    float ret;
- 
     uint16_t hfSign;
     uint16_t hfMan;
     int16_t hfExp;
