@@ -24,6 +24,8 @@
 #include "runtime/rt_inner_device.h"
 #include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
+#include "runtime/rt_inner_xpu.h"
+
 
 namespace cce {
 namespace runtime {
