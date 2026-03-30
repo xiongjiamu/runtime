@@ -14,6 +14,8 @@
 
 namespace cce {
 namespace runtime {
+<<<<<<< HEAD
+=======
 
 enum rtSocType_t : std::uint8_t {
     SOC_BEGIN = 0,
@@ -113,6 +115,7 @@ typedef enum tagRtArchType {
     ARCH_END,
 } rtArchType_t;
 
+>>>>>>> dfeacb39c6d2114a57661fa8bec8d7aaebfd11ea
 typedef enum tagRtChipType {
     CHIP_BEGIN = 0,
     CHIP_MINI = CHIP_BEGIN,
