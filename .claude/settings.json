@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(~/.claude/skills/runtime-commit-amend/**)",
+      "Edit(~/.claude/skills/runtime-format/**)"
+    ]
+  }
+}
