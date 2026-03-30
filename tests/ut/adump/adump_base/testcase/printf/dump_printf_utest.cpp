@@ -923,25 +923,21 @@ TEST_F(ADX_DUMP_FP16_UTEST, AdxDumpFP16_Large)
 TEST_F(ADX_DUMP_FP16_UTEST, AdxDumpFP16_InfAndNan)
 {
     // +Infinity
-    Adx::fp16_t posInf(0x7C00);
-    std::cout << "+Inf (0x7C00) -> " << posInf.toFloat() << std::endl;
+    Adx::fp16_t posInf(static_cast<uint16_t>(0x7C00));
     EXPECT_TRUE(std::isinf(posInf.toFloat()));
     EXPECT_GT(posInf.toFloat(), 0.0f);
 
     // -Infinity
-    Adx::fp16_t negInf(0xFC00);
-    std::cout << "+Inf (0xFC00) -> " << negInf.toFloat() << std::endl;
+    Adx::fp16_t negInf(static_cast<uint16_t>(0xFC00));
     EXPECT_TRUE(std::isinf(negInf.toFloat()));
     EXPECT_LT(negInf.toFloat(), 0.0f);
 
     // NaN
-    Adx::fp16_t nanVal(0x7C01);
-    std::cout << "NaN  (0x7C01) -> " << nanVal.toFloat() << std::endl;
+    Adx::fp16_t nanVal(static_cast<uint16_t>(0x7C01));
     EXPECT_TRUE(std::isnan(nanVal.toFloat()));
     
     // NaN
-    Adx::fp16_t nanVal2(0x7FFF);
-    std::cout << "NaN  (0x7FFF) -> " << nanVal2.toFloat() << std::endl;
+    Adx::fp16_t nanVal2(static_cast<uint16_t>(0x7FFF));
     EXPECT_TRUE(std::isnan(nanVal2.toFloat()));
 }
 
