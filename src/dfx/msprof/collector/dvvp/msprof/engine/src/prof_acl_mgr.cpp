@@ -282,7 +282,7 @@ static void newSigHandler(int signum) {
         MSPROF_LOGI("do finalize");
         profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
+    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         MSPROF_LOGI("do old handler");
         oldSigHandler(signum);
     }
@@ -290,6 +290,10 @@ static void newSigHandler(int signum) {
 }
 
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
+    if (oldSigHandler != NULL) {
+        MSPROF_LOGI("second register, skip");
+        return;
+    }
     oldSigHandler = signal(SIGINT, newSigHandler);
     profAclMgrObjPtr = ptr;
     MSPROF_LOGI("RegisterSiganlHandler done");
