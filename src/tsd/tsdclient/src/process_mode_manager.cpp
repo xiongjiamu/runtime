@@ -2195,7 +2195,7 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     std::string packageTitle;
     (void)GetPackageTitle(packageTitle);
     std::string shortSocVersion;
-    (void)GetShortSocVersion(shortSocVersion);
+    // (void)GetShortSocVersion(shortSocVersion);
     packageTitle = packageTitle + ";" + shortSocVersion;
     PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
     ret = pkgConInst->ParseConfigDataFromFile(packageTitle);
