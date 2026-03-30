@@ -35,6 +35,7 @@ struct RtMacroValue {
     uint32_t expandStreamAdditionalSqeNum;
     uint32_t rsvAicpuStreamNum;
     uint32_t maxPhysicalStreamNum;
+    uint32_t npuArch;
 };
 
 using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);
