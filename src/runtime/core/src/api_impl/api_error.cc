@@ -5126,12 +5126,14 @@ rtError_t ApiErrorDecorator::EschedQueryInfo(const uint32_t devId, const rtEsche
     return impl_->EschedQueryInfo(realDeviceId, type, inPut, outPut);
 }
 
-rtError_t ApiErrorDecorator::ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType)
+rtError_t ApiErrorDecorator::ModelCheckArchVersion(const char_t *socVersion, const char_t *omsocVersion)
 {
     NULL_PTR_RETURN_MSG_OUTER(omArchVersion, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(archType) >= ARCH_END, RT_ERROR_INVALID_VALUE, 
-        archType, "less than " + std::to_string(ARCH_END));
-    return impl_->ModelCheckArchVersion(omArchVersion, archType);
+    if (omsocVersion != nullptr && omsocVersion[0U] == '\0') {
+        RT_LOG(RT_LOG_ERROR, "input omsocVersion is null, please check.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return impl_->ModelCheckArchVersion(socVersion, omsocVersion);
 }
 
 rtError_t ApiErrorDecorator::ReserveMemAddress(void** devPtr, size_t size, size_t alignment, void *devAddr,

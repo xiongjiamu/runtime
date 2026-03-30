@@ -15,7 +15,7 @@
 
 namespace cce {
 namespace runtime {
-static constexpr rtSocInfo_t CHIP_610LITE_SOC_INFO[] = {{SOC_ASCEND610Lite, CHIP_610LITE, ARCH_M310, "Ascend610Lite"}};
+static constexpr rtSocInfo_t CHIP_610LITE_SOC_INFO[] = {{CHIP_610LITE, "Ascend610Lite"}};
 
 BATCH_REGISTER_SOC_INFO(CHIP_610LITE_SOC_INFO, sizeof(CHIP_610LITE_SOC_INFO) / sizeof(rtSocInfo_t));
 
