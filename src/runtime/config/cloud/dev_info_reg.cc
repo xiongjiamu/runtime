@@ -17,7 +17,6 @@ namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_CLOUD_SOC_INFO[] = {
     {SOC_ASCEND910A, CHIP_CLOUD, ARCH_C100, "Ascend910A"},
-    {SOC_ASCEND910A, CHIP_CLOUD, ARCH_C100, "Ascend910"},
     {SOC_ASCEND910B, CHIP_CLOUD, ARCH_C100, "Ascend910B"},
     {SOC_ASCEND910ProA, CHIP_CLOUD, ARCH_C100, "Ascend910ProA"},
     {SOC_ASCEND910ProB, CHIP_CLOUD, ARCH_C100, "Ascend910ProB"},
