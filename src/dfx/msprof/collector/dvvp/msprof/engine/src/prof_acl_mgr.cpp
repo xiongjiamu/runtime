@@ -2171,14 +2171,9 @@ void ProfAclMgr::DoFinalizeHandle(void) const
 
 int32_t ProfAclMgr::MsprofFinalizeHandle(void)
 {
-    if (ProfAclMgr::instance()->IsModeOff()) {
-        MSPROF_LOGW("isModeOff %d", ProfAclMgr::instance()->IsModeOff());
-    }
-    if (ProfAclMgr::instance()->IsSubscribeMode()) {
-        MSPROF_LOGW("isSubscribe %d", ProfAclMgr::instance()->IsSubscribeMode());
-    }
     if (ProfAclMgr::instance()->IsModeOff() || ProfAclMgr::instance()->IsSubscribeMode()) {
         MSPROF_LOGW("Finalize profiling not common or aclapi task.");
+        return MSPROF_ERROR_NONE;
     }
 
     DoFinalizeHandle();
