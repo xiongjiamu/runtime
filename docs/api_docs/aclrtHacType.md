@@ -1,5 +1,7 @@
 # aclrtHacType
 
+HAC（Hardware Accelerator Controller），硬件加速器模块。
+
 ```
 typedef enum {
     ACL_RT_HAC_TYPE_STARS = 0, // System Task and Resource Scheduler
