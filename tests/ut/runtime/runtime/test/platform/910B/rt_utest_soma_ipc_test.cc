@@ -118,3 +118,39 @@ TEST_F(CloudV2ApiTestSOMAIPC, rtMemPoolIPC_TEST_Failed)
 
     delete device;
 }
+
+TEST_F(CloudV2ApiTestSOMAIPC, rtMemPoolIPC_TEST_IPCAccess)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0};
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtError_t error = SomaApi::StreamMemPoolCreate(&memPool, &poolProps, true);
+
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    SegmentManager *mempool = RtPtrToPtr<SegmentManager*>(memPool);
+
+    error = mempool->SetAttribute(rtMemPoolAttrUsedMemHigh, nullptr);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = mempool->GetAttribute(rtMemPoolAttrUsedMemHigh, nullptr);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = mempool->TrimTo(0);
+    Segment seg = Segment(1, 1);
+    Segment *segx = &seg;
+    ReuseFlag f = ReuseFlag::REUSE_FLAG_STANDARD;
+    error = mempool->SegmentAlloc(segx, 1, 1, f);
+    EXPECT_NE(error, RT_ERROR_NONE);    
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
