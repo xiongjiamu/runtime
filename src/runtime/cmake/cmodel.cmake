@@ -325,6 +325,7 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/utils/aicpu_scheduler_agent.cc
     ${RUNTIME_CORE_DIR}/src/device/device_msg_handler.cc
     ${RUNTIME_CORE_DIR}/src/device/aicpu_err_msg.cc
+    ${RUNTIME_CORE_DIR}/src/device/ini_parse_utils.cc
     ${RUNTIME_CORE_DIR}/src/stream/dvpp_grp.cc
     ${RUNTIME_CORE_DIR}/src/engine/engine.cc
     ${RUNTIME_CORE_DIR}/src/engine/hwts/package_rebuilder.cc
@@ -436,6 +437,7 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/utils/aicpu_scheduler_agent.cc
     ${RUNTIME_CORE_DIR}/src/device/device_msg_handler.cc
     ${RUNTIME_CORE_DIR}/src/device/aicpu_err_msg.cc
+    ${RUNTIME_CORE_DIR}/src/device/ini_parse_utils.cc
     ${RUNTIME_CORE_DIR}/src/task/host_task.cc
     ${RUNTIME_CORE_DIR}/src/stream/dvpp_grp.cc
     ${RUNTIME_CORE_DIR}/src/task/ctrl_res_pool.cpp
@@ -550,15 +552,7 @@ set(RUNTIME_CMODEL_INC_DIR
 )
 
 set(libruntime_model_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
 )
 
 if(NOT ${TARGET_SYSTEM_NAME} STREQUAL "Windows")
@@ -613,9 +607,6 @@ target_link_libraries(runtime_model PRIVATE
 )
 
 set(libruntime_cmodel_v200_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/950/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
 )
 
 add_library(runtime_model_v200 OBJECT EXCLUDE_FROM_ALL
