@@ -40,6 +40,7 @@
 #include "task_fail_callback_manager.hpp"
 #include "model.hpp"
 #include "subscribe.hpp"
+#include "rdma_task.h"
 #include <fstream>
 #include <stdio.h>
 #include <stdlib.h>
@@ -147,6 +148,77 @@ TEST_F(CloudV2ApiAbnormalTest, rtNpuGetFloatStatusAbnormal)
     rtError_t error;
     error = rtNpuGetFloatStatus(nullptr, 0, 0, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST(RdmaPiValueModifyTaskTest, ConstructSqeRdmaPiValueModifyTaskSuccess)
+{
+    Stream *stream = static_cast<Stream *>(malloc(sizeof(Stream)));
+    ASSERT_NE(stream, nullptr);
+    (void)memset_s(stream, sizeof(Stream), 0, sizeof(Stream));
+    stream->streamId_ = 7;
+
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream;
+    taskInfo.id = 123U;
+    taskInfo.u.rdmaPiValueModifyInfo.funCallMemAddrAlign = reinterpret_cast<void *>(0x12345000UL);
+
+    MOCKER(PrintSqe).stubs();
+
+    rtStarsSqe_t command = {};
+    ConstructSqeRdmaPiValueModifyTask(&taskInfo, &command);
+
+    const RtStarsFunctionCallSqe &sqe = command.fuctionCallSqe;
+    EXPECT_EQ(sqe.kernel_credit, RT_STARS_DEFAULT_KERNEL_CREDIT);
+    EXPECT_EQ(sqe.csc, 1U);
+    EXPECT_EQ(sqe.sqeHeader.type, RT_STARS_SQE_TYPE_COND);
+    EXPECT_EQ(sqe.sqeHeader.l1_lock, 0U);
+    EXPECT_EQ(sqe.sqeHeader.l1_unlock, 0U);
+    EXPECT_EQ(sqe.sqeHeader.block_dim, 0U);
+    EXPECT_EQ(sqe.sqeHeader.rt_stream_id, static_cast<uint16_t>(taskInfo.stream->Id_()));
+    EXPECT_EQ(sqe.sqeHeader.task_id, taskInfo.id);
+    EXPECT_EQ(sqe.conds_sub_type, CONDS_SUB_TYPE_PI_VALUE_MODIFY);
+
+    free(stream);
+    GlobalMockObject::verify();
+}
+
+TEST(RdmaPiValueModifyTaskTest, RdmaPiValueModifyTaskUnInitSuccess)
+{
+    (void)rtSetSocVersion("Ascend910B1");
+    ASSERT_EQ(rtSetDevice(0), RT_ERROR_NONE);
+    Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
+    ASSERT_NE(rtInstance, nullptr);
+    Device *device = rtInstance->DeviceRetain(0, 0);
+    ASSERT_NE(device, nullptr);
+    Stream *stream = static_cast<Stream *>(malloc(sizeof(Stream)));
+    ASSERT_NE(stream, nullptr);
+    (void)memset_s(stream, sizeof(Stream), 0, sizeof(Stream));
+    stream->device_ = device;
+    stream->streamId_ = 8;
+
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream;
+    taskInfo.u.rdmaPiValueModifyInfo.funCallMemAddr = reinterpret_cast<void *>(0x12345000UL);
+    taskInfo.u.rdmaPiValueModifyInfo.funCallMemAddrAlign = reinterpret_cast<void *>(0x12346000UL);
+    taskInfo.u.rdmaPiValueModifyInfo.dfxAddr = reinterpret_cast<void *>(0x12347000UL);
+    taskInfo.u.rdmaPiValueModifyInfo.rdmaSubContextCount = 2U;
+
+    MOCKER_CPP_VIRTUAL(taskInfo.stream->Device_()->Driver_(), &Driver::DevMemFree)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    RdmaPiValueModifyTaskUnInit(&taskInfo);
+
+    EXPECT_EQ(taskInfo.u.rdmaPiValueModifyInfo.funCallMemAddr, nullptr);
+    EXPECT_EQ(taskInfo.u.rdmaPiValueModifyInfo.funCallMemAddrAlign, nullptr);
+    EXPECT_EQ(taskInfo.u.rdmaPiValueModifyInfo.dfxAddr, nullptr);
+    EXPECT_EQ(taskInfo.u.rdmaPiValueModifyInfo.rdmaSubContextCount, 0U);
+
+    free(stream);
+    rtInstance->DeviceRelease(device);
+    (void)rtDeviceReset(0);
+    GlobalMockObject::verify();
 }
 
 // rts prefix api
