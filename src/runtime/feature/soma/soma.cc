@@ -13,7 +13,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps, bool isIPCPool)
 {
     rtMemPoolProps curPoolProps = *poolProps;
     size_t freeSize = 0;
@@ -29,16 +29,18 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
         phyDevId, static_cast<uint32_t>(error));
 
     SegmentManager *retMemPool = nullptr;
-    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool);
+    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool, isIPCPool);
     ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
 
     RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
-        retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
-    if (error != RT_ERROR_NONE) {
-        (void)SomaApi::DestroyMemPool(retMemPool);
-        RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
-        return error;
+    if (!isIPCPool) {
+        error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(
+            retMemPool->DeviceId(), retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
+        if (error != RT_ERROR_NONE) {
+            (void)SomaApi::DestroyMemPool(retMemPool);
+            RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
+            return error;
+        }
     }
 
     *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool);
@@ -78,7 +80,7 @@ rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
     return RtPtrToPtr<SegmentManager *>(memPool)->GetAttribute(attr, value);
 }
 
-rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool)
+rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool, bool isIPCPool)
 {
     if (poolProps.maxSize == 0) {
         RT_LOG(RT_LOG_DEBUG, "Create stream memory pool by default maxSize.");
@@ -94,7 +96,7 @@ rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, Se
     COND_RETURN_ERROR(poolProps.maxSize > totalSize, RT_ERROR_MEMORY_ALLOCATION,
         "Memory pool size (%zu bytes) exceeds device total memory (%zu bytes).", poolProps.maxSize, totalSize);
 
-    return PoolRegistry::Instance().CreateMemPool(poolProps.maxSize, poolProps.devId, true, retMemPool);
+    return PoolRegistry::Instance().CreateMemPool(poolProps.maxSize, poolProps.devId, true, retMemPool, isIPCPool);
 }
 
 rtError_t SomaApi::CheckMemPool(SegmentManager *memPool)
@@ -120,6 +122,10 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
     size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
  
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     Segment *seg = nullptr;
     rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId, flag);
     COND_RETURN_ERROR((error != RT_ERROR_NONE || seg == nullptr), RT_ERROR_MEM_POOL_ALLOC,
@@ -137,7 +143,6 @@ rtError_t SomaApi::FreeToMemPool(void *ptr, bool forceFree)
     SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%#" PRIx64 ".", p);
- 
     rtError_t error = curMemPool->SegmentFree(p, forceFree);
     ERROR_RETURN(error, "Unable to free ptr=%#" PRIx64 ".", p);
  
@@ -149,6 +154,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
 
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     uint64_t poolBusySize = 0;
     uint64_t poolReservedSize = 0;
     uint32_t devId = curMemPool->DeviceId();
