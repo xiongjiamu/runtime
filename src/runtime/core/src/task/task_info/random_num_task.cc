@@ -54,45 +54,6 @@ const std::map<rtRandomNumFuncType, std::string> FUNCTYPE_DATATYPE_STR_MAP = {
     {RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS, "bf16,fp16,fp32"}
 };
 
-const std::map<rtRandomNumFuncType, std::set<rtRandomNumDataType>> FUNCTYPE_DATATYPE_MAP = {
-    {
-        RT_RANDOM_NUM_FUNC_TYPE_DROPOUT_BITMASK,
-        {
-            RT_RANDOM_NUM_DATATYPE_BF16,
-            RT_RANDOM_NUM_DATATYPE_FP16,
-            RT_RANDOM_NUM_DATATYPE_FP32
-        }
-    },
-    {
-        RT_RANDOM_NUM_FUNC_TYPE_UNIFORM_DIS,
-        {
-            RT_RANDOM_NUM_DATATYPE_BF16,
-            RT_RANDOM_NUM_DATATYPE_FP16,
-            RT_RANDOM_NUM_DATATYPE_FP32,
-            RT_RANDOM_NUM_DATATYPE_INT32,
-            RT_RANDOM_NUM_DATATYPE_INT64,
-            RT_RANDOM_NUM_DATATYPE_UINT32,
-            RT_RANDOM_NUM_DATATYPE_UINT64
-        }
-    },
-    {
-        RT_RANDOM_NUM_FUNC_TYPE_NORMAL_DIS,
-        {
-            RT_RANDOM_NUM_DATATYPE_BF16,
-            RT_RANDOM_NUM_DATATYPE_FP16,
-            RT_RANDOM_NUM_DATATYPE_FP32
-        }
-    },
-    {
-        RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS,
-        {
-            RT_RANDOM_NUM_DATATYPE_BF16,
-            RT_RANDOM_NUM_DATATYPE_FP16,
-            RT_RANDOM_NUM_DATATYPE_FP32
-        }
-    }
-};
-
 static inline rtError_t
     GetRandomNumDataSize(rtRandomNumDataType dataType, size_t &dataSize)
 {
@@ -388,6 +349,45 @@ ERROR_FREE:
 
     return error;
 }
+
+const std::map<rtRandomNumFuncType, std::set<rtRandomNumDataType>> FUNCTYPE_DATATYPE_MAP = {
+    {
+        RT_RANDOM_NUM_FUNC_TYPE_DROPOUT_BITMASK,
+        {
+            RT_RANDOM_NUM_DATATYPE_BF16,
+            RT_RANDOM_NUM_DATATYPE_FP16,
+            RT_RANDOM_NUM_DATATYPE_FP32
+        }
+    },
+    {
+        RT_RANDOM_NUM_FUNC_TYPE_UNIFORM_DIS,
+        {
+            RT_RANDOM_NUM_DATATYPE_BF16,
+            RT_RANDOM_NUM_DATATYPE_FP16,
+            RT_RANDOM_NUM_DATATYPE_FP32,
+            RT_RANDOM_NUM_DATATYPE_INT32,
+            RT_RANDOM_NUM_DATATYPE_INT64,
+            RT_RANDOM_NUM_DATATYPE_UINT32,
+            RT_RANDOM_NUM_DATATYPE_UINT64
+        }
+    },
+    {
+        RT_RANDOM_NUM_FUNC_TYPE_NORMAL_DIS,
+        {
+            RT_RANDOM_NUM_DATATYPE_BF16,
+            RT_RANDOM_NUM_DATATYPE_FP16,
+            RT_RANDOM_NUM_DATATYPE_FP32
+        }
+    },
+    {
+        RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS,
+        {
+            RT_RANDOM_NUM_DATATYPE_BF16,
+            RT_RANDOM_NUM_DATATYPE_FP16,
+            RT_RANDOM_NUM_DATATYPE_FP32
+        }
+    }
+};
 
 static inline rtError_t CheckDataTypeByFuncType(rtRandomNumDataType dataType, rtRandomNumFuncType funcType)
 {
