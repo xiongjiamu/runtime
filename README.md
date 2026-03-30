@@ -185,7 +185,7 @@ bash build.sh --cann_3rd_lib_path=third_party
 编译完成之后会在`build_out`目录下生成`cann-npu-runtime_<version>_linux-<arch>.run`软件包。
 \<version>表示版本号。
 \<arch>表示操作系统架构，取值包括x86_64与aarch64。
-可执行如下命令安装编译生成的Runtime软件包，非正式发布包无社区签名。因此安装完成后，如果需要验证功能，请务必参考 "关于签名的补充说明" 进行操作。
+可执行如下命令安装编译生成的Runtime软件包。
 
 ```bash
 ./cann-npu-runtime_<version>_linux-<arch>.run --full --install-path=${install_path}
