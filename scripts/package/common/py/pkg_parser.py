@@ -659,7 +659,7 @@ def evaluate_info(info: Dict[str, str],
             return key, 'NA'
         return key, value
 
-    def merge_feature(key: str, value: str) ->  Tuple[str, Set[str]]:
+    def merge_feature(key: str, value: str) -> Tuple[str, Set[str]]:
         if key in ('chip', 'feature'):
             config_features = config_feature_to_set(value, key)
             return key, config_features | getattr(loaded_block, f'{key}s')
@@ -991,14 +991,14 @@ def get_path_infos_by_elements(pkg_elements: List[ET.Element],
 
 
 def parse_pkg_mods(path_infos: List[Dict[str, str]]) -> List[PkgMod]:
- 	     """解析pkg元素。"""
- 	     return [
- 	         PkgMod(
- 	             path_info['value'],
- 	             int(path_info['pkg_mod'], 8)
- 	         )
- 	         for path_info in path_infos
- 	     ]
+    """解析pkg元素。"""
+    return [
+        PkgMod(
+            path_info['value'],
+            int(path_info['pkg_mod'], 8)
+        )
+        for path_info in path_infos
+    ]
 
 
 def parse_pkg_softlinks(path_infos: List[Dict[str, str]]) -> List[PkgSoftlink]:
