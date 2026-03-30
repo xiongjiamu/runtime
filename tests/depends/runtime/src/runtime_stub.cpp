@@ -972,6 +972,14 @@ rtError_t aclStub::rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags) {
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
@@ -3399,6 +3407,14 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
 
 rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) {
     return MockFunctionTest::aclStubInstance().rtMemPoolTrimTo(memPool, minBytesToKeep);
+}
+
+rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolExportToShareableHandle(shareableHandle, memPool, handleType, flags);
+}
+
+rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolImportToShareableHandle(memPool, shareableHandle, handleType, flags);
 }
 
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {

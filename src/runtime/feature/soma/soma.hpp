@@ -16,7 +16,7 @@ namespace runtime {
 
 class SomaApi {
 public:
-    static rtError_t CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool);
+    static rtError_t CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool, bool isIPCPool);
     static rtError_t CheckMemPool(SegmentManager *memPool);
     static rtError_t DestroyMemPool(SegmentManager *memPool);
     static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag);
@@ -30,6 +30,7 @@ public:
     static bool InMemPoolRegion(void * const ptr);
     static SegmentManager* FindMemPoolByPtr(void * const ptr);
     static rtError_t MemPoolFreeSync(void* const ptr);
+    static rtError_t ImportMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
 };
 
 

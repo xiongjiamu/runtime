@@ -85,7 +85,9 @@ typedef struct rtMemManagedLocation{
     int32_t id;
 } rtMemManagedLocation;
 
-
+typedef struct {
+    unsigned char reserve[64];
+} aclrtMemPoolPtrExportData;
 
 /**
 * @ingroup rt_mem
@@ -257,6 +259,10 @@ RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemM
 RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream);
+
+RTS_API rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
+
+RTS_API rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
 
 #if defined(__cplusplus)
 }
