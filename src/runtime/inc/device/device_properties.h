@@ -26,8 +26,6 @@ constexpr uint32_t DEVICE_RINGBUFFER_SIZE_ON_95_96 = 4U * 1024U * 1024U; // 4M
 constexpr uint32_t PREFETCH_CNT_8 = 8U;
 constexpr uint32_t PREFETCH_CNT_10 = 10U;
 constexpr int32_t MAX_GROUP_ID = 3;
-constexpr uint32_t NUM_RESET_WITH_FIXED_VALUE = 0x1U;
-constexpr uint32_t NUM_RESET_WITH_DRIVER = 0x2U;
 constexpr uint32_t MAP_WHEN_GET_INFO = 0x1U;
 constexpr uint32_t MAP_WHEN_SET_INFO = 0x2U;
 
@@ -241,7 +239,6 @@ struct DevProperties final {
     uint32_t memInfoType;
     uint32_t taskPrefetchCount;
     uint32_t maxAllocHugeStreamNum;
-    uint32_t resetMaxModelNum;
     bool reduceAicNum;
     TimeoutUpdateMethod timeoutUpdateMethod;
     uint32_t hugePolicyFlag;
@@ -285,7 +282,7 @@ struct DevProperties final {
     CheckArchVersionCompatibility checkArchVersionCompatibility;
     DcacheLockMixType dcacheLockMixType;
     KernelFuncType kernelFuncType;
-    bool taskPoolSizeFromMacroValue;
+    bool taskPoolSizeFromRtsqDepth;
     uint16_t taskPoolSize;
     GetTsMemTypeMethod getTsMemTypeMethod;
     uint8_t enabledTSNum;
@@ -306,6 +303,24 @@ struct DevProperties final {
     uint32_t aicNumForCoreStack;
     uint64_t engineWaitCompletionTImeout;
     int32_t reportWaitTimeout;
+    // 以下字段从 RtIniAttributes 迁移而来
+    uint32_t maxPersistTaskNum = 0U;
+    uint32_t maxSupportTaskNum = 0U;
+    uint32_t stubEventCount = 0U;
+    int32_t maxReportTimeoutCnt = 0;
+    uint32_t rtcqDepth = 0U;
+    uint32_t baseAicpuStreamId = 0U;
+    uint32_t expandStreamRsvTaskNum = 0U;
+    uint32_t expandStreamSqDepthAdapt = 0U;
+    uint32_t expandStreamAdditionalSqeNum = 0U;
+    uint32_t rsvAicpuStreamNum = 0U;
+    uint32_t maxPhysicalStreamNum = 0U;
+    // 以下字段由 RtIniAttributes 赋值
+    uint32_t maxAllocStreamNum = 0U;
+    uint32_t rtsqDepth = 0U;
+    uint32_t maxTaskNumPerStream = 0U;
+    uint32_t maxTaskNumPerHugeStream = 0U;
+    uint32_t rtsqReservedTaskNum = 0U;
 };
 }
 }
