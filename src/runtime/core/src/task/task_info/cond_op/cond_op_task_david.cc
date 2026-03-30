@@ -162,13 +162,13 @@ void ConstructDavidSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->awsize = writeValTsk->awSize;
     sqe->snoop = 0U;
-    sqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
+    sqe->awcache = 2U;
     sqe->awprot = 0U;
 
     const uint64_t value = taskInfo->u.memWriteValueTask.value;
     const uint64_t devAddr = taskInfo->u.memWriteValueTask.devAddr;
     if (devAddr == 0ULL) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_INVALID; //david
+        sqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
         return;
     }
     
