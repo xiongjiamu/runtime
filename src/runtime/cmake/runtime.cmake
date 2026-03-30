@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -256,7 +256,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/notify/notify.cc
     ${RUNTIME_CORE_DIR}/src/engine/logger.cc
     ${RUNTIME_CORE_DIR}/src/runtime.cc
-    ${RUNTIME_CORE_DIR}/src/runtime_v100/runtime_adapt.cc
+    ${RUNTIME_CORE_DIR}/src/runtime_v200/runtime_adapt.cc
     ${RUNTIME_CORE_DIR}/src/utils/capability.cc
     ${RUNTIME_CORE_DIR}/src/utils/osal.cc
     ${RUNTIME_CORE_DIR}/src/engine/hwts/scheduler.cc
@@ -299,7 +299,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/device/device_state_callback_manager.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_state_callback_manager.cc
     ${RUNTIME_CORE_DIR}/src/event/event_state_callback_manager.cc
-    ${RUNTIME_CORE_DIR}/src/plugin_manage/v100/plugin_old_arch.cc
+    ${RUNTIME_CORE_DIR}/src/plugin_manage/v200/plugin_old_arch.cc
     ${libruntime_src_files_optional}
     ${xpu_tprt_api_file}
     ${xpu_tprt_src_file}
@@ -558,7 +558,6 @@ set(libruntime_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/xpu/dev_info_so_reg_v100.cc
 )
 
 macro(add_runtime_v100_library target_name)

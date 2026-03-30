@@ -7,12 +7,21 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "dev_info_manage.h"
+#include "xpu_aicpu_c.hpp"
 
 namespace cce {
 namespace runtime {
 
-REGISTER_PLATFORM_LIB_INFO(CHIP_XPU, "libruntime_v100.so");
+rtError_t XpuLaunchKernelV2(Kernel *const kernel, uint32_t blockDim,
+    const RtArgsWithType *const argsWithType, Stream *const stm, const TaskCfg &taskCfg)
+{
+    UNUSED(kernel);
+    UNUSED(blockDim);
+    UNUSED(argsWithType);
+    UNUSED(stm);
+    UNUSED(taskCfg);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
 
-}
-}
+}  // namespace runtime
+}  // namespace cce
