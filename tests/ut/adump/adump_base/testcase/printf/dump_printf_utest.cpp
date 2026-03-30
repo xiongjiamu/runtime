@@ -110,8 +110,8 @@ void AddBlockInfo1(unsigned char *data)
     size_t dataLen = sizeof(AdxBlockInfo) +
                      sizeof(AdxDumpMeta) +
                      sizeof(AdxDumpShapeMessageHead) +
-                     sizeof(AdxDumpInfoHead) * 19 +
-                     sizeof(AdxDumpMessageHead) * 18; // an ampty info no AdxDumpMessageHead
+                     sizeof(AdxDumpInfoHead) * 18 +
+                     sizeof(AdxDumpMessageHead) * 17; // an ampty info no AdxDumpMessageHead
     uint8_t num1[40];
     for (uint8_t i = 0U; i < 40U; ++i) {
         num1[i] = i;
@@ -131,9 +131,6 @@ void AddBlockInfo1(unsigned char *data)
     // 1, -2, −infinity, 0.333984375, nan, -0, 3.140625, infinity
     uint16_t num12[] = {16256, 49152, 65408, 16043, 65409, 32768, 16457, 32640};
     int8_t num13[] = {0, 3, 138, 20, 62, 67, 97, 200};
-
-    // 1.0, +inf, -inf, nan
-    Adx::fp16_t num14[] = {0x3C00, 0x7C00, 0xFC00, 0x7C01};
     bool boolNums[8];
     for (uint8_t i = 0U; i < 8U; ++i) {
         boolNums[i] = (i % 2U == 0U);
@@ -151,7 +148,6 @@ void AddBlockInfo1(unsigned char *data)
     dataLen += sizeof(num12);
     dataLen += (sizeof(num13) * 4);
     dataLen += (sizeof(boolNums));
-    dataLen += sizeof(num14);
 
     AdxBlockInfo blockInfo{};
     blockInfo.len = 1024U;
@@ -185,7 +181,6 @@ void AddBlockInfo1(unsigned char *data)
     data = AddTensorInfo(data, 37, num13, 8);
     data = AddTensorInfo(data, 12, boolNums, 8);
     data = AddTensorInfo(data, 11, num11, 1); // no support dtype
-    data = AddTensorInfo(data, 1, num14, 4);
 
     AdxDumpInfoHead tensorHead{}; // invalid info
     data = DumpInfoAppendByte(data, tensorHead);
@@ -923,6 +918,31 @@ TEST_F(ADX_DUMP_FP16_UTEST, AdxDumpFP16_Large)
     int64_t data10 = 65500;
     Adx::fp16_t num10[] = {data10};
     EXPECT_EQ(num10[0].toFloat(), 65504.0);
+}
+
+TEST_F(ADX_DUMP_FP16_UTEST, AdxDumpFP16_InfAndNan)
+{
+    // +Infinity
+    Adx::fp16_t posInf(0x7C00);
+    std::cout << "+Inf (0x7C00) -> " << posInf.toFloat() << std::endl;
+    EXPECT_TRUE(std::isinf(posInf.toFloat()));
+    EXPECT_GT(posInf.toFloat(), 0.0f);
+
+    // -Infinity
+    Adx::fp16_t negInf(0xFC00);
+    std::cout << "+Inf (0xFC00) -> " << negInf.toFloat() << std::endl;
+    EXPECT_TRUE(std::isinf(negInf.toFloat()));
+    EXPECT_LT(negInf.toFloat(), 0.0f);
+
+    // NaN
+    Adx::fp16_t nanVal(0x7C01);
+    std::cout << "NaN  (0x7C01) -> " << nanVal << std::endl;
+    EXPECT_TRUE(std::isnan(nanVal.toFloat()));
+    
+    // NaN
+    Adx::fp16_t nanVal2(0x7FFF);
+    std::cout << "NaN  (0x7FFF) -> " << nanVal2 << std::endl;
+    EXPECT_TRUE(std::isnan(nanVal2.toFloat()));
 }
 
 TEST_F(ADX_DUMP_ASSERT_UTEST, AdxDumpAssert_MixFftsPlus)
