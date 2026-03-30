@@ -378,7 +378,6 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     FUNRET_CHECK_EXPR_ACTION(InitParams() != ACL_SUCCESS, return ACL_ERROR_PROFILING_FAILURE, "Failed to init params");
 
     mode_ = WORK_MODE_API_CTRL;
-    MSPROF_LOGI("WORK_MODE_API_CTRL mode:%d ", mode_);
     return ACL_SUCCESS;
 }
 
