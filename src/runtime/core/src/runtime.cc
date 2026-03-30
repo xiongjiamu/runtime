@@ -45,6 +45,7 @@
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
 #include "soc_info.h"
+#include "ini_parse_utils.h"
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
@@ -126,7 +127,7 @@ static const std::unordered_map<std::string, rtArchType_t> archMap_ = {
     {"15", ARCH_END}
 };
 
-RtMacroValue Runtime::macroValue_ = {};
+RtIniAttributes Runtime::iniAttrs_ = {};
 uint32_t Runtime::starsPendingMax_ = 0U;
 uint32_t Runtime::maxProgramNum_ = 0U;
 
@@ -256,38 +257,64 @@ bool Runtime::ChipIsHaveStars() const
     return ret;
 }
 
-void Runtime::MacroInitDefault(RtMacroValue &value) const
+void Runtime::CompareAndUpdate(uint32_t& propsValue, uint32_t iniValue, const char* fieldName)
 {
-    value.maxPersistTaskNum = 15000U;
-    value.maxTaskNumPerStream = 1018U;
-    value.maxSinkTaskNum = 15000U;
-    value.maxSupportTaskNum = MAX_UINT16_NUM;
-    value.pctraceFileLength = (4U * 1024U) + 6U;
-    value.pctraceFileHead = 32U;
-    value.maxAllocStreamNum = 56U;
-    value.stubEventCount = 512U;
-    value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
-    value.maxModelNum = 1024U;
-    value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
-    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
-}
-
-void Runtime::MacroInit(const rtChipType_t chipTypeValue)
-{
-    macroValue_.rtsqDepth = 4096U;
-    DevDynInfoProcFunc func{};
-    const rtError_t ret = GET_DEV_INFO_PROC_FUNC(chipTypeValue, func);
-    if ((ret != RT_ERROR_NONE) || (func.macroInitFunc == nullptr)) {
-        RT_LOG(RT_LOG_WARNING,
-            "can not get chip[%d] reg info, ret[%d], use default value.",
-            static_cast<int32_t>(chipTypeValue),
-            ret);
-        MacroInitDefault(macroValue_);
+    if (iniValue == 0U) {
         return;
     }
-    func.macroInitFunc(socType_, macroValue_);
-    starsPendingMax_ = macroValue_.rtsqDepth * 3U / 4U;
-    return;
+    if (iniValue == propsValue) {
+        return;
+    }
+    RT_LOG(
+        RT_LOG_INFO, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.", fieldName, iniValue,
+        propsValue);
+    propsValue = iniValue;
+}
+
+void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes& iniAttrs)
+{
+    DevProperties props;
+    if (GET_DEV_PROPERTIES(chipTypeValue, props) != RT_ERROR_NONE) {
+        RT_LOG(
+            RT_LOG_WARNING, "GetDevProperties failed for chip[%d], skip ini update.",
+            static_cast<int32_t>(chipTypeValue));
+        return;
+    }
+
+    CompareAndUpdate(props.maxAllocStreamNum, iniAttrs.normalStreamNum, "maxAllocStreamNum");
+    CompareAndUpdate(props.rtsqDepth, iniAttrs.normalStreamDepth, "rtsqDepth");
+    CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
+    CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
+
+    // maxTaskNumPerStream: 场景二需先从 normalStreamDepth 计算
+    if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
+        const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
+        CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+    } else if (iniAttrs.normalStreamDepth != 0U) {
+        CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
+    }
+
+    SET_DEV_PROPERTIES(chipTypeValue, props);
+}
+
+void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+{
+    const rtSocType_t socType = GlobalContainer::GetSocType();
+    ParseIniFile(socType, iniAttrs_);
+    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
+
+    DevDynInfoProcFunc func{};
+    if (GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE && func.devPropsUpdateFunc != nullptr) {
+        DevProperties props;
+        GET_DEV_PROPERTIES(chipTypeValue, props);
+        func.devPropsUpdateFunc(props);
+        SET_DEV_PROPERTIES(chipTypeValue, props);
+    }
+
+    DevProperties finalProps;
+    if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
+        starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+    }
 }
 
 void Runtime::TsdClientInit()
@@ -1046,8 +1073,13 @@ rtError_t Runtime::InitProgramAllocator()
         if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_KERNEL_DOT_PROGRAM_ALLOCATOR)) {
             maxProgramNum_ = 20000U;
         }
-        RT_LOG(RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.",
-               runMode, maxProgramNum_, macroValue_.rtsqDepth);
+        {
+            DevProperties logProps;
+            GET_DEV_PROPERTIES(chipType_, logProps);
+            RT_LOG(
+                RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.", runMode,
+                maxProgramNum_, logProps.rtsqDepth);
+        }
     }
 #endif
 
@@ -1182,7 +1214,7 @@ static rtError_t GetDcacheLockMixPath(std::string& binaryPath, string binaryName
 
 static rtError_t GetDavidDcacheLockMixPath(std::string& binaryPath)
 {
-    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix_ascend950.o") == RT_ERROR_NONE) {
+    if (GetDcacheLockMixPath(binaryPath, "/dcache_lock_mix_dav_3510.o") == RT_ERROR_NONE) {
         return RT_ERROR_NONE;
     }
     std::string libPath;
@@ -1297,7 +1329,7 @@ rtError_t Runtime::Init()
     rtError_t error = InitChipAndSocType();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    MacroInit(chipType_);
+    IniAttrsInit(chipType_);
     ParseHostCpuModelInfo();
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
@@ -1460,7 +1492,7 @@ rtError_t Runtime::AddProgramToPool(Program *const prog)
     static uint32_t programsTryIdx = 0U;
     const uint32_t newEnd = maxProgramNum_ + programsTryIdx;
     for (uint32_t i = programsTryIdx; i < newEnd; i++) {
-        const uint32_t id = i % maxProgramNum_;  // init in Runtime::MacroInit
+        const uint32_t id = i % maxProgramNum_; // init in Runtime::IniAttrsInit
         RefObject<Program *> *const programItem = programAllocator_->GetDataToItem(id);
         if ((programItem != nullptr) && (programItem->TryIncAndSet(prog))) {
             prog->SetId(id);
@@ -4715,7 +4747,9 @@ rtError_t Runtime::AllocAiCpuStreamId(int32_t &id)
     const int32_t tmpId = aicpuStreamIdBitmap_->AllocId();
     COND_RETURN_ERROR_MSG_INNER(tmpId < 0, RT_ERROR_STREAM_AICPU_ALLOC_FAIL,
         "Alloc aicpu stream id=%d, can not be less than 0", tmpId);
-    id = static_cast<int32_t>(static_cast<uint32_t>(tmpId) | macroValue_.baseAicpuStreamId);
+    DevProperties props;
+    GET_DEV_PROPERTIES(GetChipType(), props);
+    id = static_cast<int32_t>(static_cast<uint32_t>(tmpId) | props.baseAicpuStreamId);
     return RT_ERROR_NONE;
 }
 
@@ -4760,8 +4794,10 @@ rtError_t Runtime::TaskAbortCallBack(int32_t devId, rtTaskAbortStage_t stage, ui
 
 void Runtime::FreeAiCpuStreamId(const int32_t id)
 {
-    const uint32_t tmpId = static_cast<uint32_t>(id) & (~macroValue_.baseAicpuStreamId);
-    if (tmpId < macroValue_.baseAicpuStreamId) {
+    DevProperties freeProps;
+    GET_DEV_PROPERTIES(GetChipType(), freeProps);
+    const uint32_t tmpId = static_cast<uint32_t>(id) & (~freeProps.baseAicpuStreamId);
+    if (tmpId < freeProps.baseAicpuStreamId) {
         aicpuStreamIdBitmap_->FreeId(static_cast<int32_t>(tmpId));
     } else {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Free aicpu stream id=%d, tmpId=%u", id, tmpId);
@@ -6229,8 +6265,10 @@ uint32_t GetRuntimeStreamNum(void)
 {
     Runtime *rt = Runtime::Instance();
     if ((rt != nullptr) && IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION)) {
-        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", Runtime::macroValue_.rsvAicpuStreamNum);
-        return Runtime::macroValue_.maxAllocStreamNum + Runtime::macroValue_.rsvAicpuStreamNum;
+        DevProperties stmProps;
+        GET_DEV_PROPERTIES(rt->GetChipType(), stmProps);
+        RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", stmProps.rsvAicpuStreamNum);
+        return stmProps.maxAllocStreamNum + stmProps.rsvAicpuStreamNum;
     }
     RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", 3U * 1024U);
     return 3072U;
