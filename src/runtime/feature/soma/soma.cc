@@ -13,7 +13,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
+rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps, bool isIPCPool)
 {
     rtMemPoolProps curPoolProps = *poolProps;
     size_t freeSize = 0;
@@ -33,43 +33,20 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
 
     RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
-        retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
-    if (error != RT_ERROR_NONE) {
-        (void)SomaApi::DestroyMemPool(retMemPool);
-        RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
-        return error;
+    if (!isIPCPool) {
+        error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(
+            retMemPool->DeviceId(), retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
+        if (error != RT_ERROR_NONE) {
+            (void)SomaApi::DestroyMemPool(retMemPool);
+            RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
+            return error;
+        }
     }
 
     *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool);
     RT_LOG(RT_LOG_DEBUG, "stream mem pool create success, memPool=%p.", *memPool);
     return RT_ERROR_NONE;
 }
-
-rtError_t SomaApi::ImportMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
-{
-    rtMemPoolProps curPoolProps = *poolProps;
-    size_t freeSize = 0;
-    size_t totalSize = 0;
-    uint32_t phyDevId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(curPoolProps.devId, &phyDevId, false);
-    ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
-        curPoolProps.devId, static_cast<uint32_t>(error));
-
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->MemGetInfoEx(phyDevId, 
-        RT_MEMORYINFO_HBM, &freeSize, &totalSize);
-    ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
-        phyDevId, static_cast<uint32_t>(error));
-
-    SegmentManager *retMemPool = nullptr;
-    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool, true);
-    ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
-
-    *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool);
-    RT_LOG(RT_LOG_DEBUG, "stream mem pool create success, memPool=%p.", *memPool);
-    return RT_ERROR_NONE;
-}
-
 
 rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
