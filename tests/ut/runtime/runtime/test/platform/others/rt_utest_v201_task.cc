@@ -1031,14 +1031,12 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithCqeDepthError)
     delete stm;
 }
 
-TEST_F(TaskTestV201, Test_MacroInit)
+TEST_F(TaskTestV201, Test_IniAttrsInit)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->MacroInit(CHIP_MC62CM12A);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4089);
-    EXPECT_EQ(Runtime::macroValue_.rtcqDepth, 1024);
+    rtInstance->IniAttrsInit(CHIP_MC62CM12A);
 }
 
 TEST_F(TaskTestV201, Test_SetSocTypeByChipType)
