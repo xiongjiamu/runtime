@@ -22,7 +22,7 @@ aclError aclrtHostMemMapCapabilities(uint32_t deviceId, aclrtHacType hacType, ac
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | deviceId | 输入 | Device ID。<br>用户调用[aclrtGetDeviceCount](aclrtGetDeviceCount.md)接口获取可用的Device数量后，这个Device ID的取值范围：[0, (可用的Device数量-1)] |
-| hacType | 输入 | 硬件驱动加速器类型。 |
+| hacType | 输入 | HAC（Hardware Accelerator Controller, 硬件加速器模块）类型。类型定义请参见[aclrtHacType](aclrtHacType.md)。 |
 | capabilities | 输出 | 是否支持访问通过[aclrtHostRegister](aclrtHostRegister.md)接口注册的内存。 |
 
 ## 返回值说明
