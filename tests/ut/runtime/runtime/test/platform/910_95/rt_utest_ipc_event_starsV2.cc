@@ -216,3 +216,32 @@ TEST_F(IpcEventStarsV2Test, WaitStarsV2_AllocFail) {
     rtEventDestroy(event);
 }
 
+TEST_F(IpcEventStarsV2Test, WaitStarsV2_RefCountZero_EarlyReturn) {
+    ResetIpcEventStarsV2Mocks();
+    MOCKER(halMemExportToShareableHandle).stubs().will(invoke(halMemExportToShareableHandleStub));
+    MOCKER(halMemAddressReserve).stubs().will(invoke(halMemAddressReserveStub));
+    MOCKER(halMemCreate).stubs().will(invoke(halMemCreateStub));
+    MOCKER_CPP(&IpcEvent::IpcVaLockInit).stubs().will(invoke(IpcVaLockInitStub));
+
+    rtEvent_t event;
+    rtStream_t stream;
+    rtError_t error = rtStreamCreate(&stream, 0);
+    ASSERT_EQ(error, ACL_RT_SUCCESS);
+    error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
+    ASSERT_EQ(error, ACL_RT_SUCCESS);
+
+    IpcEvent* ipcEvent = reinterpret_cast<IpcEvent*>(event);
+    IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
+    handleVa->currentIndex = 0;
+    handleVa->deviceMemRef[0] = 0;
+
+    MOCKER_CPP(&IpcEvent::IpcVaLock).stubs().will(invoke(IpcVaLockStub));
+    MOCKER_CPP(&IpcEvent::IpcVaUnLock).stubs().will(invoke(IpcVaUnLockStub));
+
+    error = ipcEvent->IpcEventWaitStarsV2(reinterpret_cast<Stream*>(stream));
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    rtStreamDestroy(stream);
+    rtEventDestroy(event);
+}
+
