@@ -1977,6 +1977,27 @@ drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUse
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags)
+{
+    *static_cast<uint64_t*>(handle_out) = 123456;
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolImportFromShareableHandle(soma_mem_pool_t *pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va)
+{   
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolImportPointer(soma_mem_pool_t pool, soma_mem_pool_ptr_export_data *share_data)
+{
+    return DRV_ERROR_NONE;
+}
+
 DVresult halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
     unsigned int flags)
 {
@@ -1992,6 +2013,17 @@ DVresult halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t 
 int halGetCurrentThreadNumaNode(void)
 {
     return 1;
+}
+
+drvError_t halMemPoolSetAccess(soma_mem_pool_t pool, struct drv_mem_access_desc *desc, size_t count)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolGetAccess(soma_mem_pool_t pool, struct drv_mem_location *location, uint64_t *flags)
+{
+    *flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    return DRV_ERROR_NONE;
 }
 
 #if defined(__cplusplus)

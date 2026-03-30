@@ -50,6 +50,8 @@ typedef enum {
 
     RT_DEV_ATTR_IS_VIRTUAL = 501U,              // is_virtual
 
+    RT_DEV_ATTR_IS_SUPPORT_SOMA = 601U,        // is support soma feature
+
     RT_DEV_ATTR_MAX
 } rtDevAttr;
 

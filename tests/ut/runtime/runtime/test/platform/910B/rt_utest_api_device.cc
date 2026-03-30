@@ -604,6 +604,18 @@ TEST_F(CloudV2ApiDeviceTest, get_device_uuid_fail)
     EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
 }
 
+TEST_F(CloudV2ApiDeviceTest, TestSomaFeatureSupport)
+{
+    int32_t devid = 0;
+    int64_t val = 0;
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t oriChipType = rtInstance->GetChipType();
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, 1); // support soma
+}
+
 TEST_F(CloudV2ApiDeviceTest, rtDeviceGetHostAtomicCapabilities)
 {
     rtError_t error;

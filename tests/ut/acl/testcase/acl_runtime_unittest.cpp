@@ -7372,6 +7372,73 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolTrimTo)
     EXPECT_NE(error, ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolSetAccess)
+{
+    aclrtMemPool memPool = (void*)0x01;
+
+    aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_READWRITE;
+    aclrtMemLocation location;
+    location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    location.id = 1U;
+    aclrtMemAccessDesc desc[1];
+    desc[0].flags = flags;
+    desc[0].location = location;
+    constexpr uint32_t rsvMaxSize = sizeof(aclrtMemAccessDesc::rsv) / sizeof(uint8_t);
+    for (uint32_t i = 0U; i < rsvMaxSize; i++) {
+        desc[0].rsv[i] = 0U;
+    }
+
+    auto ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    desc[0].flags = ACL_RT_MEM_ACCESS_FLAGS_NONE;
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    desc[0].location.type = ACL_MEM_LOCATION_TYPE_HOST;
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    desc[0].flags = ACL_RT_MEM_ACCESS_FLAGS_READWRITE;
+    desc[0].location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolSetAccess(_,_,_))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+                .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = aclrtMemPoolSetAccess(memPool, desc, 1);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolGetAccess)
+{
+    aclrtMemPool memPool = (void*)0x01;
+
+    aclrtMemAccessFlags flags = ACL_RT_MEM_ACCESS_FLAGS_NONE;
+    aclrtMemLocation location;
+    location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    location.id = 1U;
+
+    auto ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    location.type = ACL_MEM_LOCATION_TYPE_HOST;
+    ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolGetAccess(_,_,_))
+                .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+
+    ret = aclrtMemPoolGetAccess(memPool, &location, &flags);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
 {
     void *devArgs = nullptr;
@@ -7618,4 +7685,78 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportToShareableHandle)
+{
+    aclrtMemHandleType handleType = ACL_MEM_HANDLE_TYPE_POSIX;
+    unsigned int flag = 0ULL;
+    int shareableHandle = -1;
+    // void *shareableHandle = nullptr;
+    aclrtMemPool memPool = (void*)0xff;
+    aclError error = aclrtMemPoolExportToShareableHandle(&shareableHandle, memPool, handleType, flag);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolExportToShareableHandle(_, _, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolExportToShareableHandle(&shareableHandle, memPool, handleType, flag);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportFromShareableHandle)
+{
+    aclrtMemHandleType handleType = ACL_MEM_HANDLE_TYPE_POSIX;
+    unsigned int flag = 0ULL;
+    int shareableHandle = 666;
+    aclrtMemPool memPool = (void*)0xff;
+    aclError error = aclrtMemPoolImportFromShareableHandle(&memPool, &shareableHandle, handleType, flag);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportFromShareableHandle(_, _, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolImportFromShareableHandle(&memPool, &shareableHandle, handleType, flag);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportPointer)
+{
+    void *ptr = (void*)0xff;
+    aclrtMemPoolPtrExportData exportdata = {
+        .devId = 0,
+        .shareId = 0,
+        .offset = 0,
+        .size = 0
+    };
+
+    aclError error = aclrtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolExportPointer(_, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportPointer)
+{
+    void *ptr = nullptr;
+    aclrtMemPool memPool = (void*)0xff;
+    aclrtMemPoolPtrExportData exportdata = {
+        .devId = 0,
+        .shareId = 0,
+        .offset = 100,
+        .size = 0
+    };
+
+    aclError error = aclrtMemPoolImportPointer(&ptr, memPool, &exportdata);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportPointer(_, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolImportPointer(&ptr, memPool, &exportdata);
+    EXPECT_NE(error, ACL_SUCCESS);
 }
