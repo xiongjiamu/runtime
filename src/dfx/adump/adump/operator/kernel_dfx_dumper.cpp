@@ -23,6 +23,7 @@
 
 namespace Adx {
 static const int32_t WAIT_TASK_INTERVAL_TIME = 500;
+static const int32_t TOTAL_RETRIES = 10U;
 static const std::string KERNEL_DFX_TYPE_ALL = "all";
 static const std::string KERNEL_DFX_TYPE_PRINTF = "printf";
 static const std::string KERNEL_DFX_TYPE_TENSOR = "tensor";
@@ -52,6 +53,7 @@ void DumpKernelDfxInfoCallback(rtKernelDfxInfoType dfxType, uint32_t coreType, u
 
 int32_t KernelDfxDumper::PushDfxInfoToQueue(DumpDfxInfo &dfxInfo)
 {
+    IDE_CTRL_VALUE_WARN(taskInit_, return ADUMP_FAILED,"The dump task is not started or has been stopped.");
     if (dumpDfxInfoQueue_.IsFull()) {
         IDE_LOGE("Cannot push the dfx info into the queue. Memory usage exceeds 85% or queue size exceeds 60!");
         return ADUMP_FAILED;
@@ -70,11 +72,15 @@ void KernelDfxDumper::RecordDfxInfo()
 {
     IDE_LOGI("The dump dfx info task is started.");
     taskRunning_ = true;
-    while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
-        DumpDfxInfo dfxInfo{"", nullptr, 0UL};
-        if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
-            RecordDfxInfoToDisk(dfxInfo);
+    try {
+        while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
+            DumpDfxInfo dfxInfo{"", nullptr, 0UL};
+            if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
+                RecordDfxInfoToDisk(dfxInfo);
+            }
         }
+    } catch (...) {
+        IDE_LOGW("The Dfx dump info task is exit with exception!");
     }
     taskRunning_ = false;
     IDE_LOGI("The dump dfx info task is exit.");
@@ -121,9 +127,13 @@ int32_t KernelDfxDumper::InitTask()
     dumpDfxInfoQueue_.Init();
     taskInit_ = true;
 
-    auto taskBind = std::bind(&KernelDfxDumper::RecordDfxInfo, this);
-    std::thread taskThread(taskBind);
-    taskThread.detach();
+    try {
+        taskThread_ = std::thread(&KernelDfxDumper::RecordDfxInfo, this);
+    } catch (std::exception &ex) {
+        IDE_LOGE("Create dump dfx info task failed, message: %s", ex.what());
+        taskInit_ = false;
+        return IDE_DAEMON_ERROR;
+    }
     return IDE_DAEMON_OK;
 }
 
@@ -131,13 +141,18 @@ int32_t KernelDfxDumper::UnInitTask()
 {
     IDE_LOGI("Begin to stop the dump dfx info task.");
     taskInit_ = false;
-    while (!dumpDfxInfoQueue_.IsEmpty()) {
+    dumpDfxInfoQueue_.Quit();
+    // 超时等待任务退出，避免任务卡死
+    for (int32_t i = 0; i < TOTAL_RETRIES && taskRunning_; ++i) {
         mmSleep(WAIT_TASK_INTERVAL_TIME);
     }
-    dumpDfxInfoQueue_.Quit();
-    // 等待线程结束
-    while (taskRunning_) {
-        mmSleep(WAIT_TASK_INTERVAL_TIME);
+    if (taskThread_.joinable()) {
+        if (taskRunning_) {
+            taskThread_.detach();
+        } else {
+            taskThread_.join();
+        }
+        taskThread_ = std::thread();
     }
     return IDE_DAEMON_OK;
 }
