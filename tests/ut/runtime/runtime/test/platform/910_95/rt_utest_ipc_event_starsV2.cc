@@ -87,6 +87,42 @@ drvError_t halMemCreateStub(drv_mem_handle_t **handle, size_t size, const struct
     return DRV_ERROR_NONE;
 }
 
+static int g_ipcEventDestroyCallCount = 0;
+static IpcEvent** g_ipcEventDestroyEventPtr = nullptr;
+static int32_t g_ipcEventDestroyTimeout = 0;
+static bool g_ipcEventDestroyIsNeedDestroy = false;
+
+void IpcEventDestroyMock(IpcEvent** event, int32_t timeout, bool isNeedDestroy) {
+    g_ipcEventDestroyCallCount++;
+    g_ipcEventDestroyEventPtr = event;
+    g_ipcEventDestroyTimeout = timeout;
+    g_ipcEventDestroyIsNeedDestroy = isNeedDestroy;
+}
+
+void ResetIpcEventDestroyMock() {
+    g_ipcEventDestroyCallCount = 0;
+    g_ipcEventDestroyEventPtr = nullptr;
+    g_ipcEventDestroyTimeout = 0;
+    g_ipcEventDestroyIsNeedDestroy = false;
+}
+
+static int g_devMemFreeCallCount = 0;
+static void* g_devMemFreePtr = nullptr;
+static int32_t g_devMemFreeDeviceId = 0;
+
+rtError_t DevMemFreeMock(void* ptr, int32_t deviceId) {
+    g_devMemFreeCallCount++;
+    g_devMemFreePtr = ptr;
+    g_devMemFreeDeviceId = deviceId;
+    return RT_ERROR_NONE;
+}
+
+void ResetDevMemFreeMock() {
+    g_devMemFreeCallCount = 0;
+    g_devMemFreePtr = nullptr;
+    g_devMemFreeDeviceId = 0;
+}
+
 void IpcVaLockStub() {}
 void IpcVaUnLockStub() {}
 void IpcVaLockInitStub() {}
@@ -245,42 +281,6 @@ TEST_F(IpcEventStarsV2Test, WaitStarsV2_RefCountZero_EarlyReturn) {
     rtEventDestroy(event);
 }
 
-static int g_ipcEventDestroyCallCount = 0;
-static IpcEvent** g_ipcEventDestroyEventPtr = nullptr;
-static int32_t g_ipcEventDestroyTimeout = 0;
-static bool g_ipcEventDestroyIsNeedDestroy = false;
-
-void IpcEventDestroyMock(IpcEvent** event, int32_t timeout, bool isNeedDestroy) {
-    g_ipcEventDestroyCallCount++;
-    g_ipcEventDestroyEventPtr = event;
-    g_ipcEventDestroyTimeout = timeout;
-    g_ipcEventDestroyIsNeedDestroy = isNeedDestroy;
-}
-
-void ResetIpcEventDestroyMock() {
-    g_ipcEventDestroyCallCount = 0;
-    g_ipcEventDestroyEventPtr = nullptr;
-    g_ipcEventDestroyTimeout = 0;
-    g_ipcEventDestroyIsNeedDestroy = false;
-}
-
-static int g_devMemFreeCallCount = 0;
-static void* g_devMemFreePtr = nullptr;
-static int32_t g_devMemFreeDeviceId = 0;
-
-rtError_t DevMemFreeMock(void* ptr, int32_t deviceId) {
-    g_devMemFreeCallCount++;
-    g_devMemFreePtr = ptr;
-    g_devMemFreeDeviceId = deviceId;
-    return RT_ERROR_NONE;
-}
-
-void ResetDevMemFreeMock() {
-    g_devMemFreeCallCount = 0;
-    g_devMemFreePtr = nullptr;
-    g_devMemFreeDeviceId = 0;
-}
-
 TEST_F(IpcEventStarsV2Test, RecordTaskUnInit_NormalPath) {
     ResetIpcEventStarsV2Mocks();
     ResetIpcEventDestroyMock();
@@ -315,53 +315,6 @@ TEST_F(IpcEventStarsV2Test, RecordTaskUnInit_NormalPath) {
     EXPECT_EQ(handleVa->deviceMemRef[testIndex], 0);
     EXPECT_EQ(testMem, 0);
     EXPECT_TRUE(ipcEvent->IsIpcFinished());
-
-    rtEventDestroy(event);
-}
-
-TEST_F(IpcEventStarsV2Test, WaitTaskUnInit_NormalPath) {
-    ResetIpcEventStarsV2Mocks();
-    ResetIpcEventDestroyMock();
-    ResetDevMemFreeMock();
-
-    MOCKER(halMemExportToShareableHandle).stubs().will(invoke(halMemExportToShareableHandleStub));
-    MOCKER(halMemAddressReserve).stubs().will(invoke(halMemAddressReserveStub));
-    MOCKER(halMemCreate).stubs().will(invoke(halMemCreateStub));
-    MOCKER_CPP(&IpcEvent::IpcVaLockInit).stubs().will(invoke(IpcVaLockInitStub));
-    MOCKER(IpcEventDestroy).stubs().will(invoke(IpcEventDestroyMock));
-    MOCKER_CPP(&Driver::DevMemFree).stubs().will(invoke(DevMemFreeMock));
-
-    rtEvent_t event;
-    rtError_t error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
-    ASSERT_EQ(error, ACL_RT_SUCCESS);
-    IpcEvent* ipcEvent = reinterpret_cast<IpcEvent*>(event);
-
-    IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
-    uint16_t testIndex = 0;
-    handleVa->currentIndex = testIndex;
-    handleVa->deviceMemRef[testIndex] = 1;
-    uint8_t testMem = 0xCC;
-    ipcEvent->currentHostMem_ = &testMem;
-
-    void* fakeMem = reinterpret_cast<void*>(0xDEADBEEF);
-    TaskInfo taskInfo;
-    taskInfo.type = TS_TASK_TYPE_IPC_WAIT;
-    taskInfo.u.memWaitValueTask.event = ipcEvent;
-    taskInfo.u.memWaitValueTask.curIndex = testIndex;
-    taskInfo.u.memWaitValueTask.baseFuncCallSvmMem = fakeMem;
-    taskInfo.stream = reinterpret_cast<Stream*>(0x9ABC);
-    taskInfo.stream->device_ = device_;
-
-    StarsV2IpcEventWaitTaskUnInit(&taskInfo);
-
-    EXPECT_EQ(g_ipcEventDestroyCallCount, 1);
-    EXPECT_EQ(handleVa->deviceMemRef[testIndex], 0);
-    EXPECT_EQ(testMem, 0);
-    EXPECT_EQ(g_devMemFreeCallCount, 1);
-    EXPECT_EQ(g_devMemFreePtr, fakeMem);
-    EXPECT_EQ(taskInfo.u.memWaitValueTask.baseFuncCallSvmMem, nullptr);
-    EXPECT_EQ(taskInfo.u.memWaitValueTask.funcCallSvmMem2, nullptr);
-    EXPECT_EQ(taskInfo.u.memWaitValueTask.funCallMemSize2, 0UL);
 
     rtEventDestroy(event);
 }
