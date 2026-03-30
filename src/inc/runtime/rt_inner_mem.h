@@ -89,6 +89,13 @@ typedef struct rtMemManagedLocation{
 } rtMemManagedLocation;
 
 typedef struct {
+    uint32_t devId;
+    uint32_t shareId;
+    uint64_t offset;
+    uint64_t size;
+} rtMemPoolSharePtr;
+
+typedef struct {
     unsigned int memMapRoute; /* 1:hccs  0:sio */
     unsigned int rev[4];
 } rtHandleAttr;
@@ -263,6 +270,53 @@ RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemM
 RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream);
+
+/**
+* @ingroup rt_mem
+* @brief Setting the access permission for memory allocation from the memory pool.
+* @param [IN] memPool of the target memory pool.
+* @param [IN] desc The stream to perform memory allocation task.
+* @param [IN] count The stream to perform memory allocation task.
+* @return RT_ERROR_NONE for ok
+* @return RT_ERROR_INVALID_VALUE for error input
+*/
+RTS_API rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count);
+ 
+/**
+ * @ingroup rt_mem
+ * @brief Free memory from memory pool asynchronously.
+ * @param [IN] memPool of the target memory pool.
+ * @param [IN] location The stream to perform memory releasing task.
+ * @param [OUT] flags The stream to perform memory releasing task.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
+
+RTS_API rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
+
+RTS_API rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup rts_mem
+ * @brief Export the allocated memory to another process.
+ * @param [OUT] exportData Shareable information between two processes.
+ * @param [IN] ptr The allocated memory.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr);
+
+/**
+ * @ingroup rts_mem
+ * @brief Import the allocated memory form the exporting process.
+ * @param [OUT] ptr memory that needs to be imported.
+ * @param [IN] memPool Virtual mem pool handle
+ * @param [IN] exportData Information from the exporting process.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData);
 
 /** 
  * @ingroup rt_mem

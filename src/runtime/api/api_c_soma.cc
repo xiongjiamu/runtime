@@ -31,6 +31,8 @@ TIMESTAMP_EXTERN(rtMemPoolSetAttr);
 TIMESTAMP_EXTERN(rtMemPoolGetAttr);
 TIMESTAMP_EXTERN(rtMemPoolMallocAsync);
 TIMESTAMP_EXTERN(rtMemPoolFreeAsync);
+TIMESTAMP_EXTERN(rtMemPoolSetAccess);
+TIMESTAMP_EXTERN(rtMemPoolGetAccess);
 }
 }
  
@@ -142,6 +144,82 @@ rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemPoolTrimTo(memPool, minBytesToKeep);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolSetAccess);
+    const rtError_t error = apiInstance->MemPoolSetAccess(memPool, desc, count);
+    TIMESTAMP_END(rtMemPoolSetAccess);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemPoolGetAccess);
+    const rtError_t error = apiInstance->MemPoolGetAccess(memPool, location, flags);
+    TIMESTAMP_END(rtMemPoolGetAccess);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemPoolExportToShareableHandle(shareableHandle, memPool, handleType, flags);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemPoolImportFromShareableHandle(memPool, shareableHandle, handleType, flags);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemPoolExportPointer(exportData, ptr);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    ApiSoma * const apiInstance = ApiSoma::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemPoolImportPointer(ptr, memPool, exportData);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;

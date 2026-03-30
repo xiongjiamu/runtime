@@ -5652,7 +5652,17 @@ typedef struct {
 } soma_mem_pool_prop;
  
 typedef struct {
-    uint64_t pool_offset;
+    uint32_t devId;
+    uint32_t shareId;
+    uint64_t poolId;
+    uint64_t va;
+    uint64_t size;
+} soma_mem_pool_share_handle_t;
+
+typedef struct {
+    uint32_t devId;
+    uint32_t shareId;
+    uint64_t offset;
     uint64_t size;
 } soma_mem_pool_ptr_export_data;
  
@@ -5718,6 +5728,37 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va,
  * @return   0 for success, others for fail
  */
 DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
+
+/**
+ * @ingroup driver
+ * @brief apply for memory from the device memory pool
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  va: virtual memory address
+ * @param [in]  size: memory size
+ * @param [in]  policy: memory request policy
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DV_ONLINE drvError_t halMemPoolSetAccess(soma_mem_pool_t pool, struct drv_mem_access_desc *desc, size_t count);
+ 
+/**
+ * @ingroup driver
+ * @brief release memory to the device memory pool
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  va: virtual memory address
+ * @param [in]  policy: memory release policy
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DV_ONLINE drvError_t halMemPoolGetAccess(soma_mem_pool_t pool, struct drv_mem_location *location, uint64_t *flags);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolImportFromShareableHandle(soma_mem_pool_t *pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolImportPointer(soma_mem_pool_t pool, soma_mem_pool_ptr_export_data *share_data);
 
 #ifdef __cplusplus
 }

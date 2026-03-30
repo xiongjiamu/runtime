@@ -316,8 +316,14 @@
     _(aclError, aclrtMemManagedGetAttrs, (aclrtMemManagedRangeAttribute *attributes, size_t numAttributes, const void *ptr, size_t size, void **data, size_t *dataSizes), (attributes, numAttributes, ptr, size, data, dataSizes)) \
     _(aclError, aclrtMemManagedAdvise, (const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, aclrtMemManagedLocation location), (ptr, size, advise, location)) \
     _(aclError, aclrtMemPoolTrimTo, (aclrtMemPool memPool, size_t minBytesToKeep), (memPool, minBytesToKeep)) \
+    _(aclError, aclrtMemPoolExportToShareableHandle, (void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags), (shareableHandle, memPool, handleType, flags)) \
+    _(aclError, aclrtMemPoolImportFromShareableHandle, (aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags), (memPool, shareableHandle, handleType, flags)) \
+    _(aclError, aclrtMemPoolExportPointer, (aclrtMemPoolPtrExportData *exportData, void *ptr), (exportData, ptr)) \
+    _(aclError, aclrtMemPoolImportPointer, (void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData), (ptr, memPool, exportData)) \
     _(aclError, aclrtMemManagedPrefetchAsync, (const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags, aclrtStream stream), (ptr, size, location, flags, stream)) \
     _(aclError, aclrtMemManagedPrefetchBatchAsync, (const void** ptrs, size_t* sizes, size_t count, aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags, aclrtStream stream), (ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, stream)) \
+    _(aclError, aclrtMemPoolSetAccess, (aclrtMemPool memPool, aclrtMemAccessDesc *desc, size_t count), (memPool, desc, count)) \
+    _(aclError, aclrtMemPoolGetAccess, (aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags), (memPool, location, flags)) \
     _(aclError, aclrtDeviceGetHostAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t deviceId), (capabilities, operations, count, deviceId)) \
     _(aclError, aclrtDeviceGetP2PAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId), (capabilities, operations, count, srcDeviceId, dstDeviceId)) \
     _(aclError, aclrtMemMapSelectedLink, (void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx), (virPtrDst, size, virPtrSrc, linkIdx)) \

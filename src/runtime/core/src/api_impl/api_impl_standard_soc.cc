@@ -281,6 +281,22 @@ rtError_t ApiImpl::MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size
     return npuDrv->MemGetInfo(deviceId, isHugeOnly, freeSize, totalSize);
 }
 
+// check whether all hal interface functions for SOMA are acailable
+static bool CheckSomaHalApi()
+{
+    return &halMemPoolCreate != nullptr && 
+           &halMemPoolDestroy != nullptr &&
+           &halMemPoolMalloc != nullptr && 
+           &halMemPoolFree != nullptr &&
+           &halMemPoolTrim != nullptr &&
+           &halMemPoolSetAccess != nullptr &&
+           &halMemPoolGetAccess != nullptr &&
+           &halMemPoolExportToShareableHandle != nullptr &&
+           &halMemPoolImportFromShareableHandle != nullptr &&
+           &halMemPoolExportPointer != nullptr &&
+           &halMemPoolImportPointer != nullptr;
+}
+
 rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val)
 {
     size_t freeSize = 0UL;
@@ -334,6 +350,13 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
                 static_cast<int32_t>(drvError), deviceId);
             }
             error = RT_GET_DRV_ERRCODE(drvError);
+            break;
+        case RT_DEV_ATTR_IS_SUPPORT_SOMA:
+            *val = 1;
+            if (!CheckSomaHalApi()) {
+                *val = 0;
+                RT_LOG(RT_LOG_WARNING, "[drv api] SOMA's drv apis don't exist, SOMA feature does not support.");
+            }
             break;
         default:
             RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attr=%d.", attr);
