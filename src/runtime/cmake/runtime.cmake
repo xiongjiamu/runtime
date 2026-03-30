@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -558,7 +558,6 @@ set(libruntime_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/xpu/dev_info_so_reg_v100.cc
 )
 
 macro(add_runtime_v100_library target_name)
