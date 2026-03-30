@@ -535,7 +535,7 @@ TaskInfo *GetRealReportFaultTaskForModelExecuteTask(TaskInfo * const taskInfo)
 
     Device *const dev = stream->Device_();
 
-    TaskInfo *taskPtr = GetTaskInfo(dev, modelExecuteTaskInfo->errorStreamId, modelExecuteTaskInfo->errorTaskId);
+    TaskInfo *taskPtr = GetTaskInfo(dev, modelExecuteTaskInfo->errorStreamId, modelExecuteTaskInfo->errorTaskId, true);
     return taskPtr;
 }
 
