@@ -85,7 +85,13 @@ typedef struct rtMemManagedLocation{
     int32_t id;
 } rtMemManagedLocation;
 
-
+typedef struct {
+    uint32_t dev_id;
+    uint32_t share_blk_id;
+    uint64_t offset;
+    uint64_t size;
+    unsigned char reserve[40];
+} rtMemPoolSharePtr;
 
 /**
 * @ingroup rt_mem
@@ -257,6 +263,31 @@ RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemM
 RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream);
+
+RTS_API rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
+
+RTS_API rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup rts_mem
+ * @brief Export the allocated memory to another process.
+ * @param [OUT] exportData Shareable information between two processes.
+ * @param [IN] ptr The allocated memory.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr);
+
+/**
+ * @ingroup rts_mem
+ * @brief Import the allocated memory form the exporting process.
+ * @param [OUT] ptr memory that needs to be imported.
+ * @param [IN] memPool Virtual mem pool handle
+ * @param [IN] exportData Information from the exporting process.
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_XXX for error input
+ */
+RTS_API rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData);
 
 #if defined(__cplusplus)
 }

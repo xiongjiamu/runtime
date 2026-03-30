@@ -39,6 +39,10 @@ public:
     rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) override;
     rtError_t MemPoolTrimImplicit(bool includeGraphPool) override;
     bool InMemPoolRegion(void * const ptr) override;
+    rtError_t MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags) override;
+    rtError_t MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) override;
+    rtError_t MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr) override;
+    rtError_t MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData) override;
 };
 }  // namespace runtime
 }  // namespace cce

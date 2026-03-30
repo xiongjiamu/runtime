@@ -94,20 +94,26 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
 
     if (SomaApi::InMemPoolRegion(ptr)) {
-        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
-        COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+        SegmentManager *mempool = SomaApi::FindMemPoolByPtr(ptr);
+        COND_RETURN_ERROR(mempool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+        if (mempool->GetIPC()) {
+            rtError_t error = mempool->RemoveIpcMem(RtPtrToValue<void*>(ptr));
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release va to the IPC memory pool, ptr=%#" PRIx64, RtPtrToValue(ptr));
+        }
+        else {
+            rtError_t error = SomaApi::FreeToMemPool(ptr);
+            COND_RETURN_ERROR(
+                error != RT_ERROR_NONE, error, "Failed to release va to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
+                RtPtrToValue(ptr), stm->Id_());
+            RT_LOG(
+                RT_LOG_INFO, "The va is successfully released to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
+                RtPtrToValue(ptr), stm->Id_());
+        }
+        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(mempool);
         uint64_t va = RtPtrToValue(ptr);
-        rtError_t error = SomaApi::FreeToMemPool(ptr);
-        COND_RETURN_ERROR(
-            error != RT_ERROR_NONE, error, "Failed to release va to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
-            RtPtrToValue(ptr), stm->Id_());
-        RT_LOG(
-            RT_LOG_INFO, "The va is successfully released to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
-            RtPtrToValue(ptr), stm->Id_());
-
         AicpuOpType opType = AicpuOpType::FREE;
         SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
-        error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
+        rtError_t error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
         COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
         COND_RETURN_ERROR(
             error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%#" PRIx64, va, RtPtrToValue<void*>(memPool));
@@ -232,6 +238,65 @@ bool ApiImplSoma::InMemPoolRegion(void * const ptr)
 rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
 {
     return SomaApi::FreeToMemPool(ptr, true);
+}
+
+rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
+    COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
+    
+    SegmentManager *exportMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+    rtError_t error = NpuDriver::MemPoolExportToShareableHandle(shareableHandle, exportMemPool->DeviceId(), exportMemPool->MemPoolId(), handleType, flags);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
+}
+
+rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
+    COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
+    // create a soma ipc mempool
+    uint32_t deviceId = Runtime::Instance()->CurrentContext()->Device_()->Id_();
+    rtMemPoolProps poolProps = {
+        .side = 1, //device
+        .devId = deviceId,
+        .handleType = handleType,
+        .maxSize = 0, // default
+        .reserve = 0
+    };
+    rtError_t error = SomaApi::StreamMemPoolCreate(memPool, &poolProps, true);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(*memPool);
+    error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), shareableHandle, handleType, flags);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
+}
+
+rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+{   
+    COND_RETURN_ERROR(!InMemPoolRegion(ptr), RT_ERROR_INVALID_VALUE, "Ptr not in SOMA region.");
+    uint64_t va = RtPtrToValue(ptr);
+    rtError_t error = NpuDriver::MemPoolExportPointer(exportData, va);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
+}
+
+rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+{
+    void *tmpptr = nullptr;
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    Stream *stm = Runtime::Instance()->CurrentContext()->DefaultStream_();
+    int32_t streamId = stm->Id_();
+    SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+    uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
+    rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");
+    *ptr = va;
+    error = NpuDriver::MemPoolImportPointer(importMemPool->DeviceId(), importMemPool->MemPoolId(), exportData);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
 }
 
 }  // namespace runtime

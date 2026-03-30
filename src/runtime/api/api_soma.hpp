@@ -46,6 +46,10 @@ public:
     virtual rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) = 0;
     virtual rtError_t MemPoolTrimImplicit(bool includeGraphPool) = 0;
     virtual bool InMemPoolRegion(void * const ptr) = 0;
+    virtual rtError_t MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags) = 0;
+    virtual rtError_t MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) = 0;
+    virtual rtError_t MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr) = 0;
+    virtual rtError_t MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData) = 0;
 };
 }  // namespace runtime
 }  // namespace cce

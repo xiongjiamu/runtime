@@ -285,6 +285,8 @@ namespace acl {
         AclrtMemPoolMallocAsync,
  	    AclrtMemPoolFreeAsync,
         AclrtMemPoolTrimTo,
+        AclrtMemPoolExportToShareableHandle,
+        AclrtMemPoolImportToShareableHandle,
         AclmdlRITaskGetSeqId,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,
@@ -304,6 +306,8 @@ namespace acl {
         AclrtDeviceGetP2PAtomicCapabilities,
         AclrtMemcpyBatchV2,
         AclrtMemcpyBatchAsyncV2,
+        AclrtMemPoolExportPointer,
+        AclrtMemPoolImportPointer,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

@@ -60,10 +60,10 @@ void Segment::MergeLeft() {
     delete old_prev;
 }
 
-SegmentManager::SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete) :
+SegmentManager::SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete, bool isIPCPool) :
     tail_(seg), base_(0U), size_(0U), busySize_(0U), reserveSize_(0U), maxBusySize_(0U),
     maxReservedSize_(0U), deviceId_(deviceId), graphId_(MODEL_ID_INVALID),
-    canDelete_(canDelete), isIPCPool_(false)
+    canDelete_(canDelete), isIPCPool_(isIPCPool)
 {
     if (seg == nullptr) {
         RT_LOG(RT_LOG_WARNING,
@@ -385,6 +385,9 @@ void SegmentManager::TrimCachedSegs(const uint64_t minBytesToKeep)
 
 rtError_t SegmentManager::TrimTo(const uint64_t minBytesToKeep)
 {
+    COND_RETURN_ERROR(isIPCPool_, RT_ERROR_POOL_UNSUPPORTED,
+        "Memory allocation from a IPC pool denied. The IPC pool is no support TrimTo.");
+
     std::lock_guard<std::mutex> lock(mutex_);
     RT_LOG(RT_LOG_DEBUG, "Trim reserved size from %lu to %lu.", reserveSize_, minBytesToKeep);
     COND_RETURN_ERROR(minBytesToKeep > size_, RT_ERROR_POOL_OP_INVALID,
@@ -402,6 +405,9 @@ rtError_t SegmentManager::TrimTo(const uint64_t minBytesToKeep)
 
 rtError_t SegmentManager::GetAttribute(rtMemPoolAttr attr, void* value)
 {
+    COND_RETURN_ERROR(isIPCPool_, RT_ERROR_POOL_UNSUPPORTED,
+        "Memory allocation from a IPC pool denied. The IPC pool is not support GetAttribute.");
+    
     switch (attr) {
         case rtMemPoolReuseFollowEventDependencies:
             *static_cast<uint32_t*>(value) = state_.eventDependencies;
@@ -483,6 +489,43 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
     return RT_ERROR_NONE;
 }
 
+rtError_t SegmentManager::AddIpcMem(uint64_t va, uint64_t size)
+{
+    uint64_t endaddr = va + size;
+    uint64_t poolendaddr = PoolSegAddr() + PoolSize();
+    COND_RETURN_ERROR(endaddr > poolendaddr, RT_ERROR_MEM_POOL_ALLOC, "Memory allocation exceeds mempool region");
+    COND_RETURN_ERROR(IsIpcMemHasIntersection(va, size) == true, RT_ERROR_MEM_POOL_ALLOC, "Memory alloction overlap with another memory section");
+    ipcmems_.insert({va, endaddr});
+    return RT_ERROR_NONE;
+}
+
+rtError_t SegmentManager::RemoveIpcMem(uint64_t va)
+{
+    auto it = ipcmems_.find({va, 0});  
+    COND_RETURN_ERROR(it == ipcmems_.end(), RT_ERROR_MEM_POOL_ALLOC, "Memory has not been allocated.");
+    ipcmems_.erase(it);
+    return RT_ERROR_NONE;
+}
+
+bool SegmentManager::IsIpcMemHasIntersection(uint64_t va, uint64_t size)
+{
+    uint64_t newstart  = va;
+    uint64_t newend = va + size;
+    auto it = ipcmems_.lower_bound({newstart, 0});
+    if (it != ipcmems_.end() && it->first < newend) {
+        return true;
+    }
+
+    if (it != ipcmems_.begin()) {
+        --it;
+        if (it->second > newstart) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 rtError_t PoolRegistry::Init()
 {
     if (poolAllocator_ != nullptr) {
@@ -496,7 +539,7 @@ rtError_t PoolRegistry::Init()
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
-    poolAllocator_ = CreateManager(globalSegment_, 0U, false);
+    poolAllocator_ = CreateManager(globalSegment_, 0U, false, false);
     if (poolAllocator_ == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Failed to allocate New SegmentManager: Host out of memory.");
         SegmentManager::DeleteSegment(globalSegment_);
@@ -521,9 +564,9 @@ PoolRegistry::~PoolRegistry()
     }
 }
 
-SegmentManager* PoolRegistry::CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction)
+SegmentManager* PoolRegistry::CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction, bool isIPCPool)
 {
-    return new (std::nothrow) SegmentManager(seg, deviceId, canDeleteOutsideDestruction);
+    return new (std::nothrow) SegmentManager(seg, deviceId, canDeleteOutsideDestruction, isIPCPool);
 }
 
 void PoolRegistry::DeleteManager(SegmentManager*& manager)
@@ -532,7 +575,7 @@ void PoolRegistry::DeleteManager(SegmentManager*& manager)
     manager = nullptr;
 }
 
-rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool)
+rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool, bool isIPCPool)
 {
     (void)PoolRegistry::Instance().Init();
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
@@ -544,7 +587,7 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
     ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
 
     Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
-    memPool = CreateManager(memPoolSeg, device, canDelete);
+    memPool = CreateManager(memPoolSeg, device, canDelete, isIPCPool);
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
         "Failed to allocate New SegmentManager: Host out of memory.");
     std::lock_guard<std::mutex> lock(mutex_);

@@ -1977,6 +1977,36 @@ drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUse
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags)
+{
+    *static_cast<uint64_t*>(handle_out) = 123456;
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va)
+{   
+    soma_mem_pool_ptr_export_data export_data = {
+        .dev_id = 0,
+        .share_blk_id = 100,
+        .offset = sizeof(va),
+        .size = 4096,
+        {0}
+    };
+    *share_data_out = export_data;
+
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolImportPointer(soma_mem_pool_t pool, soma_mem_pool_ptr_export_data *share_data)
+{
+    return DRV_ERROR_NONE;
+}
+
 DVresult halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
     unsigned int flags)
 {
