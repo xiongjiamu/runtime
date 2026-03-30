@@ -8,8 +8,17 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "fp16_t.h"
+#include <cstring>
  
 namespace Adx {
+namespace {
+inline float uint32ToFloat(uint32_t val) {
+    float result;
+    std::memcpy(&result, &val, sizeof(float));
+    return result;
+}
+}
+
 /**
  * @ingroup fp16_t global filed
  * @brief   round mode of last valid digital
@@ -91,14 +100,12 @@ static float fp16ToFloat(const uint16_t &fpVal)
         if (hfMan == FP16_MAN_HIDE_BIT) {
             // Infinity
             uint32_t fVal = (hfSign << FP32_SIGN_INDEX) | FP32_EXP_MASK;
-            uint32_t *ptrFVal = &fVal;
-            return *reinterpret_cast<float *>(ptrFVal);
+            return uint32ToFloat(fVal);
         } else {
             // NaN
             uint32_t mRet = (hfMan & FP16_MAN_MASK) << (FP32_MAN_LEN - FP16_MAN_LEN);
             uint32_t fVal = (hfSign << FP32_SIGN_INDEX) | FP32_EXP_MASK | mRet;
-            uint32_t *ptrFVal = &fVal;
-            return *reinterpret_cast<float *>(ptrFVal);
+            return uint32ToFloat(fVal);
         }
     }
  
@@ -122,11 +129,7 @@ static float fp16ToFloat(const uint16_t &fpVal)
         mRet = mRet << (FP32_MAN_LEN - FP16_MAN_LEN);
     }
     fVal = FP32_CONSTRUCTOR(sRet, eRet, mRet);
-    uint32_t *ptrFVal = &fVal;
-    float *ptrRet = reinterpret_cast<float *>(ptrFVal);
-    ret = *ptrRet;
- 
-    return ret;
+    return uint32ToFloat(fVal);
 }
  
 // evaluation
