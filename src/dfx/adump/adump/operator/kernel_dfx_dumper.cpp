@@ -70,11 +70,15 @@ void KernelDfxDumper::RecordDfxInfo()
 {
     IDE_LOGI("The dump dfx info task is started.");
     taskRunning_ = true;
-    while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
-        DumpDfxInfo dfxInfo{"", nullptr, 0UL};
-        if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
-            RecordDfxInfoToDisk(dfxInfo);
+    try {
+        while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
+            DumpDfxInfo dfxInfo{"", nullptr, 0UL};
+            if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
+                RecordDfxInfoToDisk(dfxInfo);
+            }
         }
+    } catch (...) {
+        IDE_LOGW("The Dfx dump info task is exit with exception!");
     }
     taskRunning_ = false;
     IDE_LOGI("The dump dfx info task is exit.");
