@@ -182,18 +182,7 @@ set(runtimeut_platform_list
     ${TOP_DIR}/src/runtime/config/xpu/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/kirinx90/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/kirin9030/dev_info_reg.cc
-    ${TOP_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/950/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
 )
 
 set(runtimeut_src_context_list
