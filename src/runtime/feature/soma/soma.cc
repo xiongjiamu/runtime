@@ -29,7 +29,7 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
         phyDevId, static_cast<uint32_t>(error));
 
     SegmentManager *retMemPool = nullptr;
-    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool, false);
+    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool, isIPCPool);
     ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
 
     RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
