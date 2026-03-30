@@ -2633,10 +2633,12 @@ drvError_t NpuDriver::MemCopySyncAdapter(void * const dst, const uint64_t destMa
             RT_LOG(RT_LOG_WARNING, "[drv api] halMemcpy does not exist, [drv api] drvMemcpy is called.");
         } else {
             struct memcpy_info drvDir = {static_cast<drvMemcpyKind_t>(kind), devId, {0, 0}};
+            RT_LOG(RT_LOG_ERROR, "xxxxxxxx4.");
             return halMemcpy(dst, static_cast<size_t>(destMax), const_cast<void *>(src),
                 static_cast<size_t>(size), &drvDir);
         }
     }
+    RT_LOG(RT_LOG_ERROR, "xxxxxxxx5.");
     return drvMemcpy(RtPtrToPtr<UINT64>(dst), destMax,
         RtPtrToPtr<UINT64>(src), size);
 }
@@ -2664,10 +2666,14 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
         ((sdmaCopyMethod == SdmaCopyMethod::SDMA_COPY_BY_HAL_WITH_OFFLINE) && (GetRunMode() == RT_RUN_MODE_OFFLINE) &&
         (size >= MEM_LENGTH_2M) && (kind == RT_MEMCPY_DEVICE_TO_DEVICE))) &&
         (&halSdmaCopy != nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx1.");
         drvRet = halSdmaCopy(RtPtrToPtr<UINT64>(dst),
             destMax, RtPtrToPtr<UINT64>(src), size);
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx1.1.");
     } else {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx2.");
         drvRet = MemCopySyncAdapter(dst, destMax, src, size, kind, devId);
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx2.1.");
     }
 #else
     drvRet = cmodelDrvMemcpy(RtPtrToPtr<DVdeviceptr>(dst),
@@ -2689,6 +2695,7 @@ rtError_t NpuDriver::MemCopySync(void * const dst, const uint64_t destMax, const
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
+    RT_LOG(RT_LOG_ERROR, "xxxxxxxx3.");
     return RT_ERROR_NONE;
 }
 
