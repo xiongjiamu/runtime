@@ -1087,6 +1087,7 @@ rtError_t rtMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t cnt, r
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtMemcpy);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    RT_LOG(RT_LOG_ERROR, "xxxxxxxx0.");
     return ACL_RT_SUCCESS;
 }
 

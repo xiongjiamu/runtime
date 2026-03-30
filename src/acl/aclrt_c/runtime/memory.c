@@ -82,7 +82,9 @@ aclError aclrtMemcpy(void *dst, size_t destMax, const void *src, size_t count, a
     ACL_LOG_INNER_ERROR("invalid kind[%d]", (int32_t)(kind));
     return ret;
   }
-  return rtMemcpy(dst, destMax, src, count, rtKind);
+  aclError ret1 = rtMemcpy(dst, destMax, src, count, rtKind);
+  RT_LOG(RT_LOG_ERROR, "xxxxxxxx0-1.");
+  return ret1;
 }
 
 aclError aclrtMemset(void *devPtr, size_t maxCount, int32_t value, size_t count) {
