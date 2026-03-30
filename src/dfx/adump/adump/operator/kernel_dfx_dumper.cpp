@@ -23,6 +23,7 @@
 
 namespace Adx {
 static const int32_t WAIT_TASK_INTERVAL_TIME = 500;
+static const int32_t TOTAL_RETRIES = 10U;
 static const std::string KERNEL_DFX_TYPE_ALL = "all";
 static const std::string KERNEL_DFX_TYPE_PRINTF = "printf";
 static const std::string KERNEL_DFX_TYPE_TENSOR = "tensor";
@@ -70,11 +71,15 @@ void KernelDfxDumper::RecordDfxInfo()
 {
     IDE_LOGI("The dump dfx info task is started.");
     taskRunning_ = true;
-    while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
-        DumpDfxInfo dfxInfo{"", nullptr, 0UL};
-        if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
-            RecordDfxInfoToDisk(dfxInfo);
+    try {
+        while (taskInit_ || !dumpDfxInfoQueue_.IsEmpty()) {
+            DumpDfxInfo dfxInfo{"", nullptr, 0UL};
+            if (dumpDfxInfoQueue_.Pop(dfxInfo)) {
+                RecordDfxInfoToDisk(dfxInfo);
+            }
         }
+    } catch (...) {
+        IDE_LOGW("The Dfx dump info task is exit with exception!");
     }
     taskRunning_ = false;
     IDE_LOGI("The dump dfx info task is exit.");
@@ -136,7 +141,7 @@ int32_t KernelDfxDumper::UnInitTask()
     }
     dumpDfxInfoQueue_.Quit();
     // 等待线程结束
-    while (taskRunning_) {
+    for (int32_t i = 0; i < TOTAL_RETRIES && taskRunning_; ++i) {
         mmSleep(WAIT_TASK_INTERVAL_TIME);
     }
     return IDE_DAEMON_OK;
