@@ -702,7 +702,11 @@ rtError_t DeviceErrorProc::RingBufferRestore()
         ringBufferSize_, error);
 
     // create task to transfer the addr to device.
-    error = ProcRingBufferTask(deviceRingBufferAddr_, false, RINGBUFFER_LEN);
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        error = ProcRingBufferTaskDavid(device_, deviceRingBufferAddr_, false, RINGBUFFER_LEN_DAVID);
+    } else {
+        error = ProcRingBufferTask(deviceRingBufferAddr_, false, RINGBUFFER_LEN);
+    }
     ERROR_RETURN(error, "Failed to create ring buffer, errorcode=%u.", error);
     return RT_ERROR_NONE;
 }

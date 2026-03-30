@@ -538,5 +538,34 @@ void H2DCopyMgr::FreeUbBuffer(void * const addr, void * const para)
     cpyInfoUbInfo->memTsegInfoMap[poolIndex] = nullptr;
     cpyInfoUbInfo->memTsegInfoMap.erase(poolIndex);
 }
+
+rtError_t H2DCopyMgr::UbArgsPoolConvertAddr(void)
+{
+    const WriteProtect wp(cpyInfoUbMap_.mapLock);
+    Device * const dev = cpyInfoUbMap_.device;
+    for (auto iter = cpyInfoUbMap_.cpyUbMap.begin(); iter != cpyInfoUbMap_.cpyUbMap.end(); ++iter) {
+        const uint64_t devAddr = iter->first;
+        CpyAddrUbMgr &cpyAddr = iter->second;
+        uint32_t poolIndex = cpyAddr.poolIndex;
+        const auto tsegInfo = cpyInfoUbMap_.memTsegInfoMap.find(poolIndex);
+        if (tsegInfo == cpyInfoUbMap_.memTsegInfoMap.end()) {
+            RT_LOG(RT_LOG_ERROR, "Can't find tseg info by pool index=%u, devAddr=%#llx.", poolIndex, devAddr);
+            continue;
+        }
+        struct memTsegInfo *memInfo = tsegInfo->second;
+        if (memInfo == nullptr) {
+            RT_LOG(RT_LOG_ERROR, "memTsegInfo is null, poolIndex=%u, devAddr=%#llx.", poolIndex, devAddr);
+            continue;
+        }
+        const rtError_t error = GetMemTsegInfo(dev, RtValueToPtr<void *>(devAddr),
+            RtValueToPtr<void *>(cpyAddr.hostAddr), static_cast<uint64_t>(cpyInfoUbMap_.cpyItemSize),
+            &(memInfo->devTsegInfo), &(memInfo->hostTsegInfo));
+        ERROR_RETURN_MSG_INNER(error,
+            "Refresh ub segment info failed, poolIndex=%u, devAddr=%#llx, retCode=%#x.", poolIndex, devAddr, error);
+        RT_LOG(RT_LOG_DEBUG, "Refresh ub segment success, poolIndex=%u, devAddr=%#llx.", poolIndex, devAddr);
+    }
+
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
