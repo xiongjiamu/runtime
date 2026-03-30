@@ -716,7 +716,6 @@ rtError_t Model::BindStreamToModel(void)
 
         error = BindSqPerStream(stm, streamFlag);
         COND_PROC(error != RT_ERROR_NONE, break);
-        stm->SetIsTsBind(true);
     }
     return error;
 }
