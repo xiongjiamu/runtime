@@ -119,7 +119,7 @@ enum class ReuseFlag : int32_t {
 
 class SegmentManager {
 public:
-    SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete, bool isIPCPool);
+    SegmentManager(Segment *seg, uint32_t deviceId, bool canDelete, bool isIPCPool = false);
     ~SegmentManager();
     rtError_t SegmentAlloc(Segment* &ret, uint64_t size, int streamId, ReuseFlag &flag);
     rtError_t SegmentFree(uint64_t ptr, bool forceFree = false);
@@ -190,7 +190,7 @@ public:
     }
     rtError_t Init();
     ~PoolRegistry();
-    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool, bool isIPCPool);
+    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool, bool isIPCPool = false);
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
     rtError_t RemoveMemPool(SegmentManager* memPool);
     static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction, bool isIPCPool);

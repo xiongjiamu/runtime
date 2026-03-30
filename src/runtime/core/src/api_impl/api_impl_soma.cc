@@ -236,6 +236,10 @@ rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
 
 rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
 {
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
+    COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
+    
     SegmentManager *exportMemPool = RtPtrToPtr<SegmentManager*>(memPool);
     rtError_t error = NpuDriver::MemPoolExportToShareableHandle(shareableHandle, exportMemPool->DeviceId(), exportMemPool->MemPoolId(), handleType, flags);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
@@ -244,16 +248,19 @@ rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtM
 
 rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
-    // 创建一个ipc池子
+    NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
+    COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
+    // create a soma ipc mempool
     uint32_t deviceId = Runtime::Instance()->CurrentContext()->Device_()->Id_();
     rtMemPoolProps poolProps = {
-        .side = 1,
+        .side = 1, //device
         .devId = deviceId,
-        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
-        .maxSize = 0, // 默认
+        .handleType = handleType,
+        .maxSize = 0, // default
         .reserve = 0
     };
-    rtError_t error = SomaApi::ImportMemPoolCreate(memPool, &poolProps);
+    rtError_t error = SomaApi::StreamMemPoolCreate(memPool, &poolProps, true);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(*memPool);
     error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), shareableHandle, handleType, flags);
