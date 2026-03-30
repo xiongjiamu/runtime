@@ -9,6 +9,9 @@
  */
 
 #include "platform/platform_info.h"
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
 #include <dirent.h>
 #include <string.h>
 #include <unordered_set>
@@ -69,6 +72,36 @@ std::map<std::string, PlatformInfoType> g_platform_info_type_map{{STR_VERSION, P
     {STR_VECTOR_CORE_MEMORY_RATES, PlatformInfoType::EN_VECTOR_CORE_MEMORY_RATES},
     {STR_VECTOR_CORE_INTRINSIC_DTYPE_MAP, PlatformInfoType::EN_VECTOR_CORE_INTRINSIC_DTYPE_MAP},
     {STR_SOFTWARE_SPEC, PlatformInfoType::EN_SOFTWARE_SPEC}};
+
+bool IsInitVerifyProbeEnabled() {
+  static const bool enabled = []() {
+    const char *val = std::getenv("CANN_INIT_VERIFY_PROBE");
+    if (val == nullptr) {
+      return true;
+    }
+    return std::string(val) != "0";
+  }();
+  return enabled;
+}
+
+uint64_t NowUs() {
+  return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+
+struct PlatformProbeStats {
+  std::atomic<uint64_t> init_calls{0U};
+  std::atomic<uint64_t> init_cost_us{0U};
+  std::atomic<uint64_t> get_info_calls{0U};
+  std::atomic<uint64_t> get_info_cost_us{0U};
+  std::atomic<uint64_t> get_infos_calls{0U};
+  std::atomic<uint64_t> get_infos_cost_us{0U};
+};
+
+PlatformProbeStats &GetPlatformProbeStats() {
+  static PlatformProbeStats stats;
+  return stats;
+}
 }  // namespace
 
 #define CONVERT(name) #name
@@ -927,9 +960,19 @@ uint32_t PlatformInfoManager::ParsePlatformInfo(std::map<std::string, std::map<s
 }
 
 __attribute__((visibility("default"))) uint32_t PlatformInfoManager::InitializePlatformInfo() {
+  const bool probe_enabled = IsInitVerifyProbeEnabled();
+  const uint64_t begin_us = probe_enabled ? NowUs() : 0U;
   // add lock
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   if (init_flag_) {
+    if (probe_enabled) {
+      auto &stats = GetPlatformProbeStats();
+      const uint64_t call_idx = stats.init_calls.fetch_add(1U, std::memory_order_relaxed) + 1U;
+      (void)stats.init_cost_us.fetch_add(NowUs() - begin_us, std::memory_order_relaxed);
+      if ((call_idx % 100U) == 0U) {
+        PF_LOGD("[InitVerify][PlatformInfo] Initialize call_idx=%lu, init_flag already true.", call_idx);
+      }
+    }
     return PLATFORM_SUCCESS;
   }
   std::string cfg_file_real_path = fe::GetConfigFilePath<PlatformInfoManager>();
@@ -950,11 +993,24 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::InitializeP
 
   init_flag_ = true;
 
+  if (probe_enabled) {
+    auto &stats = GetPlatformProbeStats();
+    const uint64_t call_idx = stats.init_calls.fetch_add(1U, std::memory_order_relaxed) + 1U;
+    (void)stats.init_cost_us.fetch_add(NowUs() - begin_us, std::memory_order_relaxed);
+    if ((call_idx % 100U) == 0U) {
+      const uint64_t avg_us = stats.init_cost_us.load(std::memory_order_relaxed) /
+          stats.init_calls.load(std::memory_order_relaxed);
+      PF_LOGD("[InitVerify][PlatformInfo] Initialize call_idx=%lu, avg_us=%lu.", call_idx, avg_us);
+    }
+  }
+
   return PLATFORM_SUCCESS;
 }
 
 __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatformInfo(
     const std::string SoCVersion, PlatformInfo &platform_info, OptionalInfo &opti_compilation_info) {
+  const bool probe_enabled = IsInitVerifyProbeEnabled();
+  const uint64_t begin_us = probe_enabled ? NowUs() : 0U;
   std::string realSocVersion = SoCVersion;
   if (realSocVersion == SOC_VERSION_ASCEND910) {
     realSocVersion = SOC_VERSION_ASCEND910A;
@@ -966,6 +1022,17 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   }
   platform_info = iter->second;
   opti_compilation_info = opti_compilation_info_;
+  if (probe_enabled) {
+    auto &stats = GetPlatformProbeStats();
+    const uint64_t call_idx = stats.get_info_calls.fetch_add(1U, std::memory_order_relaxed) + 1U;
+    (void)stats.get_info_cost_us.fetch_add(NowUs() - begin_us, std::memory_order_relaxed);
+    if ((call_idx % 200U) == 0U) {
+      const uint64_t avg_us = stats.get_info_cost_us.load(std::memory_order_relaxed) /
+          stats.get_info_calls.load(std::memory_order_relaxed);
+      PF_LOGD("[InitVerify][PlatformInfo] GetPlatformInfo call_idx=%lu, avg_us=%lu, soc=%s.",
+              call_idx, avg_us, realSocVersion.c_str());
+    }
+  }
   return PLATFORM_SUCCESS;
 }
 
@@ -997,6 +1064,8 @@ void PlatformInfoManager::SetOptionalCompilationInfo(OptionalInfo &opti_compilat
 
 __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatformInfos(
     const std::string SoCVersion, PlatFormInfos &platform_info, OptionalInfos &opti_compilation_info) {
+  const bool probe_enabled = IsInitVerifyProbeEnabled();
+  const uint64_t begin_us = probe_enabled ? NowUs() : 0U;
   std::string realSocVersion = SoCVersion;
   if (realSocVersion == SOC_VERSION_ASCEND910) {
     realSocVersion = SOC_VERSION_ASCEND910A;
@@ -1010,6 +1079,17 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   opti_compilation_info = opti_compilation_infos_;
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   opti_compilation_info.SetFixPipeDtypeMap(platform_info.GetFixPipeDtypeMap());
+  if (probe_enabled) {
+    auto &stats = GetPlatformProbeStats();
+    const uint64_t call_idx = stats.get_infos_calls.fetch_add(1U, std::memory_order_relaxed) + 1U;
+    (void)stats.get_infos_cost_us.fetch_add(NowUs() - begin_us, std::memory_order_relaxed);
+    if ((call_idx % 200U) == 0U) {
+      const uint64_t avg_us = stats.get_infos_cost_us.load(std::memory_order_relaxed) /
+          stats.get_infos_calls.load(std::memory_order_relaxed);
+      PF_LOGD("[InitVerify][PlatformInfo] GetPlatformInfos call_idx=%lu, avg_us=%lu, soc=%s.",
+              call_idx, avg_us, realSocVersion.c_str());
+    }
+  }
   return PLATFORM_SUCCESS;
 }
 
