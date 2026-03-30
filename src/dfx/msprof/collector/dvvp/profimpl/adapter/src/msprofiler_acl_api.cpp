@@ -263,7 +263,7 @@ static void RegisterSiganlHandler(void ) {
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
-    RegisterSiganlHandler();
+    //RegisterSiganlHandler();
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
         config = ProfSetDefaultConfig();
