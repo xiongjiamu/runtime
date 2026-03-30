@@ -12,7 +12,8 @@
  
 namespace Adx {
 namespace {
-inline float uint32ToFloat(uint32_t val) {
+inline float uint32ToFloat(uint32_t val)
+{
     float result;
     memcpy_s(&result, sizeof(result), &val, sizeof(val));
     return result;
