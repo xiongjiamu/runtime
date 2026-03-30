@@ -706,20 +706,6 @@ uint32_t Model::GetStreamIdBySqId(const uint16_t sqId) const
     return UINT32_MAX;
 }
 
-rtError_t Model::BindStreamToModel(void)
-{
-    rtError_t error = RT_ERROR_NONE;
-    /* bind stream to model */
-    for (auto stm : StreamList_()) {
-        uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
-        COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
-
-        error = BindSqPerStream(stm, streamFlag);
-        COND_PROC(error != RT_ERROR_NONE, break);
-    }
-    return error;
-}
-
 rtError_t Model::SendSqe(void)
 {
     COND_PROC((isSqeSendFinish_ == true), return RT_ERROR_NONE);
