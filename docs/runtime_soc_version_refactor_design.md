@@ -673,7 +673,7 @@ RtMacroValue 中的 maxAllocHugeStreamNum 赋值后无代码读取。
 | 950 | 2049 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (2049)，走 SQCQ_ALLOC_EX 分支 |
 | 910_96 | 2049 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (2049)，走 SQCQ_ALLOC_EX 分支 |
 | mc62cm12a | 4089 | UINT32_MAX | RT_DAVID_VIRTUAL_CQE_SIZE | rtsqDepth (4089)，走 SQCQ_ALLOC_EX 分支 |
-| 910_B_93 | 2048/4096 | UINT32_MAX | RT_VIRTUAL_CQE_SIZE | rtsqDepth，走 sqeDepth==UINT32_MAX 分支 |
+| 910_B_93 | 2048 | UINT32_MAX | RT_VIRTUAL_CQE_SIZE | rtsqDepth (2048)，走 sqeDepth==UINT32_MAX 分支 |
 | tiny | 2048 | 2048 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (2048)，走 sqeDepth!=UINT32_MAX 分支 |
 | mini_v3 | 2048 | 2048 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (2048)，走 sqeDepth!=UINT32_MAX 分支 |
 | as31xm1 | 4096 | 4096 (SQE_DEPTH) | RT_VIRTUAL_CQE_SIZE | sqeDepth (4096)，走 sqeDepth!=UINT32_MAX 分支 |

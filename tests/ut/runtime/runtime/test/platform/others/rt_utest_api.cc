@@ -428,10 +428,6 @@ TEST_F(ApiTest, testBinaryGetFunctionTest)
     error = apiDec.GetAvailEventNum(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::GetMaxModelNum).stubs().will(returnValue(RT_ERROR_NONE));
-    error = apiDec.GetMaxModelNum(NULL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::EventCreateEx).stubs().will(returnValue(RT_ERROR_NONE));
     error = apiDec.EventCreateEx(NULL, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3334,8 +3330,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_2)
         (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::ConfigPCTraceTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    // ConfigPCTraceTask not use in product=mini
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -3357,7 +3351,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_3)
         (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::ConfigPCTraceTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
@@ -3381,7 +3374,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_4)
         (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP(&Context::ConfigPCTraceTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);

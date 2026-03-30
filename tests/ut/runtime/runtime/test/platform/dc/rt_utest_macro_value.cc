@@ -10,6 +10,7 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "runtime.hpp"
+#include "dev_info_manage.h"
 
 using namespace cce::runtime;
 
@@ -41,4 +42,22 @@ TEST_F(MacroInitValueTest, MacroInitValue)
     EXPECT_NE(rtInstance, nullptr);
     RtIniAttributes &attrs = Runtime::iniAttrs_;
     UNUSED(attrs);
+
+    DevProperties props;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_DC, props), RT_ERROR_NONE);
+    EXPECT_EQ(props.maxPersistTaskNum, 32760U);
+    EXPECT_EQ(props.maxSupportTaskNum, 2091008U);
+    EXPECT_EQ(props.stubEventCount, 1024U);
+    EXPECT_EQ(props.maxReportTimeoutCnt, 36);
+    EXPECT_EQ(props.rtcqDepth, 0U);
+    EXPECT_EQ(props.baseAicpuStreamId, 1024U);
+    EXPECT_EQ(props.expandStreamRsvTaskNum, 0U);
+    EXPECT_EQ(props.expandStreamSqDepthAdapt, 0U);
+    EXPECT_EQ(props.expandStreamAdditionalSqeNum, 0U);
+    EXPECT_EQ(props.rsvAicpuStreamNum, 0U);
+    EXPECT_EQ(props.maxPhysicalStreamNum, 992U);
+    EXPECT_EQ(props.maxAllocStreamNum, 992U);
+    EXPECT_EQ(props.rtsqDepth, 2048U);
+    EXPECT_EQ(props.maxTaskNumPerStream, 2042U);
+    EXPECT_EQ(props.rtsqReservedTaskNum, 0U);
 }
