@@ -1951,6 +1951,7 @@ rtError_t Model::UpdateSnapShotSqe(void)
     }
     return error;
 }
+
 rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
 {
     const uint32_t ALLOC_MAX_NUM = PAGE_SIZE / MEM_WAIT_SPLIT_SIZE;
