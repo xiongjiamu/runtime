@@ -86,6 +86,19 @@ static float fp16ToFloat(const uint16_t &fpVal)
     uint16_t hfMan;
     int16_t hfExp;
     ExtractFP16(fpVal, &hfSign, &hfExp, &hfMan);
+
+    if (hfExp == FP16_MAX_EXP) {
+        if (hfMan == FP16_MAN_HIDE_BIT) {
+            // Infinity
+            uint32_t fVal = (hfSign << FP32_SIGN_INDEX) | FP32_EXP_MASK;
+            return *reinterpret_cast<float *>(&fVal);
+        } else {
+            // NaN
+            uint32_t mRet = (hfMan & FP16_MAN_MASK) << (FP32_MAN_LEN - FP16_MAN_LEN);
+            uint32_t fVal = (hfSign << FP32_SIGN_INDEX) | FP32_EXP_MASK | mRet;
+            return *reinterpret_cast<float *>(&fVal);
+        }
+    }
  
     while (hfMan && !(hfMan & FP16_MAN_HIDE_BIT)) {
         hfMan <<= 1;
