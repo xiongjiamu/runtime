@@ -15,6 +15,7 @@
 #include "dump_manager.h"
 #include "utils.h"
 #include "common/thread.h"
+#include "rts/rts_snapshot.h"
 
 using namespace Adx;
 #define JSON_BASE ADUMP_BASE_DIR "stub/data/json/"
@@ -72,7 +73,7 @@ TEST_F(DumpManagerUtest, Test_RegisterSnapShotCallback_OK)
 {
     DumpManager::Instance().snapCbkRegistered_ = false;
     DumpManager::Instance().RegisterSnapShotCallback();
-    EXPECT_EQ(DumpManager::Instance().snapCbkRegistered_, true)
+    EXPECT_EQ(DumpManager::Instance().snapCbkRegistered_, true);
 }
 
 TEST_F(DumpManagerUtest, Test_RegisterSnapShotCallback_Failture)
