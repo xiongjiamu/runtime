@@ -54,8 +54,6 @@ TEST_F(DevInfoManageTest, DevInfoManageDestroy)
     EXPECT_EQ(ret, false);
     rtError_t error = info.GetSocInfo(nullptr, soc);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-    error = info.GetSocInfo(CHIP_910_B_93, ARCH_V100, soc);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     std::array<bool, FEATURE_MAX_VALUE> tmp{false};
     error = info.GetChipFeatureSet(CHIP_910_B_93, tmp);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
@@ -83,16 +81,14 @@ TEST_F(DevInfoManageTest, DevInfoManagePlatform)
 TEST_F(DevInfoManageTest, DevInfoManageDevInfo)
 {
     DevInfoManage info;
-    RtDevInfo i = {CHIP_910_B_93, ARCH_V100, PG_VER_BIN10, "Ascend910_9362"};
+    RtDevInfo i = {CHIP_910_B_93, "Ascend910_9362"};
     bool ret = info.RegisterDevInfo(i);
     EXPECT_EQ(ret, true);
     std::string soName;
     RtDevInfo out;
     rtError_t result = info.GetDevInfo("Ascend910_9362", out);
     EXPECT_EQ(result, RT_ERROR_NONE);
-    EXPECT_EQ(out.archType, ARCH_V100);
     EXPECT_EQ(out.chipType, CHIP_910_B_93);
-    EXPECT_EQ(out.pgType, PG_VER_BIN10);
 }
 
 TEST_F(DevInfoManageTest, DevInfoManageSocInfo)
@@ -112,7 +108,7 @@ TEST_F(DevInfoManageTest, DevInfoManageSocInfo)
 TEST_F(DevInfoManageTest, GetSocInfo)
 {
     rtSocInfo_t s = {SOC_ASCEND910B1, CHIP_910_B_93, ARCH_C220, "Ascend910_9391"};
-    rtError_t result = GetSocInfoByName("Ascend910_9372", s);
+    rtError_t result = GetSocInfoFromRuntimeByName("Ascend910_9372", s);
     EXPECT_EQ(result, RT_ERROR_NONE);
 }
 
@@ -131,25 +127,14 @@ TEST_F(DevInfoManageTest, GetNpuArchByName)
 
 void test_soc_info_by_soc_type_and_name(const rtSocType_t socType, const char_t *const socName)
 {
-    rtSocInfo_t socInfo = {SOC_END, CHIP_END, ARCH_END, nullptr};
+    rtSocInfo_t socInfo = {CHIP_END, nullptr};
     rtError_t result = RT_ERROR_NONE;
  
-    // 1. get soc info by type
-    result = DevInfoManage::Instance().GetSocInfo(socType, socInfo);
- 
-    EXPECT_EQ(result, RT_ERROR_NONE);
-    EXPECT_EQ(socInfo.socType, socType);
-    EXPECT_EQ(socInfo.chipType, CHIP_DAVID);
-    EXPECT_EQ(socInfo.archType, ARCH_V100);
-    EXPECT_EQ(strcmp(socInfo.socName, socName), 0);
- 
-    // 2. get soc info by name
+    // get soc info by name
     result = DevInfoManage::Instance().GetSocInfo(socName, socInfo);
  
     EXPECT_EQ(result, RT_ERROR_NONE);
-    EXPECT_EQ(socInfo.socType, socType);
     EXPECT_EQ(socInfo.chipType, CHIP_DAVID);
-    EXPECT_EQ(socInfo.archType, ARCH_V100);
     EXPECT_EQ(strcmp(socInfo.socName, socName), 0);
 }
  
@@ -198,13 +183,12 @@ TEST_F(DevInfoManageTest, GetSocInfo_David_V120_test)
  
 void test_dev_info_by_soc_name(const char_t *const socName)
 {
-    RtDevInfo devInfo = {CHIP_END, ARCH_END, PG_VER_END, nullptr};
+    RtDevInfo devInfo = {CHIP_END, nullptr};
  
     rtError_t result = DevInfoManage::Instance().GetDevInfo(socName, devInfo);
  
     EXPECT_EQ(result, RT_ERROR_NONE);
     EXPECT_EQ(devInfo.chipType, CHIP_DAVID);
-    EXPECT_EQ(devInfo.archType, ARCH_V100);
     EXPECT_EQ(strcmp(devInfo.socName, socName), 0);
 }
  
