@@ -46,7 +46,7 @@ public:
     {
         opBackUpAddrs_ = std::move(hostAddr);
     }
-
+    
     size_t GetOpTotalHostMemSize(void) const
     {
         return opTotalHostMemSize_;
@@ -64,6 +64,10 @@ public:
 private:
     std::vector<std::pair<void*, size_t>> opVirtualAddrs_{};
     std::unique_ptr<uint8_t[]> opBackUpAddrs_ = nullptr;
+<<<<<<< HEAD
+=======
+    std::vector<std::pair<void*, size_t>> argPcieBarInfos_{};
+>>>>>>> dcaec997 (socversion)
     size_t opTotalHostMemSize_ = 0U;
     Device *device_ = nullptr;
 };
