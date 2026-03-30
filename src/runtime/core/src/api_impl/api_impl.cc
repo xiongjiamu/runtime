@@ -1214,12 +1214,7 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
     }
     // For the new launch logic, the nop task delivery is hidden in the launchKernel. only for aic/aiv kernel
     if ((kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_NON_CPU) && (taskCfg.isExtendValid == 1U) && (taskCfg.extend.blockTaskPrefetch)) {
-        DevProperties props;
-        error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), props);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-            "Failed to get properties, stream_id=%d.", curStm->Id_());
-
-        const uint8_t prefetchCnt = props.taskPrefetchCount;
+        const uint8_t prefetchCnt = curCtx->Device_()->GetDevProperties().taskPrefetchCount;
         for (uint8_t cntIdx = 0U; cntIdx < prefetchCnt; cntIdx++) {
             error = curCtx->NopTask(curStm);
             ERROR_RETURN_MSG_INNER(error, "launch nop task error, error=%#x.", error);
@@ -1765,20 +1760,20 @@ rtError_t ApiImpl::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
+    DevProperties props;
+    GET_DEV_PROPERTIES(rt->GetChipType(), props);
     if (streamType == RT_HUGE_STREAM) {
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
         if (props.maxAllocHugeStreamNum == 0U) {
             RT_LOG(RT_LOG_WARNING, "Get max stream and task failed, unsupported huge stream mode in chipType=%d, "
                                    "streamType=%u", rt->GetChipType(), streamType);
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
         *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
+        *maxTaskCount = props.maxTaskNumPerHugeStream;
         return RT_ERROR_NONE;
     }
-    *maxStrCount = Runtime::macroValue_.maxPhysicalStreamNum;
-    *maxTaskCount = Runtime::macroValue_.maxTaskNumPerStream;
+    *maxStrCount = props.maxPhysicalStreamNum;
+    *maxTaskCount = props.maxTaskNumPerStream;
     RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
     return RT_ERROR_NONE;
 }
@@ -1788,21 +1783,20 @@ rtError_t ApiImpl::GetAvailStreamNum(const uint32_t streamType, uint32_t * const
     RT_LOG(RT_LOG_DEBUG, "streamType=%u.", streamType);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    const uint32_t deviceId = curCtx->Device_()->Id_();
-    const uint32_t tsId = curCtx->Device_()->DevGetTsId();
+    Device * const dev = curCtx->Device_();
+    const uint32_t deviceId = dev->Id_();
+    const uint32_t tsId = dev->DevGetTsId();
+    const DevProperties& props = dev->GetDevProperties();
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     if (streamType == RT_HUGE_STREAM) {
-        const Runtime * const rt = Runtime::Instance();
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
         COND_RETURN_ERROR_MSG_INNER(props.maxAllocHugeStreamNum == 0U,
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Get max stream and task failed, unsupported huge stream mode in chipType=%d, streamType=%u",
-            rt->GetChipType(), streamType);
+            chipType, streamType);
         *streamCount = props.maxAllocHugeStreamNum;
         return RT_ERROR_NONE;
     }
-    *streamCount = Runtime::macroValue_.maxAllocStreamNum;
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    *streamCount = props.maxAllocStreamNum;
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         return NpuDriver::GetAvailStreamNum(deviceId, tsId, streamCount);
     }
@@ -1825,10 +1819,11 @@ rtError_t ApiImpl::GetAvailEventNum(uint32_t * const eventCount)
     RT_LOG(RT_LOG_DEBUG, "Query event num");
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    const uint32_t deviceId = curCtx->Device_()->Id_();
-    const uint32_t tsId = curCtx->Device_()->DevGetTsId();
-    *eventCount = Runtime::macroValue_.stubEventCount;
+    Device * const dev = curCtx->Device_();
+    const uint32_t deviceId = dev->Id_();
+    const uint32_t tsId = dev->DevGetTsId();
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    *eventCount = dev->GetDevProperties().stubEventCount;
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         Driver* driver = curCtx->Device_()->Driver_();
         NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
@@ -1941,39 +1936,6 @@ rtError_t ApiImpl::StreamGetMode(const Stream * const stm, uint64_t * const stmM
 {
     *stmMode = stm->GetMode();
     RT_LOG(RT_LOG_DEBUG, "get stream_id=%d mode entry, mode = %llu.", stm->Id_(), *stmMode);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::GetMaxModelNum(uint32_t * const maxModelCount)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice() && !rt->GetIsUserSetSocVersion()) {
-        RT_LOG(RT_LOG_WARNING, "No device exists, Resources cannot be queried without set soc version.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    DevProperties props;
-    GET_DEV_PROPERTIES(rt->GetChipType(), props);
-    if (rt->GetIsUserSetSocVersion()) {
-        *maxModelCount = (props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0 ?
-            2048U : Runtime::macroValue_.maxModelNum;
-        RT_LOG(RT_LOG_INFO, "Offline mode, maxModelCount=%u.", *maxModelCount);
-        return RT_ERROR_NONE;
-    }
-
-    *maxModelCount = Runtime::macroValue_.maxModelNum; // 注册每一个芯片的属性
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    const uint32_t tsVersion = dev->GetTschVersion();
-    if (((props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0) &&
-        (tsVersion >= static_cast<uint32_t>(TS_VERSION_EXPEND_MODEL_ID))) {
-        *maxModelCount = 2048U;
-    }
-    if ((props.resetMaxModelNum & NUM_RESET_WITH_DRIVER) != 0) {
-        const rtError_t error = NpuDriver::GetMaxModelNum(dev->Id_(), dev->DevGetTsId(), maxModelCount);
-        ERROR_RETURN(error, "Get max model num failed.");
-        return RT_ERROR_NONE;
-    }
     return RT_ERROR_NONE;
 }
 
