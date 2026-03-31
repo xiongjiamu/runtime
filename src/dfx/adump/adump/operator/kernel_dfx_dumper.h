@@ -10,7 +10,9 @@
 
 #ifndef KERNEL_DFX_DUMPER_H
 #define KERNEL_DFX_DUMPER_H
+#include <atomic>
 #include <string>
+#include <thread>
 #include <vector>
 #include "rt_inner_dfx.h"
 #include "bound_queue_memory.h"
@@ -51,8 +53,9 @@ private:
     std::string GetDfxInfoFilePath(uint32_t coreId, std::string &coreType);
     std::set<rtKernelDfxInfoType> enabledDfxTypes_;
     std::string dumpPath_;
-    bool taskInit_ = false;
-    bool taskRunning_ = false;
+    std::atomic<bool> taskInit_ = false;
+    std::atomic<bool> taskRunning_ = false;
+    std::thread taskThread_;
     BoundQueueMemory<DumpDfxInfo> dumpDfxInfoQueue_;
 };
 } // namespace Adx
