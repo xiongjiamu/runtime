@@ -109,7 +109,8 @@ add_dependencies(slog alog)
 
 target_include_directories(alog
     PRIVATE
-        ${libalogHeaderDir})
+        ${libalogHeaderDir}
+    )
 
 target_compile_definitions(alog
     PRIVATE
@@ -178,7 +179,8 @@ add_dependencies(slog unified_dlog)
 
 target_include_directories(unified_dlog
     PRIVATE
-        ${libalogHeaderDir})
+        ${libalogHeaderDir}
+    )
 
 target_compile_definitions(unified_dlog
     PRIVATE
