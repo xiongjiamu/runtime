@@ -1336,8 +1336,8 @@ TEST_F(StarsTaskTest, SameTaskIdForAll)
 TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_AS31XM1X);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("AS31XM1X");
     bool oldflag1 = rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout;
     bool oldflag2 = rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout;
     rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = true;
@@ -1345,7 +1345,7 @@ TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
     GetAicoreKernelCredit(0);
     uint16_t kernelCredit = GetAicoreKernelCredit(UINT64_MAX); // never timeout
     EXPECT_EQ(kernelCredit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
     rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = oldflag1;
     rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout = oldflag2;
 }

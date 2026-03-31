@@ -2035,8 +2035,8 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     char version[50] = {0};
     int32_t canCompatible = 0;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socBak = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
+    std::string socBak = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
 
     // OmSocVersion is null
     error = rtCheckArchCompatibility(nullptr, &canCompatible);
@@ -2077,7 +2077,7 @@ TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     // restore all type
-    rtInstance->SetSocType(socBak);
+    rtInstance->SetSocVersion(socBak);
 }
 
 TEST_F(NewCloudV2ApiTest, notify_address_otherChipCloud)
@@ -2262,8 +2262,8 @@ TEST_F(NewCloudV2ApiTest, RT_SetOpExecuteWithMs_8)
     rtStream_t stream;
     uint32_t timeout = 0;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
     error = rtSetOpExecuteTimeOut(100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint16_t kernelCredit = GetAicpuKernelCredit(0);
@@ -2273,7 +2273,7 @@ TEST_F(NewCloudV2ApiTest, RT_SetOpExecuteWithMs_8)
     kernelCredit = GetSdmaKernelCredit();
     EXPECT_EQ(kernelCredit, 254);
     rtGetOpExecuteTimeOut(&timeout);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(NewCloudV2ApiTest, rtGetOpTimeOutInterval)

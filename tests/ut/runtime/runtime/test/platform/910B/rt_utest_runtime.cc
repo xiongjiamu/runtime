@@ -489,11 +489,11 @@ TEST_F(CloudV2RuntimeTest, SocTypeInit)
 TEST_F(CloudV2RuntimeTest, AicpuCntInitTest_03)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_AS31XM1X);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocType("AS31XM1X");
     rtError_t error  = rtInstance->InitAiCpuCnt();
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(CloudV2RuntimeTest, ut_HwtsLogDynamicProfilerStartStopSTTest)

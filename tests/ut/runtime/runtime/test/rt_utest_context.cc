@@ -907,10 +907,10 @@ TEST_F(ContextTest, ModelAddEndGraph_Test)
     ctx->streams_.push_back(stmPtr);
     Stream *defaultStream = ctx->defaultStream_;
     ctx->defaultStream_ = stmPtr;
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND310P1);
+    std::string socVersion = GlobalContainer::GetSocVersion();
+    GlobalContainer::SetSocVersion("Ascend310P1");
     error = ctx->ModelAddEndGraph(model, stmPtr, 0);
-    GlobalContainer::SetSocType(socType);
+    GlobalContainer::SetSocVersion(socVersion);
     ctx->streams_.clear();
     ctx->defaultStream_ = defaultStream;
 
