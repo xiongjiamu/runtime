@@ -16,6 +16,7 @@
 #include "fusion_c.hpp"
 #include "dvpp_c.hpp"
 #include "event_c.hpp"
+#include "ipc_event.hpp"
 #include "memcpy_c.hpp"
 #include "notify_c.hpp"
 #include "count_notify.hpp"
@@ -428,15 +429,30 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
-    *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+
+    if (flag == RT_EVENT_IPC) {
+        *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+        const rtError_t error = (*evt)->Setup();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+                            "setup failed, retCode=%#x", error);
+    } else {
+        *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+    }
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImplDavid::EventDestroy(Event *evt)
 {
-    RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
-    TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
+        IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
+    } else {
+        RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
+        TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
+    }
+    
     return RT_ERROR_NONE;
 }
 
@@ -549,7 +565,11 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
             return RT_ERROR_NONE;
         }
     }
-    return EvtRecord(evt, curStm);
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
+    } else {
+        return EvtRecord(evt, curStm);
+    }
 }
 
 rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * const stm)
@@ -730,9 +750,15 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
             }
         }
     }
-    const rtError_t error = EvtWait(evt, curStm, timeout);
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, "Stream wait event failed.");
-    return RT_ERROR_NONE;
+    
+    rtError_t error = RT_ERROR_NONE;
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);
+    } else {
+        error = EvtWait(evt, curStm, timeout);
+    }
+    ERROR_RETURN(error, "Stream wait event failed.");
+    return error;
 }
 
 rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -1062,9 +1088,10 @@ rtError_t ApiImplDavid::NotifyWait(Notify * const inNotify, Stream * const stm, 
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
                                 "Notify wait failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE,
-        RT_ERROR_INVALID_VALUE,
-        "Notify wait failed, ipc notify can not notify wait.");
+    COND_RETURN_AND_MSG_OUTER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
+        ErrorCode::EE1012, __func__, curCtx->Device_()->Id_(), "current deviceId",
+            "The current device cannot deliver Notify Wait, the corresponding Notify Wait must be delivered on "
+            "the device that creates the IPC Notify");
     const uint32_t timeOutTmp = timeOut;
     const rtError_t error = NtyWait(inNotify, curStm, timeOutTmp);
     const uint32_t notifyId = inNotify->GetNotifyId();
@@ -2160,34 +2187,6 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
         "mem wait value failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     return CondMemWaitValue(devAddr, value, flag, curStm);
-}
-
-rtError_t ApiImplDavid::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * const maxStrCount,
-    uint32_t * const maxTaskCount)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice() && !rt->GetIsUserSetSocVersion()) {
-        RT_LOG(RT_LOG_WARNING, "No device exists, Resources cannot be queried without set soc version.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-
-    if (streamType == RT_HUGE_STREAM) {
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
-        if (props.maxAllocHugeStreamNum == 0U) {
-            RT_LOG(RT_LOG_WARNING, "Get max stream and task failed, unsupported huge stream mode in chipType=%d, "
-                                   "streamType=%u", rt->GetChipType(), streamType);
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-        *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
-        return RT_ERROR_NONE;
-    }
-
-    *maxStrCount = MAX_SINGLE_OP_STREAM_CNT;
-    *maxTaskCount = MAX_SINGLE_OP_STREAM_TASK_CNT;
-    RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
-    return RT_ERROR_NONE;
 }
 
 }  // namespace runtime

@@ -34,6 +34,11 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE host)
 endif()
 
+# Mark cache entries as consumed even when the current configuration path does not use them.
+set(_cmake_arg_enable_sign "${ENABLE_SIGN}")
+set(_cmake_arg_custom_sign_script "${CUSTOM_SIGN_SCRIPT}")
+set(_cmake_arg_version_info "${VERSION_INFO}")
+
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
@@ -70,7 +75,6 @@ else()
 endif()
 
 if(ENABLE_DEVICE)
-    message(STATUS "Enable device.")
     set(TOOLCHAIN_DIR $ENV{TOOLCHAIN_DIR})
     # 对于libc_sec，只有makefile，需要传递编译器路径
     set(CMAKE_CXX_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
@@ -129,7 +133,7 @@ if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
     set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
     set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/runtime")
+    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version")
     set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
     set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
     set(CPACK_BUILD_MODE "RUN_COPY")

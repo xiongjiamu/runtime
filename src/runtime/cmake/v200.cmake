@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -11,29 +11,31 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(xpu_tprt_api_file
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_error_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_decorator_xpu.cc
 )
 
 set(xpu_tprt_src_file
-    ${RUNTIME_CORE_DIR}/src/task/task_submit/xpu/task_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/xpu_kernel_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_recycle/xpu/task_xpu_recycle.cc
-    ${RUNTIME_CORE_DIR}/src/context/xpu_context.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_sqcq_manage_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/device/xpu_device.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_manager_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu_recycle.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_context.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_sqcq_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_device.cc
     ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
     ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_loader_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_aicpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/program_plat.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_impl_xpu_v200.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_v200.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_xpu.cc
 )
 
 set(david_series_common_task_src_file
@@ -102,11 +104,11 @@ set(libruntime_v201_task_src_files
 
     # v201 专用差异化文件
     ${RUNTIME_CORE_DIR}/src/task/v201/task_proc_func_register.cc
-    ${RUNTIME_CORE_DIR}/src/task/v201/dqs_task.cc
+    ${RUNTIME_FEATURE_DIR}/dps/dqs_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/memcpy_task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/aicpu_task_to_sqe.cc
-    ${RUNTIME_CORE_DIR}/src/launch/v201/dqs_c.cc
+    ${RUNTIME_FEATURE_DIR}/dps/dqs_c.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/notify_task_to_sqe.cc
 )
 
@@ -141,7 +143,7 @@ set(libruntime_v201_stream_src_files
 
     ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
-    ${RUNTIME_CORE_DIR}/src/stream/v201/stream_with_dqs.cc
+    ${RUNTIME_FEATURE_DIR}/dps/stream_with_dqs.cc
     ${RUNTIME_CORE_DIR}/src/stream/v201/stream_creator_c.cc
 )
 
@@ -190,6 +192,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     ${RUNTIME_CORE_DIR}/src/task/task_info/rdma_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/ffts_task.cc
     ${RUNTIME_CORE_DIR}/src/event/ipc_event.cc
+    ${RUNTIME_CORE_DIR}/src/event/ipc_event_starsV2.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_expanding.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_pool.cc
 )
@@ -208,7 +211,8 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/device/device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_res.cc
-    ${RUNTIME_CORE_DIR}/src/device/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_adpt_david.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_msg.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_sq.cc
@@ -307,6 +311,7 @@ set(libruntime_v200_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_creator_c.cc
     ${RUNTIME_DIR}/src/runtime/driver/v200/npu_driver.cc
     ${RUNTIME_CORE_DIR}/src/runtime_v200/runtime_adapt.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/runtime_xpu_adapt.cc
     ${libruntime_v200_task_src_files}
     ${libruntime_v200_context_src_files}
     ${libruntime_v200_stream_src_files}
@@ -332,9 +337,10 @@ set(libruntime_v201_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v201/api_impl_v200_adapt.cc
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201/ioctl_utils.cc
     ${RUNTIME_DIR}/src/runtime/driver/v201/npu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/task/v201/stars_dqs_cond_isa_helper.cc
+    ${RUNTIME_FEATURE_DIR}/dps/stars_dqs_cond_isa_helper.cc
     ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
-    ${RUNTIME_CORE_DIR}/src/device/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
     ${libruntime_v201_task_src_files}
     ${libruntime_v200_context_src_files}
     ${libruntime_v201_stream_src_files}
@@ -362,6 +368,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/dfx
     ${RUNTIME_DIR}/src/runtime/inc/dqs
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_DIR}/src/runtime/inc/drv
     ${RUNTIME_DIR}/src/runtime/inc/engine
     ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
@@ -386,6 +393,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
@@ -399,6 +407,8 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/memory
     ${RUNTIME_FEATURE_DIR}/soma
     ${RUNTIME_FEATURE_DIR}/cntnotify
+    ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
     ${RUNTIME_DIR}/src/inc
@@ -431,8 +441,9 @@ set(RUNTIME_INC_DIR_V201
     ${RUNTIME_INC_DIR_COMMON_V200}
     ${RUNTIME_DIR}/src/runtime/inc/sqe/v201
     ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v201
-    ${RUNTIME_CORE_DIR}/src/task/inc/v201
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/stream/v201
+    ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201
 )
 

@@ -171,6 +171,32 @@ protected:
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
+    void VerifyDavidAtomicCapabilities(const uint32_t *capabilities, uint32_t count)
+    {
+        EXPECT_EQ(count, 21U);
+        EXPECT_EQ(capabilities[0], 99U);
+        EXPECT_EQ(capabilities[1], 99U);
+        EXPECT_EQ(capabilities[2], 99U);
+        EXPECT_EQ(capabilities[3], 98U);
+        EXPECT_EQ(capabilities[4], 98U);
+        EXPECT_EQ(capabilities[5], 99U);
+        EXPECT_EQ(capabilities[6], 99U);
+        EXPECT_EQ(capabilities[7], 99U);
+        EXPECT_EQ(capabilities[8], 99U);
+        EXPECT_EQ(capabilities[9], 99U);
+        EXPECT_EQ(capabilities[10], 48U);
+        EXPECT_EQ(capabilities[11], 48U);
+        EXPECT_EQ(capabilities[12], 48U);
+        EXPECT_EQ(capabilities[13], 57U);
+        EXPECT_EQ(capabilities[14], 57U);
+        EXPECT_EQ(capabilities[15], 57U);
+        EXPECT_EQ(capabilities[16], 99U);
+        EXPECT_EQ(capabilities[17], 99U);
+        EXPECT_EQ(capabilities[18], 99U);
+        EXPECT_EQ(capabilities[19], 98U);
+        EXPECT_EQ(capabilities[20], 98U);
+    }
+
     virtual void TearDown()
     {
         rtStreamDestroy(streamHandle_);
@@ -2799,6 +2825,114 @@ TEST_F(DavidTaskTest, ccu_task_dev_error_proc)
     delete errorProc;
 }
 
+TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
+{
+    rtError_t ret;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Stream *stream;
+
+    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    TaskInfo taskInfo = {0};
+    taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
+    taskInfo.stream = stream;
+    taskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    taskInfo.u.fusionKernelTask.ccuSqeNum = 1u;
+
+    StarsDeviceErrorInfo errorInfo = {};
+    errorInfo.u.ccuErrorInfo.comm.coreNum = 1U;
+    rtDavidSqe_t *sqe = const_cast<rtDavidSqe_t *>(errorInfo.u.ccuErrorInfo.davidSqe);
+    RtDavidStarsCcuSqe *ccuSqe = reinterpret_cast<RtDavidStarsCcuSqe *>(sqe);
+    ccuSqe[0].resv.ccuResvDesc1.dieId = 1U;
+    ccuSqe[0].instStartId = 2U;
+    ccuSqe[0].resv.ccuResvDesc1.missionId = 4U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x2;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].dieId = 1U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].missionId = 4U;
+    for (uint8_t idx = 0U; idx < 10; idx++) {
+        ccuSqe[0].usrData[idx] = 0xFFFFFFFF;
+    }
+    
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
+    taskInfo.stream->Device_()->SetDeviceRas(false);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x5;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 0;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(DavidTaskTest, MapCcuErrorCodeForFastRecovery)
+{
+    rtError_t ret;
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Stream *stream;
+
+    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    TaskInfo taskInfo = {0};
+    taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
+    taskInfo.stream = stream;
+    taskInfo.type = TS_TASK_TYPE_CCU_LAUNCH;
+    taskInfo.u.fusionKernelTask.ccuSqeNum = 1u;
+
+    StarsDeviceErrorInfo errorInfo = {};
+    errorInfo.u.ccuErrorInfo.comm.coreNum = 1U;
+    rtDavidSqe_t *sqe = const_cast<rtDavidSqe_t *>(errorInfo.u.ccuErrorInfo.davidSqe);
+    RtDavidStarsCcuSqe *ccuSqe = reinterpret_cast<RtDavidStarsCcuSqe *>(sqe);
+    ccuSqe[0].resv.ccuResvDesc1.dieId = 1U;
+    ccuSqe[0].instStartId = 2U;
+    ccuSqe[0].resv.ccuResvDesc1.missionId = 4U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x2;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].dieId = 1U;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].missionId = 4U;
+    for (uint8_t idx = 0U; idx < 10; idx++) {
+        ccuSqe[0].usrData[idx] = 0xFFFFFFFF;
+    }
+    
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
+    taskInfo.stream->Device_()->SetDeviceRas(false);
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_REMOTE_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x5;
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    faultEventFlag = 0;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
 TEST_F(DavidTaskTest, base_task_ubdma_direct)
 {
     TaskInfo task = {};
@@ -4287,26 +4421,6 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david2)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(DavidApiTest, rtGetMaxStreamAndTask)
-{
-    rtError_t error;
-    uint32_t MaxStrCount;
-    uint32_t MaxTaskCount;
-    ApiImplDavid apiImpl;
-
-    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = apiImpl.GetMaxStreamAndTask(RT_HUGE_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-
-    MOCKER_CPP(&Runtime::HaveDevice).stubs().will(returnValue(false));
-    MOCKER_CPP(&Runtime::GetIsUserSetSocVersion).stubs().will(returnValue(false));
-
-    error = apiImpl.GetMaxStreamAndTask(RT_NORMAL_STREAM, &MaxStrCount, &MaxTaskCount);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-}
-
 TEST_F(DavidTaskTest, test_sdma_mte_error)
 {
     DeviceErrorProc *errorProc = new DeviceErrorProc(dev_);
@@ -4484,4 +4598,124 @@ TEST_F(DavidTaskTest, get_tseg_info_failed)
     MOCKER(halPutTsegInfo).stubs().will(returnValue(1));
     err = ((NpuDriver *)(driver_))->PutTsegInfo(0, nullptr);
     EXPECT_NE(err, RT_ERROR_NONE);
+}
+
+TEST_F(DavidTaskTest, rtDeviceGetHostAtomicCapabilities_pcie)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[1] = {0};
+    rtAtomicOperation operations[1] = {RT_ATOMIC_OPERATION_INTEGER_ADD};
+
+    int64_t topoType = HOST_DEVICE_CONNECT_TYPE_PCIE;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetDevInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetHostAtomicCapabilities(capabilities, operations, 1, devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(capabilities[0], 0U);
+}
+
+TEST_F(DavidTaskTest, rtDeviceGetHostAtomicCapabilities_ub)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[21] = {0};
+    rtAtomicOperation operations[21] = {
+        RT_ATOMIC_OPERATION_INTEGER_ADD,
+        RT_ATOMIC_OPERATION_INTEGER_MIN,
+        RT_ATOMIC_OPERATION_INTEGER_MAX,
+        RT_ATOMIC_OPERATION_INTEGER_INCREMENT,
+        RT_ATOMIC_OPERATION_INTEGER_DECREMENT,
+        RT_ATOMIC_OPERATION_AND,
+        RT_ATOMIC_OPERATION_OR,
+        RT_ATOMIC_OPERATION_XOR,
+        RT_ATOMIC_OPERATION_EXCHANGE,
+        RT_ATOMIC_OPERATION_CAS,
+        RT_ATOMIC_OPERATION_FLOAT_ADD,
+        RT_ATOMIC_OPERATION_FLOAT_MIN,
+        RT_ATOMIC_OPERATION_FLOAT_MAX,
+        RT_ATOMIC_OPERATION_DMA_ADD,
+        RT_ATOMIC_OPERATION_DMA_MIN,
+        RT_ATOMIC_OPERATION_DMA_MAX,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_ADD,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_MIN,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_MAX,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_CAS,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH};
+
+    int64_t topoType = HOST_DEVICE_CONNECT_TYPE_UB;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetDevInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetHostAtomicCapabilities(capabilities, operations, 21, devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    VerifyDavidAtomicCapabilities(capabilities, 21);
+}
+
+TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_pix)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[1] = {0};
+    rtAtomicOperation operations[1] = {RT_ATOMIC_OPERATION_INTEGER_ADD};
+
+    int64_t topoType = TOPOLOGY_PIX;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetPairDevicesInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetP2PAtomicCapabilities(capabilities, operations, 1, devId, 1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(capabilities[0], 0U);
+}
+
+TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[21] = {0};
+    rtAtomicOperation operations[21] = {
+        RT_ATOMIC_OPERATION_INTEGER_ADD,
+        RT_ATOMIC_OPERATION_INTEGER_MIN,
+        RT_ATOMIC_OPERATION_INTEGER_MAX,
+        RT_ATOMIC_OPERATION_INTEGER_INCREMENT,
+        RT_ATOMIC_OPERATION_INTEGER_DECREMENT,
+        RT_ATOMIC_OPERATION_AND,
+        RT_ATOMIC_OPERATION_OR,
+        RT_ATOMIC_OPERATION_XOR,
+        RT_ATOMIC_OPERATION_EXCHANGE,
+        RT_ATOMIC_OPERATION_CAS,
+        RT_ATOMIC_OPERATION_FLOAT_ADD,
+        RT_ATOMIC_OPERATION_FLOAT_MIN,
+        RT_ATOMIC_OPERATION_FLOAT_MAX,
+        RT_ATOMIC_OPERATION_DMA_ADD,
+        RT_ATOMIC_OPERATION_DMA_MIN,
+        RT_ATOMIC_OPERATION_DMA_MAX,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_ADD,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_MIN,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_MAX,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_CAS,
+        RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH};
+
+    int64_t topoType = TOPOLOGY_UB;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetPairDevicesInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetP2PAtomicCapabilities(capabilities, operations, 21, devId, 1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    VerifyDavidAtomicCapabilities(capabilities, 21);
 }
