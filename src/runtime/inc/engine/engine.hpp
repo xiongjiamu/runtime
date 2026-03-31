@@ -264,7 +264,7 @@ protected:
                             const uint16_t endTaskId, bool isTaskDelayRecycle);
     void ReportSocketCloseProc();
     void ReportSocketCloseProcV2();
-    void ReportOomQueryProc() const;
+    void ReportOomQueryProc(bool forceReport) const;
 
     rtError_t SendFlipTask(uint16_t preTaskId, Stream *stm);
 
