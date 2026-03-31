@@ -309,7 +309,6 @@ struct DevProperties final {
     int32_t reportWaitTimeout;
     std::array<uint32_t, RT_ATOMIC_OPERATION_MAX_VAL> hostAtomicCapabilities;
     std::array<uint32_t, RT_ATOMIC_OPERATION_MAX_VAL> p2pAtomicCapabilities;
-    // 以下字段从 RtIniAttributes 迁移而来
     uint32_t maxPersistTaskNum = 0U;
     uint32_t maxSupportTaskNum = 0U;
     uint32_t stubEventCount = 0U;
@@ -321,7 +320,6 @@ struct DevProperties final {
     uint32_t expandStreamAdditionalSqeNum = 0U;
     uint32_t rsvAicpuStreamNum = 0U;
     uint32_t maxPhysicalStreamNum = 0U;
-    // 以下字段由 RtIniAttributes 赋值
     uint32_t maxAllocStreamNum = 0U;
     uint32_t rtsqDepth = 0U;
     uint32_t maxTaskNumPerStream = 0U;
