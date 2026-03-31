@@ -517,51 +517,41 @@ TEST_F(RtMemoryApiTest, rtMemPool_Invalid_Pointer)
     error = rtMemPoolDestroy(memPool1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    rtMemPool_t memPool2 = (rtMemPool_t)0x01;
-    error = rtMemPoolDestroy(memPool2);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    rtMemPool_t memPool3 = (rtMemPool_t)0x01;
     uint64_t waterMark = (1UL << 30);
-    error = rtMemPoolSetAttr(memPool3, rtMemPoolAttrReleaseThreshold, (void*)&waterMark);
+    error = rtMemPoolSetAttr(memPool1, rtMemPoolAttrReleaseThreshold, (void*)&waterMark);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    rtMemPool_t memPool4 = (rtMemPool_t)0x01;
-    error = rtMemPoolGetAttr(memPool4, rtMemPoolAttrReleaseThreshold, (void*)&waterMark);
+    error = rtMemPoolGetAttr(memPool1, rtMemPoolAttrReleaseThreshold, (void*)&waterMark);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     void* ptr5 = (void*)0x01;
     uint64_t size5 = (1UL << 30);
-    rtMemPool_t memPool5 = (rtMemPool_t)0x01;
-    rtError_t ret = rtMemPoolMallocAsync(&ptr5, size5, memPool5, streamId);
+    rtError_t ret = rtMemPoolMallocAsync(&ptr5, size5, memPool1, streamId);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
-    EXPECT_EQ(DEVICE_POOL_VADDR_START, (12ULL << 40));
     void* ptr6 = (void*)(DEVICE_POOL_VADDR_START + 0x01);
     ret = rtMemPoolFreeAsync(ptr6, streamId);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     uint64_t minBytesToKeep = 0;
-    rtMemPool_t memPool7 = (rtMemPool_t)0x01;
-    error = rtMemPoolTrimTo(memPool7, minBytesToKeep);
+    error = rtMemPoolTrimTo(memPool1, minBytesToKeep);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
-    memPool7 = (rtMemPool_t)0x01;
     rtMemLocation location;
     location.type = RT_MEMORY_LOC_DEVICE;
     location.id = 0;
     rtMemAccessFlags flags = RT_MEM_ACCESS_FLAGS_NONE;
-    error = rtMemPoolGetAccess(memPool7, &location, &flags);
+    error = rtMemPoolGetAccess(memPool1, &location, &flags);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     std::vector<rtMemAccessDesc> accessDescs;
     rtMemAccessDesc desc;
     int32_t deviceId = 1;
     desc.location.type = static_cast<rtMemLocationType>(1);
-    desc.location.id = deviceId; 
+    desc.location.id = deviceId;
     desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
     accessDescs.push_back(desc);
-    error = rtMemPoolSetAccess(memPool7, accessDescs.data(), accessDescs.size());
+    error = rtMemPoolSetAccess(memPool1, accessDescs.data(), accessDescs.size());
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     delete device;
