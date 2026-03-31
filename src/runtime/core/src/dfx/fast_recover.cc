@@ -57,8 +57,10 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const uint64_t startTime = ClockGetTimeUs();
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
+    Device *dev = nullptr;
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        dev = ctx->Device_();
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
@@ -68,6 +70,7 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
         COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)), RT_ERROR_WAIT_TIMEOUT,
             "Abort kill timeout, device_id=%u, time=%luus", devId, count);
     }
+    dev->SetDevOomReport(true);
     RT_LOG(RT_LOG_INFO, "DeviceStop[%u] end", devId);
     return error;
 }

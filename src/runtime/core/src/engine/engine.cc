@@ -787,7 +787,12 @@ void Engine::ReportOomQueryProc() const
 {
     const rtError_t error = NpuDriver::GetDeviceAicpuStat(device_->Id_());
     if (error == RT_ERROR_DEVICE_OOM) {
-        ReportStatusOomProc(error, device_->Id_());
+        if (device_->GetDevOomReport()) {
+            ReportStatusOomProc(error, device_->Id_());
+        }
+        device_->SetDevOomReport(false);
+    } else {
+        device_->SetDevOomReport(true);
     }
 }
 
