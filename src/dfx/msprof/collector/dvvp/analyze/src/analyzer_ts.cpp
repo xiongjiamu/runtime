@@ -52,7 +52,7 @@ void AnalyzerTs::ParseTsTrackData(CONST_CHAR_PTR data, uint32_t len)
             BufferRemainingData(dataLen_);
             return;
         }
-        if (remainingLen < tsHeader->bufSize) {
+        if (remainingLen < tsHeader->bufSize || remainingLen < sizeof(TsDavidKeypoint)) {
             // remaining is not enough for bufSize to parse, cache it to buffer
             MSPROF_LOGI("Ts remains %u bytes unparsed, bufSize %u, cache it", remainingLen, tsHeader->bufSize);
             break;
@@ -131,7 +131,7 @@ void AnalyzerTs::ParseTsTimelineData(CONST_CHAR_PTR data, uint32_t len)
 template<typename T>
 void AnalyzerTs::ParseTsKeypointData(const T *tsData)
 {
-    if (tsData->head.bufSize != sizeof(TsProfileKeypoint) || tsData->timestamp == 0) {
+    if (tsData->head.bufSize != sizeof(T) || tsData->timestamp == 0) {
         MSPROF_LOGE("keypoint op error. bufSize %" PRIu64 " bytes, struct_len %u, "
             "indexId %" PRIu64 ", taskId %u, streamId %u, timestamp %" PRIu64, tsData->head.bufSize,
             sizeof(TsProfileKeypoint), tsData->indexId, tsData->taskId, tsData->streamId, tsData->timestamp);
@@ -180,7 +180,7 @@ void AnalyzerTs::ParseTsKeypointData(const T *tsData)
         MSPROF_LOGE("keypoint tagId error. tagId %u", tsData->tagId);
         return;
     }
-    analyzedBytes_ += sizeof(TsProfileKeypoint);
+    analyzedBytes_ += sizeof(T);
 }
 
 void AnalyzerTs::PrintStats()
