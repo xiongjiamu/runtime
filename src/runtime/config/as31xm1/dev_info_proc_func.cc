@@ -16,9 +16,9 @@ constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 
 namespace cce {
 namespace runtime {
-static void MacroInitAS31XM1(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitAS31XM1(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     value.maxPersistTaskNum = 32760U;
     value.maxTaskNumPerStream = 4058U; // inherit 11 DC . 38 tasks are reserved. 4096 - 38
     value.maxSupportTaskNum = 2000000U;
