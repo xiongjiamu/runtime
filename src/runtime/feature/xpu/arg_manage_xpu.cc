@@ -64,15 +64,18 @@ rtError_t XpuArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, StarsArgLoaderResult * const result)
+rtError_t XpuArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy, bool needCopy,
+    StarsArgLoaderResult* const result)
 {
+    UNUSED(allocPolicy);
     rtError_t error = RT_ERROR_NONE;
-    if (useArgPool && AllocStmPool(size, result)) {
+    if (needCopy && useArgPool && AllocStmPool(size, result)) {
         return error;
     }
-    ArgLoaderResult res = {nullptr, nullptr};
-    res.kerArgs = nullptr;
-    res.handle = nullptr;
+    if (!needCopy) {
+        return RT_ERROR_NONE; // starsv2 XPU no-copy实际会在LoadArgs返回，此处为兜底
+    }
+    ArgLoaderResult res = {};
     error = static_cast<XpuDevice *>(stream_->Device_())->XpuArgLoader_()->AllocCopyPtr(size, &res);
     if (error == RT_ERROR_NONE) {
         result->kerArgs = res.kerArgs;
