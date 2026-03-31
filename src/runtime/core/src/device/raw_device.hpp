@@ -169,6 +169,16 @@ public:
         return deviceStatus_.Value();
     }
 
+    void SetDevOomReport(bool need_report) override
+    {
+        devOomReport_.Set(need_report);
+    }
+
+    rtError_t GetDevOomReport() const override
+    {
+        return devOomReport_.Value();
+    }
+
     void SetDeviceFaultType(const DeviceFaultType type) override
     {
         deviceFaultType_.Set(type);
@@ -915,6 +925,7 @@ private:
     Driver *driver_;
     Engine *engine_;
     Atomic<rtError_t> deviceStatus_;
+    Atomic<bool> devOomReport_{true};
     SpmPool *spmPool_;
     EventPool *eventPool_; // stubdevice ?
     CtrlResEntry *ctrlRes_{nullptr};
