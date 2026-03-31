@@ -1797,7 +1797,7 @@ void StarsEngine::MonitoringRun()
         // HDC Down
         ReportSocketCloseProc();
         // OOM
-        ReportOomQueryProc();
+        ReportOomQueryProc(false);
         // TS Heartbeat Down
         ret = ReportHeartBreakProcV2();
         LOST_HEARTBEAT_PROC_RETURN(ret,
@@ -1825,7 +1825,7 @@ void StarsEngine::MonitoringRun()
     // HDC Down
     ReportSocketCloseProc();
     // OOM
-    ReportOomQueryProc();
+    ReportOomQueryProc(false);
     // TS HeartBeat Down
     (void)ReportHeartBreakProcV2();
     monitorIsRunning_ = false;

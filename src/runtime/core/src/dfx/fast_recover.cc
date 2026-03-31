@@ -185,6 +185,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         dev->SetDeviceStatus(RT_ERROR_NONE);
         dev->SetHasTaskError(false);
         dev->SetMonitorExitFlag(false);
+        ((RawDevice*)(dev))->Engine_()->ReportOomQueryProc(true);
     }
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
