@@ -72,10 +72,10 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
     XpuStream *stream = static_cast<XpuStream *>(context->StreamList_().front());
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
-    error = stream->ArgManagePtr()->AllocCopyPtr(100, true, &result1);
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, true, AllocPolicy::AP_DEFAULT, true, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, &result1);
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, AllocPolicy::AP_DEFAULT, true, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     void *args = malloc(100);

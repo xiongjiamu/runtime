@@ -65,11 +65,15 @@ bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * const
     return true;
 }
 
-rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool,
-                                    StarsArgLoaderResult * const result)
+rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy, bool needCopy,
+    StarsArgLoaderResult* const result)
 {
-    if (useArgPool && AllocStmPool(size, result)) {
+    UNUSED(allocPolicy);
+    if (needCopy && useArgPool && AllocStmPool(size, result)) {
         return RT_ERROR_NONE;
+    }
+    if (!needCopy) {
+        return RT_ERROR_NONE; // starsv2 UB no-copy实际会在LoadArgs返回，此处为兜底
     }
     return stream_->Device_()->UbArgLoaderPtr()->AllocCopyPtr(size, result);
 }
