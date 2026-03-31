@@ -127,6 +127,7 @@ protected:
         ((Runtime *)Runtime::Instance())->DeviceRelease(device);
         GlobalMockObject::verify();
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
