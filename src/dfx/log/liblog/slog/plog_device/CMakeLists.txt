@@ -133,7 +133,8 @@ add_library(alog
 
 target_include_directories(alog
     PRIVATE
-        ${libslogHeaderDir})
+        ${libslogHeaderDir}
+    )
 
 target_compile_definitions(alog
     PRIVATE
