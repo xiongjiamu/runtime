@@ -13,6 +13,7 @@
 #include "task_scheduler_error.h"
 #include "task_manager.h"
 #include "device_error_proc.hpp"
+#include "kernel.hpp"
 
 namespace cce {
 namespace runtime {
