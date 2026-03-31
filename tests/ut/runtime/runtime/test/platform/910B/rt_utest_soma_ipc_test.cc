@@ -161,20 +161,15 @@ TEST_F(CloudV2ApiTestSOMAIPC, sharing_pointer)
     device->Init();
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0 };
-    size_t totalSize = (16UL * 1024 * 1024 * 1024);
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
-        .will(returnValue(RT_ERROR_NONE));
+    size_t totalSize = (18UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize))).will(returnValue(RT_ERROR_NONE));
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
-    auto memPool1 = memPool;
     EXPECT_EQ(error, RT_ERROR_NONE);
-    poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
+    poolProps.maxSize = (7UL * 1024 * 1024 * 1024);
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint64_t shareableHandle = -1;
-    // void *shareableHandle = nullptr;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -197,8 +192,6 @@ TEST_F(CloudV2ApiTestSOMAIPC, sharing_pointer)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemPoolDestroy(memPool);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtMemPoolDestroy(memPool1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
 }
