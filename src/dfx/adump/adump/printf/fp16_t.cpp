@@ -16,7 +16,7 @@ namespace {
 inline float uint32ToFloat(uint32_t val)
 {
     float result = 0.0f;
-    errno_t ret = memcpy_s(&result, sizeof(result), &val, sizeof(val));
+    auto ret = memcpy_s(&result, sizeof(result), &val, sizeof(val));
     if (ret != EOK) {
         IDE_LOGE("memcpy_s from uint32 to float failed, ret=%d.", ret);
         return 0.0f;
