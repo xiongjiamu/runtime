@@ -1416,18 +1416,13 @@ rtError_t DavidStream::Restore()
 
 bool DavidStream::IsNeedUpdateTask(const TaskInfo * const updateTask) const
 {
-    const std::vector<tagTsTaskType> updateTasks =
-        {TS_TASK_TYPE_MODEL_TASK_UPDATE, TS_TASK_TYPE_MEMCPY};
+    const std::vector<tagTsTaskType> updateTasks = {TS_TASK_TYPE_MEMCPY};
     
     return std::find(updateTasks.begin(), updateTasks.end(), updateTask->type) != updateTasks.end();
 }
 
 rtError_t DavidStream::UpdateSnapShotSqe()
 {
-    if (IsSoftwareSqEnable()) {
-        return Stream::UpdateSnapShotSqe();
-    }
-
     if (taskResMang_ == nullptr) {
         RT_LOG(RT_LOG_WARNING, "taskResMang_ is null, device_id=%u, stream_id=%d.",
             device_->Id_(), Id_());
@@ -1440,6 +1435,7 @@ rtError_t DavidStream::UpdateSnapShotSqe()
     RT_LOG(RT_LOG_INFO, "stream_id=%d, head=%hu, tail=%hu.", Id_(), head, tail);
 
     TaskInfo *nextTask = nullptr;
+    Stream * const defaultStream = Context_()->DefaultStream_();
     for (uint32_t i = head; i < tail;) {
         nextTask = (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(i);
         if (unlikely(nextTask == nullptr)) {
@@ -1448,17 +1444,33 @@ rtError_t DavidStream::UpdateSnapShotSqe()
         }
 
         if (IsNeedUpdateTask(nextTask)) {
-            const rtError_t error = SubmitMemCpyAsyncTask(nextTask);
+            const rtError_t error = UpdateTaskAndSqe(nextTask, defaultStream);
             ERROR_RETURN(error, "update task failed, stream_id=%d, task_id=%hu, ret=%d",
                 Id_(), nextTask->id, error);
         }
         i = static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum;
     }
-
-    Stream * const defaultStream = Context_()->DefaultStream_();
+    
     constexpr uint32_t waitTimeout = 1000u * 60u * 10u;
     const rtError_t error = defaultStream->Synchronize(false, waitTimeout);
     ERROR_RETURN(error, "Synchronize failed, streamId=%u, retCode=%#x.", Id_(), error);
+    return RT_ERROR_NONE;
+}
+
+rtError_t DavidStream::UpdateTaskAndSqe(TaskInfo *task, Stream *stream)
+{
+    if (task->type == TS_TASK_TYPE_MEMCPY) {
+        // convert dma
+        if (IsPcieDma(task->copyType) && (device_->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE)) {
+            error = device_->Driver_()->MemConvertAddr(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(task->srcAddr)),
+                static_cast<uint64_t>(reinterpret_cast<uintptr_t>(task->desAddr)), task->size, &(task->dmaAddr));
+            ERROR_RETURN_MSG_INNER(error,
+                "Convert memory address from virtual to dma physical failed, retCode=%#x.", error);
+        }
+    }
+    
+    rtError_t error = UpdateDavidKernelTaskSubmit(task, stream);
+    ERROR_RETURN_MSG_INNER(error, "UpdateDavidKernelTaskSubmit failed, retCode=%#x.", error);
     return RT_ERROR_NONE;
 }
 

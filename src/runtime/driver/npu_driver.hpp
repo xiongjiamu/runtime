@@ -709,6 +709,8 @@ private:
     rtError_t GetSqRegVirtualAddrBySqidForDavid(const int32_t deviceId, const uint32_t tsId,
         const uint32_t sqId, uint64_t * const addr) const;
 
+    rtError_t SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId);
+
     std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
     DevProperties properties_;
     rtChipType_t chipType_ = CHIP_END;

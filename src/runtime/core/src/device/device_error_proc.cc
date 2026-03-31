@@ -708,6 +708,12 @@ rtError_t DeviceErrorProc::RingBufferRestore()
         error = ProcRingBufferTask(deviceRingBufferAddr_, false, RINGBUFFER_LEN);
     }
     ERROR_RETURN(error, "Failed to create ring buffer, errorcode=%u.", error);
+
+    if (fastRingBufferAddr_ != nullptr) {
+        error = devDrv->SetMemSharing(fastRingBufferAddr_, fastRingBufferSize_, device_->Id_());
+        ERROR_RETURN(error, "Failed to set fast ring buffer, errorcode=%u.", error);
+    }
+
     return RT_ERROR_NONE;
 }
 
