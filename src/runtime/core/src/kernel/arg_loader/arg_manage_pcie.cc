@@ -51,20 +51,42 @@ bool PcieArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * con
     return true;
 }
 
-rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, StarsArgLoaderResult * const result)
+rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy,
+    bool needCopy, StarsArgLoaderResult* const result)
 {
-    rtError_t error = RT_ERROR_NONE;
-    if (useArgPool && AllocStmPool(size, result)) {
-        return error;
+    // starsv2 FAST_LAUNCH pool 路径
+    if (needCopy && useArgPool && AllocStmPool(size, result)) {
+        result->allocatedEntrySize = 0U;
+        return RT_ERROR_NONE;
     }
 
-    ArgLoaderResult res = {nullptr, nullptr};
-    res.kerArgs = nullptr;
-    res.handle = nullptr;
-    error = stream_->Device_()->ArgLoader_()->AllocCopyPtr(size, &res);
+    ArgLoaderResult res = {};
+    rtError_t error;
+
+    if (allocPolicy == AllocPolicy::AP_DEFAULT) {
+        // starsv2 路径：现有逻辑不变
+        if (!needCopy) {
+            return RT_ERROR_NONE; // starsv2 no-copy实际应在LoadArgs返回，此处为兜底
+        }
+        error = stream_->Device_()->ArgLoader_()->AllocCopyPtr(size, &res);
+        result->allocatedEntrySize = 0U;
+    } else if (!needCopy && allocPolicy == AllocPolicy::AP_MIX_KRN) {
+        // stars LoadForMix no-copy：分配 Handle + 设备内存（原始 LoadForMix 语义）
+        // freeArgs=true 保持不变（设备内存已分配，回收时释放）
+        error = stream_->Device_()->ArgLoader_()->AllocCopyPtrWithPolicy(size, allocPolicy, &res);
+    } else if (!needCopy) {
+        // stars 其他路径 no-copy：分配 Handle（freeArgs=false），按历史行为填充字段
+        error = stream_->Device_()->ArgLoader_()->AllocNoCopyHandle(result->kerArgs, &res);
+        result->allocatedEntrySize = 0U;
+    } else {
+        // stars need-copy 路径
+        error = stream_->Device_()->ArgLoader_()->AllocCopyPtrWithPolicy(size, allocPolicy, &res);
+    }
+
     if (error == RT_ERROR_NONE) {
         result->kerArgs = res.kerArgs;
         result->handle = res.handle;
+        result->allocatedEntrySize = res.allocatedEntrySize;
     }
     return error;
 }
@@ -74,7 +96,7 @@ rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult * const result, v
     rtError_t error = RT_ERROR_NONE;
     Handle *handle = static_cast<Handle *>(result->handle);
     if (handle != nullptr) {
-        error = handle->argsAlloc->H2DMemCopy(result->kerArgs, args, static_cast<uint64_t>(size));
+        error = handle->argsAlloc->H2DMemCopy(handle->kerArgs, args, static_cast<uint64_t>(size));
         ERROR_RETURN_MSG_INNER(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     } else {
