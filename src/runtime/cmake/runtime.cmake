@@ -197,6 +197,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
 )
+
 set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
