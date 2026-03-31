@@ -146,6 +146,7 @@ rtError_t SyncGetDeviceMsg(Device * const dev, const void * const devMemAddr, co
 rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const devMem, const bool delFlag,
     const uint32_t len)
 {
+    RT_LOG(RT_LOG_ERROR, "ProcRingBufferTaskDavid start V100.");
     UNUSED(dev);
     UNUSED(devMem);
     UNUSED(delFlag);
