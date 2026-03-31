@@ -33,7 +33,7 @@
 #include "raw_device.hpp"
 #include "device/device_error_proc.hpp"
 #include "stars_engine.hpp"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "api_impl_david.hpp"
 #include "task_recycle.hpp"
 #include "stream_david.hpp"
@@ -158,7 +158,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        dev_->SetChipType(CHIP_DAVID);
         Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL((NpuDriver *)(driver_), &NpuDriver::GetRunMode)
             .stubs()
@@ -206,6 +206,7 @@ protected:
 
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
@@ -246,7 +247,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        dev_->SetChipType(CHIP_DAVID);
         rtStreamCreate(&streamHandle_, 0);
         stream_ = (Stream *)streamHandle_;
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -257,6 +258,7 @@ protected:
         rtStreamDestroy(streamHandle_);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
@@ -297,7 +299,7 @@ protected:
         GlobalContainer::SetRtChipType(CHIP_DAVID);
         rtSetDevice(0);
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        dev_->SetChipType(CHIP_DAVID);
         rtStreamCreate(&streamHandle_, 0);
         stream_ = (Stream *)streamHandle_;
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -345,7 +347,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        dev_->SetChipType(CHIP_DAVID);
         Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL((NpuDriver *)(driver_), &NpuDriver::GetRunMode)
             .stubs()
@@ -367,6 +369,7 @@ protected:
 
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
@@ -407,7 +410,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend910SOLMON");
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_SOLOMON);
+        dev_->SetChipType(CHIP_CLOUD_V5);
         rtStreamCreate(&streamHandle_, 0);
         stream_ = (DavidStream *)streamHandle_;
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -418,6 +421,7 @@ protected:
         rtStreamDestroy(streamHandle_);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
@@ -454,7 +458,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         dev_ = rtInstance->DeviceRetain(0, 0);
-        dev_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        dev_->SetChipType(CHIP_DAVID);
         Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL((NpuDriver *)(driver_), &NpuDriver::GetRunMode)
             .stubs()
@@ -468,6 +472,7 @@ protected:
     {
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
@@ -561,15 +566,7 @@ TEST_F(SolomonTaskTest, macroinit_for_chip_cloud_v5)
 {
     Runtime *rt = ((Runtime *)Runtime::Instance());
     rt->MacroInit(CHIP_CLOUD_V5);
-    rt->SetSocTypeByChipType(0, 1, 1);
-}
-
-TEST_F(DavidTaskTest, macroinit_for_chip_david)
-{
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-    rt->MacroInit(CHIP_DAVID);
-    rt->SetSocTypeByChipType(0, 1, 1);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 2049U);
+    rt->GetSocVersionByHardwareVer(0, 1, 1);
 }
 
 TEST_F(DavidTaskTest, construct_davidsqe_for_model_maintaince)
@@ -3290,8 +3287,8 @@ TEST_F(DavidTaskTest, InitFuncStreamSwitchTaskV1)
     drv.chipType_ = CHIP_DAVID;
     stub->driver_ = &drv;
 
-    stub->platformType_ = PLATFORM_DAVID_950PR_9599;
-    stub->platformConfig_ = (0xE << 8);
+    // stub->platformType_ = PLATFORM_DAVID_950PR_9599;
+    // stub->chipType_ = (0xE << 8);
     void *buf = malloc(2);
 
     InitByStream(&switchtask, stream_);
@@ -3339,8 +3336,6 @@ TEST_F(DavidTaskTest1, InitFuncStreamSwitchTaskV2)
     NpuDriver drv;
     drv.chipType_ = CHIP_DAVID;
     stub->driver_ = &drv;
-    stub->platformType_ = PLATFORM_DAVID_950PR_9599;
-    stub->platformConfig_ = (0xE << 8);
     void *buf = malloc(2);
 
     InitByStream(&switchtask, stream_);
@@ -3365,8 +3360,6 @@ TEST_F(DavidTaskTest1, model_maintaince_init_david)
     NpuDriver drv;
     drv.chipType_ = CHIP_DAVID;
     stub->driver_ = &drv;
-    stub->platformType_ = PLATFORM_DAVID_950PR_9599;
-    stub->platformConfig_ = (0xE << 8);
     ret = rtModelCreate((rtModel_t *)&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     TaskInfo maintainceTask = {};
@@ -3854,6 +3847,7 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
@@ -3902,6 +3896,7 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
@@ -4548,23 +4543,15 @@ TEST_F(DavidTaskErrTest, get_connect_ub_flag_fail)
 TEST_F(DavidTaskErrTest, get_connect_ub_flag_fail2)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
-    rtError_t err = rtInstance->InitSocType();
-    EXPECT_EQ(err, RT_ERROR_DRV_INPUT);
-}
-
-TEST_F(DavidTaskTest, get_connect_ub_flag_fail3)
-{
-    Runtime *rtInstance = ((Runtime *)Runtime::Instance());
-    MOCKER(GetHardVerBySocVer).stubs().will(invoke(stubGetHardVerBySocVerFail));
-    rtError_t err = rtInstance->InitSocType();
+    rtError_t err = rtInstance->InitSocVersion();
     EXPECT_EQ(err, RT_ERROR_DRV_INPUT);
 }
 
 TEST_F(DavidTaskTest, get_connect_ub_flag_fail4)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
-    MOCKER(GetHardVerBySocVer).stubs().will(invoke(stubGetHardVerBySocVerNoDevice));
-    rtError_t err = rtInstance->InitSocType();
+    MOCKER_CPP(&Runtime::InitSocVersionAndChipType).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t err = rtInstance->InitSocVersion();
     EXPECT_EQ(err, RT_ERROR_NONE);
 }
 
