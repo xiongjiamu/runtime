@@ -314,6 +314,8 @@
     _(aclError, aclrtMemPoolTrimTo, (aclrtMemPool memPool, size_t minBytesToKeep), (memPool, minBytesToKeep)) \
     _(aclError, aclrtMemPoolExportToShareableHandle, (void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags), (shareableHandle, memPool, handleType, flags)) \
     _(aclError, aclrtMemPoolImportToShareableHandle, (aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags), (memPool, shareableHandle, handleType, flags)) \
+    _(aclError, aclrtMemPoolExportPointer, (aclrtMemPoolPtrExportData *exportData, void *ptr), (exportData, ptr)) \
+    _(aclError, aclrtMemPoolImportPointer, (void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData), (ptr, memPool, exportData)) \
     _(aclError, aclrtMemManagedPrefetchAsync, (const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags, aclrtStream stream), (ptr, size, location, flags, stream)) \
     _(aclError, aclrtMemManagedPrefetchBatchAsync, (const void** ptrs, size_t* sizes, size_t count, aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags, aclrtStream stream), (ptrs, sizes, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, stream)) \
     _(aclError, aclrtDeviceGetHostAtomicCapabilities, (uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t deviceId), (capabilities, operations, count, deviceId)) \

@@ -2211,6 +2211,35 @@ aclError aclrtMemPoolImportToShareableHandleImpl(aclrtMemPool *memPool, void *sh
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemPoolExportPointerImpl(aclrtMemPoolPtrExportData *exportData, void *ptr)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolExportPointer);
+    ACL_LOG_DEBUG("start to export pointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+
+    const rtError_t rtErr = rtMemPoolExportPointer(reinterpret_cast<rtMemPoolSharePtr*>(exportData), ptr);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("export shareable pointer failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolImportPointerImpl(void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportPointer);
+    ACL_LOG_DEBUG("start to execute aclrtMemPoolImportPointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(exportData);
+
+    const rtError_t rtErr = rtMemPoolImportPointer(ptr, static_cast<rtMemPool_t>(memPool), reinterpret_cast<rtMemPoolSharePtr*>(exportData));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("import shareble pointer failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 static rtMemManagedLocationType ConvertMemManagedLocationType(aclrtMemManagedLocationType const locationType)
 {
     switch (locationType) {

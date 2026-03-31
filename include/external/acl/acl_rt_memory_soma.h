@@ -40,6 +40,14 @@ typedef struct {
     unsigned char reserved[32];
 } aclrtMemPoolProps;
 
+typedef struct {
+    uint32_t dev_id;
+    uint32_t share_blk_id;
+    uint64_t offset;
+    uint64_t size;
+    unsigned char reserve[40];
+} aclrtMemPoolPtrExportData;
+
 /**
 * @ingroup AscendCL
 * @brief Create new memory pool
@@ -152,6 +160,32 @@ ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportToShareableHandle(void *shareable
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportToShareableHandle(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief Trim the specified memory pool to retain the specified minimum free memory
+ *
+ * @param exportData [OUT] 
+ * @param ptr [IN] Memory address needed to share with another process.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportPointer(aclrtMemPoolPtrExportData *exportData, void *ptr);
+
+/**
+ * @ingroup AscendCL
+ * @brief Trim the specified memory pool to retain the specified minimum free memory
+ *
+ * @param ptr [OUT] memory to be imported from another 
+ * @param mempool [IN] virtural mem pool handle.
+ * @param exportData [IN]
+ * 
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportPointer(void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData);
 
 #ifdef __cplusplus
 }

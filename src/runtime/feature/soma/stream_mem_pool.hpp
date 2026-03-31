@@ -139,6 +139,7 @@ public:
     Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
     rtError_t TrimTo(const uint64_t minBytesToKeep);
+    void SetIPC(bool isIPC) { isIPCPool_ = isIPC;}
 
 private:
     void MergeIntoCachedSegs(Segment* &seg);

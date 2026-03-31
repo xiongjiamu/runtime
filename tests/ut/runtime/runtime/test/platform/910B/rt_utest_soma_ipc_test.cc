@@ -154,3 +154,51 @@ TEST_F(CloudV2ApiTestSOMAIPC, rtMemPoolIPC_TEST_IPCAccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
 }
+
+TEST_F(CloudV2ApiTestSOMAIPC, sharing_pointer)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0 };
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    auto memPool1 = memPool;
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
+    error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint64_t shareableHandle = -1;
+    // void *shareableHandle = nullptr;
+    error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void *ptr = nullptr;
+    rtStream_t streamId;
+    error = rtStreamCreate(&streamId, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
+    error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtMemPoolSharePtr exportdata = {.dev_id = 0, .share_blk_id = 0, .offset = 100, .size = sizeof(ptr), {0}};
+    error = rtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void *ptr1 = nullptr;
+    rtMemPool_t importMemPool = nullptr;
+    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolImportPointer(&ptr1, importMemPool, &exportdata);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolDestroy(memPool1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}

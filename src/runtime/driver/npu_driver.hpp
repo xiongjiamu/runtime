@@ -682,6 +682,8 @@ public:
     rtError_t StreamMemPoolTrim(const uint32_t deviceId, const uint64_t poolId, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize) override;
     static rtError_t MemPoolExportToShareableHandle(void *shareableHandle, const uint32_t deviceId, const uint64_t poolId, rtDrvMemHandleType handleType, unsigned int flags);
     static rtError_t MemPoolImportToShareableHandle(const uint32_t deviceId, const uint64_t poolId, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+    static rtError_t MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_t va);
+    static rtError_t MemPoolImportPointer(const uint32_t deviceId, const uint64_t poolId, rtMemPoolSharePtr *exportData);
     rtError_t GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                              int64_t &chipId, int64_t &dieId) override;
     rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) override;

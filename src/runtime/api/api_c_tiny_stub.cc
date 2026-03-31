@@ -1150,6 +1150,22 @@ rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareable
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+{
+    UNUSED(exportData);
+    UNUSED(ptr);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+{
+    UNUSED(ptr);
+    UNUSED(memPool);
+    UNUSED(exportData);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
 VISIBILITY_DEFAULT
 rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams)
 {

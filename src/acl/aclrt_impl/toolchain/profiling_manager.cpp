@@ -283,6 +283,8 @@ namespace acl {
         {AclProfType::AclrtMemPoolTrimTo,                       "aclrtMemPoolTrimTo"},
         {AclProfType::AclrtMemPoolExportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
         {AclProfType::AclrtMemPoolImportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
+        {AclProfType::AclrtMemPoolExportPointer,                "aclrtMemPoolExportPointer"},
+        {AclProfType::AclrtMemPoolImportPointer,                "aclrtMemPoolImportPointer"},
         {AclProfType::AclmdlRITaskGetSeqId,                     "aclmdlRITaskGetSeqId"},
         {AclProfType::AclmdlRIGetStreams,                       "aclmdlRIGetStreams"},
         {AclProfType::AclmdlRIGetTasksByStream,                 "aclmdlRIGetTasksByStream"},

@@ -268,5 +268,33 @@ rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void
     return error;
 }
 
+rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+{   
+    COND_RETURN_ERROR(!InMemPoolRegion(ptr), RT_ERROR_INVALID_VALUE, "Ptr not in SOMA region.");
+    uint64_t va = RtPtrToValue(ptr);
+    rtError_t error = NpuDriver::MemPoolExportPointer(exportData, va);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
+}
+
+rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+{
+    void *tmpptr = nullptr;
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    int32_t streamId = Runtime::Instance()->CurrentContext()->DefaultStream_()->Id_();
+    SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+    importMemPool->SetIPC(false);
+    rtError_t error = SomaApi::AllocFromMemPool(&tmpptr, exportData->offset, memPool, streamId, flag);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
+    error = SomaApi::AllocFromMemPool(ptr, exportData->size, memPool, streamId, flag);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
+    importMemPool->SetIPC(true);
+    error = SomaApi::FreeToMemPool(tmpptr);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release offset part to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), streamId);
+    error = NpuDriver::MemPoolImportPointer(importMemPool->DeviceId(), importMemPool->MemPoolId(), exportData);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    return error;
+}
+
 }  // namespace runtime
 }  // namespace cce

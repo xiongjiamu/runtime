@@ -7490,3 +7490,46 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportToShareableHandle)
     error = aclrtMemPoolImportToShareableHandle(&memPool, shareableHandle, handleType, flag);
     EXPECT_NE(error, ACL_SUCCESS);
 }
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportPointer)
+{
+    void *ptr = (void*)0xff;
+    aclrtMemPoolPtrExportData exportdata = {
+        .dev_id = 0,
+        .share_blk_id = 0,
+        .offset = 0,
+        .size = 0,
+        {0}
+    };
+
+    aclError error = aclrtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolExportPointer(_, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportPointer)
+{
+    void *ptr = nullptr;
+    aclrtMemPool memPool = (void*)0xff;
+    aclrtMemPoolPtrExportData exportdata = {
+        .dev_id = 0,
+        .share_blk_id = 0,
+        .offset = 100,
+        .size = sizeof(ptr),
+        {0}
+    };
+
+    aclError error = aclrtMemPoolImportPointer(&ptr, memPool, &exportdata);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportPointer(_, _, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+
+    error = aclrtMemPoolImportPointer(&ptr, memPool, &exportdata);
+    EXPECT_NE(error, ACL_SUCCESS);
+}

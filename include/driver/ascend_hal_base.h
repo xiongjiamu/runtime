@@ -5618,8 +5618,11 @@ typedef struct {
 } soma_mem_pool_prop;
  
 typedef struct {
-    uint64_t pool_offset;
+    int dev_id;
+    int share_blk_id;
+    uint64_t offset;
     uint64_t size;
+    unsigned char reserve[40];
 } soma_mem_pool_ptr_export_data;
  
 typedef enum {
@@ -5688,6 +5691,10 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *si
 DLLEXPORT DV_ONLINE drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags);
 
 DLLEXPORT DV_ONLINE drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va);
+
+DLLEXPORT DV_ONLINE drvError_t halMemPoolImportPointer(soma_mem_pool_t pool, soma_mem_pool_ptr_export_data *share_data);
 
 #ifdef __cplusplus
 }
