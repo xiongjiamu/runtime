@@ -549,7 +549,9 @@ int32_t DumpManager::DumpOperatorWithCapture(
     if (ret != ADUMP_SUCCESS) {
         return ret;
     }
-    IDE_LOGI("%s(%s) dump data : set event, callback function success", opName.c_str(), opType.c_str());
+    IDE_LOGI("%s(%s) set main stream %u, main event %u, dump stream %u, dump event %u, callback function success", 
+        opName.c_str(), opType.c_str(), 
+        dumpInfoPtr->streamId, dumpInfoPtr->mainEvtId, dumpInfoPtr->dumpStmId, dumpInfoPtr->dumpEvtId);
 
     return ADUMP_SUCCESS;
 }
