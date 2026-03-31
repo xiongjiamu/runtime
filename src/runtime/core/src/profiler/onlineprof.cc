@@ -77,9 +77,11 @@ ERROR_FREE:
         freeRet1 = deviceDrv->DevMemFree(deviceMem, dev->Id_());
     }
     if (hostRtMem != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostRtMem);
         freeRet2 = deviceDrv->HostMemFree(hostRtMem);
     }
     if (hostTsMem != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostTsMem);
         freeRet3 = deviceDrv->HostMemFree(hostTsMem);
     }
     ERROR_RETURN_MSG_INNER(freeRet1, "Free online profiling memory[deviceMem] failed, "
@@ -112,6 +114,7 @@ rtError_t OnlineProf::OnlineProfFree(Stream * const stm)
 
     hostRtMem = stm->GetOnProfHostRtAddr();
     if (hostRtMem != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostRtMem, stm->Id_());
         error = deviceDrv->HostMemFree(hostRtMem);
         COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostRtMem failed, retCode=%#x",
                  static_cast<uint32_t>(error));
@@ -119,6 +122,7 @@ rtError_t OnlineProf::OnlineProfFree(Stream * const stm)
 
     hostTsMem = stm->GetOnProfHostTsAddr();
     if (hostTsMem != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostTsMem, stm->Id_());
         error = deviceDrv->HostMemFree(hostTsMem);
         COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostTsMem failed, retCode=%#x",
                  static_cast<uint32_t>(error));

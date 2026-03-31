@@ -373,6 +373,7 @@ void H2DCopyMgr::FreeBuffer(void * const addr, void * const para)
                 dev->DmaCpyDecrease();
             }
         }
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", RtValueToPtr<void *>(iter->second.hostBaseAddr));
         (void)dev->Driver_()->HostMemFree(RtValueToPtr<void *>(iter->second.hostBaseAddr));
     }
 
@@ -437,15 +438,23 @@ rtError_t GetMemTsegInfo(const Device *const dev, void *devAddr, void *hostAddr,
 {
     rtError_t ret = dev->Driver_()->GetTsegInfoByVa(dev->Id_(), RtPtrToValue(hostAddr), size,
         1U, hostTsegInfo);
-    ERROR_PROC_RETURN_MSG_INNER(ret, (void)dev->Driver_()->HostMemFree(hostAddr);
-                                     (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());,
-                                       "host mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
-                                       ret, size, dev->Id_());
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostAddr);
+        (void)dev->Driver_()->HostMemFree(hostAddr);
+        (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());
+        RT_LOG(RT_LOG_ERROR, "host mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
+            ret, size, dev->Id_());
+        return ret;
+    }
     ret = dev->Driver_()->GetTsegInfoByVa(dev->Id_(), RtPtrToValue(devAddr), size, 0U, devTsegInfo);
-    ERROR_PROC_RETURN_MSG_INNER(ret, (void)dev->Driver_()->HostMemFree(hostAddr);
-                                     (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());,
-                                       "dev mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
-                                       ret, size, dev->Id_());
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostAddr);
+        (void)dev->Driver_()->HostMemFree(hostAddr);
+        (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());
+        RT_LOG(RT_LOG_ERROR, "dev mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
+            ret, size, dev->Id_());
+        return ret;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -473,8 +482,9 @@ void *H2DCopyMgr::MallocUbBuffer(const size_t size, void * const para)
     }
     ret = dev->Driver_()->HostMemAlloc(&tsegInfoAddr, sizeof(struct memTsegInfo), dev->Id_());
     if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostAddr);
         (void)dev->Driver_()->HostMemFree(hostAddr);
-        (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());
+        (void)dev->Driver->DevMemFree(devAddr, dev->Id_());
         RT_LOG(RT_LOG_ERROR, "alloc mem for tseg info failed, retCode=%#x, size=%u(bytes), device_id=%u.",
             ret, sizeof(struct memTsegInfo), dev->Id_());
         return nullptr;
@@ -483,6 +493,7 @@ void *H2DCopyMgr::MallocUbBuffer(const size_t size, void * const para)
     ret = GetMemTsegInfo(dev, devAddr, hostAddr, static_cast<uint64_t>(size), &(memInfo->devTsegInfo),
         &(memInfo->hostTsegInfo));
     if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", tsegInfoAddr);
         (void)dev->Driver_()->HostMemFree(tsegInfoAddr);
         RT_LOG(RT_LOG_ERROR, "get tseg info failed, retCode=%#x, size=%llu(bytes), device_id=%u.",
             ret, size, dev->Id_());
@@ -521,6 +532,7 @@ void H2DCopyMgr::FreeUbBuffer(void * const addr, void * const para)
         return;
     }
 
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", RtValueToPtr<void *>(iter->second.hostBaseAddr));
     (void)dev->Driver_()->HostMemFree(
         RtValueToPtr<void *>(iter->second.hostBaseAddr));
     (void)dev->Driver_()->DevMemFree(addr, dev->Id_());
@@ -534,6 +546,7 @@ void H2DCopyMgr::FreeUbBuffer(void * const addr, void * const para)
         &(cpyInfoUbInfo->memTsegInfoMap[poolIndex]->hostTsegInfo));
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(),
         &(cpyInfoUbInfo->memTsegInfoMap[poolIndex]->devTsegInfo));
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", cpyInfoUbInfo->memTsegInfoMap[poolIndex]);
     (void)dev->Driver_()->HostMemFree(cpyInfoUbInfo->memTsegInfoMap[poolIndex]);
     cpyInfoUbInfo->memTsegInfoMap[poolIndex] = nullptr;
     cpyInfoUbInfo->memTsegInfoMap.erase(poolIndex);

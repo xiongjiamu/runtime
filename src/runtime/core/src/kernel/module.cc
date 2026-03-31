@@ -220,12 +220,17 @@ rtError_t Module::CalModuleHash(std::size_t &hash) const
     error = deviceDrv->MemCopySync(hostMem, static_cast<uint64_t>(baseAddrSize_) + 1UL, baseAddrAlign_,
         static_cast<uint64_t>(baseAddrSize_), RT_MEMCPY_DEVICE_TO_HOST);
 
-    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)deviceDrv->HostMemFree(hostMem);,
-        "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x.",
-        baseAddrSize_, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
+        (void)deviceDrv->HostMemFree(hostMem);
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x.",
+            baseAddrSize_, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+        return error;
+    }
     // calculate hash
     const std::string hashStr(RtPtrToPtr<const char_t *>(hostMem), static_cast<uint64_t>(baseAddrSize_));
     hash = std::hash<std::string>{}(hashStr);
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
     (void)deviceDrv->HostMemFree(hostMem);
     return RT_ERROR_NONE;
 }

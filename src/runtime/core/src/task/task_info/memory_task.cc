@@ -91,6 +91,7 @@ void ReleaseCpyTmpMem(TaskInfo * const taskInfo)
 
     if (memcpyAsyncTaskInfo->srcPtr != nullptr) {
         if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->srcPtr, stream->Id_());
             driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
         } else {
             driver->DevMemFree(memcpyAsyncTaskInfo->srcPtr, stream->Device_()->Id_());
@@ -100,6 +101,7 @@ void ReleaseCpyTmpMem(TaskInfo * const taskInfo)
 
     if (memcpyAsyncTaskInfo->desPtr != nullptr) {
         if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->desPtr, stream->Id_());
             driver->HostMemFree(memcpyAsyncTaskInfo->desPtr);
         } else {
             driver->DevMemFree(memcpyAsyncTaskInfo->desPtr, stream->Device_()->Id_());
@@ -146,6 +148,7 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         const errno_t rc = memcpy_s(reinterpret_cast<void *>(offset), addrSize, srcAddr, addrSize);
         if (stream->Device_()->IsAddrFlatDev()) {
             COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, rc != EOK, RT_ERROR_SEC_HANDLE,
+                RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->srcPtr, stream->Id_());
                 (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
                 memcpyAsyncTaskInfo->srcPtr = nullptr;,
                 "Memcpy_s failed, retCode is %d, size is %" PRIu64, rc, addrSize);
@@ -189,6 +192,7 @@ void ReleaseCpyTmpMem(TaskInfo * const taskInfo)
 
     if (memcpyAsyncTaskInfo->srcPtr != nullptr) {
         if (stream->Device_()->IsAddrFlatDev()) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->srcPtr, stream->Id_());
             (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
         } else {
             free(memcpyAsyncTaskInfo->srcPtr);
@@ -263,10 +267,12 @@ void ReleaseCpyTmpMemForDavid(TaskInfo * const taskInfo)
     Driver * const driver = taskInfo->stream->Device_()->Driver_();
 
     if (memcpyAsyncTaskInfo->srcPtr != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->srcPtr, taskInfo->stream->Id_());
         (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
         memcpyAsyncTaskInfo->srcPtr = nullptr;
     }
     if (memcpyAsyncTaskInfo->desPtr != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->desPtr, taskInfo->stream->Id_());
         (void)driver->HostMemFree(memcpyAsyncTaskInfo->desPtr);
         memcpyAsyncTaskInfo->desPtr = nullptr;
     }
@@ -325,6 +331,7 @@ void ReleaseCpyTmpMemFor3588(TaskInfo * const taskInfo)
 
     if (memcpyAsyncTaskInfo->srcPtr != nullptr) {
         if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->srcPtr, stream->Id_());
             driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
         } else {
             driver->DevMemFree(memcpyAsyncTaskInfo->srcPtr, stream->Device_()->Id_());
@@ -334,6 +341,7 @@ void ReleaseCpyTmpMemFor3588(TaskInfo * const taskInfo)
 
     if (memcpyAsyncTaskInfo->desPtr != nullptr) {
         if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->desPtr, stream->Id_());
             driver->HostMemFree(memcpyAsyncTaskInfo->desPtr);
         } else {
             driver->DevMemFree(memcpyAsyncTaskInfo->desPtr, stream->Device_()->Id_());
@@ -1353,9 +1361,12 @@ rtError_t MixKernelUpdatePrepare(TaskInfo * const updateTask, void ** const host
     UNUSED(minStackSize);
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(&fftsCtx),
                                 sizeof(fftsCtx), RT_MEMCPY_HOST_TO_HOST);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        (void)driver->HostMemFree(*hostAddr),
-        "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", *hostAddr, stream->Id_());
+        (void)driver->HostMemFree(*hostAddr);
+        RT_LOG(RT_LOG_ERROR, "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     MixKernelUpdateDebug(updateTask, &fftsCtx);
 
@@ -1423,9 +1434,12 @@ rtError_t NormalKernelUpdatePrepare(TaskInfo * const updateTask, void ** const h
 
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(&sqe),
                                 sizeof(sqe), RT_MEMCPY_HOST_TO_HOST);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        (void)driver->HostMemFree(*hostAddr),
-        "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", *hostAddr, stream->Id_());
+        (void)driver->HostMemFree(*hostAddr);
+        RT_LOG(RT_LOG_ERROR, "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     return RT_ERROR_NONE;                          
 }
@@ -1876,9 +1890,12 @@ rtError_t MemcpyAsyncTaskPrepare(TaskInfo* const updateTask, void** const hostAd
     ToConstructSqe(updateTask, &sqe);
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(&sqe),
                                 allocSize, RT_MEMCPY_HOST_TO_HOST);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        (void)driver->HostMemFree(*hostAddr),
-        "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", *hostAddr, stream->Id_());
+        (void)driver->HostMemFree(*hostAddr);
+        RT_LOG(RT_LOG_ERROR, "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
     return RT_ERROR_NONE;
 }
 
