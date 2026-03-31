@@ -11,7 +11,6 @@
 #define __CCE_RUNTIME_ARG_LOADER_UB_HPP__
 
 #include "driver.hpp"
-#include "runtime.hpp"
 #include "h2d_copy_mgr.hpp"
 
 namespace cce {
@@ -26,6 +25,7 @@ struct StarsArgLoaderResult {
     uint32_t stmArgPos; // used for stm arg pool
     void *devTsegInfo;
     void *hostTsegInfo;
+    uint32_t allocatedEntrySize{0U}; // 实际分配的 entry 大小，0=按 argsSize 拷贝
 };
 
 struct UbHandle {
@@ -49,7 +49,7 @@ public:
     ~UbArgLoader() override;
     rtError_t Init();
     rtError_t Release(void * const argHandle);
-    rtError_t AllocCopyPtr(const uint32_t size, StarsArgLoaderResult * const result);
+    rtError_t AllocCopyPtr(const uint32_t size, StarsArgLoaderResult* const result);
     H2DCopyMgr *GetArgsAllocator(void) const
     {
         return argAllocator_;
