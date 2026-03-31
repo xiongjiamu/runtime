@@ -758,36 +758,36 @@ rtError_t Model::BuildSqCqForAutoSplit()
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
         COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
             "new sq switch info failed, model_id=%u, auto_split_sq=%d, sqNum=%u.", Id_(), IsAutoSplitSq(), streamNum);
+        uint32_t index = 0U;
+        for (auto stm : StreamList_()) {
+            /* prepare sq switch Info */
+            switchInfo_[index].stream_id = static_cast<uint32_t>(stm->Id_());
+            switchInfo_[index].sq_id = stm->GetSqId();
+            switchInfo_[index].sq_depth = stm->GetSqDepth();
+            switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
+            index++;
+            RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, auto_split_sq=%d, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
+                dev->Id_(), Id_(), stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
+        }
+
+        /* switch stream to sq */
+        rtError_t error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, streamNum);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+            "stream bind sq failed, device_id=%u, model_id=%u, auto_split_sq=%d, sqNum=%u, retCode=%#x.",
+            dev->Id_(), Id_(), IsAutoSplitSq(), streamNum, static_cast<uint32_t>(error));
     }
 
-    uint32_t index = 0U;
-    for (auto stm : StreamList_()) {
-
-        /* prepare sq switch Info */
-        switchInfo_[index].stream_id = static_cast<uint32_t>(stm->Id_());
-        switchInfo_[index].sq_id = stm->GetSqId();
-        switchInfo_[index].sq_depth = stm->GetSqDepth();
-        switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
-        index++;
-        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, auto_split_sq=%d, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
-            dev->Id_(), Id_(), stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
-    }
-
-    /* switch stream to sq */
-    rtError_t error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, streamNum);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "stream bind sq failed, device_id=%u, model_id=%u, auto_split_sq=%d, sqNum=%u, retCode=%#x.",
-        dev->Id_(), Id_(), IsAutoSplitSq(), streamNum, static_cast<uint32_t>(error));
-
-    error = SendSqe();
+    rtError_t error = SendSqe();
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
     for (auto stm : StreamList_()) {
-        uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
-        COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
-        error = EnterBindStream(stm, streamFlag);
-        COND_PROC(error != RT_ERROR_NONE, break);
-        stm->SetIsTsBind(true);
+        if (!stm->IsTsBind()) {
+            uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
+            COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
+            error = EnterBindStream(stm, streamFlag);
+            COND_PROC(error != RT_ERROR_NONE, break);
+            stm->SetIsTsBind(true);
+        }
     }
     ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
