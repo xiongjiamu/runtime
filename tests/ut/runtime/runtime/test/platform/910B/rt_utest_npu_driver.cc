@@ -18,7 +18,6 @@
 #include "runtime/mem.h"
 #include "runtime.hpp"
 #include "notify.hpp"
-#include "config.hpp"
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
@@ -47,7 +46,7 @@ protected:
         rtError_t error;
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
-        GlobalContainer::SetHardwareChipType(CHIP_END);
+        GlobalContainer::SetHardwareSocVersion("");
 		GlobalMockObject::verify();
     }
 
