@@ -13,18 +13,13 @@
 
 #include "proto/tsd_message.pb.h"
 #include "inc/message_parse_client.h"
-#include "inc/message_parse_server.h"
 
 namespace tsd {
     class MsgParseReg {
     public:
         explicit MsgParseReg(const HDCMessage::MsgType type, ParseFuncType const func) noexcept
         {
-#ifdef TDT_HOST_LIB
             MessageParseClient::GetInstance()->RegisterMsgProcess(type, func);
-#else
-            MessageParseServer::GetInstance()->RegisterMsgProcess(type, func);
-#endif
         }
 
         ~MsgParseReg() = default;
