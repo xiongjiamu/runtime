@@ -669,7 +669,7 @@ void DavidStream::RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t send
 rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
     NULL_PTR_RETURN_MSG(tsk, RT_ERROR_TASK_NULL);
-    if (!GetBindFlag()) {
+    if (!GetBindFlag() && !IsAutoSplitSq()) {
         const rtError_t ret = AddTaskToList(tsk);
         if (ret != RT_ERROR_NONE) {
             return ret;
