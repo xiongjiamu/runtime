@@ -266,6 +266,7 @@ static rtError_t DevMemSetAsync(Stream * const stm, void * const ptr, const uint
     NULL_PTR_RETURN_MSG(hostPtr, RT_ERROR_MEMORY_ALLOCATION);
     const errno_t ret = memset_s(hostPtr, setSize, static_cast<int32_t>(fillVal), setSize);
     if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostPtr, stm->Id_());
         (void)driver->HostMemFree(hostPtr);
         RT_LOG(RT_LOG_ERROR, "memset_s failed, retCode=%d.", ret);
         return RT_ERROR_SEC_HANDLE;

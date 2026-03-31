@@ -45,6 +45,7 @@ void UbArgManage::FreeArgMem()
 {
     Device * const dev = stream_->Device_();
     (void)dev->Driver_()->DevMemFree(devArgResBaseAddr_, dev->Id_());
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostArgResBaseAddr_, stream_->Id_());
     (void)dev->Driver_()->HostMemFree(hostArgResBaseAddr_);
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.devTsegInfo));
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.hostTsegInfo));

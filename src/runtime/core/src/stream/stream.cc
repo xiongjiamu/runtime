@@ -4053,7 +4053,8 @@ const std::string Stream::GetTaskTag(const uint16_t taskId)
 
 bool Stream::GetForceRecycleFlag(bool flag) const
 {
-    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE));
+    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE)) || 
+        ((GetStreamStatus() != StreamStatus::NORMAL));
     if ((context_ != nullptr) && (context_->GetFailureError() != RT_ERROR_NONE)) {
         forceRecycleFlag = true;
     }
@@ -4118,11 +4119,13 @@ void Stream::FreeOnlineProf() const
             static_cast<uint32_t>(error));
     }
     if (onProfHostRtAddr_ != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", onProfHostRtAddr_, Id_());
         error = device_->Driver_()->HostMemFree(onProfHostRtAddr_);
         COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostRtMem failed, retCode=%#x",
             static_cast<uint32_t>(error));
     }
     if (onProfHostTsAddr_ != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", onProfHostTsAddr_, Id_());
         error = device_->Driver_()->HostMemFree(onProfHostTsAddr_);
         COND_LOG(error != RT_ERROR_NONE, "Free online profiling memory hostTsMem failed, retCode=%#x",
             static_cast<uint32_t>(error));

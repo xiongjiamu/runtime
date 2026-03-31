@@ -1504,9 +1504,13 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
                  static_cast<uint32_t>(error));
     error = dev->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(aicTaskInfo->comm.argsSize + 1U),
         aicTaskInfo->comm.args, static_cast<uint64_t>(aicTaskInfo->comm.argsSize), RT_MEMCPY_DEVICE_TO_HOST);
-    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)dev->Driver_()->HostMemFree(hostMem);,
-        "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-        aicTaskInfo->comm.argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
+        (void)dev->Driver_()->HostMemFree(hostMem);
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+            aicTaskInfo->comm.argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+        return error;
+    }
     // args info
     const uint32_t totalLen = aicTaskInfo->comm.argsSize / static_cast<uint32_t>(sizeof(void *));
     const uint32_t argsTimes = (totalLen % ARGS_PER_STRING_MAX_LEN > 0) ? ((totalLen / ARGS_PER_STRING_MAX_LEN) + 1U) :
@@ -1525,6 +1529,7 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
     RT_LOG(RT_LOG_ERROR, "tilingKey = %" PRIu64 ", print %u Times totalLen=(%u*8), argsSize=%u, schemMode=%u,"
         " blockDim=%hu", tilingKey, argsTimes, totalLen, aicTaskInfo->comm.argsSize, GetSchemMode(aicTaskInfo),
         aicTaskInfo->comm.dim);
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
     (void)dev->Driver_()->HostMemFree(hostMem);
     return RT_ERROR_NONE;
 }
@@ -1544,15 +1549,16 @@ void HandleSimtPrintErrorInfo(Device * const dev) {
         return; 
     } 
 
-    // D2H拷贝 
-    error = dev->Driver_()->MemCopySync(hostBlockSrc, fifoSize, simtPrintfAddr, fifoSize,   
-        RT_MEMCPY_DEVICE_TO_HOST, false); 
-    if (error != RT_ERROR_NONE) { 
-        (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x," 
-            " device_id=%u", fifoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST),  
-            static_cast<uint32_t>(error), dev->Id_()); 
-        return; 
+    // D2H拷贝
+    error = dev->Driver_()->MemCopySync(hostBlockSrc, fifoSize, simtPrintfAddr, fifoSize,
+        RT_MEMCPY_DEVICE_TO_HOST, false);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostBlockSrc);
+        (void)dev->Driver_()->HostMemFree(hostBlockSrc);
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x,"
+            " device_id=%u", fifoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST),
+            static_cast<uint32_t>(error), dev->Id_());
+        return;
     } 
 
     // 解析头部信息 
@@ -1561,11 +1567,12 @@ void HandleSimtPrintErrorInfo(Device * const dev) {
     const BlockWriteInfo *writeInfo = 
         RtPtrToPtr<const BlockWriteInfo *>(blockAddr + fifoSize - sizeof(BlockWriteInfo)); 
 
-    RT_LOG(RT_LOG_ERROR, "simt fifo block info, device_id=%u, simt readIdx=%llu, simt writeIdx=%llu," 
-        " write packIdx=%llu, simt print tlvCnt=%llu", dev->Id_(), readInfo->readIdx, writeInfo->writeIdx, 
-        writeInfo->packIdx, dev->GetSimtPrintTlvCnt()); 
-    (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
-    return; 
+    // RT_LOG(RT_LOG_ERROR, "simt fifo block info, device_id=%u, simt readIdx=%llu, simt writeIdx=%llu,"
+    //     " write packIdx=%llu, simt print tlvCnt=%llu", devId, readInfo->readIdx, writeInfo->writeIdx,
+    //     writeInfo->packIdx, dev->GetSimtPrintTlvCnt());
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostBlockSrc);
+    (void)dev->Driver_()->HostMemFree(hostBlockSrc);
+    return;
 }
 
 void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
@@ -1664,6 +1671,7 @@ void PrintErrorInfoForCmoTask(TaskInfo* taskInfo, const uint32_t devId)
     error = dev->Driver_()->MemCopySync(hostMemSrc, rtCmoAddrInfoSize,
         cmoAddrTaskInfo->cmoAddrInfo, rtCmoAddrInfoSize, RT_MEMCPY_DEVICE_TO_HOST);
     if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMemSrc);
         (void)dev->Driver_()->HostMemFree(hostMemSrc);
         RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
             rtCmoAddrInfoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
