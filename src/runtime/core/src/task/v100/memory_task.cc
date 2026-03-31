@@ -28,6 +28,7 @@ void MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
 
     if ((memcpyAsyncTaskInfo->isSqeUpdateH2D) && (memcpyAsyncTaskInfo->src != nullptr)) {
         Driver * const driver = taskInfo->stream->Device_()->Driver_();
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", memcpyAsyncTaskInfo->src, taskInfo->stream->Id_());
         (void)driver->HostMemFree(memcpyAsyncTaskInfo->src);
         memcpyAsyncTaskInfo->src = nullptr;
     }
