@@ -1086,8 +1086,14 @@ rtError_t DavidStream::ResClear(uint64_t timeout)
 
 void DavidStream::ModelTaskClean()
 {
+    if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
+        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+            RecycleModelBindStreamAllTask(slave, true);
+        }
+    }
     RecycleModelBindStreamAllTask(this, true);
     isModelComplete = false;
+    Model_()->isSqeSendFinish_ = false;
 }
 
 rtError_t DavidStream::StreamRecoverAbort()
@@ -1381,6 +1387,9 @@ void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
         posToTaskIdMapSize_ * sizeof(uint16_t));
     posToTaskIdMapLock_.unlock();
     SetLastTaskId(0);
+    if (IsAutoSplitSq() && autoSplitCtx_ != nullptr) {
+        autoSplitCtx_->curStreamSqeCount = 0;
+    }
 
     return;
 }
