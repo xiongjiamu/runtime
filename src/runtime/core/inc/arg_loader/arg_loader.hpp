@@ -28,6 +28,17 @@ class Event;
 struct ArgLoaderResult {
     void *handle;
     void *kerArgs;
+    uint32_t allocatedEntrySize{0U}; // 实际分配的 entry 大小，0=按 argsSize 拷贝
+};
+
+// 参数分配策略枚举，用于 AllocCopyPtrWithPolicy
+enum class AllocPolicy : uint8_t {
+    AP_DEFAULT = 0,     // AllocCopyPtr: starsv2默认策略
+    AP_NO_MIX_KRN,      // Load():  PCIe>arg/max>random+Huge
+    AP_MIX_KRN,         // LoadForMix: PCIe + CONTEXT_ALIGN_LEN 偏移
+    AP_CPU_KRN,         // LoadCpuKernelArgs: arg/super
+    AP_CPU_KRN_EX,      // LoadCpuKernelArgsEx: random>max>arg>PCIe
+    AP_FFTS             // PureLoad:    PCIe>arg/max
 };
 
 struct StreamSwitchNLoadResult {
@@ -95,6 +106,25 @@ public:
                                             const uint32_t elementSize, const rtSwitchDataType_t dataType,
                                             StreamSwitchNLoadResult * const result) = 0;
     virtual bool CheckPcieBar(void) = 0;
+
+    // ArgManager 统一流程：no-copy 时分配 Handle（freeArgs=false），按历史行为填充字段
+    // 默认返回 FEATURE_NOT_SUPPORT，只有 UmaArgLoader override 提供实际实现
+    virtual rtError_t AllocNoCopyHandle(const void* hostArgs, ArgLoaderResult* result)
+    {
+        UNUSED(hostArgs);
+        UNUSED(result);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    // OBP ArgManager 统一流程：按策略分配设备内存 + Handle
+    virtual rtError_t AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result)
+    {
+        UNUSED(size);
+        UNUSED(policy);
+        UNUSED(result);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
 protected:
     Driver *drv_;
     Device *device_;
