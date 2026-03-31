@@ -70,19 +70,9 @@ public:
     void RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum);
     void ExpandStreamRecycleModelBindStreamAllTask() override;
 
-    StarsArgManager *ArgManagePtr() const
+    StarsArgManager* ArgManagePtr() const
     {
         return argManage_;
-    }
-
-    template<typename T>
-    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, StarsArgLoaderResult * const result)
-    {
-        if (argManage_ != nullptr) {
-            return argManage_->LoadArgs(argsInfo, useArgPool, result);
-        }
-        result->kerArgs = argsInfo->args;
-        return RT_ERROR_NONE;
     }
 
     uint32_t GetArgPos() const override;
@@ -99,7 +89,6 @@ private:
     Atomic<uint32_t> recordVersion_{0U};
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
-    void ReleaseStreamArgRes() override;
 };
 
 }  // namespace runtime
