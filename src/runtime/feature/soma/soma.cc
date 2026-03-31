@@ -52,6 +52,9 @@ rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
     SegmentManager *delMemPool = RtPtrToPtr<SegmentManager*>(memPool);
     error = SomaApi::CheckMemPool(delMemPool);
     ERROR_RETURN(error, "Failed to destroy memPoolId=%p", delMemPool);
+    COND_RETURN_ERROR(
+        !delMemPool->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()),
+        RT_ERROR_DEVICE_INVALID, "The current device does not have permission to access this memory pool.");
     error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolDestroy(
         delMemPool->DeviceId(), delMemPool->MemPoolId());
     ERROR_RETURN(error, "Failed to destroy memPoolId in device, deviceId=",
@@ -66,6 +69,9 @@ rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
+    COND_RETURN_ERROR(
+        !RtPtrToPtr<SegmentManager*>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()),
+        RT_ERROR_DEVICE_INVALID, "The current device does not have permission to access this memory pool.");
     return RtPtrToPtr<SegmentManager *>(memPool)->SetAttribute(attr, value);
 }
 
@@ -75,6 +81,9 @@ rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
+    COND_RETURN_ERROR(
+        !RtPtrToPtr<SegmentManager*>(memPool)->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()),
+        RT_ERROR_DEVICE_INVALID, "The current device does not have permission to access this memory pool.");
     return RtPtrToPtr<SegmentManager *>(memPool)->GetAttribute(attr, value);
 }
 
@@ -120,6 +129,13 @@ rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPo
     size = (size + DEVICE_POOL_MIN_BLOCK_SIZE - 1) & ~(DEVICE_POOL_MIN_BLOCK_SIZE - 1);
  
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    COND_RETURN_ERROR(
+        !curMemPool->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()),
+        RT_ERROR_DEVICE_INVALID, "The current device does not have permission to access this memory pool.");
     Segment *seg = nullptr;
     rtError_t error = curMemPool->SegmentAlloc(seg, size, streamId, flag);
     COND_RETURN_ERROR((error != RT_ERROR_NONE || seg == nullptr), RT_ERROR_MEM_POOL_ALLOC,
@@ -137,7 +153,9 @@ rtError_t SomaApi::FreeToMemPool(void *ptr, bool forceFree)
     SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%#" PRIx64 ".", p);
- 
+    COND_RETURN_ERROR(
+        !curMemPool->GetDevAccess(Runtime::Instance()->CurrentContext()->Device_()->Id_()),
+        RT_ERROR_DEVICE_INVALID, "The current device does not have permission to access this memory pool.");
     rtError_t error = curMemPool->SegmentFree(p, forceFree);
     ERROR_RETURN(error, "Unable to free ptr=%#" PRIx64 ".", p);
  
@@ -149,6 +167,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
 
     SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     uint64_t poolBusySize = 0;
     uint64_t poolReservedSize = 0;
     uint32_t devId = curMemPool->DeviceId();
