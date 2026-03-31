@@ -12,9 +12,35 @@
 #include "device.hpp"
 #include "stream.hpp"
 #include "stars_arg_manager.hpp"
+#include "runtime.hpp"
 
 namespace cce {
 namespace runtime {
+namespace {
+
+uint32_t GetClampedCpySize(const StarsArgLoaderResult* const result, const uint32_t argsSize)
+{
+    // 计算实际拷贝大小：
+    // - starsv2: 固定allocatedEntrySize==0,不执行裁剪逻辑
+    // - star: cpySize < argsSize进行阶段的行为存在于老接口的UmaArgLoader::LoadCpuKernelArgs
+    uint32_t cpySize = argsSize;
+    if ((result->allocatedEntrySize > 0U) && (result->allocatedEntrySize < cpySize)) {
+        cpySize = result->allocatedEntrySize;
+    }
+    return cpySize;
+}
+
+}  // namespace
+
+uint32_t StarsArgManager::GetDevId() const
+{
+    return stream_->Device_()->Id_();
+}
+
+int32_t StarsArgManager::GetStmId() const
+{
+    return stream_->Id_();
+}
 
 bool StarsArgManager::CreateArgRes()
 {
@@ -131,7 +157,7 @@ bool StarsArgManager::AllocStmArgPos(const uint32_t argsSize, uint32_t &startPos
     return true;
 }
 
-void StarsArgManager::FreeFail(StarsArgLoaderResult * const result)
+void StarsArgManager::FreeFail(StarsArgLoaderResult* const result)
 {
     if (result->handle != nullptr) {
         RecycleDevLoader(result->handle);
@@ -142,10 +168,10 @@ void StarsArgManager::FreeFail(StarsArgLoaderResult * const result)
     result->stmArgPos = UINT32_MAX;
 }
 
-void StarsArgManager::UpdateAddrField(const void * const kerArgs,
-                                     void * const argsHostAddr,
-                                     const uint16_t hostInputInfoNum,
-                                     const rtHostInputInfo * const hostInputInfoPtr)
+void StarsArgManager::UpdateAddrField(const void* const kerArgs,
+                                      void* const argsHostAddr,
+                                      const uint16_t hostInputInfoNum,
+                                      const rtHostInputInfo* const hostInputInfoPtr)
 {
     uint32_t addrOffset = 0U;
     uint32_t dataOffset = 0U;
@@ -158,7 +184,8 @@ void StarsArgManager::UpdateAddrField(const void * const kerArgs,
     }
 }
 
-rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * const result, const rtArgsEx_t * const argsInfo)
+rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult* const result,
+    const rtArgsEx_t* const argsInfo)
 {
     if (argsInfo->hasTiling != 0U) {
         // set tiling data offset to tiling addr
@@ -166,22 +193,22 @@ rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * cons
             RtPtrToValue<const void *>(result->kerArgs) + argsInfo->tilingDataOffset;
     }
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    return H2DArgCopy(result, argsInfo->args, GetClampedCpySize(result, argsInfo->argsSize));
 }
 
-rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * const result,
-                                              const rtAicpuArgsEx_t * const argsInfo)
+rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult* const result,
+    const rtAicpuArgsEx_t* const argsInfo)
 {
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->kernelOffsetInfoNum, argsInfo->kernelOffsetInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    return H2DArgCopy(result, argsInfo->args, GetClampedCpySize(result, argsInfo->argsSize));
 }
 
-rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * const result,
-                                              const rtFusionArgsEx_t * const argsInfo)
+rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult* const result,
+    const rtFusionArgsEx_t* const argsInfo)
 {
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    return H2DArgCopy(result, argsInfo->args, GetClampedCpySize(result, argsInfo->argsSize));
 }
 
 uint32_t StarsArgManager::GetStmArgPos()
