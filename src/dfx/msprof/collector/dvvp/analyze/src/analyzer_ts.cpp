@@ -52,7 +52,8 @@ void AnalyzerTs::ParseTsTrackData(CONST_CHAR_PTR data, uint32_t len)
             BufferRemainingData(dataLen_);
             return;
         }
-        if (remainingLen < tsHeader->bufSize || remainingLen < sizeof(TsDavidKeypoint)) {
+        // sizeof(TsProfileKeypoint) equal to sizeof(TsDavidKeypoint)
+        if (remainingLen < tsHeader->bufSize || remainingLen < sizeof(TsProfileKeypoint)) {
             // remaining is not enough for bufSize to parse, cache it to buffer
             MSPROF_LOGI("Ts remains %u bytes unparsed, bufSize %u, cache it", remainingLen, tsHeader->bufSize);
             break;
