@@ -365,6 +365,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclInit_failed) {
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
+TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclMgrInitRegisterSignalHandler) {
+    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, NULL);
+    RegisterSiganlHandler();
+    RegisterSiganlHandler();
+    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, Msprofiler::Api::ProfAclMgr::newSigHandler);
+}
+
 TEST_F(MSPROF_ACL_CORE_UTEST, acl_api) {
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
