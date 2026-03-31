@@ -23,6 +23,7 @@
 #include "platform/platform_info.h"
 #include "soc_info.h"
 #include "thread_local_container.hpp"
+#include "rt_utest_config_define.hpp"
 
 #undef private
 
@@ -57,33 +58,33 @@ TEST_F(RuntimeSetSocTypeTest, SetSocTypeByChipType_test_for_david_v120)
     rtError_t result = RT_ERROR_NONE;
  
     rtInstance->chipType_ = CHIP_DAVID;
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN24)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN24)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN25)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN25)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN26)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN26)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN27)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN27)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN28)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN28)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN29)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN29)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN30)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN30)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN31)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN31)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN32)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN32)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
  
-    result = rtInstance->SetSocTypeByChipType((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN33)), aicoreNumLevel, vmAicoreNum);
+    result = rtInstance->GetSocVersionByHardwareVer((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN33)), aicoreNumLevel, vmAicoreNum);
     EXPECT_EQ(result, RT_ERROR_NONE);
 }

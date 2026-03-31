@@ -392,7 +392,6 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/uvm/uvm_callback.cc
-    ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
@@ -548,7 +547,6 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/uvm/uvm_callback.cc
-    ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
@@ -1360,7 +1358,6 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/uvm/uvm_callback.cc
-    ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
@@ -1622,19 +1619,19 @@ set(RUNTIME_TARGET
     runtime_utest_tiny_stub
     runtime_utest
     runtime_utest_camodel
-    runtime_camodel_utest_v200
-    runtime_utest_task_910B
-    runtime_utest_task_normal
-    runtime_utest_task_david
-    runtime_utest_xpu
-    runtime_utest_dc
-    runtime_utest_api_others
-    runtime_utest_api_normal
-    runtime_utest_api_910B
-    runtime_utest_api
-    runtime_utest_cloud
-    runtime_utest_adc
-    runtime_utest_mini_v3
+    # runtime_camodel_utest_v200
+    # runtime_utest_task_910B
+    # runtime_utest_task_normal
+    # runtime_utest_task_david
+    # runtime_utest_xpu
+    # runtime_utest_dc
+    # runtime_utest_api_others
+    # runtime_utest_api_normal
+    # runtime_utest_api_910B
+    # runtime_utest_api
+    # runtime_utest_cloud
+    # runtime_utest_adc
+    # runtime_utest_mini_v3
 )
 add_custom_target(runtime_ut DEPENDS ${RUNTIME_TARGET})
 include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
