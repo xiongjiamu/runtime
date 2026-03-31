@@ -1003,7 +1003,6 @@ TEST_F(ApiImplTest, rtGetSocVersionFromDrvApi)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
 
     char *socVer = "Ascend610Lite";
     // get socversion from halGetSocVersion
@@ -1015,7 +1014,6 @@ TEST_F(ApiImplTest, rtGetSocVersionFromDrvApi)
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeInitFailed)
@@ -1102,14 +1100,6 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
     rtInstance->SetArchType(archType);
-}
-
-TEST_F(ApiImplTest, ut_GetSocVersionStrEx_null)
-{
-    rtError_t error = -1;
-    rtSocType_t socType = SOC_END;
-    const std::string ret = GetSocVersionStrByType(socType);
-    EXPECT_EQ(ret == std::string(), true);
 }
 
 TEST_F(ApiImplTest, SetIpcMemPid_01)

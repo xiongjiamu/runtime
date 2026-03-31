@@ -30,7 +30,6 @@
 #include "stream.hpp"
 #include "stream_david.hpp"
 #include "runtime.hpp"
-#include "config.hpp"
 #include "mockcpp/mockcpp.hpp"
 #include "driver/ascend_hal.h"
 #include "osal.hpp"
