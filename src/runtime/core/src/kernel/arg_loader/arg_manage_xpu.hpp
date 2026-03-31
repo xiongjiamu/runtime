@@ -36,7 +36,8 @@ public:
     
     rtError_t MallocArgMem(void *&devAddr, void *&hostAddr) override;
     bool AllocStmPool(const uint32_t size, StarsArgLoaderResult * const result) override;
-    rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, StarsArgLoaderResult * const result) override;
+    rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy, bool needCopy,
+        StarsArgLoaderResult* const result) override;
 };
 
 }  // namespace runtime
