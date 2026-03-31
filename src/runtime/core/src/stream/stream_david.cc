@@ -163,15 +163,6 @@ rtError_t DavidStream::CreateStreamArgRes()
     return RT_ERROR_NONE;
 }
 
-void DavidStream::ReleaseStreamArgRes()
-{
-    isHasArgPool_ = false;
-    if (argManage_ != nullptr) {
-        argManage_->ReleaseArgRes();
-        DELETE_O(argManage_);
-    }
-}
-
 rtError_t DavidStream::SubmitMaintenanceTask(const MtType type, bool isForceRecycle, int32_t targetStmId, 
     const uint32_t logicCqId, bool terminal)
 {
