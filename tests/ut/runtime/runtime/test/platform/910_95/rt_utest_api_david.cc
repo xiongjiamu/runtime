@@ -44,7 +44,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
-#include "config_define.hpp"
+#include "rt_utest_config_define.hpp"
 #include "task_res.hpp"
 #include "task_david.hpp"
 #include "task_recycle.hpp"
@@ -65,6 +65,7 @@
 #include "stream_sqcq_manage.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "capture_model_utils.hpp"
+#include "rt_utest_config_define.hpp"
 #undef protected
 #undef private
 

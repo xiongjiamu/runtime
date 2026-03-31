@@ -41,8 +41,9 @@
 #include "task_submit.hpp"
 #include "stream_c.hpp"
 #include "thread_local_container.hpp"
-#include "config_define.hpp"
+#include "rt_utest_config_define.hpp"
 #include "task_res_da.hpp"
+
 
 using namespace testing;
 using namespace cce::runtime;
