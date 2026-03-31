@@ -1053,8 +1053,10 @@ def parse_block_config(loaded_block: LoadedBlockElement,
     file_info_results = list(
         chain(
             parse_file_info_elements(
-                loaded_block, default_config,
-                package_attr, parse_env,
+                loaded_block,
+                default_config,
+                package_attr,
+                parse_env,
             )
         )
     )
@@ -1077,8 +1079,10 @@ def parse_block_config(loaded_block: LoadedBlockElement,
 
     parse_pkg_softlinks_func = pipe(get_path_infos_func, parse_pkg_softlinks)
     pkg_softlinks = parse_paths_element(
-        loaded_block.root_ele, 'pkg_softlink',
-        MultiPkgSoftlinkError(), parse_pkg_softlinks_func,
+        loaded_block.root_ele,
+        'pkg_softlink',
+        MultiPkgSoftlinkError(),
+        parse_pkg_softlinks_func,
     )
 
     generate_infos = parse_generate_infos_by_loaded_block(
