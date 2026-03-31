@@ -14,6 +14,8 @@
 #include "task_manager.h"
 #include "arg_loader.hpp"
 #include "device_error_proc.hpp"
+#include "kernel.hpp"
+#include "model.hpp"
 
 namespace cce {
 namespace runtime {
