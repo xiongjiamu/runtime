@@ -41,6 +41,8 @@ class RtMemoryApiTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
+        oldSocVersion_ = GlobalContainer::GetHardwareSocVersion();
+        GlobalContainer::SetHardwareSocVersion("Ascend910B1");
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
@@ -63,10 +65,12 @@ protected:
     {
         GlobalMockObject::verify();
         (void)rtDeviceReset(0);
+        GlobalContainer::SetHardwareSocVersion(oldSocVersion_);
     }
 
 private:
     rtChipType_t originType_;
+    std::string oldSocVersion_;
 };
 
 TEST_F(RtMemoryApiTest, rtReserveMemAddress)

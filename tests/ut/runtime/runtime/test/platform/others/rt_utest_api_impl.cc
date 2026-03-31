@@ -43,7 +43,7 @@
 #include "task_info.hpp"
 #include "platform/platform_info.h"
 #include "soc_info.h"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "api_impl_david.hpp"
 #include "thread_local_container.hpp"
 #include "stream_c.hpp"
@@ -757,7 +757,7 @@ TEST_F(ApiImplTest, api_DvppGroupCreate)
 
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtSocType_t oriSocType = rtInstance->GetSocType();
+    std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
 
@@ -766,7 +766,7 @@ TEST_F(ApiImplTest, api_DvppGroupCreate)
 
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(oriSocType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
@@ -775,7 +775,7 @@ TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
 
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtSocType_t oriSocType = rtInstance->GetSocType();
+    std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
 
@@ -787,7 +787,7 @@ TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
 
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(oriSocType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(ApiImplTest, stub_david_test_SendTopicMsgVersionToAicpuDavid)
