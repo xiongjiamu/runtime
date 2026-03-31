@@ -466,20 +466,14 @@ install(CODE
 )
 
 install(FILES
+    ${CMAKE_BINARY_DIR}/lib_acl/dcache_lock_mix_ascend950.o
+    ${CMAKE_BINARY_DIR}/lib_acl/dcache_lock_mix.o
     ${CMAKE_BINARY_DIR}/lib_acl/libascendcl.so
+    ${CMAKE_BINARY_DIR}/lib_acl/libascend_kms.so
     ${CMAKE_BINARY_DIR}/lib_acl/libdatatransfer.so
     ${CMAKE_BINARY_DIR}/lib_acl/libindextransform.so
     DESTINATION ${INSTALL_DIR}
     ${INSTALL_OPTIONAL}
-    COMPONENT npu-runtime
-)
-
-install(FILES
-    ${CMAKE_BINARY_DIR}/lib_acl/dcache_lock_mix_ascend950.o
-    ${CMAKE_BINARY_DIR}/lib_acl/dcache_lock_mix.o
-    ${CMAKE_BINARY_DIR}/lib_acl/libascend_kms.so
-    DESTINATION ${INSTALL_DIR}
-    ${OPTIONAL}
     COMPONENT npu-runtime
 )
 
