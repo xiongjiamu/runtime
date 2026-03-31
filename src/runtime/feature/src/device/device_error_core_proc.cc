@@ -724,7 +724,9 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
         ProcessMteAndFfts(info, coreIdx, isMteErr, isSupportFastRecover, isFftsPlusTask, errTaskPtr);
     }
     // 本地没有其他告警，且报错写mte错误，认为疑似是远端出错
+    RT_LOG(RT_LOG_ERROR, "xxxxxxxx18 isMteErr=%u, errTaskPtr=%p", isMteErr, errTaskPtr);
     if (isMteErr && (errTaskPtr != nullptr) && (!HasMteErr(dev)) && (!HasMemUceErr(dev->Id_()))) {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx19 isMteErr=%u, errTaskPtr=%p", isMteErr, errTaskPtr);
         errTaskPtr->mte_error = TS_ERROR_SDMA_LINK_ERROR;
     }
     if (errTaskPtr != nullptr) {

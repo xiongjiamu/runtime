@@ -1296,6 +1296,7 @@ rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo * const taskPtr)
         if (taskPtr != nullptr) {
             deviceErrorProc_->SetRealFaultTaskPtr(taskPtr);
         }
+        RT_LOG(RT_LOG_ERROR, "xxxxxxx4 taskPtr is:%p.", taskPtr);
         return deviceErrorProc_->ProcErrorInfo(taskPtr);
     }
 #endif

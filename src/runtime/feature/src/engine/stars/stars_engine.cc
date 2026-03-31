@@ -1545,14 +1545,17 @@ void StarsEngine::ProcLogicCqReport(const rtLogicCqReport_t &logicCq, const bool
         (void)GetDevice()->PrintStreamTimeoutSnapshotInfo();
         if (reportTask != nullptr) {
             TaskInfo * const faultTaskPtr = GetRealReportFaultTask(reportTask, static_cast<const void *>(&swStatus));
+            RT_LOG(RT_LOG_ERROR, "xxxxxxx1.");
             (void)GetDevice()->ProcDeviceErrorInfo(faultTaskPtr);
             if (faultTaskPtr != nullptr && !faultTaskPtr->isRingbufferGet && faultTaskPtr->type != TS_TASK_TYPE_KERNEL_AICPU) { // Try to get ringbuffer for N-seconds fast recovery.
+                RT_LOG(RT_LOG_ERROR, "xxxxxxx2.");
                 (void)GetDevice()->ProcDeviceErrorInfo(faultTaskPtr);
             }
             if (!reportTask->stream->IsSeparateSendAndRecycle()) {
                 reportTask->stream->EnterFailureAbort();
             }
         } else {
+            RT_LOG(RT_LOG_ERROR, "xxxxxxx3.");
             (void)GetDevice()->ProcDeviceErrorInfo();
         }
     } else if ((errType & (RT_STARS_EXIST_ERROR | RT_STARS_EXIST_WARNING)) != static_cast<uint8_t>(0U)) {
