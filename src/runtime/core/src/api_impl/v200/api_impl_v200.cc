@@ -9,18 +9,13 @@
  */
 #include "api_impl_david.hpp"
 #include "base.hpp"
-#include "inner_thread_local.hpp"
 #include "runtime.hpp"
 #include "runtime/dev.h"
 #include "error_message_manage.hpp"
 #include "para_convertor.hpp"
 #include "aix_c.hpp"
-#include "context.hpp"
 #include "stream_c.hpp"
 #include "xpu_aicpu_c.hpp"
-#include "xpu_device.hpp"
-#include "tprt_api.h"
-#include "tprt.hpp"
 #include "task_fail_callback_manager.hpp"
 
 namespace cce {
