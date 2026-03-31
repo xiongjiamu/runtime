@@ -27,6 +27,7 @@
 #include "stream.hpp"
 #include "task_info.hpp"
 #include "arg_loader.hpp"
+#include "arg_loader_ub.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "npu_driver.hpp"
@@ -549,6 +550,17 @@ public:
     bool CheckPcieBar(void)
     {
         return true;
+    }
+
+    rtError_t AllocNoCopyHandle(const void* hostArgs, ArgLoaderResult* result) override
+    {
+        result->kerArgs = const_cast<void*>(hostArgs);
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result) override
+    {
+        return RT_ERROR_NONE;
     }
 };
 
@@ -3428,7 +3440,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     taskInfo.stream = updateStream;
     MOCKER_CPP(&TaskFactory::Alloc).stubs().will(returnValue(&taskInfo));
 
-    ArgLoaderResult result = {};
+    StarsArgLoaderResult result = {};
     TaskInfo updateTask = {};
     updateTask.stream = stream;
     updateTask.id = 1;

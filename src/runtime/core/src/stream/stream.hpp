@@ -71,6 +71,8 @@ class EngineStreamObserver;
 class TaskAllocator;
 class CaptureModel;
 class StarsArgManager;
+struct StarsArgLoaderResult;
+struct ArgsLoadConfig;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -178,6 +180,12 @@ public:
     virtual void ArgReleaseStmPool(TaskInfo* const taskInfo) const;
     virtual void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool);
     virtual void ArgReleaseMultipleTask(TaskInfo* const taskInfo);
+
+    // kernel参数加载统一入口：通过 ArgManager 4 步流程（copy 判定→分配→地址修复→H2D 拷贝）
+    rtError_t LoadArgsInfo(
+        const rtArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const ArgsLoadConfig& config);
+    rtError_t LoadArgsInfo(
+        const rtAicpuArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const ArgsLoadConfig& config);
 
     // init L2 addr
     rtError_t SetL2Addr();
