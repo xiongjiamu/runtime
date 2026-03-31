@@ -287,6 +287,10 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
     rtError_t error = SomaApi::AllocFromMemPool(&tmpptr, exportData->offset, memPool, streamId, flag);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
     error = SomaApi::AllocFromMemPool(ptr, exportData->size, memPool, streamId, flag);
+    if (error != RT_ERROR_NONE) {
+        (void)SomaApi::FreeToMemPool(tmpptr);  // 释放第一次分配的内存
+        return error;
+    }
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
     importMemPool->SetIPC(true);
     error = SomaApi::FreeToMemPool(tmpptr);
