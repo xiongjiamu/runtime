@@ -61,7 +61,7 @@ void AnalyzerTs::ParseTsTrackData(CONST_CHAR_PTR data, uint32_t len)
             // data check ok, parse it
             ParseTsTimelineData(dataPtr_ + offset, remainingLen);
         } else if (tsHeader->rptType == TS_KEYPOINT_RPT_TYPE) {
-            if (IsExtPmu) {
+            if (IsExtPmu()) {
                 const TsDavidKeypoint *tsData =
                     Utils::ReinterpretCast<const TsDavidKeypoint, const TsProfileDataHead>(tsHeader);
                 ParseTsKeypointData(tsData);
