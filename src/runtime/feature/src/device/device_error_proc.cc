@@ -996,9 +996,11 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
             ", copy size=%" PRIu64, destMax, copySize);
         if ((tmpCtrlInfo->tail != tmpCtrlInfo->head) || (GetWallUs() - beginTime > 12000000ULL) ||  // 尝试12s后退出
             (Runtime::Instance()->IsSupportOpTimeoutMs())) { // 算子ms超时时故障上报不等待
+            RT_LOG(RT_LOG_ERROR, "xxxxxxx8.");  
             break;
         }
         if ((taskPtr != nullptr) && (taskPtr->isRingbufferGet)) {
+            RT_LOG(RT_LOG_ERROR, "xxxxxxx9."); 
             return RT_ERROR_NONE;
         }
         cycleTimes--;
@@ -1015,6 +1017,7 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
     const uint32_t head = ctrlInfo->head;
     if (head == tail) {
         RT_LOG(RT_LOG_INFO, "There isn't errInfo of device.");
+        RT_LOG(RT_LOG_ERROR, "xxxxxxx10."); 
         return RT_ERROR_DEVICE_RINGBUFFER_NO_DATA;
     }
 
@@ -1033,12 +1036,13 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
 
     // 3. record device error info to log in host
     if (Runtime::Instance()->ChipIsHaveStars()) {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxx11."); 
         error = ProcessStarsOneElementInRingBuffer(ctrlInfo, head, tail, isPrintTaskInfo, taskPtr); // isPrintTaskInfo is true
     } else {
         error = ProcessOneElementInRingBuffer(ctrlInfo, head, tail); // isPrintTaskInfo is false
     }
 
-    RT_LOG(RT_LOG_INFO, "Finished to process device errInfo, retCode=%#x.", error);
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx12 Finished to process device errInfo, retCode=%#x.", error);
     return error;
 }
 
@@ -1053,6 +1057,7 @@ rtError_t DeviceErrorProc::ProcTaskErrorWithoutLock(const TaskInfo * const taskP
     // 至少执行一次，返回失败、或尝试超时12s、或传入task为null，或为aicputask，或取到task的ringbuffer信息后，退出
     const bool isTimeoutMs = Runtime::Instance()->IsSupportOpTimeoutMs();
     do {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxx7 taskPtr is:%p, isTimeoutMs is:%u, needCheck is:%u.", taskPtr, isTimeoutMs, needCheck);
         error = ProcErrorInfoWithoutLock(taskPtr, isPrintTaskInfo);
         isTimeOut = (GetWallUs() - beginTime) > 12000000ULL; // 12s
     } while ((error == RT_ERROR_NONE) && !isTimeOut && needCheck && (taskPtr->isRingbufferGet == 0U) && (!isTimeoutMs));
@@ -1062,9 +1067,11 @@ rtError_t DeviceErrorProc::ProcTaskErrorWithoutLock(const TaskInfo * const taskP
 rtError_t DeviceErrorProc::ProcErrorInfo(const TaskInfo * const taskPtr)
 {
     if (((taskPtr != nullptr) && (taskPtr->isNoRingbuffer == 1U))) {
+        RT_LOG(RT_LOG_ERROR, "xxxxxxx5 taskPtr is:%p.", taskPtr);
         return RT_ERROR_NONE;
     }
     const std::lock_guard<std::mutex> mutexLock(mutex_);
+    RT_LOG(RT_LOG_ERROR, "xxxxxxx6 taskPtr is:%p.", taskPtr);
     return ProcTaskErrorWithoutLock(taskPtr);
 }
 
@@ -2139,7 +2146,7 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
         return RT_ERROR_INVALID_VALUE;
     }
 
-    RT_LOG(RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
+    RT_LOG(RT_LOG_ERROR, "xxxxxxxx13 it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
         (tail + ctlInfo->ringBufferLen - head) % ctlInfo->ringBufferLen, headSize, elementSize);
 
     while (head != tail) {
@@ -2147,7 +2154,7 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
             + headSize + (head * elementSize);
         const RingBufferElementInfo * const info = RtPtrToPtr<const RingBufferElementInfo *, const uint8_t *>(infoAddr);
 
-        RT_LOG(RT_LOG_INFO, "head info %u, tail info=%u, type=%u.", head, tail,
+        RT_LOG(RT_LOG_ERROR, "xxxxxxxx14 head info %u, tail info=%u, type=%u.", head, tail,
             (taskPtr == nullptr ? 0xFFU : static_cast<uint32_t>(taskPtr->type)));
 
         head = (head + 1U) % (ctlInfo->ringBufferLen);
@@ -2167,12 +2174,13 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
 
         if (it != funcMap.end()) {
             auto func = it->second;
+            RT_LOG(RT_LOG_ERROR, "xxxxxxxx15");
             const rtError_t error = func(errorInfo, info->errorNumber, device_, this);
             if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_WARNING, "Failed to get error information from device.");
+                RT_LOG(RT_LOG_ERROR, "xxxxxxxx16 Failed to get error information from device.");
             }
         } else {
-            RT_LOG(RT_LOG_WARNING, "Failed to find function to process the error information.");
+            RT_LOG(RT_LOG_ERROR, "xxxxxxxx17 Failed to find function to process the error information.");
         }
     }
     return RT_ERROR_NONE;
