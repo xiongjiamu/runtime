@@ -671,8 +671,10 @@ rtError_t DeviceErrorProc::SendTaskToStopUseRingBuffer()
     }
     rtError_t error = RT_ERROR_NONE;
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        RT_LOG(RT_LOG_ERROR, "ProcRingBufferTaskDavid.");
         error = ProcRingBufferTaskDavid(device_, devMem, true, RINGBUFFER_LEN_DAVID);
     } else {
+        RT_LOG(RT_LOG_ERROR, "ProcRingBufferTask.");
         error = ProcRingBufferTask(devMem, true, RINGBUFFER_LEN);
     }
     ERROR_RETURN(error, "Failed to pass the buffer addr to device.");
@@ -737,8 +739,10 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
 
     // create task to transfer the addr to device.
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        RT_LOG(RT_LOG_ERROR, "ProcRingBufferTaskDavid.");
         error = ProcRingBufferTaskDavid(device_, devMem, false, RINGBUFFER_LEN_DAVID);
     } else {
+        RT_LOG(RT_LOG_ERROR, "ProcRingBufferTask.");
         error = ProcRingBufferTask(devMem, false, RINGBUFFER_LEN);
     }
     ERROR_GOTO(error, ERROR_FREE, "Failed to create ring buffer, errorcode=%u.", error);
@@ -777,6 +781,7 @@ rtError_t DeviceErrorProc::DestroyDeviceRingBuffer()
 
 rtError_t DeviceErrorProc::ProcRingBufferTask(const void * const devMem, const bool delFlag, const uint32_t len)
 {
+    RT_LOG(RT_LOG_ERROR, "ProcRingBufferTask START.");
     /* ctrl stream  */
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
     auto * const factory = device_->GetTaskFactory();
@@ -791,13 +796,14 @@ rtError_t DeviceErrorProc::ProcRingBufferTask(const void * const devMem, const b
         tsk = factory->Alloc(stm, TS_TASK_TYPE_DEVICE_RINGBUFFER_CONTROL, error);
         NULL_PTR_RETURN(tsk, error);
     }
-
+    RT_LOG(RT_LOG_ERROR, "RingBufferMaintainTaskInit START.");
     error = RingBufferMaintainTaskInit(tsk, devMem, delFlag, len);
     ERROR_GOTO(error, ERROR_TASK, "Failed to init create ringbuffer task.");
 
     error = device_->SubmitTask(tsk);
     ERROR_GOTO(error, ERROR_TASK, "Failed to SubmitTask task.");
 
+    RT_LOG(RT_LOG_ERROR, "stm->IsCtrlStream() START.");
     if (stm->IsCtrlStream()) {
         error = (dynamic_cast<CtrlStream*>(stm))->Synchronize();
     } else {

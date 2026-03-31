@@ -769,8 +769,10 @@ rtError_t ProcessDavidStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * con
 rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const devMem, const bool delFlag,
     const uint32_t len)
 {
+    RT_LOG(RT_LOG_ERROR, "ProcRingBufferTaskDavid start.");
     TaskInfo *tsk = nullptr;
     Stream *stm = dev->GetCtrlSQStream(dev->PrimaryStream_());
+    RT_LOG(RT_LOG_ERROR, "dev->GetCtrlSQStream.");
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.", stm->Id_(),
@@ -782,6 +784,7 @@ rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const de
         stm->StreamUnLock();
     };
     stm->StreamLock();
+    RT_LOG(RT_LOG_ERROR, "AllocTaskInfo start.");
     error = AllocTaskInfo(&tsk, stm, pos);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));

@@ -215,12 +215,13 @@ uint32_t ChipDeviceTest::g_printType = 0;
 
 TEST_F(ChipDeviceTest, device_error_proc1)
 {
-    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t chipOld = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
+    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    std::cout << "device chiptype: " << device->GetChipType() << std::endl;
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
     void *memBase = (void*)100;
     MOCKER_CPP_VIRTUAL((NpuDriver*)(device->Driver_()),&NpuDriver::DevMemAlloc)
         .stubs()
@@ -709,9 +710,7 @@ TEST_F(ChipDeviceTest, get_davidDieNum_failed)
     MOCKER_CPP_VIRTUAL(driver,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
             .will(returnValue(RT_ERROR_DRV_INPUT));
-    MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(DRV_ERROR_NOT_SUPPORT));
-    MOCKER(halGetDeviceInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(DRV_ERROR_INVALID_VALUE));
-
+    MOCKER(halGetChipCapability).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(DRV_ERROR_INVALID_VALUE));
     error = device->Init();
     EXPECT_EQ(error, RT_ERROR_DRV_INPUT);
     rtInstance->SetChipType(chipOld);
