@@ -16,6 +16,34 @@
 namespace cce {
 namespace runtime {
 
+uint32_t StarsArgManager::GetDevId() const
+{
+    return stream_->Device_()->Id_();
+}
+
+int32_t StarsArgManager::GetStmId() const
+{
+    return stream_->Id_();
+}
+
+bool StarsArgManager::ShouldSkipCopy(uint8_t isNoNeedH2DCopy, CopyPolicy policy) const
+{
+    switch (policy) {
+        case CopyPolicy::CP_DEFAULT: {
+            return isNoNeedH2DCopy != 0U;
+        }
+        case CopyPolicy::CP_CPU_KRN: {
+            return !stream_->NonSupportModelCompile() && isNoNeedH2DCopy != 0U;
+        }
+        case CopyPolicy::CP_FORCE_COPY: {
+            return false;
+        }
+        default: {
+            return isNoNeedH2DCopy != 0U;
+        }
+    }
+}
+
 bool StarsArgManager::CreateArgRes()
 {
     Device * const dev = stream_->Device_();
@@ -166,7 +194,12 @@ rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * cons
             RtPtrToValue<const void *>(result->kerArgs) + argsInfo->tilingDataOffset;
     }
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    // 拷贝大小：min(argsSize, allocatedEntrySize)，allocatedEntrySize==0 时不裁剪
+    uint32_t cpySize = argsInfo->argsSize;
+    if (result->allocatedEntrySize > 0U && result->allocatedEntrySize < cpySize) {
+        cpySize = result->allocatedEntrySize;
+    }
+    return H2DArgCopy(result, argsInfo->args, cpySize);
 }
 
 rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * const result,
@@ -174,14 +207,22 @@ rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * cons
 {
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->kernelOffsetInfoNum, argsInfo->kernelOffsetInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    uint32_t cpySize = argsInfo->argsSize;
+    if (result->allocatedEntrySize > 0U && result->allocatedEntrySize < cpySize) {
+        cpySize = result->allocatedEntrySize;
+    }
+    return H2DArgCopy(result, argsInfo->args, cpySize);
 }
 
 rtError_t StarsArgManager::LoadInputOutputArgs(const StarsArgLoaderResult * const result,
                                               const rtFusionArgsEx_t * const argsInfo)
 {
     UpdateAddrField(result->kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-    return H2DArgCopy(result, argsInfo->args, argsInfo->argsSize);
+    uint32_t cpySize = argsInfo->argsSize;
+    if (result->allocatedEntrySize > 0U && result->allocatedEntrySize < cpySize) {
+        cpySize = result->allocatedEntrySize;
+    }
+    return H2DArgCopy(result, argsInfo->args, cpySize);
 }
 
 uint32_t StarsArgManager::GetStmArgPos()
