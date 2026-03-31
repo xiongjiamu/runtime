@@ -34,7 +34,6 @@
 #include "ctrl_stream.hpp"
 #include "runtime.hpp"
 #include "runtime_keeper.h"
-#include "config.hpp"
 #include "mockcpp/mockcpp.hpp"
 #include "uma_arg_loader.hpp"
 #include "driver/ascend_hal.h"
@@ -1370,10 +1369,10 @@ TEST_F(TaskTest, do_complete_success)
     InitByStream(&task, taskStream);
     EventResetTaskInit(&task, nullptr, false, -1);
 
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
     Complete(&task, 0);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(TaskTest, kernel_task_async_copy_wait)
