@@ -51,6 +51,7 @@ protected:
     static void TearDownTestCase()
     {
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 
     virtual void SetUp()
