@@ -42,7 +42,7 @@ protected:
     static void SetUpTestCase()
     {
         std::cout<<"CtrlTaskPoolEntry test start"<<std::endl;
-        (void)rtSetSocVersion("Ascend910");
+        (void)rtSetSocVersion("Ascend910B1");
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_CLOUD);
@@ -52,6 +52,7 @@ protected:
     }
     static void TearDownTestCase()
     {
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
     }
 
