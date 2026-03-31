@@ -783,11 +783,25 @@ void Engine::ReportSocketCloseProc()
     }
 }
 
-void Engine::ReportOomQueryProc() const
+void Engine::ReportOomQueryProc(bool forceReport) const
 {
+    static bool currOomState = false;
+    static bool latestOomState = false;
     const rtError_t error = NpuDriver::GetDeviceAicpuStat(device_->Id_());
-    if (error == RT_ERROR_DEVICE_OOM) {
-        ReportStatusOomProc(error, device_->Id_());
+    const uint32_t deveId = device_->Id_();
+    currOomState = (error == RT_ERROR_DEVICE_OOM) ? true : false;
+    if (currOomState && forceReport) {
+        ReportStatusOomProc(error, deveId);
+        latestOomState = true;
+        return;
+    }
+    if (currOomState != latestOomState) {
+        if (currOomState) {
+            ReportStatusOomProc(error, deveId);
+        } else {
+            RT_LOG(RT_LOG_INFO, "Device oom recovery, device_id=%u.", error, deveId);
+        }
+        latestOomState = currOomState;
     }
 }
 
