@@ -210,6 +210,8 @@ public:
     virtual uint16_t GetTsdQos() const = 0;
     virtual void SetDeviceStatus(rtError_t status) = 0;
     virtual rtError_t GetDeviceStatus() const = 0;
+    virtual void SetDevOomReport(bool need_report) = 0;
+    virtual bool GetDevOomReport() const = 0;
     virtual uint64_t GetTTBR_() const = 0;
     virtual uint32_t GetSSID_() const = 0;
     virtual uint64_t GetTCR_() const = 0;
