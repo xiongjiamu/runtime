@@ -59,7 +59,7 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
-        ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
+        dev = ctx->Device_();
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
         error = ctx->Device_()->Driver_()->StopSqSend(static_cast<uint32_t>(devId), ctx->Device_()->DevGetTsId());
@@ -78,7 +78,7 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const uint64_t startTime = ClockGetTimeUs();
     uint64_t count = 0U;
-    const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
+    const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock()); 
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
 
@@ -185,6 +185,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         dev->SetDeviceStatus(RT_ERROR_NONE);
         dev->SetHasTaskError(false);
         dev->SetMonitorExitFlag(false);
+        ((RawDevice*)(dev))->Engine_()->ReportOomQueryProc(true);
     }
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);

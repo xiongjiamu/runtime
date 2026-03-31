@@ -172,6 +172,7 @@ rtError_t ContextManage::DeviceClean(const int32_t devId)
         dev->SetMonitorExitFlag(false);
         dev->SetDevicePageFault(false);
         (void)Runtime::Instance()->SetWatchDogDevStatus(dev, RT_DEVICE_STATUS_NORMAL);
+        ((RawDevice*)(dev))->Engine_()->ReportOomQueryProc(true);
     }
 
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
