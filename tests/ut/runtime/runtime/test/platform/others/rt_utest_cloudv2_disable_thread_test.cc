@@ -129,6 +129,7 @@ protected:
         (void)rtSetSocVersion("");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
+        rtInstance->SetIsUserSetSocVersion(false);
         GlobalContainer::SetRtChipType(originType_);
         rtInstance->SetDisableThread(false);      // Recover.
     }

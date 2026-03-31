@@ -102,6 +102,7 @@ protected:
         rt_->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
         rt_->SetDisableThread(originThread_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         GlobalMockObject::verify();
     }
 
