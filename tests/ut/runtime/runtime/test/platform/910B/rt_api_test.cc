@@ -236,8 +236,8 @@ TEST(RdmaPiValueModifyTaskTest, PrintDfxInfoForRdmaPiValueModifyTaskCountNotifyR
 
 TEST(RdmaPiValueModifyTaskTest, PrintDfxInfoForRdmaPiValueModifyTaskSuccess)
 {
-    rtSocType_t socType = GlobalContainer::GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND910B2);
+    std::string socVersion = GlobalContainer::GetSocVersion();
+    GlobalContainer::SetSocVersion("Ascend910B2");
 
     rtContext_t ctx = nullptr;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -291,7 +291,7 @@ TEST(RdmaPiValueModifyTaskTest, PrintDfxInfoForRdmaPiValueModifyTaskSuccess)
     curCtx->models_.clear();
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocType(socType);
+    GlobalContainer::SetSocVersion(socVersion);
     GlobalMockObject::verify();
 }
 

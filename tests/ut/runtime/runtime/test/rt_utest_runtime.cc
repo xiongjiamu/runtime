@@ -194,15 +194,15 @@ TEST_F(RuntimeTest, BOOT_RUNTIME_TEST_ConstructRuntime)
 TEST_F(RuntimeTest, AicpuCntInitTest)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_AS31XM1X);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("AS31XM1X");
     rtError_t error  = rtInstance->InitAiCpuCnt();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    rtInstance->SetSocType(SOC_BEGIN);
+    rtInstance->SetSocVersion("");
     error  = rtInstance->InitAiCpuCnt();
 
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(RuntimeTest, CheckHaveDevice)
@@ -714,14 +714,14 @@ TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_04)
 TEST_F(RuntimeTest, SetTimeoutConfig_test)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t oldSocType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_AS31XM1X);
+    std::string oldSocVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("AS31XM1X");
     bool oldflag1 = rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout;
     bool oldflag2 = rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout;
     rtError_t ret = rtInstance->SetTimeoutConfig(RT_TIMEOUT_TYPE_OP_WAIT, 60, RT_TIME_UNIT_TYPE_S);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    rtInstance->SetSocType(oldSocType);
+    rtInstance->SetSocVersion(oldSocVersion);
     rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = oldflag1;
     rtInstance->timeoutConfig_.isCfgOpWaitTaskTimeout = oldflag2;
 }

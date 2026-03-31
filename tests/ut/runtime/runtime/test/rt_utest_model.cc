@@ -665,8 +665,8 @@ TEST_F(ModelTest, model_end_graph)
     rtStream_t stream;
     rtStream_t exe_stream;
     rtModel_t  model;
-    rtSocType_t oldSocType = Runtime::Instance()->GetSocType();
-    GlobalContainer::SetSocType(SOC_ASCEND310P1);
+    std::string oldSocVersion = Runtime::Instance()->GetSocVersion();
+    GlobalContainer::SetSocVersion("Ascend310P1");
     rtError_t error = rtStreamCreateWithFlags(&stream, 1, RT_STREAM_DEFAULT);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -691,7 +691,7 @@ TEST_F(ModelTest, model_end_graph)
     error = rtStreamDestroy(exe_stream);
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    GlobalContainer::SetSocType(oldSocType);
+    GlobalContainer::SetSocType(oldSocVersion);
 }
 #if 0
 TEST_F(ModelTest, model_stream_unbind_task_pool)
