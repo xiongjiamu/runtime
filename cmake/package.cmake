@@ -164,7 +164,6 @@ install(FILES
 )
 
 install(FILES
-    ${RUNTIME_DIR}/pkg_inc/runtime/runtime/__clang_cce_runtime.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/base.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/config.h
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime/context.h
