@@ -320,7 +320,8 @@ static uint32_t GetSymbolName(const char_t *stringTab, const Elf_Internal_Sym * 
     for (si = 0; si < numSyms; si++) {
         if (ELF_ST_TYPE(internalSym->st_info) == STT_OBJECT) {
             if (internalSym->st_shndx >= elfData->elf_header.e_shnum) {
-                return RT_ERROR_NONE;
+                internalSym++;
+                continue;
             }
             std::string symbol;
             (void)symbol.assign(stringTab + internalSym->st_name);
@@ -393,7 +394,8 @@ void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const ps
     for (si = 0; si < numSyms; si++) {
         if (ELF_ST_TYPE(internalSym->st_info) == STT_OBJECT) {
             if (internalSym->st_shndx >= elfData->elf_header.e_shnum) {
-                return;
+                internalSym++;
+                continue;
             }
             std::string symbol;
             (void)symbol.assign(stringTab + internalSym->st_name);
