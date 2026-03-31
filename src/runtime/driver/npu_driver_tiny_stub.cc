@@ -232,10 +232,10 @@ rtError_t NpuDriver::MemPoolImportToShareableHandle(const uint32_t deviceId, con
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr) 
+rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_t va) 
 {
     UNUSED(exportData);
-    UNUSED(ptr);
+    UNUSED(va);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
