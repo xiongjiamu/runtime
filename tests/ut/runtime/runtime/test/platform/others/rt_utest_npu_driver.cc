@@ -17,7 +17,6 @@
 #include "runtime/dev.h"
 #include "runtime/mem.h"
 #include "runtime.hpp"
-#include "config.hpp"
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
@@ -71,8 +70,8 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         std::cout<<"Driver test start end"<<std::endl;
-
     }
 
     virtual void SetUp()
@@ -107,6 +106,7 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);      // Recover.
         std::cout<<"Driver test start end"<<std::endl;
     }
@@ -141,8 +141,8 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         std::cout<<"Driver test start end"<<std::endl;
-
     }
 
     virtual void SetUp()
@@ -171,6 +171,7 @@ class NpuDriverTest5 : public testing::Test {
   static void TearDownTestCase() {
     rtDeviceReset(0);
     (void)rtSetSocVersion("");
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     std::cout << "Driver test start end" << std::endl;
   }
 
