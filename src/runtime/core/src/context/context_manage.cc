@@ -71,14 +71,17 @@ rtError_t ContextManage::DeviceAbort(const int32_t devId)
     RT_LOG(RT_LOG_INFO, "DeviceAbort[%d] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
+    Device *dev = nullptr;
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        dev = ctx->Device_();
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
         error = ctx->StreamsCleanSq();
         ERROR_RETURN(error, "ctx clean fail, retCode=%#x.", error);
     }
+    dev->SetDevOomReport(true);
     RT_LOG(RT_LOG_INFO, "DeviceAbort[%d] end", devId);
     return error;
 }
