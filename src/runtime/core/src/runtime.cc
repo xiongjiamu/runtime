@@ -286,7 +286,6 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
     CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
 
-    // maxTaskNumPerStream: 场景二需先从 normalStreamDepth 计算
     if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
         const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
         CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
