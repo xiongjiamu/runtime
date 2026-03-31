@@ -28,12 +28,9 @@ rtError_t NpuDriver::UpdateAddrVA2PA(uint64_t devAddr, uint64_t len)
     drvRet = halUpdateAddress(devAddr, len);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halUpdateAddress does not support.");
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api]halUpdateAddress failed. drvRet=%d.", drvRet);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-
-    return RT_GET_DRV_ERRCODE(drvRet);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halUpdateAddress failed, drvRetCode=%d, devAddr=%" PRIu64 ", len=%" PRIu64 ".",
+        static_cast<int32_t>(drvRet), devAddr, len);
+    return RT_ERROR_NONE;
 }
 
 }  // namespace runtime
