@@ -268,7 +268,7 @@ void Runtime::CompareAndUpdate(uint32_t& propsValue, uint32_t iniValue, const ch
         return;
     }
     RT_LOG(
-        RT_LOG_INFO, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.", fieldName, iniValue,
+        RT_LOG_WARNING, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.", fieldName, iniValue,
         propsValue);
     propsValue = iniValue;
 }
