@@ -16,12 +16,11 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_CLOUD_SOC_INFO[] = {
-    {SOC_ASCEND910A, CHIP_CLOUD, ARCH_C100, "Ascend910A"},
-    {SOC_ASCEND910A, CHIP_CLOUD, ARCH_C100, "Ascend910"},
-    {SOC_ASCEND910B, CHIP_CLOUD, ARCH_C100, "Ascend910B"},
-    {SOC_ASCEND910ProA, CHIP_CLOUD, ARCH_C100, "Ascend910ProA"},
-    {SOC_ASCEND910ProB, CHIP_CLOUD, ARCH_C100, "Ascend910ProB"},
-    {SOC_ASCEND910PremiumA, CHIP_CLOUD, ARCH_C100, "Ascend910PremiumA"}
+    {CHIP_CLOUD, "Ascend910A"},
+    {CHIP_CLOUD, "Ascend910B"},
+    {CHIP_CLOUD, "Ascend910ProA"},
+    {CHIP_CLOUD, "Ascend910ProB"},
+    {CHIP_CLOUD, "Ascend910PremiumA"}
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_CLOUD_SOC_INFO, sizeof(CHIP_CLOUD_SOC_INFO) / sizeof(rtSocInfo_t));
