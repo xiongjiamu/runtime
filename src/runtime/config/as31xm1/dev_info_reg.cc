@@ -14,7 +14,7 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_AS31XM1_SOC_INFO[] = {{SOC_AS31XM1X, CHIP_AS31XM1, ARCH_M300, "AS31XM1X"}};
+static constexpr rtSocInfo_t CHIP_AS31XM1_SOC_INFO[] = {{CHIP_AS31XM1, "AS31XM1X"}};
 BATCH_REGISTER_SOC_INFO(CHIP_AS31XM1_SOC_INFO, sizeof(CHIP_AS31XM1_SOC_INFO) / sizeof(rtSocInfo_t));
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_AS31XM1, "libruntime_v100.so");

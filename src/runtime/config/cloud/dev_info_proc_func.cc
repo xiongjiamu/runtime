@@ -17,9 +17,9 @@ constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 namespace cce {
 namespace runtime {
 
-static void MacroInitCloud(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitCloud(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     value.maxPersistTaskNum = 60000U;
     value.maxTaskNumPerStream = 2042U;
     value.maxSinkTaskNum = 2048U * 2042U;
