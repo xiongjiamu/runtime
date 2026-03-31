@@ -1493,7 +1493,7 @@ rtError_t Runtime::AddProgramToPool(Program *const prog)
     static uint32_t programsTryIdx = 0U;
     const uint32_t newEnd = maxProgramNum_ + programsTryIdx;
     for (uint32_t i = programsTryIdx; i < newEnd; i++) {
-        const uint32_t id = i % maxProgramNum_; // init in Runtime::IniAttrsInit
+        const uint32_t id = i % maxProgramNum_;
         RefObject<Program *> *const programItem = programAllocator_->GetDataToItem(id);
         if ((programItem != nullptr) && (programItem->TryIncAndSet(prog))) {
             prog->SetId(id);
