@@ -5446,7 +5446,7 @@ void ApiImpl::HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t
     bool haveDevice = Runtime::Instance()->HaveDevice();
     bool isUBFlag = Runtime::Instance()->GetConnectUbFlag();
     bool isChipSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
-    *val = isChipSupport && !isUBFlag ? 
+    *val = isChipSupport ? 
         static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
     if (haveDevice) {
         Context * const curCtx = CurrentContext();
@@ -5456,7 +5456,9 @@ void ApiImpl::HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t
             *val = isChipSupport && isTsSupport && !isUBFlag ? 
                 static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
         }
-    } 
+    } else {
+        *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT); 
+    }
 }
 
 rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int32_t featureInfo, int64_t * const val)
