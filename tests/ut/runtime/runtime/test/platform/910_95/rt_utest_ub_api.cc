@@ -40,6 +40,7 @@
 #include "task_res_da.hpp"
 #include "stream_david.hpp"
 #include "stream_c.hpp"
+#include "../../rt_utest_config_define.hpp"
 #undef protected
 #undef private
 
@@ -99,7 +100,7 @@ protected:
         (void)rtSetSocVersion("Ascend950PR_9599");
 
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        device_->SetChipType(CHIP_DAVID);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -797,7 +798,7 @@ protected:
         (void)rtSetSocVersion("Ascend950PR_9599");
 
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        device_->SetChipType(CHIP_DAVID);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -1026,7 +1027,7 @@ protected:
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        device_->SetChipType(CHIP_DAVID);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC);
