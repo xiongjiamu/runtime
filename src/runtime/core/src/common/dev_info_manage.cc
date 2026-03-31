@@ -54,36 +54,6 @@ rtError_t DevInfoManage::GetSocInfo(const char_t *const socName, rtSocInfo_t &in
     return RT_ERROR_INVALID_VALUE;
 }
 
-rtError_t DevInfoManage::GetSocInfo(const rtSocType_t socType, rtSocInfo_t &info)
-{
-    if (isDestroy) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-    const ReadProtect lk(&socInfoLock);
-    for (auto &i : socInfos) {
-        if (socType == i.socType) {
-            info = i;
-            return RT_ERROR_NONE;
-        } 
-    }
-    return RT_ERROR_INVALID_VALUE;
-}
-
-rtError_t DevInfoManage::GetSocInfo(rtChipType_t chipType, rtArchType_t archType, rtSocInfo_t &info)
-{
-    if (isDestroy) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-    const ReadProtect lk(&socInfoLock);
-    for (auto &i : socInfos) {
-        if ((chipType == i.chipType) && (archType == i.archType)) {
-            info = i;
-            return RT_ERROR_NONE;
-        } 
-    }
-    return RT_ERROR_INVALID_VALUE;
-}
-
 bool DevInfoManage::RegisterDevInfo(const RtDevInfo &conf)
 {
     if (isDestroy) {
