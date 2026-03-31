@@ -225,10 +225,17 @@ rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *de
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
-    const rtError_t error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
+    static const uint8_t zero_ref[12] = {0};
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    int32_t devMaxCnt = 0;
+    rtError_t error = apiObj->GetDeviceCount(&devMaxCnt);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get device max cnt failed, error code=[%d]", error);
+    for (size_t i = 0; i < count; i ++) if (desc[i].location.id >= devMaxCnt || memcmp(desc[i].rsv, zero_ref, 12) != 0) return RT_ERROR_INVALID_VALUE; // soma todo
+    error = NpuDriver::MemPoolSetAccess(mempool->DeviceId(), mempool->MemPoolId(), desc, count);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
     ERROR_RETURN(error, "Setting access failed, MemPool: %" PRIx64 ", DeviceID: %u, count=%" PRIu64, mempool->MemPoolId(), mempool->DeviceId(), count);
     for (size_t i = 0; i < count; i ++) mempool->SetDevAccess(desc[i].location.id);
+    
     return error;
 }
 
@@ -239,7 +246,12 @@ rtError_t ApiImplSoma::MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *loca
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
-    const rtError_t error = NpuDriver::MemPoolGetAccess(mempool->DeviceId(), mempool->MemPoolId(), location, flags);
+    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    int32_t devMaxCnt = 0;
+    rtError_t error = apiObj->GetDeviceCount(&devMaxCnt);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get device max cnt failed, error code=[%d]", error);
+    if (location->id >= devMaxCnt) return RT_ERROR_INVALID_VALUE; // soma todo
+    error = NpuDriver::MemPoolGetAccess(mempool->DeviceId(), mempool->MemPoolId(), location, flags);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
     ERROR_RETURN(error, "Getting access failed, MemPool: %" PRIx64 ", DeviceID: %u, flags=%" PRIu64, mempool->MemPoolId(), location->id, flags);
     return error;

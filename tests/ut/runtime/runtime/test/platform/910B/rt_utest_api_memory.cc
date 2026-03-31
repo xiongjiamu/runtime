@@ -414,6 +414,7 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess)
     desc.location.type = static_cast<rtMemLocationType>(1);
     desc.location.id = deviceId; 
     desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    for (int i = 0; i < 12; i ++) desc.rsv[i] = 0;
     accessDescs.push_back(desc);
     RawDevice *device = new RawDevice(0);
     device->Init();
@@ -460,6 +461,7 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
     desc.location.type = static_cast<rtMemLocationType>(1);
     desc.location.id = deviceId; 
     desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    for (int i = 0; i < 12; i ++) desc.rsv[i] = 0;
     accessDescs.push_back(desc);
     RawDevice *device = new RawDevice(0);
     device->Init();
@@ -493,6 +495,62 @@ TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_02)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtDeviceReset(1);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+}
+
+TEST_F(RtMemoryApiTest, rtMemPoolSetAccess_and_rtMemPoolGetAccess_03)
+{
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0
+    };
+    size_t totalSize = (16UL * 1024 * 1024 * 1024);
+    rtStream_t streamId;
+    (void)rtStreamCreate(&streamId, 0);
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+    ApiImpl apiImpl;
+    int cnt = 64; // max decice cnt
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx) .stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize))).will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetDeviceCount) .stubs().with(outBoundP(&cnt, sizeof(cnt))).will(returnValue(RT_ERROR_NONE));
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    std::vector<rtMemAccessDesc> accessDescs;
+    rtMemAccessDesc desc;
+    int32_t deviceId = 99;
+    desc.location.type = static_cast<rtMemLocationType>(1);
+    desc.location.id = deviceId; 
+    desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    for (int i = 0; i < 12; i ++) desc.rsv[i] = 0;
+    accessDescs.push_back(desc);
+
+    error = rtMemPoolSetAccess(memPool, accessDescs.data(), accessDescs.size());
+    EXPECT_NE(error, RT_ERROR_NONE); // over device cnt limit
+
+    accessDescs[0].location.id = 63;
+    accessDescs[0].rsv[7] = 63;
+    error = rtMemPoolSetAccess(memPool, accessDescs.data(), accessDescs.size());
+    EXPECT_NE(error, RT_ERROR_NONE); // rsv[] != 0
+
+    accessDescs[0].rsv[7] = 0;
+    error = rtMemPoolSetAccess(memPool, accessDescs.data(), accessDescs.size());
+    EXPECT_EQ(error, RT_ERROR_NONE); // pass
+
+    rtMemLocation location;
+    location.type = RT_MEMORY_LOC_DEVICE;
+    location.id = 99;
+    rtMemAccessFlags flags = RT_MEM_ACCESS_FLAGS_NONE;
+    error = rtMemPoolGetAccess(memPool, &location, &flags); // get failed
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    location.id = 9;
+    error = rtMemPoolGetAccess(memPool, &location, &flags); // pass
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(flags, RT_MEM_ACCESS_FLAGS_READWRITE);
+    
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete device;
 }
 
