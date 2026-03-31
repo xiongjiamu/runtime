@@ -1003,7 +1003,6 @@ TEST_F(ApiImplTest, rtGetSocVersionFromDrvApi)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
 
     char *socVer = "Ascend610Lite";
     // get socversion from halGetSocVersion
@@ -1015,14 +1014,12 @@ TEST_F(ApiImplTest, rtGetSocVersionFromDrvApi)
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeInitFailed)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
 
     MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0xF));
     GlobalContainer::SetHardwareChipType(CHIP_END);
@@ -1030,14 +1027,12 @@ TEST_F(ApiImplTest, rtSetSocVersionFeInitFailed)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoFailed)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
     MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
     MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().will(returnValue(0xF));
     GlobalContainer::SetHardwareChipType(CHIP_END);
@@ -1045,16 +1040,13 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoFailed)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoSuccess)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
     fe::PlatformInfo platInfo;
-    platInfo.soc_info.arch_type = ARCH_C100;
     platInfo.soc_info.chip_type = CHIP_CLOUD;
     MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
     MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().with(mockcpp::any(), outBound(platInfo), mockcpp::any())
@@ -1064,14 +1056,12 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidChip)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
     fe::PlatformInfo platInfo;
     platInfo.soc_info.arch_type = -1;
     platInfo.soc_info.chip_type = -1;
@@ -1083,14 +1073,12 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidChip)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    rtArchType_t archType = rtInstance->GetArchType();
     fe::PlatformInfo platInfo;
     platInfo.soc_info.arch_type = ARCH_V100;
     platInfo.soc_info.chip_type = CHIP_CLOUD;
@@ -1101,15 +1089,6 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
-    rtInstance->SetArchType(archType);
-}
-
-TEST_F(ApiImplTest, ut_GetSocVersionStrEx_null)
-{
-    rtError_t error = -1;
-    rtSocType_t socType = SOC_END;
-    const std::string ret = GetSocVersionStrByType(socType);
-    EXPECT_EQ(ret == std::string(), true);
 }
 
 TEST_F(ApiImplTest, SetIpcMemPid_01)

@@ -55,7 +55,7 @@
 #include "dqs_task_info.hpp"
 #include "ioctl_utils.hpp"
 #include "notify.hpp"
-#include "config_define_adc.hpp"
+#include "rt_utest_api.hpp"
 #include "driver/ascend_hal.h"
 #include "api_impl_david.hpp"
 #include "aicpu_c.hpp"

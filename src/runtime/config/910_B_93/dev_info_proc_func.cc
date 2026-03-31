@@ -18,9 +18,9 @@ constexpr uint32_t BASE_AICPU_STREAM_ID_V2_MAX_STREAM = 32U * 1024U;
 
 namespace cce {
 namespace runtime {
-static void MacroInit910B(rtSocType_t socType, RtMacroValue &value)
+static void MacroInit910B(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     uint32_t rtsqDepth = 4096U;
 
     const bool isSupportDevMem = NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY);
