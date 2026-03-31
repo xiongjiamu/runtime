@@ -9,6 +9,7 @@
  */
 #include "fp16_t.h"
 #include "securec.h"
+#include "log/hdc_log.h"
  
 namespace Adx {
 namespace {
