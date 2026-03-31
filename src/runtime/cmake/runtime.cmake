@@ -178,23 +178,23 @@ set(xpu_tprt_api_file
     ${RUNTIME_FEATURE_DIR}/xpu/api_decorator_xpu.cc
 )
 set(xpu_tprt_src_file
-    ${RUNTIME_CORE_DIR}/src/task/task_submit/xpu/task_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/xpu_kernel_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_recycle/xpu/task_xpu_recycle.cc
-    ${RUNTIME_CORE_DIR}/src/context/xpu_context.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_sqcq_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_manager_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu_recycle.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_context.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_sqcq_manage_xpu.cc
     ${RUNTIME_CORE_DIR}/src/task/task_res_manage/v200/task_res_da.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/device/xpu_device.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_device.cc
     ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
     ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_loader_xpu.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_aicpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/program_plat.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
 )
 
