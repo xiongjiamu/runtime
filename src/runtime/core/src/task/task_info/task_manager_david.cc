@@ -417,9 +417,13 @@ static rtError_t GetArgsInfoForFusionKernelTask(TaskInfo* taskInfo)
     ERROR_RETURN(error, "Malloc host memory for args failed, retCode=%#x", static_cast<uint32_t>(error));
     error = dev->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(fusionKernelTask->argsSize) + 1U,
         fusionKernelTask->args, static_cast<uint64_t>(fusionKernelTask->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
-    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)dev->Driver_()->HostMemFree(hostMem);,
-        "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-        fusionKernelTask->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
+        (void)dev->Driver_()->HostMemFree(hostMem);
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+            fusionKernelTask->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
+        return error;
+    }
     // args info
     const uint32_t totalLen = fusionKernelTask->argsSize / static_cast<uint32_t>(sizeof(void *));
     const uint32_t argsTimes = (totalLen % ARGS_PER_STRING_MAX_LEN > 0) ? static_cast<uint32_t>((totalLen / ARGS_PER_STRING_MAX_LEN) + 1) :
@@ -436,6 +440,7 @@ static rtError_t GetArgsInfoForFusionKernelTask(TaskInfo* taskInfo)
     }
     RT_LOG(RT_LOG_ERROR, "fusion kernel print %u Times totalLen=(%u*8), argsSize=%u", argsTimes, totalLen,
         fusionKernelTask->argsSize);
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p", hostMem);
     (void)dev->Driver_()->HostMemFree(hostMem);
     return RT_ERROR_NONE;
 }

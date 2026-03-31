@@ -266,7 +266,32 @@ static rtError_t DevMemSetAsync(Stream * const stm, void * const ptr, const uint
     NULL_PTR_RETURN_MSG(hostPtr, RT_ERROR_MEMORY_ALLOCATION);
     const errno_t ret = memset_s(hostPtr, setSize, static_cast<int32_t>(fillVal), setSize);
     if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostPtr, stm->Id_());
         (void)driver->HostMemFree(hostPtr);
+        RT_LOG(RT_LOG_ERROR, "memset_s failed, retCode=%d.", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    uint64_t remainSize = (fillCount < MEM_BLOCK_SIZE) ? fillCount : MEM_BLOCK_SIZE;
+    uint64_t realSize = 0UL;
+    uint64_t doneSize = 0UL;
+    while (remainSize > 0ULL) {
+        error = MemcopyAsync((RtPtrToPtr<char_t *>(ptr)) + doneSize, destMax - doneSize,
+            RtPtrToPtr<char_t *>(hostPtr) + doneSize,
+            remainSize, RT_MEMCPY_HOST_TO_DEVICE_EX, stm, &realSize);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostPtr, stm->Id_());
+            (void)driver->HostMemFree(hostPtr);
+            RT_LOG(RT_LOG_ERROR, "Memcpy async step1 failed, retCode=%#x,"
+            " max size=%" PRIu64 ", src size=%" PRIu64 ", type=%d.",
+            static_cast<uint32_t>(error), destMax - doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE);
+            return error;
+        }
+        doneSize += realSize;
+        remainSize -= realSize;
+    }
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostPtr, stm->Id_());
+    (void)driver->HostMemFree(hostPtr);
         RT_LOG(RT_LOG_ERROR, "memset_s failed, retCode=%d.", ret);
         return RT_ERROR_SEC_HANDLE;
     }

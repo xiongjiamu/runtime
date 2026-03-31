@@ -100,17 +100,26 @@ static rtError_t UpdateDavidKernelPrepare(TaskInfo * const updateTask, void ** c
     ToConstructDavidSqe(updateTask, sqe, sqBaseAddr);
     error = driver->MemCopySync(*hostAddr, allocSize, static_cast<const void *>(sqe),
                                 allocSize, RT_MEMCPY_HOST_TO_HOST);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        (void)driver->HostMemFree(*hostAddr); *hostAddr = nullptr;,
-        "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", *hostAddr, dstStream->Id_());
+        (void)driver->HostMemFree(*hostAddr);
+        *hostAddr = nullptr;
+        RT_LOG(RT_LOG_ERROR, "MemCopySync failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     if (dstStream->IsSoftwareSqEnable()) {
         CaptureModel *captureModel = dynamic_cast<CaptureModel *>(dstStream->Model_());
         if ((captureModel != nullptr) && (!captureModel->IsSendSqe())) {
             error = memcpy_s(RtPtrToPtr<void *>(RtPtrToValue(dstStream->GetSqeBuffer()) + sizeof(rtDavidSqe_t) * updateTask->pos),
                        allocSize, *hostAddr, allocSize);
-            COND_PROC_RETURN_ERROR(error != EOK, RT_ERROR_SEC_HANDLE, (void)driver->HostMemFree(*hostAddr); *hostAddr = nullptr;,
-                "memcpy_s failed, retCode=%#x.", static_cast<uint32_t>(error));
+            if (error != EOK) {
+                RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", *hostAddr, dstStream->Id_());
+                (void)driver->HostMemFree(*hostAddr);
+                *hostAddr = nullptr;
+                RT_LOG(RT_LOG_ERROR, "memcpy_s failed, retCode=%#x.", static_cast<uint32_t>(error));
+                return RT_ERROR_SEC_HANDLE;
+            }
         }
     }
 
@@ -123,6 +132,7 @@ void FreeTempHostAddr(const Stream * const stm, void * const hostAddr)
         return;
     }
 
+    RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", hostAddr, stm->Id_());
     stm->Device_()->Driver_()->HostMemFree(hostAddr);
 }
 
@@ -168,9 +178,13 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     // 申请memcpyAsync task
     const uint32_t sqeNum = GetSqeNumForMemcopyAsync(RT_MEMCPY_HOST_TO_DEVICE);
     error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
-    ERROR_PROC_RETURN_MSG_INNER(error, (void)stm->Device_()->Driver_()->HostMemFree(srcHostAddr);,
-                                "Failed to alloc task, stream_id=%d, retCode=%#x.",
-                                stm->Id_(), static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "HostMemFree called, addr=%p, stream_id=%d", srcHostAddr, stm->Id_());
+        (void)stm->Device_()->Driver_()->HostMemFree(srcHostAddr);
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+            stm->Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
 
     ScopeGuard tskErrRecycle(errRecycle);
     // 赋值memcpyAsync task
