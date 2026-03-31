@@ -260,9 +260,11 @@ bool Runtime::ChipIsHaveStars() const
 void Runtime::CompareAndUpdate(uint32_t& propsValue, uint32_t iniValue, const char* fieldName)
 {
     if (iniValue == 0U) {
+        RT_LOG(RT_LOG_INFO, "Field[%s] ini value is 0, keep DevProperties value[%u].", fieldName, propsValue);
         return;
     }
     if (iniValue == propsValue) {
+        RT_LOG(RT_LOG_INFO, "Field[%s] ini value[%u] == DevProperties value, no update needed.", fieldName, iniValue);
         return;
     }
     RT_LOG(
