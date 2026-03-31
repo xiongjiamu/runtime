@@ -71,10 +71,10 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
     XpuStream *stream = static_cast<XpuStream *>(context_->StreamList_().front());
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
-    error = stream->ArgManagePtr()->AllocCopyPtr(100, true, &result1);
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, true, LoadPolicy::LP_GENERIC, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, &result1);
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, LoadPolicy::LP_GENERIC, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     void *args = malloc(100);
@@ -99,6 +99,30 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
     EXPECT_NE(error, RT_ERROR_NONE);
     delete result;
  }
+
+TEST_F(ArgManageXpuTest, xpu_alloc_copy_ptr_no_copy)
+{
+    MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfo_online));
+    MOCKER_CPP(&XpuDevice::ParseXpuConfigInfo).stubs().will(invoke(ParseXpuConfigInfo_mock));
+
+    rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    Runtime* rt = (Runtime*)Runtime::Instance();
+    XpuContext* context = static_cast<XpuContext*>(rt->GetXpuCtxt());
+
+    const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
+    const uint32_t flag = 0;
+    Stream** result = new(std::nothrow) Stream*(nullptr);
+    error = context->StreamCreate(prio, flag, result);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    XpuStream* stream = static_cast<XpuStream*>(context->StreamList_().front());
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, LoadPolicy::LP_GENERIC, &result1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtResetXpuDevice(RT_DEV_TYPE_DPU, 0);
+    delete result;
+}
 
 TEST_F(ArgManageXpuTest, xpu_arg_manager_test_03)
 {
@@ -127,7 +151,7 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_H2DArgCopy_MemcpyFail)
 
     // Set up result with handle=nullptr to enter else branch (memcpy_s path)
     void *args = malloc(100);
-    DavidArgLoaderResult result1 = {};
+    StarsArgLoaderResult result1 = {};
     result1.kerArgs = malloc(100);
     result1.handle = nullptr;
 

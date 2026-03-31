@@ -23,8 +23,8 @@ namespace cce {
 namespace runtime {
 TIMESTAMP_EXTERN(rtKernelLaunch_CpuArgLoad);
 
-static void SetArgsAicpu(const rtArgsEx_t * const argsInfo, const rtAicpuArgsEx_t * const aicpuArgsInfo,
-                        TaskInfo * const taskInfo, StarsArgLoaderResult * const result)
+static void SetArgsAicpu(const rtArgsEx_t* const argsInfo, const rtAicpuArgsEx_t* const aicpuArgsInfo,
+    TaskInfo* const taskInfo, StarsArgLoaderResult* const result)
 {
     AicpuTaskInfo *aicpuTask = &(taskInfo->u.aicpuTaskInfo);
     aicpuTask->comm.args = result->kerArgs;

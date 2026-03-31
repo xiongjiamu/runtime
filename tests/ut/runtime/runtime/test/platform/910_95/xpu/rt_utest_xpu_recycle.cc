@@ -12,7 +12,6 @@
 #include "runtime/rt.h"
 #include "utils.h"
 #include "xpu_context.hpp"
-#include "stars_arg_manager.hpp"
 #define private public
 #define protected public
 #include "kernel.hpp"

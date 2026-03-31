@@ -156,6 +156,9 @@ set(runtimeut_src_profile_list
 
 set(runtime_src_arg_loader_list
     ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/load_policy.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/stars_arg_manager.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_manage_pcie.cc
     ${TOP_DIR}/src/runtime/core/src/pool/memory_list.cc
     ${TOP_DIR}/src/runtime/core/src/pool/memory_pool.cc
     ${TOP_DIR}/src/runtime/core/src/pool/memory_pool_manager.cc
