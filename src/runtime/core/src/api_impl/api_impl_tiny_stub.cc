@@ -390,7 +390,7 @@ rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiImplSoma::rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
 {
     UNUSED(exportData);
     UNUSED(ptr);
@@ -398,7 +398,7 @@ rtError_t ApiImplSoma::rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, voi
 }
 
 VISIBILITY_DEFAULT
-rtError_t ApiImplSoma::rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
 {
     UNUSED(ptr);
     UNUSED(memPool);
