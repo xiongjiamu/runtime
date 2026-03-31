@@ -666,7 +666,7 @@ void DirectHwtsEngine::MonitoringRun()
 
         error = devDrv->LogicCqReport(waitInfo, logicReport, cnt);
         ReportSocketCloseProc();
-        ReportOomQueryProc();
+        ReportOomQueryProc(false);
 
         const rtError_t ret = ReportHeartBreakProcV2();
         // return thread

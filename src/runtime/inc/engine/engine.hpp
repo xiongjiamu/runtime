@@ -230,6 +230,8 @@ public:
 
     rtError_t CreatePrintfThread(void);
     bool isEnablePrintfThread(void);
+
+    void ReportOomQueryProc(bool forceReport) const;
 protected:
     Device *GetDevice() const
     {
@@ -264,7 +266,6 @@ protected:
                             const uint16_t endTaskId, bool isTaskDelayRecycle);
     void ReportSocketCloseProc();
     void ReportSocketCloseProcV2();
-    void ReportOomQueryProc() const;
 
     rtError_t SendFlipTask(uint16_t preTaskId, Stream *stm);
 
