@@ -30,7 +30,7 @@
 #include "raw_device.hpp"
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -53,17 +53,17 @@ protected:
         rtSetDevice(0);
         rtGetDevice(&devId);
         dev_ = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
-        old = dev_->GetPlatformType();
+        old = dev_->GetChipType();
 
         rtStreamCreate((rtStream_t*)&stream_, 0);
         ctx_ = Runtime::Instance()->CurrentContext();
-        std::cout<<"RtsStApi test start start. old platform="<<old<<std::endl;
+        std::cout<<"RtsStApi test start start. old chiptype="<<old<<std::endl;
     }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
         rtStreamDestroy(stream_);
-        dev_->SetPlatformType(old);
+        dev_->SetChipType(old);
         ((Runtime *)Runtime::Instance())->DeviceRelease(dev_);
         rtDeviceReset(0);
         stream_ = nullptr;
@@ -77,16 +77,13 @@ protected:
     Stream *stream_ = nullptr;
     Device *dev_ = nullptr;
     Context *ctx_ = nullptr;
-    rtPlatformType_t old;
+    rtChipType_t old;
     static bool flag;
 };
 
 TEST_F(StarsTaskTest, DoCompleteStarsError_david)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_DAVID);
-    GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     rtError_t ret;
     Model *model;
@@ -142,6 +139,4 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    rtInstance->SetChipType(oriChipType);
-    GlobalContainer::SetRtChipType(oriChipType);
 }

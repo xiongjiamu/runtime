@@ -65,7 +65,7 @@ class ApiCloudDisableThreadTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910");
+        (void)rtSetSocVersion("Ascend910B1");
         flag = ((Runtime *)Runtime::Instance())->GetDisableThread();
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);
         originType_ = Runtime::Instance()->GetChipType();

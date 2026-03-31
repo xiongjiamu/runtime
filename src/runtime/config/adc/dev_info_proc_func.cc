@@ -34,14 +34,8 @@ static void InitMDCStreamInfo(RtMacroValue &value, fe::PlatFormInfos *platInfos)
     return;
 }
 
-static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
+static void ParseIniFile(const std::string& socVersion, RtMacroValue &value)
 {
-    const std::string socVersion = GetSocVersionStrByType(socType);
-    if (socVersion.empty()) {
-        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
-        return;
-    }
-
     if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
         RT_LOG(RT_LOG_WARNING, "init failed.");
         return;
@@ -59,7 +53,7 @@ static void ParseIniFile(rtSocType_t socType, RtMacroValue &value)
     return;
 }
 
-static void MacroInitMdc(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitMdc(const std::string& socVersion, RtMacroValue &value)
 {
     value.stubEventCount = 1024U;
     value.maxAllocStreamNum = 255U;      // one is reserved for SDMA safety processing
@@ -71,7 +65,7 @@ static void MacroInitMdc(rtSocType_t socType, RtMacroValue &value)
     value.maxAllocHugeStreamNum = 0U;
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
     value.maxPhysicalStreamNum = value.maxAllocStreamNum;
-    ParseIniFile(socType, value);
+    ParseIniFile(socVersion, value);
 }
 
 static DevDynInfoProcFunc CHIP_ADC_PROC_FUNC = {
