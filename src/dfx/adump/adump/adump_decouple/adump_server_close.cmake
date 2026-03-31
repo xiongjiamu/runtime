@@ -36,7 +36,7 @@ add_library(adump_server STATIC
 add_dependencies(adump_server adumpHostProto)
 
 target_include_directories(adump_server PRIVATE
-    ${adumpServerHeaderList}
+    $<BUILD_INTERFACE:${adumpServerHeaderList}>
 )
 
 target_compile_options(adump_server PRIVATE

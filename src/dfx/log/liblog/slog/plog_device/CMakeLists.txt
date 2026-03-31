@@ -133,7 +133,8 @@ add_library(alog
 
 target_include_directories(alog
     PRIVATE
-        ${libslogHeaderDir})
+        $<BUILD_INTERFACE:${libslogHeaderDir}>
+    )
 
 target_compile_definitions(alog
     PRIVATE
@@ -204,7 +205,7 @@ add_library(unified_dlog
 
 target_include_directories(unified_dlog
     PRIVATE
-        ${libslogHeaderDir}
+        $<BUILD_INTERFACE:${libslogHeaderDir}>
 )
 
 target_compile_definitions(unified_dlog
