@@ -15,6 +15,7 @@ is_quiet=n
 in_install_for_all=n
 setenv_flag=n
 docker_root=""
+sourcedir="$PWD/runtime"
 curpath=$(dirname $(readlink -f "$0"))
 common_func_path="${curpath}/common_func.inc"
 runtime_func_path="${curpath}/runtime_func.sh"
@@ -120,6 +121,10 @@ if [ ! -d "$common_parse_dir" ]; then
 fi
 
 new_install() {
+    if [ ! -d "${sourcedir}" ]; then
+        log "INFO" "no need to install runtime files."
+        return 0
+    fi
     output_progress 10
 
     local setenv_option=""
