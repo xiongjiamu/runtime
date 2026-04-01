@@ -11,6 +11,7 @@
 ####################### libascend_dump.so begin ###########################
 set(ascendDumpSrcList
     ${adumpServerSrcList}
+    ${adumpHostProtoSrcs}
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/adx_exception_callback.cpp
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/exception_dumper_platform.cpp
     ${ADUMP_ADUMP_DIR}/adump_ascend031/manage/adump_api_platform.cpp
