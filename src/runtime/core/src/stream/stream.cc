@@ -849,6 +849,9 @@ rtError_t Stream::InitAutoSplitBasicParams()
 {
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
     SetIsSupportASyncRecycle(false);
+    switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
+    COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
+                "new sq switch info failed, stream_id=%u.", stm->Id_()); 
     return RT_ERROR_NONE;
 }
 
@@ -4753,8 +4756,8 @@ rtError_t Stream::AllocAutoSplitSqAddr()
             "sqAddrMemoryManage is null. device_id=%u", deviceId);
         uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Runtime::macroValue_.expandStreamAdditionalSqeNum;
 
-        //按1k粒度向上取整
-        uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1) / SQE_DEPTH_1k * SQE_DEPTH_1k;
+        // 按1k粒度向上取整
+        uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1U) / SQE_DEPTH_1k * SQE_DEPTH_1k;
         sqDepth = sqDepth > STREAM_SQ_MAX_DEPTH ? STREAM_SQ_MAX_DEPTH : sqDepth;
         const uint32_t allocMemSize = sqDepth * sizeof(rtStarsSqe_t);
         const uint32_t memOrderType = sqAddrMemoryManage->GetMemOrderTypeByMemSize(allocMemSize);
@@ -5114,6 +5117,25 @@ rtError_t Stream::StreamTaskClean(void)
     error = device_->Driver_()->SetSqHead(devId, tsId, sqId_, 0U);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "SetSqHead fail, retCode=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "stream task clean finish, stream_id=%d", streamId_);
+    return error;
+}
+
+rtError_t Stream::UnbindSq()
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (GetSqBaseAddr() != 0U) {
+        switchInfo_[0].stream_id = UINT32_MAX;
+        switchInfo_[0].sq_id = GetSqId();
+        switchInfo_[0].sq_depth = GetSqDepth();
+        switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+        /* stream unbind sq */
+        error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, 1U);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq fail, retCode=%#x.", static_cast<uint32_t>(error));
+        error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free sq address fail, retCode=%#x.", static_cast<uint32_t>(error));
+        SetSqBaseAddr(0U);
+    }
+    SetSqDepth(STREAM_SQ_MAX_DEPTH);
     return error;
 }
 
