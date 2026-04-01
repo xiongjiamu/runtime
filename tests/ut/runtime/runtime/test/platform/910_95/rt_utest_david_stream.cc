@@ -381,6 +381,7 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
     ((Stream *)stream)->SetIsSlaveStream(false);
     ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
     ((Stream *)stream)->SetSqBaseAddr(100);
+    ((Stream *)stream)->switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
     Stream *stream2 = nullptr;
     ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
     autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
