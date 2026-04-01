@@ -253,7 +253,7 @@ rtError_t NpuDriver::MbufGetBuffSize(const rtMbufPtr_t memBuf, uint64_t * const 
     COND_RETURN_WARN(&halMbufGetBuffSize == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMbufGetBuffSize does not exist.");
     const drvError_t drvRet = static_cast<drvError_t>(halMbufGetBuffSize(RtPtrToPtr<Mbuf *>(memBuf), totalSize));
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMbufGetBuffSize failed, drvRetCode=%d, deviceId=0.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMbufGetBuffSize failed, drvRetCode=%d, drvDevId=0.",
         static_cast<int32_t>(drvRet));
     return RT_ERROR_NONE;
 }
@@ -264,7 +264,7 @@ rtError_t NpuDriver::MbufGetBuffAddr(const rtMbufPtr_t memBuf, void ** const buf
     COND_RETURN_WARN(&halMbufGetBuffAddr == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMbufGetBuffAddr does not exist.");
     const drvError_t drvRet = static_cast<drvError_t>(halMbufGetBuffAddr(RtPtrToPtr<Mbuf *>(memBuf), buf));
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMbufGetBuffAddr failed, drvRetCode=%d, deviceId=0.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMbufGetBuffAddr failed, drvRetCode=%d, drvDevId=0.",
         static_cast<int32_t>(drvRet));
     return RT_ERROR_NONE;
 }
@@ -364,7 +364,7 @@ rtError_t NpuDriver::MemGrpCreate(const char_t * const name, const rtMemGrpConfi
     drvCfg.addGrpTimeout = cfg->addGrpTimeout;
     const drvError_t drvRet = static_cast<drvError_t>(halGrpCreate(name, &drvCfg));
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCreate failed, drvRetCode=%d, deviceId=0, name=%s.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCreate failed, drvRetCode=%d, drvDevId=0, name=%s.",
             static_cast<int32_t>(drvRet), name);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -385,7 +385,7 @@ rtError_t NpuDriver::MemGrpCacheAlloc(const char_t *const name, const int32_t de
 
     const drvError_t drvRet = static_cast<drvError_t>(halGrpCacheAlloc(name, static_cast<uint32_t>(devId), &drvPara));
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCacheAlloc failed, drvRetCode=%d, devId=%d, group=%s.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCacheAlloc failed, drvRetCode=%d, drvDevId=%d, group=%s.",
             static_cast<int32_t>(drvRet), devId, name);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -408,7 +408,7 @@ rtError_t NpuDriver::MemGrpAddProc(const char_t * const name, const int32_t pid,
     const drvError_t drvRet = static_cast<drvError_t>(halGrpAddProc(name, pid, drvAttr));
     COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAddProc failed, drvRetCode=%d, deviceId=0, name=%s, pid=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAddProc failed, drvRetCode=%d, drvDevId=0, name=%s, pid=%d.",
             static_cast<int32_t>(drvRet), name, pid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -572,7 +572,7 @@ rtError_t NpuDriver::MemGrpAttach(const char_t * const name, const int32_t timeo
 
     const drvError_t drvRet = static_cast<drvError_t>(halGrpAttach(name, timeout));
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAttach failed, drvRetCode=%d, deviceId=0, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAttach failed, drvRetCode=%d, drvDevId=0, "
             "name=%s, timeout=%d.",
             static_cast<int32_t>(drvRet), name, timeout);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -621,7 +621,7 @@ rtError_t NpuDriver::BufEventTrigger(const char_t * const name)
 
     const drvError_t drvRet = halQueueCreate(static_cast<uint32_t>(devId), &attr, qid);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueCreate failed, drvRetCode=%d, devId=%d, name=%s.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueCreate failed, drvRetCode=%d, drvDevId=%d, name=%s.",
             static_cast<int32_t>(drvRet), devId, attr.name);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -635,7 +635,7 @@ rtError_t NpuDriver::MemQueueDestroy(const int32_t devId, const uint32_t qid)
         "[drv api] halQueueDestroy does not exist.");
     const drvError_t drvRet = halQueueDestroy(static_cast<uint32_t>(devId), qid);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDestroy failed, drvRetCode=%d, devId=%d, qid=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDestroy failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
             static_cast<int32_t>(drvRet), devId, qid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -677,7 +677,7 @@ rtError_t NpuDriver::MemQueueInit(const int32_t devId)
     COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init"); // special state
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet), "not support"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueInit failed, drvRetCode=%d, devId=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueInit failed, drvRetCode=%d, drvDevId=%d.",
             static_cast<int32_t>(drvRet), devId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -714,7 +714,7 @@ rtError_t NpuDriver::MemQueueReset(const int32_t devId, const uint32_t qid)
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halQueueReset does not support.");
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueReset failed, drvRetCode=%d, devId=%d, qid=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueReset failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
             static_cast<int32_t>(drvRet), devId, qid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -736,7 +736,7 @@ rtError_t NpuDriver::MemQueueExport(const int32_t devId, const uint32_t qid, con
 
     const drvError_t drvRet = halQueueExport(devId, qid, &queInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueExport failed, drvRetCode=%d, devId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueExport failed, drvRetCode=%d, drvDevId=%d, "
             "qid=%d, peerDevId=%d.",
             static_cast<int32_t>(drvRet), devId, qid, peerDevId);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -759,7 +759,7 @@ rtError_t NpuDriver::MemQueueUnExport(const int32_t devId, const uint32_t qid, c
 
     const drvError_t drvRet = halQueueUnexport(devId, qid, &queInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueUnExport failed, drvRetCode=%d, devId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueUnExport failed, drvRetCode=%d, drvDevId=%d, "
             "qid=%d, peerDevId=%d.",
             static_cast<int32_t>(drvRet), devId, qid, peerDevId);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -782,7 +782,7 @@ rtError_t NpuDriver::MemQueueImport(const int32_t devId, const int32_t peerDevId
 
     const drvError_t drvRet = halQueueImport(devId, &queInfo, qid);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueImport failed, drvRetCode=%d, devId=%d, peerDevId=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueImport failed, drvRetCode=%d, drvDevId=%d, peerDevId=%d.",
             static_cast<int32_t>(drvRet), devId, peerDevId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -804,7 +804,7 @@ rtError_t NpuDriver::MemQueueUnImport(const int32_t devId, const uint32_t qid, c
 
     const drvError_t drvRet = halQueueUnimport(devId, qid, &queInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueUnimport failed, drvRetCode=%d, devId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueUnimport failed, drvRetCode=%d, drvDevId=%d, "
             "peerDevId=%d, qid=%u.",
             static_cast<int32_t>(drvRet), devId, peerDevId, qid);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -825,7 +825,7 @@ rtError_t NpuDriver::MemQueueGrant(const int32_t devId, const uint32_t qid, cons
     drvAttr.write = attr->write;
     const drvError_t drvRet = halQueueGrant(static_cast<uint32_t>(devId), static_cast<int32_t>(qid), pid, drvAttr);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueGrant failed, drvRetCode=%d, devId=%d, qid=%u, pid=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueGrant failed, drvRetCode=%d, drvDevId=%d, qid=%u, pid=%d.",
             static_cast<int32_t>(drvRet), devId, qid, pid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -847,7 +847,7 @@ rtError_t NpuDriver::MemQueueSet(const int32_t devId, const rtMemQueueSetCmdType
 
     const drvError_t drvRet = halQueueSet(static_cast<uint32_t>(devId), type, &para);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueSet failed, drvRetCode=%d, devId=%d, type=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueSet failed, drvRetCode=%d, drvDevId=%d, type=%d.",
             static_cast<int32_t>(drvRet), devId, static_cast<int32_t>(cmd));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -862,7 +862,7 @@ rtError_t NpuDriver::MemQueueEnQueue(const int32_t devId, const uint32_t qid, vo
     const drvError_t drvRet = halQueueEnQueue(static_cast<uint32_t>(devId), qid, memBuf);
     COND_RETURN_WARN(drvRet == DRV_ERROR_QUEUE_FULL, RT_GET_DRV_ERRCODE(drvRet), "queue full"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueEnQueue failed, drvRetCode=%d, devId=%d, qid=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueEnQueue failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
             static_cast<int32_t>(drvRet), devId, qid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -877,7 +877,7 @@ rtError_t NpuDriver::MemQueueDeQueue(const int32_t devId, const uint32_t qid, vo
     const drvError_t drvRet = halQueueDeQueue(static_cast<uint32_t>(devId), qid, memBuf);
     COND_RETURN_WARN(drvRet == DRV_ERROR_QUEUE_EMPTY, RT_GET_DRV_ERRCODE(drvRet), "queue empty"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDeQueue failed, drvRetCode=%d, devId=%d, qid=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDeQueue failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
             static_cast<int32_t>(drvRet), devId, qid);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -959,7 +959,7 @@ rtError_t NpuDriver::MemQueueEnQueueBuff(const int32_t devId, const uint32_t qid
     }
     COND_RETURN_WARN(drvRet == DRV_ERROR_QUEUE_FULL, RT_GET_DRV_ERRCODE(drvRet), "queue full"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueEnQueueBuff failed, drvRetCode=%d, devId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueEnQueueBuff failed, drvRetCode=%d, drvDevId=%d, "
             "qid=%u, timeout=%dms.",
             static_cast<int32_t>(drvRet), devId, qid, timeout);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -991,7 +991,7 @@ rtError_t NpuDriver::MemQueueDeQueueBuff(const int32_t devId, const uint32_t qid
     const drvError_t drvRet = halQueueDeQueueBuff(static_cast<uint32_t>(devId), qid, vec, timeout);
     COND_RETURN_WARN(drvRet == DRV_ERROR_QUEUE_EMPTY, RT_GET_DRV_ERRCODE(drvRet), "queue empty"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDeQueueBuff failed, drvRetCode=%d, devId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDeQueueBuff failed, drvRetCode=%d, drvDevId=%d, "
             "qid=%u, timeout=%dms.",
             static_cast<int32_t>(drvRet), devId, qid, timeout);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1011,7 +1011,7 @@ rtError_t NpuDriver::MemQueuePeek(const int32_t devId, const uint32_t qid, size_
     const drvError_t drvRet = halQueuePeek(static_cast<uint32_t>(devId), qid, &len, timeout);
     COND_RETURN_WARN(drvRet == DRV_ERROR_QUEUE_EMPTY, RT_GET_DRV_ERRCODE(drvRet), "queue empty"); // special state
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueuePeek failed, drvRetCode=%d, devId=%d, qid=%u, timeout=%dms.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueuePeek failed, drvRetCode=%d, drvDevId=%d, qid=%u, timeout=%dms.",
             static_cast<int32_t>(drvRet), devId, qid, timeout);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
