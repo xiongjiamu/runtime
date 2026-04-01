@@ -493,7 +493,7 @@ rtError_t NpuDriver::ImportFromShareableHandle(uint64_t shareableHandle, int32_t
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemImportFromShareableHandle does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halMemImportFromShareableHandle failed, drvRetCode=%d, deviceId=%d.",
+        "Call driver api halMemImportFromShareableHandle failed, drvRetCode=%d, devId=%d.",
         static_cast<int32_t>(drvRet), devId);
     return RT_ERROR_NONE;
 }
@@ -675,10 +675,10 @@ rtError_t NpuDriver::MemAdvise(void * const devPtr, const uint64_t cnt, const ui
         if ((drvRet == DRV_ERROR_INVALID_VALUE) && (advise == RT_ADVISE_ACCESS_READWRITE || advise == RT_ADVISE_ACCESS_READONLY)) {
             RT_LOG(RT_LOG_WARNING, "[drv api] old version does not support the advise, advise=%u, device_id=%u", advise, devid);
         } else {
-        DRV_ERROR_PROCESS(drvRet,
-            "Call driver api MemAdvise failed, drvRetCode=%u, deviceId=%u, count=%" PRIu64 ", advise=%u.",
-            static_cast<uint32_t>(drvRet), devid, cnt, advise);
-            return RT_GET_DRV_ERRCODE(drvRet);
+            DRV_ERROR_PROCESS(drvRet,
+                "Call driver api MemAdvise failed, drvRetCode=%u, deviceId=%u, count=%" PRIu64 ", advise=%u.",
+                static_cast<uint32_t>(drvRet), devid, cnt, advise);
+                return RT_GET_DRV_ERRCODE(drvRet);
         }
     }
 

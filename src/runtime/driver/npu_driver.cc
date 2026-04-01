@@ -513,12 +513,13 @@ rtError_t NpuDriver::OpenIpcMem(const char_t * const name, uint64_t * const vptr
     }
     DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halShmemOpenHandle failed, drvRetCode=%d, name=%s, deviceId=%u.",
         static_cast<int32_t>(drvRet), name, devId);
-
-    ipcMemNameLock.Lock();
-    (void)ipcMemNameMap[*vptr].name.assign(name);
-    ipcMemNameMap[*vptr].ref = 1;
-    ipcMemNameMap[*vptr].locked = false;
-    ipcMemNameLock.Unlock();
+    {
+        ipcMemNameLock.Lock();
+        (void)ipcMemNameMap[*vptr].name.assign(name);
+        ipcMemNameMap[*vptr].ref = 1;
+        ipcMemNameMap[*vptr].locked = false;
+        ipcMemNameLock.Unlock();
+    }
     RT_LOG(RT_LOG_INFO, "Open ipc mem success, name=%s.", name);
     return RT_ERROR_NONE;
 }
@@ -841,9 +842,9 @@ rtError_t NpuDriver::LoadProgram(const int32_t devId, void * const prog, const u
         "[drv api] drvLoadProgram does not support.");
     const drvError_t drvRet = drvLoadProgram(static_cast<DVdevice>(devId), prog, offset, size, vPtr);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api drvLoadProgram failed, drvRetCode=%d, deviceId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api drvLoadProgram failed, drvRetCode=%d, devId=%d, "
             "offset=%u, size=%" PRIu64 "(bytes).",
-            static_cast<int32_t>(drvRet), deviceId, offset, size);
+            static_cast<int32_t>(drvRet), devId, offset, size);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
     return RT_ERROR_NONE;
@@ -909,9 +910,9 @@ rtError_t NpuDriver::EnableP2PNotify(const uint32_t deviceId, const uint32_t pee
         COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
             "[drv api] halDeviceEnableP2PNotify does not support");
         if (drvRet != DRV_ERROR_NONE) {
-            DRV_ERROR_PROCESS(drvRet, "Call driver api halDeviceEnableP2PNotify failed, drvRetCode=%d, phyId=%u, "
-                "peerPhyId=%u, flag=%u.",
-                static_cast<int32_t>(drvRet), phyId, peerPhyId, flag);
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halDeviceEnableP2PNotify failed, drvRetCode=%d, phyDeviceId=%u, "
+                "peerPhyDeviceId=%u, flag=%u.",
+                static_cast<int32_t>(drvRet), phyDeviceId, peerPhyDeviceId, flag);
             return RT_GET_DRV_ERRCODE(drvRet);
         }
     }
