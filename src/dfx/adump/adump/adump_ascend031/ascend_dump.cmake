@@ -9,6 +9,43 @@
 # -----------------------------------------------------------------------------------------------------------
 
 ####################### libascend_dump.so begin ###########################
+set(adump_host_proto_files
+    "${ADUMP_DIR}/proto/op_mapping.proto"
+    "${ADUMP_DIR}/proto/dump_task.proto"
+)
+protobuf_generate(adump_host_proto adump_host_proto_srcs adump_host_proto_headers ${adump_host_proto_files} TARGET)
+
+add_library(adump_proto_obj OBJECT
+    ${adump_host_proto_srcs}
+)
+
+target_include_directories(adump_proto_obj PRIVATE
+    ${CMAKE_BINARY_DIR}/proto/adump_host_proto
+)
+
+target_link_libraries(adump_proto_obj PRIVATE
+    $<BUILD_INTERFACE:intf_pub>
+    ascend_protobuf
+
+)
+
+set_target_properties(adump_proto_obj PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
+
+target_compile_definitions(adump_proto_obj PRIVATE
+    google=ascend_private
+)
+
+target_compile_options(adump_proto_obj PRIVATE
+    -fvisibility=default
+    -fvisibility-inlines-hidden
+    $<$<CONFIG:Debug>:-D_FORTIFY_SOURCE=2 -Os>
+    $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=2 -Os>
+)
+
+add_dependencies(adump_proto_obj adump_host_proto)
+
 set(ascendDumpSrcList
     ${adumpServerSrcList}
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/adx_exception_callback.cpp
@@ -40,9 +77,8 @@ set(ascendDumpSrcList
 
 set(ascendDumpHeaderList
     ${adumpServerHeaders}
+    ${CMAKE_BINARY_DIR}/proto/adump_host_proto
     ${RUNTIME_DIR}/src/dfx/error_manager
-    ${CMAKE_BINARY_DIR}/proto/ascend_dump_protos
-    ${CMAKE_BINARY_DIR}/proto/adumpHostProto
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/
     ${ADUMP_ADUMP_DIR}/adump_ascend031/manage/
     ${ADUMP_DIR}/adcore/
@@ -63,14 +99,12 @@ set(ascendDumpHeaderList
 
 add_library(ascend_dump SHARED
     ${ascendDumpSrcList}
+    $<TARGET_OBJECTS:adump_proto_obj>
 )
 
 target_include_directories(ascend_dump PRIVATE
     ${ascendDumpHeaderList}
 )
-
-add_dependencies(ascend_dump ascend_dump_protos)
-add_dependencies(ascend_dump adumpHostProto)
 
 target_compile_definitions(ascend_dump PRIVATE
     $<IF:$<STREQUAL:${PRODUCT_SIDE},host>,ADX_LIB_HOST,ADX_LIB>
@@ -135,14 +169,12 @@ install(TARGETS ascend_dump OPTIONAL
 
 add_library(ascend_dump_static STATIC
     ${ascendDumpSrcList}
+    $<TARGET_OBJECTS:adump_proto_obj>
 )
 
 target_include_directories(ascend_dump_static PRIVATE
     ${ascendDumpHeaderList}
 )
-
-add_dependencies(ascend_dump_static ascend_dump_protos)
-add_dependencies(ascend_dump_static adumpHostProto)
 
 target_compile_definitions(ascend_dump_static PRIVATE
     $<IF:$<STREQUAL:${PRODUCT_SIDE},host>,ADX_LIB_HOST,ADX_LIB>
@@ -162,8 +194,8 @@ target_compile_options(ascend_dump_static PRIVATE
     -fvisibility=hidden
     -fvisibility-inlines-hidden
     $<$<CONFIG:Debug>:-ftrapv>
-    $<$<CONFIG:Debug>:-D_FORTIFY_SOURCE=2 -O2>
-    $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=2 -O2>
+    $<$<CONFIG:Debug>:-D_FORTIFY_SOURCE=2 -Os>
+    $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=2 -Os>
 )
 
 target_link_options(ascend_dump_static PRIVATE
