@@ -181,7 +181,8 @@ rtError_t BinaryLoader::SetCpuBinInfo(const rtLoadBinaryOptionValue_t &option)
             break;
         case 2: // 2: load form data
             binPath_ = "";
-            binSize = binarySize_ > 1024UL ? 1024UL : binarySize_;
+            // binSize = binarySize_ > 1024UL ? 1024UL : binarySize_;
+            binSize = binarySize_;
             soName_ = std::to_string(GetQuickHash(binaryBuffer_, binSize)) + ".so";
             break;
         default:
