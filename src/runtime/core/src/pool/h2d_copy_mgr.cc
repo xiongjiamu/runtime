@@ -553,7 +553,7 @@ rtError_t H2DCopyMgr::UbArgsPoolConvertAddr(void)
             }
         }
         if (cpyAddrPtr == nullptr) {
-            RT_LOG(RW_LOG_ERROR, "Can't find cpyAddr by pool index=%u.", poolIndex);
+            RT_LOG(RT_LOG_ERROR, "Can't find cpyAddr by pool index=%u.", poolIndex);
             continue;
         }
 

@@ -22,6 +22,7 @@
 #include "stub_task.hpp"
 #include "context_manage.hpp"
 #include "davinci_kernel_task.h"
+#include "npu_driver.hpp"
 
 namespace cce {
 namespace runtime {
@@ -710,8 +711,11 @@ rtError_t DeviceErrorProc::RingBufferRestore()
     ERROR_RETURN(error, "Failed to create ring buffer, errorcode=%u.", error);
 
     if (fastRingBufferAddr_ != nullptr) {
-        error = devDrv->SetMemSharing(fastRingBufferAddr_, fastRingBufferSize_, device_->Id_());
-        ERROR_RETURN(error, "Failed to set fast ring buffer, errorcode=%u.", error);
+        NpuDriver *npuDrv = dynamic_cast<NpuDriver*>(devDrv);
+        if (npuDrv != nullptr) {
+            error = npuDrv->SetMemSharing(fastRingBufferAddr_, fastRingBufferSize_, device_->Id_());
+            ERROR_RETURN(error, "Failed to set fast ring buffer, errorcode=%u.", error);
+        }
     }
 
     return RT_ERROR_NONE;
