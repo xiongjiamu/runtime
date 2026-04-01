@@ -116,6 +116,10 @@ install(FILES ${RUNTIME_DIR}/scripts/package/runtime/set_env.sh
 
 install(DIRECTORY ${RUNTIME_DIR}/include
     DESTINATION runtime
+    FILES_MATCHING
+    PATTERN "include/external/acl/acl_base_mdl.h" EXCLUDE
+    PATTERN "include/external/acl/acl_mdl.h" EXCLUDE
+    PATTERN "include/external/acl/acl_op.h" EXCLUDE
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
 )
