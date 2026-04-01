@@ -5119,7 +5119,7 @@ rtError_t Stream::StreamTaskClean(void)
     return error;
 }
 
-rtError_t Stream::UnbindSq()
+rtError_t Stream::UnBindSq()
 {
     rtError_t error = RT_ERROR_NONE;
     if (GetSqBaseAddr() != 0U) {
