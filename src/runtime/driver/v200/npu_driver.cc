@@ -20,7 +20,7 @@ rtError_t GetConnectUbFlagFromDrv(const uint32_t deviceId, bool &connectUbFlag)
     drvError_t drvRet = DRV_ERROR_NONE;
     int64_t hdConnectType = 0;
     drvRet = halGetDeviceInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, &hdConnectType);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halGetDeviceInfo failed, drvRetCode=%d, deviceId=%u, moduleType=%d, infoType=%d.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halGetDeviceInfo failed, drvRetCode=%d, drvdrvDevId=%u, moduleType=%d, infoType=%d.",
         static_cast<int32_t>(drvRet), deviceId, static_cast<int32_t>(MODULE_TYPE_SYSTEM),
         static_cast<int32_t>(INFO_TYPE_HD_CONNECT_TYPE));
     connectUbFlag = (hdConnectType == HOST_DEVICE_CONNECT_TYPE_UB ? true : false); // 2: ub, 0: pcie, 1: hccs
@@ -55,7 +55,7 @@ rtError_t GetIpcNotifyVa(const uint32_t notifyId, Driver * const curDrv, const u
     uint32_t phyDeviceId = 0U;
     rtError_t error = curDrv->GetDevicePhyIdByIndex(deviceId, &phyDeviceId);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    // 多卡场景需要判断驱动版本是否支持，单卡场景一直支持，不需要再做判断
+    // 多卡场景需要判断驱动版本是否支持，单卡场景一直支持，不需要再做判�?
     if (phyDeviceId != phyId) {
         COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(deviceId,FEATURE_APM_RES_MAP_REMOTE))),
             RT_ERROR_DRV_NOT_SUPPORT, "[drv api] the driver does not support getting the ipc notify va.");
@@ -80,7 +80,7 @@ rtError_t GetIpcNotifyVa(const uint32_t notifyId, Driver * const curDrv, const u
     const drvError_t drvRet = halResAddrMapV2(deviceId, &devResInfo, &infoOut);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
         "[drv api] halResAddrMapV2 does not support");
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrMapV2 failed, drvRetCode=%d, deviceId=%u, notifyId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrMapV2 failed, drvRetCode=%d, drvdrvDevId=%u, notifyId=%u.",
         static_cast<int32_t>(drvRet), deviceId, notifyId);
     RT_LOG(RT_LOG_INFO, "device_id=%u, notify_id=%u, phyId=%u, peerPhyId=%u, flag=0x%x.",
         deviceId, notifyId, phyDeviceId, phyId, privInfo.flag);
