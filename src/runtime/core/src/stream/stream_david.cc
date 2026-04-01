@@ -1114,11 +1114,6 @@ rtError_t DavidStream::ResClear(uint64_t timeout)
 
 void DavidStream::ModelTaskClean()
 {
-    if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
-        for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            RecycleModelBindStreamAllTask(slave, true);
-        }
-    }
     RecycleModelBindStreamAllTask(this, true);
     isModelComplete = false;
     Model_()->isSqeSendFinish_ = false;
@@ -1186,20 +1181,24 @@ rtError_t DavidStream::StreamTaskClean()
     COND_RETURN_ERROR((enable != false), RT_ERROR_STREAM_INVALID,
         "Sq must be disable when clean task, device_id=%u, ts_id=%d, stream_id=%d, sq_id=%d",
         devId, tsId, streamId_, sqId_);
+    if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
+        for (Stream *slave : autoSplitCtx_->slaveStreams) {
+            error = Model_()->UnbindStream(slave, true);
+            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream fail, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
+            (void)Context_()->TearDownStream(slave, true);
+        }
+        autoSplitCtx_->slaveStreams.clear();
+        autoSplitCtx_->curStreamSqeCount = 0;
+        error = UnBindSq();
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    }
     ModelTaskClean();
+    COND_PROC((IsAutoSplitSq()), return RT_ERROR_NONE);
     // set tail 0
     error = device_->Driver_()->SetSqTail(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "SetSqTail fail, retCode=%#x.", static_cast<uint32_t>(error));
     error = device_->Driver_()->SetSqHead(device_->Id_(), device_->DevGetTsId(), sqId_, 0U);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "SetSqHead fail, retCode=%#x.", static_cast<uint32_t>(error));
-    if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
-        for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            error = slave->UnBindSq();
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
-        }
-        error = UnBindSq();
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-    }
     return error;
 }
 
@@ -1423,9 +1422,6 @@ void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
         posToTaskIdMapSize_ * sizeof(uint16_t));
     posToTaskIdMapLock_.unlock();
     SetLastTaskId(0);
-    if (IsAutoSplitSq() && autoSplitCtx_ != nullptr) {
-        autoSplitCtx_->curStreamSqeCount = 0;
-    }
 
     return;
 }
