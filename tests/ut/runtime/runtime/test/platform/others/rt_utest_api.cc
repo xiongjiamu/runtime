@@ -3330,6 +3330,7 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_2)
         (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    MOCKER(CheckMixKernelValid).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -3374,6 +3375,7 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_4)
         (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    MOCKER(CheckMixKernelValid).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
