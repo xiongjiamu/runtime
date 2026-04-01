@@ -302,6 +302,18 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclprofAicoreMetrics)
     aicoreMetrics = (aclprofAicoreMetrics)4;
     EXPECT_EQ(aicoreMetrics, ACL_AICORE_RESOURCE_CONFLICT_RATIO);
 
+    aicoreMetrics = (aclprofAicoreMetrics)5;
+    EXPECT_EQ(aicoreMetrics, ACL_AICORE_MEMORY_UB);
+
+    aicoreMetrics = (aclprofAicoreMetrics)6;
+    EXPECT_EQ(aicoreMetrics, ACL_AICORE_L2_CACHE);
+
+    aicoreMetrics = (aclprofAicoreMetrics)7;
+    EXPECT_EQ(aicoreMetrics, ACL_AICORE_PIPE_EXECUTE_UTILIZATION);
+
+    aicoreMetrics = (aclprofAicoreMetrics)8;
+    EXPECT_EQ(aicoreMetrics, ACL_AICORE_MEMORY_ACCESS);
+
     aicoreMetrics = (aclprofAicoreMetrics)0xFF;
     EXPECT_EQ(aicoreMetrics, ACL_AICORE_NONE);
 }
