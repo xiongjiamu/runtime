@@ -134,7 +134,7 @@ set(libruntime_v200_stream_common_src_files
 set(libruntime_v200_stream_src_files
     ${libruntime_v200_stream_common_src_files}
 
-    ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/stream_c.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
     ${RUNTIME_CORE_DIR}/src/stream/v200/stream_creator_c.cc
 )
@@ -143,7 +143,7 @@ set(libruntime_v200_stream_src_files
 set(libruntime_v201_stream_src_files
     ${libruntime_v200_stream_common_src_files}
 
-    ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/stream_c.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
     ${RUNTIME_FEATURE_DIR}/dps/stream_with_dqs.cc
     ${RUNTIME_CORE_DIR}/src/stream/v201/stream_creator_c.cc
@@ -290,14 +290,14 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/cntnotify/count_notify.cc
     ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
-    ${RUNTIME_CORE_DIR}/src/launch/fusion_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/fusion_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_starsv2.cc
-    ${RUNTIME_CORE_DIR}/src/device/v200_base/device_error_proc_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/device_error_proc_c.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/model/model_c.cc
@@ -365,6 +365,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}
     ${RUNTIME_DIR}/src/runtime/inc
     ${RUNTIME_CORE_DIR}/inc_c
+    ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_DIR}/src/runtime/inc/args
     ${RUNTIME_DIR}/src/runtime/inc/arg_loader
     ${RUNTIME_DIR}/src/runtime/inc/common
@@ -414,6 +415,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_FEATURE_DIR}/cntnotify
     ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
