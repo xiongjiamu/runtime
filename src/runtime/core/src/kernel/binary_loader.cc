@@ -22,6 +22,9 @@ namespace runtime {
 constexpr uint32_t LOAD_OPTION_LAZY_LOAD_ENABLE = 1U;
 constexpr uint32_t LOAD_OPTION_LAZY_LOAD_DISABLE = 0U;
 
+static std::unordered_map<uint64_t, uint32_t> g_hashCounterMap;
+static std::mutex g_hashCounterMutex;
+
 BinaryLoader::BinaryLoader(const char_t * const binPath, const rtLoadBinaryConfig_t * const optionalCfg) :
                            loadOptions_(optionalCfg)
 {
@@ -182,7 +185,12 @@ rtError_t BinaryLoader::SetCpuBinInfo(const rtLoadBinaryOptionValue_t &option)
         case 2: // 2: load form data
             binPath_ = "";
             binSize = binarySize_ > 1024UL ? 1024UL : binarySize_;
-            soName_ = std::to_string(GetQuickHash(binaryBuffer_, binSize)) + ".so";
+             {
+                const uint64_t hash = GetQuickHash(binaryBuffer_, binSize);
+                std::lock_guard<std::mutex> lock(g_hashCounterMutex);
+                uint32_t counter = g_hashCounterMap[hash]++;
+                soName_ = std::to_string(hash) + "_" + std::to_string(counter) + ".so";
+            }
             break;
         default:
             // mode range only support [0, 1, 2]
