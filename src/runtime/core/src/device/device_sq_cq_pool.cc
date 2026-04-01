@@ -178,7 +178,6 @@ rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqL
     if ((sqCqList == nullptr)) {
         return RT_ERROR_INVALID_VALUE;
     }
-
     rtDeviceSqCqInfo_t sqCqInfo = {};
     (void)memset_s(&sqCqInfo, sizeof(sqCqInfo), 0x0, sizeof(sqCqInfo));
     rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
