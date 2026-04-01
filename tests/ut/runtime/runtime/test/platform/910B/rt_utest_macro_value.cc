@@ -46,7 +46,7 @@ TEST_F(IniAttrsInitValueTest, IniAttrsInitValue)
     EXPECT_EQ(props.stubEventCount, 65536U);
     EXPECT_EQ(props.maxReportTimeoutCnt, 360);
     EXPECT_EQ(props.rtcqDepth, 0U);
-    EXPECT_EQ(props.baseAicpuStreamId, 2048U);
+    EXPECT_EQ(props.baseAicpuStreamId, 32768U);
     EXPECT_EQ(props.expandStreamRsvTaskNum, 0U);
     EXPECT_EQ(props.expandStreamSqDepthAdapt, 0U);
     EXPECT_EQ(props.expandStreamAdditionalSqeNum, 1U);
