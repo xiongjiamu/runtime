@@ -822,8 +822,7 @@ void ArgsManager::AddIoArgs()
         ioFreqArgs.SetDetail("NIC, ROCE acquisition frequency, range 1 ~ 100, "
                                "the default value is 100, unit Hz.");
     }
-    if (ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3 ||
-        ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_V2) {
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3) {
         ioArgs.SetDetail("UB acquisition switch, the default value is off.");
         ioFreqArgs.SetDetail("UB acquisition frequency, range 1 ~ 100, "
                                "the default value is 100, unit Hz.");
@@ -855,8 +854,7 @@ void ArgsManager::AddInterArgs()
         interFreq = {"sys-interconnection-freq", "PCIE acquisition frequency, range 1 ~ 50, "
             "the default value is 50, unit Hz.", "50"};
     }
-    if (ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3 ||
-        ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_V2) {
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_CLOUD_V3) {
         interArgs.SetDetail("PCIE, CCU, SIO and UB acquisition switch, the default value is off.");
         interFreq.SetDetail("PCIE, CCU, SIO and UB acquisition frequency, range 1 ~ 50, "
             "the default value is 50, unit Hz.");
