@@ -853,7 +853,7 @@ rtError_t Stream::InitAutoSplitBasicParams()
     SetIsSupportASyncRecycle(false);
     switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
     COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
-                "new sq switch info failed, stream_id=%u.", stm->Id_()); 
+                "new sq switch info failed, stream_id=%u.", Id_()); 
     return RT_ERROR_NONE;
 }
 
