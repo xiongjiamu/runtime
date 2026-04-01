@@ -316,7 +316,7 @@ TaskInfo* GetRealReportFaultTaskForNotifyWaitTask(TaskInfo *taskInfo, const void
 {
     Notify* const notify = taskInfo->u.notifywaitTask.u.notify;
     if (unlikely(notify == nullptr)) {
-        return nullptr;
+    return nullptr;
     }
 
     if (notify->GetEndGraphModel() != nullptr) {
@@ -331,7 +331,7 @@ TaskInfo* GetRealReportFaultTaskForNotifyWaitTask(TaskInfo *taskInfo, const void
             taskId = sw_status.model_exec_ex.task_id;
         }
 
-        TaskInfo *taskPtr = GetTaskInfo(dev, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId));
+        TaskInfo *taskPtr = GetTaskInfo(dev, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId), true);
         
         return taskPtr;
     }
