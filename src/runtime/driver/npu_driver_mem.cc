@@ -94,7 +94,7 @@ rtError_t NpuDriver::MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const i
         RT_LOG(RT_LOG_DEBUG, "halHostRegister: drvRetCode=%d, device_id=%u, "
               "sharedMemSize=%" PRIu64 "!", static_cast<int32_t>(drvRet), deviceId, in->size);
         if (drvRet != DRV_ERROR_NONE) {
-            DRV_ERROR_PROCESS(drvRet, "Call driver api halHostRegister failed, drvRetCode=%d, deviceId=%u.",
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halHostRegister failed, drvRetCode=%d, drvDevId=%u.",
                 static_cast<int32_t>(drvRet), deviceId);
             error = RT_GET_DRV_ERRCODE(drvRet);
             goto RECYCLE;
@@ -185,7 +185,7 @@ rtError_t NpuDriver::HostRegister(void *ptr, uint64_t size, rtHostRegisterType t
     RT_LOG(RT_LOG_DEBUG, "halHostRegister: drvRetCode=%d, device_id=%u, "
             "MemSize=%" PRIu64 "!", static_cast<int32_t>(drvRet), deviceId, size);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halHostRegister failed, drvRetCode=%d, deviceId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halHostRegister failed, drvRetCode=%d, drvDevId=%u.",
             static_cast<int32_t>(drvRet), deviceId);
         error = RT_GET_DRV_ERRCODE(drvRet);
     } else {
@@ -213,7 +213,7 @@ rtError_t NpuDriver::HostUnregister(void *ptr,  const uint32_t deviceId)
         "[drv api] halHostUnregisterEx does not exist");
 
     drvRet = halHostUnregisterEx(ptr, deviceId, static_cast<UINT32>(flag));
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halHostUnregister failed, drvRetCode=%d, deviceId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halHostUnregister failed, drvRetCode=%d, drvDevId=%u.",
         static_cast<int32_t>(drvRet), deviceId);
     EraseMappedMemory(ptr);
     RT_LOG(RT_LOG_DEBUG, "halHostUnregister: device_id=%u, drvRetCode=%d!",
@@ -617,7 +617,7 @@ rtError_t NpuDriver::MemPrefetchToDevice(const void * const devPtr, const uint64
     uint32_t logicDevId = 0U;
     drvError_t drvRet = drvDeviceGetIndexByPhyId(static_cast<uint32_t>(deviceId), &logicDevId);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api drvDeviceGetIndexByPhyId failed, drvRetCode=%d, deviceId=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api drvDeviceGetIndexByPhyId failed, drvRetCode=%d, drvDevId=%d.",
             static_cast<int32_t>(drvRet), deviceId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1780,7 +1780,7 @@ rtError_t NpuDriver::MemGetInfoByType(const uint32_t deviceId, const rtMemType_t
         "[drv api] halMemGetInfo does not support.");
     ExtractDrvMemGetInfo(type, info, &drvMemInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: drv devId=%u, drvRetCode=%d!",
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: drvDevId=%u, drvRetCode=%d!",
             deviceId, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1803,7 +1803,7 @@ rtError_t NpuDriver::CheckMemType(void **addrs, uint32_t size, uint32_t memType,
     ExtractDrvMemGetInfo(RT_MEM_INFO_TYPE_ADDR_CHECK, &info, &drvMemInfo);
     *checkResult = info.addrInfo.flag;
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: drv devId=%u, drvRetCode=%d!",
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: drvDevId=%u, drvRetCode=%d!",
             deviceId, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
