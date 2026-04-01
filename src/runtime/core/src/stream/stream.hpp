@@ -1222,7 +1222,7 @@ public:
     }
     virtual rtError_t PrintStmDfxAndCheckDevice(uint64_t& beginCnt, uint64_t& endCnt, uint16_t& checkCount, uint32_t tryCount);
     virtual rtError_t StreamTaskClean(void);
-    rtError_t UnbindSq();
+    rtError_t UnBindSq();
     void PushbackTilingTblAddr(void *addr)
     {
         devTilingTblAddr.push_back(addr);
