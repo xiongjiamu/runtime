@@ -5131,8 +5131,11 @@ rtError_t Stream::UnbindSq()
         /* stream unbind sq */
         error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, 1U);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq fail, retCode=%#x.", static_cast<uint32_t>(error));
-        error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free sq address fail, retCode=%#x.", static_cast<uint32_t>(error));
+        SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+        if (sqAddrMemoryManage != nullptr) {
+            error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free sq address fail, retCode=%#x.", static_cast<uint32_t>(error));
+        }
         SetSqBaseAddr(0U);
     }
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
