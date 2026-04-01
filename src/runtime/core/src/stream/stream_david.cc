@@ -1165,10 +1165,10 @@ rtError_t DavidStream::StreamTaskClean()
     if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
             error = slave->UnbindSq();
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", slave->Id_(), <uint32_t>(error));
+            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
         }
-        error = UnBindSq();
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", Id_(), <uint32_t>(error));
+        error = Stream::UnBindSq();
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     }
     return error;
 }
