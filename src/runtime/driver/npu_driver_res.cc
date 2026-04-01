@@ -39,7 +39,7 @@ rtError_t NpuDriver::GetFaultEvent(const int32_t deviceId, const rtDmsEventFilte
 
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetFaultEvent does not support.");
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halGetFaultEvent failed, drvRetCode=%d, deviceId=%d.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halGetFaultEvent failed, drvRetCode=%d, drvDevId=%d.",
         static_cast<int32_t>(drvRet), deviceId);
     return RT_ERROR_NONE;
 }
@@ -58,7 +58,7 @@ rtError_t NpuDriver::GetAllFaultEvent(const uint32_t deviceId, rtDmsFaultEvent *
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetFaultEvent does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halGetFaultEvent failed, drvRetCode=%d, deviceId=%u, len=%u, flag=%llu.",
+        "Call driver api halGetFaultEvent failed, drvRetCode=%d, drvDevId=%u, len=%u, flag=%llu.",
         static_cast<int32_t>(drvRet), deviceId, len, dmsFilter.filter_flag);
     return RT_ERROR_NONE;
 }
@@ -85,7 +85,7 @@ rtError_t NpuDriver::ReadFaultEvent(
 
     if (drvRet != DRV_ERROR_NONE && drvRet != DRV_ERROR_NO_EVENT) {
         DRV_ERROR_PROCESS(drvRet,
-            "Call driver api halReadFaultEvent failed, drvRetCode=%d, deviceId=%d, flag=%llu, eventId=%u, timeout=%ums.",
+            "Call driver api halReadFaultEvent failed, drvRetCode=%d, drvDevId=%d, flag=%llu, eventId=%u, timeout=%ums.",
             static_cast<int32_t>(drvRet), deviceId, dmsFilter.filter_flag, dmsFilter.event_id, timeout);
     }
 
@@ -107,7 +107,7 @@ rtError_t NpuDriver::GetRasSyscnt(const uint32_t deviceId, RtHbmRasInfo *hbmRasI
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, deviceId=%u, moduleType=%d, infoType=%d.",
+        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, drvDevId=%u, moduleType=%d, infoType=%d.",
         static_cast<int32_t>(drvRet), deviceId, moduleType, infoType);
     return RT_ERROR_NONE;
 }
@@ -127,7 +127,7 @@ rtError_t NpuDriver::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUce
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, deviceId=%u, moduleType=%d, infoType=%d.",
+        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, drvDevId=%u, moduleType=%d, infoType=%d.",
         static_cast<int32_t>(drvRet), deviceId, moduleType, infoType);
     return RT_ERROR_NONE;
 }
@@ -143,7 +143,7 @@ rtError_t NpuDriver::GetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGetDeviceInfoByBuff does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, deviceId=%d, moduleType=%d, infoType=%d.",
+        "Call driver api halGetDeviceInfoByBuff failed, drvRetCode=%d, drvDevId=%d, moduleType=%d, infoType=%d.",
         static_cast<int32_t>(drvRet), deviceId, moduleType, infoType);
     return RT_ERROR_NONE;
 }
@@ -159,7 +159,7 @@ rtError_t NpuDriver::SetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halSetDeviceInfoByBuff does not support.");
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halSetDeviceInfoByBuff failed, drvRetCode=%d, deviceId=%u, moduleType=%d, infoType=%d.",
+        "Call driver api halSetDeviceInfoByBuff failed, drvRetCode=%d, drvDevId=%u, moduleType=%d, infoType=%d.",
         static_cast<int32_t>(drvRet), deviceId, moduleType, infoType);
     return RT_ERROR_NONE;
 }
@@ -169,7 +169,7 @@ rtError_t NpuDriver::GetDeviceAicpuStat(const uint32_t deviceId)
     COND_RETURN_INFO(halCheckProcessStatus == nullptr, RT_ERROR_NONE, "[drv api] halCheckProcessStatus does not exist.");
     bool isMatched = false;
     const drvError_t drvRet = halCheckProcessStatus(deviceId, PROCESS_CP1, STATUS_NOMEM, &isMatched);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halCheckProcessStatus failed, drvRetCode=%d, deviceId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halCheckProcessStatus failed, drvRetCode=%d, drvDevId=%u.",
         static_cast<int32_t>(drvRet), deviceId);
     if (isMatched) {
         return RT_ERROR_DEVICE_OOM;
@@ -183,7 +183,7 @@ rtError_t NpuDriver::GetDeviceStatus(uint32_t devId, drvStatus_t * const status)
     COND_RETURN_WARN(&drvDeviceStatus == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] drvDeviceStatus does not exist");
     const drvError_t drvRet = drvDeviceStatus(devId, status);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api drvDeviceStatus failed, drvRetCode=%d, deviceId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api drvDeviceStatus failed, drvRetCode=%d, drvDevId=%u.",
         static_cast<int32_t>(drvRet), devId);
     COND_PROC((drvStatus_ != (*status)),
         RT_LOG(RT_LOG_EVENT, "GetDeviceStatus status=%d.", *status);
@@ -212,7 +212,7 @@ rtError_t NpuDriver::TaskKill(const uint32_t deviceId, const uint32_t tsId,
 
     COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halTsdrvCtl does not exist.");
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
     const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
         static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&killAck), &ackCount);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
@@ -370,7 +370,7 @@ rtError_t NpuDriver::MemUceRepair(const uint32_t deviceId, rtMemUceInfo *memUceI
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemCtl does not support.");
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemCtl failed, drvRetCode=%d, deviceId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemCtl failed, drvRetCode=%d, drvDevId=%u.",
             static_cast<int32_t>(drvRet), deviceId);
     }
 
@@ -393,14 +393,14 @@ rtError_t NpuDriver::ResourceReset(const uint32_t deviceId, const uint32_t tsId,
 
     const drvError_t ret = halResourceConfig(deviceId, &in, &configInfo);
     DRV_PROCESS_ERROR_RETURN(ret,
-        "Call driver api halResourceConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, type=%u.",
+        "Call driver api halResourceConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, type=%u.",
         static_cast<int32_t>(ret), deviceId, tsId, type);
 
     if ((type == DRV_NOTIFY_ID) || (type == DRV_CNT_NOTIFY_ID)) {
         in.res[1U] = static_cast<uint32_t>(TSDRV_FLAG_REMOTE_ID);
         const drvError_t drvRet = halResourceConfig(deviceId, &in, &configInfo);
         DRV_PROCESS_ERROR_RETURN(drvRet,
-            "Call driver api halResourceConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, type=%u.",
+            "Call driver api halResourceConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, type=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, type);
     }
     RT_LOG(RT_LOG_INFO, "reset success: drv devId=%u, tsId=%u, type=%u.", deviceId, tsId, type);
@@ -418,19 +418,19 @@ rtError_t NpuDriver::GetMaxStreamAndTask(const uint32_t deviceId, const uint32_t
     if (rt->ChipIsHaveStars()) {
         drvRet = halResourceInfoQuery(deviceId, tsId, DRV_RESOURCE_SQ_ID, &queryInfoInput);
         DRV_PROCESS_ERROR_RETURN(drvRet,
-            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, "
+            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, resourceType=DRV_RESOURCE_SQ_ID.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
     } else {
         drvRet = halResourceInfoQuery(deviceId, tsId, DRV_RESOURCE_STREAM_ID, &queryInfoInput);
         DRV_PROCESS_ERROR_RETURN(drvRet,
-            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, "
+            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, resourceType=DRV_RESOURCE_STREAM_ID.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
     }
 
     *maxStrCount = queryInfoInput.capacity;
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, streamCount=%u.", deviceId, tsId, *maxStrCount);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, streamCount=%u.", deviceId, tsId, *maxStrCount);
 
     return RT_ERROR_NONE;
 }
@@ -446,19 +446,19 @@ rtError_t NpuDriver::GetAvailStreamNum(const uint32_t deviceId, const uint32_t t
     if (rt->ChipIsHaveStars()) {
         drvRet = halResourceInfoQuery(deviceId, tsId, DRV_RESOURCE_SQ_ID, &queryInfoInput);
         DRV_PROCESS_ERROR_RETURN(drvRet,
-            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, "
+            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, resourceType=DRV_RESOURCE_SQ_ID.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
     } else {
         drvRet = halResourceInfoQuery(deviceId, tsId, DRV_RESOURCE_STREAM_ID, &queryInfoInput);
         DRV_PROCESS_ERROR_RETURN(drvRet,
-            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, "
+            "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, resourceType=DRV_RESOURCE_STREAM_ID.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
     }
 
     *streamCount = queryInfoInput.capacity - queryInfoInput.usedNum;
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availStreamCount=%u, used=%u.", 
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, availStreamCount=%u, used=%u.", 
         deviceId, tsId, *streamCount, queryInfoInput.usedNum);
 
     return RT_ERROR_NONE;
@@ -473,13 +473,13 @@ rtError_t NpuDriver::GetAvailEventNum(const uint32_t deviceId, const uint32_t ts
         IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_NOTIFY_ONLY) ? DRV_RESOURCE_NOTIFY_ID : DRV_RESOURCE_EVENT_ID,
         &queryInfoInput);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+        "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
         "resourceType=%s.",
         static_cast<int32_t>(drvRet), deviceId, tsId,
         IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_NOTIFY_ONLY) ? "DRV_RESOURCE_NOTIFY_ID" : "DRV_RESOURCE_EVENT_ID");
 
     *eventCount = queryInfoInput.capacity - queryInfoInput.usedNum;
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, availEventCount=%u, used=%u", 
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, availEventCount=%u, used=%u", 
         deviceId, tsId, *eventCount, queryInfoInput.usedNum);
 
     return RT_ERROR_NONE;
@@ -492,11 +492,11 @@ rtError_t NpuDriver::GetMaxModelNum(const uint32_t deviceId, const uint32_t tsId
     COND_RETURN_INFO(halResourceInfoQuery == nullptr, RT_ERROR_NONE, "[drv api] halResourceInfoQuery does not exist.");
     const drvError_t drvRet = halResourceInfoQuery(deviceId, tsId, DRV_RESOURCE_MODEL_ID, &queryInfoInput);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halResourceInfoQuery failed, drvRetCode=%d, deviceId=%u, "
+        "Call driver api halResourceInfoQuery failed, drvRetCode=%d, drvDevId=%u, "
         "tsId=%u, resourceType=DRV_RESOURCE_MODEL_ID.",
         static_cast<int32_t>(drvRet), deviceId, tsId);
     *maxModelCount = queryInfoInput.capacity;
-    RT_LOG(RT_LOG_DEBUG, "deviceId=%u, tsId=%u, maxModelNum=%u.", deviceId, tsId, *maxModelCount);
+    RT_LOG(RT_LOG_DEBUG, "drvDevId=%u, tsId=%u, maxModelNum=%u.", deviceId, tsId, *maxModelCount);
 
     return RT_ERROR_NONE;
 }
@@ -547,7 +547,7 @@ rtError_t NpuDriver::QuerySq(const uint32_t deviceId, const uint32_t tsId, const
 
     COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halTsdrvCtl does not exist.");
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
     const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
         static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&queryAck), &ackCount);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
@@ -597,7 +597,7 @@ rtError_t NpuDriver::GetSqHead(const uint32_t deviceId, const uint32_t tsId, con
         }
 
         if (sqHeadQueryFailNum_.Value() % GET_SQ_HEAD_QUERY_FAIL_STAT_TIMES == 0U) {
-            RT_LOG(RT_LOG_EVENT, "deviceId=%u, tsId=%u, sqId=%u, head=%hu, "
+            RT_LOG(RT_LOG_EVENT, "drvDevId=%u, tsId=%u, sqId=%u, head=%hu, "
                 "current retryCount=%u, max retryCount=%u, query fail num=%u.",
                 deviceId, tsId, sqId, head, retryCount, sqHeadRetryMaxNum_.Value(),
                 sqHeadQueryFailNum_.Value());
@@ -642,7 +642,7 @@ rtError_t NpuDriver::GetSqTail(const uint32_t deviceId, const uint32_t tsId, con
         }
 
         if (sqTailQueryFailNum_.Value() % GET_SQ_HEAD_QUERY_FAIL_STAT_TIMES == 0U) {
-            RT_LOG(RT_LOG_EVENT, "deviceId=%u, tsId=%u, sqId=%u, tail=%hu, "
+            RT_LOG(RT_LOG_EVENT, "drvDevId=%u, tsId=%u, sqId=%u, tail=%hu, "
                 "current retryCount=%u, max retryCount=%u, query fail num=%u.",
                 deviceId, tsId, sqId, tail, retryCount, sqTailRetryMaxNum_.Value(),
                 sqTailQueryFailNum_.Value());
@@ -656,7 +656,7 @@ rtError_t NpuDriver::GetSqTail(const uint32_t deviceId, const uint32_t tsId, con
         readCount++;
         if (lastTail != tail) {
             lastTail = tail;
-            RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u, tail=%u, readCount=%u.", deviceId, tsId, sqId,
+            RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u, tail=%u, readCount=%u.", deviceId, tsId, sqId,
                 queryInfoIn.value[0], readCount);
             readCount = 0U;
         }
@@ -686,7 +686,7 @@ rtError_t NpuDriver::GetSqEnable(const uint32_t deviceId, const uint32_t tsId, c
     readCount++;
     if (lastSqEnableStatus != enable) {
         lastSqEnableStatus = enable;
-        RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u, enable=%u, readCount=%u.", deviceId, tsId, sqId,
+        RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u, enable=%u, readCount=%u.", deviceId, tsId, sqId,
             queryInfoIn.value[0], readCount);
         readCount = 0U;
     }
@@ -746,10 +746,10 @@ rtError_t NpuDriver::SetSqHead(const uint32_t deviceId, const uint32_t tsId,
 
     COND_RETURN_WARN(&halSqCqConfig == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halSqCqConfig does not exist.");
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u, head=%u.", deviceId, tsId, sqId, head);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u, head=%u.", deviceId, tsId, sqId, head);
     const drvError_t drvRet = halSqCqConfig(deviceId, &configInfo);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halSqCqConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u, "
+        "Call driver api halSqCqConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, sqId=%u, "
         "value=%u, type=DRV_NORMAL_TYPE, prop=DRV_SQCQ_PROP_SQ_HEAD.",
         static_cast<int32_t>(drvRet), deviceId, tsId, sqId, head);
 
@@ -766,10 +766,10 @@ rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const
 
     COND_RETURN_WARN(&halSqCqConfig == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halSqCqConfig does not exist.");
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
     const drvError_t drvRet = halSqCqConfig(deviceId, &configInfo);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halSqCqConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u, "
+        "Call driver api halSqCqConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, sqId=%u, "
         "type=DRV_NORMAL_TYPE, prop=DRV_SQCQ_PROP_SQ_PAUSE.",
         static_cast<int32_t>(drvRet), deviceId, tsId, sqId);
 
@@ -791,11 +791,11 @@ rtError_t NpuDriver::StreamUnBindLogicCq(const uint32_t deviceId, const uint32_t
 
     const drvError_t drvRet = halResourceConfig(deviceId, &in, &configInfo);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halResourceConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+        "Call driver api halResourceConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
         "streamId=%u, logicCqId=%u, prop=DRV_STREAM_UNBIND_LOGIC_CQ.",
         static_cast<int32_t>(drvRet), deviceId, tsId, streamId, logicCqId);
 
-    RT_LOG(RT_LOG_INFO, "success: deviceId=%u, tsId=%u, streamId=%u, logicCq=%u.",
+    RT_LOG(RT_LOG_INFO, "success: drvDevId=%u, tsId=%u, streamId=%u, logicCq=%u.",
         deviceId, tsId, streamId, logicCqId);
 
     return RT_ERROR_NONE;
@@ -820,7 +820,7 @@ rtError_t NpuDriver::StreamBindLogicCq(const uint32_t deviceId, const uint32_t t
         "[drv api] halResourceConfig fail, device_id=%u, ts_id=%u, stream_id=%u, logicCq=%u, drvRetCode=%d.",
         deviceId, tsId, streamId, logicCqId, static_cast<int32_t>(drvRet));
 
-    RT_LOG(RT_LOG_INFO, "success: deviceId=%u, tsId=%u, streamId=%u, logicCq=%u.",
+    RT_LOG(RT_LOG_INFO, "success: drvDevId=%u, tsId=%u, streamId=%u, logicCq=%u.",
         deviceId, tsId, streamId, logicCqId);
 
     return RT_ERROR_NONE;
@@ -844,11 +844,11 @@ rtError_t NpuDriver::StreamEnableStmSyncEsched(const uint32_t deviceId, const ui
     configInfo.value[0U] = grpId;
     configInfo.value[1U] = eventId;
     const drvError_t drvRet = halResourceConfig(deviceId, &in, &configInfo);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResourceConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResourceConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
         "streamId=%u, grpId=%u, eventId=%u, prop=DRV_STREAM_ENABLE_EVENT.",
         static_cast<int32_t>(drvRet), deviceId, tsId, streamId, grpId, eventId);
 
-    RT_LOG(RT_LOG_INFO, "success: deviceId=%u, tsId=%u, streamId=%u, grpId=%u, eventId=%u.",
+    RT_LOG(RT_LOG_INFO, "success: drvDevId=%u, tsId=%u, streamId=%u, grpId=%u, eventId=%u.",
         deviceId, tsId, streamId, grpId, eventId);
     return RT_ERROR_NONE;
 }
@@ -909,7 +909,7 @@ rtError_t NpuDriver::SqSwitchStreamBatch(const uint32_t deviceId, struct sq_swit
 
     const drvError_t drvRet = halSqSwitchStreamBatch(deviceId, switchInfo, num);
     DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halSqSwitchStreamBatch failed, drvRetCode=%d, "
-        "deviceId=%u, num=%u.",
+        "drvDevId=%u, num=%u.",
         static_cast<int32_t>(drvRet), deviceId, num);
 
     RT_LOG(RT_LOG_INFO, "halSqSwitchStreamBatch success, device_id=%u, num=%u.", deviceId, num);
@@ -1038,7 +1038,7 @@ rtError_t NpuDriver::ReAllocResourceId(const uint32_t deviceId, const uint32_t t
 
     const drvError_t drvRet = halResourceIdAlloc(deviceId, &resAllocInput, &resAllocOutput);
     if ((drvRet != DRV_ERROR_NONE) || (resourceId != resAllocOutput.resourceId)) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, deviceId=%u, priority=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, drvDevId=%u, priority=%u, "
             "tsId=%u, resourceId=%u, outputResourceId=%u, idType=%d.",
             static_cast<int32_t>(drvRet), deviceId, priority, tsId, resourceId, resAllocOutput.resourceId, idType);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1072,7 +1072,7 @@ rtError_t NpuDriver::StreamIdAlloc(int32_t * const id, const uint32_t deviceId, 
         deviceId, resAllocInput.res[0U], tsId, resAllocInput.res[1U], resAllocInput.res[2U]);
 
     const drvError_t drvRet = halResourceIdAlloc(deviceId, &resAllocInput, &resAllocOutput);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, deviceId=%u, "
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, drvDevId=%u, "
         "tsId=%u, priority=%u, drvFlag=%u.",
         static_cast<int32_t>(drvRet), deviceId, tsId, priority, drvFlag);
 
@@ -1098,7 +1098,7 @@ rtError_t NpuDriver::StreamIdFree(const int32_t id, const uint32_t deviceId, con
         deviceId, resFreeInput.resourceId, resFreeInput.tsId, resFreeInput.res[1U]);
     const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
     DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, streamId=%d, "
-        "deviceId=%u, tsId=%u.",
+        "drvDevId=%u, tsId=%u.",
         static_cast<int32_t>(drvRet), id, deviceId, tsId);
 
     RT_LOG(RT_LOG_INFO, "Stream id free success, stream_id=%d, device_id=%u, tsId=%u, streamFlag=%u",
@@ -1121,7 +1121,7 @@ rtError_t NpuDriver::StreamIdReservedFree(const int32_t id, const uint32_t devic
     const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, streamId=%d, "
-            "deviceId=%u, tsId=%u.",
+            "drvDevId=%u, tsId=%u.",
             static_cast<int32_t>(drvRet), id, deviceId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1162,7 +1162,7 @@ rtError_t NpuDriver::EventIdAlloc(int32_t * const id, const uint32_t deviceId, c
                    deviceId, tsId, eventFlag);
             return RT_ERROR_DRV_NO_EVENT_RESOURCES;
         }
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, eventFlag=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, eventFlag);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1190,7 +1190,7 @@ rtError_t NpuDriver::EventIdFree(const int32_t id, const uint32_t deviceId, cons
         deviceId, resFreeInput.resourceId, resFreeInput.tsId, resFreeInput.res[1U]);
     const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, eventId=%d, eventFlag=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, id, eventFlag);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1212,7 +1212,7 @@ rtError_t NpuDriver::CmoIdAlloc(int32_t * const id, const uint32_t deviceId, con
 
     const drvError_t drvRet = halResourceIdAlloc(deviceId, &resAllocInput, &resAllocOutput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, drvDevId=%u, tsId=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1234,7 +1234,7 @@ rtError_t NpuDriver::CmoIdFree(const int32_t id, const uint32_t deviceId, const 
     const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, cmoId=%d, "
-            "deviceId=%u, tsId=%u.",
+            "drvDevId=%u, tsId=%u.",
             static_cast<int32_t>(drvRet), id, deviceId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1303,7 +1303,7 @@ rtError_t NpuDriver::NotifyIdFree(const int32_t deviceId, const uint32_t id, con
     const drvError_t drvRet = halResourceIdFree(static_cast<uint32_t>(deviceId), &resFreeInput);
     TIMESTAMP_END(halResourceIdFree);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, deviceId=%d, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, drvDevId=%d, "
             "notifyId=%u, tsId=%u, notifyFlag=%u.",
             static_cast<int32_t>(drvRet), deviceId, id, tsId, notifyFlag);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1331,13 +1331,13 @@ rtError_t NpuDriver::ModelIdAlloc(int32_t * const id, const uint32_t deviceId, c
 
     const drvError_t drvRet = halResourceIdAlloc(deviceId, &resAllocInput, &resAllocOutput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdAlloc failed, drvRetCode=%d, drvDevId=%u, tsId=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
     *id = static_cast<int32_t>(resAllocOutput.resourceId);
-    RT_LOG(RT_LOG_INFO, "Succ, deviceId=%u, tsId=%u, id=%d.", deviceId, tsId, *id);
+    RT_LOG(RT_LOG_INFO, "Succ, drvDevId=%u, tsId=%u, id=%d.", deviceId, tsId, *id);
     return RT_ERROR_NONE;
 }
 
@@ -1352,13 +1352,13 @@ rtError_t NpuDriver::ModelIdFree(const int32_t id, const uint32_t deviceId, cons
 
     const drvError_t drvRet = halResourceIdFree(deviceId, &resFreeInput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halResourceIdFree failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, modelId=%d.",
             static_cast<int32_t>(drvRet), deviceId, tsId, id);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_INFO, "Succ, deviceId=%u, id=%d, tsId=%u.", deviceId, id, tsId);
+    RT_LOG(RT_LOG_INFO, "Succ, drvDevId=%u, id=%d, tsId=%u.", deviceId, id, tsId);
     return RT_ERROR_NONE;
 }
 
@@ -1383,16 +1383,16 @@ rtError_t NpuDriver::SqCqAllocate(const uint32_t deviceId, const uint32_t tsId, 
     normalSqCqAllocOutputInfo.sqId = 0U;
     normalSqCqAllocOutputInfo.cqId = 0U;
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, groupId=%u.", deviceId, tsId, groupId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, groupId=%u.", deviceId, tsId, groupId);
 
     const drvError_t drvRet = halSqCqAllocate(deviceId, &normalSqCqAllocInputInfo, &normalSqCqAllocOutputInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, groupId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, groupId=%u.",
             static_cast<int32_t>(drvRet), deviceId, groupId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_INFO, "alloc success, deviceId=%u sqId=%u, cqId=%u.",
+    RT_LOG(RT_LOG_INFO, "alloc success, drvDevId=%u sqId=%u, cqId=%u.",
         deviceId, normalSqCqAllocOutputInfo.sqId, normalSqCqAllocOutputInfo.cqId);
 
     *sqId = normalSqCqAllocOutputInfo.sqId;
@@ -1410,11 +1410,11 @@ rtError_t NpuDriver::SqCqFree(const uint32_t sqId, const uint32_t cqId, const ui
     SqCqFreeInputInfo.cqId = cqId;
     SqCqFreeInputInfo.flag = 0U;
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%d, cqId=%u", deviceId, tsId, sqId, cqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%d, cqId=%u", deviceId, tsId, sqId, cqId);
 
     const drvError_t drvRet = halSqCqFree(deviceId, &SqCqFreeInputInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, deviceId=%u, sqId=%u, cqId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, drvDevId=%u, sqId=%u, cqId=%u.",
             static_cast<int32_t>(drvRet), deviceId, sqId, cqId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1505,7 +1505,7 @@ rtError_t NpuDriver::NormalSqCqAllocate(const uint32_t deviceId, const uint32_t 
         "halSqCqAllocate no resource: device_id=%u, drvRetCode=%d.", deviceId, static_cast<int32_t>(drvRet));
 
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, drvFlag=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, drvFlag);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1532,7 +1532,7 @@ rtError_t NpuDriver::NormalSqCqFree(const uint32_t deviceId, const uint32_t tsId
         normalSqCqFreeInputInfo.sqId, normalSqCqFreeInputInfo.cqId, deviceId, tsId, drvFlag);
     const drvError_t drvRet = halSqCqFree(deviceId, &normalSqCqFreeInputInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, drvFlag=%u, sqId=%u, cqId=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, drvFlag, sqId, cqId);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1570,7 +1570,7 @@ rtError_t NpuDriver::LogicCqAllocate(const uint32_t devId, const uint32_t tsId, 
     const drvError_t drvRet = halSqCqAllocate(devId, &allocInput, &allocOutput);
     if (drvRet != DRV_ERROR_NONE) {
 #ifndef CFG_DEV_PLATFORM_PC
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
             "streamId=%u, isNeedFast=%u, cqId=%u, isCtrlSq=%u.",
             static_cast<int32_t>(drvRet), devId, tsId, streamId, static_cast<uint32_t>(isNeedFast), cqId, static_cast<uint32_t>(isCtrlSq));
 #endif
@@ -1620,14 +1620,14 @@ rtError_t NpuDriver::LogicCqAllocateV2(const uint32_t devId, const uint32_t tsId
     struct halSqCqOutputInfo allocOutput = {};
     const drvError_t drvRet = halSqCqAllocate(devId, &allocInput, &allocOutput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
             "streamId=%u, cqId=%u, isDvppGrp=%u, drvFlag=%u.",
             static_cast<int32_t>(drvRet), devId, tsId, streamId, cqId, static_cast<uint32_t>(isDvppGrp), drvFlag);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
     cqId = allocOutput.cqId;
-    RT_LOG(RT_LOG_INFO, "success: deviceId=%u, tsId=%u, cqId=%u, streamId=%u, logicCq=%u, cqeDepth=%u",
+    RT_LOG(RT_LOG_INFO, "success: drvDevId=%u, tsId=%u, cqId=%u, streamId=%u, logicCq=%u, cqeDepth=%u",
         devId, tsId, cqId, streamId, cqId, allocInput.cqeDepth);
     return RT_ERROR_NONE;
 }
@@ -1643,7 +1643,7 @@ rtError_t NpuDriver::LogicCqFree(const uint32_t devId, const uint32_t tsId, cons
     freeInput.flag = drvFlag;
     const drvError_t drvRet = halSqCqFree(devId, &freeInput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqFree failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, cqId=%u, drvFlag=%u, type=%u.",
             static_cast<int32_t>(drvRet), devId, freeInput.tsId, freeInput.cqId, drvFlag, static_cast<uint32_t>(freeInput.type));
         return RT_ERROR_DRV_ERR;
@@ -1750,7 +1750,7 @@ rtError_t NpuDriver::VirtualCqAllocate(const uint32_t devId, const uint32_t tsId
         RT_LOG(RT_LOG_INFO, "device_id=%u not support virtual cq, use thread mode", devId);
         return RT_GET_DRV_ERRCODE(drvRet);
     } else {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, tsId=%u.",
             static_cast<int32_t>(drvRet), devId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1792,7 +1792,7 @@ rtError_t NpuDriver::DebugSqCqAllocate(const uint32_t deviceId, const uint32_t t
         return RT_ERROR_SQID_FULL;
     }
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqAllocate failed, drvRetCode=%d, drvDevId=%u, tsId=%u.",
                           static_cast<int32_t>(drvRet), deviceId, tsId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -1820,10 +1820,10 @@ rtError_t NpuDriver::EnableSq(const uint32_t deviceId, const uint32_t tsId, cons
     configInfo.prop = DRV_SQCQ_PROP_SQ_STATUS;
     configInfo.value[0] = 1U;
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
     const drvError_t drvRet = halSqCqConfig(deviceId, &configInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, sqId=%u, "
             "type=DRV_NORMAL_TYPE, prop=DRV_SQCQ_PROP_SQ_STATUS, value=1.",
             static_cast<int32_t>(drvRet), deviceId, tsId, sqId);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1842,10 +1842,10 @@ rtError_t NpuDriver::DisableSq(const uint32_t deviceId, const uint32_t tsId, con
     configInfo.prop = DRV_SQCQ_PROP_SQ_STATUS;
     configInfo.value[0] = 0U;
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u.", deviceId, tsId, sqId);
     const drvError_t drvRet = halSqCqConfig(deviceId, &configInfo);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqCqConfig failed, drvRetCode=%d, drvDevId=%u, tsId=%u, sqId=%u, "
             "type=DRV_NORMAL_TYPE, prop=DRV_SQCQ_PROP_SQ_STATUS, value=0.",
             static_cast<int32_t>(drvRet), deviceId, tsId, sqId);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1897,11 +1897,11 @@ rtError_t NpuDriver::SqCommandOccupy(const uint32_t deviceId, const uint32_t tsI
     sqMemGetInput.cmdCount = static_cast<uint32_t>(cnt);
     sqMemGetOutput.cmdPtr = nullptr;
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u, count=%u.", deviceId, tsId, sqId, cnt);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u, count=%u.", deviceId, tsId, sqId, cnt);
 
     const drvError_t drvRet = halSqMemGet(deviceId, &sqMemGetInput, &sqMemGetOutput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqMemGet failed, drvRetCode=%d, deviceId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqMemGet failed, drvRetCode=%d, drvDevId=%u, "
             "tsId=%u, sqId=%u, count=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, sqId, cnt);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1942,7 +1942,7 @@ rtError_t NpuDriver::CommandSend(const uint32_t sqId, const rtTsCmdSqBuf_t * con
     sendInfo.reportCount = reportCount;
     const drvError_t drvRet = halSqMsgSend(deviceId, &sendInfo);
     if (unlikely(drvRet != DRV_ERROR_NONE)) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqMsgSend failed, drvRetCode=%d, deviceId=%u, tsId=%u, "
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqMsgSend failed, drvRetCode=%d, drvDevId=%u, tsId=%u, "
             "sqId=%u, reportCount=%u, cmdCount=%u.",
             static_cast<int32_t>(drvRet), deviceId, tsId, sqId, reportCount, cmdCount);
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1964,7 +1964,7 @@ rtError_t NpuDriver::SqCommandSend(const uint32_t deviceId, const uint32_t tsId,
     sendInfo.cmdCount = static_cast<uint32_t>(cnt);
     sendInfo.reportCount = static_cast<uint32_t>(cnt);
 
-    RT_LOG(RT_LOG_INFO, "deviceId=%u, tsId=%u, sqId=%u, count=%d.", deviceId, tsId, sqId, cnt);
+    RT_LOG(RT_LOG_INFO, "drvDevId=%u, tsId=%u, sqId=%u, count=%d.", deviceId, tsId, sqId, cnt);
 
     const drvError_t drvRet = halSqMsgSend(deviceId, &sendInfo);
     if (drvRet != DRV_ERROR_NONE) {
@@ -2176,7 +2176,7 @@ rtError_t NpuDriver::CqReportIrqWait(const uint32_t deviceId, const uint32_t tsI
     irqWaitOutputInfo.cqIdBitmap = getCqidList;
     irqWaitOutputInfo.cqIdBitmapSize = cqidListNum;  // input para
 
-    RT_LOG(RT_LOG_INFO, "Irq wait start, deviceId=%u, tsId=%u, groupId=%u.", deviceId, tsId, groupId);
+    RT_LOG(RT_LOG_INFO, "Irq wait start, drvDevId=%u, tsId=%u, groupId=%u.", deviceId, tsId, groupId);
 
     const drvError_t drvRet = halCqReportIrqWait(deviceId, &irqWaitInputInfo, &irqWaitOutputInfo);
     COND_RETURN_WARN(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
@@ -2233,7 +2233,7 @@ rtError_t NpuDriver::CqReportRelease(rtHostFuncCqReport_t * const report, const 
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_DEBUG, "deviceId=%u, cqId=%u, tsId=%u.", deviceId, cqId, tsId);
+    RT_LOG(RT_LOG_DEBUG, "drvDevId=%u, cqId=%u, tsId=%u.", deviceId, cqId, tsId);
 
     return RT_ERROR_NONE;
 }
@@ -2315,12 +2315,12 @@ rtError_t NpuDriver::SqBackup(const uint32_t deviceId, uint32_t *sqIdGroup, cons
     info.id_list = sqIdGroup;
     const drvError_t drvRet = halStreamBackup(deviceId, &info);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Backup NPU SQ failed, deviceId=%u, sqIdCnt=%zu, drvRet=%d",
+        DRV_ERROR_PROCESS(drvRet, "Backup NPU SQ failed, drvDevId=%u, sqIdCnt=%zu, drvRet=%d",
             deviceId, sqIdCnt, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_INFO, "Success to backup NPU SQ, drv deviceId=%u, sqIdCnt=%zu.", deviceId, sqIdCnt);
+    RT_LOG(RT_LOG_INFO, "Success to backup NPU SQ, drv drvDevId=%u, sqIdCnt=%zu.", deviceId, sqIdCnt);
     return RT_ERROR_NONE;
 }
 
@@ -2335,12 +2335,12 @@ rtError_t NpuDriver::SqRestore(const uint32_t deviceId, uint32_t *sqIdGroup, con
     info.id_list = sqIdGroup;
     const drvError_t drvRet = halStreamRestore(deviceId, &info);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Restore NPU SQ failed, deviceId=%u, sqIdCnt=%zu, drvRet=%d",
+        DRV_ERROR_PROCESS(drvRet, "Restore NPU SQ failed, drvDevId=%u, sqIdCnt=%zu, drvRet=%d",
             deviceId, sqIdCnt, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_INFO, "Success to restore NPU SQ, drv deviceId=%u, sqIdCnt=%zu.", deviceId, sqIdCnt);
+    RT_LOG(RT_LOG_INFO, "Success to restore NPU SQ, drv drvDevId=%u, sqIdCnt=%zu.", deviceId, sqIdCnt);
     return RT_ERROR_NONE;
 }
 
