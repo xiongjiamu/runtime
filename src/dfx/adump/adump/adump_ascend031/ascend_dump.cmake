@@ -11,6 +11,8 @@
 ####################### libascend_dump.so begin ###########################
 set(ascendDumpSrcList
     ${adumpServerSrcList}
+    ${adumpHostProtoSrcs}
+    ${adumpBaseProtoSrcs}
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/adx_exception_callback.cpp
     ${ADUMP_ADUMP_DIR}/adump_ascend031/exception/exception_dumper_platform.cpp
     ${ADUMP_ADUMP_DIR}/adump_ascend031/manage/adump_api_platform.cpp
@@ -94,7 +96,7 @@ target_compile_options(ascend_dump PRIVATE
     -Wextra
     -Wfloat-equal
     -Wformat
-    -fvisibility=hidden
+    -fvisibility=default
     -fvisibility-inlines-hidden
     $<$<CONFIG:Debug>:-ftrapv>
     $<$<CONFIG:Debug>:-D_FORTIFY_SOURCE=2 -Os>
