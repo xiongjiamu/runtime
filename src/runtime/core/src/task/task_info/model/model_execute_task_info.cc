@@ -92,6 +92,11 @@ rtError_t FreeFuncCallHostMemAndSvmMem(TaskInfo * const taskInfo)
 
 static rtError_t DfxCombineFuncCallDevMemAlloc(Model *model, TaskInfo * const taskInfo)
 {
+    if (model->GetBaseFuncCallSvmMem() != nullptr) {
+        RT_LOG(RT_LOG_INFO, "model_id=%u has alloc func call dev mem, no need to repeatedly malloc memory",
+            model->Id_());
+        return RT_ERROR_NONE;
+    }
     rtError_t ret;
     void *devMem = nullptr;
     void *dfxPtr = nullptr;
@@ -122,48 +127,47 @@ static rtError_t DfxCombineFuncCallDevMemAlloc(Model *model, TaskInfo * const ta
 
 static rtError_t DfxSplitFuncCallDevMemAlloc(Model *model, TaskInfo * const taskInfo)
 {
-    rtError_t ret;
-    void *devMem = nullptr;
-    void *devMemDfx = nullptr;
     Stream * const stream = taskInfo->stream;
     const Device *dev = stream->Device_();
-    constexpr bool readonly = true;
-    uint64_t allocSize = model->GetFunCallMemSize() + static_cast<uint64_t>(FUNC_CALL_INSTR_ALIGN_SIZE);
-    // alloc funcCall devMem which is readonly.
-    ret = dev->Driver_()->DevMemAlloc(&devMem, allocSize, RT_MEMORY_DDR, dev->Id_(), MODULEID_RUNTIME, true, readonly);
-    if ((ret != RT_ERROR_NONE) || (devMem == nullptr)) {
-        RT_LOG(RT_LOG_ERROR, "alloc funcCall memory failed, retCode=%#x, size=%" PRIu64 "(bytes), device_id=%u",
-                    ret, model->GetFunCallMemSize(), dev->Id_());
-        return ret;
+    if (model->GetBaseFuncCallSvmMem() == nullptr) {
+        void *devMem = nullptr;
+        constexpr bool readonly = true;
+        const uint64_t allocSize = model->GetFunCallMemSize() + static_cast<uint64_t>(FUNC_CALL_INSTR_ALIGN_SIZE);
+        // alloc funcCall devMem which is readonly.
+        const rtError_t ret = dev->Driver_()->DevMemAlloc(
+            &devMem, allocSize, RT_MEMORY_DDR, dev->Id_(), MODULEID_RUNTIME, true, readonly);
+        if ((ret != RT_ERROR_NONE) || (devMem == nullptr)) {
+            RT_LOG(RT_LOG_ERROR, "alloc funcCall memory failed, retCode=%#x, size=%" PRIu64 "(bytes), device_id=%u",
+                ret, model->GetFunCallMemSize(), dev->Id_());
+            return ret;
+        }
+        model->SetBaseFuncCallSvmMem(devMem);
+        // instr addr should align to 256b
+        if ((RtPtrToPtr<uintptr_t, void *>(devMem) & 0xFFULL) != 0ULL) {
+            // 2 ^ 8 is 256 align
+            const uintptr_t devMemAlign = (((RtPtrToPtr<uintptr_t, void *>(devMem)) >> 8U) + 1UL) << 8U;
+            devMem = RtPtrToPtr<void *, const uintptr_t>(devMemAlign);
+        }
+        model->SetFuncCallSvmMem(RtPtrToValue<const void *>(devMem));
     }
-    // alloc funcCall devMem for dfx, cannot use readonly and need align.
-    allocSize = TS_STARS_COND_DFX_SIZE + static_cast<uint64_t>(FUNC_CALL_INSTR_ALIGN_SIZE);
-    ret = dev->Driver_()->DevMemAlloc(&devMemDfx, allocSize, RT_MEMORY_DDR, dev->Id_());
-    if ((ret != RT_ERROR_NONE) || (devMemDfx == nullptr)) {
-        (void)dev->Driver_()->DevMemFree(devMem, dev->Id_());
-        devMem = nullptr;
-        RT_LOG(RT_LOG_ERROR, "alloc funcCall dfx memory failed, retCode=%#x, size=%" PRIu64 "(bytes), device_id=%u",
-                    ret, model->GetFunCallMemSize(), dev->Id_());
-        return ret;
+    if (model->GetFuncCallDfxBaseSvmMem() == nullptr) {
+        void *devMemDfx = nullptr;
+        // alloc funcCall devMem for dfx, cannot use readonly and need align.
+        const uint64_t allocSize = TS_STARS_COND_DFX_SIZE + static_cast<uint64_t>(FUNC_CALL_INSTR_ALIGN_SIZE);
+        const rtError_t ret = dev->Driver_()->DevMemAlloc(&devMemDfx, allocSize, RT_MEMORY_DDR, dev->Id_());
+        if ((ret != RT_ERROR_NONE) || (devMemDfx == nullptr)) {
+            RT_LOG(RT_LOG_ERROR, "alloc funcCall dfx memory failed, retCode=%#x, size=%" PRIu64 "(bytes), device_id=%u",
+                        ret, model->GetFunCallMemSize(), dev->Id_());
+            return ret;
+        }
+        model->SetFuncCallDfxBaseSvmMem(devMemDfx);
+        if ((RtPtrToPtr<uintptr_t, void *>(devMemDfx) & 0xFFULL) != 0ULL) {
+            // 2 ^ 8 is 256 align
+            const uintptr_t devMemDfxAlign = (((RtPtrToPtr<uintptr_t, void *>(devMemDfx)) >> 8U) + 1UL) << 8U;
+            devMemDfx = RtPtrToPtr<void *, const uintptr_t>(devMemDfxAlign);
+        }
+        model->SetDfxPtr(devMemDfx);
     }
-
-    model->SetBaseFuncCallSvmMem(devMem);
-    // instr addr should align to 256b
-    if ((RtPtrToPtr<uintptr_t, void *>(devMem) & 0xFFULL) != 0ULL) {
-        // 2 ^ 8 is 256 align
-        const uintptr_t devMemAlign = (((RtPtrToPtr<uintptr_t, void *>(devMem)) >> 8U) + 1UL) << 8U;
-        devMem = RtPtrToPtr<void *, const uintptr_t>(devMemAlign);
-    }
-    model->SetFuncCallSvmMem(RtPtrToValue<const void *>(devMem));
-
-    model->SetFuncCallDfxBaseSvmMem(devMemDfx);
-    if ((RtPtrToPtr<uintptr_t, void *>(devMemDfx) & 0xFFULL) != 0ULL) {
-        // 2 ^ 8 is 256 align
-        const uintptr_t devMemDfxAlign = (((RtPtrToPtr<uintptr_t, void *>(devMemDfx)) >> 8U) + 1UL) << 8U;
-        devMemDfx = RtPtrToPtr<void *, const uintptr_t>(devMemDfxAlign);
-    }
-    model->SetDfxPtr(devMemDfx);
-
     return RT_ERROR_NONE;
 }
 
@@ -173,7 +177,6 @@ rtError_t AllocFuncCallMemForModelExecuteTask(TaskInfo * const taskInfo, rtStars
     std::vector<uint64_t> streamSvmAddrArr;
     ModelExecuteTaskInfo *modelExecuteTaskInfo = &(taskInfo->u.modelExecuteTaskInfo);
     Model* model = modelExecuteTaskInfo->model;
-    rtError_t ret;
 
     std::list<Stream *> const headStmList = model->GetHeadStreamList_();
     for (Stream * const stm : headStmList) {
@@ -188,11 +191,13 @@ rtError_t AllocFuncCallMemForModelExecuteTask(TaskInfo * const taskInfo, rtStars
     COND_RETURN_ERROR((headSqArrMax == 0ULL), RT_ERROR_MODEL_EXECUTOR, "model stream para error, headSqArrMax=%" PRIu64,
                       headSqArrMax);
 
-    const uint64_t funCallMemSize =
-        sizeof(RtStarsModelExeFuncCall) + (headSqArrMax + streamSvmArrMax) * sizeof(uint64_t);
-    model->SetFunCallMemSize(funCallMemSize);
+    if (model->GetFuncCallHostMem() == nullptr) {
+        const uint64_t funCallMemSize =
+            sizeof(RtStarsModelExeFuncCall) + (headSqArrMax + streamSvmArrMax) * sizeof(uint64_t);
+        model->SetFunCallMemSize(funCallMemSize);
+        model->SetFuncCallHostMem(malloc(funCallMemSize));
+    }
 
-    model->SetFuncCallHostMem(malloc(funCallMemSize));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, model->GetFuncCallHostMem() == nullptr, RT_ERROR_MEMORY_ALLOCATION,
                                "alloc funcCall memory failed.");
 
@@ -200,7 +205,7 @@ rtError_t AllocFuncCallMemForModelExecuteTask(TaskInfo * const taskInfo, rtStars
            model->GetFunCallMemSize());
 
     //save data to funcCallHostMem
-    ret = SaveFuncCallDataForModelExecuteTask(taskInfo, headSqArr, streamSvmAddrArr);
+    rtError_t ret = SaveFuncCallDataForModelExecuteTask(taskInfo, headSqArr, streamSvmAddrArr);
     COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "save funcCall data failed, retCode=%#x.", ret);
 
     if (taskInfo->stream->Device_()->IsSupportFeature(
