@@ -605,8 +605,8 @@ rtError_t NpuDriver::BufEventTrigger(const char_t * const name)
     COND_RETURN_WARN(&halQueueCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halQueueCreate does not exist.");
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, queAttr->depth < RT_MQ_DEPTH_MIN, RT_ERROR_INVALID_VALUE,
-        "mem queue depth=%u, it can't be less than %u, name=%s.",
-        queAttr->depth, RT_MQ_DEPTH_MIN, queAttr->name);
+        "Call driver api MemQueueCreate failed, drvRetCode=%d, depth=%u, minDepth=%u, name=%s",
+        RT_ERROR_INVALID_VALUE, queAttr->depth, RT_MQ_DEPTH_MIN, queAttr->name);
 
     QueueAttr attr = {};
     const errno_t ret = strcpy_s(attr.name, sizeof(attr.name), queAttr->name);
