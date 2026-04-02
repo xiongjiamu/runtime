@@ -5479,7 +5479,6 @@ TEST_F(ApiDavidTest, test_stream_debug_register_task_on_david)
 
     error = rtDebugUnRegisterForStream(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
     stream_->SetSqBaseAddr(oldSqAddr);
     free(sqe);
     sqe = nullptr;
