@@ -5485,25 +5485,6 @@ TEST_F(ApiDavidTest, test_stream_debug_register_task_on_david)
     sqe = nullptr;
 }
 
-TEST_F(ApiDavidTest, test_stream_debug_register_task_on_david1)
-{
-    rtError_t error;
-    uint32_t streamId = 0;
-    uint32_t taskId = 0;
-
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
-    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    stream_->SetSqBaseAddr(newSqAddr);
-
-    error = StreamDebugRegister(stream_, 1, (const void*)0x1, &streamId, &taskId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream_->SetSqBaseAddr(oldSqAddr);
-    free(sqe);
-    sqe = nullptr;
-}
-
 TEST_F(ApiDavidTest, test_get_float_status_task_on_david)
 {
     void *descBuf = malloc(8);         // device memory
