@@ -388,7 +388,8 @@ install(FILES
 
 # TODO: ge so packed temporarily for debugging, this need be reverted after ge code has been moved to ge repository.
 install(TARGETS acl_rt acl_rt_impl acl_tdt_queue acl_tdt_channel runtime xpu_tprt runtime_common runtime_v100 runtime_v201
-        mmpa static_mmpa error_manager platform awatchdog_share runtime_v200
+        mmpa static_mmpa platform error_manager awatchdog_share runtime_v200 platform_headers
+        EXPORT runtime-targets
         LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
         ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
@@ -399,11 +400,6 @@ if(TARGET shared_c_sec)
             ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     )
 endif()
-
-install(TARGETS platform
-        LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
-        ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
-)
 
 install(TARGETS platform stub_acl_rt stub_acl_tdt_channel stub_acl_tdt_queue stub_acl_prof stub_error_manager ascend_hal_stub
         LIBRARY DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/devlib/linux/${TARGET_ARCH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
@@ -419,31 +415,37 @@ install(FILES
 
 # cpu scheduler targets 
 install(TARGETS ${SCHED_TARGETS}
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
-install(TARGETS alog unified_dlog
+install(TARGETS alog unified_dlog slog_headers
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS adcore ascend_dump adump_server ascend_dump_static
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS profapi_share msprofiler_fwk_share profimpl_fwk_share
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS atrace_share
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS asc_dumper
+    EXPORT runtime-targets
     RUNTIME DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
@@ -483,11 +485,13 @@ install(FILES
 )
 
 install(TARGETS queue_schedule_so
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
  
 install(TARGETS queue_schedule
+    EXPORT runtime-targets
     RUNTIME DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )

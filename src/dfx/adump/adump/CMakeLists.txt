@@ -45,6 +45,7 @@ target_include_directories(adump_headers INTERFACE
     $<INSTALL_INTERFACE:include/adump/external>
 )
 
+install(TARGETS adump_headers EXPORT runtime-targets)
 ########################### build artifacts ##########################
 if(PRODUCT)
     if(PRODUCT STREQUAL "ascend031")
