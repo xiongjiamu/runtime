@@ -943,7 +943,6 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_debug_register_for_stream)
     InitByStream(&task, stream_);
     rtError_t error;
     uint64_t addr = 0x1000;
-
     error = DebugRegisterForStreamTaskInit(&task, 0, &addr, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
