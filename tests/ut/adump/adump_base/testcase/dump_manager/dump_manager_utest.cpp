@@ -120,7 +120,7 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_Success)
 
 TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_NullStream)
 {
-    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_stats.json");
+    std::string validConfigData = ReadFileToString(JSON_BASE "datadump/dump_data_tensor.json");
     int32_t ret = DumpManager::Instance().SetDumpConfig(validConfigData.c_str(), validConfigData.size());
     ASSERT_EQ(ret, ADUMP_SUCCESS);
 
@@ -219,7 +219,6 @@ TEST_F(DumpManagerUtest, Test_DumpOperatorV2_WithCapture_MultipleTensors)
         tensors.push_back(tensor);
     }
 
-    
     rtStream_t stream = reinterpret_cast<rtStream_t>(0x1);
     ret = DumpManager::Instance().DumpOperatorV2("Mul", "mul_op", tensors, stream);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
@@ -287,7 +286,7 @@ TEST_F(DumpManagerUtest, Test_StartDumpArgs_CallbackNoDeadlock)
     ret = DumpManager::Instance().StopDumpArgs();
     EXPECT_EQ(ret, ADUMP_SUCCESS);
 
-    system("rm -rf ./llt_test_dump_args");
-
     DumpManager::Instance().StopDataDumpServer();
+    DumpManager::Instance().opInfoRecordPath_.clear();
+    system("rm -rf ./llt_test_dump_args");
 }

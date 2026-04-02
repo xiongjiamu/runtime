@@ -177,7 +177,7 @@ static const DevProperties CHIP_CLOUD_PROPERTIES = {
     .cmoDDRStructInfoSize = 0U,
     .streamWaitEventTimeout = StreamWaitEventTimeout::NOT_SUPPORT,
     .timelineEventId = TIMELINE_EVENT_ID_DEFAULT,
-    .deviceSatStatusImpl = 1U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::DEVICE_SAT_STATUS_CONTEXT_LEVEL,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_SET_ALIGN_SIZE,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_MEM_SYNC_ADAPTER,
     .eventPoolSize = 0U,
@@ -186,6 +186,8 @@ static const DevProperties CHIP_CLOUD_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD, CHIP_CLOUD_PROPERTIES);
 }

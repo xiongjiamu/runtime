@@ -8,17 +8,17 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 if (ENABLE_OPEN_SRC)
-    message(STATUS "openssl libpath: ${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9")
+    message(STATUS "openssl libpath: ${CANN_3RD_LIB_PATH}/lib_cache/openssl-3.0.9")
     find_file(CRYPTO_LIB_PATH
         NAMES libcrypto.a
-        PATHS ${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9
+        PATHS ${CANN_3RD_LIB_PATH}/lib_cache/openssl-3.0.9
         PATH_SUFFIXES lib lib64
         NO_DEFAULT_PATH)
     if (CRYPTO_LIB_PATH)
         message(STATUS "Use local libcrypto: ${CRYPTO_LIB_PATH}")
-        if (EXISTS "${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9/include/openssl/sha.h")
-            message(STATUS "local sha.h: ${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9/include/openssl/sha.h")
-            set(CRYPTO_INCLUDE_DIR "${OPEN_SOURCE_DIR}/lib_cache/openssl-3.0.9/include")
+        if (EXISTS "${CANN_3RD_LIB_PATH}/lib_cache/openssl-3.0.9/include/openssl/sha.h")
+            message(STATUS "local sha.h: ${CANN_3RD_LIB_PATH}/lib_cache/openssl-3.0.9/include/openssl/sha.h")
+            set(CRYPTO_INCLUDE_DIR "${CANN_3RD_LIB_PATH}/lib_cache/openssl-3.0.9/include")
         else()
             set(CRYPTO_INCLUDE_DIR)
         endif()
@@ -26,8 +26,8 @@ if (ENABLE_OPEN_SRC)
         include(ExternalProject)
 
         # ========== 基本路径配置 ==========
-        if (EXISTS "${OPEN_SOURCE_DIR}/openssl-openssl-3.0.9.tar.gz")
-            set(OPENSSL_TARBALL ${OPEN_SOURCE_DIR}/openssl-openssl-3.0.9.tar.gz)
+        if (EXISTS "${CANN_3RD_LIB_PATH}/openssl-openssl-3.0.9.tar.gz")
+            set(OPENSSL_TARBALL ${CANN_3RD_LIB_PATH}/openssl-openssl-3.0.9.tar.gz)
         else()
             set(OPENSSL_TARBALL https://gitcode.com/cann-src-third-party/openssl/releases/download/openssl-3.0.9/openssl-openssl-3.0.9.tar.gz)
         endif()
@@ -71,11 +71,16 @@ if (ENABLE_OPEN_SRC)
         # ========== 构建命令 ==========
         set(OPENSSL_MAKE_CMD $(MAKE))
         set(OPENSSL_INSTALL_CMD $(MAKE) install_dev)
+        set(OPENSSL_DOWNLOAD_TIMESTAMP_ARG)
+        if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+            list(APPEND OPENSSL_DOWNLOAD_TIMESTAMP_ARG DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+        endif()
         # ========== ExternalProject_Add ==========
-        if (NOT EXISTS "${OPEN_SOURCE_DIR}/openssl/Configure")
+        if (NOT EXISTS "${CANN_3RD_LIB_PATH}/openssl/Configure")
             message("openssl:not use cache")
             ExternalProject_Add(openssl_project
                 URL ${OPENSSL_TARBALL}                        # 从本地 tar.gz 获取源码
+                ${OPENSSL_DOWNLOAD_TIMESTAMP_ARG}
                 #URL_HASH SHA256=SKIP                          # 可加校验哈希，也可用 SKIP
                 DOWNLOAD_DIR ${CMAKE_BINARY_DIR}/downloads
                 SOURCE_DIR ${OPENSSL_SRC_DIR}                 # 解压后的源码目录
@@ -96,7 +101,7 @@ if (ENABLE_OPEN_SRC)
         else()
             message("compile openssl use cache")
             ExternalProject_Add(openssl_project
-                SOURCE_DIR ${OPEN_SOURCE_DIR}/openssl
+                SOURCE_DIR ${CANN_3RD_LIB_PATH}/openssl
                 CONFIGURE_COMMAND
                     unset CROSS_COMPILE &&
                     export NO_OSSL_RENAME_VERSION=1 &&

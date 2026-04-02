@@ -423,6 +423,7 @@ typedef enum {
     INFO_TYPE_UB_QOS_INFO,
     INFO_TYPE_UB_CONFIG_INFO,
     INFO_TYPE_QOS_MASTER_CONFIG,
+    INFO_TYPE_EVENT_RESUME,
 } DEV_INFO_TYPE;
 
 /**
@@ -1904,7 +1905,9 @@ typedef drvError_t DVresult;
 #define DV_MEM_LOCK_DEV_DVPP    0x0020
 #define DV_MEM_LOCK_HOST_AGENT  0x0040
 #define DV_MEM_USER_MALLOC      0x0080
+#define DV_MEM_USER_REGISTER    0x0100
 #define DV_MEM_UVM              0x0200
+#define DV_MEM_SOMA             0x0400
 
 #define DV_MEM_RESV 8
 struct DVattribute {
@@ -1916,6 +1919,7 @@ struct DVattribute {
     /**< DV_MEM_LOCK_DEV_DVPP   : dev_dvpp mapped memory & lock dev */
     /**< DV_MEM_LOCK_HOST_AGENT : host agent mapped memory & lock host */
     /**< DV_MEM_USER_MALLOC     : not svm addr range, default user malloc */
+    /**< DV_MEM_USER_REGISTER   : user malloc host memory registered by halHostRegister */
     UINT32 memType;
     UINT32 resv1;
     UINT32 resv2;
@@ -5670,6 +5674,18 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t v
  * @return   0 for success, others for fail
  */
 DLLEXPORT DV_ONLINE drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
+
+/**
+ * @ingroup driver
+ * @brief trigger the memory pool shrinking
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in/out]  size: reserved memory size after shrinking
+ * @param [in]  poolUsedSize: busy memory size in memory pool
+ * @param [in]  poolFreeSize: free memory size in memory pool
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT DV_ONLINE drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
 
 #ifdef __cplusplus
 }

@@ -156,7 +156,7 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .cmoDDRStructInfoSize = 0U,
     .streamWaitEventTimeout = StreamWaitEventTimeout::NOT_SUPPORT,
     .timelineEventId = TIMELINE_EVENT_ID,
-    .deviceSatStatusImpl = 1U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::DEVICE_SAT_STATUS_CONTEXT_LEVEL,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_ADVISE_4G,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_HAL,
     .eventPoolSize = 0U,
@@ -165,6 +165,8 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .aicNumForCoreStack = 4U,
     .engineWaitCompletionTImeout = ENGINE_WAIT_COMPLETION_TIMEOUT,
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_610LITE, CHIP_610LITE_PROPERTIES);
