@@ -20,24 +20,6 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForCmoTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    Model *cmoModel = stm->Model_();
-    CmoTaskInfo * const cmoTsk = &(taskInfo->u.cmoTask);
-    if ((cmoModel != nullptr) && (cmoModel->GetModelType() == RT_MODEL_NORMAL)){
-        // CmoTask for model stream.
-        ConstructDavidCmoAddrSqe(taskInfo, davidSqe, sqBaseAddr);
-    } else {
-        if ((cmoTsk->cmoSqeInfo.opCode == RT_CMO_PREFETCH) || (cmoTsk->cmoSqeInfo.opCode == RT_CMO_WRITEBACK)) {
-            ConstructDavidCmoSqe(taskInfo, davidSqe, sqBaseAddr);
-        } else {
-            ConstructDavidCmoSdmaSqe(taskInfo, davidSqe, sqBaseAddr);
-        }
-    }
-}
-
 static void ConstructDavidPcieDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
@@ -51,7 +33,8 @@ static void ConstructDavidPcieDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t * c
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->sqeLength = 0U;
     sqe->isConverted = 1U;
-    sqe->dieId = 0U; // The default value of dieId in pcie sqe is 0.
+    sqe->dieId = 0U;
+    // The default value of dieId in pcie sqe is 0.
     const uint64_t sqAddr = RtPtrToValue(memcpyAsyncTaskInfo->dmaAddr.phyAddr.src);
     sqe->pcieDmaSqAddrLow = static_cast<uint32_t>(sqAddr & MASK_32_BIT);
     sqe->pcieDmaSqAddrHigh = static_cast<uint32_t>(sqAddr >> UINT32_BIT_NUM);
@@ -91,8 +74,8 @@ static void ConstructDavidAsyncDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t *c
     PrintDavidSqe(sqeAddr, "AsyncDmaTaskPart2");
 
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, copyType=%u, src=%#" PRIx64 ", dst=%#" PRIx64,
-            stream->Id_(), taskInfo->id, memcpyAsyncTaskInfo->copyType, memcpyAsyncTaskInfo->src,
-            memcpyAsyncTaskInfo->destPtr);
+             stream->Id_(), taskInfo->id, memcpyAsyncTaskInfo->copyType, memcpyAsyncTaskInfo->src,
+             memcpyAsyncTaskInfo->destPtr);
     return;
 }
 
@@ -137,7 +120,7 @@ static void ConstructDavidMemcpySqeForOpCode(TaskInfo * const taskInfo, rtDavidS
     }
 
     const bool isReduce = ((copyKind == RT_MEMCPY_SDMA_AUTOMATIC_ADD) || (copyKind == RT_MEMCPY_SDMA_AUTOMATIC_MAX) ||
-                           (copyKind == RT_MEMCPY_SDMA_AUTOMATIC_MIN) || (copyKind == RT_MEMCPY_SDMA_AUTOMATIC_EQUAL));
+                            (copyKind == RT_MEMCPY_SDMA_AUTOMATIC_MIN) || (copyKind == RT_MEMCPY_SDMA_AUTOMATIC_EQUAL));
 
     RtDavidStarsMemcpySqe *const sqe = &(davidSqe->memcpyAsyncSqe);
     sqe->opcode = isReduce ? GetOpcodeForReduce(taskInfo) : 0U;
@@ -180,5 +163,6 @@ void ConstructDavidSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtDavidSqe_t
         taskInfo->stream->Device_()->Id_(), static_cast<int32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id),
         memcpyAsyncTaskInfo->copyType);
 }
+
 }  // namespace runtime
 }  // namespace cce
