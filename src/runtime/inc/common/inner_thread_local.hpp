@@ -11,9 +11,21 @@
 #ifndef RUNTIME_INNER_THREAD_LOCAL_CONTAINER_HPP
 #define RUNTIME_INNER_THREAD_LOCAL_CONTAINER_HPP
 
+#include <cstdint>  // Phase 2.1: Add uint64_t, uint32_t, uint8_t
+#include <atomic>   // Phase 2.1: Add std::atomic
 #include "base.hpp"
 #include "osal.hpp"
 #include "api.hpp"
+#include "reference.hpp"  // Phase 2.1: Add RefObject template
+
+// Phase 2.1: Forward declarations
+namespace cce {
+namespace runtime {
+class Context;
+class Device;
+enum class rtStreamCaptureMode : int32_t;
+}
+}
 
 namespace cce {
 namespace runtime {
@@ -24,6 +36,9 @@ public:
 
     static Context* GetCurCtx(void);
     static void SetCurCtx(Context * const inCurCtx);
+
+    static uint64_t GetCurCtxGeneration(void);  // Phase 2.1: Get TLS-cached context generation
+    static void SetCurCtxGeneration(const uint64_t generation);  // Phase 2.1: Set TLS-cached context generation
 
     static RefObject<Context *>* GetCurRef(void);
     static void SetCurRef(RefObject<Context *> * const inCurRef);
@@ -57,6 +72,7 @@ private:
     static __THREAD_LOCAL__ uint32_t lastStreamId_;
     static __THREAD_LOCAL__ uint32_t tsId_;
     static __THREAD_LOCAL__ Context *curCtx_;
+    static __THREAD_LOCAL__ uint64_t curCtxGeneration_ = 0ULL;  // Phase 2.1: TLS-cached context generation
     static __THREAD_LOCAL__ RefObject<Context *> *curRef_;
     static __THREAD_LOCAL__ Device *device_;
 

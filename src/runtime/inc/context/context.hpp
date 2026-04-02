@@ -33,6 +33,7 @@
 #include "task_to_sqe.hpp"
 #include "context_manage.hpp"
 #include "context_protect.hpp"
+#include "context_op_guard.hpp"
 #include "rts/rts.h"
 #include "mmpa_linux.h"
 
@@ -50,6 +51,14 @@
         COND_PROC_RETURN_WARN(!flag, (ERRCODE), PROC, "ctx is NULL!"); \
     } \
     const ContextProtect tmpCtx##Cp(tmpCtx);
+
+// 新增：基于 CheckContextUsable 的校验宏（Phase 1.4）
+#define CHECK_CONTEXT_USABLE_WITH_RETURN(tmpCtx, ERRCODE) \
+    { \
+        const bool isValidFlag = ContextManage::CheckContextUsable((tmpCtx)); \
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, !isValidFlag, (ERRCODE), "ctx is NULL!"); \
+    } \
+    const ContextOpGuard tmpCtx##Cp(tmpCtx);
 
 #define RT_STARS_MODEL_RDMADB_TASK_NUM (2U)
 namespace cce {
@@ -73,7 +82,42 @@ enum TearDownStatus {
     TEARDOWN_NOT_EXECUTE   = 0,      // TDT threads is idle
     TEARDOWN_WORKING       = 1,      // TDT threads is working
     TEARDOWN_ERROR         = 2,      // TDT threads begin to stop
-    TEARDOWN_SUCCESS       = 3       // TDT threads stopped
+    TEARDOWN_SUCCESS       = 3,       // TDT threads stopped
+};
+
+// Context 类型区分（两维状态模型第一维）
+enum class ContextKind : uint8_t {
+    PRIMARY_SLOT = 0,   // Primary Context slot 常驻，payload 可重建
+    USER_CTX = 1,       // User Context，可物理销毁
+};
+
+// Context 状态机枚举（八状态模型，参考 CUDA CUIctxState）
+// 注意：使用 enum class 避免 namespace 污染，需用 ContextState::ACTIVE 等方式引用
+enum class ContextState : uint32_t {
+    UNINITIALIZED = 0,  // 对象存在，payload 未初始化
+    INITIALIZING,       // 正在分配 channel/buffer/kernel
+    ACTIVE,             // 正常可用（唯一允许用户操作的状态）
+    FINALIZING,         // 用户操作被阻断，内部可做最后收尾
+    FINALIZED,          // 收尾完成，不再接受任何 work
+    DEINITIALIZING,     // 正在拆资源，不可逆
+    DEAD,               // 明确标记可回收（User Context 最终状态）
+    BROKEN              // Setup 失败
+};
+
+// 状态机核心结构体 — 生命周期元信息，与 Context 对象同生共死
+// 设计参考：CUDA persistentState 分离模式
+struct ContextCore {
+    static constexpr uint64_t CONTEXT_MAGIC = 0xDEADBADULL;  // 魔法校验常量，统一引用
+
+    std::atomic<uint64_t> magic{0};                              // 魔法校验：Setup 成功后设为 CONTEXT_MAGIC
+    std::atomic<ContextState> state_{ContextState::UNINITIALIZED}; // 当前状态（高频读取用 atomic）
+    std::atomic<uint64_t> generation{0};                         // 代际计数器，防 ABA 问题（从 0 开始，Setup 时递增到 1）
+    std::atomic<uint32_t> activeOps_{0};                         // 正在进行的操作数（替代旧的 count_）
+    std::atomic<uint32_t> childRefs_{0};                         // 子资源引用数（Stream/Event/Model）
+    std::atomic<uint32_t> threadBindRefs_{0};                    // 线程绑定引用数
+    ContextKind kind{ContextKind::USER_CTX};                      // 区分 PRIMARY_SLOT / USER_CTX
+    std::mutex stateMtx_;                                        // 状态转换锁（写入时 mutex 保护）
+    Device *device_{nullptr};                                    // 关联的 Device 指针
 };
 
 constexpr uint64_t MEM_BLOCK_SIZE = 64ULL * 1024ULL * 1024ULL; // 64MB:64 * 1024 * 1024
@@ -88,10 +132,45 @@ public:
 };
 
 class Context : public NoCopy {
+    // 允许 ContextOpGuard 访问 core_（用于析构时 activeOps_--）
+    friend class ContextOpGuard;
+
 public:
     static constexpr uint64_t MEM_ALIGN_SIZE = 0x40ULL;
     Context(Device * const ctxDevice, const bool primaryCtx);
     ~Context() override;
+
+    // ========== 状态机访问方法（Phase 1.9） ==========
+
+    // 获取魔法校验值
+    uint64_t GetMagic() const { return core_.magic.load(std::memory_order_relaxed); }
+
+    // 获取当前状态
+    ContextState GetState() const { return core_.state_.load(std::memory_order_acquire); }
+
+    // 获取代际计数器值
+    uint64_t GetGeneration() const { return core_.generation.load(std::memory_order_acquire); }
+
+    // Pin 当前活跃操作：原子递增 activeOps + 二次状态检查
+    // 正确语义：允许多个并发操作同时 pin，只要状态是 ACTIVE
+    bool PinActiveOp()
+    {
+        core_.activeOps_.fetch_add(1, std::memory_order_relaxed);
+        // 二次状态检查：如果状态不是 ACTIVE，回退并返回 false
+        if (core_.state_.load(std::memory_order_acquire) != ContextState::ACTIVE) {
+            core_.activeOps_.fetch_sub(1, std::memory_order_relaxed);
+            return false;
+        }
+        return true;
+    }
+
+    // Unpin 活跃操作（由 ContextOpGuard 析构时调用）
+    void UnpinActiveOp()
+    {
+        core_.activeOps_.fetch_sub(1, std::memory_order_relaxed);
+    }
+
+    // ========== 原有 Context 接口 ==========
 
     // init context
     virtual rtError_t Setup();
@@ -360,19 +439,20 @@ public:
 
     rtError_t LaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, Stream * const stm, const void *reserve) const;
 
+    // 已迁移到 core_.activeOps_（Phase 1.8）
     void ContextInUse()
     {
-        count_++;
+        core_.activeOps_.fetch_add(1, std::memory_order_relaxed);
     }
 
     uint64_t ContextOutUse()
     {
-        return --count_;
+        return core_.activeOps_.fetch_sub(1, std::memory_order_relaxed);
     }
 
     uint64_t GetCount()
     {
-        return count_;
+        return core_.activeOps_.load(std::memory_order_relaxed);
     }
 
     void SetContextDeleteStatus()
@@ -439,8 +519,8 @@ public:
 
     rtError_t LaunchKernelPrepare(Kernel *&registeredKernel,
         Program *&prog, uint32_t &kernelType, Module *&mdl, const void * const stubFunc,
-        uint64_t &addr1, uint64_t &addr2, void * const progHandle, const uint64_t tilingKey, uint32_t &prefetchCnt1,
-        uint32_t &prefetchCnt2);
+        uint64_t &addr1, uint64_t &addr2, void * const progHandle, const uint64_t tilingKey,
+        uint32_t &prefetchCnt1, uint32_t &prefetchCnt2);
     rtError_t LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
                                  ArgLoaderResult &result, const Program * const programPtr);
     rtError_t SyncStreamsWithTimeout(const std::list<Stream *> &streams, int32_t timeout, const mmTimespec start) const;
@@ -539,74 +619,13 @@ public:
     rtError_t CreateContextCallBackThread();
     void DestroyContextCallBackThread();
     std::mutex callbackTheadMutex_;
-    virtual rtError_t CheckStatus(const Stream * const stm = nullptr, const bool isBlockDefault = true);
-    rtError_t CheckTaskSend(const TaskInfo * const workTask);
-    // ctxMode_ 只是遇错模式的配置,是否出错从GetFailureError获取.
-    TsStreamFailureMode GetCtxMode() const
-    {
-        return ctxMode_;
-    }
-    void SetCtxMode(const TsStreamFailureMode flag)
-    {
-        ctxMode_ = flag;
-    }
-    rtError_t SyncAllStreamToGetError();
-    void ProcessReportFastRingBuffer() const;
-    rtError_t TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
-        const CaptureModel * const excludeMdl);
-    void PushContextErrMsg();
-    void PopContextErrMsg();
-
-private:
-    rtError_t Init();
-    rtError_t OnlineStreamInit(const rtChipType_t chipType);
-
-    rtError_t ConfigPCTraceTask(const Kernel * const registeredKernel, std::shared_ptr<PCTrace> &rtPCTrace,
-        const uint32_t coreDim, Stream * const stm, const uint16_t taskId, Module * const mdl);
-    virtual rtError_t TearDownStream(Stream *stm, bool flag = true) const;
-    bool IsStreamNotSync(const uint32_t flags) const;
-
-    void TryAllocFastCq();
-
-    rtError_t CheckCaptureModelValidity(Model * const captureMdl) const;
-
-protected:
-    Device *device_;
-
-private:
-    Stream *defaultStream_;
-    Stream *onlineStream_;   /* process online task */
-
-    std::list<Stream *> streams_;
-    SpinLock modelLock_;
-    std::list<Model *> models_;
-
-    std::mutex moduleLock_;
-    ObjAllocator<Module *> *moduleAllocator_;
-
-    bool isPrimary_;
-    rtTaskGenCallback taskGenCallback_;
-    std::atomic<uint64_t> count_;
-    Atomic<bool> isNeedDelete_;
-    std::atomic<TearDownStatus> tearDownStatus_;
-    bool infMode_;
-    void *overflowAddr_ = nullptr;
-    uint64_t overflowAddrOffset_ = INVALID_CONTEXT_OVERFLOW_OFFSET;
-    std::vector<std::pair<bool, int64_t>> sysParamOpt_;
-    std::mutex sysParamOptLock_;
-    Atomic<rtError_t> failureError_;
-    bool containAicpuExecuteModel_ = false;
-    Atomic<rtError_t> lastErr_;
-    std::mutex captureLock_;
-    rtStreamCaptureMode captureMode_{RT_STREAM_CAPTURE_MODE_MAX};
-    uint32_t captureModeRefNum_[RT_STREAM_CAPTURE_MODE_MAX] = {0U};
-    bool isForceReset_ = false;
     Atomic<bool> callBackThreadExist_;
     ContextCallBack threadCallBack_;
     std::unique_ptr<Thread> hostFuncCallBackThread_;
     uint64_t callBackThreadId_;
     TsStreamFailureMode ctxMode_ = CONTINUE_ON_FAILURE;
     std::mutex errMsgLock_;
+    ContextCore core_;  // 状态机核心结构体（Phase 1.5）
 #ifndef CFG_DEV_PLATFORM_PC
     std::vector<error_message::ErrorItem> errMsg_;
 #endif
