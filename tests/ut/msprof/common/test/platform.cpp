@@ -882,6 +882,7 @@ TEST_F(COMMON_PLATFORM_TEST, DavidPlatformTest) {
     EXPECT_EQ(true, platform->CheckIfSupport(featureType));
 
     EXPECT_EQ(true, platform->CheckIfSupport(PLATFORM_COLLECTOR_ACP));
+    EXPECT_EQ(true, platform->CheckIfSupport(PLATFORM_TASK_TRACE_L3));
 
     std::string l2Switch = "on";
     std::string l2Events = "";
@@ -978,6 +979,7 @@ TEST_F(COMMON_PLATFORM_TEST, DavidV121PlatformTest) {
     EXPECT_EQ(true, platform->CheckIfSupport(featureType));
 
     EXPECT_EQ(true, platform->CheckIfSupport(PLATFORM_COLLECTOR_ACP));
+    EXPECT_EQ(true, platform->CheckIfSupport(PLATFORM_TASK_TRACE_L3));
 
     std::string l2Switch = "on";
     std::string l2Events = "";
