@@ -213,6 +213,7 @@ rtError_t CtrlSQ::SendModelBindMsg(Model * const mdl, Stream * const streamIn, c
 
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
+    streamIn->SetIsTsBind(true);
     return RT_ERROR_NONE;
 }
 

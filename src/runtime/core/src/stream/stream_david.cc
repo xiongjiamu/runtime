@@ -1187,10 +1187,13 @@ rtError_t DavidStream::StreamTaskClean()
             COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream fail, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
             (void)Context_()->TearDownStream(slave, true);
         }
+        error = Model_()->ModelUnBindTaskSubmit(this, true);
+        COND_RETURN_ERROR(error, "Stream unbind failed, stream_id=%d, retCode=%#x!", streamId, static_cast<uint32_t>(error));
+        Model_()->ModelPushFrontStream(this);
+        error = ReBuildStreamId();
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ReBuildStreamId fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
         autoSplitCtx_->slaveStreams.clear();
         autoSplitCtx_->curStreamSqeCount = 0;
-        error = UnBindSq();
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnBindSq fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     }
     ModelTaskClean();
     COND_PROC((IsAutoSplitSq()), return RT_ERROR_NONE);
