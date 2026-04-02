@@ -1539,9 +1539,12 @@ rtError_t NpuDriver::AllocFastRingBufferAndDispatch(void ** const dptr, const ui
         static_cast<uint64_t>(MEM_CONTIGUOUS_PHY);
     drvFlag = FlagAddModuleId(drvFlag, moduleId);
     drvError_t drvRet = halMemAlloc(&ptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] halMemAlloc failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
-        "drvFlag=%#" PRIx64 ", moduleId=%hu", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId,
+            "Call driver api halMemAlloc failed, drvRetCode=%d, size=%" PRIu64 "(bytes), deviceId=%u, "
+            "drvFlag=%#" PRIx64 ", moduleId=%hu", static_cast<int32_t>(drvRet), size, deviceId, drvFlag, moduleId);
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
 
     COND_PROC_RETURN_ERROR(&halSetMemSharing == nullptr, RT_ERROR_DRV_NOT_SUPPORT, (void)halMemFree(ptr);,
         "[drv api] halSetMemSharing does not exist.");

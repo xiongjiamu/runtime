@@ -103,17 +103,18 @@ rtError_t NpuDriver::GetStarsInfo(const uint32_t deviceId, const uint32_t tsId, 
     para.msg = static_cast<void *>(&queryIn);
     COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halTsdrvCtl does not exist.");
-    RT_LOG(RT_LOG_INFO, "device_id=%u, ts_id=%u, head=%zu, ackCount=%u.",
-        deviceId, tsId, sizeof(ts_ctrl_msg_head_t), ackCount);
-    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
-        static_cast<void *>(&para), sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
-    COND_RETURN_ERROR_MSG_INNER(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] halTsdrvCtl device_id=%u, ts_id=%u, drvRetCode=%d.",
-        deviceId, tsId, static_cast<int32_t>(drvRet));
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, (ackCount != sizeof(ts_ctrl_msg_body_t)),
-        RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR),
-        "[drv api] halTsdrvCtl device_id=%u, ts_id=%u, drvRetCode=%d.",
-        deviceId, tsId, static_cast<int32_t>(drvRet));
+    RT_LOG(RT_LOG_INFO, "device_id=%u, ts_id=%u, head=%zu, ackCount=%u.", deviceId, tsId, sizeof(ts_ctrl_msg_head_t),
+        ackCount);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG, static_cast<void *>(&para),
+        sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u",
+        static_cast<int32_t>(drvRet), deviceId, tsId);
+    if (ackCount != sizeof(ts_ctrl_msg_body_t)) {
+        DRV_ERROR_PROCESS(DRV_ERROR_PARA_ERROR,
+            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u",
+            static_cast<int32_t>(DRV_ERROR_PARA_ERROR), deviceId, tsId, ackCount);
+        return RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR);
+    }
     addr = queryAck.u.query_ack_info.reg_base_addr;
 
     return RT_ERROR_NONE;
@@ -136,13 +137,15 @@ rtError_t NpuDriver::GetTsfwVersion(const uint32_t deviceId, const uint32_t tsId
         deviceId, tsId, sizeof(ts_ctrl_msg_head_t), ackCount);
     const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
         static_cast<void *>(&para), sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
-    COND_RETURN_ERROR_MSG_INNER(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] call halTsdrvCtl failed, device_id=%u, ts_id=%u, drvRetCode=%d.",
-        deviceId, tsId, static_cast<int32_t>(drvRet));
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, (ackCount != sizeof(ts_ctrl_msg_body_t)),
-        RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR),
-        "[drv api] halTsdrvCtl device_id=%u, ts_id=%u, drvRetCode=%d.",
-        deviceId, tsId, static_cast<int32_t>(drvRet));
+    DRV_PROCESS_ERROR_RETURN(drvRet,
+        "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u",
+        static_cast<int32_t>(drvRet), deviceId, tsId);
+    if (ackCount != sizeof(ts_ctrl_msg_body_t)) {
+        DRV_ERROR_PROCESS(DRV_ERROR_PARA_ERROR,
+            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u",
+            static_cast<int32_t>(DRV_ERROR_PARA_ERROR), deviceId, tsId, ackCount);
+        return RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR);
+    }
     version = queryAck.u.query_tsfw_info.tsfw_version;
     RT_LOG(RT_LOG_INFO, "tsfw_version=%u.", version);
 
@@ -182,9 +185,9 @@ rtError_t NpuDriver::WriteNotifyRecord(const uint32_t deviceId, const uint32_t t
     const drvError_t drvRet = halResourceConfig(deviceId, &in, &configInfo);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halResourceConfig not support for notify record.");
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] halResourceConfig fail, device_id=%u, ts_id=%u, notifyId=%u, drvRetCode=%d.",
-        deviceId, tsId, notifyId, static_cast<int32_t>(drvRet));
+    DRV_PROCESS_ERROR_RETURN(drvRet,
+        "Call driver api halResourceConfig failed, drvRetCode=%d, deviceId=%u, tsId=%u, notifyId=%u",
+        static_cast<int32_t>(drvRet), deviceId, tsId, notifyId);
 
     RT_LOG(RT_LOG_INFO, "success: device_id=%u, ts_id=%u, notifyId=%u.", deviceId, tsId, notifyId);
 
@@ -264,9 +267,9 @@ rtError_t NpuDriver::GetSqAddrInfo(const uint32_t deviceId, const uint32_t tsId,
     queryInfoIn.prop = DRV_SQCQ_PROP_SQ_MEM_ATTR;
     COND_RETURN_WARN(&halSqCqQuery == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halSqCqQuery does not exist.");
     drvError_t drvRet = halSqCqQuery(deviceId, &queryInfoIn);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] halSqCqQuery device_id=%u, ts_id=%u, sq_id=%u, drvRetCode=%d.", deviceId, tsId, sqId,
-        static_cast<int32_t>(drvRet));
+    DRV_PROCESS_ERROR_RETURN(drvRet,
+        "Call driver api halSqCqQuery failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u",
+        static_cast<int32_t>(drvRet), deviceId, tsId, sqId);
     const bool sqMemHostFlag = ((queryInfoIn.value[0] & static_cast<uint32_t>(DRV_SQ_MEM_ATTR_LOCAL_MASK)) == 1U) ? true : false;
     if (sqMemHostFlag == false) {
         RT_LOG(RT_LOG_INFO, "dev_id=%u, sq_id=%u, sq is device memory.", deviceId, sqId);
@@ -279,9 +282,9 @@ rtError_t NpuDriver::GetSqAddrInfo(const uint32_t deviceId, const uint32_t tsId,
     queryInfoIn.prop = DRV_SQCQ_PROP_SQ_BASE;
 
     drvRet = halSqCqQuery(deviceId, &queryInfoIn);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
-        "[drv api] halSqCqQuery sq addr device_id=%u, ts_id=%u, sq_id=%u, drvRetCode=%d.", deviceId, tsId, sqId,
-        static_cast<int32_t>(drvRet));
+    DRV_PROCESS_ERROR_RETURN(drvRet,
+        "Call driver api halSqCqQuery failed, drvRetCode=%d, deviceId=%u, tsId=%u, sqId=%u",
+        static_cast<int32_t>(drvRet), deviceId, tsId, sqId);
     sqAddr = (static_cast<uint64_t>(queryInfoIn.value[1]) << 32U) | queryInfoIn.value[0];
     RT_LOG(RT_LOG_INFO, "dev_id=%u, sq_id=%u, sq_host_flag=%u, sqAddr=0x%llx.", deviceId, sqId, sqMemHostFlag, sqAddr);
 
