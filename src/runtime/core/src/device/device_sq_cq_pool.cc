@@ -204,11 +204,9 @@ rtError_t DeviceSqCqPool::AllocSqCq(const uint32_t allcocNum, rtDeviceSqCqInfo_t
 rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqList)
 {
     RT_LOG(RT_LOG_DEBUG, "deviceId=%u, tsId=%u", device_->Id_(), device_->DevGetTsId());
-    if ((sqCqList == nullptr)) {
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_INFO((sqCqList == nullptr), RT_ERROR_INVALID_VALUE,
+        "sqCqList is nullptr, deviceId=%u.", device_->Id_());
     rtDeviceSqCqInfo_t sqCqInfo = {};
-    (void)memset_s(&sqCqInfo, sizeof(sqCqInfo), 0x0, sizeof(sqCqInfo));
     rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
     COND_RETURN_INFO((error != RT_ERROR_NONE), error, "alloc sq cq, retCode=0x%#x.",
         static_cast<uint32_t>(error));
