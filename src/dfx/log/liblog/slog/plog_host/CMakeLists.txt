@@ -91,7 +91,7 @@ target_link_libraries(slog
         -Wl,--whole-archive;static_plog_cpp;-Wl,--no-whole-archive
         mmpa
     PUBLIC
-        slog_headers
+    $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(slog
@@ -155,7 +155,7 @@ target_link_libraries(alog
         c_sec
         "$<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wl,--whole-archive;static_plog_cpp;-Wl,--no-whole-archive>"
     PUBLIC
-        slog_headers
+    $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(alog
@@ -222,7 +222,7 @@ target_link_libraries(unified_dlog
         c_sec
         -Wl,--whole-archive;static_plog;-Wl,--no-whole-archive
     PUBLIC
-        slog_headers
+    $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(unified_dlog

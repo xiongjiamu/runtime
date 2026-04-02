@@ -150,7 +150,7 @@ target_link_libraries(profapi_share
     PRIVATE
         intf_pub
         mmpa_headers
-        slog_headers
+    $<BUILD_INTERFACE:slog_headers>
         -Wl,--no-as-needed
         mmpa
         alog
@@ -206,7 +206,7 @@ target_include_directories(profapi_lite_share PRIVATE
 target_link_libraries(profapi_lite_share
     PRIVATE
         intf_pub
-        slog_headers
+    $<BUILD_INTERFACE:slog_headers>
         -Wl,--no-as-needed
         alog
         c_sec
