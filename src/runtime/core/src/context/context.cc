@@ -2303,6 +2303,7 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Add stream to model failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
             masterStm->GetExposedStreamId(), slaveStream->Id_(), error);
+        (void)StreamDestroy(slaveStream, true);
         return error;
     }
 
