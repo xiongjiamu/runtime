@@ -107,11 +107,11 @@ rtError_t NpuDriver::GetStarsInfo(const uint32_t deviceId, const uint32_t tsId, 
         ackCount);
     const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG, static_cast<void *>(&para),
         sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
         static_cast<int32_t>(drvRet), deviceId, tsId);
     if (ackCount != sizeof(ts_ctrl_msg_body_t)) {
         DRV_ERROR_PROCESS(DRV_ERROR_PARA_ERROR,
-            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u",
+            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u.",
             static_cast<int32_t>(DRV_ERROR_PARA_ERROR), deviceId, tsId, ackCount);
         return RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR);
     }
@@ -138,11 +138,11 @@ rtError_t NpuDriver::GetTsfwVersion(const uint32_t deviceId, const uint32_t tsId
     const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
         static_cast<void *>(&para), sizeof(struct tsdrv_ctrl_msg), static_cast<void *>(&queryAck), &ackCount);
     DRV_PROCESS_ERROR_RETURN(drvRet,
-        "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u",
+        "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u.",
         static_cast<int32_t>(drvRet), deviceId, tsId);
     if (ackCount != sizeof(ts_ctrl_msg_body_t)) {
         DRV_ERROR_PROCESS(DRV_ERROR_PARA_ERROR,
-            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u",
+            "Call driver api halTsdrvCtl failed, drvRetCode=%d, deviceId=%u, tsId=%u, ackCount=%u.",
             static_cast<int32_t>(DRV_ERROR_PARA_ERROR), deviceId, tsId, ackCount);
         return RT_GET_DRV_ERRCODE(DRV_ERROR_PARA_ERROR);
     }
