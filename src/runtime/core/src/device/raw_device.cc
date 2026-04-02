@@ -1679,6 +1679,15 @@ Stream* RawDevice::GetCtrlStream(Stream * const stream) const
     }
 }
 
+Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
+{
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return GetCtrlSQ().GetStream();
+    } else {
+        return stream;
+    }
+}
+
 bool RawDevice::IsCtrlSQStream(Stream * const stream) const
 {
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
