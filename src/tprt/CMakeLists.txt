@@ -28,7 +28,7 @@ set(tprt_include
 )
  
 #------------------------- xpu_tprt -------------------------
-add_library(xpu_tprt SHARED
+add_library(xpu_tprt SHARED GLOBAL
         ${tprt_source}
         )
  
