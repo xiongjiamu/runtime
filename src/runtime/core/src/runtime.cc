@@ -288,7 +288,7 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
     CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
 
-    if (iniAttrs.normalStreamDepth != 0U && props.rtsqReservedTaskNum > 0U) {
+    if ((iniAttrs.normalStreamDepth != 0U) && (props.rtsqReservedTaskNum > 0U)) {
         const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
         CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
     } else if (iniAttrs.normalStreamDepth != 0U) {
@@ -305,7 +305,7 @@ void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
 
     DevDynInfoProcFunc func{};
-    if (GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE && func.devPropsUpdateFunc != nullptr) {
+    if ((GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE) && (func.devPropsUpdateFunc != nullptr)) {
         DevProperties props;
         GET_DEV_PROPERTIES(chipTypeValue, props);
         func.devPropsUpdateFunc(props);
