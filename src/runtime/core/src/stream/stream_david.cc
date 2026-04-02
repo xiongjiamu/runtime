@@ -1188,7 +1188,7 @@ rtError_t DavidStream::StreamTaskClean()
             (void)Context_()->TearDownStream(slave, true);
         }
         error = Model_()->ModelUnBindTaskSubmit(this, true);
-        COND_RETURN_ERROR(error, "Stream unbind failed, stream_id=%d, retCode=%#x!", streamId, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(error, "Stream unbind failed, stream_id=%d, retCode=%#x!", Id_(), static_cast<uint32_t>(error));
         Model_()->ModelPushFrontStream(this);
         error = ReBuildStreamId();
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ReBuildStreamId fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
