@@ -583,33 +583,33 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     if (context->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(mdl, streamIn, force);
     }
-    Stream * const dstStream = context->GetCtrlSQStream();
-    error = CheckTaskCanSend(dstStream);
+    Stream * const defaultStream = context->GetCtrlSQStream();
+    error = CheckTaskCanSend(defaultStream);
     ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelPushFrontStream(streamIn);,
                                 "stream_id=%d check failed, retCode=%#x, current unbind stream_id=%d.",
-                                dstStream->Id_(), static_cast<uint32_t>(error), streamIn->Id_());
+                                defaultStream->Id_(), static_cast<uint32_t>(error), streamIn->Id_());
 
     TaskInfo *maintainceTask = nullptr;
     uint32_t pos = 0xFFFFU;
-    dstStream->StreamLock();
-    error = AllocTaskInfo(&maintainceTask, dstStream, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, dstStream->StreamUnLock();
+    defaultStream->StreamLock();
+    error = AllocTaskInfo(&maintainceTask, defaultStream, pos);
+    ERROR_PROC_RETURN_MSG_INNER(error, defaultStream->StreamUnLock();
                                        mdl->ModelPushFrontStream(streamIn);,
                                        "stream_id=%d check failed, retCode=%#x.",
-                                       dstStream->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(maintainceTask, dstStream, pos);
+                                       defaultStream->Id_(), static_cast<uint32_t>(error));
+    SaveTaskCommonInfo(maintainceTask, defaultStream, pos);
     (void)DavidModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U);
-    error = DavidSendTask(maintainceTask, dstStream);
+    error = DavidSendTask(maintainceTask, defaultStream);
     if ((!force) && (error != RT_ERROR_NONE)) {
         TaskUnInitProc(maintainceTask);
-        TaskRollBack(dstStream, pos);
-        dstStream->StreamUnLock();
+        TaskRollBack(defaultStream, pos);
+        defaultStream->StreamUnLock();
         mdl->ModelPushFrontStream(streamIn);
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream unbind failed, stream_id=%d, model_id=%u!", streamIn->Id_(), mdl->Id_());
         return error;
     }
-    dstStream->StreamUnLock();
-    dstStream->Synchronize();
+    defaultStream->StreamUnLock();
+    defaultStream->Synchronize();
     return RT_ERROR_NONE;
 }
 
