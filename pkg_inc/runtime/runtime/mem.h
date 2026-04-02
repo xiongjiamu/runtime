@@ -129,8 +129,10 @@ typedef uint32_t rtMemType_t;
  * @ingroup dvrt_mem
  * @brief register host memory
  */
-#define RT_MEM_HOST_REGISTER_MAPPED (0X2U)
-#define RT_MEM_HOST_REGISTER_PINNED (0X10000000U)
+#define RT_MEM_HOST_REGISTER_MAPPED   (0x2U)
+#define RT_MEM_HOST_REGISTER_IOMEMORY (0x4U)
+#define RT_MEM_HOST_REGISTER_READONLY (0x8U)
+#define RT_MEM_HOST_REGISTER_PINNED   (0x10000000U)
 
 /**
  * @ingroup dvrt_mem
@@ -1032,9 +1034,7 @@ typedef struct MemAccessDesc {
 
 typedef enum DrvMemHandleType {
     RT_MEM_HANDLE_TYPE_NONE = 0x0,
-    RT_MEM_HANDLE_TYPE_FABRIC = 0x1,
     RT_MEM_HANDLE_TYPE_POSIX = 0x2,
-    RT_MEM_HANDLE_TYPE_MAX = 0x3,
 } rtDrvMemHandleType;
 
 typedef enum rtMemSharedHandleType {

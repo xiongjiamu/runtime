@@ -51,6 +51,12 @@ DVresult drvMemGetAttribute_8(DVdeviceptr vptr, struct DVattribute *attr)
     attr->memType = 0x01000; // else
     return DRV_ERROR_NONE;
 }
+
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr)
+{
+    attr->memType = DV_MEM_USER_REGISTER;
+    return DRV_ERROR_NONE;
+}
 extern rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 
 drvError_t drvGetPlatformInfo_1(uint32_t *info)
@@ -347,14 +353,36 @@ rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api,
 }
 
 rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
- {
-     if (callBackFunc == nullptr) {
-         return RT_ERROR_FEATURE_NOT_SUPPORT;
-     }
-     (void)callBackFunc(fnData);
-     return RT_ERROR_NONE;
- }
- 
+{
+    if (callBackFunc == nullptr) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    (void)callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchFailed(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchBatchFailed(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+int halGetCurrentThreadNumaNodeFailed(void)
+{
+    return -1;
+}
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     return ACL_RT_SUCCESS;

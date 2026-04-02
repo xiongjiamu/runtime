@@ -129,6 +129,11 @@ enum class TaskAbortCallbackType : uint8_t {
     TASK_ABORT_TYPE_MAX
 };
 
+struct DeviceFaultInfo {
+    uint32_t eventId;
+    uint16_t nodeType;
+};
+
 class TaskFactory;
 class Task;
 class ArgLoader;
@@ -354,6 +359,7 @@ public:
     virtual void DelStreamFromMessageQueue(Stream * const stm) = 0;
     virtual void WakeUpRecycleThread() = 0;
     virtual Stream* GetCtrlStream(Stream * const stream) const = 0;
+    virtual bool IsCtrlSQStream(Stream * const stream) const = 0;
     virtual void CtrlTaskReclaimByPos(CtrlStream* const stm, const uint32_t sqPos) = 0;
     virtual void CtrlTaskReclaim(CtrlStream* const stm) = 0;
     virtual rtError_t AddAddrKernelNameMapTable(rtAddrKernelName_t &mapInfo) = 0;
@@ -462,7 +468,8 @@ public:
     virtual rtError_t ParsePrintInfo() = 0;
     virtual rtError_t ParseSimtPrintInfo() = 0;
     virtual rtError_t ParseSimdPrintInfo() = 0;
-    virtual void WaitForParsePrintf() const = 0;
+    virtual void WaitForParsePrintf() = 0;
+    virtual void WakeUpPrintf() = 0;
     virtual rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) = 0;
     virtual rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
     virtual rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
@@ -480,6 +487,8 @@ public:
     virtual bool ProgramSetMutexTryLock() = 0;
     virtual void ProgramSetMutexUnLock() = 0;
     virtual rtError_t RestoreSqCqPool() = 0;
+    virtual void SetDeviceFaultInfo(const DeviceFaultInfo& info) = 0;
+    virtual DeviceFaultInfo GetDeviceFaultInfo() const = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {

@@ -149,7 +149,7 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .cmoDDRStructInfoSize = 0U,
     .streamWaitEventTimeout = StreamWaitEventTimeout::NOT_SUPPORT,
     .timelineEventId = TIMELINE_EVENT_ID_DEFAULT,
-    .deviceSatStatusImpl = 0U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::NOT_SUPPORT,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_NORMAL,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_MEM_SYNC_ADAPTER,
     .eventPoolSize = 0U,
@@ -158,6 +158,8 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_NANO, CHIP_NANO_PROPERTIES);

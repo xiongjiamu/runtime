@@ -45,7 +45,7 @@ endif()
 if(CPACK_ENABLE_DEVICE)
     # 解压子工程包
     execute_process(
-        COMMAND tar --keep-old-files -zxpf "${STAGING_DIR}/subprjs/device-npu-runtime.tar.gz" -C "${STAGING_DIR}"
+        COMMAND tar --keep-old-files -zxpf "${STAGING_DIR}/device-npu-runtime.tar.gz" -C "${STAGING_DIR}"
         RESULT_VARIABLE RETCODE
     )
     if(RETCODE)
@@ -54,7 +54,7 @@ if(CPACK_ENABLE_DEVICE)
 endif()
 
 # 刪除子工程压缩包，避免打到run包中
-file(REMOVE_RECURSE "${STAGING_DIR}/subprjs")
+file(REMOVE "${STAGING_DIR}/device-npu-runtime.tar.gz")
 
 if(CPACK_REMOVE_LIB_FILES)
     message("Remove files from ${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
@@ -140,6 +140,7 @@ if(EXISTS "${FINAL_VERSION_SRC}")
     if(FINAL_VERSION_IS_FILE)
         configure_file("${FINAL_VERSION_SRC}" "${FINAL_VERSION_DEST}" COPYONLY)
     else()
+        file(MAKE_DIRECTORY "${FINAL_VERSION_DEST}")
         configure_file("${FINAL_VERSION_SRC}" "${FINAL_VERSION_DEST}/" COPYONLY)
     endif()
 endif()
@@ -151,6 +152,23 @@ if(DEFINED CPACK_EXTRA_VERSION_FILES)
             configure_file("${EXTRA_FILE}" "${FINAL_VERSION_DEST}/" COPYONLY)
         endif()
     endforeach()
+endif()
+
+# 统一修正文件权限
+if(EXISTS "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/conf/path.cfg")
+    execute_process(COMMAND chmod 440 "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/conf/path.cfg")
+endif()
+if(EXISTS "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/bin")
+    execute_process(COMMAND find "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/bin" -type f -exec chmod 550 {} +)
+endif() 
+if(EXISTS "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/lib64")
+    execute_process(COMMAND find "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/lib64" -type f -exec chmod 440 {} +)
+endif() 
+if(EXISTS "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/devlib")
+    execute_process(COMMAND find "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/devlib" -type f -exec chmod 440 {} +)
+endif()
+if(EXISTS "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version")
+    execute_process(COMMAND find "${STAGING_DIR}/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version" -type f -exec chmod 440 {} +)
 endif()
 
 # makeself打包

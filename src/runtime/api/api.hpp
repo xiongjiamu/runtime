@@ -21,6 +21,7 @@
 #include "runtime/rt_inner_mem.h"
 #include "runtime/rt_inner_model.h"
 #include "runtime/rt_inner_stream.h"
+#include "runtime/rt_inner_device.h"
 #include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
 
@@ -372,6 +373,11 @@ public:
     virtual rtError_t MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs,  void** const srcs, const size_t* const sizes,
         const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
         Stream* const stm) = 0;
+    virtual rtError_t MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+        uint32_t flags, Stream* const stream) = 0;
+    virtual rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+        rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+        Stream* const stream) = 0;
 
     // device API
     virtual rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) = 0;
@@ -448,6 +454,11 @@ public:
     virtual rtError_t ResetXpuDevice(const rtXpuDevType devType, const uint32_t devId) = 0;
     virtual rtError_t GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount) = 0;
     virtual rtError_t GetDeviceUuid(const int32_t devId, rtUuid_t *uuid) = 0;
+    virtual rtError_t GetHostAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t deviceId) = 0;
+    virtual rtError_t GetP2PAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId,
+        int32_t dstDeviceId) = 0;
 
     // context
     virtual rtError_t ContextCreate(Context ** const inCtx, const int32_t devId) = 0;

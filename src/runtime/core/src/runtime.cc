@@ -70,7 +70,7 @@ constexpr uint32_t  TSD_ADD_AICPUSD_TO_CGROUP_FAILED = 104;
 constexpr uint32_t  TSD_OPEN_NOT_SUPPORT_FOR_MDC = 200U;
 constexpr uint32_t  MONITOR_THREAD_MAX_WAIT_TIMES = 10U;
 constexpr uint32_t  TSD_CLOSE_EX_FLAG_QUICK_CLOSE = 1U;
-constexpr uint32_t  PAGE_FAULT_CNT_THRESHOLD = 100U;
+constexpr uint32_t  PAGE_FAULT_CNT_THRESHOLD = 5000U; // 单次aicore可能发生最多缺页数量48*48 
 constexpr uint64_t  PAGE_FAULT_TIME_THRESHOLD = 2000U;
 constexpr int32_t FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY = 0;
 constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
@@ -81,8 +81,26 @@ enum AiCpuProfilingConfig : uint32_t {
     PROFILING_FEATURE_MODEL_MODE = 2U,   // bit2 means profiling mode of model
     PROFILING_FEATURE_TIME = 3U,         // bit3 means l0
     PROFILING_FEATURE_TIME_L1 = 4U,      // bit4 means l1
-    PROFILING_FEATURE_TIME_L2 = 5U       // bit5 means l2
+    PROFILING_FEATURE_TIME_L2 = 5U,      // bit5 means l2
+    PROFILING_FEATURE_TIME_L3 = 6U,      // bit6 means l3
 };
+
+static const char_t* g_snapShotStageStr[] = {
+    "RT_SNAPSHOT_LOCK_PRE",
+    "RT_SNAPSHOT_BACKUP_PRE",
+    "RT_SNAPSHOT_BACKUP_POST",
+    "RT_SNAPSHOT_RESTORE_PRE",
+    "RT_SNAPSHOT_RESTORE_POST",
+    "RT_SNAPSHOT_UNLOCK_POST"
+};
+
+static const char_t* GetSnapShotStageString(rtSnapShotStage stage)
+{
+    if (stage >= RT_SNAPSHOT_LOCK_PRE && stage <= RT_SNAPSHOT_UNLOCK_POST) {
+        return g_snapShotStageStr[stage];
+    }
+    return "UNKNOWN";
+}
 }
 
 TIMESTAMP_EXTERN(rtBinaryLoad_DevMemAlloc);
@@ -251,6 +269,7 @@ void Runtime::MacroInitDefault(RtMacroValue &value) const
     value.maxReportTimeoutCnt = MAX_REPORT_TIMEOUT_CNT;
     value.maxModelNum = 1024U;
     value.baseAicpuStreamId = BASE_AICPU_STREAM_ID;
+    value.maxPhysicalStreamNum = value.maxAllocStreamNum;
 }
 
 void Runtime::MacroInit(const rtChipType_t chipTypeValue)
@@ -719,6 +738,9 @@ rtError_t Runtime::SetSocTypeByChipType(int64_t hardwareVersion, int64_t aicoreN
             socType_ = SOC_ASCEND610Lite;
             break;
         case CHIP_MC62CM12A:
+            socType_ = SOC_MC62CM12A;
+            break;
+        case CHIP_MC32DM11A:
             socType_ = SOC_MC62CM12A;
             break;
         case CHIP_X90:
@@ -1336,10 +1358,6 @@ rtError_t Runtime::Init()
     error = InitSetRuntimeVersion();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
         error, "Failed to new ApiErrorDecorator.");
-    
-    error = PoolRegistry::Instance().Init();
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
-        error, "Failed to Init PoolRegistry.");
 
     TsdClientInit();
     excptCallBack_ = nullptr;
@@ -1698,6 +1716,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     (void)GetPrefetchCnt(prog, kernelPtr);
     kernelPtr->SetKernelVfType_(info1.kernelVfType);
     kernelPtr->SetShareMemSize_(info1.shareMemSize);
+    kernelPtr->SetKernelType_(prog->Machine());
     if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
@@ -2927,7 +2946,9 @@ rtError_t Runtime::HandleAiCpuProfiling(
     if ((profConfig & PROF_TASK_TIME_L2_MASK) != 0UL) {
         profSwitch |= (1U << static_cast<uint32_t>(PROFILING_FEATURE_TIME_L2));
     }
-
+    if ((profConfig & PROF_TASK_TIME_L3_MASK) != 0UL) {
+        profSwitch |= (1U << static_cast<uint32_t>(PROFILING_FEATURE_TIME_L3));
+    }
     profSwitch |= ((profSwitchHi >> 32ULL) & 0xFFFF0000ULL);  // 32是因为profSwitch是uint32，且只需要profSwitchHi的高16位
 
     RT_LOG(RT_LOG_INFO, "Handle aicpu profiling, profSwitch=%#" PRIx64, profSwitch);
@@ -3272,7 +3293,7 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
         "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     COND_RETURN_ERROR_MSG_INNER((tsNum_ == 0U) || (tsNum_ > RT_MAX_TS_NUM), RT_ERROR_CONTEXT_DEL,
         "release failed, tsNum=%u, valid range is [1,%u]", devId, RT_MAX_TS_NUM);
-    const Device * const dev = GetDevice(devId, 0U);
+    Device * const dev = GetDevice(devId, 0U);
     if (dev != nullptr) {
         dev->WaitForParsePrintf();
     }
@@ -4626,15 +4647,10 @@ rtError_t Runtime::SnapShotCallbackRegister(const rtSnapShotStage stage, rtSnapS
     const auto &callBackIter = std::find_if(callBackList.begin(),
         callBackList.end(),
         [callback](const SnapShotCallBackInfo &info) { return info.callback == callback; });
-    if (callBackIter != callBackList.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function already registered for this stage, stage:%d, callback=%p.",
-            stage,
-            callback);
-        return RT_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != callBackList.end(), RT_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED,
+        "Callback function %p has been registered in the %s phase.", callback, GetSnapShotStageString(stage));
     callBackList.push_back({callback, args});
-    RT_LOG(RT_LOG_EVENT, "register snapshot callback finish, stage:%d, callback=%p.", stage, callback);
+    RT_LOG(RT_LOG_EVENT, "register snapshot callback finish, stage:%s, callback=%p.", GetSnapShotStageString(stage), callback);
     return RT_ERROR_NONE;
 }
 
@@ -4647,7 +4663,7 @@ rtError_t Runtime::SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSna
     NULL_PTR_RETURN_MSG_OUTER(callback, RT_ERROR_INVALID_VALUE);
     const std::unique_lock<std::mutex> snapShotMapLock(snapShotCallBackMapMutex_);
     if (snapShotCallBackMap_.find(stage) == snapShotCallBackMap_.end()) {
-        RT_LOG(RT_LOG_ERROR, "no callback function was registered for this stage, stage:%d.", stage);
+        RT_LOG(RT_LOG_ERROR, "no callback function was registered for this stage, stage:%s.", GetSnapShotStageString(stage));
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -4655,12 +4671,10 @@ rtError_t Runtime::SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSna
     const auto &callBackIter = std::find_if(callBackList.begin(),
         callBackList.end(),
         [callback](const SnapShotCallBackInfo &info) { return info.callback == callback; });
-    if (callBackIter == callBackList.end()) {
-        RT_LOG(RT_LOG_ERROR, "this callback function was not registered for this stage, stage:%d, callback=%p.", stage, callback);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter == callBackList.end(), RT_ERROR_INVALID_VALUE,
+        "Callback function %p has not been registered in the %s phase.", callback, GetSnapShotStageString(stage));
     (void)callBackList.erase(callBackIter);
-    RT_LOG(RT_LOG_EVENT, "unregister snapshot callback successfully, stage:%d, callback=%p.", stage, callback);
+    RT_LOG(RT_LOG_EVENT, "unregister snapshot callback successfully, stage:%s, callback=%p.", GetSnapShotStageString(stage), callback);
     return RT_ERROR_NONE;
 }
 
@@ -4669,7 +4683,7 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
     const std::unique_lock<std::mutex> SnapShotMapLock(snapShotCallBackMapMutex_);
     const auto& iter = snapShotCallBackMap_.find(stage);
     if (iter == snapShotCallBackMap_.end()) {
-        RT_LOG(RT_LOG_INFO, "no callback function was registered for this stage, stage:%d.", stage);
+        RT_LOG(RT_LOG_INFO, "no callback function was registered for this stage, stage:%s.", GetSnapShotStageString(stage));
         return RT_ERROR_NONE;
     }
 
@@ -4692,8 +4706,8 @@ rtError_t Runtime::SnapShotCallback(const rtSnapShotStage stage)
             error = snapShotCallBackInfo.callback(userDeviceId, snapShotCallBackInfo.args);
             COND_RETURN_ERROR_MSG_INNER(
                 error != RT_ERROR_NONE, RT_ERROR_SNAPSHOT_CALLBACK_FAILED,
-                "snapshot call back func execution failed, drv devId=%d, user devId=%u, stage:%d, error=%#x", devId,
-                userDeviceId, stage, static_cast<uint32_t>(error))
+                "snapshot call back func execution failed, drv devId=%d, user devId=%u, stage:%s, error=%#x", devId,
+                userDeviceId, GetSnapShotStageString(stage), static_cast<uint32_t>(error))
         }
     }
     return RT_ERROR_NONE;
@@ -5990,12 +6004,13 @@ void Runtime::ReportPageFaultProc(void)
                 device->SetPageFaultBaseTime(currentTime);
                 continue;
             }
-            if ((value - device->GetPageFaultBaseCnt()) >= PAGE_FAULT_CNT_THRESHOLD) {
+            const uint32_t pageFaultCnt = value - device->GetPageFaultBaseCnt();
+ 	        if (pageFaultCnt > PAGE_FAULT_CNT_THRESHOLD) {
                 if ((currentTime - device->GetPageFaultBaseTime()) >= PAGE_FAULT_TIME_THRESHOLD) {
                     RT_LOG(RT_LOG_ERROR,
                         "Page fault count exceeds the limit, drv devId=%u, current page fault count=%u.",
-                        device->Id_(), value);
-                    ProcPageFault(device, value);
+                        device->Id_(), pageFaultCnt);
+                    ProcPageFault(device, pageFaultCnt);
                 }
             }
         }
