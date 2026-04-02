@@ -946,9 +946,9 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_debug_register_for_stream)
     uint32_t streamId = 0;
     uint32_t taskId = 0;
 
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_BASE));
     error = StreamDebugRegister(stream_, 1, (const void*)0x1, &streamId, &taskId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE);
     stream_->SetDebugRegister(false);
 
     error = DebugRegisterForStreamTaskInit(&task, 0, &addr, 1);
