@@ -318,7 +318,7 @@ enum class RtCtrlType {
 #define DRV_MALLOC_ERROR_PROCESS(drvErrorCode, moduleId, format, ...)      \
     RT_LOG_CALL_MSG(ERR_MODULE_DRV, format, ##__VA_ARGS__)
 #endif
-
+   
 }  // namespace runtime
 }  // namespace ccez
 
