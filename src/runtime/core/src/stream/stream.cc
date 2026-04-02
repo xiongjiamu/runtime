@@ -4593,16 +4593,16 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 rtError_t Stream::AllocAutoSplitSqAddr()
 {
     rtError_t ret = RT_ERROR_NONE;
-    if (GetSqBaseAddr() == 0ULL) {
-        const uint32_t deviceId = Context_()->Device_()->Id_();
-        SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
-        COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
-            "sqAddrMemoryManage is null. device_id=%u", deviceId);
-        uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Runtime::macroValue_.expandStreamAdditionalSqeNum;
+    const uint32_t deviceId = Context_()->Device_()->Id_();
+    SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
+    COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
+        "sqAddrMemoryManage is null. device_id=%u", deviceId);
+    uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Runtime::macroValue_.expandStreamAdditionalSqeNum;
 
-        // 按1k粒度向上取整
-        uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1U) / SQE_DEPTH_1k * SQE_DEPTH_1k;
-        sqDepth = sqDepth > STREAM_SQ_MAX_DEPTH ? STREAM_SQ_MAX_DEPTH : sqDepth;
+    // 按1k粒度向上取整
+    uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1U) / SQE_DEPTH_1k * SQE_DEPTH_1k;
+    sqDepth = sqDepth > STREAM_SQ_MAX_DEPTH ? STREAM_SQ_MAX_DEPTH : sqDepth;
+    if (GetSqBaseAddr() == 0ULL) {
         const uint32_t allocMemSize = sqDepth * sizeof(rtStarsSqe_t);
         const uint32_t memOrderType = sqAddrMemoryManage->GetMemOrderTypeByMemSize(allocMemSize);
         uint64_t *sqBaseAddr = nullptr;
@@ -4612,11 +4612,10 @@ rtError_t Stream::AllocAutoSplitSqAddr()
         
         SetSqMemOrderType(memOrderType);
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
-        
-        // stars v2要求sq深度必须是8的整数倍+1
-        SetSqDepth(sqDepth - Runtime::macroValue_.expandStreamSqDepthAdapt);
     }
-
+        
+    // stars v2要求sq深度必须是8的整数倍+1
+    SetSqDepth(sqDepth - Runtime::macroValue_.expandStreamSqDepthAdapt);
     return ret;
 }
 
