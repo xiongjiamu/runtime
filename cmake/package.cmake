@@ -123,6 +123,10 @@ install(DIRECTORY ${RUNTIME_DIR}/include/dfx/base/
     DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/base
     ${INSTALL_OPTIONAL}
     COMPONENT npu-runtime
+    FILES_MATCHING
+    PATTERN "include/external/acl/acl_base_mdl.h" EXCLUDE
+    PATTERN "include/external/acl/acl_mdl.h" EXCLUDE
+    PATTERN "include/external/acl/acl_op.h" EXCLUDE
 )
 
 install(FILES
