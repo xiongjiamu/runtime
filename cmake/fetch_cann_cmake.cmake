@@ -2,7 +2,7 @@ if(PROJECT_SOURCE_DIR)
     return()
 endif()
 
-if(CANN_3RD_LIB_PATH AND IS_DIRECTORY "${CANN_3RD_LIB_PATH}/cmake")
+if(FALSE AND CANN_3RD_LIB_PATH AND IS_DIRECTORY "${CANN_3RD_LIB_PATH}/cmake")
     include("${CANN_3RD_LIB_PATH}/cmake/function/prepare.cmake")
     return()
 endif()
