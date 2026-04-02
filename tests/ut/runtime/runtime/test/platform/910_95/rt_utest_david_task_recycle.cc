@@ -923,17 +923,21 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 {
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    Model *model;
-    Stream *stream;
-    Notify *notify;
+    Model *model = nullptr;
+    Stream *stream = nullptr;
+    Notify *notify = nullptr;
     rtStream_t streamHandle = nullptr;
     rtNotify_t notifyHandle = nullptr;
+    rtModel_t modelHandle = nullptr;
 
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
-    ret = rtModelCreate((rtModel_t *)&model, 0);
+
+    ret = rtModelCreate(&modelHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    model = rt_ut::UnwrapOrNull<Model>(modelHandle);
+
     ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
@@ -946,21 +950,23 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 
     taskInfo.stream->Device_()->SetDeviceRas(true);
     faultEventFlag = 2;
-
     DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
 
     taskInfo.errorCode = AICPU_HCCL_OP_UB_POISON_FAILED;
     taskInfo.stream->Device_()->SetDeviceRas(false);
     faultEventFlag = 7;
+    DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
 
+    taskInfo.errorCode = CCU_TASK_LINK_ERROR;
     DoCompleteSuccessForNotifyWaitTask(&taskInfo, 0);
 
     ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelDestroy(model);
+    ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
 
