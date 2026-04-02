@@ -1590,14 +1590,14 @@ bool Stream::IsTaskExcuted(const uint32_t executeEndTaskid, const uint32_t taskI
 
 bool Stream::SynchronizeDelayTime(const uint16_t finishedId, const uint16_t taskId, const uint16_t sqHead)
 {
-    constexpr uint16_t LARGER_THRESHOLD = 10U;
-    constexpr uint16_t SLEEP_UNIT = 5U;
+    uint16_t LARGER_THRESHOLD = streamFastSync_ ? 20U : 10U;
+    uint16_t SLEEP_UNIT = streamFastSync_ ? 1U : 5U;
     constexpr uint16_t perSchedYield = 100U;
 
     uint16_t exeTaskId = (finishedId == MAX_UINT16_NUM) ? executeEndTaskid_.Value() : finishedId;
     if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, LARGER_THRESHOLD), taskId)) {
         std::this_thread::sleep_for(std::chrono::microseconds(LARGER_THRESHOLD * SLEEP_UNIT));
-    } else if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, 1U), taskId)) {
+    } else if (TASK_ID_LEQ(TASK_ID_ADD(exeTaskId, 1U), taskId) && (!streamFastSync_)) {
         uint32_t tryCount = 0U;
         const uint64_t beginTime = GetWallUs();
         while (GetWallUs() - beginTime < SLEEP_UNIT) {
