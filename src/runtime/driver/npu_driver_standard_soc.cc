@@ -49,7 +49,8 @@ rtError_t NpuDriver::CreateAsyncDmaWqe(uint32_t devId, const AsyncDmaWqeInputInf
 
     const drvError_t drvRet = halAsyncDmaCreate(devId, &wqeDmaInput, &wqeDmaOutput);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halAsyncDmaCreate failed, drvRetCode=%d, drvDevId=%u, tsId=%u, sqId=%u, isUbMode=%d, isSqeUpdate=%d.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halAsyncDmaCreate failed, drvRetCode=%d, drvDevId=%u, "
+            "tsId=%u, sqId=%u, isUbMode=%d, isSqeUpdate=%d.",
             static_cast<int32_t>(drvRet), devId, input.tsId, input.sqId, isUbMode, isSqeUpdate);
         return RT_ERROR_DRV_ERR;
     }
@@ -204,7 +205,8 @@ rtError_t NpuDriver::QueryUbInfo(const uint32_t deviceId, rtUbDevQueryCmd cmd, v
     const drvError_t drvRet = halMemGetInfo(static_cast<DVdevice>(deviceId), type, &info);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
         "[drv api] halMemGetInfo does not support");
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemGetInfo failed, drvRetCode=%d, drvDevId=%u, type=%u, va=%" PRIu64 ", size=%" PRIu64 ".",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemGetInfo failed, drvRetCode=%d, drvDevId=%u, type=%u, "
+        "va=%" PRIu64 ", size=%" PRIu64 ".",
         static_cast<int32_t>(drvRet), deviceId, type, tokenInfo->va, tokenInfo->size);
 
     tokenInfo->tokenId = info.ub_token_info.token_id;
@@ -225,7 +227,8 @@ rtError_t NpuDriver::GetDevResAddress(const uint32_t deviceId, const rtDevResInf
     const drvError_t drvRet = halResAddrMap(deviceId, &devResInfo, resAddr, resLen);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
         "[drv api] halResAddrMap does not support");
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrMap failed, drvRetCode=%d, drvDevId=%u, processType=%d, resType=%d, resId=%u, dieId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrMap failed, drvRetCode=%d, drvDevId=%u, "
+        "processType=%d, resType=%d, resId=%u, dieId=%u.",
         static_cast<int32_t>(drvRet), deviceId, static_cast<int32_t>(resInfo->procType),
         static_cast<int32_t>(resInfo->resType), resInfo->resId, resInfo->dieId);
     return RT_ERROR_NONE;
@@ -243,7 +246,8 @@ rtError_t NpuDriver::ReleaseDevResAddress(const uint32_t deviceId, const rtDevRe
     const drvError_t drvRet = halResAddrUnmap(deviceId, &devResInfo);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet),
         "[drv api] halResAddrUnmap does not support");
-    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrUnmap failed, drvRetCode=%d, drvDevId=%u, processType=%d, resType=%d, resId=%u, dieId=%u.",
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halResAddrUnmap failed, drvRetCode=%d, drvDevId=%u, "
+        "processType=%d, resType=%d, resId=%u, dieId=%u.",
         static_cast<int32_t>(drvRet), deviceId, static_cast<int32_t>(resInfo->procType),
         static_cast<int32_t>(resInfo->resType), resInfo->resId, resInfo->dieId);
     return RT_ERROR_NONE;
