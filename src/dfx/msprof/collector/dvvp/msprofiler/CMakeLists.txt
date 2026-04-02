@@ -100,7 +100,7 @@ endif()
 target_link_libraries(msprofiler_fwk_share
     PRIVATE
         intf_pub
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
         mmpa_headers
         adump_headers
         npu_runtime_headers
@@ -195,7 +195,7 @@ target_link_libraries(msprofiler_fwk_lite_share
     PRIVATE
         mmpa_headers
         intf_pub
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
         -Wl,--no-as-needed
         c_sec
         alog

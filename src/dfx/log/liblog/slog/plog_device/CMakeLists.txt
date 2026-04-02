@@ -99,7 +99,7 @@ target_link_libraries(slog
         mmpa
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 if (SLOG_NAME)
@@ -182,7 +182,7 @@ target_link_libraries(alog
         mmpa
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 set_target_properties(alog
@@ -247,7 +247,7 @@ target_link_libraries(unified_dlog
         mmpa
         c_sec
     PUBLIC
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
 )
 
 install(TARGETS unified_dlog
