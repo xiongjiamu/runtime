@@ -54,5 +54,132 @@ ERROR_RECYCLE:
     return error;
 }
 
+rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
+    const uint64_t srcPitch, const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind,
+    uint64_t * const realSize, Stream * const stm, const uint64_t fixedSize)
+{
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+
+    TaskInfo *taskAsync2d = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    NULL_PTR_RETURN_MSG(taskAsync2d, errorReason);
+
+    rtError_t error = MemcpyAsyncTaskInitV2(taskAsync2d, dst, dstPitch, src, srcPitch, width, height, kind, fixedSize);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "invoke MemcpyAsyncTaskInitV2 error code:%#x", error);
+        goto ERROR_RECYCLE;
+    }
+    *realSize = taskAsync2d->u.memcpyAsyncTaskInfo.size;
+
+    error = stm->Device_()->SubmitTask(taskAsync2d, stm->Context_()->TaskGenCallback_());
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "invoke SubmitTask error code:%#x", error);
+        goto ERROR_RECYCLE;
+    }
+
+    GET_THREAD_TASKID_AND_STREAMID(taskAsync2d, stm->AllocTaskStreamId());
+    return RT_ERROR_NONE;
+
+ERROR_RECYCLE:
+    (void)stm->Device_()->GetTaskFactory()->Recycle(taskAsync2d);
+    return error;
+}
+
+static void InitStarsSdmaSqe(rtStarsSdmaSqe_t *sdmaSqe, const uint64_t count, const Stream * const stm,
+    const rtTaskCfgInfo_t * const cfgInfo)
+{
+    if (cfgInfo != nullptr) {
+        sdmaSqe->qos = cfgInfo->qos;
+        sdmaSqe->partid = cfgInfo->partId;
+    } else {
+        sdmaSqe->qos = 0U;
+        sdmaSqe->partid = 0U;
+    }
+    uint32_t memcpyAsyncTaskD2DQos = stm->Device_()->GetDevProperties().memcpyAsyncTaskD2DQos;
+    if ((memcpyAsyncTaskD2DQos != UINT32_MAX) && (cfgInfo != nullptr) && (cfgInfo->d2dCrossFlag != true)) {
+        sdmaSqe->qos = memcpyAsyncTaskD2DQos;
+    }
+
+    sdmaSqe->sssv = 1U;
+    sdmaSqe->dssv = 1U;
+    sdmaSqe->sns  = 1U;
+    sdmaSqe->dns  = 1U;
+    sdmaSqe->srcStreamId = static_cast<uint16_t>(RT_SMMU_STREAM_ID_1FU);
+    sdmaSqe->dst_streamid = static_cast<uint16_t>(RT_SMMU_STREAM_ID_1FU);
+    sdmaSqe->src_sub_streamid = static_cast<uint16_t>(stm->Device_()->GetSSID_());
+    sdmaSqe->dstSubStreamId = static_cast<uint16_t>(stm->Device_()->GetSSID_());
+    sdmaSqe->length = static_cast<uint32_t>(count);
+}
+
+rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
+    const uint64_t count, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
+    const bool isMemcpyDesc)
+{
+    UNUSED(destMax);
+    rtError_t error;
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+    TaskInfo *cpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    NULL_PTR_RETURN_MSG(cpyAsyncTask, errorReason);
+
+    rtStarsSdmaSqe_t sdmaSqe = {};
+    uint64_t dstMax = 16U;
+    uint64_t copySize = sizeof(rtStarsSdmaSqe_t);
+    if (isMemcpyDesc) {
+        dstMax = MEMCPY_DESC_LENGTH_OFFSET;
+        copySize = MEMCPY_DESC_LENGTH_OFFSET;
+        InitStarsSdmaSqe(&sdmaSqe, 0ULL, stm, cfgInfo);
+    } else {
+        InitStarsSdmaSqe(&sdmaSqe, count, stm, cfgInfo);
+    }
+    RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u", RtPtrToValue(memcpyAddrInfo), sdmaSqe.qos);
+
+    Device *device = stm->Device_();
+    Driver *driver = device->Driver_();
+    if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
+        error = driver->MemCopySync(memcpyAddrInfo, dstMax, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
+                "Failed to memory copy stream info, device_id=%u, size=%zu, retCode=%#x.",
+                device->Id_(), copySize, error);
+        }
+        error = driver->DevMemFlushCache(reinterpret_cast<uintptr_t>(memcpyAddrInfo), dstMax);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to flush stream info, device_id=%u, "
+                "retCode=%#x", device->Id_(), error);
+        }
+    } else {
+        error = driver->MemCopySync(memcpyAddrInfo, dstMax, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to memory copy stream info, device_id=%u, "
+                "retCode=%#x", device->Id_(), error);
+        }
+    }
+
+    if (isMemcpyDesc) {
+        error = MemcpyAsyncTaskInitV1(cpyAsyncTask, memcpyAddrInfo, 0ULL);
+    } else {
+        error = MemcpyAsyncTaskInitV1(cpyAsyncTask, memcpyAddrInfo, count);
+    }
+
+    if (error != RT_ERROR_NONE) {
+        goto ERROR_RECYCLE;
+    }
+
+    error = device->SubmitTask(cpyAsyncTask, stm->Context_()->TaskGenCallback_());
+    if (error != RT_ERROR_NONE) {
+        goto ERROR_RECYCLE;
+    }
+
+    GET_THREAD_TASKID_AND_STREAMID(cpyAsyncTask, stm->AllocTaskStreamId());
+    return RT_ERROR_NONE;
+
+ERROR_RECYCLE:
+    (void)device->GetTaskFactory()->Recycle(cpyAsyncTask);
+    return error;
+}
+
 } // namespace runtime
 } // namespace cce

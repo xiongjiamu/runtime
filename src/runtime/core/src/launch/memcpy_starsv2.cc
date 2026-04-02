@@ -23,20 +23,24 @@ namespace runtime {
 TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 
-rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo *const memcpyAddrInfo, const uint64_t count, Stream *stm,
-    const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
+    const uint64_t count, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
+    const bool isMemcpyDesc)
 {
+    UNUSED(destMax);
+    UNUSED(isMemcpyDesc);
     rtError_t error = RT_ERROR_NONE;
     constexpr uint32_t cpySize = 32U;
+    auto * const addrInfo = static_cast<rtDavidMemcpyAddrInfo *>(memcpyAddrInfo);
     Device *dev = stm->Device_();
     TaskInfo *cpyAsyncTask = nullptr;
 
     RtDavidStarsMemcpySqe sdmaSqe = {};
     InitStarsSdmaSqeForDavid(&sdmaSqe, cfgInfo, stm);
-    RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u", RtPtrToValue(memcpyAddrInfo), sdmaSqe.qos);
+    RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u", RtPtrToValue(addrInfo), sdmaSqe.qos);
 
-    error = dev->Driver_()->MemCopySync(memcpyAddrInfo, cpySize, &sdmaSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x.",
+    error = dev->Driver_()->MemCopySync(addrInfo, cpySize, &sdmaSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x",
         dev->Id_(), cpySize, static_cast<uint32_t>(error));
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
@@ -54,7 +58,7 @@ rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo *const memcpyAddrInfo, co
         stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(cpyAsyncTask, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
-    error = MemcpyAsyncTaskInitV1(cpyAsyncTask, memcpyAddrInfo, count);
+    error = MemcpyAsyncTaskInitV1(cpyAsyncTask, addrInfo, count);
     ERROR_RETURN_MSG_INNER(error, "task init failed, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     cpyAsyncTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();

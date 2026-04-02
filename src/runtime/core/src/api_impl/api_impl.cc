@@ -2811,10 +2811,9 @@ rtError_t ApiImpl::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t de
         stm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(stm);
     }
-    COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
-        "stream " + std::to_string(stm->Id_()));
-    return curCtx->MemcpyAsyncPtr(reinterpret_cast<rtMemcpyAddrInfo *>(memcpyAddrInfo), destMax, count, stm, nullptr,
-        cfgInfo, isMemcpyDesc);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "Memcpy async failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
+    return cce::runtime::MemcpyAsyncPtr(memcpyAddrInfo, destMax, count, stm, cfgInfo, isMemcpyDesc);
 }
 
 rtError_t ApiImpl::RtsMemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
@@ -6495,13 +6494,13 @@ rtError_t ApiImpl::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, con
 
     while (remainSize > 0UL) {
         if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
-            error = curCtx->MemCopy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
+            error = Memcpy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
                 (static_cast<const char_t *>(src)) + srcoffset, srcPitch, width, height, kind,
                 &realSize, curStm, fixedSize);
             dstoffset += dstPitch;
             srcoffset += srcPitch;
         } else {
-            error = curCtx->MemCopy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
+            error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
         }
         if (error != RT_ERROR_NONE) {
             return error;
