@@ -92,7 +92,7 @@ int main(int argc, char* argv[]) {
 
     // 4. 导出IPC事件句柄（二进制写入文件）
     aclrtIpcEventHandle handle;
-    CHECK_ERROR(aclrtIpcGetEventHandle(&handle, ipcEvent));
+    CHECK_ERROR(aclrtIpcGetEventHandle(ipcEvent, &handle));
     FILE* fp = fopen(EVENT_HANDLE_FILE, "wb");
     if (!fp) {
         ERROR_LOG("Failed to create %s", EVENT_HANDLE_FILE);
