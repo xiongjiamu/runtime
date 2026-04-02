@@ -150,13 +150,17 @@ public:
         count_.Set(0ULL);
     }
 
-    // safe call after IncRef
     const T GetVal(bool polling = true) const
     {
         while (polling && ((count_.Value() & REF_UPDATING) != 0ULL)) {
             // Do nothing
         }
 
+        return value_;
+    }
+
+    const T GetValUnsafe() const
+    {
         return value_;
     }
 
@@ -172,12 +176,12 @@ public:
 
     bool GetPrimaryCtxCallBackFlag() const
     {
-        return primaryCtxCallBackFlag_;
+        return primaryCtxCallBackFlag_.load(std::memory_order_relaxed);
     }
 
     void SetPrimaryCtxCallBackFlag(const bool flag)
     {
-        primaryCtxCallBackFlag_ = flag;
+        primaryCtxCallBackFlag_.store(flag, std::memory_order_relaxed);
     }
     static constexpr uint32_t STATUS_IDLE = 0U;
     static constexpr uint32_t STATUS_BUSY = 1U;
@@ -187,7 +191,7 @@ private:
     Atomic<uint64_t> count_;
     volatile T value_;
     static constexpr uint64_t REF_UPDATING = 0x8000000000000000ULL; // INT64_MAX + 1
-    bool primaryCtxCallBackFlag_ = false;
+    std::atomic<bool> primaryCtxCallBackFlag_ = false;
 };
 }
 }

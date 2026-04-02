@@ -16,6 +16,7 @@ __THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::lastTaskId_ = 0xFFFFFFFFU; 
 __THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::lastStreamId_ = 0xFFFFU; /* 0xFFFF is UINT16_MAX */
 __THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::tsId_ = 0U;
 __THREAD_LOCAL__ Context *InnerThreadLocalContainer::curCtx_ = nullptr;
+__THREAD_LOCAL__ uint64_t InnerThreadLocalContainer::curCtxGeneration_ = 0ULL;  // Phase 2.1: TLS-cached context generation
 __THREAD_LOCAL__ RefObject<Context *> *InnerThreadLocalContainer::curRef_ = nullptr;
 __THREAD_LOCAL__ Device *InnerThreadLocalContainer::device_ = nullptr;
 __THREAD_LOCAL__ rtStreamCaptureMode InnerThreadLocalContainer::threadCaptureMode_ = RT_STREAM_CAPTURE_MODE_MAX;
@@ -64,7 +65,19 @@ void InnerThreadLocalContainer::SetCurCtx(Context * const inCurCtx)
     if (inCurCtx != nullptr)
     {
         device_ = inCurCtx->Device_();
+        curCtxGeneration_ = inCurCtx->GetGeneration();
+    } else {
+        curCtxGeneration_ = 0ULL;
     }
+}
+
+uint64_t InnerThreadLocalContainer::GetCurCtxGeneration(void)  // Phase 2.1: Get TLS-cached context generation
+{
+    return curCtxGeneration_;
+}
+void InnerThreadLocalContainer::SetCurCtxGeneration(const uint64_t generation)  // Phase 2.1: Set TLS-cached context generation
+{
+    curCtxGeneration_ = generation;
 }
 
 RefObject<Context *>* InnerThreadLocalContainer::GetCurRef(void)
