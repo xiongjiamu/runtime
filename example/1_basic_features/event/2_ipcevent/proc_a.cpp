@@ -17,33 +17,35 @@
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <sys/stat.h>
 #include "acl/acl.h"
 #include "utils.h"
 
 #define EVENT_HANDLE_FILE "./event_handle.bin"
+#define DONE_FILE "./consumer_done.flag"
 
-int32_t main() {
-    CHECK_ERROR(aclInit(nullptr), "aclInit failed");
+int main() {
+    CHECK_ERROR(aclInit(nullptr));
 
     int32_t deviceId = 0;
-    CHECK_ERROR(aclrtSetDevice(deviceId), "aclrtSetDevice failed");
+    CHECK_ERROR(aclrtSetDevice(deviceId));
 
     aclrtStream stream = nullptr;
-    CHECK_ERROR(aclrtCreateStream(&stream), "aclrtCreateStream failed");
+    CHECK_ERROR(aclrtCreateStream(&stream));
 
     // 1. 创建支持IPC的事件
     aclrtEvent ipcEvent = nullptr;
-    CHECK_ERROR(aclrtCreateEventWithFlag(&ipcEvent, ACL_EVENT_IPC), "aclrtCreateEventWithFlag failed");
+    CHECK_ERROR(aclrtCreateEventWithFlag(&ipcEvent, ACL_EVENT_IPC));
     INFO_LOG("Process A: IPC event created");
 
     // 2. 记录事件（模拟生产者自身任务完成）
-    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream), "aclrtRecordEvent failed");
-    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent), "aclrtSynchronizeEvent failed");
+    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream));
+    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent));
     INFO_LOG("Process A: event recorded and synchronized");
 
     // 3. 查询事件状态（应为已完成）
     aclrtEventRecordedStatus status;
-    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status), "aclrtQueryEventStatus failed");
+    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status));
     if (status != ACL_EVENT_RECORDED_STATUS_COMPLETE) {
         ERROR_LOG("Event status error: expected 1, got %d", status);
         return -1;
@@ -52,7 +54,7 @@ int32_t main() {
 
     // 4. 导出IPC事件句柄（二进制写入文件）
     aclrtIpcEventHandle handle;
-    CHECK_ERROR(aclrtIpcGetEventHandle(&handle, ipcEvent), "aclrtIpcGetEventHandle failed");
+    CHECK_ERROR(aclrtIpcGetEventHandle(&handle, ipcEvent));
     FILE* fp = fopen(EVENT_HANDLE_FILE, "wb");
     if (!fp) {
         ERROR_LOG("Failed to create %s", EVENT_HANDLE_FILE);
@@ -63,10 +65,9 @@ int32_t main() {
     INFO_LOG("Process A: IPC event handle written to %s", EVENT_HANDLE_FILE);
 
     // 5. 等待消费者完成（等待标志文件出现）
-    const char* doneFile = "./consumer_done.flag";
     INFO_LOG("Process A: waiting for consumer to finish...");
     int timeout = 30;
-    while (access(doneFile, F_OK) != 0 && timeout-- > 0) {
+    while (access(DONE_FILE, F_OK) != 0 && timeout-- > 0) {
         sleep(1);
     }
     if (timeout <= 0) {
@@ -76,14 +77,14 @@ int32_t main() {
     INFO_LOG("Process A: consumer finished");
 
     // 6. 清理资源
-    CHECK_ERROR(aclrtDestroyEvent(ipcEvent), "aclrtDestroyEvent failed");
+    CHECK_ERROR(aclrtDestroyEvent(ipcEvent));
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();
 
     // 删除临时文件
     remove(EVENT_HANDLE_FILE);
-    remove(doneFile);
+    remove(DONE_FILE);
 
     INFO_LOG("Process A: cleanup completed");
     return 0;

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <cstdlib>
 #include <sys/stat.h>
 #include "acl/acl.h"
 #include "utils.h"
@@ -30,11 +31,11 @@ int main(int argc, char* argv[]) {
     int32_t deviceId = atoi(argv[1]);
     int consumerId = atoi(argv[2]);
 
-    CHECK_ERROR(aclInit(nullptr), "aclInit failed");
-    CHECK_ERROR(aclrtSetDevice(deviceId), "aclrtSetDevice failed");
+    CHECK_ERROR(aclInit(nullptr));
+    CHECK_ERROR(aclrtSetDevice(deviceId));
 
     aclrtStream stream = nullptr;
-    CHECK_ERROR(aclrtCreateStream(&stream), "aclrtCreateStream failed");
+    CHECK_ERROR(aclrtCreateStream(&stream));
 
     // 1. 等待生产者创建事件句柄文件
     INFO_LOG("Consumer %d (device %d): waiting for event handle file...", consumerId, deviceId);
@@ -60,12 +61,12 @@ int main(int argc, char* argv[]) {
 
     // 3. 打开IPC事件（使用正确接口）
     aclrtEvent ipcEvent = nullptr;
-    CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent), "aclrtIpcOpenEventHandle failed");
+    CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent));
     INFO_LOG("Consumer %d: IPC event opened on device %d", consumerId, deviceId);
 
     // 4. 在流中等待该事件（等待生产者记录的事件）
-    CHECK_ERROR(aclrtStreamWaitEvent(stream, ipcEvent), "aclrtStreamWaitEvent failed");
-    CHECK_ERROR(aclrtSynchronizeStream(stream), "aclrtSynchronizeStream failed");
+    CHECK_ERROR(aclrtStreamWaitEvent(stream, ipcEvent));
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
     INFO_LOG("Consumer %d: event received, stream synchronized", consumerId);
 
     // 5. 模拟消费者自身的工作（可选）
@@ -73,12 +74,12 @@ int main(int argc, char* argv[]) {
     usleep(1000000);  // 1秒
 
     // 6. 记录事件，通知其他等待者（这里主要是为了演示，实际已无等待者）
-    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream), "aclrtRecordEvent failed");
-    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent), "aclrtSynchronizeEvent failed");
+    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream));
+    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent));
 
     // 7. 查询事件状态（应为已完成）
     aclrtEventRecordedStatus status;
-    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status), "aclrtQueryEventStatus failed");
+    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status));
     INFO_LOG("Consumer %d: event status = %d (1=completed)", consumerId, status);
     if (status != ACL_EVENT_RECORDED_STATUS_COMPLETE) {
         ERROR_LOG("Consumer %d: event status error", consumerId);
@@ -96,7 +97,7 @@ int main(int argc, char* argv[]) {
     INFO_LOG("Consumer %d: completion flag created", consumerId);
 
     // 9. 清理资源（注意：没有 aclrtIpcCloseEvent，直接销毁事件）
-    CHECK_ERROR(aclrtDestroyEvent(ipcEvent), "aclrtDestroyEvent failed");
+    CHECK_ERROR(aclrtDestroyEvent(ipcEvent));
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();

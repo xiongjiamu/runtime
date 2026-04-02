@@ -24,13 +24,13 @@
 #define DONE_FILE "./consumer_done.flag"
 
 int32_t main() {
-    CHECK_ERROR(aclInit(nullptr), "aclInit failed");
+    CHECK_ERROR(aclInit(nullptr));
 
     int32_t deviceId = 0;
-    CHECK_ERROR(aclrtSetDevice(deviceId), "aclrtSetDevice failed");
+    CHECK_ERROR(aclrtSetDevice(deviceId));
 
     aclrtStream stream = nullptr;
-    CHECK_ERROR(aclrtCreateStream(&stream), "aclrtCreateStream failed");
+    CHECK_ERROR(aclrtCreateStream(&stream));
 
     // 1. 等待生产者创建事件句柄文件
     INFO_LOG("Process B: waiting for event handle file...");
@@ -56,12 +56,12 @@ int32_t main() {
 
     // 3. 打开IPC事件（正确接口）
     aclrtEvent ipcEvent = nullptr;
-    CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent), "aclrtIpcOpenEventHandle failed");
+    CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent));
     INFO_LOG("Process B: IPC event opened");
 
     // 4. 在流中等待该事件（等待生产者记录的事件）
-    CHECK_ERROR(aclrtStreamWaitEvent(stream, ipcEvent), "aclrtStreamWaitEvent failed");
-    CHECK_ERROR(aclrtSynchronizeStream(stream), "aclrtSynchronizeStream failed");
+    CHECK_ERROR(aclrtStreamWaitEvent(stream, ipcEvent));
+    CHECK_ERROR(aclrtSynchronizeStream(stream));
     INFO_LOG("Process B: event received, stream synchronized");
 
     // 5. 模拟消费者自身的工作
@@ -69,13 +69,13 @@ int32_t main() {
     usleep(2000000);  // 2秒
 
     // 6. 记录事件，通知生产者
-    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream), "aclrtRecordEvent failed");
-    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent), "aclrtSynchronizeEvent failed");
+    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream));
+    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent));
     INFO_LOG("Process B: event recorded");
 
     // 7. 查询事件状态（应为已完成）
     aclrtEventRecordedStatus status;
-    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status), "aclrtQueryEventStatus failed");
+    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status));
     INFO_LOG("Process B: event status = %d (1=completed)", status);
     if (status != ACL_EVENT_RECORDED_STATUS_COMPLETE) {
         ERROR_LOG("Event status error");
@@ -90,8 +90,8 @@ int32_t main() {
     }
     INFO_LOG("Process B: completion flag created");
 
-    // 9. 清理资源（注意：没有 aclrtIpcCloseEvent，直接销毁事件）
-    CHECK_ERROR(aclrtDestroyEvent(ipcEvent), "aclrtDestroyEvent failed");
+    // 9. 清理资源
+    CHECK_ERROR(aclrtDestroyEvent(ipcEvent));
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();
