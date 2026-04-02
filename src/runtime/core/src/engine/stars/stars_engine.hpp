@@ -105,7 +105,7 @@ private:
     rtError_t SubmitSend(TaskInfo * const workTask, uint32_t * const flipTaskId) override;
 
     rtError_t StarsResumeRtsq(const rtLogicCqReport_t &logicCq,
-        const uint16_t taskType, const Stream * const failStm) const;
+        const uint16_t taskType, Stream * const failStm) const;
 
     void StarsCqeReceive(const rtLogicCqReport_t &logicCq, TaskInfo * const runTask) const;
 
@@ -140,6 +140,7 @@ private:
 
     Thread *monitorThread_;
     Thread *recycleThread_;
+    std::string recycleThreadName_;
     volatile bool recycleThreadRunFlag_ = false;
     volatile bool monitorThreadRunFlag_ = false;
     mmSem_t recycleThreadSem_;

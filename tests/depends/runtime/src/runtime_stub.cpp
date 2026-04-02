@@ -20,6 +20,7 @@
 #include "runtime/rt_mem_queue.h"
 #include "runtime/rt_model.h"
 #include "runtime/rt_inner_model.h"
+#include "runtime/rt_inner_device.h"
 #include "runtime/rts/rts.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
@@ -913,6 +914,14 @@ rtError_t aclStub::rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t 
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtDeviceGetHostAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, int32_t deviceId) {
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtDeviceGetP2PAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags) {
     *devPtr = (void*)0x01U;
     return RT_ERROR_NONE;
@@ -968,11 +977,41 @@ rtError_t aclStub::rtMemPoolMallocAsync(void **devPtr, const uint64_t size, cons
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) {
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMapMem(void *devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags) {
     return RT_ERROR_NONE;
 }
 
 rtError_t aclStub::rtUnmapMem(void *devPtr) {
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
+    uint32_t flags, rtStream_t stream)
+{
+    (void)ptr;
+    (void)size;
+    (void)location;
+    (void)flags;
+    (void)stream;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream)
+{
+    (void)ptrs;
+    (void)sizes;
+    (void)count;
+    (void)prefetchLocs;
+    (void)prefetchLocIdxs;
+    (void)numPrefetchLocs;
+    (void)flags;
+    (void)stream;
     return RT_ERROR_NONE;
 }
 
@@ -3318,6 +3357,14 @@ rtError_t rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uin
     return MockFunctionTest::aclStubInstance().rtGetAllUtilizations(devId, kind, util);
 }
 
+rtError_t rtDeviceGetHostAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, int32_t deviceId) {
+    return MockFunctionTest::aclStubInstance().rtDeviceGetHostAtomicCapabilities(caps, ops, count, deviceId);
+}
+
+rtError_t rtDeviceGetP2PAtomicCapabilities(uint32_t *caps, const rtAtomicOperation *ops, const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId) {
+    return MockFunctionTest::aclStubInstance().rtDeviceGetP2PAtomicCapabilities(caps, ops, count, srcDeviceId, dstDeviceId);
+}
+
 rtError_t rtReserveMemAddress(void **devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags) {
     *devPtr = (void*)0x01U;
     return MockFunctionTest::aclStubInstance().rtReserveMemAddress(devPtr, size, alignment, devAddr, flags);
@@ -3365,6 +3412,10 @@ rtError_t rtMemPoolFreeAsync(void* ptr, rtStream_t stm) {
 
 rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPool_t memPoolId, const rtStream_t stm) {
   return MockFunctionTest::aclStubInstance().rtMemPoolMallocAsync(devPtr, size, memPoolId, stm);
+}
+
+rtError_t rtMemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolTrimTo(memPool, minBytesToKeep);
 }
 
 rtError_t rtMallocPhysical(rtDrvMemHandle *handle, size_t size, rtDrvMemProp_t *prop, uint64_t flags) {
@@ -4361,4 +4412,17 @@ rtError_t rtModelTaskDisable(rtTask_t task)
 rtError_t rtModelUpdate(rtModel_t mdl)
 {
     return MockFunctionTest::aclStubInstance().rtModelUpdate(mdl);
+}
+
+rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location, uint32_t flags, rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+}
+
+rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
+    rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
+    rtStream_t stream)
+{
+    return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
 }

@@ -184,15 +184,14 @@ rtError_t Model::AicpuModelDestroy()
 {
     Stream * const defaultStream = context_->DefaultStream_();
     Device * const dev = defaultStream->Device_();
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
-        return AicpuMdlDestroy(this);
-    }
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         RtAicpuModelParam param = 
             { Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY), executorFlag_, RtPtrToValue(aicpuModelInfo_) };
         return dev->GetCtrlSQ().SendAicpuModelMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY, param);
     }
-
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        return AicpuMdlDestroy(this);
+    }
     TaskFactory * const devTaskFactory = dev->GetTaskFactory();
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
@@ -641,7 +640,7 @@ rtError_t Model::DelStream(Stream * const streamIn)
 
 rtError_t Model::BindSqPerStream(Stream * const streamIn, const uint32_t flag)
 {
-    Stream *execStream = context_->GetCtrlSQStream();
+    Stream *execStream = context_->DefaultStream_();
     rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
     ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, model_id=%d, stream_id=%d, sq_id=%u.",
         id_, streamIn->Id_(), streamIn->GetSqId());
@@ -740,15 +739,14 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
         error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stream);
         ERROR_RETURN_MSG_INNER(error, "Fail to create model load stream, retCode=%#x!", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
-    } else if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+    } else if(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "There is no stream of the model");
-        CtrlSQ& ctrlSQ = dev->GetCtrlSQ();
-        stream = ctrlSQ.GetStream();
-        RT_LOG(RT_LOG_DEBUG, "use ctrl stream for model load");
+        stream = context_->GetCtrlSQStream();
+        RT_LOG(RT_LOG_DEBUG, "use ctrl sq for model load");
     } else {
         COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "There is no stream of the model");
         stream = context_->DefaultStream_();
-        RT_LOG(RT_LOG_DEBUG, "create not a aicpu stream for model load");
+        RT_LOG(RT_LOG_DEBUG, "use default stream for model load");
     }
 
     stream->SetLatestModlId(id_);
@@ -2011,12 +2009,8 @@ rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void 
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, RtPtrToUnConstPtr<void *>(ptr)};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    if (callBackIter != mdlDestroyCallbackSet_.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function already registered , callback=%p.",
-            fn);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
+        "Callback function %p has been registered.", fn);
     (void)mdlDestroyCallbackSet_.insert(info);
     return RT_ERROR_NONE;
 }
@@ -2026,12 +2020,8 @@ rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, nullptr};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    if (callBackIter == mdlDestroyCallbackSet_.end()) {
-        RT_LOG(RT_LOG_ERROR,
-            "this callback function was not registered , callback=%p.",
-            fn);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter == mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
+        "Callback function %p has not been registered.", fn);
     (void)mdlDestroyCallbackSet_.erase(callBackIter);
     return RT_ERROR_NONE;
 }

@@ -11,8 +11,8 @@
 set(SRC_CODE_ROOT_PATH ${TOP_DIR}/src/dfx/adump)
 set(LLT_CODE_ROOT_PATH ${TOP_DIR}/tests/ut/adump/ut)
 
-include_directories(${OPEN_SOURCE_DIR}/boost)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 
 ############# intf_llt_pub ####################
 add_library(adump_intf_llt_pub INTERFACE)
@@ -29,7 +29,7 @@ target_compile_options(adump_intf_llt_pub INTERFACE
     -w
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer -static-libasan -fsanitize=undefined -static-libubsan -fsanitize=leak -static-libtsan>
-    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESS}, aarch64>:-falign-functions=32>
+    $<$<STREQUAL: ${CMAKE_SYSTEM_PROCESSOR}, aarch64>:-falign-functions=32>
     -fPIC
     -pipe
 )
@@ -44,7 +44,7 @@ target_link_directories(adump_intf_llt_pub INTERFACE
 
 target_link_libraries(adump_intf_llt_pub INTERFACE
     GTest::gtest
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
     -lpthread
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
     c_sec
@@ -74,7 +74,7 @@ add_subdirectory(adump_base)
 set(ADUMP_UT_SUB_TARGETS
     adx_hdc_dump_utest
     adx_soc_dump_utest
-    # adump_base_utest
+    adump_base_utest
 )
 
 add_custom_target(adump_ut DEPENDS ${ADUMP_UT_SUB_TARGETS})
