@@ -5775,6 +5775,17 @@ Context *Runtime::CurrentContext() const
 {
     Context * const curCtx = InnerThreadLocalContainer::GetCurCtx();
     if (curCtx != nullptr) {
+        // Phase 2.2: Generation-based lazy invalidation
+        // Check if the context's current generation matches the TLS-cached generation
+        const uint64_t tlsGen = InnerThreadLocalContainer::GetCurCtxGeneration();
+        const uint64_t ctxGen = curCtx->GetGeneration();
+        if ((tlsGen == 0ULL) || (tlsGen != ctxGen) ||
+            (curCtx->GetMagic() != ContextCore::CONTEXT_MAGIC) ||
+            (curCtx->GetState() != ContextState::ACTIVE)) {
+            // Context has been torn down or generation mismatch — lazy cleanup
+            InnerThreadLocalContainer::SetCurCtx(nullptr);
+            return nullptr;
+        }
         return curCtx;
     }
 

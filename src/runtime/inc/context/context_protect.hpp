@@ -7,11 +7,13 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #ifndef CCE_RUNTIME_CONTEXT_PROTECT_HPP
 #define CCE_RUNTIME_CONTEXT_PROTECT_HPP
 namespace cce {
 namespace runtime {
 class Context;
+
 class ContextProtect {
 public:
     explicit ContextProtect(Context *const protectCtx) : ctx_(protectCtx)
@@ -21,6 +23,7 @@ public:
 private:
   Context *ctx_;
 };
+
 }
 }
 #endif  // CCE_RUNTIME_CONTEXT_PROTECT_HPP
