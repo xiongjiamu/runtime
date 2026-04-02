@@ -395,6 +395,7 @@ TEST_F(CloudV2ReportErrorInfoForModelExecuteTaskTest, ffts_plus_1)
     
     Notify notify(0, 1);
     Model *model = new Model();
+    model->Setup((Context *)ctx)
     notify.SetEndGraphModel(model);
     taskInfo.u.notifywaitTask.u.notify = &notify;
     taskInfo.stream = static_cast<Stream*>(stream);
