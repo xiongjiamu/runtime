@@ -12,6 +12,7 @@
 namespace cce {
 namespace runtime {
 class Context;
+
 class ContextProtect {
 public:
     explicit ContextProtect(Context *const protectCtx) : ctx_(protectCtx)
@@ -21,6 +22,7 @@ public:
 private:
   Context *ctx_;
 };
+
 }
 }
 #endif  // CCE_RUNTIME_CONTEXT_PROTECT_HPP

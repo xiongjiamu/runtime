@@ -20,6 +20,7 @@ class Context;
 
 class ContextManage {
 public:
+    static bool CheckContextUsable(Context * const ctx);
     static bool CheckContextIsValid(Context * const curCtx, const bool inUseFlag);
     static void InsertContext(Context * const insertCtx);
     static rtError_t EraseContextFromSet(Context * const eraseCtx);
