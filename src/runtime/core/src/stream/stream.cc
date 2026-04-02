@@ -5119,7 +5119,7 @@ rtError_t Stream::StreamTaskClean(void)
     return error;
 }
 
-rtError_t Stream::UnBindSq()
+rtError_t Stream::ReBuildStreamId()
 {
     rtError_t error = RT_ERROR_NONE;
     if (GetSqBaseAddr() != 0U) {
@@ -5129,14 +5129,10 @@ rtError_t Stream::UnBindSq()
         switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
         /* stream unbind sq */
         error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, 1U);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq fail, retCode=%#x.", static_cast<uint32_t>(error));
-        SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
-        if (sqAddrMemoryManage != nullptr) {
-            error = sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free sq address fail, retCode=%#x.", static_cast<uint32_t>(error));
-        }
-        SetSqBaseAddr(0U);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq failed, stream_id=%u, sq_id=%u, retCode=%#x.", Id_(), GetSqId(), static_cast<uint32_t>(error));
     }
+    error = ReBuildDriverStreamResource();
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free stream id and realloc stream id failed, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
     return error;
 }
