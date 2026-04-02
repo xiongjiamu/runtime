@@ -58,9 +58,7 @@ set_target_properties(ascend_hal_stub
 )
 
 if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
-    set(PKG_NAME ascend_hal)
     install(TARGETS ascend_hal_stub ascend_hal_headers
-        EXPORT ${PKG_NAME}-targets
         LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/stub OPTIONAL
     )
     install(TARGETS ascend_hal_stub ascend_hal_headers
@@ -73,9 +71,9 @@ if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
                     ${RUNTIME_DIR}/include/driver/ascend_hal_base.h
         DESTINATION ${INSTALL_INCLUDE_DIR}/ascend_hal/driver EXCLUDE_FROM_ALL
     )
-    unset(PKG_NAME)
 else()
-    install(TARGETS ascend_hal_stub
+    install(TARGETS ascend_hal_stub ascend_hal_headers
+        EXPORT runtime-targets
         DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
     )
 endif()

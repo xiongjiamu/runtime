@@ -39,7 +39,7 @@ target_link_libraries(error_manager PRIVATE
         c_sec
         unified_dlog
         -Wl,--as-needed
-        json
+        $<BUILD_INTERFACE:json>
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Android>>:-lrt>
         -ldl
 )
