@@ -23,6 +23,7 @@ __THREAD_LOCAL__ rtStreamCaptureMode InnerThreadLocalContainer::exchangeCaptureM
 __THREAD_LOCAL__ rtError_t InnerThreadLocalContainer::globalError_ = ACL_RT_SUCCESS;
 __THREAD_LOCAL__ uint8_t InnerThreadLocalContainer::groupId_ = UNINIT_GROUP_ID;
 __THREAD_LOCAL__ const Stream* InnerThreadLocalContainer::curResLimitStream_ = nullptr;
+__THREAD_LOCAL__ bool InnerThreadLocalContainer::starsLaunchEventProcFlag_ = false;
 __THREAD_LOCAL__
 std::array<uint32_t, RT_STREAM_CAPTURE_MODE_MAX> InnerThreadLocalContainer::threadCaptureModeRefNum_ = {0U};
 
@@ -188,6 +189,16 @@ void InnerThreadLocalContainer::SetCurrentResLimitStream(const Stream *stm)
 const Stream *InnerThreadLocalContainer::GetCurrentResLimitStream()
 {
     return curResLimitStream_;
+}
+
+bool InnerThreadLocalContainer::GetStarsLaunchEventProcFlag(void)
+{
+    return starsLaunchEventProcFlag_;
+}
+
+void InnerThreadLocalContainer::SetStarsLaunchEventProcFlag(const bool flag)
+{
+    starsLaunchEventProcFlag_ = flag;
 }
 }
 }
