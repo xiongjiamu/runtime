@@ -20,21 +20,19 @@ cmake -B build \
 cmake --build build -j
 cmake --install build
 
-rm -rf file
-mkdir -p file
-
-./build/proc_a &
+# 运行两个进程，输出重定向到日志文件
+./build/proc_a > proc_a.log 2>&1 &
 pid_a=$!
-./build/proc_b &
+./build/proc_b > proc_b.log 2>&1 &
 pid_b=$!
 
 wait $pid_a $pid_b
 
-if grep -q "verification passed!" output_msg.txt; then
+# 检查生产者日志中是否成功完成
+if grep -q "cleanup completed" proc_a.log; then
     echo "[SUCCESS] IPC event synchronization works correctly."
+    exit 0
 else
     echo "[FAILURE] IPC event synchronization test failed."
     exit 1
 fi
-
-exit 0

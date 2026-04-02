@@ -9,10 +9,9 @@
  */
 
 /*
- * This sample demonstrates Inter-Process Communication (IPC) event for
- * task synchronization across two processes on the same device.
- * Process B (consumer) imports the IPC event, waits for a signal from process A,
- * then performs work and triggers the event.
+ * This sample demonstrates IPC event for task synchronization across two processes.
+ * Process B (consumer) imports the IPC event handle, waits for the event,
+ * then records the event to notify the producer.
  */
 
 #include <cstdio>
@@ -20,81 +19,83 @@
 #include <unistd.h>
 #include "acl/acl.h"
 #include "utils.h"
-#include "mem_utils.h"
 
-namespace {
-// 打开IPC事件
-int32_t OpenIpcEvent(const char* eventKey, aclrtEvent* event) {
-    CHECK_ERROR(aclrtIpcOpenEvent(event, eventKey));
-    INFO_LOG("Process B: opened IPC event, key = %s", eventKey);
-    return 0;
-}
-
-// 导入共享内存
-int32_t ImportIpcMemory(const char* memKey, void** devPtr, uint64_t size) {
-    CHECK_ERROR(aclrtIpcMemImportByKey(devPtr, memKey, 0));
-    INFO_LOG("Process B: imported IPC memory, key = %s", memKey);
-    return 0;
-}
-
-// 关闭IPC内存
-int32_t CloseIpcMemory(const char* memKey) {
-    CHECK_ERROR(aclrtIpcMemClose(memKey));
-    return 0;
-}
-} // namespace
+#define EVENT_HANDLE_FILE "./event_handle.bin"
+#define DONE_FILE "./consumer_done.flag"
 
 int32_t main() {
-    aclInit(nullptr);
+    CHECK_ERROR(aclInit(nullptr), "aclInit failed");
+
     int32_t deviceId = 0;
-    aclrtSetDevice(deviceId);
+    CHECK_ERROR(aclrtSetDevice(deviceId), "aclrtSetDevice failed");
+
     aclrtStream stream = nullptr;
-    aclrtCreateStream(&stream);
+    CHECK_ERROR(aclrtCreateStream(&stream), "aclrtCreateStream failed");
 
-    // 1. 等待进程A创建文件
-    char memKey[256] = {0};
-    memory::ReadFile("file/memKey.bin", "file/memKey.bin.done", memKey);
-    INFO_LOG("Process B: read memory key = %s", memKey);
+    // 1. 等待生产者创建事件句柄文件
+    INFO_LOG("Process B: waiting for event handle file...");
+    int timeout = 30;
+    while (access(EVENT_HANDLE_FILE, F_OK) != 0 && timeout-- > 0) {
+        sleep(1);
+    }
+    if (timeout <= 0) {
+        ERROR_LOG("Timeout waiting for %s", EVENT_HANDLE_FILE);
+        return -1;
+    }
 
-    // 2. 导入共享内存
-    uint64_t size = 1 * 1024 * 1024;
-    int* devPtr = nullptr;
-    ImportIpcMemory(memKey, (void**)&devPtr, size);
+    // 2. 二进制读取事件句柄
+    aclrtIpcEventHandle handle;
+    FILE* fp = fopen(EVENT_HANDLE_FILE, "rb");
+    if (!fp) {
+        ERROR_LOG("Failed to open %s", EVENT_HANDLE_FILE);
+        return -1;
+    }
+    fread(&handle, sizeof(handle), 1, fp);
+    fclose(fp);
+    INFO_LOG("Process B: read event handle");
 
-    // 3. 等待事件key文件
-    char eventKey[256] = {0};
-    memory::ReadFile("file/eventKey.bin", "file/eventKey.bin.done", eventKey);
-    INFO_LOG("Process B: read event key = %s", eventKey);
-
-    // 4. 打开IPC事件
+    // 3. 打开IPC事件（正确接口）
     aclrtEvent ipcEvent = nullptr;
-    OpenIpcEvent(eventKey, &ipcEvent);
+    CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent), "aclrtIpcOpenEventHandle failed");
+    INFO_LOG("Process B: IPC event opened");
 
-    // 5. 模拟耗时任务（例如计算或数据准备）
-    INFO_LOG("Process B: simulating work...");
-    usleep(2000000); // 2秒
+    // 4. 在流中等待该事件（等待生产者记录的事件）
+    CHECK_ERROR(aclrtStreamWaitEvent(stream, ipcEvent), "aclrtStreamWaitEvent failed");
+    CHECK_ERROR(aclrtSynchronizeStream(stream), "aclrtSynchronizeStream failed");
+    INFO_LOG("Process B: event received, stream synchronized");
 
-    // 6. 修改共享内存中的数据
-    int newValue = 456;
-    CHECK_ERROR(aclrtMemset(devPtr, sizeof(newValue), newValue, sizeof(newValue)));
-    INFO_LOG("Process B: wrote value %d to shared memory", newValue);
+    // 5. 模拟消费者自身的工作
+    INFO_LOG("Process B: doing some work...");
+    usleep(2000000);  // 2秒
 
-    // 7. 记录事件，通知进程A
-    INFO_LOG("Process B: recording IPC event...");
-    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream));
-    CHECK_ERROR(aclrtSynchronizeStream(stream));
-    INFO_LOG("Process B: event recorded.");
+    // 6. 记录事件，通知生产者
+    CHECK_ERROR(aclrtRecordEvent(ipcEvent, stream), "aclrtRecordEvent failed");
+    CHECK_ERROR(aclrtSynchronizeEvent(ipcEvent), "aclrtSynchronizeEvent failed");
+    INFO_LOG("Process B: event recorded");
 
-    // 8. 关闭IPC事件（消费者必须调用）
-    CHECK_ERROR(aclrtIpcCloseEvent(ipcEvent));
+    // 7. 查询事件状态（应为已完成）
+    aclrtEventRecordedStatus status;
+    CHECK_ERROR(aclrtQueryEventStatus(ipcEvent, &status), "aclrtQueryEventStatus failed");
+    INFO_LOG("Process B: event status = %d (1=completed)", status);
+    if (status != ACL_EVENT_RECORDED_STATUS_COMPLETE) {
+        ERROR_LOG("Event status error");
+        return -1;
+    }
 
-    // 9. 清理资源
-    CloseIpcMemory(memKey);
-    CHECK_ERROR(aclrtDestroyEvent(ipcEvent));
+    // 8. 创建完成标志文件，通知生产者
+    fp = fopen(DONE_FILE, "w");
+    if (fp) {
+        fprintf(fp, "done");
+        fclose(fp);
+    }
+    INFO_LOG("Process B: completion flag created");
+
+    // 9. 清理资源（注意：没有 aclrtIpcCloseEvent，直接销毁事件）
+    CHECK_ERROR(aclrtDestroyEvent(ipcEvent), "aclrtDestroyEvent failed");
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();
 
-    INFO_LOG("Process B: cleanup completed.");
+    INFO_LOG("Process B: cleanup completed");
     return 0;
 }
