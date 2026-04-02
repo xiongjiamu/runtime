@@ -43,7 +43,7 @@ export ASCENDC_CMAKE_DIR=${cmake_path}
     - 调用aclrtDestroyStream接口销毁Stream。
     - 调用aclrtSynchronizeStream接口阻塞等待Stream上任务的完成。
 - Event管理（IPC扩展）
-    - 调用aclrtCreateEventWithFlag接口创建支持IPC的Event（flag=ACL_EVENT_IPC）。
+    - 调用aclrtCreateEventExWithFlag接口创建支持IPC的Event（flag=ACL_EVENT_IPC）。
     - 调用aclrtRecordEvent接口记录Event。
     - 调用aclrtSynchronizeEvent接口阻塞等待Event完成。
     - 调用aclrtQueryEventStatus接口查询Event状态。
