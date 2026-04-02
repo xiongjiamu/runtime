@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "context_manage.hpp"
-#include "context.hpp"
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "device_snapshot.hpp"
@@ -18,8 +17,26 @@
 
 namespace cce {
 namespace runtime {
-static std::mutex g_ctxManLock;
-static ContextDataManage &g_ctxMan = ContextDataManage::Instance();
+    static std::mutex g_ctxManLock;
+    static ContextDataManage &g_ctxMan = ContextDataManage::Instance();
+
+bool ContextManage::CheckContextUsable(Context *const ctx)
+{
+    if (ctx == nullptr) {
+        return false;
+    }
+    if (ctx->GetMagic() != ContextCore::CONTEXT_MAGIC) {
+        return false;
+    }
+    const auto state = ctx->GetState();
+    if (state != ContextState::ACTIVE) {
+        return false;
+    }
+    if (!ctx->PinActiveOp()) {
+        return false;
+    }
+    return true;
+}
 
 bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag)
 {
