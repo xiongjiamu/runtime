@@ -257,27 +257,24 @@ remove_stub_softlink() {
     })
 }
 
-
-filelist_remove_acl_empty_headers() {
-    local curpath=$(dirname $(readlink -f "$0"))
-    chmod u+w "$curpath" "$curpath/filelist.csv" 2> /dev/null
-    sed -i 's/.*\/include\/external\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h/# &/' $curpath/filelist.csv
+create_acl_empty_headers() {
+    local install_dir="$1"
 }
 
-filelist_recover_acl_empty_headers() {
-    local curpath=$(dirname $(readlink -f "$0"))
-    chmod u+w "$curpath" "$curpath/filelist.csv" 2> /dev/null
-    sed -i 's/^# \(.*\/include\/external\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h\)/\1/' $curpath/filelist.csv
+remove_acl_empty_headers() {
+    local install_dir="$1"
 }
 
-filelist_update() {
+process_acl_empty_headers() {
     local install_dir="$1"
     local stage="$2"
-    if [ -f "$install_dir/share/info/ge-executor/version.info" ] && \
-       [ -f "$install_dir/share/info/ge-executor/ascend_install.info" ]; then # if ge-executor package installed
-        filelist_remove_acl_empty_headers
-    elif [ "$stage" = "uninstall" ]; then
-        filelist_recover_acl_empty_headers
+    if [ ! -e "$install_dir/share/info/ge-executor/version.info" ] && \
+       [ ! -e "$install_dir/share/info/ge-executor/ascend_install.info" ]; then # if ge-executor package not installed
+        if [ "$stage" != "uninstall" ]; then    # install or upgrade
+            create_acl_empty_headers "$install_dir"
+        else
+            remove_acl_empty_headers "$install_dir"
+        fi
     fi
 }
 
