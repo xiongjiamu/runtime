@@ -480,7 +480,7 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             if (modelMaintainceTaskInfo->model->ModelExecuteType() == EXECUTOR_AICPU) {
                 sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_AICPU;
             } else {
-                if (modelMaintainceTaskInfo->model->GetModelType()  == RT_MODEL_CAPTURE_MODEL) {
+                if (modelMaintainceTaskInfo->model->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
                     sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_CAPTURE;
                 }
                 sqe->u.modelMaintainceInfo.endgraphNotifyId =
