@@ -780,13 +780,11 @@ rtError_t Model::BuildSqCqForAutoSplit()
     ERROR_RETURN_MSG_INNER(error, "send sqe failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
     for (auto stm : StreamList_()) {
-        if (!stm->IsTsBind()) {
-            uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
-            COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
-            error = EnterBindStream(stm, streamFlag);
-            COND_PROC(error != RT_ERROR_NONE, break);
-            stm->SetIsTsBind(true);
-        }
+       uint32_t streamFlag = static_cast<uint32_t>(RT_INVALID_FLAG);
+        COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
+        error = EnterBindStream(stm, streamFlag);
+        COND_PROC(error != RT_ERROR_NONE, break);
+        stm->SetIsTsBind(true);    
     }
     ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
