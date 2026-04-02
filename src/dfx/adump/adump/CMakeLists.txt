@@ -39,7 +39,7 @@ target_include_directories(adump_headers INTERFACE
     $<BUILD_INTERFACE:${ADUMP_DIR}/inc/metadef/external>
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/include/external>
     $<BUILD_INTERFACE:${PROJECT_TOP_DIR}/pkg_inc/dump>
-    ${RUNTIME_DIR}/src/dfx/error_manager
+    $<BUILD_INTERFACE:${RUNTIME_DIR}/src/dfx/error_manager>
     $<INSTALL_INTERFACE:include>
     $<INSTALL_INTERFACE:include/adump>
     $<INSTALL_INTERFACE:include/adump/external>

@@ -818,7 +818,7 @@ target_link_libraries(profapi_share_st
     PRIVATE
         intf_pub
         mmpa_headers
-        slog_headers
+        $<BUILD_INTERFACE:slog_headers>
     PUBLIC
         msprof_headers
     json
