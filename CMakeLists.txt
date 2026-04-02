@@ -34,6 +34,11 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE host)
 endif()
 
+# Mark cache entries as consumed even when the current configuration path does not use them.
+set(_cmake_arg_enable_sign "${ENABLE_SIGN}")
+set(_cmake_arg_custom_sign_script "${CUSTOM_SIGN_SCRIPT}")
+set(_cmake_arg_version_info "${VERSION_INFO}")
+
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
@@ -45,10 +50,10 @@ add_subdirectory(src)
 if (ENABLE_COV OR ENABLE_UT)
 
     set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
-        ${OPEN_SOURCE_DIR}/cmake/modules
+        ${CANN_3RD_LIB_PATH}/cmake/modules
     )
-    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
-        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
+    set(CMAKE_PREFIX_PATH ${CANN_3RD_LIB_PATH}/json 
+        ${CANN_3RD_LIB_PATH}/gtest_shared/lib64/cmake/GTest
         ${ASCEND_INSTALL_PATH}
         ${RUNTIME_DIR}/cmake
     )
@@ -70,7 +75,6 @@ else()
 endif()
 
 if(ENABLE_DEVICE)
-    message(STATUS "Enable device.")
     set(TOOLCHAIN_DIR $ENV{TOOLCHAIN_DIR})
     # 对于libc_sec，只有makefile，需要传递编译器路径
     set(CMAKE_CXX_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
@@ -85,7 +89,7 @@ if(ENABLE_DEVICE)
             -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
             -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/device_install
             -DCMAKE_TOOLCHAIN_FILE=${RUNTIME_DIR}/cmake/aarch64-hcc-toolchain.cmake
-            -DOPEN_SOURCE_DIR=${OPEN_SOURCE_DIR}
+            -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
             -DCMAKE_C_AR=${CMAKE_C_AR}
             -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER_}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}

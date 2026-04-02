@@ -16,6 +16,7 @@
 #include "task_fail_callback_manager.hpp"
 #include "profiler_c.hpp"
 #include "acc_error_info.h"
+#include "error_code.h"
 
 namespace cce {
 namespace runtime {
@@ -651,19 +652,19 @@ static void CheckAixErrorClassInFusionKernel(const StarsDeviceErrorInfo *errInfo
     SetDeviceFaultTypeByAixErrClass(dev, errInfo, errTaskPtr);
 }
 
-rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * const info,
-    const uint64_t errorNumber, const Device * const dev, const DeviceErrorProc * const insPtr)
+static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo, rtExceptionArgsInfo_t * const argsInfo)
 {
-    if (info == nullptr) {
-        return RT_ERROR_NONE;
-    }
+    (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0U, sizeof(rtExceptionArgsInfo_t));
+    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
 
-    TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(info->u.fusionKernelErrorInfo.comm.streamId),
-        static_cast<uint32_t>(info->u.fusionKernelErrorInfo.comm.taskId));
-    if (errTaskPtr != nullptr) {
-        errTaskPtr->isRingbufferGet = true;
-    }
+    Kernel *kernel = fusionKernelTask->aicPart.kernel;
+    GetKernelExceptionDfxInfo(kernel, &(fusionKernelTask->aicPart.inputArgsSize), fusionKernelTask->args,
+        fusionKernelTask->argsSize, argsInfo);
+    return;
+}
 
+static void LogFusionKernelErrorInfo(const StarsDeviceErrorInfo * const info, uint64_t errorNumber)
+{
     RT_LOG_CALL_MSG(ERR_MODULE_TBE, "The error from device(chipId=%u, dieId=%u), serial number is %" PRIu64 ", "
         "exception occurred during fusion kernel task execution, streamId=%u, taskId=%u, subtasks' subType=%hu,"
         "sqeLength=%hu, cqeStatus=%u.", info->u.fusionKernelErrorInfo.comm.chipId, info->u.fusionKernelErrorInfo.comm.dieId,
@@ -684,6 +685,30 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
         sizeof(StarsFusionKernelErrorInfo),
         info->u.fusionKernelErrorInfo.aicError, info->u.fusionKernelErrorInfo.aivError,
         info->u.fusionKernelErrorInfo.aicpuError, info->u.fusionKernelErrorInfo.ccuError);
+}
+
+rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * const info,
+    const uint64_t errorNumber, const Device * const dev, const DeviceErrorProc * const insPtr)
+{
+    if (info == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(info->u.fusionKernelErrorInfo.comm.streamId),
+        static_cast<uint32_t>(info->u.fusionKernelErrorInfo.comm.taskId));
+    if (errTaskPtr != nullptr) {
+        errTaskPtr->isRingbufferGet = true;
+    }
+
+    LogFusionKernelErrorInfo(info, errorNumber);
+
+    rtExceptionArgsInfo_t kernelInfo = {};
+    rtBinHandle binHandle = nullptr;
+    
+    if (errTaskPtr != nullptr && errTaskPtr->type == TS_TASK_TYPE_FUSION_KERNEL) { 
+        GetExceptionArgsForFusionKernelTask(errTaskPtr, &kernelInfo);
+        binHandle = kernelInfo.exceptionKernelInfo.bin;
+    }
 
     /* 处理子任务 */
     const StarsDeviceErrorInfo *errInfo = nullptr;
@@ -699,26 +724,17 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
 
     if (info->u.fusionKernelErrorInfo.aicError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.aicInfo));
+        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
     }
     if (info->u.fusionKernelErrorInfo.aivError == 1U) {
         errInfo = RtPtrToPtr<const StarsDeviceErrorInfo *>(&(info->u.fusionKernelErrorInfo.aivInfo));
+        TriggerMemoryCorruptionCheck(nullptr, dev, dev->Id_(), binHandle, &kernelInfo);
         CheckAixErrorClassInFusionKernel(errInfo, info, RtPtrToUnConstPtr<Device *>(dev), errTaskPtr);
         (void)ProcessDavidStarsCoreErrorInfo(errInfo, errorNumber, dev, insPtr);
     }
     return RT_ERROR_NONE;
-}
-
-static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo, rtExceptionArgsInfo_t * const argsInfo)
-{
-    (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0U, sizeof(rtExceptionArgsInfo_t));
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-
-    Kernel *kernel = fusionKernelTask->aicPart.kernel;
-    GetKernelExceptionDfxInfo(kernel, &(fusionKernelTask->aicPart.inputArgsSize), fusionKernelTask->args,
-        fusionKernelTask->argsSize, argsInfo);
-    return;
 }
 
 static void SetCcuExceptionSqeInfo(rtCcuMissionDetailInfo_t * const sqeInfo, const RtDavidStarsCcuSqe * const ccuSqe,
@@ -805,6 +821,86 @@ static void HandleFusionKernelCcuException(rtExceptionExpandInfo_t * const expan
  	ParseCcuDfxInfo(&(fusionDetail->u.aicoreCcuInfo.ccuDetailMsg), info);
 }
 
+static void MapCcuErrorCodeForFastRecovery(const uint8_t status, const uint8_t subStatus, TaskInfo* taskInfo)
+{
+    // Verify device status
+    const auto device = taskInfo->stream->Device_();
+    COND_RETURN_VOID(device == nullptr, "Invalid device");
+    const uint32_t devId = device->Id_();
+    RT_LOG(RT_LOG_DEBUG,
+                "CCU Launch task error status [%#x], subStatus [%#x], device_id=%u, stream_id=%d, task_id=%hu",
+                status, subStatus, devId, taskInfo->stream->Id_(), taskInfo->id);
+    bool hasMteErr = HasMteErr(device);
+    // map local mem error
+    if (status == CCU_TASK_LOCAL_MEM_ERROR && subStatus == CCU_TASK_LOCAL_MEM_ERROR_SUBSTATUS) {
+        if (hasMteErr && IsEventIdAndRasCodeMatch(devId, g_ubNonMemPoisonRasList) && !HasMemUceErr(devId, g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LOCAL_MEM_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+            RT_LOG(RT_LOG_ERROR,
+                "CCU Launch local HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    }
+    // map remote mem error
+    else if (status == CCU_TASK_REMOTE_MEM_ERROR) {
+        if (!hasMteErr && !HasMemUceErr(devId, g_hcclRemoteMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_REMOTE_MEM_ERROR;
+            RT_LOG(RT_LOG_ERROR,
+                "CCU Launch remote HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    } else if (status == CCU_TASK_LINK_ERROR) {
+        if (!HasBlacklistEventOnDevice(devId, g_ccuTimeoutEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LINK_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+            RT_LOG(RT_LOG_ERROR,
+                "CCU Launch link fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    } else {
+    }
+}
+
+static void MapFusionCcuErrorCodeForFastRecovery(const uint8_t ccuStatus, TaskInfo* taskInfo)
+{
+    // Verify device status
+    const auto device = taskInfo->stream->Device_();
+    COND_RETURN_VOID(device == nullptr, "Invalid device");
+    const uint32_t devId = device->Id_();
+    RT_LOG(RT_LOG_DEBUG,
+                "fusion CCU Launch task mte_error=%u, device_id=%u, stream_id=%d, task_id=%hu",
+                taskInfo->mte_error, devId, taskInfo->stream->Id_(), taskInfo->id);
+    bool hasMteErr = HasMteErr(device);
+    // map local mem error
+    if (ccuStatus == CCU_TASK_LOCAL_MEM_ERROR) {
+        if (hasMteErr && IsEventIdAndRasCodeMatch(devId, g_ubNonMemPoisonRasList) && !HasMemUceErr(devId, g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LOCAL_MEM_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+            RT_LOG(RT_LOG_ERROR,
+                "fusion CCU Launch local HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    } 
+    // map remote mem error
+    else if (ccuStatus == CCU_TASK_REMOTE_MEM_ERROR) {
+        if (!hasMteErr && !HasMemUceErr(devId, g_hcclRemoteMulBitEccEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_REMOTE_MEM_ERROR;
+            RT_LOG(RT_LOG_ERROR,
+                "fusion CCU Launch remote HBM UCE fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    } else if (ccuStatus == CCU_TASK_LINK_ERROR) {
+        if (!HasBlacklistEventOnDevice(devId, g_ccuTimeoutEventIdBlkList)) {
+            taskInfo->mte_error = TS_ERROR_LINK_ERROR;
+            (RtPtrToUnConstPtr<Device *>(device))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+            RT_LOG(RT_LOG_ERROR,
+                "fusion CCU Launch link fault occurred: device_id=%u, stream_id=%d, task_id=%hu, retCode=%u",
+                devId, taskInfo->stream->Id_(), taskInfo->id, taskInfo->mte_error);
+        }
+    } else {
+    }
+}
+
 static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandInfo, const TaskInfo * const taskInfo,
     const StarsDeviceErrorInfo * const info)
 {
@@ -817,8 +913,20 @@ static void ParseAndGetCcuExceptionInfo(rtExceptionExpandInfo_t * const expandIn
         /* ccu launch only has 1 ccu task */
         SetCcuExceptionSqeInfo(expandInfo->u.ccuInfo.missionInfo, ccuSqe, 0U, 0U);
         ParseCcuDfxInfo(&(expandInfo->u.ccuInfo), info);
+        const rtMultiCCUExDetailInfo_t * const multiCcuInfo = &(expandInfo->u.ccuInfo);
+        for (uint8_t idx = 0U; idx < multiCcuInfo->ccuMissionNum; idx++) {
+            const uint8_t status = multiCcuInfo->missionInfo[idx].status;
+            const uint8_t subStatus = multiCcuInfo->missionInfo[idx].subStatus;
+            MapCcuErrorCodeForFastRecovery(status, subStatus, RtPtrToUnConstPtr<TaskInfo *>(taskInfo));
+        }
     } else if (taskInfo->type == TS_TASK_TYPE_FUSION_KERNEL) {
         HandleFusionKernelCcuException(expandInfo, taskInfo, info, sqe);
+        const rtMultiCCUExDetailInfo_t * const multiCcuInfo = &(expandInfo->u.fusionInfo.u.aicoreCcuInfo.ccuDetailMsg);
+        for (uint8_t idx = 0U; idx < multiCcuInfo->ccuMissionNum; idx++) {
+            const uint8_t ccuStatus = multiCcuInfo->missionInfo[idx].status;
+            MapFusionCcuErrorCodeForFastRecovery(ccuStatus, RtPtrToUnConstPtr<TaskInfo *>(taskInfo));
+        }
+    } else {
     }
 }
 
@@ -836,7 +944,11 @@ static void TaskFailCallBackForFusionKernelTask(const TaskInfo * const taskInfo,
     fusionDetail->type = RT_FUSION_AICORE_CCU;
 
     ParseAndGetCcuExceptionInfo(expandInfo, taskInfo, info);
-    exceptionInfo.retcode = static_cast<uint32_t>(ACL_ERROR_RT_TS_ERROR);
+    rtError_t rtErrCode = RT_ERROR_TSFW_BASE;
+    if (taskInfo->mte_error != 0) {
+        (void)GetTsErrCodeMap(taskInfo->mte_error, &rtErrCode);
+    }
+    exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
     exceptionInfo.taskid = taskInfo->taskSn;
     exceptionInfo.streamid = static_cast<uint32_t>(streamId);
     exceptionInfo.tid = threadId;
@@ -860,7 +972,11 @@ static void TaskFailCallBackForCcuTask(const TaskInfo * const taskInfo, const ui
     rtExceptionExpandInfo_t *expandInfo = &(exceptionInfo.expandInfo);
 
     ParseAndGetCcuExceptionInfo(expandInfo, taskInfo, info);
-    exceptionInfo.retcode = static_cast<uint32_t>(ACL_ERROR_RT_TS_ERROR);
+    rtError_t errCode = RT_ERROR_TSFW_BASE;
+    if (taskInfo->mte_error != 0) {
+        (void)GetTsErrCodeMap(taskInfo->mte_error, &errCode);
+    }
+    exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(errCode));
     exceptionInfo.taskid = taskInfo->taskSn;
     exceptionInfo.streamid = static_cast<uint32_t>(streamId);
     exceptionInfo.tid = threadId;
@@ -936,7 +1052,7 @@ rtError_t ProcRingBufferTaskDavid(const Device *const dev, const void * const de
     const uint32_t len)
 {
     TaskInfo *tsk = nullptr;
-    Stream *stm = dev->PrimaryStream_();
+    Stream *stm = dev->GetCtrlStream(dev->PrimaryStream_());
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.", stm->Id_(),
