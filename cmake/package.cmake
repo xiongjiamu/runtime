@@ -419,31 +419,37 @@ install(FILES
 
 # cpu scheduler targets 
 install(TARGETS ${SCHED_TARGETS}
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
-install(TARGETS alog unified_dlog
+install(TARGETS alog unified_dlog slog_headers
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS adcore ascend_dump adump_server ascend_dump_static
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS profapi_share msprofiler_fwk_share profimpl_fwk_share
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS atrace_share
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
 install(TARGETS asc_dumper
+    EXPORT runtime-targets
     RUNTIME DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
@@ -483,11 +489,13 @@ install(FILES
 )
 
 install(TARGETS queue_schedule_so
+    EXPORT runtime-targets
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
  
 install(TARGETS queue_schedule
+    EXPORT runtime-targets
     RUNTIME DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
