@@ -5061,6 +5061,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
     Runtime * const rtInstance = Runtime::Instance();
     TaskInfo* rtCbLaunchTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_HOSTFUNC_CALLBACK, errorReason);
     NULL_PTR_RETURN_MSG(rtCbLaunchTask, errorReason);
+    rtCbLaunchTask->isHostFuncTask = 1U;
 
     std::function<void()> const callbackTaskRecycle = [&dev, &rtCbLaunchTask]() {
         (void)dev->GetTaskFactory()->Recycle(rtCbLaunchTask);
@@ -8790,9 +8791,17 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
     Event *curEvent = nullptr;
     ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
+    if ((stm->IsCapturing()) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_NONE)) {
+        InnerThreadLocalContainer::SetStarsLaunchEventProcFlag(true);
+    }
     ret = stm->WaitEvent(curEvent, 0U);
+    InnerThreadLocalContainer::SetStarsLaunchEventProcFlag(false);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
+    if ((stm->IsCapturing()) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_NONE)) {
+        InnerThreadLocalContainer::SetStarsLaunchEventProcFlag(true);
+    }
     ret = curEvent->Reset(stm);
+    InnerThreadLocalContainer::SetStarsLaunchEventProcFlag(false);
     ERROR_RETURN(ret, "Call Reset failed for block callback, ret=%#x.", ret);
     return ret;
 }
