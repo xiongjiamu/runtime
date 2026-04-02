@@ -8,3 +8,4 @@
 # pre-commit log
 log/
 oat_reports/
+.omx/
