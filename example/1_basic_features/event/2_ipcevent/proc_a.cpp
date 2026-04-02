@@ -35,7 +35,7 @@ int main() {
 
     // 1. 创建支持IPC的事件
     aclrtEvent ipcEvent = nullptr;
-    CHECK_ERROR(aclrtCreateEventWithFlag(&ipcEvent, ACL_EVENT_IPC));
+    CHECK_ERROR(aclrtCreateEventExWithFlag(&ipcEvent, ACL_EVENT_IPC));
     INFO_LOG("Process A: IPC event created");
 
     // 2. 记录事件（模拟生产者自身任务完成）
