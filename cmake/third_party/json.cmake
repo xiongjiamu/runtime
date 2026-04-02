@@ -42,7 +42,9 @@ if (ENABLE_OPEN_SRC)
 
     add_library(json INTERFACE)
     add_dependencies(json third_party_json)
-    target_include_directories(json INTERFACE ${JSON_INCLUDE})
+    target_include_directories(json INTERFACE 
+        $<BUILD_INTERFACE:${JSON_INCLUDE}>
+    )
     target_compile_definitions(json INTERFACE
         nlohmann=ascend_nlohmann  # 如果需要命名空间重映射
     )
