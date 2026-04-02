@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------------------------------------
-# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
 # CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -35,6 +35,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_FEATURE_DIR}/xpu/api_impl_xpu_v200.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_v200.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_xpu.cc
 )
 
 set(david_series_common_task_src_file
