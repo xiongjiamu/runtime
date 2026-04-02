@@ -147,13 +147,13 @@ rtError_t DebugRegisterTaskInit(TaskInfo* taskInfo, const uint32_t mdlId,
         ERROR_RETURN_MSG_INNER(error, "Convert memory from virtual to dma physical failed!");
         RT_LOG(RT_LOG_DEBUG, "pptr offset=%#" PRIx64 ".", pptr);
         taskInfo->u.debugRegisterTask.addr = pptr;
+    } else {
+        rtPtrAttributes_t attributes;
+        error = dev->Driver_()->PtrGetAttributes(address, &attributes);
+        COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (attributes.location.type != RT_MEMORY_LOC_DEVICE),
+            RT_ERROR_DEBUG_REGISTER_FAILED, "address=0x%llx is unexpected, device_id=%u, error=%#x.",
+            taskInfo->u.debugRegisterTask.addr, dev->Id_(), static_cast<uint32_t>(error));
     }
-
-    rtPtrAttributes_t attributes;
-    error = dev->Driver_()->PtrGetAttributes(address, &attributes);
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (attributes.location.type != RT_MEMORY_LOC_DEVICE),
-        RT_ERROR_DEBUG_REGISTER_FAILED, "address=0x%llx is unexpected, device_id=%u, error=%#x.",
-        taskInfo->u.debugRegisterTask.addr, dev->Id_(), static_cast<uint32_t>(error));
 
     taskInfo->type = TS_TASK_TYPE_DEBUG_REGISTER;
     taskInfo->typeName = "DEBUG_REGISTER";
@@ -251,13 +251,13 @@ rtError_t DebugRegisterForStreamTaskInit(TaskInfo* taskInfo, const uint32_t stmI
         ERROR_RETURN_MSG_INNER(error, "Convert memory address from virtual to dma physical failed!");
         RT_LOG(RT_LOG_DEBUG, "pptr offset=%#" PRIx64, pptr);
         taskInfo->u.debugRegisterForStreamTask.addr = pptr;
+    } else {
+        rtPtrAttributes_t attributes;
+        error = dev->Driver_()->PtrGetAttributes(address, &attributes);
+        COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (attributes.location.type != RT_MEMORY_LOC_DEVICE),
+            RT_ERROR_DEBUG_REGISTER_FAILED, "address=0x%llx is unexpected, device_id=%u, error=%#x.",
+            taskInfo->u.debugRegisterForStreamTask.addr, dev->Id_(), static_cast<uint32_t>(error));
     }
-
-    rtPtrAttributes_t attributes;
-    error = dev->Driver_()->PtrGetAttributes(address, &attributes);
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (attributes.location.type != RT_MEMORY_LOC_DEVICE),
-        RT_ERROR_DEBUG_REGISTER_FAILED, "address=0x%llx is unexpected, device_id=%u, error=%#x.",
-        taskInfo->u.debugRegisterForStreamTask.addr, dev->Id_(), static_cast<uint32_t>(error));
 
     taskInfo->type = TS_TASK_TYPE_DEBUG_REGISTER_FOR_STREAM;
     taskInfo->typeName = "DEBUG_REGISTER_FOR_STREAM";
