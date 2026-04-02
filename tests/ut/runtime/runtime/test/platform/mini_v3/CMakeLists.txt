@@ -7,21 +7,21 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 set(runtime_raw_device_adpt_common_list
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_adpt_comm.cc
 )
 
 add_executable(runtime_utest_mini_v3
     ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/core/src/drv/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/core/src/drv/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     stub/hal_stub.cc

@@ -418,6 +418,8 @@ public:
     }
     
     Stream* GetCtrlStream(Stream* const stream) const override;
+    
+    bool IsCtrlSQStream(Stream * const stream) const override;
 
     void CtrlTaskReclaimByPos(CtrlStream* const stm, const uint32_t sqPos) override
     {
@@ -778,7 +780,8 @@ public:
     rtError_t ParsePrintInfo() override;
     rtError_t ParseSimtPrintInfo() override;
     rtError_t ParseSimdPrintInfo() override;
-    void WaitForParsePrintf() const override;
+    void WaitForParsePrintf() override;
+    void WakeUpPrintf() override;
     rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) override;
 
     rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
@@ -863,6 +866,16 @@ public:
     const qos_master_config_t& GetQosCfg()
     {
         return aicoreQosCfgs_;
+    }
+
+    void SetDeviceFaultInfo(const DeviceFaultInfo& info) override
+    {
+        devFaultInfo_ = info;
+    }
+
+    DeviceFaultInfo GetDeviceFaultInfo() const override
+    {
+        return devFaultInfo_;
     }
 
     rtError_t RestoreSqCqPool() override;
@@ -998,6 +1011,7 @@ private:
     Atomic<DeviceFaultType> deviceFaultType_{DeviceFaultType::NO_ERROR};
     Atomic<uint32_t> aixErrRecoverCnt_{0};
     bool isDrvSupportUserMem_ = false;
+    bool isDrvSupportRegisterQueryAndGetAttr_ = false;
     std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
     DevProperties properties_;
     std::unordered_set<Event *> events_;
@@ -1024,6 +1038,7 @@ private:
     Atomic<uint32_t> c2cCtrlAddrLen_{0U};
 
     std::mutex printfMtx_;
+    std::condition_variable printfCv_;
     void *printfAddr_ = nullptr;
     void *simtPrintfAddr_ = nullptr;
     uint32_t printblockLen_{SIMD_FIFO_PER_CORE_SIZE_32K}; // device 备份
@@ -1033,10 +1048,11 @@ private:
     std::atomic<uint64_t> parseCounter_{0};
     mutable Atomic<uint64_t> simtPrintTlvCnt_{0U};
     BufferAllocator* sqIdMemAddrPool_{nullptr};
-    std::unique_ptr<CtrlSQ> ctrlSQ_ = nullptr;
+    std::unique_ptr<CtrlSQ> ctrlSQ_;
     std::mutex programMtx_;
     std::unordered_set<Program *> programSet_;
     qos_master_config_t aicoreQosCfgs_;
+    DeviceFaultInfo devFaultInfo_ = {};
 };
 }
 }

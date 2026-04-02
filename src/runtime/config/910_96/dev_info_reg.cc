@@ -196,7 +196,7 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .cmoDDRStructInfoSize = sizeof(rtDavidCmoAddrInfo),
     .streamWaitEventTimeout = StreamWaitEventTimeout::CUSTOM,
     .timelineEventId = TIMELINE_EVENT_ID_DEFAULT,
-    .deviceSatStatusImpl = 3U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::DEVICE_SAT_STATUS_STREAM_LEVEL,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_HOST_AGENT,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_MEM_SYNC_ADAPTER,
     .eventPoolSize = 0U,
@@ -205,6 +205,8 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD_V5, CHIP_CLOUD_V5_PROPERTIES);

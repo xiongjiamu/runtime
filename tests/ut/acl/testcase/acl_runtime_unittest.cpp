@@ -12,6 +12,7 @@
 #include <iostream>
 
 #include "acl/acl.h"
+#include "acl/error_codes/rt_error_codes.h"
 #include "common/log_inner.h"
 #include "acl/acl_rt.h"
 #include "acl_rt_impl_base.h"
@@ -4269,11 +4270,34 @@ TEST_F(UTEST_ACL_Runtime, aclrtHostRegisterV2_succ)
 {
     void *ptr = (void*)0xff;
     uint64_t size = 1024UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostRegisterV2(ptr, size, ACL_HOST_REG_MAPPED))
+        .WillOnce(Return(ACL_SUCCESS));
     uint32_t flag = ACL_HOST_REG_MAPPED;
     auto ret = aclrtHostRegisterV2(ptr, size, flag);
     EXPECT_EQ(ret, ACL_SUCCESS);
 
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostRegisterV2(ptr, size, ACL_HOST_REG_PINNED))
+        .WillOnce(Return(ACL_SUCCESS));
     flag = ACL_HOST_REG_PINNED;
+    ret = aclrtHostRegisterV2(ptr, size, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostRegisterV2(ptr, size, ACL_HOST_REG_IOMEMORY))
+        .WillOnce(Return(ACL_SUCCESS));
+    flag = ACL_HOST_REG_IOMEMORY;
+    ret = aclrtHostRegisterV2(ptr, size, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostRegisterV2(ptr, size, ACL_HOST_REG_READONLY))
+        .WillOnce(Return(ACL_SUCCESS));
+    flag = ACL_HOST_REG_READONLY;
+    ret = aclrtHostRegisterV2(ptr, size, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(),
+        rtHostRegisterV2(ptr, size, ACL_HOST_REG_IOMEMORY | ACL_HOST_REG_READONLY))
+        .WillOnce(Return(ACL_SUCCESS));
+    flag = ACL_HOST_REG_IOMEMORY | ACL_HOST_REG_READONLY;
     ret = aclrtHostRegisterV2(ptr, size, flag);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
@@ -7175,6 +7199,18 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolMallocAsync)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolTrimTo)
+{
+    aclrtMemPool memPool = (void*)0xff;
+    rtError_t error = aclrtMemPoolTrimTo(memPool, 0);
+    EXPECT_EQ(error, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolTrimTo(_, _))
+        .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
+    error = aclrtMemPoolTrimTo(memPool, 0);
+    EXPECT_NE(error, ACL_SUCCESS);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo)
 {
     void *devArgs = nullptr;
@@ -7284,5 +7320,141 @@ TEST_F(UTEST_ACL_Runtime, aclmdlRIDestroyRegisterCallback)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDestroyUnregisterCallback(_, _))
                 .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclmdlRIDestroyUnregisterCallback(&modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchAsyncTest)
+{
+    void *ptr = nullptr;
+    size_t size = 1;
+    aclrtMemManagedLocation location = { ACL_MEM_LOCATIONTYPE_HOST, 1 };
+    uint32_t flags = 0;
+    aclrtStream stream = nullptr;
+
+    aclError ret = aclrtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ptr = (void *)0x01;
+    size = 0;
+    ret = aclrtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    size = 1;
+    flags = 1;
+    ret = aclrtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    size = 1;
+    flags = 0;
+    ret = aclrtMemManagedPrefetchAsync(ptr, size, location, flags, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchBatchAsyncTest)
+{
+    constexpr size_t numUvmPtrs = 6UL;
+    constexpr size_t numPrefetchLocsArr = 4UL;
+    void *ptrs[numUvmPtrs] = { (void *)0x01, (void *)0x10, (void *)0x20, (void *)0x30, (void *)0x40, (void *)0x50 };
+    size_t sizes[numUvmPtrs] = { 3, 6, 9, 6, 5, 8 };
+    size_t count = numUvmPtrs;
+    aclrtMemManagedLocation prefetchLocs[numPrefetchLocsArr] = {
+        { ACL_MEM_LOCATIONTYPE_HOST, 1 }, { ACL_MEM_LOCATIONTYPE_DEVICE, 2 },
+        { ACL_MEM_LOCATIONTYPE_HOST_NUMA, 3 }, { ACL_MEM_LOCATIONTYPE_HOST_NUMA_CURRENT, 0 },
+     };
+    size_t prefetchLocIdxs[numPrefetchLocsArr] = { 0, 2, 3, 5 };
+    size_t numPrefetchLocs = numPrefetchLocsArr;
+    uint64_t flags = 1;
+    aclrtStream stream = nullptr;
+
+    aclError ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    flags = 0;
+    ret = aclrtMemManagedPrefetchBatchAsync(nullptr, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, nullptr, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, nullptr, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, 0UL, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        0UL, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    numPrefetchLocs = numUvmPtrs + 1; // test incorrect numPrefetchLocs which is bigger than count
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    numPrefetchLocs = numPrefetchLocsArr;
+    count = numPrefetchLocsArr; // test cases when count is equal to numPrefetchLocs
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    count = numUvmPtrs;
+    ret = aclrtMemManagedPrefetchBatchAsync((const void**)ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
+        numPrefetchLocs, flags, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetHostAtomicCapabilities)
+{
+    uint32_t capabilities[2] = {0};
+    aclrtAtomicOperation operations[2] = {ACL_RT_ATOMIC_OPERATION_INTEGER_ADD, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH};
+    uint32_t count = 2;
+    int32_t deviceId = 0;
+
+    // Test successful execution
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetHostAtomicCapabilities(_, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, operations, count, deviceId);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // Test failure from runtime
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetHostAtomicCapabilities(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, operations, count, deviceId);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetHostAtomicCapabilities(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_DEVICEID));
+    ret = aclrtDeviceGetHostAtomicCapabilities(capabilities, operations, count, deviceId);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_DEVICEID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
+{
+    uint32_t capabilities[1] = {0};
+    aclrtAtomicOperation operations[1] = {ACL_RT_ATOMIC_OPERATION_DMA_MAX};
+    uint32_t count = 1;
+    int32_t srcDeviceId = 0;
+    int32_t dstDeviceId = 1;
+
+    // Test successful execution
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // Test failure from runtime
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_DEVICEID));
+    ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_DEVICEID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }

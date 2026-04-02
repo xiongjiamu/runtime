@@ -79,6 +79,7 @@ DVresult drvMemGetAttribute_5(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_6(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_7(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_8(DVdeviceptr vptr, struct DVattribute *attr);
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr);
 extern rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 drvError_t drvGetPlatformInfo_1(uint32_t *info);
 drvError_t drvGetPlatformInfo_2(uint32_t *info);
@@ -149,6 +150,15 @@ int32_t stubRtsDeviceTaskAbortCallback(uint32_t devId, rtDeviceTaskAbortStage st
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify,
                                         rtNotifyPhyInfo *notifyInfo);
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify, rtNotifyPhyInfo *notifyInfo);
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+
+DVresult halMemManagedPrefetchFailed(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location, unsigned int flags);
+DVresult halMemManagedPrefetchBatchFailed(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags);
+int halGetCurrentThreadNumaNodeFailed(void);
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len);
 drvError_t stubHalGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value);
 void initData(uint32_t *hostPtr, uint32_t count, uint32_t data);
@@ -156,6 +166,7 @@ void initUpdateDsaSqe(uint32_t *hostAddr, rtStarsDsaSqe_t* dsaSqe);
 void drvStubInit(rtSocType_t socType);
 void StubClearHalSqSendAndRecvCnt(uint32_t devId);
 rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
 
 class ApiTest : public testing::Test {
 public:
