@@ -617,6 +617,10 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
                                      EventIdCountSub(eventId), "task alloc fail err:%#x",
                                      static_cast<uint32_t>(errorReason));
 
+    if (InnerThreadLocalContainer::GetStarsLaunchEventProcFlag()) {
+        tsk->isHostFuncTask = 1U;
+    }
+
     isRemoteEventWait ? (void)RemoteEventWaitTaskInit(tsk, this, static_cast<int32_t>(recDevId), eventId) :
     (void)EventWaitTaskInit(tsk, this, eventId, timeout);
     rtTaskGenCallback const callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
@@ -686,7 +690,11 @@ rtError_t Event::Reset(Stream * const stm)
     COND_PROC_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                      EventIdCountSub(eventId),
                                      "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
-    
+
+    if (InnerThreadLocalContainer::GetStarsLaunchEventProcFlag()) {
+        tsk->isHostFuncTask = 1U;
+    }
+
     SetHasReset(true);
     (void)EventResetTaskInit(tsk, this, isNotify_, eventId);
     error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
