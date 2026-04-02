@@ -10,12 +10,13 @@
 #ifndef RUNTIME_BARRIER_TASK_H
 #define RUNTIME_BARRIER_TASK_H
 
-#include "driver.hpp"
 #include "stars.hpp"
+#include "stream.hpp"
 
 namespace cce {
 namespace runtime {
-void ConstructSqeForBarrierTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+rtError_t BarrierTaskInit(TaskInfo *taskInfo, const rtBarrierTaskInfo_t *const barrierTaskInfo, const Stream *const stm,
+                          const uint32_t flag);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_BARRIER_TASK_H
