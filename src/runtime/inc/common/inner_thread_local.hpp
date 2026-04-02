@@ -52,6 +52,9 @@ public:
     static void SetGlobalErr(const rtError_t errCode);
     static void SetCurrentResLimitStream(const Stream* stm);
     static const Stream* GetCurrentResLimitStream();
+
+    static bool GetStarsLaunchEventProcFlag(void);
+    static void SetStarsLaunchEventProcFlag(const bool flag);
 private:
     static __THREAD_LOCAL__ uint32_t lastTaskId_;
     static __THREAD_LOCAL__ uint32_t lastStreamId_;
@@ -67,6 +70,7 @@ private:
     static __THREAD_LOCAL__ uint8_t groupId_;
     static __THREAD_LOCAL__ rtError_t globalError_;
     static __THREAD_LOCAL__ const Stream* curResLimitStream_; // when destroying this stream, it is essential to ensure that no other threads are using this stream.
+    static __THREAD_LOCAL__ bool starsLaunchEventProcFlag_;
 };
 }  // namespace runtime
 }  // namespace cce
