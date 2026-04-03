@@ -4329,6 +4329,33 @@ rtError_t ApiImpl::ModelSetSchGroupId(Model * const mdl, const int16_t schGrpId)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::CacheLastTaskExtendInfo(const char * const infoPtr, const size_t infoSize)
+{
+    const uint32_t lastStreamId = InnerThreadLocalContainer::GetLastStreamId();
+    RT_LOG(RT_LOG_INFO, "CacheLastTaskExtendInfo Received data: infoSize=%zu, stream_id=%u", infoSize, lastStreamId);
+
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Device * const dev = curCtx->Device_();
+    StreamSqCqManage * const streamSqCqManagePtr = dev->GetStreamSqCqManage();
+    NULL_PTR_RETURN_MSG_OUTER(streamSqCqManagePtr, RT_ERROR_INVALID_VALUE);
+
+    Stream *stm = nullptr;
+    rtError_t error = streamSqCqManagePtr->GetStreamById(lastStreamId, &stm);
+    COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
+        "Query stream failed, dev_id=%u, stream_id=%u, retCode=%#x.",
+        dev->Id_(), lastStreamId, static_cast<uint32_t>(error));
+
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "Stream is not in current ctx, stream_id=%u.", lastStreamId);
+
+    Model* mdl = stm->Model_();
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_MODEL_NULL);
+
+    return mdl->CacheLastTaskExtendInfo(stm, static_cast<const char *>(infoPtr), infoSize);
+}
+
 rtError_t ApiImpl::GetModelTaskUpdateIsSupport(const int32_t deviceId, int32_t * const val)
 {
     UNUSED(deviceId);
@@ -9143,17 +9170,18 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
-    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
+    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->taskSn);
+    captureModel->ClearExtendInfo(taskInfo->stream->Id_(), taskInfo->taskSn);
     taskInfo->updateFlag = RT_TASK_DISABLE;
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
- 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, taskSn=%u, typeName=%s, task type=%d",
+            taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn, taskInfo->typeName, taskInfo->type);
     return RT_ERROR_NONE;
 }
 
