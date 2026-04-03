@@ -10,6 +10,8 @@
 
 #include "api_impl_david.hpp"
 #include "internal.h"
+#include "ccu_stream.hpp"
+>>>>>>> master
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "aix_c.hpp"
