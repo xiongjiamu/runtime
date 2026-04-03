@@ -737,17 +737,6 @@ rtError_t ProcessDavidStarsFusionKernelErrorInfo(const StarsDeviceErrorInfo * co
     return RT_ERROR_NONE;
 }
 
-static void GetExceptionArgsForFusionKernelTask(const TaskInfo * const taskInfo, rtExceptionArgsInfo_t * const argsInfo)
-{
-    (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0U, sizeof(rtExceptionArgsInfo_t));
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-
-    Kernel *kernel = fusionKernelTask->aicPart.kernel;
-    GetKernelExceptionDfxInfo(kernel, &(fusionKernelTask->aicPart.inputArgsSize), fusionKernelTask->args,
-        fusionKernelTask->argsSize, argsInfo);
-    return;
-}
-
 static void SetCcuExceptionSqeInfo(rtCcuMissionDetailInfo_t * const sqeInfo, const RtDavidStarsCcuSqe * const ccuSqe,
     uint32_t inputIdx, uint32_t outputIdx)
 {
