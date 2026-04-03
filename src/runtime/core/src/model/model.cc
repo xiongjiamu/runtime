@@ -511,8 +511,9 @@ rtError_t Model::DisableSq(const Stream * const streamIn) const
 
 rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force)
 {
-     if (streamIn->IsAutoSplitSq() && !streamIn->IsTsBind()) {
+    if (streamIn->IsAutoSplitSq() && !streamIn->IsTsBind()) {
         RT_LOG(RT_LOG_INFO, "no need to send unbind task, model_id=%u, stream_id=%d.", Id_(), streamIn->Id_());
+        ModelRemoveStream(streamIn);
         return RT_ERROR_NONE;
     }
     Device * const dev = context_->Device_();
@@ -718,7 +719,7 @@ rtError_t Model::SendSqe(void)
                 static_cast<uint32_t>(stm->Id_()),
                 RtValueToPtr<void *>(stm->GetSqBaseAddr()), RtPtrToPtr<void *, uint8_t *>(stm->GetSqeBuffer()),
                 totalSqeNum);
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill fail. device_id=%u, software_sq_enable=%d, auto_split_sq=%d, "
+            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill failed. device_id=%u, software_sq_enable=%d, auto_split_sq=%d, "
                 "stream_id=%d, model_id=%u, sqe_num=%u, retCode=%#x.", deviceId, stm->IsSoftwareSqEnable(), stm->IsAutoSplitSq(), stm->Id_(), Id_(), totalSqeNum, static_cast<uint32_t>(ret));
         }
 

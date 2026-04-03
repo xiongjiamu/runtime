@@ -1154,14 +1154,14 @@ rtError_t DavidStream::StreamTaskClean()
     if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
             error = Model_()->UnbindStream(slave, true);
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream fail, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
+            COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream failed, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
             (void)Context_()->TearDownStream(slave, true);
         }
         error = Model_()->ModelUnBindTaskSubmit(this, true);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Stream unbind failed, stream_id=%d, retCode=%#x!", Id_(), static_cast<uint32_t>(error));
         Model_()->ModelPushFrontStream(this);
         error = ReBuildStreamId();
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ReBuildStreamId fail, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ReBuildStreamId failed, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
         autoSplitCtx_->slaveStreams.clear();
         autoSplitCtx_->curStreamSqeCount = 0;
     }
