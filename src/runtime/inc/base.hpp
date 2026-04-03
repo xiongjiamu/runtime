@@ -558,25 +558,6 @@ inline TO RtPtrToUnConstPtr(TI ptr)
     return const_cast<TO>(ptr);
 }
 
-/**
- * @ingroup dvrt_base
- * @brief stream list
- */
-#define RT_MAX_STREAM_NUM (32 * 1024)
-typedef struct rtStreamList {
-    uint32_t stmNum;
-    rtStream_t stms[RT_MAX_STREAM_NUM];
-} rtStreamlist_t;
-
-/**
- * @brief model list
- */
-#define RT_MAX_MODEL_NUM (32 * 1024)
-typedef struct rtModelList {
-    uint32_t mdlNum;
-    rtModel_t mdls[RT_MAX_MODEL_NUM];
-} rtModelList_t;
-
 }
 }
 #endif // __CCE_RUNTIME_BASE_HPP__
