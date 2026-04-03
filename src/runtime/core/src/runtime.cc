@@ -315,6 +315,28 @@ void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
     DevProperties finalProps;
     if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
         starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+
+        // Refresh cached DevProperties in Runtime
+        propertiesMap_[chipTypeValue] = finalProps;
+        if (chipTypeValue == GetChipType()) {
+            curChipProperties_ = finalProps;
+        }
+
+        // Refresh cached DevProperties in NpuDriver (only if already constructed, avoid lazy creation)
+        Driver* const npuDrv = driverFactory_.GetDriverIfCreated(NPU_DRIVER);
+        if (npuDrv != nullptr) {
+            npuDrv->RefreshDevProperties(finalProps);
+        }
+
+        // Refresh cached DevProperties in existing RawDevice objects
+        for (uint32_t i = 0U; i <= RT_MAX_DEV_NUM; i++) {
+            for (uint32_t j = 0U; j < tsNum_; j++) {
+                Device* const dev = devices_[i][j].GetVal();
+                if (dev != nullptr) {
+                    dev->RefreshDevProperties(finalProps);
+                }
+            }
+        }
     }
 }
 

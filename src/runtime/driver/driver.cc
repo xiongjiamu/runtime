@@ -39,6 +39,11 @@ Driver *DriverFactory::GetDriver(const driverType_t type)
     }
     return drivers_[type];
 }
+Driver *DriverFactory::GetDriverIfCreated(const driverType_t type) const
+{
+    return drivers_[type].load();
+}
+
 bool DriverFactory::RegDriver(const driverType_t type, const DriverGetInsFunc_t func)
 {
     if (func == nullptr) {
