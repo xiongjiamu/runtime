@@ -6275,6 +6275,16 @@ rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void * const infoPtr, con
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
+rtError_t ApiErrorDecorator::CacheLastTaskExtendInfo(const char * const infoPtr, const size_t infoSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(infoPtr, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((infoSize == 0U), RT_ERROR_INVALID_VALUE,
+        infoSize, "greater than 0");
+    constexpr size_t maxExtendInfoSize = 4096U;
+    const size_t validSize = (infoSize > maxExtendInfoSize) ? maxExtendInfoSize : infoSize;
+    return impl_->CacheLastTaskExtendInfo(infoPtr, validSize);
+}
+
 rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
