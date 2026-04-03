@@ -1282,7 +1282,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         copyFlag = false;
     } else {
         error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
         ERROR_GOTO_MSG_INNER(
             error, ERROR_RECYCLE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
@@ -1420,7 +1420,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
         copyFlag = false;
     } else {
         error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
         ERROR_GOTO_MSG_INNER(
             error, ERROR_FREE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
@@ -1554,7 +1554,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
         copyFlag = false;
     } else {
         error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     }
