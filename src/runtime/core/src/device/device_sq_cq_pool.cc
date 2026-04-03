@@ -181,7 +181,6 @@ rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqL
     rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
     COND_RETURN_INFO((error != RT_ERROR_NONE), error, "alloc sq cq, retCode=0x%#x.",
         static_cast<uint32_t>(error));
-
     error = AllocSqRegVirtualAddr(sqCqInfo.sqId, sqCqInfo.sqRegVirtualAddr);
     /* Failure rollback: The SQ and CQ requested in the current loop need to be released;
         instead, those obtained in previous loops are retained in the freeList. */
