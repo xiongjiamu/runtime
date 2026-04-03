@@ -2584,7 +2584,6 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
         new (std::nothrow) Model();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(newModel == nullptr, ERROR_RETURN, error, RT_ERROR_MODEL_NEW,
         "Model create failed, failed to alloc model.");
-
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
 
