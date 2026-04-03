@@ -146,14 +146,26 @@ rtError_t CmoAddrTaskLaunchForDavid(rtDavidCmoAddrInfo * const cmoAddrInfo, cons
     const int32_t streamId = stm->Id_();
     Device *dev = stm->Device_();
 
-    if (stm->Model_() == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "CMO Addr task stream is not in model. device_id=%d, stream_id=%d.",
-            static_cast<int32_t>(stm->Device_()->Id_()), stm->Id_());
-        return RT_ERROR_MODEL_NULL;
-    }
+    COND_RETURN_ERROR((stm->Model_() == nullptr), RT_ERROR_MODEL_NULL,
+        "CMO Addr task stream is not in model. device_id=%d, stream_id=%d.", static_cast<int32_t>(stm->Device_()->Id_()), stm->Id_());
+    
+    TaskInfo *cmoAddrTask = nullptr;
+    error = CheckTaskCanSend(stm);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    uint32_t pos = 0xFFFFU;
+    Stream *dstStm = stm;
+    std::function<void()> const errRecycle = [&cmoAddrTask, &stm, &pos, &dstStm]() {
+        TaskUnInitProc(cmoAddrTask);
+        TaskRollBack(dstStm, pos);
+        stm->StreamUnLock();
+    };
+    stm->StreamLock();
+    error = AllocTaskInfoForCapture(&cmoAddrTask, stm, pos, dstStm);
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
+        "stream_id=%d alloc cmo addr task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     RtDavidStarsMemcpySqe sdmaCmoSqe = {};
     // fill in head args
-    InitStarsCmoSqeForDavid(&sdmaCmoSqe, stm, cmoOpCode);
+    InitStarsCmoSqeForDavid(&sdmaCmoSqe, dstStm, cmoOpCode);
     RT_LOG(RT_LOG_DEBUG, "cmoAddrInfo=0x%llx, cmoOpCode=%d, device_id=%u, stream_id=%d.",
         RtPtrToValue(cmoAddrInfo), cmoOpCode, dev->Id_(), streamId);
     Driver * const devDrv = dev->Driver_();
@@ -169,33 +181,18 @@ rtError_t CmoAddrTaskLaunchForDavid(rtDavidCmoAddrInfo * const cmoAddrInfo, cons
                 static_cast<uint32_t>(error));
         }
     }
-    TaskInfo *cmoAddrTask = nullptr;
-    error = CheckTaskCanSend(stm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.",
-        streamId, static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    std::function<void()> const errRecycle = [&cmoAddrTask, &stm, &pos]() {
-        TaskUnInitProc(cmoAddrTask);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
-    };
-    stm->StreamLock();
-    error = AllocTaskInfo(&cmoAddrTask, stm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
-        "stream_id=%d alloc cmo addr task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(cmoAddrTask, stm, pos);
+    SaveTaskCommonInfo(cmoAddrTask, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     (void)CmoAddrTaskInit(cmoAddrTask, cmoAddrInfo, cmoOpCode);
-    cmoAddrTask->stmArgPos = static_cast<DavidStream *>(stm)->GetArgPos();
-    error = DavidSendTask(cmoAddrTask, stm);
+    cmoAddrTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
+    error = DavidSendTask(cmoAddrTask, dstStm);
     ERROR_RETURN_MSG_INNER(error, "CMO Addr task submit failed, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(streamId, cmoAddrTask->taskSn);
-    error = SubmitTaskPostProc(stm, pos);
-    ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
+    error = SubmitTaskPostProc(dstStm, pos);
+    ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return error;
 }
 
