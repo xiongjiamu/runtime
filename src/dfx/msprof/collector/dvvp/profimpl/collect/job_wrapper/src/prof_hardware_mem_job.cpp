@@ -255,6 +255,7 @@ ProfDevMemJob::~ProfDevMemJob() {}
  */
 int32_t ProfDevMemJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
 {
+    return PROFILING_FAILED;
     CHECK_JOB_COMMON_PARAM_RET(cfg, return PROFILING_FAILED);
     if (cfg->comParams->params->hostProfiling) {
         return PROFILING_FAILED;
