@@ -1193,7 +1193,7 @@ rtError_t Context::LaunchKernelSubmit(
     Runtime * const rt = Runtime::Instance();
     const uint32_t realArgsSize = argsInfo->argsSize;
 
-    // 无条件设置 comm.args（参照 SetArgsAix），使用argPool时handle==nullptr
+    // 无条件设置 comm.args（参照 starsv2 SetArgsAix）
     AicTaskInfo* aicTask = &(submitTask->u.aicTaskInfo);
     aicTask->comm.argsSize = realArgsSize;
     aicTask->comm.args = result.kerArgs;
@@ -1202,7 +1202,6 @@ rtError_t Context::LaunchKernelSubmit(
         submitTask->needPostProc = true; // engine回收task时后处理释放handle
         result.handle = nullptr;
     }
-
     TIMESTAMP_BEGIN(rtKernelLaunch_SubmitTask);
     const rtError_t error = device_->SubmitTask(submitTask, taskGenCallback_);
     TIMESTAMP_END(rtKernelLaunch_SubmitTask);
@@ -1286,9 +1285,6 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
             stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
         ERROR_GOTO_MSG_INNER(
             error, ERROR_RECYCLE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
-        if (result.stmArgPos != UINT32_MAX) {
-            kernTask->stmArgPos = result.stmArgPos;
-        }
         copyFlag = false;
     }
     if (noMixFlag) {
@@ -1301,6 +1297,11 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
 
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))), isNeedAllocSqeDevBuf = true);
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, taskcfg, isNeedAllocSqeDevBuf);
+
+    // stmArgPos 必须在 AicTaskInit 之后赋值（AicTaskInit → TaskCommonInfoInit 会重置为 UINT32_MAX）
+    if (result.stmArgPos != UINT32_MAX) {
+        kernTask->stmArgPos = result.stmArgPos;
+    }
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {
@@ -1422,9 +1423,6 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
             stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
         ERROR_GOTO_MSG_INNER(
             error, ERROR_FREE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
-        if (result.stmArgPos != UINT32_MAX) {
-            kernTask->stmArgPos = result.stmArgPos;
-        }
         copyFlag = false;
     }
     if (noMixFlag) {
@@ -1443,6 +1441,10 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))), isNeedAllocSqeDevBuf = true);
 
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, isNeedAllocSqeDevBuf);
+
+    if (result.stmArgPos != UINT32_MAX) {
+        kernTask->stmArgPos = result.stmArgPos;
+    }
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {
@@ -1554,9 +1556,6 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
         error =
             stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.", stm->Id_(), error);
-        if (result.stmArgPos != UINT32_MAX) {
-            kernTask->stmArgPos = result.stmArgPos;
-        }
         copyFlag = false;
     }
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
@@ -1573,6 +1572,10 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
         "Init kernel task failed, stream_id=%d, task_id=%hu, kernelType=%u, retCode=%#x.",
         stm->Id_(), kernTask->id, kernelType, error);
+
+    if (result.stmArgPos != UINT32_MAX) {
+        kernTask->stmArgPos = result.stmArgPos;
+    }
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {
@@ -1618,6 +1621,17 @@ void Context::LaunchKernelRecycle(StarsArgLoaderResult& result, TaskInfo*& recyc
         error = device_->ArgLoader_()->Release(result.handle);
         COND_LOG(error != RT_ERROR_NONE, "argloader release failed, retCode=%#x.", error);
         result.handle = nullptr;
+    }
+
+    // argPool 异常回滚：launch 失败时归还已分配的 pool 位置
+    if (result.stmArgPos != UINT32_MAX && recycleTask != nullptr && recycleTask->stream != nullptr) {
+        Stream *stm = recycleTask->stream;
+        if (stm->GetIsHasArgPool()) {
+            // 用 result.stmArgPos 回收（task 上的 stmArgPos 可能已被 AicTaskInit 覆盖）
+            recycleTask->stmArgPos = result.stmArgPos;
+            stm->ArgReleaseStmPool(recycleTask);
+        }
+        result.stmArgPos = UINT32_MAX;
     }
 
     if (recycleTask != nullptr) {

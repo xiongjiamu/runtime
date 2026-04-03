@@ -174,6 +174,13 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
     TIMESTAMP_BEGIN(SaveTaskInfo);
     SaveTaskInfo(taskInfo, submitTask);
     TIMESTAMP_END(SaveTaskInfo);
+
+    // 统一打 argPool 水位（收口点），确保 O(1) 批量回收对任何 endTask 类型都能推进 pool head
+    // 守卫 stmArgPos == UINT32_MAX 避免覆盖 pool 路径已设的精确值
+    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
+        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
+    }
+
     COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
     RT_LOG(RT_LOG_INFO, "ReportProfData, taskInfo->id=%hu, taskInfo->flipNum=%hu, flipTaskId=%u",
            taskInfo->id, taskInfo->flipNum, flipTaskId);
@@ -409,6 +416,12 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     TIMESTAMP_BEGIN(SaveTaskInfo);
     SaveTaskInfo(taskInfo, submitTask);
     TIMESTAMP_END(SaveTaskInfo);
+
+    // 统一打 argPool 水位（收口点）
+    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
+        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
+    }
+
     COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
     engine->ReportProfData(taskInfo);
 
