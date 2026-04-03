@@ -33,12 +33,13 @@ struct ArgLoaderResult {
 
 // 参数分配策略枚举，用于 AllocCopyPtrWithPolicy
 enum class AllocPolicy : uint8_t {
-    AP_DEFAULT = 0,     // AllocCopyPtr: starsv2默认策略
-    AP_NO_MIX_KRN,      // Load():  PCIe>arg/max>random+Huge
-    AP_MIX_KRN,         // LoadForMix: PCIe + CONTEXT_ALIGN_LEN 偏移
-    AP_CPU_KRN,         // LoadCpuKernelArgs: arg/super
-    AP_CPU_KRN_EX,      // LoadCpuKernelArgsEx: random>max>arg>PCIe
-    AP_FFTS             // PureLoad:    PCIe>arg/max
+    AP_DEFAULT = 0,         // AllocCopyPtr: starsv2默认策略
+    AP_NO_MIX_KRN,          // Load():  PCIe>arg/max>random+Huge
+    AP_MIX_KRN,             // LoadForMix: PCIe + CONTEXT_ALIGN_LEN 偏移
+    AP_CPU_KRN,             // LoadCpuKernelArgs: arg/super
+    AP_CPU_KRN_EX,          // LoadCpuKernelArgsEx: random>max>arg>PCIe
+    AP_FFTS,                // PureLoad:    PCIe>arg/max
+    AP_ARG_POOL_NO_FALLBACK // branch③ argPool: pool 失败不回退，no-copy 不分配 handle
 };
 
 struct StreamSwitchNLoadResult {

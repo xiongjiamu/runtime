@@ -2531,7 +2531,7 @@ TEST_F(StreamTest, StreamSetupCreateRecycleListTest)
     MOCKER_CPP(&StreamSqCqManage::AllocStreamSqCq).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Stream::AllocLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
     stream->isSupportASyncRecycle_ = true;
-    stream->isHasPcieBar_ = true;
+    stream->isHasArgPool_ = true;
     ((Runtime *)Runtime::Instance())->disableThread_ = false;
     MOCKER_CPP(&Stream::SubmitCreateStreamTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 

@@ -863,11 +863,6 @@ public:
         return modeConfig_.Value();
     }
 
-    void SetIsHasPcieBarFlag(bool pcieBarFlag)
-    {
-        isHasPcieBar_ = pcieBarFlag;
-    }
-
     void SetIsSubmitTaskFailFlag(bool submitTaskFailFlag)
     {
         isSubmitTaskFail_ = submitTaskFailFlag;
@@ -1564,7 +1559,6 @@ private:
     StreamStatus streamStatus_{StreamStatus::NORMAL};
 public:
     TaskResManage *taskResMang_{nullptr};
-    bool isHasPcieBar_{false};
     Atomic<uint32_t> pendingNum_;
     bool isSubmitTaskFail_{false};
     RecycleArgs **argRecycleList_;
