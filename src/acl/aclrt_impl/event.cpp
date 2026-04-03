@@ -207,6 +207,9 @@ aclError aclrtSynchronizeEventWithTimeoutImpl(aclrtEvent event, int32_t timeout)
     constexpr int32_t default_timeout = -1;
     if (timeout < default_timeout) {
         ACL_LOG_CALL_ERROR("the timeout of synchronize event is invalid");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"timeout", std::to_string(timeout).c_str(), "must be >= -1"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
@@ -322,8 +325,11 @@ aclError aclrtGetMemUceInfoImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArr
     rtMemUceInfo rtUceInfo = {};
     ACL_REQUIRES_CALL_RTS_OK(rtGetMemUceInfo(deviceId, &rtUceInfo), rtGetMemUceInfo);
     if (arraySize < rtUceInfo.count) {
-        ACL_LOG_ERROR("failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than the required size %u",
+        ACL_LOG_ERROR("failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than required size %u",
                       arraySize, rtUceInfo.count);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"arraySize", std::to_string(arraySize).c_str(), "arraySize too small, must be >= required size"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -350,7 +356,23 @@ aclError aclrtMemUceRepairImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArra
     if (arraySize > RT_MAX_RECORD_PA_NUM_PER_DEV) {
         ACL_LOG_ERROR("failed to execute aclrtMemUceRepair, because arraySize %zu is exceed max size %d",
                       arraySize, RT_MAX_RECORD_PA_NUM_PER_DEV);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"arraySize", std::to_string(arraySize).c_str(), "arraySize exceeds maximum allowed size"}));
         return ACL_ERROR_INVALID_PARAM;
+    }
+
+    //reserved value check, should be fill with zero
+    size_t reservedZeroValue[UCE_INFO_RESERVED_SIZE] = {0};
+    for (size_t i = 0; i < arraySize; ++i) {
+        if (memcmp(memUceInfoArray[i].reserved, reservedZeroValue, UCE_INFO_RESERVED_SIZE)) {
+            ACL_LOG_ERROR("failed to execute aclrtMemUceRepair with mismatched version, "
+                          "pls set valid value only for ptr and len ");
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"memUceInfoArray[i].reserved", "reserved field must be zero, mismatched version"}));
+            return ACL_ERROR_INVALID_PARAM;
+        }
     }
 
     //reserved value check, should be fill with zero
@@ -453,6 +475,9 @@ aclError aclrtStreamWaitEventWithTimeoutImpl(aclrtStream stream, aclrtEvent even
     ACL_LOG_INFO("start to execute aclrtStreamWaitEventWithTimeout, timeout is %d", timeout);
     if (timeout <= 0) {
         ACL_LOG_CALL_ERROR("the range of timeout is invalid");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"timeout", std::to_string(timeout).c_str(), "timeout must be > 0"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
 

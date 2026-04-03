@@ -1,0 +1,16 @@
+// TODO rt接口内参数校验
+
+# 已完成排查文件：
+M:\runtimecode\runtime\src\acl\aclrt_impl\stream.cpp
+M:\runtimecode\runtime\src\acl\aclrt_impl\snapshot.cpp
+M:\runtimecode\runtime\src\acl\aclrt_impl\notify.cpp
+M:\runtimecode\runtime\src\acl\aclrt_impl\model_ri.cpp
+待排查：
+M:\runtimecode\runtime\src\acl\aclrt_impl\toolchain\profiling.cpp
+M:\runtimecode\runtime\src\acl\aclrt_impl\toolchain\profiling_manager.cpp
+
+建议：
+acl如果做了参数检验: 上报对应的错误码
+现象: 一部分在acl校验 一部分在rts校验
+原因: 有些参数rt定义的数据机构。acl只能校验简单的空指针。
+

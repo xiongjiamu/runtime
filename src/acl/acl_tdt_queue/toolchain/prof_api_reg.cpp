@@ -51,7 +51,7 @@ namespace {
 
     static aclError AddDeviceList(const uint32_t *const deviceIdList, const uint32_t deviceNums)
     {
-        ACL_REQUIRES_NOT_NULL(deviceIdList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(deviceIdList);
         for (size_t devId = 0U; devId < deviceNums; devId++) {
             if (g_deviceList.count(*(deviceIdList + devId)) == 0U) {
                 (void)g_deviceList.insert(*(deviceIdList + devId));
@@ -63,7 +63,7 @@ namespace {
 
     static aclError RemoveDeviceList(const uint32_t *const deviceIdList, const uint32_t deviceNums)
     {
-        ACL_REQUIRES_NOT_NULL(deviceIdList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(deviceIdList);
         for (size_t devId = 0U; devId < deviceNums; devId++) {
             const auto iter = g_deviceList.find(*(deviceIdList + devId));
             if (iter != g_deviceList.end()) {
@@ -101,8 +101,8 @@ namespace {
     static aclError ProcessProfData(void *const data, const uint32_t len)
     {
         ACL_LOG_INFO("start to execute ProcessProfData");
-       const std::lock_guard<std::mutex> lk(g_profMutex);
-        ACL_REQUIRES_NOT_NULL(data);
+        const std::lock_guard<std::mutex> lk(g_profMutex);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
         constexpr size_t commandLen = sizeof(rtProfCommandHandle_t);
         if (len < commandLen) {
             ACL_LOG_INNER_ERROR("[Check][Len]len[%u] is invalid, it should not be smaller than %zu", len, commandLen);
@@ -138,7 +138,7 @@ namespace {
 namespace acl {
     aclError AclTdtQueueProfCtrlHandle(uint32_t dataType, void *data, uint32_t dataLen)
     {
-        ACL_REQUIRES_NOT_NULL(data);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
 
         if (dataType == RT_PROF_CTRL_SWITCH) {
             const aclError ret = ProcessProfData(data, dataLen);

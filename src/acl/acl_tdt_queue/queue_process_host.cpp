@@ -19,7 +19,7 @@ namespace acl {
     aclError QueueProcessorHost::acltdtCreateQueue(const acltdtQueueAttr *const attr, uint32_t *const qid)
     {
         ACL_LOG_INFO("Start to acltdtCreateQueue");
-        ACL_REQUIRES_NOT_NULL(qid);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qid);
         int32_t deviceId = 0;
         rtError_t rtRet = RT_ERROR_NONE;
         rtRet = rtGetDevice(&deviceId);
@@ -72,7 +72,7 @@ namespace acl {
 
     aclError QueueProcessorHost::acltdtBindQueueRoutes(acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtBindQueueRoutes, queue route is %zu", qRouteList->routeList.size());
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);
@@ -101,7 +101,7 @@ namespace acl {
 
     aclError QueueProcessorHost::acltdtUnbindQueueRoutes(acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtUnBindQueueRoutes, queue route is %zu", qRouteList->routeList.size());
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);
@@ -127,8 +127,8 @@ namespace acl {
     aclError QueueProcessorHost::acltdtQueryQueueRoutes(const acltdtQueueRouteQueryInfo *const queryInfo,
                                                         acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(queryInfo);
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(queryInfo);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtQueryQueueRoutes");
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);

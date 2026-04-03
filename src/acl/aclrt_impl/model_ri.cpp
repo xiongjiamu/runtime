@@ -53,6 +53,7 @@ aclError aclmdlRICaptureBeginImpl(aclrtStream stream, aclmdlRICaptureMode mode)
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureBegin);
     ACL_LOG_INFO("start to execute aclmdlRICaptureBegin, mode is %d", static_cast<int32_t>(mode));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
+    // TODO  mode范围校验
     const rtError_t rtErr = rtStreamBeginCapture(static_cast<rtStream_t>(stream),
                                                  static_cast<rtStreamCaptureMode>(mode));
     if (rtErr != RT_ERROR_NONE) {
@@ -73,7 +74,11 @@ aclError aclmdlRICaptureGetInfoImpl(aclrtStream stream, aclmdlRICaptureStatus *s
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureGetInfo);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (status == nullptr && modelRI == nullptr) {
-        ACL_LOG_INNER_ERROR("status and modelRI cannot be nullptr at the same time");
+        // TODO status 和 modelRI MSG上报校验
+        ACL_LOG_INNER_ERROR("status and modelari cannot be nullptr at the same time");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"status and modelRI", "both cannot be nullptr at the same time"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtStreamCaptureStatus rtStatus = RT_STREAM_CAPTURE_STATUS_NONE;
@@ -120,6 +125,7 @@ aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI *modelRI)
 aclError aclmdlRIUpdateImpl(aclmdlRI modelRI)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIUpdate);
+    // // TODO rt接口内参数校验
     const rtError_t rtErr = rtModelUpdate(static_cast<rtModel_t>(modelRI));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("model update failed, runtime result=%d", rtErr);
@@ -267,7 +273,7 @@ aclError aclmdlRIBuildBeginImpl(aclmdlRI *modelRI, uint32_t flag)
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIBuildBegin);
     ACL_LOG_INFO("start to execute aclmdlRIBuildBegin, flag is [%u]", flag);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
-
+    // TODO 未校验flag
     const rtError_t rtErr = rtsModelCreate(static_cast<rtModel_t*>(modelRI), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsModelCreate failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -283,7 +289,7 @@ aclError aclmdlRIBindStreamImpl(aclmdlRI modelRI, aclrtStream stream, uint32_t f
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIBindStream);
     ACL_LOG_INFO("start to execute aclmdlRIBindStream, flag is [%u].", flag);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
-
+    // TODO stream可为空指针
     const rtError_t rtErr = rtsModelBindStream(static_cast<rtModel_t>(modelRI), static_cast<rtStream_t>(stream), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsModelBindStream failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -336,7 +342,7 @@ aclError aclmdlRIUnbindStreamImpl(aclmdlRI modelRI, aclrtStream stream)
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIUnbindStream);
     ACL_LOG_INFO("start to execute aclmdlRIUnbindStream");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
-
+    // TODO  stream可为空指针
     const rtError_t rtErr = rtsModelUnbindStream(static_cast<rtModel_t>(modelRI), static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsModelUnbindStream failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -386,7 +392,7 @@ aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char *name)
     ACL_LOG_INFO("start to execute aclmdlRIGetName, maxLen is [%u]", maxLen);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(name);
-
+    // TODO maxLen非零校验 MSG上报
     const rtError_t rtErr = rtsModelGetName(static_cast<rtModel_t>(modelRI), maxLen, name);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsModelGetName failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -401,7 +407,7 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIAbort);
     ACL_LOG_INFO("start to execute aclmdlRIAbort");
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtsModelAbort(static_cast<rtModel_t>(modelRI));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call aclmdlRIAbort failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -415,7 +421,7 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
 aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetStreams);
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtModelGetStreams(static_cast<rtModel_t>(modelRI),  static_cast<rtStream_t *>(streams), numStreams);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtModelGetStreams failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -426,6 +432,7 @@ aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t
 
 aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void *userData) {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyRegisterCallback);
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtModelDestroyRegisterCallback(static_cast<rtModel_t>(modelRI),
         reinterpret_cast<rtCallback_t>(func), userData);
     if (rtErr != RT_ERROR_NONE) {
@@ -438,6 +445,7 @@ aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback fun
 
 aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func) {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyUnregisterCallback);
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtModelDestroyUnregisterCallback(static_cast<rtModel_t>(modelRI),
         reinterpret_cast<rtCallback_t>(func));
     if (rtErr != RT_ERROR_NONE) {

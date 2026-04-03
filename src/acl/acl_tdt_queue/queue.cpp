@@ -24,7 +24,10 @@ namespace {
         ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
         ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
         if (srcLen > dstLen) {
-            ACL_LOG_INNER_ERROR("[Check][Len]src length=%zu is larger than dst length=%zu when memcpy", srcLen, dstLen);
+            ACL_LOG_ERROR("[Check][Len]src length=%zu is larger than dst length=%zu when memcpy", srcLen, dstLen);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"srcLen/dstLen", "", "src length is larger than dst length when memcpy"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         const auto ret = memcpy_s(dst, dstLen, src, srcLen);
@@ -45,6 +48,9 @@ namespace acl {
     {
         if (!queryInfo->isConfigMode) {
             ACL_LOG_ERROR("mode must be set in acltdtQueueRouteQueryInfo, please use acltdtSetQueueRouteQueryInfo");
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"queryInfo->isConfigMode", "false", "mode must be set in acltdtQueueRouteQueryQueryInfo"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         switch (queryInfo->mode) {
@@ -52,6 +58,9 @@ namespace acl {
                 if (!queryInfo->isConfigSrc) {
                     ACL_LOG_ERROR("src qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                        std::vector<const char *>({"func", "value", "param", "expect"}),
+                        std::vector<const char *>({"queryInfo->isConfigSrc", "false", "src qid must be set in acltdtQueueRouteQueryInfo"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -60,6 +69,9 @@ namespace acl {
                 if (!queryInfo->isConfigDst) {
                     ACL_LOG_ERROR("dst qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                        std::vector<const char *>({"func", "value", "param", "expect"}),
+                        std::vector<const char *>({"queryInfo->isConfigDst", "false", "dst qid must be set in acltdtQueueRouteQueryInfo"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -68,6 +80,9 @@ namespace acl {
                 if ((!queryInfo->isConfigSrc) || (!queryInfo->isConfigDst)) {
                     ACL_LOG_ERROR("src and dst qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                        std::vector<const char *>({"func", "value", "param", "expect"}),
+                        std::vector<const char *>({"queryInfo->isConfigSrc/isConfigDst", "false", "src and dst qid must be set in acltdtQueueRouteQueryInfo"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -201,8 +216,8 @@ aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
 {
     if ((type != static_cast<uint32_t>(ACL_TDT_NORMAL_MEM)) &&
         (type != static_cast<uint32_t>(ACL_TDT_DVPP_MEM))) {
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
             std::vector<const char *>({"type", std::to_string(type).c_str(), "must be equal to 0 or 1 currently"}));
         ACL_LOG_ERROR("[Check][Param]param type must be equal to 0 or 1 currently");
         return ACL_ERROR_INVALID_PARAM;
@@ -338,11 +353,14 @@ aclError acltdtSetQueueAttr(acltdtQueueAttr *attr,
         case ACL_TDT_QUEUE_NAME_PTR: {
                 char_t *tmp = nullptr;
                 ACL_REQUIRES_OK(CopyParam(param, len, static_cast<void *>(&tmp), sizeof(size_t)));
-                ACL_REQUIRES_NOT_NULL(tmp);
+                ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(tmp);
                 const size_t tmpLen = strnlen(tmp, static_cast<size_t>(RT_MQ_MAX_NAME_LEN));
                 if ((tmpLen + 1U) > static_cast<size_t>(RT_MQ_MAX_NAME_LEN)) {
                     ACL_LOG_ERROR("queue name len [%zu] can not be larger than %d",
                                   tmpLen + 1U, RT_MQ_MAX_NAME_LEN);
+                    acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                        std::vector<const char *>({"func", "value", "param", "expect"}),
+                        std::vector<const char *>({"name", "", "queue name len can not be larger than max"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 return CopyParam(tmp, tmpLen + 1U, static_cast<void *>(attr->name),
@@ -351,7 +369,10 @@ aclError acltdtSetQueueAttr(acltdtQueueAttr *attr,
         case ACL_TDT_QUEUE_DEPTH_UINT32:
             return CopyParam(param, len, static_cast<void *>(&attr->depth), sizeof(uint32_t));
         default: {
-            ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"type", std::to_string(type).c_str(), "unkown acltdtQueueAttrType"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -420,7 +441,10 @@ aclError acltdtGetQueueRouteParam(const acltdtQueueRoute *route,
         case ACL_TDT_QUEUE_ROUTE_STATUS_INT32:
             return CopyParam(static_cast<const void *>(&route->status), sizeof(int32_t), param, len, paramRetSize);
         default: {
-            ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueRouteParamType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueRouteParamType %d.", type);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"type", std::to_string(type).c_str(), "unkown acltdtQueueRouteParamType"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -458,6 +482,9 @@ aclError acltdtGetQueueRoute(const acltdtQueueRouteList *routeList,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(route);
     if (index >= routeList->routeList.size()) {
         ACL_LOG_ERROR("[Check][index] index [%zu] must be smaller than [%zu]", index, routeList->routeList.size());
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"index", std::to_string(index).c_str(), "index must be smaller than routeList size"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     *route = routeList->routeList[index];
@@ -527,7 +554,10 @@ aclError acltdtSetQueueRouteQueryInfo(acltdtQueueRouteQueryInfo *param,
             return ret;
         }
         default: {
-            ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueRouteQueryInfoParamType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueRouteQueryInfoParamType %d.", type);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"type", std::to_string(type).c_str(), "unkown acltdtQueueRouteQueryInfoParamType"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
