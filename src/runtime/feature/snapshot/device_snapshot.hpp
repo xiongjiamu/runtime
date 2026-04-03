@@ -16,6 +16,19 @@
 
 namespace cce {
 namespace runtime {
+
+#define RT_MAX_STREAM_NUM (32 * 1024)
+typedef struct StreamList {
+    uint32_t stmNum;
+    rtStream_t stms[RT_MAX_STREAM_NUM];
+} Streamlist_t;
+
+#define RT_MAX_MODEL_NUM (32 * 1024)
+typedef struct rtModelList {
+    uint32_t mdlNum;
+    rtModel_t mdls[RT_MAX_MODEL_NUM];
+} rtModelList_t;
+
 class Device;
 class Stream;
 class Model;
