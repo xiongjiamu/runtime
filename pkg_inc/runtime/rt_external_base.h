@@ -328,11 +328,6 @@ typedef void *rtStream_t;
  * @ingroup dvrt_base
  * @brief stream list
  */
-#define RT_MAX_STREAM_NUM (32 * 1024)
-typedef struct rtStreamList {
-    uint32_t stmNum;
-    rtStream_t stms[RT_MAX_STREAM_NUM];
-} rtStreamlist_t;
 
 typedef void *rtMemcpyDesc_t;
 
@@ -411,11 +406,6 @@ typedef void *rtTaskGrp_t;
 /**
  * @brief model list
  */
-#define RT_MAX_MODEL_NUM (32 * 1024)
-typedef struct rtModelList {
-    uint32_t mdlNum;
-    rtModel_t mdls[RT_MAX_MODEL_NUM];
-} rtModelList_t;
 
 #define RT_PROF_MAX_DEV_NUM 64
 
