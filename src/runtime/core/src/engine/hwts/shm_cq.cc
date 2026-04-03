@@ -10,6 +10,7 @@
 #include "shm_cq.hpp"
 #include "task.hpp"
 #include "runtime.hpp"
+#include "../../engine_error_code_mapping.h"
 
 namespace cce {
 namespace runtime {
@@ -50,8 +51,8 @@ rtError_t ShmCq::Init(Device * dev)
                static_cast<uint32_t>(error), deviceId_);
         return error;
     }
-    ERROR_RETURN_MSG_INNER(error, "Failed to allocate virtual cq, retCode=%#x, deviceId=%u.",
-        static_cast<uint32_t>(error), deviceId_);
+     RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1001, "Failed to allocate virtual cq, retCode=%#x, deviceId=%u.",
+         static_cast<uint32_t>(error), deviceId_);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, (vSqBase_ == nullptr), RT_ERROR_INVALID_VALUE,
         "Failed to allocate virtual cq, deviceId=%u, vSqReadonly=%u.", dev->Id_(), vSqReadonly_);
     dev_ = dev;
@@ -67,7 +68,7 @@ rtError_t ShmCq::InitCqShm(const uint32_t streamId)
         return RT_ERROR_NONE;
     }
 
-    COND_RETURN_ERROR_MSG_INNER(streamShmTaskId_ == nullptr, RT_ERROR_DRV_MALLOC_FAIL, "Malloc failed!");
+     COND_RETURN_AND_MSG_OUTER((streamShmTaskId_ == nullptr), RT_ERROR_DRV_MALLOC_FAIL, ErrorCode::EE9999, "Malloc failed!");
 
     COND_RETURN_ERROR_MSG_INNER(vSqBase_ == nullptr, RT_ERROR_DRV_PTRNULL,
                                 "Query cq shm failed, virtual SQ address is NULL.");
