@@ -350,11 +350,12 @@ static std::string BuildFusionKernelTaskName(FusionTaskInfo* fusionTaskInfo)
     return taskName;
 }
 
-static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& taskDur, const uint32_t modelId, const int32_t streamId)
+static TraceEvent BuildTraceEventForTask(
+    TaskInfo* task, pid_t pid, uint32_t &taskDur, const uint32_t modelId, const int32_t streamId, Stream* stream)
 {
     std::string taskName;
     const Kernel *kernel = nullptr;
-    
+
     // 获取任务名称
     if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
         AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
@@ -366,7 +367,7 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
         kernel = aicpuTaskInfo->kernel;
         std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
         taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
-    }  else if (task->type == TS_TASK_TYPE_FUSION_KERNEL) {
+    } else if (task->type == TS_TASK_TYPE_FUSION_KERNEL) {
         FusionTaskInfo* fusionTaskInfo = &(task->u.fusionKernelTask);
         taskName = BuildFusionKernelTaskName(fusionTaskInfo);
     } else {
@@ -379,8 +380,8 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     uint32_t countValue = MAX_UINT32_NUM;
     uint32_t isCountNotify = 0U;
     uint64_t devAddr = MAX_UINT64_NUM;
-    GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId, devAddr);  
-    
+    GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId, devAddr);
+
     // 构建完整的任务名称
     if (eventId != INVALID_EVENT_ID) {
         if (isCountNotify == 1U) {
@@ -392,7 +393,7 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
         taskName += "_" + std::to_string(notifyId);
     } else if (devAddr != MAX_UINT64_NUM) {
         taskName += "_" + std::to_string(devAddr);
-    } else  {
+    } else {
         // no op
     }
 
@@ -402,13 +403,14 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     record.pid = std::to_string(pid) + " aclGraph";
     record.tid = "stream" + std::to_string(streamId);
     record.ts = taskDur;
-    taskDur += 10;  // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
-    record.dur = 9.5;   // 表示节点的显示宽度，固定为9.5
+    taskDur += 10;    // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
+    record.dur = 9.5; // 表示节点的显示宽度，固定为9.5
     record.ph = "X";
     record.args.modelId = modelId;
     record.args.streamId = streamId;
     record.args.taskId = task->id;
-    
+    stream->FillTaskExtendInfo(task, record);
+
     return record;
 }
 
@@ -443,7 +445,7 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
             (static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum);
         
         // 构建并添加TraceEvent记录
-        TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_);
+        TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_, this);
         recordArray.emplace_back(record);
     }
 
