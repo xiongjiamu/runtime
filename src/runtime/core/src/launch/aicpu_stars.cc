@@ -73,7 +73,7 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     } else {
         StarsArgLoaderResult result = {};
         error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args via pool, retCode=%#x", error);
         SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
         if ((argsInfo->soNameAddrOffset != 0) || (argsInfo->kernelNameAddrOffset != 0)) {
@@ -134,7 +134,7 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
     } else {
         StarsArgLoaderResult result = {};
         error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args via pool, retCode=%#x", error);
         SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
         const void* poolKernelSoName =

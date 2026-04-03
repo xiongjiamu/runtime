@@ -38,8 +38,7 @@ enum class AllocPolicy : uint8_t {
     AP_MIX_KRN,             // LoadForMix: PCIe + CONTEXT_ALIGN_LEN 偏移
     AP_CPU_KRN,             // LoadCpuKernelArgs: arg/super
     AP_CPU_KRN_EX,          // LoadCpuKernelArgsEx: random>max>arg>PCIe
-    AP_FFTS,                // PureLoad:    PCIe>arg/max
-    AP_ARG_POOL_NO_FALLBACK // branch③ argPool: pool 失败不回退，no-copy 不分配 handle
+    AP_FFTS                 // PureLoad:    PCIe>arg/max
 };
 
 struct StreamSwitchNLoadResult {
