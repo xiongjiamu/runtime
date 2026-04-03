@@ -4676,6 +4676,9 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
     oss << "\"Stream Id\":" << record.args.streamId << ",";
     oss << "\"Task Id\":" << record.args.taskId << ",";
     oss << "\"Task Type\":\"" << record.args.taskType << "\"";
+    if (!record.args.extendInfo.empty()) {
+        oss << ",\"extendInfo\":\"" << record.args.extendInfo << "\"";
+    }
     if (record.args.taskType.rfind("STREAM_ACTIVE", 0) == 0) {
         oss << ",\"Active Stream Id\":" << record.args.activeStreamId;
     }
@@ -4706,6 +4709,20 @@ std::string Stream::GetTaskTypeForMixKernel(const uint8_t mixType, const std::st
             
         default:
             return originTaskType;
+    }
+}
+
+void Stream::FillTaskExtendInfo(const TaskInfo* task, TraceEvent &record) const
+{
+    Model* mdl = Model_();
+    if (mdl != nullptr) {
+        char* infoPtr = nullptr;
+        size_t infoSize = 0;
+        if (mdl->GetLastTaskExtendInfo(Id_(), GetTaskId(task), &infoPtr, &infoSize) == RT_ERROR_NONE) {
+            if (infoPtr != nullptr) {
+                record.args.extendInfo = std::string(infoPtr, infoSize);
+            }
+        }
     }
 }
 
@@ -4789,6 +4806,8 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
         record.args.taskType = taskType;
+        FillTaskExtendInfo(task, record);
+
         recordArray.emplace_back(record);
     }
 
