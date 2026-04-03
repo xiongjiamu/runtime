@@ -139,3 +139,18 @@ TEST_F(GeOptionDavidV121Stest, GeOptionScaleDuplicate)
     data["scale"] = scaleCmd;
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(1, data));
 }
+TEST_F(GeOptionDavidV121Stest, GeOptionTaskTimeL3)
+{
+    // david v121: TaskTime L3
+    nlohmann::json data;
+    data["output"] = DAVID_V121_OUTPUT_DIR;
+    std::vector<std::string> deviceDataList = {"ts_track.data", "ccu0.instr", "ccu1.instr"};
+    MsprofMgr().SetDeviceCheckList(deviceDataList);
+    std::vector<std::string> hostDataList = {
+        "unaging.api_event.data", "unaging.compact.node_basic_info", "unaging.compact.task_track", "unaging.additional.context_id_info"
+    };
+    MsprofMgr().SetHostCheckList(hostDataList);
+    std::vector<uint64_t> bitList = {PROF_ACL_API, PROF_TASK_TIME_L3, PROF_AICORE_METRICS};
+    MsprofMgr().SetBitSwitchCheckList(bitList);
+    EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(0, data));
+}
