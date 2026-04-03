@@ -350,7 +350,8 @@ static std::string BuildFusionKernelTaskName(FusionTaskInfo* fusionTaskInfo)
     return taskName;
 }
 
-static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& taskDur, const uint32_t modelId, const int32_t streamId)
+static TraceEvent BuildTraceEventForTask(
+    TaskInfo* task, pid_t pid, uint32_t &taskDur, const uint32_t modelId, const int32_t streamId, Stream* stream)
 {
     std::string taskName;
     const Kernel *kernel = nullptr;
@@ -408,7 +409,8 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     record.args.modelId = modelId;
     record.args.streamId = streamId;
     record.args.taskId = task->id;
-    
+    stream->FillTaskExtendInfo(task, record);
+
     return record;
 }
 
@@ -443,7 +445,7 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
             (static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum);
         
         // 构建并添加TraceEvent记录
-        TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_);
+        TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_, this);
         recordArray.emplace_back(record);
     }
 
