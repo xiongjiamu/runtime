@@ -1343,7 +1343,202 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 8. ✅ 已删除 11 个旧平台的 MacroInit 硬编码函数（`core/platform/*/dev_info_proc_func.cc`）；910_B_93 新建 `config/910_B_93/dev_info_proc_func.cc` 使用 `devPropsUpdateFunc`；mc32dm11a 的 `dev_info_proc_func.cc` 待适配
 9. ✅ 已将 `DevDynInfoProcFunc.macroInitFunc` (MACRO_VALUE_INIT_FUNC) 替换为 `DevDynInfoProcFunc.devPropsUpdateFunc` (DEV_PROPS_UPDATE_FUNC)
 
-### 4.3 cce_file 目录名修改
+### 4.3 DevProperties 成员变量缓存同步
+
+#### 4.3.1 问题描述
+
+`DevProperties` 在 `DevInfoManage` 中作为权威数据源（通过 `REGISTER_DEV_PROPERTIES` 静态注册），但有 3 个类将其作为**成员变量缓存**了一份副本：
+
+| 类 | 成员变量 | 设置时机 | 文件位置 |
+| --- | --- | --- | --- |
+| `Runtime` | `curChipProperties_` | `InitChipAndSocType()` 中通过 `GET_DEV_PROPERTIES` 拷贝 | `runtime.cc:909` |
+| `Runtime` | `propertiesMap_` | `InitChipAndSocType()` 中通过 `GET_ALL_DEV_PROPERTIES` 拷贝 | `runtime.cc:907` |
+| `NpuDriver` | `properties_` | 构造函数中通过 `GET_DEV_PROPERTIES` 拷贝 | `npu_driver.cc:41` |
+| `RawDevice` | `properties_` | `RawDevice::Init()` 中通过 `GET_DEV_PROPERTIES` 拷贝 | `raw_device.cc:534` |
+
+`IniAttrsInit()` 在以下两个调用点通过 `SET_DEV_PROPERTIES` 更新了 `DevInfoManage` 中的值：
+
+| 调用点 | 场景 | 文件位置 |
+| --- | --- | --- |
+| `Runtime::Init()` → `IniAttrsInit(chipType_)` | 在线场景 | `runtime.cc:1334`（在 `InitChipAndSocType()` 之后） |
+| `rtSetSocVersion()` → `IniAttrsInit(socInfo.chipType)` | 离线场景 | `api_c_soc.cc:105` |
+
+更新来源有两处：
+1. **`UpdateDevPropertiesFromIniAttrs`**：从 ini 文件读取值更新 5 个字段（`maxAllocStreamNum`、`rtsqDepth`、`maxTaskNumPerStream`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）
+2. **`devPropsUpdateFunc` 回调**（如 910_B_93 的 `UpdateDevProps910B`）：运行时查询驱动特性动态修正字段（如 `baseAicpuStreamId`）
+
+**问题**：`IniAttrsInit()` 更新 `DevInfoManage` 后，上述 3 个类的缓存副本未同步刷新，导致后续通过成员变量读取到的仍是**更新前的原始值**。
+
+#### 4.3.2 影响分析
+
+**Runtime::curChipProperties_**（影响最大）：
+- 在 `InitChipAndSocType()` 中设置（`runtime.cc:909`），**早于** `IniAttrsInit()`（`runtime.cc:1334`）
+- 被 `Runtime` 的多个内联方法直接使用：`GetStarsFftsDefaultKernelCredit()`、`GetDefaultKernelCredit()`、`GetKernelCreditScaleUS()`、`GetMaxKernelCredit()` 等（`runtime.hpp:568-604`）
+- 这些方法在整个 Runtime 生命周期内被频繁调用，**必然读到过期值**
+- `rtSetSocVersion` 场景下也不会刷新此缓存
+
+**Runtime::propertiesMap_**（影响较大）：
+- 同样在 `InitChipAndSocType()` 中设置（`runtime.cc:907`），早于 `IniAttrsInit()`
+- 被 `ChipIsHaveStars()` 使用（`runtime.cc:253`）
+- `IniAttrsInit` 只更新了 `DevInfoManage` 中的数据，`propertiesMap_` 中的副本仍是旧值
+- `rtSetSocVersion` 场景下：`IniAttrsInit(B)` 更新了 `DevInfoManage[B]`，但 `propertiesMap_` 可能不含 B 的条目（`InitChipAndSocType` 时填充的是 A 的数据）
+
+**NpuDriver::properties_**（影响中等）：
+- `NpuDriver` 通过 `DriverFactory` 懒加载（`Instance_()` 返回 `new NpuDriver()`），首次调用 `driverFactory_.GetDriver(NPU_DRIVER)` 时构造
+- 如果 `NpuDriver` 在 `IniAttrsInit()` 之后首次构造，则读取到的是更新后的值（无问题）
+- 如果 `NpuDriver` 在 `IniAttrsInit()` 之前已构造，则缓存值过期
+- 被 `printf.cc` 等通过 `curDrv->GetDevProperties()` 使用
+
+**RawDevice::properties_**（影响中等）：
+- `RawDevice::Init()` 在 `SetDevice` 时调用，`Runtime::Init()` 流程下在 `IniAttrsInit()` 之后，读取的是已更新值
+- 但 `rtSetSocVersion` 调用 `IniAttrsInit()` 后**不会重新调用** `RawDevice::Init()`，若此前已有 `SetDevice` 创建的 `RawDevice` 对象，其缓存将过期
+- `RawDevice` 的 `properties_` 被大量使用方通过 `device_->GetDevProperties()` 读取（`arg_loader`、`task`、`stream` 等模块），影响范围广
+
+#### 4.3.3 修改方案
+
+**方案：在 `IniAttrsInit()` 末尾同步刷新 `Runtime` 和 `NpuDriver` 的缓存副本**
+
+**（一）刷新 Runtime::curChipProperties_ 和 Runtime::propertiesMap_**
+
+在 `IniAttrsInit()` 末尾（`runtime.cc` 现有 `starsPendingMax_` 计算之后），追加刷新逻辑：
+
+```cpp
+void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+{
+    // ... 现有逻辑：ParseIniFile + UpdateDevPropertiesFromIniAttrs + devPropsUpdateFunc ...
+
+    DevProperties finalProps;
+    if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
+        starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+
+        // 同步刷新 Runtime 缓存的成员变量
+        propertiesMap_[chipTypeValue] = finalProps;
+        if (chipTypeValue == GetChipType()) {
+            curChipProperties_ = finalProps;
+        }
+    }
+}
+```
+
+> **设计要点**：
+> - `propertiesMap_[chipTypeValue] = finalProps`：按 chipType 精确更新 map 中对应条目，不影响其他 chipType 的缓存
+> - `curChipProperties_` 仅在 `chipTypeValue == GetChipType()` 时刷新，避免 `rtSetSocVersion(B)` 时误覆盖当前芯片的缓存
+> - 此处已持有 `finalProps`（`IniAttrsInit` 末尾的 `GET_DEV_PROPERTIES` 结果），无需额外读取
+> - 两个调用点（`Runtime::Init` 和 `rtSetSocVersion`）均走此路径，行为一致
+
+**（二）刷新 NpuDriver::properties_**
+
+为 `NpuDriver` 新增 `RefreshDevProperties()` 方法，在 `IniAttrsInit()` 中调用：
+
+```cpp
+// npu_driver.hpp
+void RefreshDevProperties(const DevProperties& props);
+
+// npu_driver.cc
+void NpuDriver::RefreshDevProperties(const DevProperties& props)
+{
+    properties_ = props;
+}
+```
+
+在 `IniAttrsInit()` 中追加：
+
+```cpp
+void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+{
+    // ... 现有逻辑 + Runtime 缓存刷新 ...
+
+    // 刷新 NpuDriver 缓存（如果已构造）
+    Driver* const npuDrv = driverFactory_.GetDriver(NPU_DRIVER);
+    if (npuDrv != nullptr) {
+        npuDrv->RefreshDevProperties(finalProps);
+    }
+}
+```
+
+> **设计要点**：
+> - 使用 `driverFactory_.GetDriver()` 获取已有实例，若 `NpuDriver` 尚未构造则返回 `nullptr`，不会触发懒加载构造
+> - 若 `NpuDriver` 尚未构造，后续首次构造时会从 `DevInfoManage` 读取已更新的值，无需额外处理
+> - `RefreshDevProperties` 声明在基类 `Driver` 中（虚方法），`NpuDriver` 覆写实现
+
+**（三）刷新 RawDevice::properties_**
+
+`RawDevice` 实例存储在 `Runtime::devices_[devId][tsId]` 数组中。在 `IniAttrsInit()` 中遍历已创建的 `Device` 对象并刷新其缓存：
+
+为 `Device` 基类新增虚方法 `RefreshDevProperties()`，`RawDevice` 覆写实现：
+
+```cpp
+// device.hpp（基类）
+virtual void RefreshDevProperties(const DevProperties& props) {}
+
+// raw_device.hpp
+void RefreshDevProperties(const DevProperties& props) override
+{
+    properties_ = props;
+}
+```
+
+在 `IniAttrsInit()` 中追加遍历刷新逻辑：
+
+```cpp
+// 刷新已创建的 RawDevice 缓存
+for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
+    for (uint32_t j = 0U; j < tsNum_; j++) {
+        Device* const dev = devices_[i][j].GetVal();
+        if (dev != nullptr) {
+            dev->RefreshDevProperties(finalProps);
+        }
+    }
+}
+```
+
+> **设计要点**：
+> - 仅遍历已创建的 device 对象（`GetVal()` 返回 `nullptr` 则跳过），不触发新 device 创建
+> - 尚未创建的 `RawDevice` 在后续 `SetDevice` → `Init()` 时从 `DevInfoManage` 读取已更新的值，无需额外处理
+> - `rtSetSocVersion` 场景下，若此前已有 `SetDevice`，已有 device 对象的缓存通过此遍历刷新
+
+#### 4.3.4 涉及修改的文件
+
+| 文件 | 修改内容 |
+| --- | --- |
+| `src/runtime/core/src/runtime.cc` | `IniAttrsInit()` 末尾追加刷新 `propertiesMap_`、`curChipProperties_`、`NpuDriver::properties_`、`RawDevice::properties_` 的逻辑 |
+| `src/runtime/driver/npu_driver.hpp` | 新增 `RefreshDevProperties()` 方法声明 |
+| `src/runtime/driver/npu_driver.cc` | 新增 `RefreshDevProperties()` 实现 |
+| `src/runtime/inc/driver.hpp`（如需） | 基类 `Driver` 新增 `RefreshDevProperties()` 虚方法声明 |
+| `src/runtime/core/src/device/device.hpp` | 基类 `Device` 新增 `RefreshDevProperties()` 虚方法（默认空实现） |
+| `src/runtime/core/src/device/raw_device.hpp` | `RawDevice` 覆写 `RefreshDevProperties()` |
+
+#### 4.3.5 时序示意
+
+**修改前（Runtime::Init 流程）**：
+```
+InitChipAndSocType()
+  → GET_ALL_DEV_PROPERTIES(propertiesMap_)     // ① 拷贝原始值到 propertiesMap_
+  → GET_DEV_PROPERTIES(chipType_, curChipProperties_)  // ② 拷贝原始值到 curChipProperties_
+IniAttrsInit(chipType_)
+  → UpdateDevPropertiesFromIniAttrs()          // ③ 更新 DevInfoManage（ini 覆盖）
+  → devPropsUpdateFunc()                       // ④ 更新 DevInfoManage（910B 动态修正）
+  → starsPendingMax_ = ...                     // ⑤ 仅更新了 starsPendingMax_
+// ⚠️ propertiesMap_ 和 curChipProperties_ 仍是 ①② 的原始值
+```
+
+**修改后**：
+```
+InitChipAndSocType()
+  → GET_ALL_DEV_PROPERTIES(propertiesMap_)     // ① 拷贝原始值
+  → GET_DEV_PROPERTIES(chipType_, curChipProperties_)  // ② 拷贝原始值
+IniAttrsInit(chipType_)
+  → UpdateDevPropertiesFromIniAttrs()          // ③ 更新 DevInfoManage
+  → devPropsUpdateFunc()                       // ④ 更新 DevInfoManage
+  → starsPendingMax_ = ...                     // ⑤
+  → propertiesMap_[chipType] = finalProps      // ⑥ 刷新 Runtime map 缓存
+  → curChipProperties_ = finalProps            // ⑦ 刷新 Runtime 当前芯片缓存
+  → npuDrv->RefreshDevProperties(finalProps)   // ⑧ 刷新 NpuDriver 缓存
+  → 遍历 devices_[][] 刷新 RawDevice 缓存      // ⑨ 刷新已创建的 RawDevice 缓存
+// ✅ 所有缓存副本与 DevInfoManage 一致
+```
+
+### 4.4 cce_file 目录名修改
 
 将 `src/runtime/feature/cce_file/ascend950/` 重命名为 `src/runtime/feature/cce_file/dav_3510/`。
 
@@ -1356,7 +1551,7 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 | 上层 CMakeLists.txt | 更新引用路径 |
 | Runtime 加载逻辑 | 更新从 `lib/ascend950` 加载算子二进制的路径为 `lib/dav_3510` |
 
-### 4.4 5 个接口删除（已完成）
+### 4.5 5 个接口删除（已完成）
 
 5 个接口已在 commit `7f5acca1`（2026-01-04）中完成删除，详见 3.3 节。
 
@@ -1380,6 +1575,7 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 | 8 | DevDynInfoProcFunc.macroInitFunc → devPropsUpdateFunc | ✅ 已完成 |
 | 9 | 5 个废弃接口已在 commit `7f5acca1` 中删除；rtGetMaxModelNum 同步删除 | ✅ 已完成 |
 | 10 | cce_file 目录名改为 dav_3510 | 待确认 |
+| 11 | IniAttrsInit 后同步刷新 Runtime/NpuDriver 的 DevProperties 缓存副本 | 待实现 |
 
 ## 6 风险与约束
 
@@ -1390,6 +1586,7 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 | `maxReportTimeoutCnt` 迁移 | 该字段非芯片规格但 MDC/STARS 仍在使用 | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 保留 | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 因 `aclrtGetEventAvailNum` 已对外开放需保留，`stubEventCount` 迁移到 DevProperties |
 | cce_file 路径变更 | 加载算子二进制的路径变更可能影响运行时 | 确保 Runtime 加载逻辑同步更新 |
+| DevProperties 缓存副本不同步 | `IniAttrsInit` 通过 `SET_DEV_PROPERTIES` 更新 `DevInfoManage` 后，`Runtime::curChipProperties_`、`Runtime::propertiesMap_`、`NpuDriver::properties_` 仍持有原始值 | 在 `IniAttrsInit()` 末尾统一刷新三处缓存副本，详见 4.3 节 |
 | 运行时切换 SoC version 属性读取路径差异 | 修改后属性读取侧存在两种路径（见 6.1 节详细分析），`device_->GetDevProperties()` 路径在运行时切换 SoC 时可能读到旧平台值 | 离线场景无真实 device 对象，不会走 `device_->GetDevProperties()` 路径，实际不会触发；在线场景不存在运行时切换 SoC 的用法 |
 
 ### 6.1 MacroInit → IniAttrsInit 调用点等价性分析
