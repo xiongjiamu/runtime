@@ -2534,6 +2534,11 @@ rtError_t ApiDecorator::CacheLastTaskOpInfo(const void * const infoPtr, const si
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
+rtError_t ApiDecorator::CacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t num)
+{
+    return impl_->CacheLastTaskExtendInfo(pExtendInfo, num);
+}
+
 rtError_t ApiDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle* handle)
 {
     return impl_->MemRetainAllocationHandle(virPtr, handle);
