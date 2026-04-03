@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.14)
+include(cmake/fetch_cann_cmake.cmake)
 project (rts)
 
 if(POLICY CMP0135)
@@ -127,11 +128,12 @@ if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)
-    set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
+    set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CANN_CMAKE_DIR}/scripts/package/makeself.cmake")
     set(CPACK_EXTERNAL_ENABLE_STAGING true)
     set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
     set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
     set(CPACK_PACKAGE_PARAM_NAME "runtime")
+    set(CPACK_CANN_INSTALL_COMPONENT "npu-runtime")
     set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version")
     set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
     set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
