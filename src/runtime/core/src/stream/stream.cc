@@ -500,7 +500,7 @@ bool Stream::IsReclaimAsync(const TaskInfo * const tsk) const
 
 bool Stream::IsNeedPostProc(const TaskInfo * const tsk) const
 {
-    if (tsk->stream->isHasPcieBar_) {
+    if (tsk->stream->GetIsHasArgPool()) {
         const bool isAicTask = (tsk->type == TS_TASK_TYPE_KERNEL_AICORE) ||
             (tsk->type == TS_TASK_TYPE_KERNEL_AIVEC);
         if (isAicTask) {
@@ -736,7 +736,7 @@ rtError_t Stream::Setup()
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
 
     SetMaxTaskId(isDisableThread);
-    if (GetIsSupportASyncRecycle() && isHasPcieBar_) {
+    if (GetIsSupportASyncRecycle() && GetIsHasArgPool()) {
         static_cast<void>(CreateArgRecycleList(STREAM_PUBLIC_TASK_BUFF_SIZE));
     }
 
@@ -787,6 +787,9 @@ rtError_t Stream::CreateStreamArgRes()
         RT_LOG(RT_LOG_ERROR, "new PcieArgManage fail for OBP stream.");
         return RT_ERROR_CALLOC;
     }
+    if ((flags_ & RT_STREAM_FAST_LAUNCH) != 0U) {
+        isHasArgPool_ = argManage_->CreateArgRes();
+    }
     return RT_ERROR_NONE;
 }
 
@@ -801,6 +804,9 @@ void Stream::ReleaseStreamArgRes()
 
 uint32_t Stream::GetArgPos() const
 {
+    if (argManage_ != nullptr) {
+        return argManage_->GetStmArgPos();
+    }
     return UINT32_MAX;
 }
 
@@ -812,7 +818,10 @@ void Stream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
 
 void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
 {
-    UNUSED(taskInfo);
+    if (argManage_ != nullptr) {
+        (void)argManage_->RecycleStmArgPos(taskInfo->id, taskInfo->stmArgPos);
+    }
+    taskInfo->stmArgPos = UINT32_MAX;
 }
 
 void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo)
@@ -2007,7 +2016,7 @@ bool Stream::IsFusionKernelTask(const TaskInfo * const tsk) const
 rtError_t Stream::AddTaskToList(const TaskInfo * const tsk)
 {
     if (isSupportASyncRecycle_ && (!IsNeedPostProc(tsk))) {
-        if (isHasPcieBar_) {
+        if (GetIsHasArgPool()) {
             /* support O(n) -- O(1) */
             return RT_ERROR_NONE;
         }

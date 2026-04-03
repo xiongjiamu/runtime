@@ -97,7 +97,7 @@ TEST_F(ApiDCDisableThreadTest, kernel_launch_normal_test)
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stm = (Stream*)liteStream;
-    EXPECT_EQ(stm->isHasPcieBar_, false);
+    EXPECT_EQ(stm->isHasArgPool_, false);
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, liteStream);
     EXPECT_EQ(error, RT_ERROR_NONE);

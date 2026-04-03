@@ -52,11 +52,10 @@ namespace runtime {
     void StreamLaunchKernelRecycleAicpu(StarsArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm);
     rtError_t SendTopicMsgVersionToAicpuDavid(Stream * const stm);
 
-    template<typename T>
-    bool UseArgsPool(DavidStream *const davidStm, const T *argsInfo, bool taskGroupFlag)
+    template <typename T>
+    bool UseArgsPool(Stream* const stm, const T* argsInfo, bool taskGroupFlag, uint32_t maxCopySize = STM_ARG_POOL_COPY_SIZE)
     {
-        if ((!davidStm->GetIsHasArgPool()) || (argsInfo->argsSize > STM_ARG_POOL_COPY_SIZE) || (davidStm->IsCapturing()) ||
-            taskGroupFlag) {
+        if ((!stm->GetIsHasArgPool()) || (argsInfo->argsSize > maxCopySize) || (stm->IsCapturing()) || taskGroupFlag) {
             return false;
         }
         return true;

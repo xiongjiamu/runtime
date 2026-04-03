@@ -185,8 +185,8 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
         1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    auto origPcieBarFlag = stream->isHasPcieBar_;
-    stream->isHasPcieBar_ = true;
+    auto origArgPoolFlag = stream->isHasArgPool_;
+    stream->isHasArgPool_ = true;
     error = StreamLaunchCpuKernelExWithArgs(
         1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -198,7 +198,7 @@ TEST_F(CloudV2AicpuKernelLaunchTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
     error = StreamLaunchCpuKernelExWithArgs(1, &argsInfo, nullptr, stream, RT_KERNEL_DEFAULT, KERNEL_TYPE_AICPU, k1, 1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    stream->isHasPcieBar_ = origPcieBarFlag;
+    stream->isHasArgPool_ = origArgPoolFlag;
     delete k1;
     delete rawDrv;
 }

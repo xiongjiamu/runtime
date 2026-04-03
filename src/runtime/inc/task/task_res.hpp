@@ -24,7 +24,6 @@ constexpr uint32_t SHOW_DFX_INFO_TASK_NUM = 6U;
 
 struct TaskRes {
     TaskInfo taskInfo;
-    void* copyDev;       // lite pcie_bar, null for other
 } ;
 
 class TaskResManage {
@@ -44,35 +43,6 @@ public:
     bool RecycleTaskInfoOn(uint32_t taskId);
     bool RecycleTaskInfoO1(uint32_t taskId);
     TaskInfo* AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResId, uint16_t taskId, tsTaskType_t taskType);
-    rtError_t LoadInputOutputArgs(const Stream * const stm, void *&kerArgs,uint32_t taskResId,
-        const uint32_t size, const void * const args, const rtArgsEx_t * const argsInfo) const;
-    rtError_t LoadInputOutputArgs(const Stream * const stm, void *&kerArgs, uint32_t taskResId,
-        const uint32_t size, const void * const args, const rtAicpuArgsEx_t * const argsInfo) const;
-
-    void SetResult(void *const kerArgs, struct ArgLoaderResult * const result) const;
-    template<typename T>
-    rtError_t Load(const T *argsInfo, uint32_t taskResId,
-                   Stream * const stm, struct ArgLoaderResult * const result) const
-    {
-        void *kerArgs = static_cast<void *>(argsInfo->args);
-        const uint32_t size = argsInfo->argsSize;
-        void * const args = argsInfo->args;
-
-        if (taskRes_[taskResId].copyDev == nullptr || size > RTS_LITE_PCIE_BAR_COPY_SIZE_NEW) {
-            RT_LOG(RT_LOG_INFO, "unsupported, size=%u.", size);
-            return RT_ERROR_INVALID_VALUE;
-        }
-        if (argsInfo->isNoNeedH2DCopy == 0U) {
-            rtError_t error = LoadInputOutputArgs(stm, kerArgs, taskResId, size, args, argsInfo);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "load args failed, retCode=%#x.", static_cast<uint32_t>(error));
-                return error;
-            }
-        }
-        SetResult(kerArgs, result);
-
-        return RT_ERROR_NONE;
-    }
     uint16_t GetTaskPoolNum() const
     {
         return taskPoolNum_;
@@ -109,10 +79,6 @@ private:
     // pcie bar manager
     uint16_t GetTaskPoolSizeByChipType(const rtChipType_t chipType) const;
     void FreePcieBarBuffer(void *addr, Device *para) const;
-
-    // args copy
-    void UpdateAddrField(const void * const kerArgs, void * const argsHostAddr, const uint16_t hostInputInfoNum,
-                         const rtHostInputInfo * const hostInputInfoPtr) const;
 
 protected:
 };

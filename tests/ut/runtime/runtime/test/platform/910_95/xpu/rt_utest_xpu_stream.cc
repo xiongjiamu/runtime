@@ -250,7 +250,6 @@ TEST_F(XpuStreamTest, TearDown_Success)
     dynamic_cast<TaskResManageDavid *>(stream->taskResMang_)->taskResATail_.Set(1);
     TaskRes* taskRes = new TaskRes();
     taskRes->taskInfo = TaskInfo();
-    taskRes->copyDev = nullptr;
     taskRes->taskInfo.stream = stream;
     stream->taskResMang_->taskRes_ = taskRes;
 
@@ -297,7 +296,6 @@ TEST_F(XpuStreamTest, tprtOpSqCqInfo_error_mock)
     dynamic_cast<TaskResManageDavid *>(stream->taskResMang_)->taskResATail_.Set(1);
     TaskRes* taskRes = new TaskRes();
     taskRes->taskInfo = TaskInfo();
-    taskRes->copyDev = nullptr;
     taskRes->taskInfo.stream = stream;
     stream->taskResMang_->taskRes_ = taskRes;
 
