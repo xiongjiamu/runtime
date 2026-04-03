@@ -26,6 +26,10 @@ InitCallbackManager::InitCallbackManager(){}
 aclError InitCallbackManager::RegInitCallback(aclRegisterCallbackType type, aclInitCallbackFunc cbFunc, void *userData)
 {
     if (cbFunc == nullptr) {
+        ACL_LOG_INNER_ERROR("callback function is null");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"cbFunc"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -44,6 +48,10 @@ aclError InitCallbackManager::RegInitCallback(aclRegisterCallbackType type, aclI
 aclError InitCallbackManager::UnRegInitCallback(aclRegisterCallbackType type, aclInitCallbackFunc cbFunc)
 {
     if (cbFunc == nullptr) {
+        ACL_LOG_INNER_ERROR("callback function is null");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"cbFunc"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -80,6 +88,10 @@ aclError InitCallbackManager::RegFinalizeCallback(aclRegisterCallbackType type, 
                                                   void *userData)
 {
     if (cbFunc == nullptr) {
+        ACL_LOG_INNER_ERROR("callback function is null");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"cbFunc"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -93,6 +105,10 @@ aclError InitCallbackManager::RegFinalizeCallback(aclRegisterCallbackType type, 
 aclError InitCallbackManager::UnRegFinalizeCallback(aclRegisterCallbackType type, aclFinalizeCallbackFunc cbFunc)
 {
     if (cbFunc == nullptr) {
+        ACL_LOG_INNER_ERROR("callback function is null");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"cbFunc"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);

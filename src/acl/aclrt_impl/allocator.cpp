@@ -125,18 +125,29 @@ aclError aclrtAllocatorRegisterImpl(aclrtStream stream, aclrtAllocatorDesc alloc
     AllocatorDesc *allocDesc = static_cast<AllocatorDesc *>(allocatorDesc);
     if (allocDesc->obj == nullptr) {
         ACL_LOG_INNER_ERROR("Should call aclrtAllocatorSetObjToDesc first.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "reason"}),
+            std::vector<const char *>({"allocatorDesc->obj", "allocator object not set, call aclrtAllocatorSetObjToDesc first"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (allocDesc->allocFunc == nullptr) {
-        ACL_LOG_INNER_ERROR("Should call aclrtAllocatorSetAllocFuncToDesc first.");
+        ACL_LOG::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "reason"}),
+            std::vector<const char *>({"allocatorDesc->allocFunc", "allocator allocFunc not set, call aclrtAllocatorSetAllocFuncToDesc first"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (allocDesc->freeFunc == nullptr) {
         ACL_LOG_INNER_ERROR("Should call aclrtAllocatorSetFreeFuncToDesc first.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "reason"}),
+            std::vector<const char *>({"allocatorDesc->freeFunc", "allocator freeFunc not set, call aclrtAllocatorSetFreeFuncToDesc first"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (allocDesc->getAddrFromBlockFunc == nullptr) {
         ACL_LOG_INNER_ERROR("Should call aclrtAllocatorSetGetAddrFromBlockFuncToDesc first.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "reason"}),
+            std::vector<const char *>({"allocatorDesc->getAddrFromBlockFunc", "allocator getAddrFromBlockFunc not set, call aclrtAllocatorSetGetAddrFromBlockFuncToDesc first"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     AllocatorDesc allocDescCopy = AllocatorDesc(allocDesc->obj,
@@ -163,6 +174,10 @@ aclError aclrtAllocatorGetByStreamImpl(aclrtStream stream,
     const std::unique_lock<std::mutex> lk(g_AllocatorDescMutex);
     const auto iter = g_AllocatorDesMap.find(stream);
     if (iter == g_AllocatorDesMap.end()) {
+        ACL_LOG_INNER_ERROR("stream not found in allocator map");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "reason"}),
+            std::vector<const char *>({"stream", "stream not registered with any allocator"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     *allocatorDesc = iter->second.first;

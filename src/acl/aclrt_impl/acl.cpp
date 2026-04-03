@@ -232,6 +232,9 @@ int32_t UpdateOpSystemRunCfg(void *cfgAddr, uint32_t cfgLen)
     ACL_LOG_INFO("start to execute UpdateOpSystemRunCfg");
     if ((cfgAddr == nullptr) || (static_cast<size_t>(cfgLen) < sizeof(size_t))) {
         ACL_LOG_ERROR("UpdateOpSystemRunCfg failed, invalid config address(null) or invalid length %u.", cfgLen);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"cfgAddr/cfgLen", "null or too small", "config address cannot be null and length must be >= sizeof(size_t)"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
 
@@ -391,6 +394,9 @@ aclError aclInitImpl(const char *configPath)
     // 内容不一致
     if (!aclInitJsonHash.empty() && currentHash != aclInitJsonHash) {
         ACL_LOG_ERROR("config content of [%s] differs from the first aclInit config file path: [%s]", configPath, aclInitJsonPath.c_str());
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"configPath", configPath, "config content differs from first aclInit config"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -821,6 +827,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                std::vector<const char *>({"param", "value", "reason"}),
+                std::vector<const char *>({"name", std::to_string(name).c_str(), "invalid package name enum value"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -1292,6 +1301,9 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
     const auto iter = infoTypeToKey.find(deviceInfo);
     if (iter == infoTypeToKey.end()) {
         ACL_LOG_WARN("get device info failed, invalid info type = %d", static_cast<int32_t>(deviceInfo));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"deviceInfo", std::to_string(deviceInfo).c_str(), "invalid device info type"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const auto &key = iter->second;

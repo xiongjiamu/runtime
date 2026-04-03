@@ -188,9 +188,13 @@ aclError aclrtSetSysParamOptImpl(aclSysParamOpt opt, int64_t value)
 
 aclError aclrtPeekAtLastErrorImpl(aclrtLastErrLevel level)
 {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtPeekAtLastError);
     ACL_LOG_INFO("start to execute aclrtPeekAtLastError, level is %d", static_cast<int32_t>(level));
     if (level != ACL_RT_THREAD_LEVEL) {
         ACL_LOG_ERROR("invalid input param level %d, only support ACL_RT_THREAD_LEVEL", static_cast<int32_t>(level));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"level", std::to_string(level).c_str(), "only support ACL_RT_THREAD_LEVEL"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtLastErrLevel_t rtLevel = static_cast<rtLastErrLevel_t>(level);
@@ -202,6 +206,9 @@ aclError aclrtGetLastErrorImpl(aclrtLastErrLevel level)
     ACL_LOG_INFO("start to execute aclrtGetLastError, level is %d", static_cast<int32_t>(level));
     if (level != ACL_RT_THREAD_LEVEL) {
         ACL_LOG_ERROR("invalid input param level %d, only support ACL_RT_THREAD_LEVEL", static_cast<int32_t>(level));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"level", std::to_string(level).c_str(), "only support ACL_RT_THREAD_LEVEL"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtLastErrLevel_t rtLevel = static_cast<rtLastErrLevel_t>(level);

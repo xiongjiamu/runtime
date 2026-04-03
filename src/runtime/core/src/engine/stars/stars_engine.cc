@@ -30,6 +30,7 @@
 #include "stub_task.hpp"
 #include "global_state_manager.hpp"
 #include "raw_device.hpp"
+#include "../engine_error_code_mapping.h"
 
 namespace {
 constexpr uint16_t TASK_RECLAIM_MAX_NUM = 64U;     // Max reclaim num per query.
@@ -115,14 +116,14 @@ rtError_t StarsEngine::CreateMonitorThread()
 rtError_t StarsEngine::Start()
 {
     // check if engine is started.
-    COND_RETURN_ERROR_MSG_INNER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
-                                "StarsEngine had been started.");
-
-    COND_RETURN_ERROR_MSG_INNER(CreateMonitorThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-                                "stars create monitor thread failed.");
+    COND_RETURN_AND_MSG_OUTER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
+                                ErrorCode::EE9999, "StarsEngine had been started.");
+    
+    COND_RETURN_AND_MSG_OUTER(CreateMonitorThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
+                                ErrorCode::EE9999, "stars create monitor thread failed.");
 #ifndef CFG_DEV_PLATFORM_PC
-    COND_RETURN_ERROR_MSG_INNER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-                                "stars create report ras thread failed.");
+    COND_RETURN_AND_MSG_OUTER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
+                                ErrorCode::EE9999, "stars create report ras thread failed.");
 #endif
 
     Device * const dev = GetDevice();
@@ -433,10 +434,11 @@ rtError_t StarsEngine::FinishedTaskReclaim(Stream * const stm, const bool limite
 
     if (error != RT_ERROR_NONE) {
         if (errorLogFlag) {
-            COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get task id by postion failed, pos=%#x.", pos);
-        } else {
-            return error;
-        }
+         COND_RETURN_AND_MSG_OUTER((error != RT_ERROR_NONE), error, ErrorCode::EE9999, 
+             "Get task id by postion failed, pos=%#x.", pos);
+          } else {
+              return error;
+          }
     }
 
     COND_PROC((AdjustRecycleTaskID(stm, endTaskId, pos) != RT_ERROR_NONE), return RT_ERROR_NONE;);
@@ -830,9 +832,10 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t sqId = stm->GetSqId();
     const uint32_t cqId = stm->GetCqId();
-    COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Can't find device driver.");
-
-    stm->StreamLock();
+     COND_RETURN_AND_MSG_OUTER((devDrv == nullptr), RT_ERROR_DRV_ERR, ErrorCode::EE9999, 
+         "Can't find device driver.");
+  
+      stm->StreamLock();
     const rtError_t status = stm->abortStatus_;
     if ((status == RT_ERROR_STREAM_ABORT) || (status == RT_ERROR_DEVICE_TASK_ABORT)) {
         stm->StreamUnLock();

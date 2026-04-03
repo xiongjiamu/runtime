@@ -170,7 +170,10 @@ namespace acl {
                 break;
             }
             default: {
-                ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtTensorType %d.", aclType);
+                ACL_LOG_ERROR("[Check][Type]unkown acltdtTensorType %d.", aclType);
+                acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                    std::vector<const char *>({"param", "value", "reason"}),
+                    std::vector<const char *>({"aclType", std::to_string(aclType).c_str(), "unkown acltdtTensorType"}));
                 return ACL_ERROR_INVALID_PARAM;
             }
         }
@@ -193,7 +196,10 @@ namespace acl {
                 break;
             }
             default: {
-                ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtTensorType %d.", aclType);
+                ACL_LOG_ERROR("[Check][Type]unkown acltdtTensorType %d.", aclType);
+                acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                    std::vector<const char *>({"param", "value", "reason"}),
+                    std::vector<const char *>({"aclType", std::to_string(aclType).c_str(), "unkown acltdtTensorType"}));
                 return ACL_ERROR_INVALID_PARAM;
             }
         }
@@ -307,9 +313,12 @@ namespace acl {
 
     aclError TensorDatasetDeserializes(const std::vector<tdt::DataItem> &itemVec, acltdtDataset *dataset)
     {
-        ACL_REQUIRES_NOT_NULL(dataset);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
         if (dataset->blobs.size() != 0) {
-            ACL_LOG_INNER_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
+            ACL_LOG_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                std::vector<const char *>({"param", "value", "reason"}),
+                std::vector<const char *>({"dataset", "", "Dataset size is not empty"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         aclError ret = ACL_SUCCESS;
@@ -375,9 +384,12 @@ namespace acl {
 
     aclError TensorDatasetDeserializesV2(const std::vector<acl::aclTdtDataItemInfo> &itemVec, acltdtDataset *dataset)
     {
-        ACL_REQUIRES_NOT_NULL(dataset);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
         if (!dataset->blobs.empty() && !dataset->freeSelf) {
-            ACL_LOG_INNER_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
+            ACL_LOG_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                std::vector<const char *>({"param", "value", "reason"}),
+                std::vector<const char *>({"dataset", "", "Dataset size is not empty"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         for (auto it = dataset->blobs.begin(); it != dataset->blobs.end(); ++it) {
@@ -580,6 +592,7 @@ namespace acl {
 
     aclError acltdtSendTensorV2(const acltdtChannelHandle *handle, const acltdtDataset *dataset, int32_t timeout)
     {
+        // TODO handle空指针校验
         std::vector<acl::aclTdtDataItemInfo> itemVec;
         auto ret = acl::TensorDatasetSerializesV2(dataset, itemVec);
         if (ret != ACL_SUCCESS) {
@@ -668,6 +681,7 @@ namespace acl {
     aclError acltdtReceiveTensorV2(const acltdtChannelHandle *handle, acltdtDataset *dataset, int32_t timeout)
     {
         size_t bufLen = 0;
+        // TODO handle空指针校验
         auto ret = rtMemQueuePeek(handle->devId, handle->qid, &bufLen, timeout);
         if (ret == ACL_ERROR_RT_QUEUE_EMPTY) {
             ACL_LOG_INFO("queue is empty, device is %u, name is %s", handle->devId, handle->name.c_str());
@@ -788,16 +802,22 @@ aclError acltdtGetSliceInfoFromItem(const acltdtDataItem *dataItem, size_t *slic
 
 aclError acltdtGetDimsFromItem(const acltdtDataItem *dataItem, int64_t *dims, size_t dimNum)
 {
-    ACL_REQUIRES_NOT_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     // check dims and dimNum
     if ((dims == nullptr && dimNum != 0) || (dims != nullptr && dimNum == 0)) {
-        ACL_LOG_INNER_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
+        ACL_LOG_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"dims/dimNum", "", "invalid dims and dimNum"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     if (dimNum < dataItem->dims.size()) {
-        ACL_LOG_INNER_ERROR("[Check][dimNum]output dimNum[%zu] cannot be less than dims number[%zu]",
+        ACL_LOG_ERROR("[Check][dimNum]output dimNum[%zu] cannot be less than dims number[%zu]",
             dimNum, dataItem->dims.size());
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"dimNum", std::to_string(dimNum).c_str(), "output dimNum cannot be less than dims number"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -860,7 +880,7 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
 
 aclError acltdtDestroyDataItem(acltdtDataItem *dataItem)
 {
-    ACL_REQUIRES_NOT_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     ACL_DELETE_AND_SET_NULL(dataItem);
     return ACL_SUCCESS;
 }
@@ -872,15 +892,15 @@ acltdtDataset *acltdtCreateDataset()
 
 aclError acltdtDestroyDataset(acltdtDataset *dataset)
 {
-    ACL_REQUIRES_NOT_NULL(dataset);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
     ACL_DELETE_AND_SET_NULL(dataset);
     return ACL_SUCCESS;
 }
 
 aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
 {
-    ACL_REQUIRES_NOT_NULL(dataset);
-    ACL_REQUIRES_NOT_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     if (dataset->freeSelf) {
         ACL_LOG_INNER_ERROR("[Check][Freeself]item cannot be added, because internal item already exists");
         return ACL_ERROR_FEATURE_UNSUPPORTED;
@@ -903,6 +923,9 @@ aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
     if ((dataset->memType != MEM_UNKNOWN) && (currentMemType != MEM_UNKNOWN)) {
         if (dataset->memType != currentMemType) {
             ACL_LOG_ERROR("dataitem must be all host addr or all device addr in one dataset");
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                std::vector<const char *>({"param", "value", "reason"}),
+                std::vector<const char *>({"dataset", "", "dataitem must be all host addr or all device addr in one dataset"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -1011,6 +1034,7 @@ acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const ch
 
 aclError acltdtStopChannel(acltdtChannelHandle *handle)
 {
+    // TODO 未上报errmsg
     ACL_REQUIRES_NOT_NULL(handle);
     ACL_LOG_INFO("start to acltdtStopChannel, device is %u, name is %s",
         handle->devId, handle->name.c_str());
@@ -1038,6 +1062,7 @@ aclError acltdtStopChannel(acltdtChannelHandle *handle)
 
 aclError acltdtDestroyChannel(acltdtChannelHandle *handle)
 {
+    // TODO 未上报errmsg
     ACL_REQUIRES_NOT_NULL(handle);
     ACL_LOG_INFO("start to acltdtDestroyChannel, device is %u, name is %s",
         handle->devId, handle->name.c_str());
@@ -1067,6 +1092,7 @@ aclError acltdtDestroyChannel(acltdtChannelHandle *handle)
 
 aclError acltdtCleanChannel(acltdtChannelHandle *handle)
 {
+  // TODO 未上报errmsg
   ACL_REQUIRES_NOT_NULL(handle);
   ACL_LOG_INFO("start to acltdtCleanChannel, device is %u, name is %s",
                handle->devId, handle->name.c_str());
