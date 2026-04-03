@@ -30,7 +30,7 @@ CANN 已有 platformInfo 模块（基于 ini 配置文件）提供芯片规格�
 当前 MacroInit 采用平台注册机制，每个芯片平台在 `dev_info_proc_func.cc` 中注册自己的初始化函数：
 
 ```
-src/runtime/feature/platform/
+src/runtime/config/
 ├── 610_lite/dev_info_proc_func.cc   → MacroInit610Lite()
 ├── 910_96/dev_info_proc_func.cc     → MacroInitSolomon()
 ├── 910_B_93/dev_info_proc_func.cc   → MacroInit910B()
@@ -58,7 +58,7 @@ Runtime::Open() / rtSetSocVersion()
 
 ### 3.2 RtMacroValue 字段详细分析
 
-当前结构体定义位于 `src/runtime/feature/inc/device/dev_info.h`，共 20 个字段。以下逐字段分析其在各平台的取值、使用方和处理建议。
+当前结构体定义位于 `src/runtime/inc/device/dev_info.h`，共 20 个字段。以下逐字段分析其在各平台的取值、使用方和处理建议。
 
 #### 3.2.1 maxPersistTaskNum
 
@@ -1048,7 +1048,7 @@ rtGetMaxStreamAndTask()（api_impl.cc:1800）—— *maxStrCount = Runtime::macr
 | 外部头文件 | `pkg_inc/runtime/runtime/mem.h` | 删除接口声明（19行） |
 | 内部头文件 | `src/inc/runtime/config.h` | 删除接口声明（32行） |
 | 内部头文件 | `src/inc/runtime/mem.h` | 删除接口声明（19行） |
-| 业务头文件 | `src/runtime/feature/inc/config.hpp` | 删除内部接口声明（10行） |
+| 业务头文件 | `src/runtime/inc/config.hpp` | 删除内部接口声明（10行） |
 | 业务头文件 | `src/runtime/feature/src/api/api.hpp` | 删除 API 层声明（10行） |
 | API 实现 | `src/runtime/feature/src/api/api_c.cc` | 删除 C 接口实现（60行） |
 | API 实现 | `src/runtime/feature/src/api_impl/api_decorator.cc` | 删除装饰器实现（30行） |
@@ -1088,9 +1088,13 @@ ascend950/
 
 **adc 和 610_lite 平台已实现从 ini 文件读取配置字段的完整流程，且经过现网验证。其他 platform 的方案直接复用这套已有代码，不另行实现新方案。**
 
-现有实现位于：
-- `src/runtime/feature/platform/adc/dev_info_proc_func.cc` → `ParseIniFile()` + `InitMDCStreamInfo()`
-- `src/runtime/feature/platform/610_lite/dev_info_proc_func.cc` → `ParseIniFile()` + `InitLiteStreamInfo()`
+原有实现位于（已删除）：
+- `src/runtime/core/platform/adc/dev_info_proc_func.cc` → `ParseIniFile()` + `InitMDCStreamInfo()`（已删除）
+- `src/runtime/core/platform/610_lite/dev_info_proc_func.cc` → `ParseIniFile()` + `InitLiteStreamInfo()`（已删除）
+
+**当前实现**（统一后）：
+- `src/runtime/inc/device/ini_parse_utils.h` — 头文件声明
+- `src/runtime/core/src/device/ini_parse_utils.cc` — `ParseIniFile()` + `InitStreamInfo()` + `ReadIniUint32()` 实现
 
 现有读取模式如下：
 
@@ -1117,33 +1121,41 @@ static void ParseIniFile(rtSocType_t socType, RtIniAttributes &iniAttrs)
     InitStreamInfo(iniAttrs, &platInfos);
 }
 
-// === 第二步：逐字段读取（610_lite 的 InitLiteStreamInfo 已验证的模式）===
-static void InitStreamInfo(RtIniAttributes &iniAttrs, fe::PlatFormInfos *platInfos)
+// === 第二步：逐字段读取（统一实现，位于 ini_parse_utils.cc）===
+
+// 通用读取函数：处理异常转换，超出 UINT32_MAX 时返回 0
+uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
 {
-    // 读取 normal_stream_num → normalStreamNum
     std::string strValue;
     uint32_t val = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_num", strValue);
-    try { val = static_cast<uint32_t>(std::stoi(strValue)); } catch (...) {}
-    iniAttrs.normalStreamNum = (val == 0U) ? iniAttrs.normalStreamNum : val;
+    (void)platInfos->GetPlatformRes("SoCInfo", fieldName, strValue);
+    try {
+        const unsigned long ulVal = std::stoul(strValue);
+        if (ulVal > UINT32_MAX) {
+            RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%lu] exceeds uint32 max, ignore.", fieldName, ulVal);
+            return 0U;
+        }
+        val = static_cast<uint32_t>(ulVal);
+    } catch (...) {
+        RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%s] is invalid.", fieldName, strValue.c_str());
+    }
+    return val;
+}
 
-    // 读取 normal_stream_depth → normalStreamDepth
-    val = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "normal_stream_depth", strValue);
-    try { val = static_cast<uint32_t>(std::stoi(strValue)); } catch (...) {}
-    iniAttrs.normalStreamDepth = (val == 0U) ? iniAttrs.normalStreamDepth : val;
+void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
+{
+    const uint32_t normalNum = ReadIniUint32(platInfos, "normal_stream_num");
+    const uint32_t normalDepth = ReadIniUint32(platInfos, "normal_stream_depth");
+    const uint32_t hugeNum = ReadIniUint32(platInfos, "huge_stream_num");
+    const uint32_t hugeDepth = ReadIniUint32(platInfos, "huge_stream_depth");
 
-    // 读取 huge_stream_num → hugeStreamNum
-    val = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "huge_stream_num", strValue);
-    try { val = static_cast<uint32_t>(std::stoi(strValue)); } catch (...) {}
-    iniAttrs.hugeStreamNum = (val == 0U) ? iniAttrs.hugeStreamNum : val;
+    if (normalNum != 0U) { iniAttrs.normalStreamNum = normalNum; }
+    if (normalDepth != 0U) { iniAttrs.normalStreamDepth = normalDepth; }
+    if (hugeNum != 0U) { iniAttrs.hugeStreamNum = hugeNum; }
+    if (hugeDepth != 0U) { iniAttrs.hugeStreamDepth = hugeDepth; }
 
-    // 读取 huge_stream_depth → hugeStreamDepth
-    val = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", "huge_stream_depth", strValue);
-    try { val = static_cast<uint32_t>(std::stoi(strValue)); } catch (...) {}
-    iniAttrs.hugeStreamDepth = (val == 0U) ? iniAttrs.hugeStreamDepth : val;
+    RT_LOG(RT_LOG_INFO, "iniAttrs: normalStreamNum=%u, normalStreamDepth=%u, hugeStreamNum=%u, hugeStreamDepth=%u.",
+        iniAttrs.normalStreamNum, iniAttrs.normalStreamDepth, iniAttrs.hugeStreamNum, iniAttrs.hugeStreamDepth);
 }
 ```
 
@@ -1152,8 +1164,9 @@ static void InitStreamInfo(RtIniAttributes &iniAttrs, fe::PlatFormInfos *platInf
 - 通过 `PlatformInfoManager::Instance().InitializePlatformInfo()` 初始化平台信息
 - 通过 `PlatformInfoManager::GetPlatformInfos(socVersion, platInfos, optInfos)` 获取具体平台信息
 - 通过 `platInfos->GetPlatformRes("SoCInfo", "字段名", strValue)` 逐字段读取
-- 使用 `std::stoi` + `try/catch` 做字符串到整数的转换
-- **字段不存在或解析失败时，值为 0**；赋值时若为 0 则保留原默认值（`610_lite` 已有 `(val == 0U) ? value.field : val` 模式）
+- 使用 `std::stoul` + `try/catch` 做字符串到整数的转换（`ReadIniUint32` 统一实现，含 UINT32_MAX 溢出检查）
+- **字段不存在或解析失败时，值为 0**；赋值时若为 0 则保留原默认值
+- 读取完成后打印 INFO 日志记录各字段最终值
 
 #### 4.1.3 ini 文件新增字段
 
@@ -1181,11 +1194,17 @@ huge_stream_depth=8192        # 对应 RtIniAttributes.hugeStreamDepth，每条�
 
 | 文件 | 修改内容 |
 | --- | --- |
-| `src/runtime/feature/inc/device/dev_info.h` | 将 RtMacroValue 重命名为 RtIniAttributes，删除原有 20 个字段替换为 4 个 ini 读取字段；删除 DevDynInfoProcFunc 结构体和 MACRO_VALUE_INIT_FUNC 类型定义 |
-| `src/runtime/feature/inc/runtime.hpp` | 修改 MacroInit 接口为 ini 读取逻辑 |
-| `src/runtime/feature/src/runtime.cc` | 实现 ini 读取替代 MacroInit |
-| `src/runtime/feature/platform/*/dev_info_proc_func.cc` | 各平台改为复用 `ParseIniFile` 模式读取 ini，删除硬编码（共12个文件） |
-| `src/runtime/feature/src/api/api_c_soc.cc` | 调整 rtSetSocVersion 中的调用逻辑 |
+| `src/runtime/inc/device/dev_info.h` | ✅ 已完成：RtMacroValue → RtIniAttributes（4 字段）；MACRO_VALUE_INIT_FUNC → DEV_PROPS_UPDATE_FUNC；DevDynInfoProcFunc.macroInitFunc → devPropsUpdateFunc |
+| `src/runtime/inc/device/device_properties.h` | ✅ 已完成：DevProperties 新增 16 个字段（L312-L327） |
+| `src/runtime/inc/device/ini_parse_utils.h` | ✅ 已新增：INI 解析工具头文件 |
+| `src/runtime/core/src/device/ini_parse_utils.cc` | ✅ 已新增：ParseIniFile / InitStreamInfo / ReadIniUint32 实现 |
+| `src/runtime/inc/runtime.hpp` | ✅ 已完成：MacroInit → IniAttrsInit，macroValue_ → iniAttrs_ |
+| `src/runtime/core/src/runtime.cc` | ✅ 已完成：新增 IniAttrsInit / CompareAndUpdate / UpdateDevPropertiesFromIniAttrs（L260-L319） |
+| 11 个平台 `core/platform/*/dev_info_proc_func.cc` | ✅ 已删除：610_lite, 910_96, 910_B_93, 950, adc, as31xm1, cloud, dc, mini, mini_v3, tiny |
+| `config/910_B_93/dev_info_proc_func.cc` | ✅ 已新建：使用 devPropsUpdateFunc（UpdateDevProps910B）动态调整 baseAicpuStreamId |
+| `config/mc32dm11a/dev_info_proc_func.cc` | ❌ 待适配：仍使用旧 macroInitFunc 模式 |
+| 15 个平台 `config/*/dev_info_reg.cc` | ✅ 已完成：注册 16 个迁移字段默认值 |
+| 3 个平台 `config/{mc32dm11a,bs9sx1a,xpu}/dev_info_reg.cc` | ❌ 待适配：尚未添加迁移字段 |
 | `src/platform/platform_config/cann/*.ini` | 各芯片 ini 补充 `normal_stream_num` 等字段 |
 
 ### 4.2 RtMacroValue 重构为 RtIniAttributes
@@ -1195,11 +1214,12 @@ huge_stream_depth=8192        # 对应 RtIniAttributes.hugeStreamDepth，每条�
 #### 4.2.1 RtIniAttributes 新结构体定义
 
 ```cpp
+// 实际代码位于 src/runtime/inc/device/dev_info.h
 struct RtIniAttributes {
-    uint32_t normalStreamNum;     // 从 ini SoCInfo.normal_stream_num 读取，最大可分配普通流数
-    uint32_t normalStreamDepth;   // 从 ini SoCInfo.normal_stream_depth 读取，每条普通流的最大任务数（SQE深度）
-    uint32_t hugeStreamNum;       // 从 ini SoCInfo.huge_stream_num 读取，最大可分配大流数
-    uint32_t hugeStreamDepth;     // 从 ini SoCInfo.huge_stream_depth 读取，每条大流的最大任务数
+    uint32_t normalStreamNum = 0U;     // ini SoCInfo.normal_stream_num
+    uint32_t normalStreamDepth = 0U;   // ini SoCInfo.normal_stream_depth
+    uint32_t hugeStreamNum = 0U;       // ini SoCInfo.huge_stream_num
+    uint32_t hugeStreamDepth = 0U;     // ini SoCInfo.huge_stream_depth
 };
 ```
 
@@ -1240,8 +1260,8 @@ void CompareAndUpdate(uint32_t &propsValue, uint32_t iniValue, const char *field
     if (iniValue == propsValue) {
         return;  // 值一致，无需更新
     }
-    // 值不一致，打印 Error 日志并更新为 ini 值
-    RT_LOG(RT_LOG_ERROR, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.",
+    // 值不一致，打印 WARNING 日志并更新为 ini 值
+    RT_LOG(RT_LOG_WARNING, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.",
            fieldName, iniValue, propsValue);
     propsValue = iniValue;
 }
@@ -1268,7 +1288,9 @@ SET_DEV_PROPERTIES(chipTypeValue, props);
 starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 ```
 
-> **设计意图**：ini 值为最终权威配置源。当 ini 值与 DevProperties 硬编码值不一致时，打 Error 日志以便排查配置差异，同时以 ini 值为准更新 DevProperties。更新后通过 `SET_DEV_PROPERTIES` 写回 `DevInfoManage`，确保后续所有通过 `GET_DEV_PROPERTIES` 获取的值为 ini 覆盖后的最终值。
+> **设计意图**：ini 值为最终权威配置源。当 ini 值与 DevProperties 硬编码值不一致时，打 WARNING 日志以便排查配置差异，同时以 ini 值为准更新 DevProperties。ini 值为 0 时保留原值并打 INFO 日志，值相同时跳过并打 INFO 日志。更新后通过 `SET_DEV_PROPERTIES` 写回 `DevInfoManage`，确保后续所有通过 `GET_DEV_PROPERTIES` 获取的值为 ini 覆盖后的最终值。
+>
+> **实际代码位置**：`CompareAndUpdate()` 实现在 `core/src/runtime.cc:260-273`，`UpdateDevPropertiesFromIniAttrs()` 在 `core/src/runtime.cc:276-298`。
 
 #### 4.2.4 原 RtMacroValue 20 个字段处置方式
 
@@ -1318,8 +1340,8 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 5. 11 个迁移字段（maxPersistTaskNum / maxSupportTaskNum / stubEventCount / rtcqDepth / baseAicpuStreamId / rsvAicpuStreamNum / maxReportTimeoutCnt / expandStreamRsvTaskNum / expandStreamSqDepthAdapt / expandStreamAdditionalSqeNum / maxPhysicalStreamNum）在各平台 `dev_info_reg.cc` 中注册到 DevProperties
 6. 所有使用 `macroValue_` 的地方改为通过 DevProperties 获取
 7. 删除 4 个废弃字段及其使用方
-8. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
-9. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
+8. ✅ 已删除 11 个旧平台的 MacroInit 硬编码函数（`core/platform/*/dev_info_proc_func.cc`）；910_B_93 新建 `config/910_B_93/dev_info_proc_func.cc` 使用 `devPropsUpdateFunc`；mc32dm11a 的 `dev_info_proc_func.cc` 待适配
+9. ✅ 已将 `DevDynInfoProcFunc.macroInitFunc` (MACRO_VALUE_INIT_FUNC) 替换为 `DevDynInfoProcFunc.devPropsUpdateFunc` (DEV_PROPS_UPDATE_FUNC)
 
 ### 4.3 cce_file 目录名修改
 
@@ -1344,22 +1366,26 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 
 ## 5 实现计划
 
-1. 将 `RtMacroValue` 重命名为 `RtIniAttributes`，删除原有 20 个字段，替换为 4 个 ini 读取字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`）
-2. 各芯片 ini 文件确认 `normal_stream_num`、`normal_stream_depth`、`huge_stream_num`、`huge_stream_depth` 字段已配置
-3. `ParseIniFile` 统一读取 4 个 ini 字段填入 `RtIniAttributes`，再从 `RtIniAttributes` 更新赋值 DevProperties 中的对应字段
-4. 11 个迁移字段在各平台 `dev_info_reg.cc` 中注册到 DevProperties
-5. 所有使用 `macroValue_` 的地方改为通过 DevProperties 获取
-6. 删除 4 个废弃字段及其使用方（maxModelNum 对应接口同步删除）
-7. 删除所有 MacroInit 硬编码函数（12 个平台的 `dev_info_proc_func.cc`）
-8. 删除 `DevDynInfoProcFunc` 结构体和 `MACRO_VALUE_INIT_FUNC` 类型定义
-9. 5 个废弃接口已在 commit `7f5acca1` 中完成删除；额外删除 `rtGetMaxModelNum` 接口（GE 已不再调用）；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 接口保留（`stubEventCount` 迁移到 DevProperties）
-10. cce_file 目录名改为 dav_3510
+> **当前进度**：主体提交 `3f6b29d1`，后续修复提交 `ab1a7274`、`4f479d6a`、`acb659e7`。15/18 平台已完成迁移，mc32dm11a / bs9sx1a / xpu 待适配。
+
+| 步骤 | 内容 | 状态 |
+|------|------|------|
+| 1 | RtMacroValue → RtIniAttributes（4 字段）| ✅ 已完成 |
+| 2 | 各芯片 ini 文件确认 normal_stream_num 等 4 个字段已配置 | ✅ 已完成 |
+| 3 | ParseIniFile 统一读取 → UpdateDevPropertiesFromIniAttrs 更新 DevProperties | ✅ 已完成（`ini_parse_utils.cc` + `runtime.cc`） |
+| 4 | 16 个迁移字段在各平台 dev_info_reg.cc 中注册 | ✅ 15/18 平台完成（mc32dm11a / bs9sx1a / xpu 待适配） |
+| 5 | 所有使用 macroValue_ 的地方改为 DevProperties 查询 | ✅ 已完成 |
+| 6 | 删除 4 个废弃字段及使用方（含 rtGetMaxModelNum 接口） | ✅ 已完成 |
+| 7 | 删除旧 MacroInit 硬编码函数 | ✅ 11 个平台已删除；910_B_93 新建 devPropsUpdateFunc；mc32dm11a 待适配 |
+| 8 | DevDynInfoProcFunc.macroInitFunc → devPropsUpdateFunc | ✅ 已完成 |
+| 9 | 5 个废弃接口已在 commit `7f5acca1` 中删除；rtGetMaxModelNum 同步删除 | ✅ 已完成 |
+| 10 | cce_file 目录名改为 dav_3510 | 待确认 |
 
 ## 6 风险与约束
 
 | 风险项 | 说明 | 应对措施 |
 | --- | --- | --- |
-| ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | RtIniAttributes 更新 DevProperties 时做比对验证：值为 0 不更新，值非 0 但不一致时打印 Error 日志并暂不更新，确保切换期间行为不变 |
+| ini 字段值与硬编码值不一致 | 新增 ini 字段的值需与当前硬编码值严格对齐 | RtIniAttributes 更新 DevProperties 时做比对验证：值为 0 不更新（打 INFO 日志），值非 0 但不一致时打 WARNING 日志并以 ini 值为准更新 |
 | `maxTaskNumPerStream` 三种场景 | 该字段存在三种赋值场景：固定值（6个平台）、rtsqDepth 减法（4个平台）、ini 覆盖（2个平台），需确保统一到 DevProperties 后各平台行为不变 | 场景一直接注册固定值；场景二通过 rtsqReservedTaskNum 计算；场景三注册默认值后从 ini 覆盖。详见 3.2.2 节 |
 | `maxReportTimeoutCnt` 迁移 | 该字段非芯片规格但 MDC/STARS 仍在使用 | 迁移到 DevProperties 新增字段，由 `dev_info_reg.cc` 注册 |
 | 外部接口删除/废弃影响 | 5 个接口已在 `7f5acca1` 中删除；`rtGetMaxModelNum` 同步删除；`rtGetAvailEventNum` / `aclrtGetEventAvailNum` 保留 | `rtGetMaxModelNum` 删除前已确认 GE 无调用方；`rtGetAvailEventNum` 因 `aclrtGetEventAvailNum` 已对外开放需保留，`stubEventCount` 迁移到 DevProperties |
@@ -1380,10 +1406,11 @@ starsPendingMax_ = props.rtsqDepth * 3U / 4U;
 两个调用点均走完全相同的 `IniAttrsInit` 路径：
 
 ```
-IniAttrsInit(chipType)
-  → iniAttrsInitFunc(socType, iniAttrs)      // 所有平台：读 ini 文件
-  → UpdateDevPropertiesFromIniAttrs(chipType) // CompareAndUpdate 更新 DevProperties
-  → devPropsUpdateFunc(props)                 // 仅 910_B_93：动态查驱动特性修正 baseAicpuStreamId
+IniAttrsInit(chipType)                          // runtime.cc L301-L319
+  → ParseIniFile(socType, iniAttrs_)            // L304: 统一读 ini 文件
+  → UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs_)  // L305: CompareAndUpdate 更新 DevProperties
+  → devPropsUpdateFunc(props)                   // L307-L313: 仅 910_B_93：动态查驱动特性修正 baseAicpuStreamId
+  → starsPendingMax_ = finalProps.rtsqDepth * 3/4  // L315-L318
 ```
 
 `REGISTER_DEV_PROPERTIES` 是静态初始化（全局变量，main 函数之前完成），因此两个调用点执行时 DevProperties 均已就绪，`GET_DEV_PROPERTIES` / `SET_DEV_PROPERTIES` 能正常工作。
@@ -1404,7 +1431,7 @@ if (NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND)
 - **第一层**：`dev_info_reg.cc` 静态注册默认值 `.baseAicpuStreamId = 2048U`
 - **第二层**：`devPropsUpdateFunc`（`UpdateDevProps910B`）运行时查驱动特性，条件覆盖为 32768
 
-其余 11 个平台的 `baseAicpuStreamId` 均为固定值（大部分为 1024），在 `dev_info_reg.cc` 中注册即可，无需 `devPropsUpdateFunc`。
+其余已迁移平台的 `baseAicpuStreamId` 均为固定值（大部分为 1024），在 `dev_info_reg.cc` 中注册即可，无需 `devPropsUpdateFunc`。mc32dm11a 的 `baseAicpuStreamId = 1024` 也是固定值，迁移后无需保留 `devPropsUpdateFunc`。
 
 #### 6.1.3 修改前后整体差异
 
@@ -1489,7 +1516,7 @@ rtChipType_t Runtime::GetChipType() const {
 
 1. **RtMacroValue → RtIniAttributes**：将 `RtMacroValue` 重命名为 `RtIniAttributes`，原有 20 个字段全部删除，替换为 4 个从 ini 读取的字段（`normalStreamNum`、`normalStreamDepth`、`hugeStreamNum`、`hugeStreamDepth`，初始值均为 0），复用原有的 ini 读取方式。
 
-2. **统一 ini 读取**：所有 12 个芯片平台统一复用 adc/610_lite 已有的 `ParseIniFile` 模式，通过 `PlatformInfoManager` → `GetPlatformRes("SoCInfo", "字段名", str)` 从 ini 文件读取调度规格填入 `RtIniAttributes`。
+2. **统一 ini 读取**：已实现统一的 `ini_parse_utils`（`inc/device/ini_parse_utils.h` + `core/src/device/ini_parse_utils.cc`），所有芯片平台复用 `ParseIniFile` 模式，通过 `PlatformInfoManager` → `GetPlatformRes("SoCInfo", "字段名", str)` 从 ini 文件读取调度规格填入 `RtIniAttributes`。当前 15/18 个平台已完成迁移（mc32dm11a / bs9sx1a / xpu 待适配）。
 
 3. **DevProperties 赋值更新**：`RtIniAttributes` 读取完成后，将值赋值更新到 DevProperties 中对应的 5 个字段（`maxAllocStreamNum`、`maxTaskNumPerStream`、`rtsqDepth`、`maxAllocHugeStreamNum`、`maxTaskNumPerHugeStream`）。
 

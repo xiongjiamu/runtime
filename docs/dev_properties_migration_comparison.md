@@ -1,6 +1,8 @@
 # DevProperties 字段迁移对比文档
 
-> 对应提交: `337aebbf refactor: 将RtMacroValue字段迁移到DevProperties，重构SoC版本属性管理`
+> 对应提交: `3f6b29d1 refactor: 将RtMacroValue字段迁移到DevProperties，重构SoC版本属性管理`
+>
+> **适配进度**: 15/18 平台已完成迁移。mc32dm11a、bs9sx1a、xpu 三个平台的 `dev_info_reg.cc` 尚未添加迁移字段。
 
 ## 一、变更概述
 
@@ -10,9 +12,9 @@
 |------|--------|--------|
 | 属性存储 | `RtMacroValue`（全局静态变量） | `DevProperties`（按芯片类型存储在Map中） |
 | 初始化入口 | `MacroInit()` → `MacroInitDefault()` → 平台 `macroInitFunc()` | `IniAttrsInit()` → `ParseIniFile()` → `UpdateDevPropertiesFromIniAttrs()` → 平台 `devPropsUpdateFunc()` |
-| 默认值来源 | `MacroInitDefault()` 硬编码 + 平台 `proc_func` 覆盖 | `dev_info_reg.cc` 静态初始化（编译期确定） |
+| 默认值来源 | `MacroInitDefault()` 硬编码 + 平台 `proc_func` 覆盖 | `config/*/dev_info_reg.cc` 静态初始化（编译期确定） |
 | INI覆盖 | 仅部分平台（610_lite、adc）在 `proc_func` 中调用 `ParseIniFile` | 所有平台统一在 `IniAttrsInit()` 中通过 `ParseIniFile` + `CompareAndUpdate` 覆盖 |
-| 动态调整 | 在 `macroInitFunc` 中完成所有动态逻辑 | 静态值在 `dev_info_reg.cc`，仅保留必须运行时查询的动态逻辑在 `devPropsUpdateFunc` |
+| 动态调整 | 在 `macroInitFunc` 中完成所有动态逻辑 | 静态值在 `config/*/dev_info_reg.cc`，仅保留必须运行时查询的动态逻辑在 `devPropsUpdateFunc`（当前仅 910_B_93 使用） |
 
 ### 1.2 字段分类
 
@@ -34,15 +36,15 @@
             → 平台函数设置所有字段（部分平台调用ParseIniFile覆盖）
         → starsPendingMax_ = macroValue_.rtsqDepth * 3/4
 
-修改后:
-  Runtime::Init()
-    → IniAttrsInit(chipType)
-        → ParseIniFile(socType, iniAttrs_)              // Step1: 从INI文件读取流配置
-        → UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs_)  // Step2: INI值覆盖DevProperties
-            → GET_DEV_PROPERTIES → CompareAndUpdate各字段 → SET_DEV_PROPERTIES
-        → GET_DEV_INFO_PROC_FUNC → devPropsUpdateFunc(props)   // Step3: 平台动态调整
+修改后 (runtime.cc L301-L319):
+  Runtime::Init() (L1334)
+    → IniAttrsInit(chipType)                                    // L301
+        → ParseIniFile(socType, iniAttrs_)                      // L304: 从INI文件读取流配置
+        → UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs_)  // L305: INI值覆盖DevProperties
+            → GET_DEV_PROPERTIES → CompareAndUpdate各字段 → SET_DEV_PROPERTIES  // L276-L298
+        → GET_DEV_INFO_PROC_FUNC → devPropsUpdateFunc(props)   // L307-L313: 平台动态调整
             → SET_DEV_PROPERTIES
-        → starsPendingMax_ = finalProps.rtsqDepth * 3/4
+        → starsPendingMax_ = finalProps.rtsqDepth * 3/4         // L315-L318
 ```
 
 ---
@@ -418,6 +420,47 @@
 
 ---
 
+### 2.16 mc32dm11a (CHIP_MC32DM11A) ⚠️ 待适配
+
+> **当前状态**: 该平台的 `dev_info_proc_func.cc` 仍使用旧 `macroInitFunc(rtSocType_t, RtMacroValue&)` 模式，`dev_info_reg.cc` 未添加迁移字段。需要完成以下适配：
+> 1. 在 `dev_info_reg.cc` 的 `CHIP_MC32DM11A_PROPERTIES` 中添加 16 个迁移字段
+> 2. 将 `dev_info_proc_func.cc` 迁移到 `devPropsUpdateFunc` 模式或删除（若无动态逻辑）
+
+**旧代码中的值**（来自 `config/mc32dm11a/dev_info_proc_func.cc` 的 `MacroInitMC32DM11A`）：
+
+| 字段 | 旧值 | 旧来源 | 迁移目标值 | 备注 |
+|------|------|--------|-----------|------|
+| maxPersistTaskNum | 32760 | proc_func | 32760 | 待注册到 dev_info_reg |
+| maxTaskNumPerStream | 4054 (=4089-35) | proc_func 动态计算 | 4054 | 待注册，rtsqReservedTaskNum=35 |
+| maxSupportTaskNum | 2000000 | proc_func | 2000000 | 待注册 |
+| stubEventCount | 512 | proc_func | 512 | 待注册 |
+| maxReportTimeoutCnt | 1 | proc_func (MDC常量) | 1 | 待注册 |
+| rtcqDepth | 1024 | proc_func | 1024 | ⚠️ dev_info_reg.cc 中 cqeDepth 已有 1024，需确认是否冲突 |
+| baseAicpuStreamId | 1024 | proc_func | 1024 | 待注册 |
+| expandStreamRsvTaskNum | 0 | 未设置 | 0 | 待注册 |
+| expandStreamSqDepthAdapt | 0 | 未设置 | 0 | 待注册 |
+| expandStreamAdditionalSqeNum | 0 | 未设置 | 0 | 待注册 |
+| rsvAicpuStreamNum | 0 | 未设置 | 0 | 待注册 |
+| maxPhysicalStreamNum | 159 (=maxAllocStreamNum) | proc_func | 159 | 待注册 |
+| maxAllocStreamNum | 159 | proc_func | 159 | 待注册 |
+| rtsqDepth | 4089 | proc_func | 4089 | 待注册 |
+| maxTaskNumPerHugeStream | 0 | proc_func | 0 | 待注册 |
+| rtsqReservedTaskNum | - | 不存在 | 35 | 新增字段，待注册 |
+
+**旧代码中的已删除字段**：
+- maxSinkTaskNum = 1000000
+- pctraceFileHead = 32
+- pctraceFileLength = (4\*1024)+6 = 4102
+- maxModelNum = 256
+
+---
+
+### 2.17 bs9sx1a / xpu ⚠️ 待适配
+
+这两个平台的 `dev_info_reg.cc` 尚未添加 16 个迁移字段，且没有 `dev_info_proc_func.cc`。需在 `dev_info_reg.cc` 中补充所有迁移字段的默认值。
+
+---
+
 ## 三、各平台横向汇总表
 
 ### 3.1 迁移字段值汇总（修改后 dev_info_reg.cc 静态值）
@@ -443,6 +486,8 @@
 | taskPoolSizeFromRtsqDepth | false | true | true | true | false | false | false | false | true | true | true | false | false | false | false |
 
 > † 910_B_93 的 `baseAicpuStreamId` 静态值为2048，但 `devPropsUpdateFunc` 可能在运行时将其改为 32768。
+>
+> **注意**: 上表仅包含已完成迁移的 15 个平台。mc32dm11a、bs9sx1a、xpu 三个平台尚未添加迁移字段，其预期值参见 2.16 和 2.17 节。
 
 ### 3.2 已删除字段旧值汇总
 
@@ -495,12 +540,18 @@
 
 ### 5.2 修改后：静态默认 + 可选动态调整
 
-| 平台 | devPropsUpdateFunc | 动态逻辑 |
-|------|-------------------|---------|
-| 910_B_93 | `UpdateDevProps910B` | 仅保留 baseAicpuStreamId 的驱动特性查询（`FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND`），若支持则改为 32768 |
-| 其他所有平台 | `nullptr` | 无动态调整，所有值在编译期确定 |
+| 平台 | devPropsUpdateFunc | 动态逻辑 | 状态 |
+|------|-------------------|---------|------|
+| 910_B_93 | `UpdateDevProps910B` | 仅保留 baseAicpuStreamId 的驱动特性查询（`FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND`），若支持则改为 32768 | ✅ 已迁移 |
+| mc32dm11a | `MacroInitMC32DM11A`（旧模式） | ⚠️ 仍使用旧 `macroInitFunc` 模式，未迁移到 `devPropsUpdateFunc` | ❌ 待适配 |
+| bs9sx1a | - | `dev_info_reg.cc` 尚未添加迁移字段 | ❌ 待适配 |
+| xpu | - | `dev_info_reg.cc` 尚未添加迁移字段 | ❌ 待适配 |
+| 其他已迁移平台 | `nullptr` | 无动态调整，所有值在编译期确定 | ✅ 已迁移 |
 
-**⚠️ 注意**: 910_B_93 平台修改前的 `FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY` 特性判断（影响 rtsqDepth 和 maxTaskNumPerStream）已被移除，修改后静态假设 rtsqDepth = 2048（即默认支持设备内存优先）。
+**⚠️ 注意**:
+1. 910_B_93 平台修改前的 `FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY` 特性判断（影响 rtsqDepth 和 maxTaskNumPerStream）已被移除，修改后静态假设 rtsqDepth = 2048（即默认支持设备内存优先）。
+2. mc32dm11a 的 `dev_info_proc_func.cc`（`config/mc32dm11a/dev_info_proc_func.cc`）仍引用已删除的 `RtMacroValue` 结构和 `macroInitFunc` 类型，需迁移到新的 `devPropsUpdateFunc` 模式或删除。
+3. mc32dm11a 的 `dev_info_reg.cc` 未包含 16 个迁移字段（maxPersistTaskNum 等），需补充注册。
 
 ---
 

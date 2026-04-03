@@ -9,7 +9,7 @@
 3. **INI 覆盖机制不统一**：仅 610_lite、adc 等少数平台支持从 INI 文件读取配置覆盖默认值，其他平台无此能力，扩展困难。
 4. **动态逻辑与静态配置混杂**：`macroInitFunc()` 中既有固定赋值，又有运行时驱动特性查询，职责不清。
 
-本需求将 `RtMacroValue` 中的 15 个核心字段迁移到按芯片隔离的 `DevProperties` 结构中，统一所有平台的 INI 覆盖机制，使属性管理更清晰、可维护、可扩展。
+本需求将 `RtMacroValue` 中的 15 个核心字段迁移到按芯片隔离的 `DevProperties` 结构中（另新增 1 个 `rtsqReservedTaskNum` 字段，共 16 个），统一所有平台的 INI 覆盖机制，使属性管理更清晰、可维护、可扩展。
 
 ## Origin（信息来源）
 
@@ -42,7 +42,7 @@ struct RtIniAttributes {
 };
 ```
 
-**`DevProperties` 新增 15 个字段**（从 `RtMacroValue` 迁移）：
+**`DevProperties` 新增 16 个字段**（15 个从 `RtMacroValue` 迁移 + 1 个新增）：
 
 | 字段 | 说明 |
 |------|------|
@@ -98,20 +98,24 @@ void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
 
 ### 4. 各平台适配方式
 
-- **静态属性注册**：每个平台在 `dev_info_reg.cc` 中注册 15 个字段的默认值（编译期确定）
-- **动态逻辑保留**：仅 910_B_93 保留驱动特性查询逻辑（`devPropsUpdateFunc`），其余平台均删除 `dev_info_proc_func.cc`
+- **静态属性注册**：每个平台在 `dev_info_reg.cc` 中注册 16 个字段的默认值（编译期确定），当前 18 个平台已完成注册（mc32dm11a 待适配）
+- **动态逻辑保留**：仅 910_B_93 保留驱动特性查询逻辑（`devPropsUpdateFunc`，用于动态调整 `baseAicpuStreamId`），其余平台均删除 `dev_info_proc_func.cc`
+- **mc32dm11a 待适配**：该平台的 `dev_info_proc_func.cc` 仍使用旧 `macroInitFunc` 模式，`dev_info_reg.cc` 尚未添加迁移字段，需后续完成适配
 - **新增平台适配**：只需创建 `dev_info_reg.cc`，注册属性默认值即可
 
 ### 5. 文件变更概要
 
 | 变更类型 | 文件 | 说明 |
 |---------|------|------|
-| 新增 | `ini_parse_utils.h/.cc` | INI 解析工具 |
-| 修改 | `device_properties.h` | DevProperties 新增 15 个字段 |
-| 修改 | `dev_info.h` | 新增 RtIniAttributes 结构 |
-| 修改 | `runtime.cc` | 实现 IniAttrsInit 和 UpdateDevPropertiesFromIniAttrs |
-| 修改 | 各平台 `dev_info_reg.cc` | 注册新字段默认值 |
-| 删除 | 11 个平台 `dev_info_proc_func.cc` | 移除冗余初始化逻辑 |
+| 新增 | `inc/device/ini_parse_utils.h` | INI 解析工具头文件 |
+| 新增 | `core/src/device/ini_parse_utils.cc` | INI 解析工具实现 |
+| 修改 | `inc/device/device_properties.h` | DevProperties 新增 16 个字段（L312-L327） |
+| 修改 | `inc/device/dev_info.h` | RtMacroValue → RtIniAttributes（4 字段）；macroInitFunc → devPropsUpdateFunc |
+| 修改 | `core/src/runtime.cc` | 新增 IniAttrsInit / CompareAndUpdate / UpdateDevPropertiesFromIniAttrs（L260-L319） |
+| 修改 | 各平台 `config/*/dev_info_reg.cc` | 注册 16 个新字段默认值（mc32dm11a 待适配） |
+| 新增 | `config/910_B_93/dev_info_proc_func.cc` | 新建，使用 devPropsUpdateFunc 动态调整 baseAicpuStreamId |
+| 删除 | 11 个平台 `core/platform/*/dev_info_proc_func.cc` | 移除旧的 macroInitFunc 初始化逻辑 |
+| 待适配 | `config/mc32dm11a/dev_info_proc_func.cc` | 仍使用旧 macroInitFunc 模式，需迁移到 devPropsUpdateFunc 或删除 |
 | 修改 | `v200.cmake` | 移除已删除文件的编译引用 |
 
 ---
@@ -121,7 +125,7 @@ void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
 
 ### 描述
 
-将 `RtMacroValue` 中的 15 个核心字段迁移到按芯片隔离的 `DevProperties` 结构中，重构 SoC 版本属性管理机制。
+将 `RtMacroValue` 中的 15 个核心字段迁移到按芯片隔离的 `DevProperties` 结构中（另新增 `rtsqReservedTaskNum`，共 16 个字段），重构 SoC 版本属性管理机制。
 
 **改动原因：**
 - 原有 `RtMacroValue` 为全局静态变量，不支持多芯片场景下的属性隔离
@@ -129,11 +133,19 @@ void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
 - INI 覆盖机制仅部分平台支持，扩展困难
 
 **改动方法：**
-1. 新增 `RtIniAttributes` 结构，统一承载 INI 配置的 4 个流参数字段
-2. 将 15 个属性字段从 `RtMacroValue` 迁移到 `DevProperties`，各平台在 `dev_info_reg.cc` 中静态注册默认值（编译期确定）
-3. 新增 `ini_parse_utils` 工具，所有平台统一通过 `ParseIniFile()` 读取 INI 配置，通过 `CompareAndUpdate()` 逐字段覆盖
-4. 删除 11 个平台的 `dev_info_proc_func.cc`，仅 910_B_93 保留必须的驱动特性查询逻辑
-5. 修复 `v200.cmake` 中对已删除源文件的引用
+1. 新增 `RtIniAttributes` 结构（4 个字段），统一承载 INI 配置的流参数
+2. 将 15 个属性字段从 `RtMacroValue` 迁移到 `DevProperties`，新增 `rtsqReservedTaskNum`，各平台在 `config/*/dev_info_reg.cc` 中静态注册默认值（编译期确定）
+3. 新增 `ini_parse_utils`（`inc/device/ini_parse_utils.h` + `core/src/device/ini_parse_utils.cc`），所有平台统一通过 `ParseIniFile()` 读取 INI 配置，通过 `CompareAndUpdate()` 逐字段覆盖
+4. 删除 11 个平台的旧 `core/platform/*/dev_info_proc_func.cc`，910_B_93 新建 `config/910_B_93/dev_info_proc_func.cc` 保留 `devPropsUpdateFunc` 驱动特性查询逻辑
+5. mc32dm11a 平台待适配：`dev_info_proc_func.cc` 仍使用旧 `macroInitFunc` 模式，`dev_info_reg.cc` 尚未添加迁移字段
+6. 修复 `v200.cmake` 中对已删除源文件的引用
+
+**当前适配进度（18 个平台）：**
+
+| 状态 | 平台 |
+|------|------|
+| 已完成 | 610_lite, 910_96, 910_B_93, 950, adc, as31xm1, bs9sx1a, cloud, dc, kirin9030, kirinx90, mc62cm12a, mini, mini_v3, nano, tiny, xpu |
+| 待适配 | mc32dm11a |
 
 ### 关联的Issue
 

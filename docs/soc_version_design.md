@@ -1573,9 +1573,11 @@ enum Feature {
 
 但是在未插卡场景，也就是离线场景下，由于Runtime无法调用驱动接口获取到NPU型号和实际真实的芯片规格，所以Runtime又对外提供了`rtSetSocVersion`接口让用户指定当前进程所使用的芯片型号。
 
-用户在离线场景下进行算子/图的编译，编译的过程中会调用Runtime的芯片规格查询能力接口获取之前set的芯片型号对应的相关规格。该流程中，当前Runtime是在MacroInit和config中硬编码了每一款芯片的主要规格，要新增或修改规格，需要修改业务代码，非常不灵活。
+用户在离线场景下进行算子/图的编译，编译的过程中会调用Runtime的芯片规格查询能力接口获取之前set的芯片型号对应的相关规格。该流程中，~~当前Runtime是在MacroInit和config中硬编码了每一款芯片的主要规格，要新增或修改规格，需要修改业务代码，非常不灵活。~~ **（已重构）** 重构后 Runtime 采用三层初始化：`config/*/dev_info_reg.cc` 编译期注册默认值 → `ParseIniFile()` 运行时读取 ini → `devPropsUpdateFunc()` 可选的运行时动态调整。
 
+**重构前**（已删除）：
 ```cpp
+// 旧代码，已由 IniAttrsInit() 替代
 void Runtime::MacroInit(const rtChipType_t chipTypeVal)
 {
     macroValue_.rtsqDepth = 4096U;
@@ -1592,24 +1594,36 @@ void Runtime::MacroInit(const rtChipType_t chipTypeVal)
     }
 }
 
+// 重构后（core/src/runtime.cc L301-L319）：
+void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+{
+    const rtSocType_t socType = GlobalContainer::GetSocType();
+    ParseIniFile(socType, iniAttrs_);                         // 统一读 ini
+    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_); // CompareAndUpdate 更新 DevProperties
+    // 仅 910_B_93 有 devPropsUpdateFunc（动态调整 baseAicpuStreamId）
+    DevDynInfoProcFunc func{};
+    if (GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE && func.devPropsUpdateFunc != nullptr) {
+        DevProperties props;
+        GET_DEV_PROPERTIES(chipTypeValue, props);
+        func.devPropsUpdateFunc(props);
+        SET_DEV_PROPERTIES(chipTypeValue, props);
+    }
+    DevProperties finalProps;
+    if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
+        starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+    }
+}
+
+// 旧代码，Config::InitHardwareInfo 已通过 dev_info_reg.cc 静态注册替代
 rtError_t Config::InitHardwareInfo() const
 {
     InitHardwareInfoMiniV1();
     InitHardwareInfoCloudV1();
-    InitHardwareInfoMiniV2();
-    InitHardwareInfoLhisiEs();
-    InitHardwareInfoLhisiCs();
-    InitHardwareInfoDc();
-    InitHardwareInfoCloudV2();
-    InitHardwareInfo910_95();
-    InitHardwareInfo910_5591(); // solomon
-    InitHardwareInfoLhisiSd3403();
-    InitHardwareInfoMiniV3();
-    InitHardwareInfoMdcAs31xm1x();
+    ...
 }
 ```
 
-实际上，当前CANN已有platformInfo模块提供了芯片的规格定义，采用的是ini方式维护，每新增一款芯片无需修改业务代码，仅增加对应的ini文件即可。
+实际上，CANN 已有 platformInfo 模块提供了芯片的规格定义，采用的是 ini 方式维护。**重构后**，每新增一款芯片只需在 `config/` 目录下创建 `dev_info_reg.cc` 注册 DevProperties 默认值，并在对应的 `Ascendxxx.ini` 中配置流参数即可，无需修改业务代码。
 
 ```
 runtime
@@ -1639,34 +1653,30 @@ runtime
 
 ##### 3.1.4.5.2 优化设计
 
-当前Runtime的macroInit中对于MDC的芯片其实已经部分支持了从platformInfo中获取规格，这次需要DC/MDC采用同样的机制。
+**重构前**：Runtime 的 MacroInit 中仅 MDC（adc）和 610_lite 平台支持从 platformInfo 获取规格，其余平台全部硬编码。
+
+**重构后**（已实现）：所有平台统一通过 `ParseIniFile()` 读取 ini 配置，实现位于 `core/src/device/ini_parse_utils.cc`：
 
 ```cpp
-void Runtime::ParseIniFile(void) const
+// 当前实现（core/src/device/ini_parse_utils.cc）
+void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs)
 {
-    if ((chipType_ != CHIP_610LITE) && (chipType_ != CHIP_MDC)) {
-        return;
-    }
-
-    const std::string socVersion = GetSocVersionStrByType(socType_);
-    if (socVersion.empty()) {
-        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
-        return;
-    }
-
-    if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
-        RT_LOG(RT_LOG_WARNING, "init failed.");
-        return;
-    }
+    const std::string socVersion = GetSocVersionStrByType(socType);
+    if (socVersion.empty()) { return; }
+    if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) { return; }
+    fe::OptionalInfos optInfos;
+    fe::PlatFormInfos platInfos;
+    if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) { return; }
+    InitStreamInfo(iniAttrs, &platInfos);  // 读取 4 个 ini 字段
 }
 ```
 
-在线场景：setdevice的时候，才知道芯片型号
-离线场景：setsocversion的时候才读出来
+在线场景：setdevice 的时候，才知道芯片型号；离线场景：setsocversion 的时候才读出来。两种场景均调用 `IniAttrsInit(chipType)`。
 
-涉及到的芯片调度规格有：
+涉及到的芯片调度规格有（**注意：以下为重构前的旧结构体，已被 `RtIniAttributes` + `DevProperties` 替代**）：
 
 ```cpp
+// ===== 旧代码（已删除）=====
 struct RtMacroValue {
     uint32_t maxPersistTaskNum;      // 仅老芯片判断是否回CQE，似乎没有存在的必要。只有1951 DC用，单独列出去。使用点：IsPersistentTaskFull，只有老形态在用。Runtime启动后进程内总共申请的下沉流的TaskID有没有限制。Stream::GetTaskRevFlag调用了IsPersistentTaskFull。可以问下曾哥，看有没有存在的必要。
     uint32_t maxTaskNumPerStream;    // 告诉GE一条模型下沉流可以下发多少个SQE，相比rtsqDepth扣掉了几个SQE。GE已经不调用rts接口获取了，需要确认下。
@@ -1689,41 +1699,33 @@ struct RtMacroValue {
 };
 ```
 
-由于最近这个RtMacroValue已经有所变更，RtMacroValue结构体最新的字段如下：
+**重构后的结构体**（已实现，位于 `src/runtime/inc/device/dev_info.h`）：
+
 ```cpp
-struct RtMacroValue {
-    uint32_t maxPersistTaskNum;      // 仅老芯片判断是否回CQE，似乎没有存在的必要。只有1951 DC用，单独列出去。使用点：IsPersistentTaskFull，只有老形态在用。Runtime启动后进程内总共申请的下沉流的TaskID有没有限制。Stream::GetTaskRevFlag调用了IsPersistentTaskFull。可以问下曾哥，看有没有存在的必要。
-    uint32_t maxTaskNumPerStream;    // 告诉GE一条模型下沉流可以下发多少个SQE，相比rtsqDepth扣掉了几个SQE。GE已经不调用rts接口获取了，需要确认下。
-    uint32_t maxSinkTaskNum;         // taskAlloc申请下沉task的taskInfo时判断使用，只要内存足够就不应该拦截用户想要下发的task总数。不应该拦截，删掉，规格应该填FFFF之类的。
-    uint32_t maxSupportTaskNum;      // taskAlloc申请单算子task的taskInfo时判断使用，只要内存足够就不应该拦截用户想要下发的task总数。不应该拦截，删掉。璐瑶在串讲视频里面先保留。args loader里面有个最大限制，超过这个就不允许了。如果必须删除的话，就在判断里面（例如UmaArgLoader::Init里面的maxArgAllocator_ = new ...）设置个超大值。
-    uint32_t pctraceFileLength;      // 原来来源于算子注册老接口的funcMode配置为pc trace，切换新算子接口后，该功能废弃，可以删除。删掉pctrace这两个字段和赋值的地方。在Context::LaunchKernel里面用到了ConfigPCTraceTask，结合注释just offline support pctrace，看下能不能删除。offline也就是RC场景。
-    uint32_t pctraceFileHead;        // 原来来源于算子注册老接口的funcMode配置为pc trace，切换新算子接口后，该功能废弃，可以删除。删掉pctrace这两个字段和赋值的地方
-    uint32_t maxAllocStreamNum;      // 保留，表示流的规格
-    uint32_t stubEventCount;         // 删除。stub相关字段为离线编译态的东西，GE已经不再使用
-    int32_t maxReportTimeoutCnt;     // 打日志用的？意义不明。流同步的时候会调驱动接口，logicCqeReport。读不到cqe就记一次，超过一定次数会报超时的回调，该字段不是芯片规格，不应该放在这里。挪位置。71、81、等不用了，mdc还在用
-    uint32_t maxTaskNumPerHugeStream; // 保留，huge stream相关字段，mdc已经在使用了
-    uint32_t maxAllocHugeStreamNum;  // 保留，huge stream相关字段，mdc已经在使用了
-    uint32_t maxModelNum;            // 外部无人使用，删除rtGetMaxModelNum接口。ge没人调用了，联系人：pei an
-    uint32_t rtsqDepth; // 保留，这才是真正的深度字段
-    uint32_t rtcqDepth; // 最近新增
-    uint32_t baseAicpuStreamId; // 最近新增
-    uint32_t expandStreamRsvTaskNum; // 最近新增
-    uint32_t expandStreamSqDepthAdapt; // 最近新增
-    uint32_t expandStreamAdditionalSqeNum; // 最近新增
-    uint32_t rsvAicpuStreamNum; // 最近新增
+// ===== 当前代码 =====
+// RtMacroValue 已重命名为 RtIniAttributes，仅保留 4 个从 ini 读取的字段
+struct RtIniAttributes {
+    uint32_t normalStreamNum = 0U;     // ini SoCInfo.normal_stream_num
+    uint32_t normalStreamDepth = 0U;   // ini SoCInfo.normal_stream_depth
+    uint32_t hugeStreamNum = 0U;       // ini SoCInfo.huge_stream_num
+    uint32_t hugeStreamDepth = 0U;     // ini SoCInfo.huge_stream_depth
+};
+
+// DevDynInfoProcFunc 中的回调也已更新
+using DEV_PROPS_UPDATE_FUNC = void (*)(DevProperties&);
+struct DevDynInfoProcFunc {
+    DEV_PROPS_UPDATE_FUNC devPropsUpdateFunc = nullptr;  // 原 macroInitFunc 已替换
 };
 ```
 
-离线场景：没有真实的驱动device，host侧执行rtSetSocVersion，就要在ini文件里面把Macro用的东西调用MacroInit初始化。Runtime初始化的时候也会执行MacroInit
-在线场景：
+**原 RtMacroValue 字段的去向**（已全部完成）：
+- **迁移到 DevProperties（16 个）**：maxPersistTaskNum, maxSupportTaskNum, stubEventCount, maxReportTimeoutCnt, rtcqDepth, baseAicpuStreamId, expandStreamRsvTaskNum, expandStreamSqDepthAdapt, expandStreamAdditionalSqeNum, rsvAicpuStreamNum, maxPhysicalStreamNum, maxAllocStreamNum, rtsqDepth, maxTaskNumPerStream, maxTaskNumPerHugeStream, rtsqReservedTaskNum（新增）
+- **直接删除（4 个）**：maxSinkTaskNum, pctraceFileLength, pctraceFileHead, maxModelNum
 
-这个结构体不要了，对接到王涛写的device properties，应该把这4个字段复制到device properties 里面。芯片开工的时候复制过去。读出来填值，读不出来填0. 其它含义重复的字段，要干掉。
-
-Runtime目前不支持一个进程多款芯片，一个进程不退出场景下，A B C会切换，只有发现和上次soc version不一样的时候，才从ini文件里面读取配置，把之前的配置覆盖掉。
-
-ATC场景下，不插卡，先编 A 的模型，再编 B的模型，再从底层查一下，就会涉及到切换。 
-像王涛说的hal场景，本地只保存一份
-setdevice和rtsetsocversion的时候会读取配置文件。
+**初始化流程**（已实现）：
+- 离线场景：`rtSetSocVersion` → `IniAttrsInit(chipType)` 从 ini 读取配置并更新 DevProperties
+- 在线场景：`Runtime::Init()` → `IniAttrsInit(chipType)` 同样的流程
+- DevProperties 按芯片类型隔离存储在 Map 中，支持多芯片并存场景
 
 以上需要保留的调度规格，参考MDC芯片定义在芯片ini中：
 
@@ -1746,12 +1748,16 @@ core_type_list=AICore,VectorCore
 cube_vector_combine=fuse
 ```
 
-- `maxAllocStreamNum`使用ini中的`normal_stream_num`
-- `maxTaskNumPerStream`使用ini中的`normal_stream_depth`
-- `maxAllocHugeStreamNum`使用ini中的`huge_stream_num`
-- `maxTaskNumPerHugeStream`使用ini中的`huge_stream_depth`
-- ini中新增`rtsq_depth`，代表硬件RTSQ最大的SQE深度
-- 如果ini中不存在想要读取的值，则视为该配置项为0
+**已实现的 ini → DevProperties 映射关系**（通过 `CompareAndUpdate` 比对更新）：
+
+| ini 字段 (SoCInfo) | RtIniAttributes 字段 | 更新的 DevProperties 字段 |
+|---------------------|---------------------|--------------------------|
+| `normal_stream_num` | `normalStreamNum` | `maxAllocStreamNum` |
+| `normal_stream_depth` | `normalStreamDepth` | `rtsqDepth`、`maxTaskNumPerStream`（部分平台需减去 rtsqReservedTaskNum） |
+| `huge_stream_num` | `hugeStreamNum` | `maxAllocHugeStreamNum` |
+| `huge_stream_depth` | `hugeStreamDepth` | `maxTaskNumPerHugeStream` |
+
+- 如果ini中不存在想要读取的值，则视为该配置项为0，保留 DevProperties 中由 `dev_info_reg.cc` 注册的原值
 
 涉及到的AICORE的规格，例如核数、L0、L2、速率、内存等，均可以在ini中找到对应的规格。
 
@@ -1765,13 +1771,15 @@ struct HardWareConfig {
 };
 ```
 
-其中以下接口当前无人调用可以废弃删除：
+其中以下接口已在 commit `7f5acca1`（2026-01-04）中完成删除：
 
-- `rtGetAiCoreMemoryRates`
-- `rtSetAiCoreMemorySizes`
-- `rtGetMemoryConfig`
-- `rtGetAiCoreSpec` // 仅TBE工具使用，TBE可以替换为调用rtGetSocVersion获取芯片型号。只有TBE的用例调用，刘斌已经跟他们沟通过了，他们会配合修改，有AR。不配合的话找刘斌。
-- `rtAiCoreMemorySizes` // helper使用，GE可以替换为调用platform接口获取信息；pyAsc使用，但未对外开放，可以下线掉。刘斌已经跟GE沟通过了，GE会把调用的地方干掉，不配合的话找刘斌。
+- ~~`rtGetAiCoreMemoryRates`~~ ✅ 已删除
+- ~~`rtSetAiCoreMemorySizes`~~ ✅ 已删除
+- ~~`rtGetMemoryConfig`~~ ✅ 已删除
+- ~~`rtGetAiCoreSpec`~~ ✅ 已删除
+- ~~`rtAiCoreMemorySizes`~~ ✅ 已删除
+
+此外，`rtGetMaxModelNum` 接口也已同步删除（`maxModelNum` 字段删除后 GE 无调用方）。
 
 
 对于`rtGetAiCoreCount`和`rtGetAiCpuCount`这两个接口，之前Runtime在离线场景下返回不支持，现在也可以通过platformInfo获取对应的芯片的规格。
