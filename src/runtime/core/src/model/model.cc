@@ -29,6 +29,7 @@
 #include "utils.h"
 #include "memory_task.h"
 #include "ctrl_sq.hpp"
+#include "inner_thread_local.hpp"
 
 namespace cce {
 namespace runtime {
@@ -2040,6 +2041,63 @@ rtError_t Model::ModelDestroyCallback()
         }
     }
     return RT_ERROR_NONE;
+}
+
+rtError_t Model::CacheLastTaskExtendInfo(const Stream * const stm, const char* infoPtr, const size_t infoSize)
+{
+    const uint32_t taskId = InnerThreadLocalContainer::GetLastTaskId();
+
+    auto rawMemPtr = std::make_unique<char[]>(infoSize);
+    if (unlikely(rawMemPtr == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "New memory failed, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    auto err = memcpy_s(rawMemPtr.get(), infoSize, infoPtr, infoSize);
+    if (err != EOK) {
+        RT_LOG(
+            RT_LOG_ERROR, "Memcpy extendInfo data failed, stream_id=%u, task_id=%u, size=%zu, error=%d.",
+            stm->Id_(), taskId, infoSize, err);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    this->extendInfos_[stm->Id_()][taskId] = std::make_pair(std::move(rawMemPtr), infoSize);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::GetLastTaskExtendInfo(int32_t streamId, uint32_t taskId, std::string &info) const
+{
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream == this->extendInfos_.end()) {
+        RT_LOG(RT_LOG_DEBUG, "Task extend info stream not found, stream_id=%d, task_id=%u.", streamId, taskId);
+        info.clear();
+        return RT_ERROR_NOT_FOUND;
+    }
+
+    auto itTask = itStream->second.find(taskId);
+    if (itTask == itStream->second.end()) {
+        RT_LOG(RT_LOG_DEBUG, "Task extend info task not found, stream_id=%d, task_id=%u.", streamId, taskId);
+        info.clear();
+        return RT_ERROR_NOT_FOUND;
+    }
+
+    info.assign(itTask->second.first.get(), itTask->second.second);
+    return RT_ERROR_NONE;
+}
+
+void Model::ClearExtendInfo(const int32_t streamId, const uint32_t taskId)
+{
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream != this->extendInfos_.end()) {
+        (void)itStream->second.erase(taskId);
+        if (itStream->second.empty()) {
+            (void)this->extendInfos_.erase(itStream);
+        }
+    }
 }
 }
 }
