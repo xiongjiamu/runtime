@@ -110,6 +110,7 @@ struct TraceArgs {
     int taskRation = 0;
     int schemMode = static_cast<int>(RT_SCHEM_MODE_END);
     int activeStreamId = -1;
+    std::string extendInfo;
 };
 
 struct TraceEvent {
