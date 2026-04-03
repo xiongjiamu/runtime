@@ -493,6 +493,9 @@ def generate_filelist(filelist: FileList, filename: str, build_dir: str):
             [file_item_to_string(item) for item in filelist]
         )
     )
+    if not os.path.exists(build_dir):
+        os.makedirs(build_dir)
+
     content = '\n'.join(content_list)
     filepath = os.path.join(build_dir, filename)
     try:
