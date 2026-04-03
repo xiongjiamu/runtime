@@ -75,9 +75,8 @@ public:
 
         // ── no-copy 路径 ──
         if (!needCopy) {
-            if (config.allocPolicy == AllocPolicy::AP_DEFAULT ||
-                config.allocPolicy == AllocPolicy::AP_ARG_POOL_NO_FALLBACK) {
-                // Starsv2默认路径 / argPool no-copy 路径：不分配 handle
+            if (config.allocPolicy == AllocPolicy::AP_DEFAULT) {
+                // 默认路径（starsv2/stars  argPool）：不分配 handle
                 return RT_ERROR_NONE;
             }
             // st 非 DEFAULT 路径：no-copy 仍需按策略分配
