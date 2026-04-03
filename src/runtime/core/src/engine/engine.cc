@@ -324,6 +324,14 @@ bool Engine::ProcessTask(TaskInfo *workTask, const uint32_t deviceId)
 
         recycleStm->BatchDelDavinciRecordedTask(recycleEndTaskId, davinciTaskNum);
 
+        // argPool stmArgPos 批量回收（在 RecycleTaskInfoOn 之前，task 仍有效）
+        if (davinciTaskNum != 0U && recycleStm->taskResMang_ != nullptr) {
+            TaskInfo *endTask = recycleStm->taskResMang_->GetTaskInfo(recycleEndTaskId);
+            if (endTask != nullptr) {
+                recycleStm->ArgReleaseStmPool(endTask);
+            }
+        }
+
         // O(n)-->O(1)
         if (davinciTaskNum != 0U) {
             (void)recycleStm->taskResMang_->RecycleTaskInfoOn(recycleEndTaskId);
