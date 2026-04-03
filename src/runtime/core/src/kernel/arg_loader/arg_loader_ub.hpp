@@ -23,7 +23,7 @@ struct StarsArgLoaderResult {
     void *kerArgs;      // dev addr
     void *hostAddr;     // used for ub
     void *handle;       // used for dev arg pool & dynamic alloc
-    uint32_t stmArgPos; // used for stm arg pool
+    uint32_t stmArgPos{UINT32_MAX}; // used for stm arg pool
     void *devTsegInfo;
     void *hostTsegInfo;
     uint32_t allocatedEntrySize{0U}; // 实际分配的 entry 大小，0=按 argsSize 拷贝
