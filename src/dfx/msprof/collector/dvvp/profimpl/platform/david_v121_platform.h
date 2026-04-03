@@ -35,6 +35,9 @@ protected:
 
 private:
     void InsertSysFeature();
+    void InsertPmuFeatures();
+    void InsertTaskFeatures();
+    void InsertExtraFeatures();
 };
 }}}
 #endif

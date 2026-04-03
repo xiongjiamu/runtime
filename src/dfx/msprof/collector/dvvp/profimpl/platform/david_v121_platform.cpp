@@ -34,10 +34,27 @@ DavidV121Platform::DavidV121Platform()
         PLATFORM_TASK_MEMORY_PMU,
         PLATFORM_TASK_MEMORYL0_PMU,
         PLATFORM_TASK_MEMORYUB_PMU,
-        PLATFORM_TASK_L2_CACHE_PMU,
+        PLATFORM_TASK_L2_CACHE_PMU
+    };
+    InsertPmuFeatures();
+    InsertTaskFeatures();
+    InsertExtraFeatures();
+    InsertSysFeature();
+}
+
+void DavidV121Platform::InsertPmuFeatures()
+{
+    const auto pmuFeature =  {
         PLATFORM_TASK_RCR_PMU,
         PLATFORM_TASK_SOC_PMU,
-        PLATFORM_TASK_SOC_PMU_NOC,
+        PLATFORM_TASK_SOC_PMU_NOC
+    };
+    supportedFeature_.insert(pmuFeature.begin(), pmuFeature.end());
+}
+
+void DavidV121Platform::InsertTaskFeatures()
+{
+    const auto taskFeature =  {
         // TASK
         PLATFORM_TASK_ASCENDCL,
         PLATFORM_TASK_RUNTIME_API,
@@ -53,6 +70,7 @@ DavidV121Platform::DavidV121Platform()
         PLATFORM_TASK_MSPROFTX,
         PLATFORM_TASK_SWITCH,
         PLATFORM_TASK_TRACE,
+        PLATFORM_TASK_TRACE_L3,
         PLATFORM_TASK_STARS_ACSQ,
         PLATFORM_TASK_TS_KEYPOINT,
         PLATFORM_TASK_TS_MEMCPY,
@@ -65,16 +83,23 @@ DavidV121Platform::DavidV121Platform()
         PLATFORM_TASK_CCU_STATISTIC,
         PLATFORM_TASK_INSTR_PROFILING,
         PLATFORM_TASK_PC_SAMPLING,
-        PLATFORM_TASK_SCALE,
+        PLATFORM_TASK_SCALE
+    };
+    supportedFeature_.insert(taskFeature.begin(), taskFeature.end());
+}
+
+void DavidV121Platform::InsertExtraFeatures()
+{
+    const auto extraFeature =  {
         // Feature
         PLATFORM_MC2,
         PLATFORM_AICPU_HCCL,
         PLATFORM_DIAGNOSTIC_COLLECTION,
         PLATFORM_AICSCALE_ACP,
         PLATFORM_STARS_QOS,
-        PLATFORM_SYS_MEM_SERVICEFLOW,
+        PLATFORM_SYS_MEM_SERVICEFLOW
     };
-    InsertSysFeature();
+    supportedFeature_.insert(extraFeature.begin(), extraFeature.end());
 }
 
 void DavidV121Platform::InsertSysFeature()

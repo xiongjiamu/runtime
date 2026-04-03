@@ -42,6 +42,7 @@ DavidPlatform::DavidPlatform()
         PLATFORM_TASK_MSPROFTX,
         PLATFORM_TASK_SWITCH,
         PLATFORM_TASK_TRACE,
+        PLATFORM_TASK_TRACE_L3,
         PLATFORM_TASK_STARS_ACSQ,
         PLATFORM_TASK_TS_KEYPOINT,
         PLATFORM_TASK_TS_MEMCPY,
@@ -53,7 +54,15 @@ DavidPlatform::DavidPlatform()
         PLATFORM_TASK_CCU_INSTRUTION,
         PLATFORM_TASK_CCU_STATISTIC,
         PLATFORM_TASK_INSTR_PROFILING,
-        PLATFORM_TASK_PC_SAMPLING,
+        PLATFORM_TASK_PC_SAMPLING
+    };
+    InsertExtraFeatures();
+    InsertSysFeature();
+}
+
+void DavidPlatform::InsertExtraFeatures()
+{
+    const auto extraFeature =  {
         // PMU
         PLATFORM_TASK_AU_PMU,
         PLATFORM_TASK_PU_PMU,
@@ -77,7 +86,7 @@ DavidPlatform::DavidPlatform()
         PLATFORM_SYS_MEM_SERVICEFLOW,
         PLATFORM_ACLAPI_SETDEVICE_ENABLE
     };
-    InsertSysFeature();
+    supportedFeature_.insert(extraFeature.begin(), extraFeature.end());
 }
 
 uint16_t DavidPlatform::GetMaxMonitorNumber() const
