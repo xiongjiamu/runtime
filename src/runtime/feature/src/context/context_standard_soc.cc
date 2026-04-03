@@ -63,7 +63,7 @@ void Context::GetStreamlist(rtStreamlistType_t type, rtStreamlist_t *stmList)
     }
 }
 
-void Context::GetModelList(rtModelList_t *mdlList)
+void Context::GetModelList(ModelList_t *mdlList)
 {
     modelLock_.Lock();
     for (Model *model : models_) {
