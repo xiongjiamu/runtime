@@ -263,6 +263,7 @@ namespace acl {
         AclrtFreeWithDevSync,
         AclrtFreeHostWithDevSync,
         AclrtCacheLastTaskOpInfo,
+        AclrtCacheLastTaskExtendInfo,
         AclrtGetFunctionAttribute,
         AclrtIpcGetEventHandle,
         AclrtIpcOpenEventHandle,

@@ -2037,5 +2037,60 @@ rtError_t Model::ModelDestroyCallback()
     }
     return RT_ERROR_NONE;
 }
+
+rtError_t Model::CacheLastTaskExtendInfo(const Stream * const stm, const char *infoPtr,
+    const size_t infoSize)
+{
+    const uint32_t taskId = InnerThreadLocalContainer::GetLastTaskId();
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN_MSG(infoPtr, RT_ERROR_INVALID_VALUE);
+
+    auto rawMemPtr = std::make_unique<char[]>(infoSize);
+    NULL_PTR_RETURN_MSG(rawMemPtr, RT_ERROR_MEMORY_ALLOCATION);
+
+    const errno_t err = memcpy_s(rawMemPtr.get(), infoSize, infoPtr, infoSize);
+    if (err != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s failed, retCode=%d", err);
+        return RT_ERROR_DRV_MEMORY_OPT_FAIL;
+    }
+
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    this->extendInfos_[stm->Id_()][taskId] = std::make_pair(std::move(rawMemPtr), infoSize);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::GetLastTaskExtendInfo(int32_t streamId, uint32_t taskId, char **infoPtr, size_t *infoSize) const
+{
+    NULL_PTR_RETURN_MSG(infoPtr, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG(infoSize, RT_ERROR_INVALID_VALUE);
+
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream != this->extendInfos_.end()) {
+        auto itTask = itStream->second.find(taskId);
+        if (itTask != itStream->second.end()) {
+            *infoPtr = itTask->second.first.get();
+            *infoSize = itTask->second.second;
+            return RT_ERROR_NONE;
+        }
+    }
+
+    *infoPtr = nullptr;
+    *infoSize = 0U;
+    return RT_ERROR_NONE;
+}
+
+void Model::ClearExtendInfo(const int32_t streamId, const uint32_t taskId)
+{
+    const std::lock_guard<std::mutex> lock(this->extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream != this->extendInfos_.end()) {
+        (void)itStream->second.erase(taskId);
+        if (itStream->second.empty()) {
+            (void)this->extendInfos_.erase(itStream);
+        }
+    }
+}
 }
 }

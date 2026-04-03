@@ -4358,7 +4358,7 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
     if (*task != nullptr) {
         curCaptureStream->AddCaptureSqeNum(sqeNum);
         (*task)->stream = curCaptureStream;
-        Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
+        (*task)->taskSn = (*task)->id; // for capture scene, taskSn is taskId
         Model *m = curCaptureStream->Model_();
         if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
             (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
@@ -4676,6 +4676,9 @@ std::string Stream::TraceEventToJson(const TraceEvent &record) const
     oss << "\"Stream Id\":" << record.args.streamId << ",";
     oss << "\"Task Id\":" << record.args.taskId << ",";
     oss << "\"Task Type\":\"" << record.args.taskType << "\"";
+    if (!record.args.extendInfo.empty()) {
+        oss << ",\"extendInfo\":\"" << record.args.extendInfo << "\"";
+    }
     if (record.args.taskType.rfind("STREAM_ACTIVE", 0) == 0) {
         oss << ",\"Active Stream Id\":" << record.args.activeStreamId;
     }
@@ -4789,6 +4792,19 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
         record.args.streamId = streamId_;
         record.args.taskId = task->id;
         record.args.taskType = taskType;
+
+        Model *mdl = Model_();
+        if (mdl != nullptr) {
+            char *infoPtr = nullptr;
+            size_t infoSize = 0;
+            if (mdl->GetLastTaskExtendInfo(Id_(), task->taskSn, &infoPtr, &infoSize) == RT_ERROR_NONE) {
+                if (infoPtr != nullptr) {
+                    record.args.extendInfo = std::string(infoPtr, infoSize);
+                    delete[] infoPtr;
+                }
+            }
+        }
+
         recordArray.emplace_back(record);
     }
 
