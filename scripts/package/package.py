@@ -283,13 +283,17 @@ def generate_version_header_content(target_conf) -> Iterator[str]:
 
 
 def generate_customized_file(target_conf, ext_name, build_dir):
-    filepath = os.path.join(build_dir, target_conf.get('value'))
+    filepath = os.path.join(build_dir, target_conf['dst_path'], target_conf.get('value'))
+    dirpath = os.path.dirname(filepath)
 
     generator = target_conf.get('generator', 'info')
     if generator == 'version_header':
         content_list = generate_version_header_content(target_conf)
     else:
         content_list = generate_info_content(target_conf, ext_name)
+
+    if not os.path.exists(dirpath):
+        os.makedirs(dirpath)
 
     file_content = '\n'.join(content_list)
     try:
@@ -661,6 +665,13 @@ def gen_file_install_list(xml_config: XmlConfig,
     return file_install_list, []
 
 
+def get_share_info_name(package_attr: dict) -> str:
+    """获取share/info下的目录名。"""
+    if 'share_info_name' in package_attr:
+        return package_attr['share_info_name']
+    return package_attr['func_name']
+
+
 def generate_filelist_file_by_xml_config(xml_config: XmlConfig,
                                          filter_key: List[str],
                                          build_dir: str,
@@ -680,7 +691,11 @@ def generate_filelist_file_by_xml_config(xml_config: XmlConfig,
         ),
         xml_config, filter_key
     )
-    generate_filelist(file_install_list, 'filelist.csv', build_dir)
+    generate_filelist(
+        file_install_list,
+        'filelist.csv',
+        os.path.join(build_dir, 'share', 'info', get_share_info_name(xml_config.package_attr))
+    )
     # 先生成再检查，有利于问题定位
     if package_check:
         check_filelist(file_install_list, check_features, check_move)
