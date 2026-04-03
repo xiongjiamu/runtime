@@ -511,7 +511,7 @@ void DoTaskComplete(TaskInfo* taskInfo, const uint32_t devId)
     Stream *stm = taskInfo->stream;
 
     /* task need support O(N)--O(1) */
-    if (stm->GetIsSupportASyncRecycle() && stm->isHasPcieBar_) {
+    if (stm->GetIsSupportASyncRecycle() && stm->GetIsHasArgPool()) {
         if (!stm->IsNeedPostProc(taskInfo)) {
             Complete(taskInfo, devId);
         }

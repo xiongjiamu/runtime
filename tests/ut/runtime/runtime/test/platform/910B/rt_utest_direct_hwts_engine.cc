@@ -332,7 +332,7 @@ TEST_F(DirectHwtsEngineTest, RecycleThreadDo)
         .then(returnValue(nullptrStream));
     MOCKER_CPP_VIRTUAL(recycleStream, &Stream::ProcArgRecycleList)
         .stubs();
-    recycleStream->isHasPcieBar_ = true;
+    recycleStream->isHasArgPool_ = true;
     engine.RecycleThreadDo();
     EXPECT_EQ(recycleStream->isRecycleThreadProc_, false);
     delete recycleStream;

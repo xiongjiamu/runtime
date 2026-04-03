@@ -54,6 +54,7 @@
 #include "ctrl_sq.hpp"
 #include "raw_device.hpp"
 #include "stars_arg_manager.hpp"
+#include "stream_c.hpp"
 
 namespace cce {
 namespace runtime {
@@ -1192,9 +1193,13 @@ rtError_t Context::LaunchKernelSubmit(
     Runtime * const rt = Runtime::Instance();
     const uint32_t realArgsSize = argsInfo->argsSize;
 
-    // Function always return RT_ERROR_NONE, modify for KernelLaunch performance optimization
+    // 无条件设置 comm.args（参照 SetArgsAix），使用argPool时handle==nullptr
+    AicTaskInfo* aicTask = &(submitTask->u.aicTaskInfo);
+    aicTask->comm.argsSize = realArgsSize;
+    aicTask->comm.args = result.kerArgs;
     if (result.handle != nullptr) {
-        SetAicoreArgs(submitTask, result.kerArgs, realArgsSize, result.handle);
+        aicTask->comm.argHandle = result.handle;
+        submitTask->needPostProc = true; // engine回收task时后处理释放handle
         result.handle = nullptr;
     }
 
@@ -1269,9 +1274,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
                              " retCode=%#x.", stm->Id_(), error);
         mixOpt = (stm->GetModelNum() == 0U);
         copyFlag = false;
-    } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
-               (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
-               (kernTask->isUpdateSinkSqe == 1U)) {
+    } else if (!UseArgsPool(stm, argsInfo, stm->IsTaskGroupUpdate(), RTS_LITE_PCIE_BAR_COPY_SIZE)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoad);
         error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
         TIMESTAMP_END(rtKernelLaunch_ArgLoad);
@@ -1279,7 +1282,14 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else {
-        // do nothing
+        error =
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+        ERROR_GOTO_MSG_INNER(
+            error, ERROR_RECYCLE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
+        if (result.stmArgPos != UINT32_MAX) {
+            kernTask->stmArgPos = result.stmArgPos;
+        }
+        copyFlag = false;
     }
     if (noMixFlag) {
         TransDavinciTaskToVectorCore(stm->Flags(), addr2, addr1, mixType, kernelType, isLaunchVec);
@@ -1400,10 +1410,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
                              " retCode=%#x.", stm->Id_(), error);
         mixOpt = (stm->GetModelNum() == 0U);
         copyFlag = false;
-    } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
-               (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
-               (kernTask->isUpdateSinkSqe == 1U)) {
-        // 只要不预留pcie,都走公共load流程
+    } else if (!UseArgsPool(stm, argsInfo, stm->IsTaskGroupUpdate(), RTS_LITE_PCIE_BAR_COPY_SIZE)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAll);
         error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAll);
@@ -1411,7 +1418,14 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
         " retCode=%#x.", stm->Id_(), error);
         copyFlag = false;
     } else {
-        // do nothing
+        error =
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+        ERROR_GOTO_MSG_INNER(
+            error, ERROR_FREE, "Failed to load args, stream_id=%d," " retCode=%#x.", stm->Id_(), error);
+        if (result.stmArgPos != UINT32_MAX) {
+            kernTask->stmArgPos = result.stmArgPos;
+        }
+        copyFlag = false;
     }
     if (noMixFlag) {
         TransDavinciTaskToVectorCore(stm->Flags(), addr2, addr1, mixType, kernelType, isLaunchVec);
@@ -1529,9 +1543,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
                               " retCode=%#x.", stm->Id_(), error);
         mixOpt = (stm->GetModelNum() == 0U);
         copyFlag = false;
-    } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
-               (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
-               (kernTask->isUpdateSinkSqe == 1U)) {
+    } else if (!UseArgsPool(stm, argsInfo, stm->IsTaskGroupUpdate(), RTS_LITE_PCIE_BAR_COPY_SIZE)) {
         TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
         error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
         TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
@@ -1539,7 +1551,13 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
                              stm->Id_(), error);
         copyFlag = false;
     } else {
-        // do nothing
+        error =
+            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_ARG_POOL_NO_FALLBACK});
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.", stm->Id_(), error);
+        if (result.stmArgPos != UINT32_MAX) {
+            kernTask->stmArgPos = result.stmArgPos;
+        }
+        copyFlag = false;
     }
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
         TransDavinciTaskToVectorCore(stm->Flags(), kernelPc2, kernelPc1, mixType, kernelType, isLaunchVec);

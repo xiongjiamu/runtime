@@ -1061,7 +1061,7 @@ TEST_F(CloudV2TaskTest1, AllocTaskAndSendStars_test6)
         .then(returnValue((TaskInfo *)&kernTask1));
     MOCKER_CPP(&StarsEngine::AddTaskToStream).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(WaitAsyncCopyComplete).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    stream_->isHasPcieBar_ = true;
+    stream_->isHasArgPool_ = true;
     MOCKER_CPP_VIRTUAL(dev_, &Device::GetDevRunningState).stubs().will(returnValue((uint32_t)DEV_RUNNING_NORMAL));
 
     stream_->abortStatus_ = RT_ERROR_STREAM_ABORT;
@@ -1131,7 +1131,7 @@ TEST_F(CloudV2TaskTest1, SubmitTaskDc_test)
         .then(returnValue(static_cast<TaskInfo *>(&kernTask1)));
     MOCKER_CPP(&StarsEngine::AddTaskToStream).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(WaitAsyncCopyComplete).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    stream_->isHasPcieBar_ = true;
+    stream_->isHasArgPool_ = true;
     MOCKER_CPP_VIRTUAL(dev_, &Device::GetDevRunningState)
         .stubs()
         .will(returnValue(static_cast<uint32_t>(DEV_RUNNING_NORMAL)));

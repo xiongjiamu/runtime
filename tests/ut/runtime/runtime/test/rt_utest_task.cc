@@ -429,7 +429,7 @@ TEST_F(TaskTest, stream_IsNeedPostProc_true)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = static_cast<Stream *>(stream);
-    stream_var->isHasPcieBar_ = true;
+    stream_var->isHasArgPool_ = true;
     tsk.stream = stream_var;
     stream_var->IsNeedPostProc(&tsk);
     tsk.type = TS_TASK_TYPE_NOTIFY_WAIT;

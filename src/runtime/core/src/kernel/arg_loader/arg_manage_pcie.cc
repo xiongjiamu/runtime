@@ -54,6 +54,15 @@ bool PcieArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * con
 rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy,
     bool needCopy, StarsArgLoaderResult* const result)
 {
+    // stars argPool 专用路径：pool 失败不回退
+    if (allocPolicy == AllocPolicy::AP_ARG_POOL_NO_FALLBACK) {
+        if (needCopy && useArgPool && AllocStmPool(size, result)) {
+            result->allocatedEntrySize = 0U;
+            return RT_ERROR_NONE;
+        }
+        return RT_ERROR_INVALID_VALUE;
+    }
+
     // starsv2 FAST_LAUNCH pool 路径
     if (needCopy && useArgPool && AllocStmPool(size, result)) {
         result->allocatedEntrySize = 0U;
