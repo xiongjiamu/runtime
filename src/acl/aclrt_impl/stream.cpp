@@ -76,6 +76,7 @@ aclError aclrtCreateStreamWithConfigImpl(aclrtStream *stream, uint32_t priority,
         streamFlag |= RT_STREAM_CP_PROCESS_USE;
     }
 
+    // TODO 没有对flag校验
     rtStream_t rtStream = nullptr;
     constexpr size_t numAttrs = 2;
     rtStreamCreateAttr_t attrs[numAttrs];
@@ -153,9 +154,14 @@ aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeo
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeStreamWithTimeout);
     constexpr int32_t default_timeout = -1;
     if (timeout < default_timeout) {
+        // TODO 上报MSG 参数不合法
         ACL_LOG_CALL_ERROR("the timeout of synchronize stream is invalid");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(timeout).c_str(), "timeout", "greater than or equal to -1"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
+    // TODO 上报MSG stream空指针校验
     const rtError_t rtErr = rtStreamSynchronizeWithTimeout(static_cast<rtStream_t>(stream), timeout);
     if (rtErr == ACL_ERROR_RT_STREAM_SYNC_TIMEOUT) {
         ACL_LOG_CALL_ERROR("synchronize stream timeout, timeout = %dms", timeout);
@@ -181,6 +187,7 @@ aclError aclrtStreamQueryImpl(aclrtStream stream, aclrtStreamStatus *status)
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamQuery);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(status);
 
+    // TODO 上报MSG 空指针校验
     const rtError_t rtErr = rtStreamQuery(static_cast<rtStream_t>(stream));
     if (rtErr == RT_ERROR_NONE) {
         *status = ACL_STREAM_STATUS_COMPLETE;
@@ -201,6 +208,7 @@ aclError aclrtStreamGetPriorityImpl(aclrtStream stream, uint32_t *priority)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(priority);
     rtStream_t rtStream = static_cast<rtStream_t>(stream);
     uint32_t prio = 0U;
+    // TODO stream不需要做空指针校验
     const rtError_t rtErr = rtStreamGetPriority(rtStream, &prio);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("get stream priority failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -265,6 +273,7 @@ aclError aclrtSetStreamFailureModeImpl(aclrtStream stream, uint64_t mode)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetStreamFailureMode);
     ACL_LOG_INFO("start to execute aclrtSetStreamFailureMode, mode is %lu", mode);
+    // TODO  mode参数没有在tStreamSetMode中直接校验
     const rtError_t rtErr = rtStreamSetMode(static_cast<rtStream_t>(stream), mode);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("rtSetStreamFailureMode failed, runtime result = %d.", rtErr);
@@ -291,7 +300,11 @@ aclError aclrtSetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t flag)
 {
     ACL_LOG_INFO("start to execute aclrtSetStreamOverflowSwitch, flag is %u.", flag);
     if ((flag != 0U) && ((flag != 1U))) {
+        // TODO msg上报 参数范围不合法
         ACL_LOG_ERROR("flag must be 1 or 0, but current value is %u", flag);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flag).c_str(), "flag", "0 or 1"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
@@ -307,6 +320,7 @@ aclError aclrtStreamAbortImpl(aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamAbort);
     ACL_LOG_INFO("start to execute aclrtStreamAbort");
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtStreamAbort(stream);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("abort stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -351,6 +365,7 @@ aclError aclrtSetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
     ACL_LOG_INFO("start to execute aclrtSetStreamAttribute, stmAttrType = [%u]", static_cast<uint32_t>(stmAttrType));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
 
+    // TODO 只对value检验了空指针 stream可以为空指针不校验  stmAttrType范围未校验
     const rtError_t rtErr = rtsStreamSetAttribute(static_cast<rtStream_t>(stream),
         static_cast<rtStreamAttr>(stmAttrType),
         reinterpret_cast<rtStreamAttrValue_t*>(value)
@@ -368,7 +383,7 @@ aclError aclrtGetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetStreamAttribute);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
-
+    // TODO 只对value检验了空指针 stream可以为空指针不校验  stmAttrType范围未校验 
     const rtError_t rtErr = rtsStreamGetAttribute(static_cast<rtStream_t>(stream),
         static_cast<rtStreamAttr>(stmAttrType),
         reinterpret_cast<rtStreamAttrValue_t*>(value)
@@ -410,6 +425,9 @@ aclError aclrtSwitchStreamImpl(void *leftValue, aclrtCondition cond, void *right
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (falseStream != nullptr) {
         ACL_LOG_ERROR("param falseStream must be nullptr currently.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(falseStream), "falseStream", "nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -429,7 +447,7 @@ aclError aclrtStreamStopImpl(aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamStop);
     ACL_LOG_INFO("start to execute aclrtStreamStop");
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtsStreamStop(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsStreamStop failed, runtime result = %d.", static_cast<int32_t>(rtErr));
@@ -443,7 +461,7 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtPersistentTaskClean);
     ACL_LOG_INFO("start to execute aclrtPersistentTaskClean");
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtsPersistentTaskClean(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsPersistentTaskClean failed, runtime result = %d.", static_cast<int32_t>(rtErr));
@@ -456,7 +474,7 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
 aclError aclmdlRIGetTasksByStreamImpl(aclrtStream stream, aclmdlRITask *tasks, uint32_t *numTasks)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetTasksByStream);
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtStreamGetTasks(static_cast<rtStream_t>(stream), static_cast<rtTask_t *>(tasks), numTasks);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtStreamGetTasks failed, runtime result = %d.", static_cast<int32_t>(rtErr));

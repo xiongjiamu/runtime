@@ -63,7 +63,10 @@ namespace acl {
 
         auto iter = attrToCannInfo_.find(cannAttr);
         if (iter == attrToCannInfo_.end()) {
-            ACL_LOG_WARN("find cann attr failed, attr value = %d", static_cast<int32_t>(cannAttr));
+            ACL_LOG_ERROR("find cann attr failed, attr value = %d", static_cast<int32_t>(cannAttr));
+            acl::AclErrorLogManager::ReportInputError("EE1011",
+                std::vector<const char *>({"func", "value", "param", "reason"}),
+                std::vector<const char *>({__func__, std::to_string(static_cast<int32_t>(cannAttr)).c_str(), "cannAttr", "find cann attr failed"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         *value = iter->second.isAvailable;

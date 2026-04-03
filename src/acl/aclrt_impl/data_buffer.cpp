@@ -66,6 +66,10 @@ aclError aclDestroyDataBufferImpl(const aclDataBuffer *dataBuffer)
 {
     ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_DATA_BUFFER);
     if (dataBuffer == nullptr) {
+        ACL_LOG_INNER_ERROR("dataBuffer is null");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"dataBuffer"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 

@@ -23,7 +23,11 @@ static aclError FillAttrValue(const void *const src, const size_t srcLen, void *
     ACL_REQUIRES_NOT_NULL(src);
     ACL_REQUIRES_NOT_NULL(dst);
     if (srcLen > dstLen) {
+        // TODO 待整改 重构
         ACL_LOG_INNER_ERROR("attr real length = %zu is larger than input length = %zu", srcLen, dstLen);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"dstLen", "destination buffer too small for source data"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const auto ret = memcpy_s(dst, dstLen, src, srcLen);
@@ -148,6 +152,10 @@ aclError aclrtGetGroupInfoDetailImpl(const aclrtGroupInfo *groupInfo, int32_t gr
     if ((groupIndex < 0) || (static_cast<uint32_t>(groupIndex) >= count)) {
         ACL_LOG_INNER_ERROR("the index value of group is invalid, groupIndex = %d, not in range [0, %u)",
             groupIndex, count);
+        std::string expect = "[0, " + std::to_string(count) + "]";
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(groupIndex).c_str(), "groupIndex", expect.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
