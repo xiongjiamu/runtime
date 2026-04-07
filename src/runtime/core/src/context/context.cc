@@ -1299,14 +1299,9 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, taskcfg, isNeedAllocSqeDevBuf);
 
     // stmArgPos 必须在 AicTaskInit 之后赋值（AicTaskInit → TaskCommonInfoInit 会重置为 UINT32_MAX）
-    if (result.stmArgPos != UINT32_MAX) {
-        kernTask->stmArgPos = result.stmArgPos;
-    }
-
+    if (result.stmArgPos != UINT32_MAX) { kernTask->stmArgPos = result.stmArgPos; }
     aicTask = &kernTask->u.aicTaskInfo;
-    if (copyFlag) {
-        aicTask->argsInfo = const_cast<rtArgsEx_t*>(argsInfo);
-    }
+    if (copyFlag) { aicTask->argsInfo = const_cast<rtArgsEx_t*>(argsInfo); }
     aicTask->mixOpt = mixOpt;
     aicTask->funcAddr = addr1;
     aicTask->funcAddr1 = addr2;
@@ -1442,15 +1437,9 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
 
     AicTaskInit(kernTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, isNeedAllocSqeDevBuf);
 
-    if (result.stmArgPos != UINT32_MAX) {
-        kernTask->stmArgPos = result.stmArgPos;
-    }
-
+    if (result.stmArgPos != UINT32_MAX) { kernTask->stmArgPos = result.stmArgPos; }
     aicTask = &kernTask->u.aicTaskInfo;
-    if (copyFlag) {
-        aicTask->argsInfo = const_cast<rtArgsEx_t*>(argsInfo);
-    }
-
+    if (copyFlag) { aicTask->argsInfo = const_cast<rtArgsEx_t*>(argsInfo); }
     aicTask->mixOpt = mixOpt;
     aicTask->funcAddr = addr1;
     aicTask->funcAddr1 = addr2;
