@@ -1588,12 +1588,28 @@ void PreCheckTaskErr(TaskInfo* taskInfo, const uint32_t devId)
 
 std::string GetTaskKernelName(const TaskInfo *task)
 {
+    //TODO: debug
+    if (task == nullptr) {
+        RT_LOG(RT_LOG_INFO, "GetTaskKernelName: Task is null");
+        return "none";       
+    }
+    RT_LOG(RT_LOG_INFO, "GetTaskKernelName: Task type is [%d]", task->type);
+
     if ((task == nullptr) ||
         ((task->type != TS_TASK_TYPE_KERNEL_AICORE) && (task->type != TS_TASK_TYPE_KERNEL_AIVEC))) {
         return "none";
     }
+    
     std::string kernelNameStr = "";
     const AicTaskInfo *aicTaskInfo = &task->u.aicTaskInfo;
+    //TODO: debug
+    if (aicTaskInfo == nullptr) {
+        RT_LOG(RT_LOG_INFO, "GetTaskKernelName: aicTaskInfo is null");
+    }
+    if (aicTaskInfo->kernel != nullptr) {
+        RT_LOG(RT_LOG_INFO, "GetTaskKernelName: aicTaskInfo kernel is null");
+    }
+
     if ((aicTaskInfo != nullptr) && (aicTaskInfo->kernel != nullptr)) {
         kernelNameStr = aicTaskInfo->kernel->Name_();
     }
