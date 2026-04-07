@@ -69,7 +69,7 @@ int main(int argc, char* argv[]) {
     CHECK_ERROR(aclrtSynchronizeStream(stream));
     INFO_LOG("Consumer %d: event received, stream synchronized", consumerId);
 
-    // 5. 模拟消费者自身的工作（可选）
+    // 5. 模拟消费者自身的工作
     INFO_LOG("Consumer %d: doing some work...", consumerId);
     usleep(1000000);  // 1秒
 
@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) {
     }
     INFO_LOG("Consumer %d: completion flag created", consumerId);
 
-    // 9. 清理资源（注意：没有 aclrtIpcCloseEvent，直接销毁事件）
+    // 9. 清理资源
     CHECK_ERROR(aclrtDestroyEvent(ipcEvent));
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
