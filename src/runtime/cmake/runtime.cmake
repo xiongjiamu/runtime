@@ -292,6 +292,7 @@ set(libruntime_v100_src_files
 set(RUNTIME_INC_DIR_OPEN
     ${RUNTIME_DIR}/src/runtime/inc
     ${RUNTIME_CORE_DIR}/inc_c
+    ${RUNTIME_FEATURE_DIR}/fusion
     ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_DIR}/src/runtime/inc/args
     ${RUNTIME_DIR}/src/runtime/inc/arg_loader
