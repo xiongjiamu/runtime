@@ -40,7 +40,7 @@ struct DqsInterChipTaskInitInfo {
 
 static std::map<rtDqsTaskType, DqsTaskInitInfo> DQS_TASK_INIT_FUNC = {
     {RT_DQS_TASK_DEQUEUE,        {"dqs dequeue task",         &DqsDequeueTaskInit }},
-    {RT_DQS_TASK_ENQUEUE,        {"dqs enqueue task ",        &DqsEnqueueTaskInit }},
+    {RT_DQS_TASK_ENQUEUE,        {"dqs enqueue task ",        &DqsEnqueueTaskInit}},
     {RT_DQS_TASK_ZERO_COPY,      {"dqs zero copy task",       &DqsZeroCopyTaskInit}},
     {RT_DQS_TASK_FREE,           {"dqs mbuf free task",       &DqsMbufFreeTaskInit}},
     {RT_DQS_TASK_SCHED_END,      {"dqs sched end task",       &DqsSchedEndTaskInit}},
