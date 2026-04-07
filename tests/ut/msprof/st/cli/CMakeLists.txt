@@ -240,7 +240,7 @@ set(libmsprofHeaderDir
     ${TOP_DIR}/src/dfx/error_manager
     ${TOP_DIR}/src/inc
     ${TOP_DIR}/pkg_inc/dump
-    ${TOP_DIR}/pkg_inc/aicpu
+    ${TOP_DIR}/pkg_inc/aicpu_sched
     ${TOP_DIR}/pkg_inc/base
     ${TOP_DIR}/src/dfx/adump/inc/metadef/external
     ${TOP_DIR}/tests/ut/msprof/st/stub
