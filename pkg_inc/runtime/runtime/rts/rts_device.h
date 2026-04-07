@@ -47,8 +47,10 @@ typedef enum {
     RT_DEV_ATTR_SUPER_POD_ID = 405U,            // super pod id
     RT_DEV_ATTR_CUST_OP_PRIVILEGE = 406U,       // indicates whether the custom operator privilege is enabled
     RT_DEV_ATTR_MAINBOARD_ID = 407U,            // mainboard id
-
+    
     RT_DEV_ATTR_IS_VIRTUAL = 501U,              // is_virtual
+    
+    RT_DEV_ATTR_NPU_ARCH = 601U,                // npu arch
 
     RT_DEV_ATTR_MAX
 } rtDevAttr;
