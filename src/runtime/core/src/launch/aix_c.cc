@@ -277,7 +277,8 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     };
 
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -287,7 +288,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
 
     if (cfgInfo != nullptr) {
@@ -388,7 +389,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         stm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -398,7 +400,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
 
     if (cfgInfo != nullptr) {
@@ -504,7 +506,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         stm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -513,7 +516,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
     AicTaskInitByExtendAgrs(kernelTask, kernelType, coreDim, extendAgrs);
 
@@ -530,11 +533,11 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     aicTask->funcAddr1 = kernelPc2;
     SetArgsAix(argsInfo, kernelTask, &result);
 
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, mixType=%hhu, "
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, args=%p, mixType=%hhu, "
         "coreDim=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
         "groupDim=%u, groupBlockDim=%u.",
-        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize, mixType,
+        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize, argsInfo->args, mixType,
         coreDim, kernel->GetTaskRation(), kernel->KernelVfType_(),
         aicTask->dynamicShareMemSize, kernelPc1, kernelPc2, aicTask->comm.kernelFlag, aicTask->qos,
         aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
