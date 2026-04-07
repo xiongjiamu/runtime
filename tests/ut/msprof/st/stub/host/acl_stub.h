@@ -10,6 +10,9 @@
 #ifndef ACL_STUB_H
 #define ACL_STUB_H
 
+#include "acl/acl.h"
+#include "acl/acl_prof.h"
+
 // simulate aclmdlDataset from ge
 struct aclmdlDataset {
     uint32_t seq;

@@ -14,8 +14,6 @@
 #include <cstring>
 #include <nlohmann/json.hpp>
 #include "acl_stub.h"
-#include "acl/acl.h"
-#include "acl/acl_prof.h"
 #include "ge_stub.h"
 #include "data_report_manager.h"
 #include "prof_api.h"

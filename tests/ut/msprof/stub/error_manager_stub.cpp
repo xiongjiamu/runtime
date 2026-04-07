@@ -14,9 +14,9 @@ ErrorManager &ErrorManager::GetInstance() {
   return instance;
 }
 
-static const error_message::Context g_error_context = {0UL, "", "", ""};
 error_message::Context &ErrorManager::GetErrorManagerContext() {
-    return g_error_context;
+    static error_message::Context error_context = {0UL, "", "", ""};
+    return error_context;
 }
     
 void ErrorManager::SetErrorContext(const error_message::Context error_context)
