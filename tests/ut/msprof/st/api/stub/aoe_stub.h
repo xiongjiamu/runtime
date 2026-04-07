@@ -20,6 +20,7 @@
 #include "ge_stub.h"
 #include "acl/acl.h"
 #include "acl_prof.h"
+#include "acl_stub.h"
 
 using RunFunc = bool (*) (int32_t fd);
 bool RunInfer(std::set<RunnerOpInfo> &modelInfo, RunFunc func);
