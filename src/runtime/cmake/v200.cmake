@@ -283,6 +283,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/utils/aicpu_scheduler_agent.cc
     ${RUNTIME_CORE_DIR}/src/device/device_msg_handler.cc
     ${RUNTIME_CORE_DIR}/src/device/aicpu_err_msg.cc
+    ${RUNTIME_CORE_DIR}/src/device/ini_parse_utils.cc
     ${RUNTIME_CORE_DIR}/src/task/host_task.cc
     ${RUNTIME_CORE_DIR}/src/stream/dvpp_grp.cc
     ${RUNTIME_CORE_DIR}/src/task/ctrl_res_pool.cpp
@@ -461,22 +462,10 @@ set(RUNTIME_INC_DIR_V201
 )
 
 set(libruntime_v200_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/950/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mc32dm11a/dev_info_proc_func.cc
 )
 
 #------------------------- runtime -------------------------

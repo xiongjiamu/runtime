@@ -21,6 +21,7 @@
 #include "raw_device.hpp"
 #include "platform/platform_info.h"
 #include "soc_info.h"
+#include "dev_info_manage.h"
 #include "thread_local_container.hpp"
 #include <dlfcn.h>
 
@@ -615,24 +616,124 @@ TEST_F(CloudV2RuntimeTest, ut_AiCpuProfilerStart_00)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2RuntimeTest, MacroInitCloudV2)
+TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 2048U);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+
+    // Verify DevProperties values after UpdateDevProperties
+    DevProperties props;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, props), RT_ERROR_NONE);
+    EXPECT_EQ(props.rtsqDepth, 2048U);
+    EXPECT_EQ(props.maxAllocStreamNum, 32768U);
+    EXPECT_EQ(props.baseAicpuStreamId, 32768U);
+
+    // Verify starsPendingMax_ = rtsqDepth * 3 / 4
+    EXPECT_EQ(Runtime::starsPendingMax_, props.rtsqDepth * 3U / 4U);
 
     MOCKER(halSupportFeature).stubs().will(returnValue(false));
 
-    rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4096U);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
 
     rtInstance->MonitorNumAdd(1U);
 
-    rtInstance->MacroInit(CHIP_910_B_93);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4096U);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
     GlobalMockObject::reset();
     // Restore to the initial system value
-    rtInstance->MacroInit(CHIP_910_B_93);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+}
+
+TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueZero_KeepOriginal)
+{
+    uint32_t propsValue = 100U;
+    Runtime::CompareAndUpdate(propsValue, 0U, "testField");
+    EXPECT_EQ(propsValue, 100U);
+}
+
+TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueEqualProps_NoChange)
+{
+    uint32_t propsValue = 200U;
+    Runtime::CompareAndUpdate(propsValue, 200U, "testField");
+    EXPECT_EQ(propsValue, 200U);
+}
+
+TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueDifferent_UpdateToIni)
+{
+    uint32_t propsValue = 100U;
+    Runtime::CompareAndUpdate(propsValue, 300U, "testField");
+    EXPECT_EQ(propsValue, 300U);
+}
+
+TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesFromIniAttrs_AllFieldsOverride)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+
+    // Save original props
+    DevProperties origProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, origProps), RT_ERROR_NONE);
+
+    RtIniAttributes iniAttrs = {};
+    iniAttrs.normalStreamNum = 64U;
+    iniAttrs.normalStreamDepth = 8192U;
+    iniAttrs.hugeStreamNum = 16U;
+    iniAttrs.hugeStreamDepth = 4096U;
+
+    rtInstance->UpdateDevPropertiesFromIniAttrs(CHIP_910_B_93, iniAttrs);
+
+    DevProperties updatedProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, updatedProps), RT_ERROR_NONE);
+    EXPECT_EQ(updatedProps.maxAllocStreamNum, 64U);
+    EXPECT_EQ(updatedProps.rtsqDepth, 8192U);
+    EXPECT_EQ(updatedProps.maxAllocHugeStreamNum, 16U);
+    EXPECT_EQ(updatedProps.maxTaskNumPerHugeStream, 4096U);
+
+    // maxTaskNumPerStream should be normalStreamDepth - rtsqReservedTaskNum (if rtsqReservedTaskNum > 0)
+    if (origProps.rtsqReservedTaskNum > 0U) {
+        EXPECT_EQ(updatedProps.maxTaskNumPerStream, 8192U - origProps.rtsqReservedTaskNum);
+    } else {
+        EXPECT_EQ(updatedProps.maxTaskNumPerStream, 8192U);
+    }
+
+    // Restore original props
+    SET_DEV_PROPERTIES(CHIP_910_B_93, origProps);
+}
+
+TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesFromIniAttrs_ZeroIniAttrs_NoChange)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+
+    DevProperties origProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, origProps), RT_ERROR_NONE);
+
+    RtIniAttributes iniAttrs = {};  // All zeros
+    rtInstance->UpdateDevPropertiesFromIniAttrs(CHIP_910_B_93, iniAttrs);
+
+    DevProperties afterProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, afterProps), RT_ERROR_NONE);
+    EXPECT_EQ(afterProps.maxAllocStreamNum, origProps.maxAllocStreamNum);
+    EXPECT_EQ(afterProps.rtsqDepth, origProps.rtsqDepth);
+    EXPECT_EQ(afterProps.maxAllocHugeStreamNum, origProps.maxAllocHugeStreamNum);
+    EXPECT_EQ(afterProps.maxTaskNumPerHugeStream, origProps.maxTaskNumPerHugeStream);
+    EXPECT_EQ(afterProps.maxTaskNumPerStream, origProps.maxTaskNumPerStream);
+}
+
+TEST_F(CloudV2RuntimeTest, UpdateDevProperties_CacheRefresh_StarsPendingMax)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+
+    DevProperties props;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, props), RT_ERROR_NONE);
+    EXPECT_EQ(Runtime::starsPendingMax_, props.rtsqDepth * 3U / 4U);
+
+    // Verify propertiesMap_ cache is consistent
+    auto it = rtInstance->propertiesMap_.find(CHIP_910_B_93);
+    EXPECT_NE(it, rtInstance->propertiesMap_.end());
+    if (it != rtInstance->propertiesMap_.end()) {
+        EXPECT_EQ(it->second.rtsqDepth, props.rtsqDepth);
+        EXPECT_EQ(it->second.maxAllocStreamNum, props.maxAllocStreamNum);
+    }
 }
 
 TEST_F(CloudV2RuntimeTest, ut_GetDcacheLockMixPath_CloudV2_FileExistsInSoDir) {
