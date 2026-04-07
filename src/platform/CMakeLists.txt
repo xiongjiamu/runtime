@@ -158,6 +158,6 @@ if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
     )
 else()
     install(TARGETS platform_static
-        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
     )
 endif()
