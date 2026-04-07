@@ -15,6 +15,7 @@
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
+#include "api_impl_event.hpp"
 #include "context.hpp"
 #include "ctrl_stream.hpp"
 #include "engine_stream_observer.hpp"
@@ -137,9 +138,11 @@ Runtime::Runtime() : RuntimeIntf()
     api_ = nullptr;
     apiMbuf_ = nullptr;
     apiSoma_ = nullptr;
+    apiEvent_ = nullptr;
     apiImpl_ = nullptr;
     apiImplMbuf_ = nullptr;
     apiImplSoma_ = nullptr;
+    apiImplEvent_ = nullptr;
     logger_ = nullptr;
     apiError_ = nullptr;
     profiler_ = nullptr;
@@ -907,6 +910,13 @@ rtError_t Runtime::InitApiImplies()
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiImplSoma:Runtime_alloc_size %zu", sizeof(ApiImplSoma));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create apiImplEvent_ failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
     return RT_ERROR_NONE;
 }
 
@@ -1330,6 +1340,7 @@ rtError_t Runtime::Init()
     api_ = apiError_;
     apiMbuf_ = apiImplMbuf_; // apiImplMbuf_ no Profiler and Decorator
     apiSoma_ = apiImplSoma_; // apiImplSoma_ no Profiler and Decorator
+    apiEvent_ = apiImplEvent_; // apiImplEvent_ has Profiler and Decorator
 
     error = InitThreadGuard();
     COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, error != RT_ERROR_NONE, INIT_FAIL, error,
@@ -6249,5 +6260,18 @@ Stream *Runtime::GetCurStream(Stream * const stm) const
     }
     return stm;
 }
+
+void Runtime::CallApiBegin(const uint16_t profileType, const uint64_t dataSize, const uint16_t cpyDirection)
+{
+    COND_RETURN_VOID(Profiler_() == nullptr, "profiler_ is nullptr");
+    Profiler_()->CallApiBegin(profileType, dataSize, cpyDirection);
+}
+
+void Runtime::CallApiEnd(const rtError_t retCode, const uint32_t devId)
+{
+    COND_RETURN_VOID(Profiler_() == nullptr, "profiler_ is nullptr");
+    Profiler_()->CallApiEnd(retCode, devId);
+}
+
 }  // namespace runtime
 }  // namespace cce
