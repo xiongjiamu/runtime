@@ -106,6 +106,8 @@ private:
 
     // AllocCopyPtrWithPolicy 辅助方法
     H2DCopyMgr* SelectAllocator(uint32_t size, AllocPolicy policy) const;
+    H2DCopyMgr* SelectPcieFirstAllocator(uint32_t size) const;
+    rtError_t CheckPolicyPreCondition(uint32_t size, AllocPolicy policy) const;
     bool NeedPcieRollback(AllocPolicy policy, H2DCopyMgr* allocator) const;
     H2DCopyMgr* SelectFallbackAllocator(uint32_t size) const;
     uint32_t GetEntrySize(H2DCopyMgr* allocator, uint32_t argsSize, bool isRandom) const;

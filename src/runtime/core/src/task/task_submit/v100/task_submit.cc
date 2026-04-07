@@ -41,6 +41,19 @@ TIMESTAMP_EXTERN(CommandSendV1);
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
 TIMESTAMP_EXTERN(SqTaskSendV1);
 
+static void FinalizeTaskInfo(TaskInfo *taskInfo, TaskInfo *submitTask, Stream *stm,
+    uint32_t * const flipTaskId)
+{
+    TIMESTAMP_BEGIN(SaveTaskInfo);
+    SaveTaskInfo(taskInfo, submitTask);
+    TIMESTAMP_END(SaveTaskInfo);
+    // 统一打 argPool 水位（收口点），确保 O(1) 批量回收对任何 endTask 类型都能推进 pool head
+    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
+        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
+    }
+    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+}
+
 rtError_t AllocTaskAndSend(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId, int32_t timeout)
 {
     if  ((!stm->IsCtrlStream()) && ((stm->Id_() == -1) || (stm->Id_() == MAX_INT32_NUM))) {
@@ -171,17 +184,7 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
     submitTask->profEn = Runtime::Instance()->GetProfileEnableFlag();
     UpdateFlipNum(submitTask, true);
 
-    TIMESTAMP_BEGIN(SaveTaskInfo);
-    SaveTaskInfo(taskInfo, submitTask);
-    TIMESTAMP_END(SaveTaskInfo);
-
-    // 统一打 argPool 水位（收口点），确保 O(1) 批量回收对任何 endTask 类型都能推进 pool head
-    // 守卫 stmArgPos == UINT32_MAX 避免覆盖 pool 路径已设的精确值
-    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
-        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
-    }
-
-    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+    FinalizeTaskInfo(taskInfo, submitTask, stm, flipTaskId);
     RT_LOG(RT_LOG_INFO, "ReportProfData, taskInfo->id=%hu, taskInfo->flipNum=%hu, flipTaskId=%u",
            taskInfo->id, taskInfo->flipNum, flipTaskId);
     engine->ReportProfData(taskInfo);
@@ -413,16 +416,7 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     submitTask->profEn = Runtime::Instance()->GetProfileEnableFlag();
     UpdateFlipNum(submitTask, true);
 
-    TIMESTAMP_BEGIN(SaveTaskInfo);
-    SaveTaskInfo(taskInfo, submitTask);
-    TIMESTAMP_END(SaveTaskInfo);
-
-    // 统一打 argPool 水位（收口点）
-    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
-        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
-    }
-
-    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+    FinalizeTaskInfo(taskInfo, submitTask, stm, flipTaskId);
     engine->ReportProfData(taskInfo);
 
     // set stream for task after task alloc
