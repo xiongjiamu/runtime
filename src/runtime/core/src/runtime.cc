@@ -299,9 +299,9 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
 
 void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue)
 {
-    const rtSocType_t socType = GlobalContainer::GetSocType();
+    const std::string socVersion = GetSocVersionStrByType(GlobalContainer::GetSocType());
     RtIniAttributes iniAttrs = {};
-    ParseIniFile(socType, iniAttrs);
+    ParseIniFile(socVersion, iniAttrs);
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs);
 
     DevDynInfoProcFunc func{};

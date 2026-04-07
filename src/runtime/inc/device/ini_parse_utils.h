@@ -10,6 +10,8 @@
 #ifndef CCE_RUNTIME_CONFIG_INI_PARSE_UTILS_H
 #define CCE_RUNTIME_CONFIG_INI_PARSE_UTILS_H
 
+#include <string>
+
 #include "dev_info.h"
 
 namespace fe {
@@ -21,7 +23,7 @@ namespace runtime {
 
 uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName);
 void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos);
-void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
+void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs);
 
 } // namespace runtime
 } // namespace cce

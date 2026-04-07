@@ -13,7 +13,6 @@
 #include <string>
 
 #include "platform/platform_info.h"
-#include "soc_info.h"
 
 namespace cce {
 namespace runtime {
@@ -61,11 +60,10 @@ void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
         iniAttrs.normalStreamNum, iniAttrs.normalStreamDepth, iniAttrs.hugeStreamNum, iniAttrs.hugeStreamDepth);
 }
 
-void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs)
+void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)
 {
-    const std::string socVersion = GetSocVersionStrByType(socType);
     if (socVersion.empty()) {
-        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
+        RT_LOG(RT_LOG_WARNING, "socVersion is empty.");
         return;
     }
 
