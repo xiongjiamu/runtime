@@ -165,23 +165,23 @@ TEST_F(ChipRuntimeTest, UpdateDevProperties)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->UpdateDevProperties(CHIP_CLOUD);
+    rtInstance->UpdateDevProperties(CHIP_CLOUD, "");
 
-    rtInstance->UpdateDevProperties(CHIP_ADC);
+    rtInstance->UpdateDevProperties(CHIP_ADC, "");
 
-    rtInstance->UpdateDevProperties(CHIP_DC);
+    rtInstance->UpdateDevProperties(CHIP_DC, "");
 
-    rtInstance->UpdateDevProperties(CHIP_END);
+    rtInstance->UpdateDevProperties(CHIP_END, "");
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1);
+    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "");
 
-    rtInstance->UpdateDevProperties(CHIP_610LITE);
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "");
 
-    rtInstance->UpdateDevProperties(CHIP_END);
+    rtInstance->UpdateDevProperties(CHIP_END, "");
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1);
+    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "");
 
-    rtInstance->UpdateDevProperties(CHIP_610LITE);
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "");
 }
 
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)

@@ -558,14 +558,14 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
 TEST_F(SolomonTaskTest, macroinit_for_chip_cloud_v5)
 {
     Runtime *rt = ((Runtime *)Runtime::Instance());
-    rt->UpdateDevProperties(CHIP_CLOUD_V5);
+    rt->UpdateDevProperties(CHIP_CLOUD_V5, "");
     rt->SetSocTypeByChipType(0, 1, 1);
 }
 
 TEST_F(DavidTaskTest, macroinit_for_chip_david)
 {
     Runtime *rt = ((Runtime *)Runtime::Instance());
-    rt->UpdateDevProperties(CHIP_DAVID);
+    rt->UpdateDevProperties(CHIP_DAVID, "");
     rt->SetSocTypeByChipType(0, 1, 1);
 }
 

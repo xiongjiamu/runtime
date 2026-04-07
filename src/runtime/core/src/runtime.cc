@@ -1352,7 +1352,7 @@ rtError_t Runtime::Init()
     rtError_t error = InitChipAndSocType();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    UpdateDevProperties(chipType_, GetSocVersionStrByType(socType_));
+    UpdateDevProperties(chipType_, GlobalContainer::GetUserSocVersion());
     ParseHostCpuModelInfo();
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {

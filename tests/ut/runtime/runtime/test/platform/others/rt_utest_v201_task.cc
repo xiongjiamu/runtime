@@ -1036,7 +1036,7 @@ TEST_F(TaskTestV201, Test_UpdateDevProperties)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->UpdateDevProperties(CHIP_MC62CM12A);
+    rtInstance->UpdateDevProperties(CHIP_MC62CM12A, "");
 }
 
 TEST_F(TaskTestV201, Test_SetSocTypeByChipType)
