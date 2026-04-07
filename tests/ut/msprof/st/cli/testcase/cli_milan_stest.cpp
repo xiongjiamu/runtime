@@ -21,9 +21,7 @@
 #include "job_device_rpc.h"
 #include "job_device_soc.h"
 #include "utils.h"
-#include "aicpu_report_hdc.h"
 #include "dev_mgr_api.h"
-#include "aicpu_report_hdc.h"
 #include "devprof_drv_aicpu.h"
 #include "dlog_pub.h"
 
@@ -55,7 +53,6 @@ protected:
         system(MILAN_MKDIR);
         system("touch ./cli");
         MOCKER(mmCreateProcess).stubs().will(invoke(mmCreateProcessStub));
-        MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_FAILED));
         EXPECT_EQ(2, SimulatorMgr().CreateDeviceSimulator(2, StPlatformType::CHIP_V4_1_0));
         SimulatorMgr().SetSocSide(SocType::HOST);
     }

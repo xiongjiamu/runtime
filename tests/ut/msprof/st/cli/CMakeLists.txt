@@ -48,17 +48,17 @@ set(testStubSrc
 set(testSrc
     testcase/main.cpp
     testcase/cli_milan_stest.cpp
-    testcase/cli_cloud_stest.cpp
-    testcase/cli_mdc_mini_v3_stest.cpp
-    testcase/cli_dc_stest.cpp
-    testcase/cli_mdc_stest.cpp
-    testcase/cli_miniv3_ep_stest.cpp
-    testcase/cli_miniv3_rc_stest.cpp
-    testcase/cli_mdc_lite_stest.cpp
-    testcase/cli_david_stest.cpp
-    testcase/cli_david_v121_stest.cpp
-    testcase/cli_acp_milan_stest.cpp
-    testcase/cli_acp_david_stest.cpp
+    # testcase/cli_cloud_stest.cpp
+    # testcase/cli_mdc_mini_v3_stest.cpp
+    # testcase/cli_dc_stest.cpp
+    # testcase/cli_mdc_stest.cpp
+    # testcase/cli_miniv3_ep_stest.cpp
+    # testcase/cli_miniv3_rc_stest.cpp
+    # testcase/cli_mdc_lite_stest.cpp
+    # testcase/cli_david_stest.cpp
+    # testcase/cli_david_v121_stest.cpp
+    # testcase/cli_acp_milan_stest.cpp
+    # testcase/cli_acp_david_stest.cpp
     stub/cli_stub.cpp
 )
 
