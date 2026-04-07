@@ -2267,12 +2267,15 @@ void ConstructMemWaitValueInstr2Ex(RtStarsMemWaitValueLastInstrFcEx &fc,
     uint64_t waitFailedOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, loadProfDisableStatus2);
     waitFailedOffset = waitFailedOffset / sizeof(uint32_t);
 
-    // load devAddr data from hbm to r2
-    ConstructLoadImm(r2, fcPara.devAddr, opFunc8, fc.loadValue);
+    uint64_t endOffset = offsetof(RtStarsMemWaitValueLastInstrFcEx, end);
+    endOffset = endOffset / sizeof(uint32_t);
 
-    // read value1 to r1
+    // read value1 to r1 (moved outside loop for optimization)
     ConstructLHWI(r1, value1, fc.lhwi3);
     ConstructLLWI(r1, value1, fc.llwi3);
+
+    // load devAddr data from hbm to r2
+    ConstructLoadImm(r2, fcPara.devAddr, opFunc8, fc.loadValue);
 
     // r2 = r2 op value1(r1)
     ConstructOpOp(r2, r1, r2, opFunc3, opFunc7, fc.op);
