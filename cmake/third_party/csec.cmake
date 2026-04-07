@@ -31,9 +31,9 @@ if (ENABLE_OPEN_SRC)
         set(LIBC_SEC_HEADER ${ABL_CSEC}/include)
         add_library(c_sec ALIAS shared_c_sec)
         if(PRODUCT_SIDE STREQUAL "host")
-            install(TARGETS static_c_sec DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime)
+            install(TARGETS static_c_sec DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ)
         else()
-            install(TARGETS shared_c_sec DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime)
+            install(TARGETS shared_c_sec DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ)
         endif()
     else()
         set(LOCAL_SRC_DIR "${CANN_3RD_LIB_PATH}/libboundscheck-v1.1.16")
@@ -112,12 +112,12 @@ if (ENABLE_OPEN_SRC)
         if(PRODUCT_SIDE STREQUAL "device")
             install(FILES
                 ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME}
-                DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+                DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
             )
         else()
             install(FILES
                 ${CSEC_SOURCE_DIR}/lib/${SO_NEW_NAME} ${CSEC_SOURCE_DIR}/lib/${STATIC_NEW_NAME}
-                DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime
+                DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
             )
         endif()    
         set(LIBC_SEC_HEADER ${CSEC_SOURCE_DIR}/include)
