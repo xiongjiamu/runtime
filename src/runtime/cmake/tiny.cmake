@@ -168,6 +168,7 @@ set(libruntime_common_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_event.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_stars.cc
@@ -274,6 +275,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_creator.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_event.cc
     ${RUNTIME_CORE_DIR}/src/dfx/kernel_dfx_info.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 
