@@ -21,6 +21,7 @@
 #include "profiler.hpp"
 #include "thread_local_container.hpp"
 #include "platform/platform_info.h"
+#include "platform_manager_v2.h"
 #undef private
 
 
@@ -89,12 +90,68 @@ drvError_t halGetDeviceSplitMode_rts4(unsigned int dev_id, unsigned int *split_m
     return DRV_ERROR_NONE;
 }
 
-TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo)
+rtError_t rtGetSocSpec_npu_arch_success(const char *label, const char *key, char *val, uint32_t maxLen)
 {
-    rtError_t error;
-    int32_t devid = 0;
-    int64_t val = 0;
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
+    (void)label;
+    (void)key;
+    if ((val == nullptr) || (maxLen == 0U)) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    const std::string npuArch = "2201";
+    if (maxLen <= npuArch.size()) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    (void)strncpy_s(val, maxLen, npuArch.c_str(), npuArch.size());
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_npu_arch_invalid(const char *label, const char *key, char *val, uint32_t maxLen)
+{
+    (void)label;
+    (void)key;
+    if ((val == nullptr) || (maxLen == 0U)) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    const std::string npuArch = "test";
+    if (maxLen <= npuArch.size()) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    (void)strncpy_s(val, maxLen, npuArch.c_str(), npuArch.size());
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_npu_arch_failed(const char *label, const char *key, char *val, uint32_t maxLen)
+{
+    (void)label;
+    (void)key;
+    (void)val;
+    (void)maxLen;
+    return RT_ERROR_NOT_FOUND;
+}
+
+drvError_t halGetSocVersion_npu_arch(uint32_t devId, char_t *socVersion, uint32_t len)
+{
+    (void)devId;
+    if ((socVersion == nullptr) || (len == 0U)) {
+        return DRV_ERROR_INVALID_VALUE;
+    }
+
+    const std::string version = "Ascend910B1";
+    if (len <= version.size()) {
+        return DRV_ERROR_INVALID_VALUE;
+    }
+
+    (void)strncpy_s(socVersion, len, version.c_str(), version.size());
+    return DRV_ERROR_NONE;
+}
+
+void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t &val)
+{
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX, &val);
@@ -113,50 +170,42 @@ TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo)
         .with(mockcpp::any(), mockcpp::any(), outBound(literalStr))
         .will(returnValue(true));
 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_CUBE_CORE_NUM, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    constexpr rtDevAttr attrs[] = {
+        RT_DEV_ATTR_CUBE_CORE_NUM,
+        RT_DEV_ATTR_VECTOR_CORE_NUM,
+        RT_DEV_ATTR_WARP_SIZE,
+        RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE,
+        RT_DEV_ATTR_UBUF_PER_VECTOR_CORE,
+        RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE,
+        RT_DEV_ATTR_L2_CACHE_SIZE,
+        RT_DEV_ATTR_SMP_ID,
+        RT_DEV_ATTR_PHY_CHIP_ID,
+        RT_DEV_ATTR_SUPER_POD_DEVICE_ID,
+        RT_DEV_ATTR_SUPER_POD_SERVER_ID,
+        RT_DEV_ATTR_SUPER_POD_ID,
+        RT_DEV_ATTR_CUST_OP_PRIVILEGE,
+        RT_DEV_ATTR_MAINBOARD_ID
+    };
+    for (const auto attr : attrs) {
+        error = rtsDeviceGetInfo(devid, attr, &val);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+}
 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_VECTOR_CORE_NUM, &val);
+void CheckDeviceInfoNpuArch(int32_t devid, int64_t &val)
+{
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    MOCKER(rtGetSocSpec).stubs().will(invoke(rtGetSocSpec_npu_arch_success));
+    EXPECT_EQ(rtSetDevice(devid), RT_ERROR_NONE);
+    const rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_GT(val, static_cast<int64_t>(0));
+}
 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_WARP_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_UBUF_PER_VECTOR_CORE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SMP_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_PHY_CHIP_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_DEVICE_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_SERVER_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_CUST_OP_PRIVILEGE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAINBOARD_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
+void CheckDeviceInfoVirtualAttrs(int32_t devid, int64_t &val)
+{
     MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts1));
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(val, static_cast<int64_t>(0));
     GlobalMockObject::verify();
@@ -176,6 +225,15 @@ TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo)
     MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts4));
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo)
+{
+    constexpr int32_t devid = 0;
+    int64_t val = 0;
+    CheckDeviceInfoCommonAttrs(devid, val);
+    CheckDeviceInfoNpuArch(devid, val);
+    CheckDeviceInfoVirtualAttrs(devid, val);
 }
 
 TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_1)
@@ -237,6 +295,79 @@ TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_4)
         .will(returnValue(true));
 
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_cache_hit)
+{
+    rtError_t error;
+    int32_t devid = 0;
+    int64_t val = 0;
+
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    MOCKER(rtGetSocSpec).expects(once()).will(invoke(rtGetSocSpec_npu_arch_success));
+    EXPECT_EQ(rtSetDevice(devid), RT_ERROR_NONE);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(2201));
+
+    val = 0;
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(2201));
+}
+
+TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_without_set_device)
+{
+    rtError_t error;
+    int32_t devid = 0;
+    int64_t val = 0;
+    std::string archStr = "2201";
+
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersion_npu_arch));
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .expects(once())
+        .with(std::string("Ascend910B1"), std::string("version"), std::string("NpuArch"), outBound(archStr))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(2201));
+}
+
+TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_platform_invalid)
+{
+    rtError_t error;
+    int32_t devid = 0;
+    int64_t val = 0;
+
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersion_npu_arch));
+    std::string literalStr = "test";
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .with(std::string("Ascend910B1"), std::string("version"), std::string("NpuArch"), outBound(literalStr))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_platform_failed)
+{
+    rtError_t error;
+    int32_t devid = 0;
+    int64_t val = 0;
+
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersion_npu_arch));
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(RT_ERROR_NOT_FOUND));
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
