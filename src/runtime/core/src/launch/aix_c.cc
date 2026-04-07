@@ -276,7 +276,8 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     };
 
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -286,7 +287,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
 
     if (cfgInfo != nullptr) {
@@ -387,7 +388,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         stm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -397,7 +399,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
 
     if (cfgInfo != nullptr) {
@@ -503,7 +505,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         stm->StreamUnLock();
     };
     stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    const uint32_t launchSqeNum = stm->IsTaskGroupUpdate() ? 1U : 2U;
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, launchSqeNum, true);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
@@ -512,7 +515,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+        SaveTaskCommonInfo(kernelTask, dstStm, pos, launchSqeNum);
     }
     AicTaskInitByExtendAgrs(kernelTask, kernelType, coreDim, extendAgrs);
 
