@@ -87,9 +87,9 @@ add_subdirectory(streamio)
 add_subdirectory(stub_utest)
 add_subdirectory(transport)
 add_subdirectory(st/cli)
-# add_subdirectory(st/geoption)
-# add_subdirectory(st/acljson)
-# add_subdirectory(st/api)
+add_subdirectory(st/geoption)
+add_subdirectory(st/acljson)
+add_subdirectory(st/api)
 
 ###################################################################################################
 
