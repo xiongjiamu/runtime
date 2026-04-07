@@ -12,13 +12,10 @@
 message(STATUS "CPACK_CMAKE_SOURCE_DIR = ${CPACK_CMAKE_SOURCE_DIR}")
 message(STATUS "CPACK_CMAKE_CURRENT_SOURCE_DIR = ${CPACK_CMAKE_CURRENT_SOURCE_DIR}")
 message(STATUS "CPACK_CMAKE_BINARY_DIR = ${CPACK_CMAKE_BINARY_DIR}")
-message(STATUS "CPACK_PACKAGE_FILE_NAME = ${CPACK_PACKAGE_FILE_NAME}")
 message(STATUS "CPACK_CMAKE_INSTALL_PREFIX = ${CPACK_CMAKE_INSTALL_PREFIX}")
 message(STATUS "CMAKE_COMMAND = ${CMAKE_COMMAND}")
 message(STATUS "CPACK_TEMPORARY_DIRECTORY = ${CPACK_TEMPORARY_DIRECTORY}")
-message(STATUS "CPACK_VERSION_DEST = ${CPACK_VERSION_DEST}")
 message(STATUS "CPACK_VERSION_SRC = ${CPACK_VERSION_SRC}")
-message(STATUS "CPACK_EXTRA_VERSION_FILES = ${CPACK_EXTRA_VERSION_FILES}")
 
 # 设置 makeself 路径
 set(MAKESELF_EXE ${CPACK_MAKESELF_PATH}/makeself.sh)
@@ -56,17 +53,9 @@ endif()
 # 刪除子工程压缩包，避免打到run包中
 file(REMOVE "${STAGING_DIR}/device-npu-runtime.tar.gz")
 
-if(CPACK_REMOVE_LIB_FILES)
-    message("Remove files from ${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-    file(GLOB ALL_FILES "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib/*")
-
-    file(REMOVE_RECURSE "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/lib")
-endif()
-
 # 生成安装配置文件
-set(CSV_OUTPUT ${CPACK_CMAKE_BINARY_DIR}/filelist.csv)
 execute_process(
-    COMMAND python3 ${CPACK_CMAKE_SOURCE_DIR}/scripts/package/package.py --pkg_name ${CPACK_PACKAGE_PARAM_NAME} --chip_name ${CPACK_SOC} --os_arch linux-${CPACK_ARCH} --version_dir ${CPACK_VERSION} --delivery_dir ${CPACK_CMAKE_BINARY_DIR}
+    COMMAND python3 ${CPACK_CMAKE_SOURCE_DIR}/scripts/package/package.py --pkg_name ${CPACK_PACKAGE_PARAM_NAME} --chip_name ${CPACK_SOC} --os_arch linux-${CMAKE_SYSTEM_PROCESSOR} --version_dir ${CPACK_VERSION} --delivery_dir ${CPACK_CMAKE_BINARY_DIR}
     WORKING_DIRECTORY ${CPACK_CMAKE_BINARY_DIR}
     OUTPUT_VARIABLE result
     ERROR_VARIABLE error
@@ -78,10 +67,6 @@ if (NOT code EQUAL 0)
     message(FATAL_ERROR "Filelist generation failed: ${result}")
 else ()
     message(STATUS "Filelist generated successfully: ${result}")
-
-    if (NOT EXISTS ${CSV_OUTPUT})
-        message(FATAL_ERROR "Output file not created: ${CSV_OUTPUT}")
-    endif ()
 endif ()
 
 string(STRIP "${CPACK_PACKAGE_PARAM_NAME}" PKG_NAME)
