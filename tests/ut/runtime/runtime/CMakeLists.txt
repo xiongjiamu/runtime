@@ -124,7 +124,8 @@ set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/core/src/launch/aix_c.cc
     ${TOP_DIR}/src/runtime/core/src/launch/aicpu_starsv2.cc
     ${TOP_DIR}/src/runtime/core/src/launch/dvpp_starsv2.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/fusion_c.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_c.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_sqe.cc
 
     ${TOP_DIR}/src/runtime/core/src/stream/stream_c.cc
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_stream.cc
@@ -1140,6 +1141,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/abl/libc_sec/include
     ${TOP_DIR}/src/runtime/inc
     ${TOP_DIR}/src/runtime/core/inc_c
+    ${TOP_DIR}/src/runtime/feature/fusion
     ${TOP_DIR}/src/runtime/feature/xpu
     ${TOP_DIR}/src/runtime/feature/dps
     ${TOP_DIR}/src/runtime/inc/context

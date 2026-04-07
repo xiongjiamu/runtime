@@ -457,7 +457,8 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_FEATURE_DIR}/cntnotify/count_notify.cc
     ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
-    ${RUNTIME_CORE_DIR}/src/launch/fusion_c.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_sqe.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
@@ -489,6 +490,7 @@ set(libruntime_cmodel_v200_src_files
 set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_DIR}/src/runtime/inc
     ${RUNTIME_CORE_DIR}/inc_c
+    ${RUNTIME_FEATURE_DIR}/fusion
     ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_DIR}/src/runtime/inc/args
     ${RUNTIME_DIR}/src/runtime/inc/arg_loader
