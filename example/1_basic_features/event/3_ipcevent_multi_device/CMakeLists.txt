@@ -22,14 +22,19 @@ set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "path for 
 include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 ascendc_library(kernels STATIC ../../../kernel_func/write_read_value.cpp)
 
+# 头文件路径
 include_directories(
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../..
 )
+
+# 库文件路径
 link_directories(${ASCEND_CANN_PACKAGE_PATH}/lib64)
 
+# 可执行文件
 add_executable(proc_a proc_a.cpp)
 add_executable(proc_b proc_b.cpp)
 
+# 链接ACL库
 target_link_libraries(proc_a PRIVATE ascendcl)
 target_link_libraries(proc_b PRIVATE ascendcl)

@@ -59,7 +59,7 @@ int main(int argc, char* argv[]) {
     fclose(fp);
     INFO_LOG("Consumer %d: read event handle", consumerId);
 
-    // 3. 打开IPC事件（使用正确接口）
+    // 3. 打开IPC事件
     aclrtEvent ipcEvent = nullptr;
     CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent));
     INFO_LOG("Consumer %d: IPC event opened on device %d", consumerId, deviceId);

@@ -54,7 +54,7 @@ int32_t main() {
     fclose(fp);
     INFO_LOG("Process B: read event handle");
 
-    // 3. 打开IPC事件（正确接口）
+    // 3. 打开IPC事件
     aclrtEvent ipcEvent = nullptr;
     CHECK_ERROR(aclrtIpcOpenEventHandle(handle, &ipcEvent));
     INFO_LOG("Process B: IPC event opened");
