@@ -102,6 +102,7 @@ bool TaskResManage::CreateTaskRes(Stream* stm)
 
 void TaskResManage::ReleaseTaskResource(Stream* stm)
 {
+    UNUSED(stm);
     if (taskRes_ != nullptr) {
         delete[] taskResBaseAddr_;
         taskResBaseAddr_ = nullptr;
