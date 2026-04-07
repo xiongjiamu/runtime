@@ -14,15 +14,9 @@
 
 #include "dev_info.h"
 
-namespace fe {
-class PlatFormInfos;
-} // namespace fe
-
 namespace cce {
 namespace runtime {
 
-uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName);
-void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos);
 void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs);
 
 } // namespace runtime

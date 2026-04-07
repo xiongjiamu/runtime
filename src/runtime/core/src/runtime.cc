@@ -50,6 +50,7 @@
 #include "device.hpp"
 #include "api_impl_creator.hpp"
 #include "dev_info_manage.h"
+#include "soc_info.h"
 #include "global_state_manager.hpp"
 #include "kernel.hpp"
 #include "stream_mem_pool.hpp"
@@ -296,9 +297,8 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     SET_DEV_PROPERTIES(chipTypeValue, props);
 }
 
-void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue)
+void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue, const std::string& socVersion)
 {
-    const std::string socVersion = GlobalContainer::GetUserSocVersion();
     RtIniAttributes iniAttrs = {};
     ParseIniFile(socVersion, iniAttrs);
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs);
@@ -1352,7 +1352,7 @@ rtError_t Runtime::Init()
     rtError_t error = InitChipAndSocType();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    UpdateDevProperties(chipType_);
+    UpdateDevProperties(chipType_, GetSocVersionStrByType(socType_));
     ParseHostCpuModelInfo();
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {

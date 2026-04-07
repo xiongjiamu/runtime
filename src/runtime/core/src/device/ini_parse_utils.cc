@@ -17,7 +17,7 @@
 namespace cce {
 namespace runtime {
 
-uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
+static uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
 {
     std::string strValue;
     uint32_t val = 0U;
@@ -35,7 +35,7 @@ uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
     return val;
 }
 
-void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
+static void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
 {
     const uint32_t normalNum = ReadIniUint32(platInfos, "normal_stream_num");
     const uint32_t normalDepth = ReadIniUint32(platInfos, "normal_stream_depth");
