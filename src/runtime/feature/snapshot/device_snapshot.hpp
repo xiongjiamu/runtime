@@ -21,7 +21,7 @@ namespace runtime {
 typedef struct StreamList {
     uint32_t stmNum;
     rtStream_t stms[RT_MAX_STREAM_NUM];
-} Streamlist_t;
+} StreamList_t;
 
 #define RT_MAX_MODEL_NUM (32 * 1024)
 typedef struct ModelList {

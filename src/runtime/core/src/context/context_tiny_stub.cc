@@ -10,7 +10,7 @@
 #include "context.hpp"
 namespace cce {
 namespace runtime {
-void Context::GetStreamlist(rtStreamlistType_t type, Streamlist_t *stmList)
+void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
 {
     UNUSED(type);
     UNUSED(stmList);
