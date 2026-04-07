@@ -21,9 +21,9 @@ cmake --build build -j
 cmake --install build
 
 # 运行两个进程，输出重定向到日志文件
-./build/proc_a > proc_a.log 2>&1 &
+./build/proc_a 2>&1 | tee proc_a.log &
 pid_a=$!
-./build/proc_b > proc_b.log 2>&1 &
+./build/proc_b 2>&1 | tee proc_b.log &
 pid_b=$!
 
 wait $pid_a $pid_b

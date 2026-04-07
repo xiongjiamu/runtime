@@ -41,20 +41,22 @@ fi
 echo "[INFO] Starting producer on device 0, waiting for $CONSUMER_NUM consumer(s)..."
 
 # 启动生产者（后台）
-./out/proc_a $CONSUMER_NUM > producer.log 2>&1 &
+./out/proc_a $CONSUMER_NUM 2>&1 | tee producer.log &
 PROC_A_PID=$!
 
 # 启动消费者（每个消费者运行在不同的设备上）
+declare -a CONSUMER_PIDS
 for ((i=1; i<=$CONSUMER_NUM; i++)); do
     DEVICE_ID=$i
     echo "[INFO] Starting consumer $i on device $DEVICE_ID"
-    ./out/proc_b $DEVICE_ID $i > consumer_${i}.log 2>&1 &
+    ./out/proc_b $DEVICE_ID $i 2>&1 | tee consumer_${i}.log &
+    CONSUMER_PIDS[$i]=$!
 done
 
 # 等待所有进程结束
 wait $PROC_A_PID
 for ((i=1; i<=$CONSUMER_NUM; i++)); do
-    wait
+    wait ${CONSUMER_PIDS[$i]}
 done
 
 # 检查生产者日志是否成功

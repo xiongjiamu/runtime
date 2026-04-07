@@ -18,6 +18,10 @@ set(RUN_MODE "npu" CACHE STRING "run mode: npu")
 set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type Release/Debug (default Debug)" FORCE)
 set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "path for install()" FORCE)
 
+# Ascend library use to add kernel file to generate ascendc library
+include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
+ascendc_library(kernels STATIC ../../../kernel_func/write_read_value.cpp)
+
 include_directories(
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../..
