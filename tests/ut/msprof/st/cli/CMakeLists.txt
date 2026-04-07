@@ -340,6 +340,7 @@ target_link_options(cli_stest PRIVATE
 
 target_link_libraries(cli_stest PRIVATE
     $<BUILD_INTERFACE:msprof_utestonetrack_pub>
+    profapi_share_st
     c_sec
     json
 )
