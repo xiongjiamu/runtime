@@ -31,6 +31,7 @@
 #include "driver/ascend_hal.h"
 #include "task_submit.hpp"
 #include "platform/platform_info.h"
+#include "platform_manager_v2.h"
 #include "stream_factory.hpp"
 #include "device/device_error_proc.hpp"
 #include "stream_state_callback_manager.hpp"
@@ -38,6 +39,7 @@
 #include "capture_model.hpp"
 #include "capture_model_utils.hpp"
 #include "stars_engine.hpp"
+#include <cctype>
 #include "binary_loader.hpp"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"
@@ -310,6 +312,9 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
         case RT_DEV_ATTR_L2_CACHE_SIZE:
             error = GetDeviceInfoFromPlatformInfo(userDeviceId, "SoCInfo", "l2_size", val);
             break;
+        case RT_DEV_ATTR_NPU_ARCH:
+            error = GetDeviceNpuArch(deviceId, val);
+            break;
         case RT_DEV_ATTR_IS_VIRTUAL:
             unsigned int split_mode;
             drvError_t drvError;
@@ -337,6 +342,64 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     }
 
     return error;
+}
+
+rtError_t ApiImpl::GetDeviceNpuArch(uint32_t deviceId, int64_t *val)
+{
+    Runtime *const rt = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(rt, RT_ERROR_INSTANCE_NULL);
+    Device *const dev = rt->GetDevice(deviceId, 0U, false);
+    if ((dev != nullptr) && (dev->GetNpuArch(*val) == RT_ERROR_NONE)) {
+        return RT_ERROR_NONE;
+    }
+    return QueryNpuArchByDeviceId(deviceId, val);
+}
+
+rtError_t ApiImpl::QueryNpuArchByDeviceId(uint32_t deviceId, int64_t *val)
+{
+    Runtime *const rt = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(rt, RT_ERROR_INSTANCE_NULL);
+
+    std::string socVersion;
+    if (halGetSocVersion != nullptr) {
+        char_t socVersionBuf[SOC_VERSION_LEN] = {};
+        const drvError_t drvRet = halGetSocVersion(deviceId, socVersionBuf, SOC_VERSION_LEN);
+        if (drvRet == DRV_ERROR_NONE) {
+            socVersion = socVersionBuf;
+        } else {
+            RT_LOG(RT_LOG_WARNING,
+                "[drv api] halGetSocVersion failed, device_id=%u, drv_ret=%d, use runtime socType to query socVersion.",
+                deviceId, static_cast<int32_t>(drvRet));
+        }
+    }
+
+    if (socVersion.empty()) {
+        socVersion = GetSocVersionStrByType(rt->GetSocType());
+    }
+    COND_RETURN_ERROR_MSG_INNER(socVersion.empty(), RT_ERROR_INVALID_VALUE,
+        "Get NPU arch failed, invalid socVersion, drv devId=%u.", deviceId);
+
+    std::string strVal;
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socVersion, "version", "NpuArch", strVal);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Get NpuArch failed, socVersion=%s, ret=%d.", socVersion.c_str(), ret);
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    const bool isValid = !strVal.empty() &&
+        std::all_of(strVal.begin(), strVal.end(), [](const char ch) { return std::isdigit(ch) != 0; });
+    if (!isValid) {
+        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is invalid, socVersion=%s.", strVal.c_str(), socVersion.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    try {
+        *val = std::stoll(strVal);
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is invalid, socVersion=%s.", strVal.c_str(), socVersion.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::GetDeviceInfoByAttr(uint32_t deviceId, rtDevAttr attr, int64_t *val)
