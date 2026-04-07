@@ -15,6 +15,7 @@
 #include "driver/ascend_hal.h"
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
+#include "api_impl_event.hpp"
 #include "context.hpp"
 #include "ctrl_stream.hpp"
 #include "engine_stream_observer.hpp"
@@ -137,9 +138,11 @@ Runtime::Runtime() : RuntimeIntf()
     api_ = nullptr;
     apiMbuf_ = nullptr;
     apiSoma_ = nullptr;
+    apiEvent_ = nullptr;
     apiImpl_ = nullptr;
     apiImplMbuf_ = nullptr;
     apiImplSoma_ = nullptr;
+    apiImplEvent_ = nullptr;
     logger_ = nullptr;
     apiError_ = nullptr;
     profiler_ = nullptr;
@@ -907,6 +910,13 @@ rtError_t Runtime::InitApiImplies()
         return RT_ERROR_API_NEW;
     }
     RT_LOG(RT_LOG_INFO, "ApiImplSoma:Runtime_alloc_size %zu", sizeof(ApiImplSoma));
+
+    apiImplEvent_ = CreateImplEventAndGet();
+    if (apiImplEvent_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "create apiImplEvent_ failed");
+        return RT_ERROR_API_NEW;
+    }
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
     return RT_ERROR_NONE;
 }
 
