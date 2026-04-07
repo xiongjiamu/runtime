@@ -335,7 +335,7 @@ struct RtDavidStarsUbdmaDBmodeSqe {
     uint16_t res1;
 
     /* word3 */
-    uint16_t res2;
+    uint16_t source;   // use this reserved field to indicate the task source
     uint8_t kernelCredit;
     uint8_t res3 : 5;
     uint8_t sqeLength : 3;
