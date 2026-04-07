@@ -150,6 +150,7 @@ set(libruntime_src_files_include_for_tiny
 set(libruntime_api_src_files_exclude_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_c_standard_soc.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_soma.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_event.cc
     ${RUNTIME_DIR}/src/runtime/api/api_preload_task.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_dqs.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_snapshot.cc
@@ -274,6 +275,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_creator.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_event.cc
     ${RUNTIME_CORE_DIR}/src/dfx/kernel_dfx_info.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 
