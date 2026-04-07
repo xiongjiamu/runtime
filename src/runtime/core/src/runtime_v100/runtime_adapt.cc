@@ -109,10 +109,12 @@ Runtime::~Runtime()
     api_ = nullptr;
     apiMbuf_ = nullptr;
     apiSoma_ = nullptr;
+    apiEvent_ = nullptr;
 
     DELETE_O(apiImpl_);
     DELETE_O(apiImplMbuf_);
     DELETE_O(apiImplSoma_);
+    DELETE_O(apiImplEvent_);
     DELETE_O(apiError_);
     DELETE_O(logger_);
     DELETE_O(profiler_);
