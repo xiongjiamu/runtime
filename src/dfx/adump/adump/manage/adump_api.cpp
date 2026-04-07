@@ -84,6 +84,11 @@ int32_t AdumpSetDump(const char *dumpConfigData, size_t dumpConfigSize)
     return DumpManager::Instance().SetDumpConfig(dumpConfigData, dumpConfigSize);
 }
 
+int32_t AdumpSetDumpConfig(const DumpConfigInfo configInfo)
+{
+    return DumpManager::Instance().SetDumpConfig(configInfo.dumpConfigData, configInfo.dumpConfigSize, configInfo.dumpConfigPath);
+}
+
 int32_t AdumpUnSetDump()
 {
     return DumpManager::Instance().UnSetDumpConfig();
@@ -99,6 +104,12 @@ int32_t AdumpDumpTensorV2(const std::string &opType, const std::string &opName, 
                         aclrtStream stream)
 {
     return DumpManager::Instance().DumpOperatorV2(opType, opName, tensors, stream);
+}
+
+int32_t AdumpDumpTensorWithCfg(const std::string &opType, const std::string &opName,
+    const std::vector<TensorInfo> &tensors, aclrtStream stream, const DumpCfg& dumpCfg)
+{
+    return DumpManager::Instance().DumpOperatorWithCfg(opType, opName, tensors, stream, dumpCfg);
 }
 
 int32_t AdumpAddExceptionOperatorInfo(const OperatorInfo &opInfo)

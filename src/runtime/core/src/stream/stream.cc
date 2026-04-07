@@ -1094,12 +1094,6 @@ rtError_t Stream::Restore()
     ERROR_RETURN_MSG_INNER(error, "Realloc stream id failed, streamId=%d, deviceId=%u, ret=%d.",
         streamId_, device_->Id_(), error);
 
-    if (taskResMang_ != nullptr) {
-        error = taskResMang_->RePcieHostRegister(this);
-        ERROR_RETURN_MSG_INNER(error, "RePcieHostRegister failed, streamId=%d, deviceId=%u, ret=%d.",
-            streamId_, device_->Id_(), error);
-    }
-
     if (executedTimesSvm_ != nullptr) {
         error = device_->Driver_()->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
@@ -3275,10 +3269,11 @@ rtError_t Stream::UpdateAllPersistentTask()
     }
 
     if (totalSendSqeNum == 0U && parentCaptureStream_ != nullptr) {
-        uint32_t nopSqeNum = 0U;
-        error = ConstructNopTask(this, sqeBufferBackup.get(), nopSqeNum);
-        ERROR_RETURN(error, "construct nop failed.");
-        totalSendSqeNum += nopSqeNum;
+        error = Context_()->NopTask(this);
+        ERROR_RETURN(error, "construct nop failed, stream_id=%d.", streamId_);
+
+        RT_LOG(RT_LOG_INFO, "construct nop success, stream_id=%d.", streamId_);
+        return RT_ERROR_NONE;
     }
 
     if (totalSendSqeNum > 0U) {
@@ -4253,12 +4248,6 @@ void Stream::Destructor() {
     }
 }
 
-rtError_t Stream::ModelAbortById(uint32_t modelId)
-{
-    UNUSED(modelId);
-    return RT_ERROR_NONE;
-}
-
 uint8_t Stream::GetGroupId() const
 {
     uint8_t groupId = UNINIT_GROUP_ID;
@@ -4543,44 +4532,44 @@ bool Stream::IsStreamFull(const uint32_t head, const uint32_t tail, const uint32
 
 void Stream::GetTaskEventIdOrNotifyId(TaskInfo *taskInfo, int32_t &eventId, uint32_t &notifyId, uint64_t &devAddr) const
 {
-    EventRecordTaskInfo *eventRecordTaskInfo = nullptr;
-    EventWaitTaskInfo *eventWaitTaskInfo = nullptr;
-    EventResetTaskInfo *eventResetTaskInfo = nullptr;
-    NotifyWaitTaskInfo* notifyWaitTaskInfo = nullptr;
-    NotifyRecordTaskInfo *notifyRecordInfo = nullptr;
-    MemWriteValueTaskInfo *memWriteValueTaskInfo = nullptr;
-    MemWaitValueTaskInfo *memWaitValueTaskInfo = nullptr;
+    EventRecordTaskInfo *eventRecordTask = nullptr;
+    EventWaitTaskInfo *eventWaitTask = nullptr;
+    EventResetTaskInfo *eventResetTask = nullptr;
+    NotifyWaitTaskInfo* notifyWaitTask = nullptr;
+    NotifyRecordTaskInfo *notifyRecord = nullptr;
+    MemWriteValueTaskInfo *memWriteValueTask = nullptr;
+    MemWaitValueTaskInfo *memWaitValueTask = nullptr;
 
     switch (taskInfo->type) {
         case TS_TASK_TYPE_EVENT_RECORD:
-            eventRecordTaskInfo = &(taskInfo->u.eventRecordTaskInfo);
-            eventId = eventRecordTaskInfo->eventid;
+            eventRecordTask = &(taskInfo->u.eventRecordTaskInfo);
+            eventId = eventRecordTask->eventid;
             break;
         case TS_TASK_TYPE_STREAM_WAIT_EVENT:
-            eventWaitTaskInfo = &(taskInfo->u.eventWaitTaskInfo);
-            eventId = eventWaitTaskInfo->eventId;
+            eventWaitTask = &(taskInfo->u.eventWaitTaskInfo);
+            eventId = eventWaitTask->eventId;
             break;
         case TS_TASK_TYPE_EVENT_RESET:
-            eventResetTaskInfo = &(taskInfo->u.eventResetTaskInfo);
-            eventId = eventResetTaskInfo->eventid;
+            eventResetTask = &(taskInfo->u.eventResetTaskInfo);
+            eventId = eventResetTask->eventid;
             break;
         case TS_TASK_TYPE_NOTIFY_WAIT:
-            notifyWaitTaskInfo = &(taskInfo->u.notifywaitTask);
-            notifyId = notifyWaitTaskInfo->notifyId;
+            notifyWaitTask = &(taskInfo->u.notifywaitTask);
+            notifyId = notifyWaitTask->notifyId;
             break;
         case TS_TASK_TYPE_NOTIFY_RECORD:
-            notifyRecordInfo = &(taskInfo->u.notifyrecordTask);
-            notifyId = notifyRecordInfo->notifyId;
+            notifyRecord = &(taskInfo->u.notifyrecordTask);
+            notifyId = notifyRecord->notifyId;
             break;
         case TS_TASK_TYPE_CAPTURE_RECORD:
         case TS_TASK_TYPE_MEM_WRITE_VALUE:
-            memWriteValueTaskInfo = &taskInfo->u.memWriteValueTask;
-            devAddr = memWriteValueTaskInfo->devAddr;
+            memWriteValueTask = &taskInfo->u.memWriteValueTask;
+            devAddr = memWriteValueTask->devAddr;
             break;
         case TS_TASK_TYPE_CAPTURE_WAIT:
         case TS_TASK_TYPE_MEM_WAIT_VALUE:
-            memWaitValueTaskInfo = &taskInfo->u.memWaitValueTask;
-            devAddr = memWaitValueTaskInfo->devAddr;
+            memWaitValueTask = &taskInfo->u.memWaitValueTask;
+            devAddr = memWaitValueTask->devAddr;
             break;
 
         default:
@@ -4975,9 +4964,9 @@ rtError_t Stream::UpdateSnapShotSqe()
         }
     }
 
-    Stream * const defaultStream = context_->DefaultStream_();
+    Stream * const stm = context_->GetCtrlSQStream();
     constexpr uint32_t waitTimeout = 1000u * 60u * 10u; // 超时等待十分钟
-    const rtError_t error = defaultStream->Synchronize(false, waitTimeout);
+    const rtError_t error = stm->Synchronize(false, waitTimeout);
     ERROR_RETURN(error, "Synchronize failed, streamId=%u, retCode=%#x.", Id_(), error);
     return RT_ERROR_NONE;
 }
@@ -5001,10 +4990,10 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
             "DevMemAlloc failed, retCode=%#x.", error);
     updateTask->stream->RecordDevMemAddr(sqeDeviceAddr);
 
-    error = UpdateTaskH2DSubmit(updateTask, context_->DefaultStream_(), sqeDeviceAddr);
+    error = UpdateTaskH2DSubmit(updateTask, context_->GetCtrlSQStream(), sqeDeviceAddr);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "h2d task submit failed, ret=%d", error);
  
-    error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->DefaultStream_());
+    error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->GetCtrlSQStream());
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }

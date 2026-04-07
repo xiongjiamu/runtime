@@ -41,12 +41,13 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "printf.hpp"
+#include "task_manager.h"
 
 namespace cce {
 namespace runtime {
 constexpr uint32_t FREE_EVENT_QUEUE_SIZE = 64U * 1024U;
 constexpr uint32_t SQ_ID_MEM_POOL_INIT_COUNT = 1024U;
-constexpr uint32_t WAIT_PRINTF_THREAD_TIME_MAX = 10U;
+constexpr uint32_t WAIT_PRINTF_THREAD_TIME_MAX = 1000U;
 
 RawDevice::RawDevice(const uint32_t devId)
     : GroupDevice(),
@@ -213,7 +214,9 @@ rtError_t RawDevice::InitRawDriver()
                            static_cast<uint32_t>(error), deviceId_);
 
     // fix drvMemGetAttribute bug
-    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, 2); // 2 is FEATURE_SVM_GET_USER_MALLOC_ATTR
+    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_GET_USER_MALLOC_ATTR);
+
+    isDrvSupportRegisterQueryAndGetAttr_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
 
     driver_ = devDrv;
     return error;
@@ -521,6 +524,8 @@ rtError_t RawDevice::Init()
     ERROR_RETURN_MSG_INNER(error, "Failed to init StreamSyncEsched, retCode=%#x", static_cast<uint32_t>(error));
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+
+    RefreshTaskFuncPointer(chipType);
 
     error = GET_CHIP_FEATURE_SET(chipType, featureSet_);
     ERROR_RETURN_MSG_INNER(error, "Failed to get feature, chipType=%d, device_id=%u, retCode=%#x", chipType,
@@ -1661,15 +1666,28 @@ void RawDevice::CreateFreeEventQueue()
 
 Stream* RawDevice::GetCtrlStream(Stream * const stream) const
 {
+    // dc,cloud继续用ctrl stm,stars形态用ctrl sq
     if ((Runtime::Instance()->GetDisableThread())   /* virtual situation, not enough sq for ctrlsq */
         && (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_STREAM_CTRL))
         && (GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ))
         && (CtrlStream_() != nullptr)) {
         return CtrlStream_();
+    } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return GetCtrlSQ().GetStream();
     } else {
         return stream;
     }
 }
+
+bool RawDevice::IsCtrlSQStream(Stream * const stream) const
+{
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return (stream == GetCtrlSQ().GetStream());
+    } else {
+        return false;
+    }
+}
+
 bool RawDevice::AllocHcclIndex(uint16_t &hcclIndex, uint16_t stmid)
 {
     if (hcclStreamSize_ >= MAX_HCCL_STREAM_NUM) {
@@ -2187,7 +2205,6 @@ rtError_t RawDevice::InitSimtPrintInfo()
 
 rtError_t RawDevice::ParseSimtPrintInfo()
 {
-    std::unique_lock<std::mutex> l(printfMtx_);
     if (!simtEnable_) {
         return RT_ERROR_NONE;
     }
@@ -2205,7 +2222,6 @@ rtError_t RawDevice::ParseSimtPrintInfo()
 
 rtError_t RawDevice::ParseSimdPrintInfo()
 {
-    std::unique_lock<std::mutex> l(printfMtx_);
     if (!simdEnable_) {
         return RT_ERROR_NONE;
     }
@@ -2223,13 +2239,21 @@ rtError_t RawDevice::ParseSimdPrintInfo()
 
 rtError_t RawDevice::ParsePrintInfo()
 {
+    std::unique_lock<std::mutex> l(printfMtx_);
+    // 最多等待200ms，或被WakeUpPrintf唤醒
+    (void)printfCv_.wait_for(l, std::chrono::milliseconds(200));
     ParseSimdPrintInfo();
     ParseSimtPrintInfo();
     ++parseCounter_;
     return RT_ERROR_NONE;
 }
 
-void RawDevice::WaitForParsePrintf() const
+void RawDevice::WakeUpPrintf()
+{
+    printfCv_.notify_one();
+}
+
+void RawDevice::WaitForParsePrintf()
 {
     if (!engine_->isEnablePrintfThread()) {
         RT_LOG(RT_LOG_DEBUG, "The print thread is not enabled.");
@@ -2238,16 +2262,17 @@ void RawDevice::WaitForParsePrintf() const
     uint64_t curParseCounter = parseCounter_;
     uint32_t i = 0;
 
-    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread!");
+    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, print count=%llu!", curParseCounter);
+    WakeUpPrintf();
     while (curParseCounter == parseCounter_) {
         if (i == WAIT_PRINTF_THREAD_TIME_MAX) {
             break;
         }
         i++;
-        (void)mmSleep(100U);
+        (void)mmSleep(1U);
     }
     curParseCounter = parseCounter_;
-    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss!");
+    RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss, print count=%llu!", curParseCounter);
 }
 
 
@@ -2322,6 +2347,9 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* ca
         auto posIt = std::find(posList.begin(), posList.end(), endGraphNotifyPos);
         if (posIt != posList.end()) {
             posList.erase(posIt);
+        } else {
+            captureModelExeInfoLock_.unlock();
+            return RT_ERROR_NONE;
         }
 
         numOfPos = posList.size();
