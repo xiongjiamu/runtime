@@ -2571,9 +2571,8 @@ rtError_t rtGetC2cCtrlAddr(uint64_t *addr, uint32_t *len)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->GetC2cCtrlAddr(addr, len);
-    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    const rtError_t ret = apiInstance->GetC2cCtrlAddr(addr, len);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
