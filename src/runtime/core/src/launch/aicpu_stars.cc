@@ -29,6 +29,30 @@ namespace runtime {
 TIMESTAMP_EXTERN(rtKernelLaunch_CpuArgLoad);
 
 namespace {
+static void SetAicpuTaskFlags(TaskInfo *kernelTask, uint32_t flag, uint32_t kernelType,
+    const rtAicpuArgsEx_t *argsInfo, const TaskCfg *taskCfg)
+{
+    kernelTask->u.aicpuTaskInfo.aicpuFlags = flag;
+    kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(kernelType);
+    kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, taskCfg, flag);
+}
+
+static rtError_t LoadAicpuArgsViaPool(Stream *stm, const rtAicpuArgsEx_t *argsInfo,
+    TaskInfo *kernelTask, bool conditionalSetName = true, bool handleMaxOffset = false)
+{
+    StarsArgLoaderResult result = {};
+    rtError_t error = stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to load cpu Kernel args via pool, retCode=%#x", error);
+    SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
+    if (!conditionalSetName || (argsInfo->soNameAddrOffset != 0) || (argsInfo->kernelNameAddrOffset != 0)) {
+        const void *soName = (handleMaxOffset && argsInfo->soNameAddrOffset == MAX_UINT32_NUM) ? nullptr :
+            RtPtrToPtr<const void*>(RtPtrToPtr<char_t*>(result.kerArgs) + argsInfo->soNameAddrOffset);
+        SetNameArgs(kernelTask, soName, (RtPtrToPtr<char_t*>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
+    }
+    if (result.stmArgPos != UINT32_MAX) { kernelTask->stmArgPos = result.stmArgPos; }
+    return RT_ERROR_NONE;
+}
+
 rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint32_t coreDim,
     const rtCpuKernelArgs_t* const cpuKernelArgs, const TaskCfg& taskCfg, Stream* const stm, const uint32_t flag)
 {
@@ -71,24 +95,11 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
         RT_LOG(RT_LOG_INFO, "Force cpy args device_id=%u, stream_id=%d, task_id=%u.", curCtx->Device_()->Id_(), stm->Id_(),
             kernelTask->id);
     } else {
-        StarsArgLoaderResult result = {};
-        error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
+        error = LoadAicpuArgsViaPool(stm, argsInfo, kernelTask);
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args via pool, retCode=%#x", error);
-        SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
-        if ((argsInfo->soNameAddrOffset != 0) || (argsInfo->kernelNameAddrOffset != 0)) {
-            SetNameArgs(
-                kernelTask, (RtPtrToPtr<char_t*, void*>(result.kerArgs) + argsInfo->soNameAddrOffset),
-                (RtPtrToPtr<char_t*, void*>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
-        }
-        if (result.stmArgPos != UINT32_MAX) {
-            kernelTask->stmArgPos = result.stmArgPos;
-        }
     }
 
-    kernelTask->u.aicpuTaskInfo.aicpuFlags = flag;
-    kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(kernelType);
-    kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, &taskCfg, flag);
+    SetAicpuTaskFlags(kernelTask, flag, kernelType, argsInfo, &taskCfg);
     RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u, "
         "isNoNeedH2DCopy=%u, cpuParamHeadOffset=%zu, kernel_type=%u, flag=0x%x, timeout=%" PRIu64
         "us, blkdim=%u.", curCtx->Device_()->Id_(), stm->Id_(), kernelTask->id, stm->GetModelNum(),
@@ -132,25 +143,11 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
         SetNameArgs(kernelTask, kernelSoName,
             (RtPtrToPtr<char_t*>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
     } else {
-        StarsArgLoaderResult result = {};
-        error =
-            stm->LoadArgsInfo(argsInfo, true, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT});
+        error = LoadAicpuArgsViaPool(stm, argsInfo, kernelTask, false, true);
         ERROR_GOTO(error, ERROR_FREE, "Failed to load cpu Kernel args via pool, retCode=%#x", error);
-        SetAicpuArgs(kernelTask, result.kerArgs, argsInfo->argsSize, result.handle);
-        const void* poolKernelSoName =
-            argsInfo->soNameAddrOffset == MAX_UINT32_NUM ?
-                nullptr :
-                RtPtrToPtr<const void*>(RtPtrToPtr<char_t*>(result.kerArgs) + argsInfo->soNameAddrOffset);
-        SetNameArgs(
-            kernelTask, poolKernelSoName, (RtPtrToPtr<char_t*>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
-        if (result.stmArgPos != UINT32_MAX) {
-            kernelTask->stmArgPos = result.stmArgPos;
-        }
     }
 
-    kernelTask->u.aicpuTaskInfo.aicpuFlags = flag;
-    kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(kernelType);
-    kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, nullptr, flag);
+    SetAicpuTaskFlags(kernelTask, flag, kernelType, argsInfo, nullptr);
     RT_LOG(RT_LOG_INFO, "Force flag device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u "
         "isNoNeedH2DCopy=%u, kernl_type=%u, flag=0x%x, timeout=%" PRIu64 "us, kernelFlag=0x%x, blkdim=%u",
         curCtx->Device_()->Id_(), streamId, kernelTask->id, stm->GetModelNum(), stm->NonSupportModelCompile(),
