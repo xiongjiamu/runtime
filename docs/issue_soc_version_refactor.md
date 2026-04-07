@@ -75,12 +75,14 @@ struct RtIniAttributes {
 
 修改后:
   Runtime::Init()
-    └─ IniAttrsInit(chipType)
-        ├─ ParseIniFile(socType, iniAttrs_)         // 统一读取 INI 配置
-        ├─ UpdateDevPropertiesFromIniAttrs(chipType) // INI 值覆盖 DevProperties
+    └─ UpdateDevProperties(chipType, socVersion)
+        ├─ RtIniAttributes iniAttrs = {}             // 局部变量（非成员变量）
+        ├─ ParseIniFile(socVersion, iniAttrs)         // 统一读取 INI 配置
+        ├─ UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs) // INI 值覆盖 DevProperties
         │   └─ CompareAndUpdate()                   // 逐字段比对更新
         ├─ devPropsUpdateFunc(props)                // 仅保留必须的运行时查询
-        └─ starsPendingMax_ = props.rtsqDepth * 3/4
+        ├─ starsPendingMax_ = props.rtsqDepth * 3/4
+        └─ 刷新 propertiesMap_ / curChipProperties_ / NpuDriver / RawDevice 缓存副本
 ```
 
 ### 3. INI 覆盖规则
@@ -88,7 +90,7 @@ struct RtIniAttributes {
 新增 `ini_parse_utils` 工具，所有平台统一调用：
 
 ```cpp
-void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
+void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs);
 ```
 
 覆盖规则（`CompareAndUpdate`）：
@@ -111,7 +113,7 @@ void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs);
 | 新增 | `core/src/device/ini_parse_utils.cc` | INI 解析工具实现 |
 | 修改 | `inc/device/device_properties.h` | DevProperties 新增 16 个字段（L312-L327） |
 | 修改 | `inc/device/dev_info.h` | RtMacroValue → RtIniAttributes（4 字段）；macroInitFunc → devPropsUpdateFunc |
-| 修改 | `core/src/runtime.cc` | 新增 IniAttrsInit / CompareAndUpdate / UpdateDevPropertiesFromIniAttrs（L260-L319） |
+| 修改 | `core/src/runtime.cc` | 新增 UpdateDevProperties / CompareAndUpdate / UpdateDevPropertiesFromIniAttrs（L255-L342），含缓存刷新逻辑 |
 | 修改 | 各平台 `config/*/dev_info_reg.cc` | 注册 16 个新字段默认值（mc32dm11a 待适配） |
 | 新增 | `config/910_B_93/dev_info_proc_func.cc` | 新建，使用 devPropsUpdateFunc 动态调整 baseAicpuStreamId |
 | 删除 | 11 个平台 `core/platform/*/dev_info_proc_func.cc` | 移除旧的 macroInitFunc 初始化逻辑 |

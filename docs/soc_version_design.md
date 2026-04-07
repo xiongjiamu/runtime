@@ -1577,7 +1577,7 @@ enum Feature {
 
 **重构前**（已删除）：
 ```cpp
-// 旧代码，已由 IniAttrsInit() 替代
+// 旧代码，已由 UpdateDevProperties() 替代
 void Runtime::MacroInit(const rtChipType_t chipTypeVal)
 {
     macroValue_.rtsqDepth = 4096U;
@@ -1594,15 +1594,15 @@ void Runtime::MacroInit(const rtChipType_t chipTypeVal)
     }
 }
 
-// 重构后（core/src/runtime.cc L301-L319）：
-void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+// 重构后（core/src/runtime.cc L302-L342）：
+void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue, const std::string& socVersion)
 {
-    const rtSocType_t socType = GlobalContainer::GetSocType();
-    ParseIniFile(socType, iniAttrs_);                         // 统一读 ini
-    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_); // CompareAndUpdate 更新 DevProperties
+    RtIniAttributes iniAttrs = {};                             // 局部变量（非成员变量）
+    ParseIniFile(socVersion, iniAttrs);                        // 统一读 ini（入参为 socVersion 字符串）
+    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs);   // CompareAndUpdate 更新 DevProperties
     // 仅 910_B_93 有 devPropsUpdateFunc（动态调整 baseAicpuStreamId）
     DevDynInfoProcFunc func{};
-    if (GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE && func.devPropsUpdateFunc != nullptr) {
+    if ((GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE) && (func.devPropsUpdateFunc != nullptr)) {
         DevProperties props;
         GET_DEV_PROPERTIES(chipTypeValue, props);
         func.devPropsUpdateFunc(props);
@@ -1611,6 +1611,26 @@ void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
     DevProperties finalProps;
     if (GET_DEV_PROPERTIES(chipTypeValue, finalProps) == RT_ERROR_NONE) {
         starsPendingMax_ = finalProps.rtsqDepth * 3U / 4U;
+
+        // 刷新 Runtime 缓存
+        propertiesMap_[chipTypeValue] = finalProps;
+        if (chipTypeValue == GetChipType()) {
+            curChipProperties_ = finalProps;
+        }
+        // 刷新 NpuDriver 缓存（仅在已构造时）
+        Driver* const npuDrv = driverFactory_.GetDriverIfCreated(NPU_DRIVER);
+        if (npuDrv != nullptr) {
+            npuDrv->RefreshDevProperties(finalProps);
+        }
+        // 刷新已有 RawDevice 缓存（仅匹配 chipType）
+        for (uint32_t i = 0U; i <= RT_MAX_DEV_NUM; i++) {
+            for (uint32_t j = 0U; j < tsNum_; j++) {
+                Device* const dev = devices_[i][j].GetVal();
+                if ((dev != nullptr) && (dev->GetChipType() == chipTypeValue)) {
+                    dev->RefreshDevProperties(finalProps);
+                }
+            }
+        }
     }
 }
 
@@ -1671,7 +1691,7 @@ void ParseIniFile(rtSocType_t socType, RtIniAttributes& iniAttrs)
 }
 ```
 
-在线场景：setdevice 的时候，才知道芯片型号；离线场景：setsocversion 的时候才读出来。两种场景均调用 `IniAttrsInit(chipType)`。
+在线场景：setdevice 的时候，才知道芯片型号；离线场景：setsocversion 的时候才读出来。两种场景均调用 `UpdateDevProperties(chipType, socVersion)`。
 
 涉及到的芯片调度规格有（**注意：以下为重构前的旧结构体，已被 `RtIniAttributes` + `DevProperties` 替代**）：
 
@@ -1723,8 +1743,8 @@ struct DevDynInfoProcFunc {
 - **直接删除（4 个）**：maxSinkTaskNum, pctraceFileLength, pctraceFileHead, maxModelNum
 
 **初始化流程**（已实现）：
-- 离线场景：`rtSetSocVersion` → `IniAttrsInit(chipType)` 从 ini 读取配置并更新 DevProperties
-- 在线场景：`Runtime::Init()` → `IniAttrsInit(chipType)` 同样的流程
+- 离线场景：`rtSetSocVersion` → `UpdateDevProperties(chipType, socVersion)` 从 ini 读取配置并更新 DevProperties
+- 在线场景：`Runtime::Init()` → `UpdateDevProperties(chipType, socVersion)` 同样的流程
 - DevProperties 按芯片类型隔离存储在 Map 中，支持多芯片并存场景
 
 以上需要保留的调度规格，参考MDC芯片定义在芯片ini中：

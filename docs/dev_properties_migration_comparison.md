@@ -11,9 +11,9 @@
 | 项目 | 修改前 | 修改后 |
 |------|--------|--------|
 | 属性存储 | `RtMacroValue`（全局静态变量） | `DevProperties`（按芯片类型存储在Map中） |
-| 初始化入口 | `MacroInit()` → `MacroInitDefault()` → 平台 `macroInitFunc()` | `IniAttrsInit()` → `ParseIniFile()` → `UpdateDevPropertiesFromIniAttrs()` → 平台 `devPropsUpdateFunc()` |
+| 初始化入口 | `MacroInit()` → `MacroInitDefault()` → 平台 `macroInitFunc()` | `UpdateDevProperties()` → `ParseIniFile()` → `UpdateDevPropertiesFromIniAttrs()` → 平台 `devPropsUpdateFunc()` |
 | 默认值来源 | `MacroInitDefault()` 硬编码 + 平台 `proc_func` 覆盖 | `config/*/dev_info_reg.cc` 静态初始化（编译期确定） |
-| INI覆盖 | 仅部分平台（610_lite、adc）在 `proc_func` 中调用 `ParseIniFile` | 所有平台统一在 `IniAttrsInit()` 中通过 `ParseIniFile` + `CompareAndUpdate` 覆盖 |
+| INI覆盖 | 仅部分平台（610_lite、adc）在 `proc_func` 中调用 `ParseIniFile` | 所有平台统一在 `UpdateDevProperties()` 中通过 `ParseIniFile` + `CompareAndUpdate` 覆盖 |
 | 动态调整 | 在 `macroInitFunc` 中完成所有动态逻辑 | 静态值在 `config/*/dev_info_reg.cc`，仅保留必须运行时查询的动态逻辑在 `devPropsUpdateFunc`（当前仅 910_B_93 使用） |
 
 ### 1.2 字段分类
@@ -36,15 +36,19 @@
             → 平台函数设置所有字段（部分平台调用ParseIniFile覆盖）
         → starsPendingMax_ = macroValue_.rtsqDepth * 3/4
 
-修改后 (runtime.cc L301-L319):
+修改后 (runtime.cc L302-L342):
   Runtime::Init() (L1334)
-    → IniAttrsInit(chipType)                                    // L301
-        → ParseIniFile(socType, iniAttrs_)                      // L304: 从INI文件读取流配置
-        → UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs_)  // L305: INI值覆盖DevProperties
-            → GET_DEV_PROPERTIES → CompareAndUpdate各字段 → SET_DEV_PROPERTIES  // L276-L298
-        → GET_DEV_INFO_PROC_FUNC → devPropsUpdateFunc(props)   // L307-L313: 平台动态调整
+    → UpdateDevProperties(chipType, socVersion)                 // L302
+        → RtIniAttributes iniAttrs = {}                         // L304: 局部变量
+        → ParseIniFile(socVersion, iniAttrs)                    // L305: 从INI文件读取流配置
+        → UpdateDevPropertiesFromIniAttrs(chipType, iniAttrs)   // L306: INI值覆盖DevProperties
+            → GET_DEV_PROPERTIES → CompareAndUpdate各字段 → SET_DEV_PROPERTIES  // L271-L299
+        → GET_DEV_INFO_PROC_FUNC → devPropsUpdateFunc(props)   // L308-L314: 平台动态调整
             → SET_DEV_PROPERTIES
-        → starsPendingMax_ = finalProps.rtsqDepth * 3/4         // L315-L318
+        → starsPendingMax_ = finalProps.rtsqDepth * 3/4         // L318
+        → 刷新 propertiesMap_ / curChipProperties_ 缓存         // L321-L324
+        → 刷新 NpuDriver 缓存副本                                // L327-L330
+        → 刷新已有 RawDevice 缓存副本（仅匹配 chipType）          // L333-L341
 ```
 
 ---
@@ -86,7 +90,7 @@
 | rtsqReservedTaskNum | - | 不存在 | 0 | dev_info_reg 静态初始化（新增） | 不变 |
 | taskPoolSizeFromMacroValue/RtsqDepth | false | dev_info_reg | false | dev_info_reg（字段重命名） | 不变 |
 
-**特殊说明**: 修改前该平台在 `proc_func` 中调用 `ParseIniFile` 对 maxAllocStreamNum、maxTaskNumPerStream、maxAllocHugeStreamNum、maxTaskNumPerHugeStream 进行INI覆盖。修改后此逻辑统一到 `IniAttrsInit` 中，且 `devPropsUpdateFunc` 为 `nullptr`（无平台动态调整）。
+**特殊说明**: 修改前该平台在 `proc_func` 中调用 `ParseIniFile` 对 maxAllocStreamNum、maxTaskNumPerStream、maxAllocHugeStreamNum、maxTaskNumPerHugeStream 进行INI覆盖。修改后此逻辑统一到 `UpdateDevProperties` 中，且 `devPropsUpdateFunc` 为 `nullptr`（无平台动态调整）。
 
 ---
 
@@ -197,7 +201,7 @@
 | rtsqReservedTaskNum | - | 不存在 | 0 | dev_info_reg 静态初始化（新增） | 不变 |
 | taskPoolSizeFromMacroValue/RtsqDepth | false | dev_info_reg | false | dev_info_reg（字段重命名） | 不变 |
 
-**特殊说明**: 修改前该平台在 `proc_func` 中也调用了 `ParseIniFile`（仅覆盖 `maxTaskNumPerStream`）。修改后统一走 `IniAttrsInit`。`devPropsUpdateFunc` 为 `nullptr`。
+**特殊说明**: 修改前该平台在 `proc_func` 中也调用了 `ParseIniFile`（仅覆盖 `maxTaskNumPerStream`）。修改后统一走 `UpdateDevProperties`。`devPropsUpdateFunc` 为 `nullptr`。
 
 ---
 
@@ -515,7 +519,7 @@
 
 ### 4.2 修改后（所有平台统一支持）
 
-所有平台统一通过 `IniAttrsInit()` → `ParseIniFile()` → `UpdateDevPropertiesFromIniAttrs()` 支持以下字段的INI覆盖：
+所有平台统一通过 `UpdateDevProperties()` → `ParseIniFile()` → `UpdateDevPropertiesFromIniAttrs()` 支持以下字段的INI覆盖：
 
 | INI字段 (SoCInfo节) | 覆盖的DevProperties字段 | 覆盖条件 |
 |---------------------|----------------------|---------|

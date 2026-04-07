@@ -173,27 +173,27 @@
   - `uint32_t normalStreamDepth = 0U;`
   - `uint32_t hugeStreamNum = 0U;`
   - `uint32_t hugeStreamDepth = 0U;`
-- [x] 更新 `Runtime` 类中成员变量名 `macroValue_` → `iniAttrs_`
+- [x] 更新 `Runtime` 类中成员变量名 `macroValue_` → 已删除（`iniAttrs` 改为 `UpdateDevProperties` 中的局部变量）
 
 ### Step 4.2 实现 ParseIniFile 统一读取
 
 - [x] 新建 `inc/device/ini_parse_utils.h`（头文件）
 - [x] 新建 `core/src/device/ini_parse_utils.cc`（实现）
-- [x] 实现 `ReadIniUint32()` — 统一的 uint32 读取函数（含 UINT32_MAX 溢出检查）
+- [x] 实现 `ReadIniUint32()` — 统一的 uint32 读取函数（使用 `stoull` 防止 32 位平台溢出检测失效，含 UINT32_MAX 溢出检查）
 - [x] 实现 `InitStreamInfo()` — 读取 4 个 ini 字段到 RtIniAttributes
-- [x] 实现 `ParseIniFile()` — 通过 PlatformInfoManager 获取平台信息后调用 InitStreamInfo
+- [x] 实现 `ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)` — 入参从 `rtSocType_t` 改为 `socVersion` 字符串，通过 PlatformInfoManager 获取平台信息后调用 InitStreamInfo
 - [x] ini 字段不存在或解析失败时，RtIniAttributes 中对应字段保持 0
 
 ### Step 4.3 实现比对更新逻辑
 
-- [x] 实现 `CompareAndUpdate()`（`core/src/runtime.cc:260-273`）：
+- [x] 实现 `CompareAndUpdate()`（`core/src/runtime.cc:255-269`）：
   - RtIniAttributes 值为 0 → 不更新，保留 DevProperties 原值（打 INFO 日志）
   - RtIniAttributes 值非 0 且与 DevProperties 值一致 → 无需更新（打 INFO 日志）
   - RtIniAttributes 值非 0 但与 DevProperties 值不一致 → 打 **WARNING** 日志，以 ini 值为准更新
-- [x] 实现 `UpdateDevPropertiesFromIniAttrs()`（`core/src/runtime.cc:276-298`）：
+- [x] 实现 `UpdateDevPropertiesFromIniAttrs()`（`core/src/runtime.cc:271-300`）：
   - [x] `maxAllocStreamNum` ← `normalStreamNum`
   - [x] `rtsqDepth` ← `normalStreamDepth`
-  - [x] `maxTaskNumPerStream` ← `normalStreamDepth`（场景二先计算 `normalStreamDepth - rtsqReservedTaskNum`）
+  - [x] `maxTaskNumPerStream` ← `normalStreamDepth`（场景二先计算 `normalStreamDepth - rtsqReservedTaskNum`，含下溢防护：`normalStreamDepth <= rtsqReservedTaskNum` 时跳过更新）
   - [x] `maxAllocHugeStreamNum` ← `hugeStreamNum`
   - [x] `maxTaskNumPerHugeStream` ← `hugeStreamDepth`
 - [x] 通过 `SET_DEV_PROPERTIES` 写回 `DevInfoManage`
@@ -210,12 +210,18 @@
 - [x] 将 `MACRO_VALUE_INIT_FUNC` 替换为 `DEV_PROPS_UPDATE_FUNC`
 - [x] 将 `DevDynInfoProcFunc.macroInitFunc` 替换为 `DevDynInfoProcFunc.devPropsUpdateFunc`
 - [x] 新建 `config/910_B_93/dev_info_proc_func.cc`（使用 `devPropsUpdateFunc` = `UpdateDevProps910B`）
-- [x] 清理 `runtime.cc` 中 `MacroInit()` 函数，替换为 `IniAttrsInit()`（L301-L319）
+- [x] 清理 `runtime.cc` 中 `MacroInit()` 函数，替换为 `UpdateDevProperties(chipType, socVersion)`（L302-L342），`iniAttrs` 为局部变量，`ParseIniFile` 入参从 `rtSocType_t` 改为 `socVersion` 字符串
 - [ ] ⚠️ `config/mc32dm11a/dev_info_proc_func.cc` 仍使用旧 `macroInitFunc` 模式，待迁移或删除
 
 ---
 
-## 阶段五：其他工作项
+## 阶段五：缓存同步与其他工作项
+
+### Step 5.0 UpdateDevProperties 后同步刷新缓存副本
+
+- [x] `UpdateDevProperties()` 末尾刷新 `propertiesMap_[chipType]` 和 `curChipProperties_`（`runtime.cc:321-324`）
+- [x] `NpuDriver` 新增 `RefreshDevProperties()` 方法，在 `UpdateDevProperties()` 中调用（`runtime.cc:327-330`），仅在 `NpuDriver` 已构造时刷新
+- [x] 遍历已创建的 `RawDevice` 对象，仅刷新 `chipType` 匹配的 device 缓存（`runtime.cc:333-341`）
 
 ### Step 5.1 cce_file 目录名修改
 
