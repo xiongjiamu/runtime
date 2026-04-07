@@ -139,6 +139,10 @@ public:
     void EraseStream(Stream * const stm);
     rtError_t ReportCacheTrack(uint32_t cacheFlag);
 
+    void CallApiBegin(const uint16_t profileType, const uint64_t dataSize,
+        const uint16_t cpyDirection) const;
+    void CallApiEnd(const rtError_t retCode, const uint32_t devId) const;
+
 private:
     Api *api_;
     ApiProfileDecorator *apiProfileDecorator_;

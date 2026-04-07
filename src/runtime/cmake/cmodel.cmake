@@ -260,6 +260,7 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_event.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 
     # for V100
@@ -363,6 +364,7 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_david.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 

@@ -1323,13 +1323,13 @@ rtError_t ApiProfileDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEven
     return error;
 }
 
-rtError_t ApiProfileDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
-{
-    CallApiBegin(RT_PROF_API_OPEN_EVENT_HANDLE);
-    const rtError_t error = impl_->IpcOpenEventHandle(handle, event);
-    CallApiEnd(error);
-    return error;
-}
+// rtError_t ApiProfileDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
+// {
+//     CallApiBegin(RT_PROF_API_OPEN_EVENT_HANDLE);
+//     const rtError_t error = impl_->IpcOpenEventHandle(handle, event);
+//     CallApiEnd(error);
+//     return error;
+// }
 
 }  // namespace runtime
 }  // namespace cce

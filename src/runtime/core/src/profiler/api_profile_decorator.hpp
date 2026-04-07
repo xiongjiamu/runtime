@@ -95,7 +95,7 @@ public:
     rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
     rtError_t GetEventID(Event * const evt, uint32_t * const evtId) override;
     rtError_t IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle) override;
-    rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) override;
+    // rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) override;
     // memory API
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
