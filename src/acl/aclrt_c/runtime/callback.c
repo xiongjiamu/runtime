@@ -17,6 +17,7 @@ extern "C" {
 
 aclError aclrtSubscribeReport(uint64_t threadId, aclrtStream stream) {
   return rtSubscribeReport(threadId, (rtStream_t)stream);
+
 }
 
 aclError aclrtLaunchCallback(aclrtCallback fn, void *userData,
