@@ -44,7 +44,6 @@
 #include "platform/platform_info.h"
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
-#include "soc_info.h"
 #include "ini_parse_utils.h"
 #include "runtime_keeper.h"
 #include "utils.h"
@@ -299,7 +298,7 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
 
 void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue)
 {
-    const std::string socVersion = GetSocVersionStrByType(GlobalContainer::GetSocType());
+    const std::string socVersion = GlobalContainer::GetUserSocVersion();
     RtIniAttributes iniAttrs = {};
     ParseIniFile(socVersion, iniAttrs);
     UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs);
