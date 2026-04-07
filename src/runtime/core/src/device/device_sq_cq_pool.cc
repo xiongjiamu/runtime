@@ -201,25 +201,21 @@ rtError_t DeviceSqCqPool::AllocSqCq(const uint32_t allcocNum, rtDeviceSqCqInfo_t
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqList)
+rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqInfo)
 {
     RT_LOG(RT_LOG_DEBUG, "deviceId=%u, tsId=%u", device_->Id_(), device_->DevGetTsId());
-    COND_RETURN_INFO((sqCqList == nullptr), RT_ERROR_INVALID_VALUE,
-        "sqCqList is nullptr, deviceId=%u.", device_->Id_());
-    rtDeviceSqCqInfo_t sqCqInfo = {};
-    rtError_t error = AllocSqCqFromDrv(&sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
+    COND_RETURN_INFO((sqCqInfo == nullptr), RT_ERROR_INVALID_VALUE,
+        "sqCqInfo is nullptr, deviceId=%u.", device_->Id_());
+    rtError_t error = AllocSqCqFromDrv(sqCqInfo, TSDRV_FLAG_NO_SQ_MEM, PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT);
     COND_RETURN_INFO((error != RT_ERROR_NONE), error, "alloc sq cq, retCode=0x%#x.",
         static_cast<uint32_t>(error));
-    error = AllocSqRegVirtualAddr(sqCqInfo.sqId, sqCqInfo.sqRegVirtualAddr);
-    /* Failure rollback: The SQ and CQ requested in the current loop need to be released;
-        instead, those obtained in previous loops are retained in the freeList. */
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)FreeSqCqToDrv(sqCqInfo.sqId, sqCqInfo.cqId),
+    error = AllocSqRegVirtualAddr(sqCqInfo->sqId, sqCqInfo->sqRegVirtualAddr);
+    /* Failure rollback: Free the SQ/CQ just allocated from driver */
+    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)FreeSqCqToDrv(sqCqInfo->sqId, sqCqInfo->cqId),
         "Failed to alloc sq reg addr, retCode=0x%#x.", static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_DEBUG, "Alloc SqCq: sq_id=%u, cq_id=%u, virtualAddr=%u, error=%u",
-        sqCqInfo.sqId, sqCqInfo.cqId, sqCqInfo.sqRegVirtualAddr, error);
-    
-    *sqCqList = sqCqInfo;
+        sqCqInfo->sqId, sqCqInfo->cqId, sqCqInfo->sqRegVirtualAddr, error);
 
     return RT_ERROR_NONE;
 }
