@@ -440,3 +440,17 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     delete captureModel;
     delete captureModel1;
 }
+
+TEST_F(SnapshotTest, SnapShotProcessRestore4)
+{
+    MOCKER_CPP(&ContextManage::SnapShotDeviceRestore).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
+    MOCKER_CPP(&ContextManage::SnapShotResourceRestore).stubs()
+        .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));  
+    error = ContextManage::SnapShotProcessRestore();
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = ContextManage::SnapShotProcessRestore();
+    EXPECT_EQ(error, RT_ERROR_DRV_NOT_SUPPORT);
+}
