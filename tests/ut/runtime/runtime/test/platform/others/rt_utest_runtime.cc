@@ -21,6 +21,7 @@
 #include "raw_device.hpp"
 #include "platform/platform_info.h"
 #include "soc_info.h"
+#include "dev_info_manage.h"
 #include "thread_local_container.hpp"
 
 #undef private
@@ -167,6 +168,12 @@ TEST_F(ChipRuntimeTest, UpdateDevProperties)
 
     rtInstance->UpdateDevProperties(CHIP_CLOUD, "");
 
+    // Verify DevProperties values after UpdateDevProperties for CHIP_CLOUD
+    DevProperties cloudProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, cloudProps), RT_ERROR_NONE);
+    EXPECT_EQ(cloudProps.rtsqDepth, 4096U);
+    EXPECT_EQ(Runtime::starsPendingMax_, cloudProps.rtsqDepth * 3U / 4U);
+
     rtInstance->UpdateDevProperties(CHIP_ADC, "");
 
     rtInstance->UpdateDevProperties(CHIP_DC, "");
@@ -182,6 +189,32 @@ TEST_F(ChipRuntimeTest, UpdateDevProperties)
     rtInstance->UpdateDevProperties(CHIP_AS31XM1, "");
 
     rtInstance->UpdateDevProperties(CHIP_610LITE, "");
+}
+
+TEST_F(ChipRuntimeTest, UpdateDevPropertiesFromIniAttrs_PartialOverride)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+
+    DevProperties origProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, origProps), RT_ERROR_NONE);
+
+    // Only set normalStreamDepth, leave others as 0 (should not override)
+    RtIniAttributes iniAttrs = {};
+    iniAttrs.normalStreamDepth = 8192U;
+
+    rtInstance->UpdateDevPropertiesFromIniAttrs(CHIP_CLOUD, iniAttrs);
+
+    DevProperties updatedProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, updatedProps), RT_ERROR_NONE);
+    // normalStreamDepth overrides rtsqDepth
+    EXPECT_EQ(updatedProps.rtsqDepth, 8192U);
+    // normalStreamNum was 0, should keep original
+    EXPECT_EQ(updatedProps.maxAllocStreamNum, origProps.maxAllocStreamNum);
+    // hugeStreamNum was 0, should keep original
+    EXPECT_EQ(updatedProps.maxAllocHugeStreamNum, origProps.maxAllocHugeStreamNum);
+
+    // Restore original props
+    SET_DEV_PROPERTIES(CHIP_CLOUD, origProps);
 }
 
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)
