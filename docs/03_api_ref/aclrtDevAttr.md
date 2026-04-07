@@ -21,6 +21,7 @@ typedef enum {
     ACL_DEV_ATTR_CUST_OP_PRIVILEGE = 406U,
     ACL_DEV_ATTR_MAINBOARD_ID = 407U,
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,
+    ACL_DEV_ATTR_NPU_ARCH = 601U,
 } aclrtDevAttr;
 ```
 
@@ -46,6 +47,7 @@ typedef enum {
 | ACL_DEV_ATTR_CUST_OP_PRIVILEGE | 表示查询自定义算是否可以执行更多的系统调用权限。<br>取值如下：<br><br>  - 0：自定义算子执行系统调用权限受控（例如不能执行Write操作）。<br>  - 1：自定义算子可以执行更多的系统调用权限。 |
 | ACL_DEV_ATTR_MAINBOARD_ID | 主板ID。 |
 | ACL_DEV_ATTR_IS_VIRTUAL | 是否为昇腾虚拟化实例。<br><br>  - 0：不是昇腾虚拟化实例，是物理机。<br>  - 1：是昇腾虚拟化实例，可能是虚拟机或容器。 |
+| ACL_DEV_ATTR_NPU_ARCH | NPU架构类型。当前通过芯片对应的 `socVersion` 从 platform 配置项 `NpuArch` 获取。 |
 
 ## 了解AI Core、Cube Core、Vector Core的关系
 
@@ -63,4 +65,3 @@ typedef enum {
 -   当AI数据处理核心单元是AI Core以及单独的Vector Core：AI Core和Vector Core都拥有独立的Scalar调度单元。
 
     ![](figures/逻辑架构图-4.png)
-
