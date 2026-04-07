@@ -784,6 +784,7 @@ target_link_options(profapi_share_st PRIVATE
 )
 
 target_include_directories(profapi_share_st PRIVATE
+    ${libmsprofHeaderDir}
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/inc
     ${MSPROF_SOURCE_DIR}/dvvp/analyze/inc
     ${MSPROF_SOURCE_DIR}/dvvp
