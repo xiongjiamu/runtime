@@ -23,14 +23,14 @@ static uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldNam
     uint32_t val = 0U;
     (void)platInfos->GetPlatformRes("SoCInfo", fieldName, strValue);
     try {
-        const unsigned long ulVal = std::stoul(strValue);
-        if (ulVal > UINT32_MAX) {
-            RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%lu] exceeds uint32 max, ignore.", fieldName, ulVal);
+        const unsigned long long ullVal = std::stoull(strValue);
+        if (ullVal > UINT32_MAX) {
+            RT_LOG(RT_LOG_ERROR, "ini field[%s] value[%llu] exceeds uint32 max, ignore.", fieldName, ullVal);
             return 0U;
         }
-        val = static_cast<uint32_t>(ulVal);
+        val = static_cast<uint32_t>(ullVal);
     } catch (...) {
-        RT_LOG(RT_LOG_EVENT, "ini field[%s] value[%s] is invalid.", fieldName, strValue.c_str());
+        RT_LOG(RT_LOG_ERROR, "ini field[%s] value[%s] is invalid.", fieldName, strValue.c_str());
     }
     return val;
 }
@@ -63,19 +63,19 @@ static void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInf
 void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)
 {
     if (socVersion.empty()) {
-        RT_LOG(RT_LOG_WARNING, "socVersion is empty.");
+        RT_LOG(RT_LOG_ERROR, "socVersion is empty.");
         return;
     }
 
     if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
-        RT_LOG(RT_LOG_WARNING, "init failed.");
+        RT_LOG(RT_LOG_ERROR, "init failed.");
         return;
     }
 
     fe::OptionalInfos optInfos;
     fe::PlatFormInfos platInfos;
     if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) {
-        RT_LOG(RT_LOG_WARNING, "Get infos failed.");
+        RT_LOG(RT_LOG_ERROR, "Get infos failed.");
         return;
     }
 

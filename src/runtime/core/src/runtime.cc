@@ -61,8 +61,6 @@ namespace runtime {
 namespace {
 constexpr uint32_t TSD_OK = 0U;
 constexpr int64_t RTS_INVALID_HARDWARE_VERSION = 0xFFFFFFFFFFFFFFFFLL;
-constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
-
 constexpr uint32_t  TSD_SUBPROCESS_NUM_EXCEED_THE_LIMIT = 100U;
 constexpr uint32_t  TSD_SUBPROCESS_BINARY_FILE_DAMAGED = 101U;
 constexpr uint32_t  TSD_DEVICE_DISCONNECTED = 102U;
@@ -73,8 +71,6 @@ constexpr uint32_t  MONITOR_THREAD_MAX_WAIT_TIMES = 10U;
 constexpr uint32_t  TSD_CLOSE_EX_FLAG_QUICK_CLOSE = 1U;
 constexpr uint32_t  PAGE_FAULT_CNT_THRESHOLD = 5000U; // 单次aicore可能发生最多缺页数量48*48 
 constexpr uint64_t  PAGE_FAULT_TIME_THRESHOLD = 2000U;
-constexpr int32_t FEATURE_TRSDRV_SQ_DEVICE_MEM_PRIORITY = 0;
-constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 constexpr uint32_t KERNEL_INFO_EXT_MAX = 4096U;
 enum AiCpuProfilingConfig : uint32_t {
     PROFILING_FEATURE_SWITCH = 0U,       // bit0 means profiling start or profiling stop
@@ -288,8 +284,14 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
 
     if ((iniAttrs.normalStreamDepth != 0U) && (props.rtsqReservedTaskNum > 0U)) {
-        const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
-        CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+        if (iniAttrs.normalStreamDepth <= props.rtsqReservedTaskNum) {
+            RT_LOG(RT_LOG_WARNING,
+                "normalStreamDepth[%u] <= rtsqReservedTaskNum[%u], skip maxTaskNumPerStream update.",
+                iniAttrs.normalStreamDepth, props.rtsqReservedTaskNum);
+        } else {
+            const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
+            CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+        }
     } else if (iniAttrs.normalStreamDepth != 0U) {
         CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
     }
