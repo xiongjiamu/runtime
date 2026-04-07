@@ -76,7 +76,7 @@ if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
     unset(PKG_NAME)
 else()
     install(TARGETS ascend_hal_stub
-        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
     )
 endif()
 

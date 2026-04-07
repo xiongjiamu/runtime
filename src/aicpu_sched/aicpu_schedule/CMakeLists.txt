@@ -364,11 +364,11 @@ if(${PRODUCT_SIDE} STREQUAL host)
 
     if(ENABLE_OPEN_SRC)
         install(TARGETS host_aicpu_scheduler_so
-            DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime
+            DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64 COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
         )
     else()
         install(TARGETS host_aicpu_scheduler_so
-            DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+            DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL PERMISSIONS OWNER_READ GROUP_READ
         )
     endif()
 

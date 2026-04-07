@@ -192,7 +192,7 @@ set_target_properties(alog
 )
 
 install(TARGETS alog
-    DESTINATION ${DEVICE_LIBRARY_PATH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+    DESTINATION ${DEVICE_LIBRARY_PATH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
 )
 
 ############################# ![ascend610/ascend610Lite/ascend610Lite] ###################################
@@ -251,5 +251,5 @@ target_link_libraries(unified_dlog
 )
 
 install(TARGETS unified_dlog
-    DESTINATION ${DEVICE_LIBRARY_PATH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+    DESTINATION ${DEVICE_LIBRARY_PATH} ${INSTALL_OPTIONAL} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
 )
