@@ -14,7 +14,7 @@
 
 using namespace cce::runtime;
 
-class IniAttrsInitValueTest : public testing::Test {
+class UpdateDevPropertiesValueTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
@@ -35,7 +35,7 @@ protected:
     }
 };
 
-TEST_F(IniAttrsInitValueTest, IniAttrsInitValue)
+TEST_F(UpdateDevPropertiesValueTest, UpdateDevPropertiesValue)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);

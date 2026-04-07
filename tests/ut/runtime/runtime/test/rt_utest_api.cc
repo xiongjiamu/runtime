@@ -3903,18 +3903,18 @@ TEST_F(ApiTest, rtGetSocVersion)
 
     drvStubInit(SOC_ASCEND310B1);
     rtInstance->InitSocType();
-    rtInstance->IniAttrsInit(CHIP_MINI_V3);
+    rtInstance->UpdateDevProperties(CHIP_MINI_V3);
 
     drvStubInit(SOC_ASCEND310B1);
     rtInstance->InitSocType();
-    rtInstance->IniAttrsInit(CHIP_MINI_V3);
+    rtInstance->UpdateDevProperties(CHIP_MINI_V3);
 
     drvStubInit(SOC_Hi3796CV300ES);
     rtInstance->InitSocType();
 
     drvStubInit(SOC_ASCEND320T);
     rtInstance->InitSocType();
-    rtInstance->IniAttrsInit(CHIP_ASCEND_031);
+    rtInstance->UpdateDevProperties(CHIP_ASCEND_031);
 
     // restore soc type
     drvStubInit(socBak);

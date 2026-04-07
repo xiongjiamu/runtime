@@ -615,21 +615,21 @@ TEST_F(CloudV2RuntimeTest, ut_AiCpuProfilerStart_00)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2RuntimeTest, IniAttrsInitCloudV2)
+TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtInstance->IniAttrsInit(CHIP_910_B_93);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93);
 
     MOCKER(halSupportFeature).stubs().will(returnValue(false));
 
-    rtInstance->IniAttrsInit(CHIP_910_B_93);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93);
 
     rtInstance->MonitorNumAdd(1U);
 
-    rtInstance->IniAttrsInit(CHIP_910_B_93);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93);
     GlobalMockObject::reset();
     // Restore to the initial system value
-    rtInstance->IniAttrsInit(CHIP_910_B_93);
+    rtInstance->UpdateDevProperties(CHIP_910_B_93);
 }
 
 TEST_F(CloudV2RuntimeTest, ut_GetDcacheLockMixPath_CloudV2_FileExistsInSoDir) {

@@ -297,7 +297,7 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     SET_DEV_PROPERTIES(chipTypeValue, props);
 }
 
-void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
+void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue)
 {
     const rtSocType_t socType = GlobalContainer::GetSocType();
     RtIniAttributes iniAttrs = {};
@@ -1353,7 +1353,7 @@ rtError_t Runtime::Init()
     rtError_t error = InitChipAndSocType();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    IniAttrsInit(chipType_);
+    UpdateDevProperties(chipType_);
     ParseHostCpuModelInfo();
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {

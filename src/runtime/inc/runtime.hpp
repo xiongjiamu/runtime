@@ -519,7 +519,7 @@ public:
         bool isDeviceSetResetOp = false) const override;
     rtError_t GetUserDevIdByDeviceId(const uint32_t deviceId, uint32_t * const userDevId,
         const bool isDeviceSetResetOp = false, const bool ignoredError = false, const bool checkLog = false) const;
-    void IniAttrsInit(const rtChipType_t chipTypeValue) override;
+    void UpdateDevProperties(const rtChipType_t chipTypeValue) override;
     rtError_t BinaryLoad(const Device *const device, Program * const prog);
     rtError_t BinaryGetFunction(const Program * const prog, const uint64_t tilingKey,
                                 Kernel ** const funcHandle) const;
