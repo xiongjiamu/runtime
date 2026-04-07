@@ -76,10 +76,10 @@ set(HOST_PROTOBUF_STATIC_CXXFLAGS "${HOST_PROTOBUF_STATIC_CXXFLAGS} ${PROTOBUF_S
 # ==========================================================================================================
 # 3. Find Existing Libraries & Protoc
 # ==========================================================================================================
-# 优先搜索 LD_LIBRARY_PATH 里的 bin，然后搜索 PROTOBUF_LIB_CACHE_DIR 的 bin
+# 优先搜索 LD_LIBRARY_PATH 里的 bin,然后搜索 PROTOBUF_LIB_CACHE_DIR 的 bin
 find_program(PROTOC_PATH protoc PATHS ${PROTOBUF_LIB_CACHE_DIR}/bin ${LD_BIN_PATHS} NO_DEFAULT_PATH)
 
-# 优先搜索 LD_LIBRARY_PATH 里的 lib，然后搜索 PROTOBUF_LIB_CACHE_DIR
+# 优先搜索 LD_LIBRARY_PATH 里的 lib,然后搜索 PROTOBUF_LIB_CACHE_DIR
 find_library(ASCEND_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
 find_library(HOST_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
 
@@ -111,37 +111,31 @@ if (NEED_BUILD_PROTOBUF)
     endif ()
 
     # 解析 abseil 源码包路径
-    if (EXISTS ${CANN_3RD_LIB_PATH}/abseil-cpp-20230802.1.tar.gz)
+    if(EXISTS ${CANN_3RD_LIB_PATH}/abseil-cpp-20230802.1.tar.gz)
         set(ABSEIL_PATH ${CANN_3RD_LIB_PATH}/abseil-cpp-20230802.1.tar.gz)
     else()
         set(ABSEIL_PATH ${CANN_3RD_LIB_PATH}/abseil-cpp/abseil-cpp-20230802.1.tar.gz)
     endif()
 
-    if (NOT EXISTS "${ABSEIL_PATH}" OR NOT EXISTS "${PROTOBUF_PATH}")
-        set(REQ_URL "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
-        set(ABS_REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
-        ExternalProject_Add(protobuf_src_dl URL ${REQ_URL} DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/ TLS_VERIFY OFF DOWNLOAD_NO_EXTRACT 1 CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND "")
-        ExternalProject_Add(abseil_src_dl URL ${ABS_REQ_URL} DOWNLOAD_DIR ${PROTOBUF_DL_DIR}/abseil-cpp/ TLS_VERIFY OFF DOWNLOAD_NO_EXTRACT 1 CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND "")
-        ExternalProject_Add(protobuf_src
-            DOWNLOAD_COMMAND ""
-            COMMAND tar -zxf ${PROTOBUF_DL_DIR}/protobuf-25.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}
-            COMMAND tar -zxf ${PROTOBUF_DL_DIR}/abseil-cpp/abseil-cpp-20230802.1.tar.gz --strip-components 1 -C ${SOURCE_DIR}/third_party/abseil-cpp
-            PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch && cd ${SOURCE_DIR}/third_party/abseil-cpp && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf-hide_absl_symbols.patch
-            CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND ""
-        )
-        add_dependencies(protobuf_src protobuf_src_dl abseil_src_dl)
-    else()
-        ExternalProject_Add(protobuf_src
-            DOWNLOAD_COMMAND ""
-            COMMAND tar -zxf ${PROTOBUF_PATH} --strip-components 1 -C ${SOURCE_DIR}
-            COMMAND tar -zxf ${ABSEIL_PATH} --strip-components 1 -C ${SOURCE_DIR}/third_party/abseil-cpp
-            PATCH_COMMAND cd ${SOURCE_DIR} && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf_25.1_change_version.patch && cd ${SOURCE_DIR}/third_party/abseil-cpp && patch -p1 < ${RUNTIME_DIR}/cmake/third_party/protobuf-hide_absl_symbols.patch
-            CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_COMMAND ""
-        )
+    if(NOT EXISTS ${ABSEIL_PATH} OR NOT EXISTS ${PROTOBUF_PATH})
+        set(PROTOBUF_PATH "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
     endif()
+    ExternalProject_Add(protobuf_src
+            URL ${PROTOBUF_PATH}
+            DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/protobuf
+            TLS_VERIFY OFF
+            SOURCE_DIR ${PROTOBUF_SRC_DIR}
+            PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf_25.1_change_version.patch
+            CONFIGURE_COMMAND ""
+            BUILD_COMMAND ""
+            INSTALL_COMMAND ""
+    )
+    include(${CMAKE_CURRENT_LIST_DIR}/abseil-cpp.cmake)
+    add_dependencies(protobuf_shared_build abseil_build)
 
     # 如果只要头文件而无需全部编译，单独提取包含头文件的安装
     if (ASCEND_PROTOBUF_STATIC_LIB AND NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+        message("11111111111111111111111 test for single header")
         ExternalProject_Add(protobuf_headers_only_build
             DEPENDS protobuf_src SOURCE_DIR ${PROTOBUF_SRC_DIR} DOWNLOAD_COMMAND "" UPDATE_COMMAND "" CONFIGURE_COMMAND "" BUILD_COMMAND ""
             INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${PROTOBUF_HOST_DIR}/include
