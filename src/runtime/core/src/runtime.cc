@@ -127,7 +127,6 @@ static const std::unordered_map<std::string, rtArchType_t> archMap_ = {
     {"15", ARCH_END}
 };
 
-RtIniAttributes Runtime::iniAttrs_ = {};
 uint32_t Runtime::starsPendingMax_ = 0U;
 uint32_t Runtime::maxProgramNum_ = 0U;
 
@@ -301,8 +300,9 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
 void Runtime::IniAttrsInit(const rtChipType_t chipTypeValue)
 {
     const rtSocType_t socType = GlobalContainer::GetSocType();
-    ParseIniFile(socType, iniAttrs_);
-    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs_);
+    RtIniAttributes iniAttrs = {};
+    ParseIniFile(socType, iniAttrs);
+    UpdateDevPropertiesFromIniAttrs(chipTypeValue, iniAttrs);
 
     DevDynInfoProcFunc func{};
     if ((GET_DEV_INFO_PROC_FUNC(chipTypeValue, func) == RT_ERROR_NONE) && (func.devPropsUpdateFunc != nullptr)) {
