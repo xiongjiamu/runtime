@@ -49,5 +49,5 @@ target_link_options(kernel_load_platform PRIVATE
 )
 
 install(TARGETS kernel_load_platform
-    DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+    DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime PERMISSIONS OWNER_READ GROUP_READ
 )
