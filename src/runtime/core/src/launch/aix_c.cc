@@ -264,7 +264,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);, "launch kernel prepare failed.");
     mixType = registeredKernel->GetMixType();
     RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
-            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", mixType());
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", mixType);
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
         "Mix kernel check failed, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType, static_cast<uint32_t>(error));
