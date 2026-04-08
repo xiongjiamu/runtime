@@ -603,6 +603,11 @@ public:
         return curChipProperties_.MaxKernelCredit;
     }
 
+    const DevProperties &GetCurChipProperties() const
+    {
+        return curChipProperties_;
+    }
+
     Context *CurrentContext() const override;
     driverType_t GetDriverType() const;
 

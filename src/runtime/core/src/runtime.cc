@@ -4762,9 +4762,7 @@ rtError_t Runtime::AllocAiCpuStreamId(int32_t &id)
     const int32_t tmpId = aicpuStreamIdBitmap_->AllocId();
     COND_RETURN_ERROR_MSG_INNER(tmpId < 0, RT_ERROR_STREAM_AICPU_ALLOC_FAIL,
         "Alloc aicpu stream id=%d, can not be less than 0", tmpId);
-    DevProperties props;
-    GET_DEV_PROPERTIES(GetChipType(), props);
-    id = static_cast<int32_t>(static_cast<uint32_t>(tmpId) | props.baseAicpuStreamId);
+    id = static_cast<int32_t>(static_cast<uint32_t>(tmpId) | curChipProperties_.baseAicpuStreamId);
     return RT_ERROR_NONE;
 }
 
@@ -4809,10 +4807,8 @@ rtError_t Runtime::TaskAbortCallBack(int32_t devId, rtTaskAbortStage_t stage, ui
 
 void Runtime::FreeAiCpuStreamId(const int32_t id)
 {
-    DevProperties freeProps;
-    GET_DEV_PROPERTIES(GetChipType(), freeProps);
-    const uint32_t tmpId = static_cast<uint32_t>(id) & (~freeProps.baseAicpuStreamId);
-    if (tmpId < freeProps.baseAicpuStreamId) {
+    const uint32_t tmpId = static_cast<uint32_t>(id) & (~curChipProperties_.baseAicpuStreamId);
+    if (tmpId < curChipProperties_.baseAicpuStreamId) {
         aicpuStreamIdBitmap_->FreeId(static_cast<int32_t>(tmpId));
     } else {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Free aicpu stream id=%d, tmpId=%u", id, tmpId);
@@ -6308,8 +6304,7 @@ uint32_t GetRuntimeStreamNum(void)
 {
     Runtime *rt = Runtime::Instance();
     if ((rt != nullptr) && IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION)) {
-        DevProperties stmProps;
-        GET_DEV_PROPERTIES(rt->GetChipType(), stmProps);
+        const DevProperties &stmProps = rt->GetCurChipProperties();
         RT_LOG(RT_LOG_DEBUG, "StreamCnt=%u", stmProps.rsvAicpuStreamNum);
         return stmProps.maxAllocStreamNum + stmProps.rsvAicpuStreamNum;
     }
