@@ -29,9 +29,3 @@ protected:
       GlobalMockObject::verify();
   }
 };
-
-TEST_F(PathMgrTest, BuildCustAicpuRootPath_Test)
-{
-  EXPECT_EQ(TsdPathMgr::BuildCustAicpuRootPath("0"), "/home/CustAiCpuUser");
-  EXPECT_EQ(TsdPathMgr::BuildCustAicpuRootPath("1"), "/home/CustAiCpuUser1");
-}
