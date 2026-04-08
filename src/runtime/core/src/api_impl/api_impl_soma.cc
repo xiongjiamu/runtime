@@ -99,28 +99,21 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
         if (mempool->GetIPC()) {
             rtError_t error = mempool->RemoveIpcMem(RtPtrToValue<void*>(ptr));
             COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release va to the IPC memory pool, ptr=%#" PRIx64, RtPtrToValue(ptr));
-            rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(mempool);
-            uint64_t va = RtPtrToValue(ptr);
-            AicpuOpType opType = AicpuOpType::FREE;
-            SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
-            error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
+        }
+        else {
+            rtError_t error = SomaApi::FreeToMemPool(ptr);
             COND_RETURN_ERROR(
-            error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%#" PRIx64, va, RtPtrToValue<void*>(memPool));
-            return error;
+                error != RT_ERROR_NONE, error, "Failed to release va to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
+                RtPtrToValue(ptr), stm->Id_());
+            RT_LOG(
+                RT_LOG_INFO, "The va is successfully released to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
+                RtPtrToValue(ptr), stm->Id_());
         }
         rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(mempool);
         uint64_t va = RtPtrToValue(ptr);
-        rtError_t error = SomaApi::FreeToMemPool(ptr);
-        COND_RETURN_ERROR(
-            error != RT_ERROR_NONE, error, "Failed to release va to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
-            RtPtrToValue(ptr), stm->Id_());
-        RT_LOG(
-            RT_LOG_INFO, "The va is successfully released to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.",
-            RtPtrToValue(ptr), stm->Id_());
-
         AicpuOpType opType = AicpuOpType::FREE;
         SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
-        error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
+        rtError_t error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
         COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
         COND_RETURN_ERROR(
             error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%#" PRIx64, va, RtPtrToValue<void*>(memPool));
