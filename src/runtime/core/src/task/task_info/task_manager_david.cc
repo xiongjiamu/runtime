@@ -36,6 +36,7 @@
 #include "maintenance_task.h"
 #include "davinci_kernel_task.h"
 #include "task_info.h"
+#include "ccu_task.hpp"
 #include "error_code.h"
 #include "task_manager.h"
 #include "task_manager_david.h"
@@ -295,89 +296,6 @@ uint32_t GetSendSqeNumForDirectWqeTask(const TaskInfo * const taskInfo)
 }
 #endif
 
-#if F_DESC("CcuLaunchTask")
-void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_CCU_LAUNCH;
-    taskInfo->typeName = const_cast<char_t*>("CCU");
-
-    CcuLaunchTaskInfo *ccuLaunchTsk = &(taskInfo->u.ccuLaunchTask);
-    ccuLaunchTsk->errInfo.err = 0U;
-    ccuLaunchTsk->dieId = ccuInfo->dieId;
-    ccuLaunchTsk->missionId = ccuInfo->missionId;
-    ccuLaunchTsk->ccu_size = (ccuInfo->argSize == RT_CCU_SQE_ARGS_LEN_128B) ? 0U : 1U;
-    ccuLaunchTsk->instStartId = ccuInfo->instStartId;
-    ccuLaunchTsk->instCnt = ccuInfo->instCnt;
-    ccuLaunchTsk->timeout = ccuInfo->timeout;
-    ccuLaunchTsk->key = ccuInfo->key;
-    ccuLaunchTsk->args = RtPtrToPtr<uint32_t *, uint64_t*>(ccuInfo->args);
-    return;
-}
-
-static void PrintErrorInfoForCcuLaunchTask(TaskInfo *taskInfo, const uint32_t devId)
-{
-    CcuLaunchTaskInfo *ccuLaunchTsk = &(taskInfo->u.ccuLaunchTask);
-    Stream *const reportStream = GetReportStream(taskInfo->stream);
-    if ((ccuLaunchTsk->errInfo.err & STARS_CCU_EXIST_ERROR) != 0U) {
-        STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL,
-            "CCU Launch task error status [%#x], subStatus [%#x], device_id=%u, stream_id=%d, "
-            "task_id=%hu, udie_id=%u, missionId=%hu, sq_id=%u.",
-            ccuLaunchTsk->errInfo.info.status, ccuLaunchTsk->errInfo.info.subStatus,
-            devId, reportStream->Id_(), taskInfo->id, ccuLaunchTsk->dieId,
-            ccuLaunchTsk->missionId, reportStream->GetSqId());
-    } else {
-        STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL,
-            "CCU Launch task error device_id=%u, stream_id=%d, "
-            "task_id=%hu, udie_id=%u, missionId=%hu, sq_id=%u.",
-            devId, reportStream->Id_(), taskInfo->id, ccuLaunchTsk->dieId,
-            ccuLaunchTsk->missionId, reportStream->GetSqId());
-    }    
-    return;
-}
-
-static void DoCompleteSuccessForCcuLaunchTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    Stream * const stream = taskInfo->stream;
-    CcuLaunchTaskInfo *ccuLaunchTsk = &(taskInfo->u.ccuLaunchTask);
-    if ((taskInfo->mte_error == TS_ERROR_LINK_ERROR) || (taskInfo->mte_error == TS_ERROR_LOCAL_MEM_ERROR) ||
-        (taskInfo->mte_error == TS_ERROR_REMOTE_MEM_ERROR)) {
-        taskInfo->errorCode = taskInfo->mte_error;
-        taskInfo->mte_error = 0U;
-    }
-    if (unlikely((taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE)))) {
-        RT_LOG(RT_LOG_ERROR, "CCU Launch task error, device_id=%u, retCode=%#x, [%s].",
-            devId, taskInfo->errorCode, GetTsErrCodeDesc(taskInfo->errorCode));
-        stream->SetErrCode(taskInfo->errorCode);
-        PrintErrorInfoForCcuLaunchTask(taskInfo, devId);
-        ccuLaunchTsk->errInfo.err = 0U;
-        return;
-    }
-    RT_LOG(RT_LOG_INFO,
-        "CCU Launch finished: device_id=%u, stream_id=%d, task_id=%hu, udie_id=%u, missionId=%hu, sq_id=%u",
-        devId, stream->Id_(), taskInfo->id, ccuLaunchTsk->dieId, ccuLaunchTsk->missionId, stream->GetSqId());
-}
-
-static void SetResultForCcuLaunchTask(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
-{
-    if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
-        if ((logicCq.errorCode & STARS_CCU_EXIST_ERROR) != 0U) {
-            taskInfo->u.ccuLaunchTask.errInfo.err = logicCq.errorCode;
-        }
-        uint32_t errMap[TS_STARS_ERROR_MAX_INDEX] = {
-            TS_ERROR_TASK_EXCEPTION,
-            TS_ERROR_TASK_BUS_ERROR,
-            TS_ERROR_TASK_TIMEOUT,
-            TS_ERROR_TASK_SQE_ERROR,
-            TS_ERROR_TASK_RES_CONFLICT_ERROR,
-            TS_ERROR_TASK_SW_STATUS_ERROR};
-        const uint32_t errorIndex =
-            static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType & RT_STARS_EXIST_ERROR)));
-        taskInfo->errorCode = errMap[errorIndex];
-    }
-}
-#endif
-
 #if F_DESC("FusionKernelTask")
 static void DoCompleteSuccessForFusionKernelTask(TaskInfo* taskInfo, const uint32_t devId)
 {
@@ -533,63 +451,6 @@ void AicpuMsgVersionTaskInit(TaskInfo *taskInfo)
 #endif
 
 #if F_DESC("钩子注册框架")
-static void DavidRegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
-{
-    for (auto chipType : chipTypes) {
-        auto &printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
-        for (auto &item : printErrorInfoFunc) {
-            item = &PrintErrorInfoCommon;
-        }
-
-        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AICPU] = &PrintErrorInfoForDavinciTask;
-        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &PrintErrorInfoForDavinciTask;
-        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AICORE] = &PrintErrorInfoForDavinciTask;
-        printErrorInfoFunc[TS_TASK_TYPE_MEMCPY] = &PrintErrorInfoForMemcpyAsyncTask;
-        printErrorInfoFunc[TS_TASK_TYPE_MODEL_MAINTAINCE] = &PrintErrorInfoForModelMaintainceTask;
-        printErrorInfoFunc[TS_TASK_TYPE_MODEL_EXECUTE] = &PrintErrorInfoForModelExecuteTask;
-        printErrorInfoFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &PrintErrorInfoForModelToAicpuTask;
-        printErrorInfoFunc[TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX] = &PrintErrorInfoForStreamLabelSwitchByIndexTask;
-        printErrorInfoFunc[TS_TASK_TYPE_STARS_COMMON] = &PrintErrorInfoForStarsCommonTask;
-        printErrorInfoFunc[TS_TASK_TYPE_NOTIFY_WAIT] = &PrintErrorInfoForNotifyWaitTask;
-        printErrorInfoFunc[TS_TASK_TYPE_STREAM_SWITCH] = &PrintErrorInfoForStreamSwitchTask;
-        printErrorInfoFunc[TS_TASK_TYPE_STREAM_ACTIVE] = &PrintErrorInfoForStreamActiveTask;
-        printErrorInfoFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &PrintErrorInfoForEventWaitTask;
-        printErrorInfoFunc[TS_TASK_TYPE_DAVID_EVENT_WAIT] = &PrintErrorInfoForDavidEventWaitTask;
-        printErrorInfoFunc[TS_TASK_TYPE_CMO] = &PrintErrorInfoForDavidCmoTask;
-        printErrorInfoFunc[TS_TASK_TYPE_CCU_LAUNCH] = &PrintErrorInfoForCcuLaunchTask;
-        printErrorInfoFunc[TS_TASK_TYPE_FUSION_KERNEL] = &PrintErrorInfoForFusionKernelTask;
-        printErrorInfoFunc[TS_TASK_TYPE_UB_DB_SEND] = &PrintErrorInfoForUbDbSendTask;
-        printErrorInfoFunc[TS_TASK_TYPE_DIRECT_SEND] = &PrintErrorInfoForUbDirectSendTask;
-    }
-}
-
-static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
-{
-    for (auto chipType : chipTypes) {
-        auto &setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
-        for (auto &item : setStarsResultFunc) {
-            item = &SetStarsResultCommonForDavid;
-        }
-
-        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AICPU] = &SetStarsResultForDavinciTask;
-        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &SetStarsResultForDavinciTask;
-        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AICORE] = &SetStarsResultForDavinciTask;
-        setStarsResultFunc[TS_TASK_TYPE_MEMCPY] = &SetStarsResultForMemcpyAsyncTask;
-        setStarsResultFunc[TS_TASK_TYPE_EVENT_RECORD] = &SetStarsResultForEventRecordTask;
-        setStarsResultFunc[TS_TASK_TYPE_DAVID_EVENT_RECORD] = &SetStarsResultForDavidEventRecordTask;
-        setStarsResultFunc[TS_TASK_TYPE_MODEL_EXECUTE] = &SetStarsResultForModelExecuteTask;
-        setStarsResultFunc[TS_TASK_TYPE_DATADUMP_LOADINFO] = &SetStarsResultForDataDumpLoadInfoTask;
-        setStarsResultFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &SetStarsResultForModelToAicpuTask;
-        setStarsResultFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &SetStarsResultForEventWaitTask;
-        setStarsResultFunc[TS_TASK_TYPE_DAVID_EVENT_WAIT] = &SetStarsResultForEventWaitTask;
-        setStarsResultFunc[TS_TASK_TYPE_AICPU_INFO_LOAD] = &SetStarsResultForAicpuInfoLoadTask;
-        setStarsResultFunc[TS_TASK_TYPE_CCU_LAUNCH] = &SetResultForCcuLaunchTask;
-        setStarsResultFunc[TS_TASK_TYPE_FUSION_KERNEL] = &SetStarsResultForFusionKernelTask;
-        setStarsResultFunc[TS_TASK_TYPE_UB_DB_SEND] = &SetResultForUbDmaTask;
-        setStarsResultFunc[TS_TASK_TYPE_DIRECT_SEND] = &SetResultForUbDmaTask;
-    }
-}
-
 static void DavidRegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     for (auto chipType : chipTypes) {
@@ -653,6 +514,63 @@ static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
         taskUnInitFunc[TS_TASK_TYPE_MEM_WAIT_VALUE] = &MemWaitTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_IPC_WAIT] = &StarsV2IpcEventWaitTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_IPC_RECORD] = &StarsV2IpcEventRecordTaskUnInit;
+    }
+}
+
+static void DavidRegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
+{
+    for (auto chipType : chipTypes) {
+        auto &printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
+        for (auto &item : printErrorInfoFunc) {
+            item = &PrintErrorInfoCommon;
+        }
+
+        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AICPU] = &PrintErrorInfoForDavinciTask;
+        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &PrintErrorInfoForDavinciTask;
+        printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AICORE] = &PrintErrorInfoForDavinciTask;
+        printErrorInfoFunc[TS_TASK_TYPE_MEMCPY] = &PrintErrorInfoForMemcpyAsyncTask;
+        printErrorInfoFunc[TS_TASK_TYPE_MODEL_MAINTAINCE] = &PrintErrorInfoForModelMaintainceTask;
+        printErrorInfoFunc[TS_TASK_TYPE_MODEL_EXECUTE] = &PrintErrorInfoForModelExecuteTask;
+        printErrorInfoFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &PrintErrorInfoForModelToAicpuTask;
+        printErrorInfoFunc[TS_TASK_TYPE_STREAM_LABEL_SWITCH_BY_INDEX] = &PrintErrorInfoForStreamLabelSwitchByIndexTask;
+        printErrorInfoFunc[TS_TASK_TYPE_STARS_COMMON] = &PrintErrorInfoForStarsCommonTask;
+        printErrorInfoFunc[TS_TASK_TYPE_NOTIFY_WAIT] = &PrintErrorInfoForNotifyWaitTask;
+        printErrorInfoFunc[TS_TASK_TYPE_STREAM_SWITCH] = &PrintErrorInfoForStreamSwitchTask;
+        printErrorInfoFunc[TS_TASK_TYPE_STREAM_ACTIVE] = &PrintErrorInfoForStreamActiveTask;
+        printErrorInfoFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &PrintErrorInfoForEventWaitTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DAVID_EVENT_WAIT] = &PrintErrorInfoForDavidEventWaitTask;
+        printErrorInfoFunc[TS_TASK_TYPE_CMO] = &PrintErrorInfoForDavidCmoTask;
+        printErrorInfoFunc[TS_TASK_TYPE_CCU_LAUNCH] = &PrintErrorInfoForCcuLaunchTask;
+        printErrorInfoFunc[TS_TASK_TYPE_FUSION_KERNEL] = &PrintErrorInfoForFusionKernelTask;
+        printErrorInfoFunc[TS_TASK_TYPE_UB_DB_SEND] = &PrintErrorInfoForUbDbSendTask;
+        printErrorInfoFunc[TS_TASK_TYPE_DIRECT_SEND] = &PrintErrorInfoForUbDirectSendTask;
+    }
+}
+
+static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
+{
+    for (auto chipType : chipTypes) {
+        auto &setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
+        for (auto &item : setStarsResultFunc) {
+            item = &SetStarsResultCommonForDavid;
+        }
+
+        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AICPU] = &SetStarsResultForDavinciTask;
+        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &SetStarsResultForDavinciTask;
+        setStarsResultFunc[TS_TASK_TYPE_KERNEL_AICORE] = &SetStarsResultForDavinciTask;
+        setStarsResultFunc[TS_TASK_TYPE_MEMCPY] = &SetStarsResultForMemcpyAsyncTask;
+        setStarsResultFunc[TS_TASK_TYPE_EVENT_RECORD] = &SetStarsResultForEventRecordTask;
+        setStarsResultFunc[TS_TASK_TYPE_DAVID_EVENT_RECORD] = &SetStarsResultForDavidEventRecordTask;
+        setStarsResultFunc[TS_TASK_TYPE_MODEL_EXECUTE] = &SetStarsResultForModelExecuteTask;
+        setStarsResultFunc[TS_TASK_TYPE_DATADUMP_LOADINFO] = &SetStarsResultForDataDumpLoadInfoTask;
+        setStarsResultFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &SetStarsResultForModelToAicpuTask;
+        setStarsResultFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &SetStarsResultForEventWaitTask;
+        setStarsResultFunc[TS_TASK_TYPE_DAVID_EVENT_WAIT] = &SetStarsResultForEventWaitTask;
+        setStarsResultFunc[TS_TASK_TYPE_AICPU_INFO_LOAD] = &SetStarsResultForAicpuInfoLoadTask;
+        setStarsResultFunc[TS_TASK_TYPE_CCU_LAUNCH] = &SetResultForCcuLaunchTask;
+        setStarsResultFunc[TS_TASK_TYPE_FUSION_KERNEL] = &SetStarsResultForFusionKernelTask;
+        setStarsResultFunc[TS_TASK_TYPE_UB_DB_SEND] = &SetResultForUbDmaTask;
+        setStarsResultFunc[TS_TASK_TYPE_DIRECT_SEND] = &SetResultForUbDmaTask;
     }
 }
 
