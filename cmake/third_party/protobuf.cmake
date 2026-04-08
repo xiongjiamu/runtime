@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-if (NOT ENABLE_OPEN_SRC)
+if(NOT ENABLE_OPEN_SRC)
     return()
 endif()
 
@@ -58,7 +58,7 @@ set(HOST_PROTOBUF_SHARED_CXXFLAGS "${SECURITY_COMPILE_OPT} -Wno-maybe-uninitiali
 set(DEV_PROTOBUF_STATIC_CXXFLAGS "-fvisibility=hidden -fvisibility-inlines-hidden -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=1 -O2 -Dgoogle=ascend_private")
 set(HOST_PROTOBUF_STATIC_CXXFLAGS "-fvisibility=hidden -fvisibility-inlines-hidden -Wno-maybe-uninitialized -Wno-unused-parameter -fPIC -fstack-protector-all -D_FORTIFY_SOURCE=2 -D_GLIBCXX_USE_CXX11_ABI=0 -O2 -Dgoogle=ascend_private")
 
-if (PRODUCT_SIDE STREQUAL "device")
+if(PRODUCT_SIDE STREQUAL "device")
     set(HOST_PROTOBUF_SHARED_CXXFLAGS ${DEV_PROTOBUF_SHARED_CXXFLAGS})
     set(HOST_PROTOBUF_STATIC_CXXFLAGS ${DEV_PROTOBUF_STATIC_CXXFLAGS})
     set(PROTOBUF_TOOLCHAIN_ARGS
@@ -80,15 +80,27 @@ set(HOST_PROTOBUF_STATIC_CXXFLAGS "${HOST_PROTOBUF_STATIC_CXXFLAGS} ${PROTOBUF_S
 find_program(PROTOC_PATH protoc PATHS ${PROTOBUF_LIB_CACHE_DIR}/bin ${LD_BIN_PATHS} NO_DEFAULT_PATH)
 
 # 优先搜索 LD_LIBRARY_PATH 里的 lib,然后搜索 PROTOBUF_LIB_CACHE_DIR
-find_library(ASCEND_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
-find_library(HOST_PROTOBUF_STATIC_LIB NAMES ${PROTOBUF_STATIC_FILE_NAME} PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
+find_library(ASCEND_PROTOBUF_STATIC_LIB
+    NAMES ${PROTOBUF_STATIC_FILE_NAME}
+    PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS}
+    NO_DEFAULT_PATH
+)
+find_library(HOST_PROTOBUF_STATIC_LIB
+    NAMES ${PROTOBUF_STATIC_FILE_NAME}
+    PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS}
+    NO_DEFAULT_PATH
+)
 
-if (NOT PRODUCT_SIDE STREQUAL "device") 
-    find_library(ASCEND_PROTOBUF_SHARED_LIB NAMES libascend_protobuf.so.3.13.0.0 PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS} NO_DEFAULT_PATH)
+if(NOT PRODUCT_SIDE STREQUAL "device") 
+    find_library(ASCEND_PROTOBUF_SHARED_LIB
+        NAMES libascend_protobuf.so.3.13.0.0
+        PATHS ${PROTOBUF_LIB_CACHE_DIR}/lib ${LD_LIB_PATHS}
+        NO_DEFAULT_PATH
+    )
 endif()
 
 # 判断是否需要构建
-if (NOT PROTOC_PATH OR NOT ASCEND_PROTOBUF_STATIC_LIB OR NOT ASCEND_PROTOBUF_SHARED_LIB OR NOT HOST_PROTOBUF_STATIC_LIB OR NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+if(NOT PROTOC_PATH OR NOT ASCEND_PROTOBUF_STATIC_LIB OR NOT ASCEND_PROTOBUF_SHARED_LIB OR NOT HOST_PROTOBUF_STATIC_LIB OR NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
     set(NEED_BUILD_PROTOBUF ON)
 else()
     set(NEED_BUILD_PROTOBUF OFF)
@@ -98,7 +110,7 @@ endif()
 # ==========================================================================================================
 # 4. Source Preparation (Download & Extract)
 # ==========================================================================================================
-if (NEED_BUILD_PROTOBUF)
+if(NEED_BUILD_PROTOBUF)
     # 解析 protobuf 源码包路径
     if (EXISTS ${CANN_3RD_LIB_PATH}/protobuf-all-25.1.tar.gz)
         set(PROTOBUF_PATH ${CANN_3RD_LIB_PATH}/protobuf-all-25.1.tar.gz)
@@ -106,9 +118,9 @@ if (NEED_BUILD_PROTOBUF)
         set(PROTOBUF_PATH ${CANN_3RD_LIB_PATH}/protobuf-25.1.tar.gz)
     elseif (EXISTS ${CANN_3RD_LIB_PATH}/protobuf/protobuf-all-25.1.tar.gz)
         set(PROTOBUF_PATH ${CANN_3RD_LIB_PATH}/protobuf/protobuf-all-25.1.tar.gz)
-    else ()
+    else()
         set(PROTOBUF_PATH ${CANN_3RD_LIB_PATH}/protobuf/protobuf-25.1.tar.gz)
-    endif ()
+    endif()
 
     # 解析 abseil 源码包路径
     if(EXISTS ${CANN_3RD_LIB_PATH}/abseil-cpp-20230802.1.tar.gz)
@@ -118,6 +130,7 @@ if (NEED_BUILD_PROTOBUF)
     endif()
 
     if(NOT EXISTS ${ABSEIL_PATH} OR NOT EXISTS ${PROTOBUF_PATH})
+        message("[ThirdPartyLib]: ${PROTOBUF_PATH} not found, need download.")
         set(PROTOBUF_PATH "https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz")
     endif()
     ExternalProject_Add(protobuf_src
@@ -125,22 +138,27 @@ if (NEED_BUILD_PROTOBUF)
             DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/protobuf
             TLS_VERIFY OFF
             SOURCE_DIR ${PROTOBUF_SRC_DIR}
-            PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf_25.1_change_version.patch
+            PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/protobuf_25.1_change_version.patch
             CONFIGURE_COMMAND ""
             BUILD_COMMAND ""
             INSTALL_COMMAND ""
     )
     include(${CMAKE_CURRENT_LIST_DIR}/abseil-cpp.cmake)
-    add_dependencies(protobuf_shared_build abseil_build)
+    add_dependencies(protobuf_src abseil_build)
 
     # 如果只要头文件而无需全部编译，单独提取包含头文件的安装
-    if (ASCEND_PROTOBUF_STATIC_LIB AND NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+    if(ASCEND_PROTOBUF_STATIC_LIB AND NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
         message("11111111111111111111111 test for single header")
         ExternalProject_Add(protobuf_headers_only_build
-            DEPENDS protobuf_src SOURCE_DIR ${PROTOBUF_SRC_DIR} DOWNLOAD_COMMAND "" UPDATE_COMMAND "" CONFIGURE_COMMAND "" BUILD_COMMAND ""
+            DEPENDS protobuf_src
+            SOURCE_DIR ${PROTOBUF_SRC_DIR}
+            DOWNLOAD_COMMAND ""
+            UPDATE_COMMAND ""
+            CONFIGURE_COMMAND ""
+            BUILD_COMMAND ""
             INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${PROTOBUF_HOST_DIR}/include
                     COMMAND bash -c "cd ${PROTOBUF_SRC_DIR}/src && find google -name '*.h' -o -name '*.inc' | xargs -i cp --parents {} ${PROTOBUF_HOST_DIR}/include/"
-                    COMMAND bash -c "cd ${PROTOBUF_SRC_DIR}/third_party/abseil-cpp && find absl -name '*.h' -o -name '*.inc' | xargs -i cp --parents {} ${PROTOBUF_HOST_DIR}/include/"
+                    COMMAND bash -c "cd ${CMAKE_BINARY_DIR}/abseil_build-prefix/src/abseil_build && find absl -name '*.h' -o -name '*.inc' | xargs -i cp --parents {} ${PROTOBUF_HOST_DIR}/include/"
                     COMMAND bash -c "sed -i 's/#define ABSL_OPTION_USE_STD_STRING_VIEW 2/#define ABSL_OPTION_USE_STD_STRING_VIEW 0/g' ${PROTOBUF_HOST_DIR}/include/absl/base/options.h"
             EXCLUDE_FROM_ALL TRUE
         )
@@ -157,7 +175,7 @@ endif()
 # Target: host_protoc
 # ---------------------------------------------------------
 add_executable(host_protoc IMPORTED)
-if (PROTOC_PATH)
+if(PROTOC_PATH)
     set_target_properties(host_protoc PROPERTIES IMPORTED_LOCATION ${PROTOC_PATH})
 else()
     ExternalProject_Add(protobuf_host_build
@@ -172,6 +190,7 @@ else()
             -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_DIR}
             -Dprotobuf_BUILD_TESTS=OFF
             -Dprotobuf_WITH_ZLIB=OFF
+            -DABSL_ROOT_DIR=${CMAKE_BINARY_DIR}/abseil_build-prefix/src/abseil_build
             <SOURCE_DIR>
         BUILD_COMMAND $(MAKE) protoc
         INSTALL_COMMAND ${CMAKE_COMMAND}
@@ -189,7 +208,7 @@ endif()
 add_library(ascend_protobuf_static_lib STATIC IMPORTED)
 add_library(ascend_protobuf_static INTERFACE)
 
-if (ASCEND_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+if(ASCEND_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
     message("1111111111 protobuf static1")
     set_target_properties(ascend_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_STATIC_LIB})
     target_include_directories(ascend_protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
@@ -244,7 +263,7 @@ endif()
 add_library(ascend_protobuf_shared_lib UNKNOWN IMPORTED)
 add_library(ascend_protobuf INTERFACE)
 
-if (NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+if(NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
 message("1111111111 protobuf shared1")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
@@ -302,7 +321,7 @@ endif()
 add_library(host_protobuf_static_lib STATIC IMPORTED)
 add_library(protobuf_static INTERFACE)
 
-if (HOST_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+if(HOST_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
     set_target_properties(host_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${HOST_PROTOBUF_STATIC_LIB})
     target_include_directories(protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(protobuf_static INTERFACE host_protobuf_static_lib)

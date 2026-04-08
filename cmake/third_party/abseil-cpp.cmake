@@ -14,16 +14,17 @@ set(REQ_URL "${CANN_3RD_LIB_PATH}/abseil-cpp/abseil-cpp-20230802.1.tar.gz")
 set(PROTOBUF_DL_DIR ${CMAKE_BINARY_DIR}/downloads)
 # 初始化可选参数列表
 if(NOT EXISTS ${REQ_URL})
-  set(REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
+    message("[ThirdPartyLib]: ${REQ_URL} not found, need download.")
+    set(REQ_URL "https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz")
 endif()
 
 ExternalProject_Add(abseil_build
-                    URL ${REQ_URL}
-                    DOWNLOAD_DIR ${PROTOBUF_DL_DIR}
-                    TLS_VERIFY OFF
-                    PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/patch/protobuf-hide_absl_symbols.patch 
-                    CONFIGURE_COMMAND ""
-                    BUILD_COMMAND ""
-                    INSTALL_COMMAND ""
-                    EXCLUDE_FROM_ALL TRUE 
+    URL ${REQ_URL}
+    DOWNLOAD_DIR ${PROTOBUF_DL_DIR}
+    TLS_VERIFY OFF
+    PATCH_COMMAND patch -p1 < ${CMAKE_CURRENT_LIST_DIR}/protobuf-hide_absl_symbols.patch 
+    CONFIGURE_COMMAND ""
+    BUILD_COMMAND ""
+    INSTALL_COMMAND ""
+    EXCLUDE_FROM_ALL TRUE 
 )
