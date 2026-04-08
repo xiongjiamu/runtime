@@ -7,8 +7,8 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 ##################################################################################################
 add_executable(runtime_utest_api_david
     ${runtimeut_david_src_list}
@@ -20,6 +20,7 @@ add_executable(runtime_utest_api_david
     rt_utest_arg_manage_david.cc
     rt_utest_ub_api.cc
     rt_utest_api_david.cc
+    rt_utest_ipc_event_starsV2.cc
     rt_utest_context_david.cc
     rt_utest_macro_value.cc
     rt_utest_david_snapshot.cc
@@ -57,6 +58,7 @@ add_executable(runtime_utest_task_david
     rt_utest_stream_ub.cc
     rt_utest_dcache_lock_david.cc
     rt_utest_david_customer_stack_size.cc
+    rt_utest_memory_corruption.cc
 )
 
 target_compile_definitions(runtime_utest_task_david PUBLIC

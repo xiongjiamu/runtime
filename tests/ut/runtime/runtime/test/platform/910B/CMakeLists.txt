@@ -7,8 +7,8 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 
 set(runtime_raw_device_adpt_common_list
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_adpt_comm.cc
@@ -21,12 +21,14 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_submit/v100/task_submit.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_manager.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_info.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_execute_task_info.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/rdma_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/rdma_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
@@ -54,6 +56,7 @@ set(runtimeut_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
 )
 
 set(runtimeut_src_api_list
@@ -82,6 +85,7 @@ set(runtimeut_src_api_list
 set(runtimeut_src_context_list
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/context_ffts_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_manage.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_protect.cc
 )
@@ -152,7 +156,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/core/src/common/soc_info.cc
     ${TOP_DIR}/src/runtime/core/src/common/context_data_manage.cc
     ${TOP_DIR}/src/runtime/core/src/common/task_fail_callback_data_manager.cc
-    ${TOP_DIR}/src/runtime/core/src/common/xpu_task_fail_callback_data_manager.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_task_fail_callback_data_manager.cc
     ${TOP_DIR}/src/runtime/core/src/common/performance_record.cc
     ${TOP_DIR}/src/runtime/core/src/common/profiling_agent.cc
     ${TOP_DIR}/src/runtime/core/src/common/errcode_manage.cc
@@ -300,9 +304,9 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
-    ${TOP_DIR}/src/runtime/core/src/api_impl/api_decorator_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
-    ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
@@ -391,6 +395,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/dfx
     ${TOP_DIR}/src/runtime/core/src/stream
     ${TOP_DIR}/src/runtime/core/src/task/inc
+    ${TOP_DIR}/src/runtime/feature/ffts
     ${TOP_DIR}/src/runtime/core/src/profiler
     ${TOP_DIR}/src/runtime/core/src/pool
     ${TOP_DIR}/src/runtime/core/src/ttlv
@@ -434,6 +439,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/memory/
     ${TOP_DIR}/src/runtime/feature/soma/
     ${TOP_DIR}/src/runtime/feature/snapshot/
+    ${TOP_DIR}/src/runtime/feature/xpu/
     ${TOP_DIR}/src/runtime/core/src/event
     ${C_SEC_INCLUDE}
 )
@@ -510,7 +516,7 @@ target_link_directories(intf_910b_llt_pub INTERFACE
 
 target_link_libraries(intf_910b_llt_pub INTERFACE
     GTest::gtest
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
     -lpthread
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
 )

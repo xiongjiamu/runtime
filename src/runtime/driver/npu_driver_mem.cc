@@ -182,6 +182,7 @@ rtError_t NpuDriver::HostRegister(void *ptr, uint64_t size, rtHostRegisterType t
     if ((typeMask & RT_HOST_REGISTER_READONLY) != 0U) {
         flag |= MEM_REGISTER_READ_ONLY;
     }
+
     RT_LOG(RT_LOG_INFO, "memory type %u.", flag);
     const drvError_t drvRet = halHostRegister(ptr, static_cast<UINT64>(size), flag,
         deviceId, devPtr);
@@ -225,6 +226,21 @@ rtError_t NpuDriver::HostUnregister(void *ptr,  const uint32_t deviceId)
     EraseMappedMemory(ptr);
     RT_LOG(RT_LOG_DEBUG, "halHostUnregister: device_id=%u, drvRetCode=%d!",
            deviceId, static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::HostGetDevPointer(void *srcPtr, uint32_t deviceId, void **dstPtr)
+{
+    COND_RETURN_WARN(&halMemHostGetDevPointer == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemHostGetDevPointer does not exist");
+    drvError_t drvRet = halMemHostGetDevPointer(srcPtr, deviceId, dstPtr);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemHostGetDevPointer failed: device_id=%u, "
+            "drvRetCode=%d!", deviceId, static_cast<int32_t>(drvRet));
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
+    RT_LOG(RT_LOG_DEBUG, "halMemHostGetDevPointer: device_id=%u, drvRetCode=%d!",
+        deviceId, static_cast<int32_t>(drvRet));
     return RT_ERROR_NONE;
 }
 
@@ -1764,12 +1780,11 @@ rtError_t NpuDriver::MemGetInfo(const uint32_t deviceId, bool isHugeOnly, size_t
 {
     struct MemInfo info;
     uint32_t type = GetDevProperties().memInfoType;
-    RT_LOG(RT_LOG_DEBUG, "halMemGetInfo get memType=%u", type);
     
     const drvError_t drvRet = halMemGetInfo(static_cast<DVdevice>(deviceId), type, &info);
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: device_id=%u, drvRetCode=%d!",
-            deviceId, static_cast<int32_t>(drvRet));
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halMemGetInfo failed: device_id=%u, type=%u, drvRetCode=%d!",
+            deviceId, type, static_cast<int32_t>(drvRet));
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
@@ -1998,6 +2013,9 @@ rtError_t NpuDriver::PointerGetAttributes(rtPointerAttributes_t * const attribut
     } else if ((dvAttributes.memType & DV_MEM_SVM_HOST) != 0U) {
         attributes->memoryType = RT_MEMORY_TYPE_SVM;
         attributes->locationType = RT_MEMORY_LOC_MANAGED;
+    } else if ((dvAttributes.memType & DV_MEM_USER_REGISTER) != 0U) {
+        attributes->memoryType = RT_MEMORY_TYPE_USER;
+        attributes->locationType = RT_MEMORY_LOC_HOST;
     } else if ((dvAttributes.memType & DV_MEM_USER_MALLOC) != 0U) {
         attributes->memoryType = RT_MEMORY_TYPE_USER;
         attributes->locationType = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
@@ -2071,6 +2089,8 @@ rtError_t NpuDriver::PtrGetAttributes(const void * const ptr, rtPtrAttributes_t 
         attributes->location.type = RT_MEMORY_LOC_MANAGED;
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_SVM)) != 0U) {
         attributes->location.type = RT_MEMORY_LOC_MANAGED;
+    } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_REGISTER)) != 0U) {
+        attributes->location.type = RT_MEMORY_LOC_HOST;
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_MALLOC)) != 0U) {
         attributes->location.type = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
     } else {
@@ -2120,6 +2140,9 @@ rtError_t NpuDriver::PtrGetRealLocation(const void * const ptr, rtMemLocationTyp
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_SVM)) != 0U) {
         location = RT_MEMORY_LOC_MANAGED;
         realLocation = RT_MEMORY_LOC_HOST; // to be check
+    } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_REGISTER)) != 0U) {
+        location = RT_MEMORY_LOC_HOST;
+        realLocation = RT_MEMORY_LOC_HOST;
     } else if ((dvAttributes.memType & static_cast<uint32_t>(DV_MEM_USER_MALLOC)) != 0U) {
         location = (IsRegisteredMemory(ptr)) ? RT_MEMORY_LOC_HOST : RT_MEMORY_LOC_UNREGISTERED;
         realLocation = RT_MEMORY_LOC_HOST;

@@ -1619,7 +1619,7 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     rtError_t error = RT_ERROR_NONE;
     const int32_t REPORT_TIME_UINT = 180 * 1000; // report timeout every 3 min.
     int32_t reportTime = REPORT_TIME_UINT;
-    const int32_t FAST_SYNC_TIMES = 100;
+    const int32_t FAST_SYNC_TIMES = 170;
     int32_t syncTimes = 0;
     while (true) {
         COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
@@ -4053,7 +4053,8 @@ const std::string Stream::GetTaskTag(const uint16_t taskId)
 
 bool Stream::GetForceRecycleFlag(bool flag) const
 {
-    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE));
+    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE)) || 
+        ((GetStreamStatus() != StreamStatus::NORMAL));
     if ((context_ != nullptr) && (context_->GetFailureError() != RT_ERROR_NONE)) {
         forceRecycleFlag = true;
     }

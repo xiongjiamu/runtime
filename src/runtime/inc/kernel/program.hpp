@@ -265,6 +265,16 @@ public:
         return mapUsedCtx_;
     }
 
+    const std::map<std::string, void*>& GetSoNameDevAddrMap(const uint32_t deviceId) const
+    {
+        return soNameDevAddrMap_[deviceId];
+    }
+
+    const std::map<std::string, void*>& GetFuncNameDevAddrMap(const uint32_t deviceId) const
+    {
+        return funcNameDevAddrMap_[deviceId];
+    }
+
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
@@ -308,8 +318,7 @@ public:
     virtual rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                           void *data, const uint32_t length) = 0;
 
-    rtError_t BuildTilingTbl(const Module *mdl, TilingTabl **tilingTab, uint32_t *kernelLen);
-    rtError_t BuildTilingTblForNewFlow(TilingTabl **tilingTab, uint32_t *kernelLen);
+    rtError_t BuildTilingTbl(TilingTabl **tilingTab, uint32_t *kernelLen);
     rtError_t BuildTilingTblForDavid(const Module *mdl, TilingTablForDavid **tilingTab, uint32_t *kernelLen);
     rtError_t DavidBuildTilingTblForNewFlow(TilingTablForDavid **tilingTab, uint32_t *kernelLen);
     void DestroyTilingTbl(TilingTabl *tilingTab) const;

@@ -11,27 +11,28 @@ include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(xpu_tprt_api_file
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_error_xpu.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_decorator_xpu.cc
 )
 
 set(xpu_tprt_src_file
-    ${RUNTIME_CORE_DIR}/src/task/task_submit/xpu/task_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/xpu_kernel_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_recycle/xpu/task_xpu_recycle.cc
-    ${RUNTIME_CORE_DIR}/src/context/xpu_context.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_sqcq_manage_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/stream/stream_xpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/device/xpu_device.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_manager_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/task_xpu_recycle.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_context.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_sqcq_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/stream_xpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_device.cc
     ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
     ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/xpu/program_plat.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_loader_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/arg_manage_xpu.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_aicpu_c.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/program_plat.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/api_impl_xpu_v200.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_v200.cc
 )
@@ -44,6 +45,7 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/david_event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
@@ -79,11 +81,13 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_common_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_cqrpt_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_david.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task_launch_config.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/memcpy_sqe_common_proc.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/aicpu_sqe_common_proc.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/memory_task.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_sqe.cc
 )
 
 set(libruntime_v200_task_src_files
@@ -95,6 +99,7 @@ set(libruntime_v200_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/v200/aicpu_task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/notify_task_to_sqe.cc
+    ${RUNTIME_CORE_DIR}/src/task/v200/memory_corruption_checker.cc
 )
 
 set(libruntime_v201_task_src_files
@@ -108,6 +113,7 @@ set(libruntime_v201_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/v201/aicpu_task_to_sqe.cc
     ${RUNTIME_FEATURE_DIR}/dps/dqs_c.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/notify_task_to_sqe.cc
+    ${RUNTIME_CORE_DIR}/src/task/v201/memory_corruption_checker.cc
 )
 
 set(libruntime_v200_context_src_files
@@ -131,6 +137,7 @@ set(libruntime_v200_stream_src_files
     ${libruntime_v200_stream_common_src_files}
 
     ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_stream.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
     ${RUNTIME_CORE_DIR}/src/stream/v200/stream_creator_c.cc
 )
@@ -140,6 +147,7 @@ set(libruntime_v201_stream_src_files
     ${libruntime_v200_stream_common_src_files}
 
     ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_stream.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
     ${RUNTIME_FEATURE_DIR}/dps/stream_with_dqs.cc
     ${RUNTIME_CORE_DIR}/src/stream/v201/stream_creator_c.cc
@@ -172,6 +180,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error_uvm.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_uvm.cc
     ${RUNTIME_CORE_DIR}/src/context/context_standard_soc.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/context_ffts_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/dfx/fp16_t.cpp
     ${RUNTIME_CORE_DIR}/src/dfx/hifloat.cpp
     ${RUNTIME_CORE_DIR}/src/dfx/printf.cc
@@ -188,8 +197,10 @@ set(libruntime_v200_src_files_exclude_for_tiny
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/task/task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/rdma_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/ffts_task.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/rdma_task.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/ffts_task.cc
     ${RUNTIME_CORE_DIR}/src/event/ipc_event.cc
+    ${RUNTIME_CORE_DIR}/src/event/ipc_event_starsV2.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_expanding.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_pool.cc
 )
@@ -291,6 +302,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/device/v200_base/device_error_proc_c.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/model/model_c.cc
@@ -308,6 +320,7 @@ set(libruntime_v200_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_creator_c.cc
     ${RUNTIME_DIR}/src/runtime/driver/v200/npu_driver.cc
     ${RUNTIME_CORE_DIR}/src/runtime_v200/runtime_adapt.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/runtime_xpu_adapt.cc
     ${libruntime_v200_task_src_files}
     ${libruntime_v200_context_src_files}
     ${libruntime_v200_stream_src_files}
@@ -357,6 +370,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}
     ${RUNTIME_DIR}/src/runtime/inc
     ${RUNTIME_CORE_DIR}/inc_c
+    ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_DIR}/src/runtime/inc/args
     ${RUNTIME_DIR}/src/runtime/inc/arg_loader
     ${RUNTIME_DIR}/src/runtime/inc/common
@@ -389,6 +403,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_FEATURE_DIR}/dps
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
@@ -402,8 +417,11 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/kernel/args
     ${RUNTIME_CORE_DIR}/src/memory
     ${RUNTIME_FEATURE_DIR}/soma
+    ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_FEATURE_DIR}/cntnotify
     ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/ccu
+    ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
     ${RUNTIME_DIR}/src/inc
@@ -454,11 +472,11 @@ set(libruntime_v200_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
     ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
+    ${RUNTIME_DIR}/src/runtime/config/mc32dm11a/dev_info_proc_func.cc
 )
 
 #------------------------- runtime -------------------------

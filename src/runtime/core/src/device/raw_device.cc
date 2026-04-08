@@ -42,6 +42,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "printf.hpp"
+#include "task_manager.h"
 
 namespace cce {
 namespace runtime {
@@ -214,7 +215,9 @@ rtError_t RawDevice::InitRawDriver()
                            static_cast<uint32_t>(error), deviceId_);
 
     // fix drvMemGetAttribute bug
-    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, 2); // 2 is FEATURE_SVM_GET_USER_MALLOC_ATTR
+    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_GET_USER_MALLOC_ATTR);
+
+    isDrvSupportRegisterQueryAndGetAttr_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
 
     driver_ = devDrv;
     return error;
@@ -539,6 +542,8 @@ rtError_t RawDevice::Init()
     ERROR_RETURN_MSG_INNER(error, "Failed to init StreamSyncEsched, retCode=%#x", static_cast<uint32_t>(error));
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+
+    RefreshTaskFuncPointer(chipType);
 
     error = GET_CHIP_FEATURE_SET(chipType, featureSet_);
     ERROR_RETURN_MSG_INNER(error, "Failed to get feature, chipType=%d, device_id=%u, retCode=%#x", chipType,
@@ -1051,6 +1056,9 @@ rtError_t RawDevice::Start()
 
     error = SetSupportHcomcpuFlag();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Set support hcom cpu flag failed, retCode=%#x.", static_cast<uint32_t>(error));
+    
+    error = InitCtrlSQ();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = GetStarsVersion();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Get Stars version failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -1063,8 +1071,6 @@ rtError_t RawDevice::Start()
     }
 
     InitResource();
-    error = InitCtrlSQ();
-    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
 #ifndef CFG_DEV_PLATFORM_PC
     if (GetDevProperties().ringbufSize != 0) {
@@ -1692,6 +1698,15 @@ Stream* RawDevice::GetCtrlStream(Stream * const stream) const
     }
 }
 
+Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
+{
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return GetCtrlSQ().GetStream();
+    } else {
+        return stream;
+    }
+}
+
 bool RawDevice::IsCtrlSQStream(Stream * const stream) const
 {
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
@@ -1970,8 +1985,8 @@ rtError_t RawDevice::GetStarsVersion()
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_STARS_VERSION)) {
         return RT_ERROR_NONE;
     }
-
-    COND_RETURN_INFO(primaryStream_ == nullptr, RT_ERROR_NONE, "primary stream is null");
+    Stream* stream = GetCtrlStream(PrimaryStream_());
+    COND_RETURN_INFO(stream == nullptr, RT_ERROR_NONE, "primary stream is null");
 
     rtError_t error = RT_ERROR_NONE;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TS_COMMON_CPU)) {
@@ -1981,9 +1996,9 @@ rtError_t RawDevice::GetStarsVersion()
             SetTschVersion(tsfwVersion);
         }
     } else {
-        error = primaryStream_->GetStarsVersion();
+        error = stream->GetStarsVersion();
     }
-    RT_LOG(RT_LOG_INFO, "send alloc get stars version task, stream_id=%d, retCode:%d", primaryStream_->Id_(), error);
+    RT_LOG(RT_LOG_INFO, "send alloc get stars version task, stream_id=%d, retCode:%d", stream->Id_(), error);
     return error;
 #else
     return RT_ERROR_NONE;
