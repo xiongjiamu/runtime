@@ -739,6 +739,12 @@ TEST_F(CloudV2DeviceTest, module_alloc_02_test_001)
     module1->GetPrefetchCnt(kernel, cnt1, cnt2);
     EXPECT_EQ(cnt1, 0);
     EXPECT_EQ(cnt2, 0);
+
+    std::size_t hashKeyNum = 0U;
+    errNum = module1->CalModuleHash(hashKeyNum);
+    EXPECT_EQ(errNum, RT_ERROR_NONE);
+    EXPECT_NE(hashKeyNum, 0U);
+
     module1->GetProgram()->SetMachine(Program::MACH_AI_CVMIX);
     module1->GetPrefetchCnt(kernel, cnt);
     module1->GetProgram()->SetMachine(Program::MACH_AI_VECTOR);
