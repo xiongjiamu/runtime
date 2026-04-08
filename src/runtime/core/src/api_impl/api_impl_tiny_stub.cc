@@ -372,6 +372,23 @@ rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count)
+{
+    UNUSED(memPool);
+    UNUSED(desc);
+    UNUSED(count);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t ApiImplSoma::MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    UNUSED(memPool);
+    UNUSED(location);
+    UNUSED(flags);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
 {
