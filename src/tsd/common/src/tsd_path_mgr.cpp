@@ -9,7 +9,6 @@
  */
 
 #include "inc/tsd_path_mgr.h"
-#include "inc/tsd_feature_ctrl.h"
 
 namespace tsd {
 namespace {
@@ -39,7 +38,7 @@ std::string TsdPathMgr::BuildKernelSoRootPath(const uint32_t uniqueVfId, const s
         return path.append(std::string(HOME_SO_PATH_FOR_THREADMODE)).append(std::to_string(uniqueVfId)).append("/");
     }
 
-    if (FeatureCtrl::IsHeterogeneousProduct()) {
+    if (IsHeterogeneousProduct()) {
         std::string curPath = HELPER_AICPU_OPKERNEL_PATH_HEAD;
         return curPath.append(std::string(HOME_SO_PATH_FOR_THREADMODE)).append(std::to_string(uniqueVfId)).append("/");
     } else {
@@ -72,27 +71,5 @@ std::string TsdPathMgr::BuildExtendKernelHashCfgPath(const std::string &kernelSo
 std::string TsdPathMgr::AddVersionInfoName(const std::string &kernelSoPath)
 {
     return std::string(kernelSoPath).append(VERSION_INFO_FILE_NAME);
-}
-
-std::string TsdPathMgr::BuildCustAicpuRootPath(const std::string &userId)
-{
-    return userId == "0" ? CUST_USER_SO_PATH : CUST_USER_SO_PATH + userId;
-}
-
-// dev0/vf2/
-std::string TsdPathMgr::BuildVfSubMultiLevelDir(const uint32_t deviceId, const uint32_t vfId)
-{
-    if (FeatureCtrl::IsVfModeCheckedByDeviceId(deviceId)) {
-        return std::string("dev").append(std::to_string(deviceId)).append("/");
-    } else {
-        return std::string("dev").append(std::to_string(deviceId)).append("/vf").append(std::to_string(vfId))
-               .append("/");
-    }
-}
-
-// /sys/fs/cgroup/memory/usermemory/dev0/vf2/
-std::string TsdPathMgr::BuildMemoryConfigRootPath(const uint32_t deviceId, const uint32_t vfId)
-{
-    return std::string(MEMORY_CONTROL_BASE_PATH).append(TsdPathMgr::BuildVfSubMultiLevelDir(deviceId, vfId));
 }
 }  // namespace tsd
