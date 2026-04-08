@@ -49,6 +49,7 @@ public:
     rtError_t AllocFastRingBufferAndDispatch(void ** const dptr, const uint64_t size, const uint32_t deviceId,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     void FreeFastRingBuffer(void * const ptr, const uint64_t size, const uint32_t deviceId) override;
+    rtError_t SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId);
 
     // Free host memory.
     rtError_t HostMemFree(void * const dptr) override;
@@ -711,8 +712,6 @@ private:
 
     rtError_t GetSqRegVirtualAddrBySqidForDavid(const int32_t deviceId, const uint32_t tsId,
         const uint32_t sqId, uint64_t * const addr) const;
-
-    rtError_t SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId);
 
     std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
     DevProperties properties_;
