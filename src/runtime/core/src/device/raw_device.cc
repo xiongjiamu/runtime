@@ -37,6 +37,7 @@
 #include "dev_info_manage.h"
 #include "soc_info.h"
 #include "notify.hpp"
+#include "count_notify.hpp"
 #include "capture_model.hpp"
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
@@ -246,8 +247,11 @@ rtError_t RawDevice::ResourceRestore()
     }
     ERROR_RETURN(ret, "TschStreamAllocDsaAddr failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    ret = Alloc32kStackAddrForDcache();
-    ERROR_RETURN(ret, "Alloc32kStackAddrForDcache failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
+        ret = Alloc32kStackAddrForDcache();
+    } else {
+        ret = AllocStackPhyBaseAddrForDcache();
+    }
 
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
     CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
@@ -258,6 +262,9 @@ rtError_t RawDevice::ResourceRestore()
 
 rtError_t RawDevice::EventExpandingPoolRestore(void)
 {
+    if (eventExpandingPool_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t ret = eventExpandingPool_->ResetBufferForEvent();
     ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
     return ret;
@@ -331,6 +338,28 @@ rtError_t RawDevice::NotifiesReAllocId(void)
         ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
     }
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+void RawDevice::PushCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.insert(nty);
+}
+
+void RawDevice::RemoveCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.erase(nty);
 }
 
 rtError_t RawDevice::InitStreamSyncEsched() const

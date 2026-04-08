@@ -409,6 +409,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
     RT_LOG(RT_LOG_INFO, "start to restore resource");
     rtError_t ret = SnapShotDeviceRestore();
     if (ret == RT_ERROR_DRV_NOT_SUPPORT) {
+        RT_LOG(RT_LOG_INFO, "DeviceRestore drv not support, ret=%#x.", ret);
         return ret;
     }
     ERROR_RETURN(ret, "DeviceRestore failed, ret=%#x.", ret);
@@ -429,6 +430,9 @@ rtError_t ContextManage::SnapShotProcessRestore()
 
         ret = deviceSnapShot->ArgsPoolRestore();
         ERROR_RETURN(ret, "args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
+
+        ret = deviceSnapShot->UbArgsPoolRestore();
+        ERROR_RETURN(ret, "ub args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = ModelRestore(static_cast<int32_t>(devId));
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
