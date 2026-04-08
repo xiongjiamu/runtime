@@ -432,6 +432,15 @@ rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
             error = apiInstance->SetStreamCacheOpInfoSwitch(exeStream, attrValue->cacheOpInfoSwitch);
             break;
         }
+        case RT_STREAM_ATTR_PRIORITY: {
+            Device * const dev = exeStream->device_;
+ 	  	    if (!dev->CheckFeatureSupport(TS_FEAYURE_UPDATE_AND_QUERY_STREAM_PRIORITY)) {
+                RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return success.", static_cast<int32_t>(rtInstance->GetChipType()));
+                return ACL_RT_SUCCESS;
+            }
+            error = apiInstance->SetStreamPriorityValue(exeStream, attrValue->streamPriority);
+            break;
+        }
         default: 
             RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
                "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");
@@ -472,6 +481,15 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         case RT_STREAM_ATTR_CACHE_OP_INFO: {
             error = apiInstance->GetStreamCacheOpInfoSwitch(exeStream, &attrValue->cacheOpInfoSwitch);
+            break;
+        }
+        case RT_STREAM_ATTR_PRIORITY: {
+            Device * const dev = exeStream->device_;
+ 	  	    if (!dev->CheckFeatureSupport(TS_FEAYURE_UPDATE_AND_QUERY_STREAM_PRIORITY)) {
+                RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return success.", static_cast<int32_t>(rtInstance->GetChipType()));
+                return ACL_RT_SUCCESS;
+            }
+            error = apiInstance->GetStreamPriorityValue(exeStream, &attrValue->streamPriority);
             break;
         }
         default: 
