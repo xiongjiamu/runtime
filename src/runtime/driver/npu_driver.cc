@@ -1593,5 +1593,69 @@ rtError_t NpuDriver::GetTopologyType(const uint32_t devId, const uint32_t remote
     }
     return RT_ERROR_NONE;
 }
+rtError_t NpuDriver::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    ts_ctrl_msg_body_t killIn = {};
+    ts_ctrl_msg_body_t killAck = {};
+    size_t ackCount = sizeof(ts_ctrl_msg_body_t);
+    killIn.type = OP_UPDATE_STREAM_PRIORITY;
+    killIn.u.update_stream_priority.sqId = stm->GetSqId();
+    killIn.u.update_stream_priority.tsId = stm->Device_()->DevGetTsId();
+    killIn.u.update_stream_priority.priority = streamPriority;
+    uint32_t deviceId = stm->Device_()->Id_();
+    struct tsdrv_ctrl_msg para;
+    para.tsid = stm->Device_()->DevGetTsId();
+    para.msg_len = sizeof(ts_ctrl_msg_body_t);
+    para.msg = static_cast<void*>(&killIn);
+
+    COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halTsdrvCtl does not exist.");
+    RT_LOG(RT_LOG_INFO, "device_id=%u, op_type=%u, target_id=%u.", deviceId, opType, targetId);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
+        static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&killAck), &ackCount);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "device_id=%u, ts_id=%u, drvRetCode=%d.", deviceId, tsId, static_cast<int32_t>(drvRet));
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    ts_ctrl_msg_body_t killIn = {};
+    ts_ctrl_msg_body_t killAck = {};
+    size_t ackCount = sizeof(ts_ctrl_msg_body_t);
+    COND_RETURN_ERROR((opType >= OP_INVALID), RT_ERROR_INVALID_VALUE, "Invalid abort param");
+    killIn.type = opType;
+    if (opType == OP_ABORT_STREAM || opType == OP_STOP_STREAM) {
+        killIn.u.kill_stream_info.sq_id = targetId;
+    } else if (opType == OP_ABORT_MODEL) {
+        killIn.u.kill_model_info.model_id = targetId;
+    } else {
+        // no operation
+    }
+
+    struct tsdrv_ctrl_msg para;
+    para.tsid = tsId;
+    para.msg_len = sizeof(ts_ctrl_msg_body_t);
+    para.msg = static_cast<void*>(&killIn);
+
+    COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halTsdrvCtl does not exist.");
+    RT_LOG(RT_LOG_INFO, "device_id=%u, op_type=%u, target_id=%u.", deviceId, opType, targetId);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
+        static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&killAck), &ackCount);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "device_id=%u, ts_id=%u, target_id=%u, drvRetCode=%d.", deviceId, tsId, targetId, static_cast<int32_t>(drvRet));
+
+    if (opType == OP_ABORT_STREAM || opType == OP_STOP_STREAM) {
+        result = killAck.u.kill_stream_info.result;
+    } else if (opType == OP_ABORT_MODEL) {
+        result = killAck.u.kill_model_info.result;
+    } else if (opType == OP_ABORT_APP) {
+        result = killAck.u.kill_app_info.result;
+    }
+
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
