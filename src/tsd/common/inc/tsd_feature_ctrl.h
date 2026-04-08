@@ -11,62 +11,15 @@
 #define COMMON_TSD_FEATURE_CTRL_H
 
 #include <cstdint>
-#include "inc/log.h"
-#include "inc/internal_api.h"
+#include "log.h"
+#include "tsd_util_func.h"
 namespace tsd {
-// min number of vDeviceId
-constexpr const uint32_t VDEVICE_MIN_CPU_NUM = 32U;
-// max number of vDeviceId
-constexpr const uint32_t VDEVICE_MAX_CPU_NUM = 64U;
-const std::string AOSCORE_PREFIX = "sea_";
-const std::string AOSCORE_DIR_PREFIX = "/usr/utils/rootfs";
+
 
 class FeatureCtrl {
 public:
-    static inline bool IsAosCore()
-    {
-#ifdef _AOSCORE_
-        return true;
-#else
-        return false;
-#endif
-    }
 
-    static inline bool IsVfMode(const uint32_t deviceId, const uint32_t vfId)
-    {
-        if ((IsVfModeCheckedByDeviceId(deviceId)) || (vfId > 0)) {
-            return true;
-        } else {
-            return false;
-        }
-    }
 
-    static inline bool IsVfModeCheckedByDeviceId(const uint32_t deviceId)
-    {
-        if ((deviceId >= VDEVICE_MIN_CPU_NUM) && (deviceId < VDEVICE_MAX_CPU_NUM)) {
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    static inline bool IsTinyRuntime()
-    {
-#ifdef TINY_RUNTIME
-        return true;
-#else
-        return false;
-#endif
-    }
-
-    static inline bool IsHeterogeneousProduct()
-    {
-#ifdef TSD_HELPER
-        return true;
-#else
-        return false;
-#endif
-    }
 
 private:
     FeatureCtrl() = default;

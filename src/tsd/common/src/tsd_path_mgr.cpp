@@ -39,7 +39,7 @@ std::string TsdPathMgr::BuildKernelSoRootPath(const uint32_t uniqueVfId, const s
         return path.append(std::string(HOME_SO_PATH_FOR_THREADMODE)).append(std::to_string(uniqueVfId)).append("/");
     }
 
-    if (FeatureCtrl::IsHeterogeneousProduct()) {
+    if (IsHeterogeneousProduct()) {
         std::string curPath = HELPER_AICPU_OPKERNEL_PATH_HEAD;
         return curPath.append(std::string(HOME_SO_PATH_FOR_THREADMODE)).append(std::to_string(uniqueVfId)).append("/");
     } else {
@@ -82,7 +82,7 @@ std::string TsdPathMgr::BuildCustAicpuRootPath(const std::string &userId)
 // dev0/vf2/
 std::string TsdPathMgr::BuildVfSubMultiLevelDir(const uint32_t deviceId, const uint32_t vfId)
 {
-    if (FeatureCtrl::IsVfModeCheckedByDeviceId(deviceId)) {
+    if (IsVfModeCheckedByDeviceId(deviceId)) {
         return std::string("dev").append(std::to_string(deviceId)).append("/");
     } else {
         return std::string("dev").append(std::to_string(deviceId)).append("/vf").append(std::to_string(vfId))
