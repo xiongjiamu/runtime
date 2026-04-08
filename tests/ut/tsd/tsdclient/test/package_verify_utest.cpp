@@ -14,7 +14,7 @@
  #include "mmpa/mmpa_api.h" 
  #include "tsd/status.h" 
  #include "inc/weak_ascend_hal.h" 
- #include "inc/log.h"
+ #include "log.h"
  #define private public 
  #define protected public 
  #include "inc/package_verify.h" 
