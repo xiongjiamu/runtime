@@ -73,6 +73,7 @@
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
 
+//test
 
 namespace {
 constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
