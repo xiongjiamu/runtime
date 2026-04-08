@@ -792,7 +792,8 @@ rtError_t PlainProgram::BinaryGetMetaNum(const rtBinaryMetaType type, size_t *nu
 {
     UNUSED(type);
     UNUSED(numOfMeta);
-    return RT_ERROR_NONE;
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, this, "binHandle", "elf format binHandle");
+    return RT_ERROR_INVALID_VALUE;
 }
 
 rtError_t PlainProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
@@ -802,7 +803,8 @@ rtError_t PlainProgram::BinaryGetMetaInfo(const rtBinaryMetaType type, const siz
     UNUSED(numOfMeta);
     UNUSED(data);
     UNUSED(dataSize);
-    return RT_ERROR_NONE;
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, this, "binHandle", "elf format binHandle");
+    return RT_ERROR_INVALID_VALUE;
 }
 
 rtError_t PlainProgram::FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
@@ -812,7 +814,8 @@ rtError_t PlainProgram::FunctionGetMetaInfo(const std::string &kernelName, const
     UNUSED(type);
     UNUSED(data);
     UNUSED(length);
-    return RT_ERROR_NONE;
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, this, "binHandle", "elf format binHandle");
+    return RT_ERROR_INVALID_VALUE;
 }
 
 // 注册CPU算子
