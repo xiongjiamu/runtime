@@ -3547,14 +3547,21 @@ RTS_API rtError_t rtGetDeviceSatStatus(void * const outputAddrPtr, const uint64_
     const rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties props;
     GET_DEV_PROPERTIES(chipType, props);
+    
+    RT_LOG(RT_LOG_INFO, "rtGetDeviceSatStatus start, outputAddrPtr=%p, outputSize=%llu, stream=%p, deviceSatStatusImpl=%d.",
+        outputAddrPtr, outputSize, stm, static_cast<int>(props.deviceSatStatusImpl));
+    
     if (props.deviceSatStatusImpl > DeviceSatStatusImpl::NOT_SUPPORT) {
         ret = apiInstance->GetDeviceSatStatus(outputAddrPtr, outputSize, streamPtr);
     } else {
         REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
+        RT_LOG(RT_LOG_ERROR, "rtGetDeviceSatStatus not supported, outputAddrPtr=%p, chipType=%d.", 
+            outputAddrPtr, static_cast<int>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    RT_LOG(RT_LOG_INFO, "rtGetDeviceSatStatus completed successfully, outputAddrPtr=%p.", outputAddrPtr);
     return ACL_RT_SUCCESS;
 }
 

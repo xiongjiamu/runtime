@@ -661,7 +661,8 @@ public:
 
     bool IsOverflowEnable(void) const
     {
-        return (isDebugRegister_ || isOverflowSwitchOn_);
+        // return (isDebugRegister_ || isOverflowSwitchOn_);
+        return true;
     }
 
     rtError_t AllocExecutedTimesSvm();

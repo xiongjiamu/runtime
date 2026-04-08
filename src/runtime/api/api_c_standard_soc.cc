@@ -1070,8 +1070,14 @@ rtError_t rtNpuGetFloatStatus(void * outputAddrPtr, uint64_t outputSize, uint32_
 {
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    
+    RT_LOG(RT_LOG_INFO, "rtNpuGetFloatStatus start, outputAddrPtr=%p, outputSize=%llu, checkMode=%u, stream=%p.",
+        outputAddrPtr, outputSize, checkMode, stm);
+    
     if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS)) {
         REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
+        RT_LOG(RT_LOG_ERROR, "rtNpuGetFloatStatus not supported, outputAddrPtr=%p, chipType=%d.",
+            outputAddrPtr, static_cast<int>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
     Api * const apiInstance = Api::Instance();
@@ -1082,6 +1088,8 @@ rtError_t rtNpuGetFloatStatus(void * outputAddrPtr, uint64_t outputSize, uint32_
     const rtError_t ret = apiInstance->NpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, streamPtr);
     TIMESTAMP_END(rtNpuGetFloatStatus);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    
+    RT_LOG(RT_LOG_INFO, "rtNpuGetFloatStatus completed successfully, outputAddrPtr=%p.", outputAddrPtr);
     return ACL_RT_SUCCESS;
 }
 

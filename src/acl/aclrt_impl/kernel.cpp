@@ -21,7 +21,10 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+
 namespace {
+constexpr uint32_t ACL_4K_ALIGN_SIZE = 0x1000U; // 4K alignment
+#define ACL_ALIGN_4K(addr) (((addr) + (ACL_4K_ALIGN_SIZE - 1U)) & ~(ACL_4K_ALIGN_SIZE - 1U))
 static const std::map<aclDataType, rtRandomNumDataType> kMapDataType = {
     { ACL_INT32, RT_RANDOM_NUM_DATATYPE_INT32 },
     { ACL_INT64, RT_RANDOM_NUM_DATATYPE_INT64 },
@@ -566,13 +569,25 @@ aclError aclrtLaunchKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, uint32_t 
 aclError aclrtGetFloatOverflowStatusImpl(void *outputAddr, uint64_t outputSize, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetFloatOverflowStatus);
-    ACL_LOG_INFO("start to execute aclrtGetFloatOverflowStatus, outputSize = %lu", outputSize);
-    const rtError_t rtErr = rtsGetFloatOverflowStatus(outputAddr, outputSize, static_cast<rtStream_t>(stream));
+    
+    uint64_t originalAddr = reinterpret_cast<uint64_t>(outputAddr);
+    uint64_t alignedAddr = ACL_ALIGN_4K(originalAddr);
+    
+    ACL_LOG_INFO("start to execute aclrtGetFloatOverflowStatus, originalAddr = %p, alignedAddr = %p, outputSize = %lu, stream = %p", 
+        outputAddr, reinterpret_cast<void *>(alignedAddr), outputSize, stream);
+    
+    if (originalAddr != alignedAddr) {
+        ACL_LOG_WARN("outputAddr is not 4K aligned, originalAddr = %p, alignedAddr = %p, alignment offset = %lu",
+            outputAddr, reinterpret_cast<void *>(alignedAddr), alignedAddr - originalAddr);
+    }
+    
+    const rtError_t rtErr = rtsGetFloatOverflowStatus(reinterpret_cast<void *>(alignedAddr), outputSize, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtsGetFloatOverflowStatus failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR("rtsGetFloatOverflowStatus failed, runtime result = %d, alignedAddr = %p.", 
+            static_cast<int32_t>(rtErr), reinterpret_cast<void *>(alignedAddr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    ACL_LOG_INFO("successfully execute aclrtGetFloatOverflowStatus");
+    ACL_LOG_INFO("successfully execute aclrtGetFloatOverflowStatus, alignedAddr = %p", reinterpret_cast<void *>(alignedAddr));
     return ACL_SUCCESS;
 }
 
@@ -592,13 +607,25 @@ aclError aclrtResetFloatOverflowStatusImpl(aclrtStream stream)
 aclError aclrtNpuGetFloatOverFlowStatusImpl(void *outputAddr, uint64_t outputSize, uint32_t checkMode, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNpuGetFloatOverFlowStatus);
-    ACL_LOG_INFO("start to execute aclrtNpuGetFloatOverFlowStatus, outputSize = %lu", outputSize);
-    const rtError_t rtErr = rtsNpuGetFloatOverFlowStatus(outputAddr, outputSize, checkMode, static_cast<rtStream_t>(stream));
+    
+    uint64_t originalAddr = reinterpret_cast<uint64_t>(outputAddr);
+    uint64_t alignedAddr = ACL_ALIGN_4K(originalAddr);
+    
+    ACL_LOG_INFO("start to execute aclrtNpuGetFloatOverFlowStatus, originalAddr = %p, alignedAddr = %p, outputSize = %lu, checkMode = %u, stream = %p", 
+        outputAddr, reinterpret_cast<void *>(alignedAddr), outputSize, checkMode, stream);
+    
+    if (originalAddr != alignedAddr) {
+        ACL_LOG_WARN("outputAddr is not 4K aligned, originalAddr = %p, alignedAddr = %p, alignment offset = %lu",
+            outputAddr, reinterpret_cast<void *>(alignedAddr), alignedAddr - originalAddr);
+    }
+    
+    const rtError_t rtErr = rtsNpuGetFloatOverFlowStatus(reinterpret_cast<void *>(alignedAddr), outputSize, checkMode, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtsNpuGetFloatOverFlowStatus failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR("rtsNpuGetFloatOverFlowStatus failed, with runtime result = %d, alignedAddr = %p.", 
+            static_cast<int32_t>(rtErr), reinterpret_cast<void *>(alignedAddr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    ACL_LOG_INFO("successfully execute aclrtNpuGetFloatOverFlowStatus");
+    ACL_LOG_INFO("successfully execute aclrtNpuGetFloatOverFlowStatus, alignedAddr = %p", reinterpret_cast<void *>(alignedAddr));
     return ACL_SUCCESS;
 }
 
