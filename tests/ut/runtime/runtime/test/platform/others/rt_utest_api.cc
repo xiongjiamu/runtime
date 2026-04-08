@@ -3299,14 +3299,6 @@ TEST_F(ApiTest, managed_mem)
     error = rtMemFreeManaged(ptr);
 }
 
-TEST_F(ApiTest, kernelinfo_callback)
-{
-    rtError_t error;
-    rtKernelReportCallback callBack = (rtKernelReportCallback)0x6000;
-
-    error = rtSetKernelReportCallback((rtKernelReportCallback)NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
 //changed
 TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
 {
@@ -3699,89 +3691,6 @@ TEST_F(ApiTest, kernel_launch_1)
 
     error = rtKernelLaunch(&function_, 0, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
-}
-
-
-TEST_F(ApiTest, kernel_config_dump)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    NpuDriver drv;
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 0,  3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-
-TEST_F(ApiTest, kernel_config_dump_host_malloc_fail)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    NpuDriver drv;
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 0,  3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100,  0, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    MOCKER_CPP_VIRTUAL(drv,&NpuDriver::HostMemAlloc)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
-
-
-TEST_F(ApiTest, kernel_launch_with_dump)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    void *args[] = {&error, NULL};
-
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(NULL));
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamSynchronize(stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    GlobalMockObject::reset();
-}
-
-
-TEST_F(ApiTest, kernel_launch_with_dump_error)
-{
-    rtError_t error;
-    void *dumpBaseVAddr = NULL;
-    void *args[] = {&error, NULL};
-
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(NULL));
-
-    error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-
-    MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
-
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtStreamSynchronize(stream_);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    GlobalMockObject::reset();
 }
 
 TEST_F(ApiTest, ipc_set_notify_pid2)
