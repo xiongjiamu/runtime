@@ -392,6 +392,21 @@ rtError_t rtStreamWaitEventWithTimeout(rtStream_t stm, rtEvent_t evt, uint32_t t
     return ACL_RT_SUCCESS;
 }
 
+static rtError_t SetStreamPriority(Stream *exeStream, const rtStreamAttrValue_t *attrValue)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    Device * const dev = exeStream->Device_();
+    if (!dev->CheckFeatureSupport(TS_FEATURE_UPDATE_AND_QUERY_STREAM_PRIORITY)) {
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return success.",
+            static_cast<int32_t>(rtInstance->GetChipType()));
+        return ACL_RT_SUCCESS;
+    }
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    return apiInstance->SetStreamPriorityValue(exeStream, attrValue->streamPriority);
+}
+
 VISIBILITY_DEFAULT
 rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStreamAttrValue_t *attrValue)
 {
@@ -430,6 +445,10 @@ rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         case RT_STREAM_ATTR_CACHE_OP_INFO: {
             error = apiInstance->SetStreamCacheOpInfoSwitch(exeStream, attrValue->cacheOpInfoSwitch);
+            break;
+        }
+        case RT_STREAM_ATTR_PRIORITY: {
+            error = SetStreamPriority(exeStream, attrValue);
             break;
         }
         default: 
@@ -472,6 +491,15 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         case RT_STREAM_ATTR_CACHE_OP_INFO: {
             error = apiInstance->GetStreamCacheOpInfoSwitch(exeStream, &attrValue->cacheOpInfoSwitch);
+            break;
+        }
+        case RT_STREAM_ATTR_PRIORITY: {
+            Device * const dev = exeStream->Device_();
+ 	  	    if (!dev->CheckFeatureSupport(TS_FEATURE_UPDATE_AND_QUERY_STREAM_PRIORITY)) {
+                RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return success.", static_cast<int32_t>(rtInstance->GetChipType()));
+                return ACL_RT_SUCCESS;
+            }
+            error = apiInstance->GetStreamPriorityValue(exeStream, &attrValue->streamPriority);
             break;
         }
         default: 
@@ -739,3 +767,5 @@ rtError_t rtsGetResInCurrentThread(const rtDevResLimitType_t type, uint32_t *con
 #ifdef __cplusplus
 }
 #endif // __cplusplus
+
+
