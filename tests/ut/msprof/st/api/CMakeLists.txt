@@ -756,7 +756,7 @@ add_library(profapi_share_st SHARED
     ${MSPROF_SOURCE_DIR}/basic/osal/osal.c
     ${MSPROFILER_SRC_FILE}
     stub/aoe_stub.cpp
-    ../../stub/error_manager_stub.cpp
+    ../../stub/error_manager_stub2.cpp
 )
 
 target_compile_definitions(profapi_share_st PRIVATE

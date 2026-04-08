@@ -41,7 +41,7 @@ set(testStubSrc
     ${CLI_STUB_DIR}/host/msprof_stub.cpp
     ${CLI_STUB_DIR}/hdc-log-stub.cpp
     ${CLI_STUB_DIR}/ide-cmd-stub.cpp
-    ../../stub/error_manager_stub.cpp
+    ../../stub/error_manager_stub2.cpp
     ../stub/ide_hdc_stub.cc
 )
 
