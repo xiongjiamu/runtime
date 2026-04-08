@@ -69,8 +69,10 @@ uint8_t GetHeadUpdateFlag(uint64_t allocTimes)
 rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
 {
     uint32_t temp = pos;
-    if (temp >= Runtime::macroValue_.rtsqDepth) {
-        temp -= Runtime::macroValue_.rtsqDepth;
+    DevProperties sqPosProps;
+    GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), sqPosProps);
+    if (temp >= sqPosProps.rtsqDepth) {
+        temp -= sqPosProps.rtsqDepth;
     }
     return RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
 }
