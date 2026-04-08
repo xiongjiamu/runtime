@@ -508,8 +508,9 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binH
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
 	const KernelRegisterType kernelRegType = binHandle->GetKernelRegType();
-    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        "The binHandle is invalid, binHandle obtained after registering the aicpu operator is not supported.");
 
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
@@ -589,8 +590,9 @@ rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void *
     NULL_PTR_RETURN_MSG_OUTER(aicAddr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aivAddr, RT_ERROR_INVALID_VALUE);
     const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
-    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        "The funcHandle is invalid, funcHandle obtained after registering the aicpu operator is not supported.");
     const rtError_t error = impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
     ERROR_RETURN(error, "Get func addr by function handle failed.");
     return error;
@@ -602,8 +604,9 @@ rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t
     NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
     const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
-    COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        "The funcHandle is invalid, funcHandle obtained after registering the aicpu operator is not supported.");
     const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
     ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
@@ -5723,11 +5726,74 @@ rtError_t ApiErrorDecorator::GetStreamCacheOpInfoSwitch(const Stream * const stm
     return impl_->GetStreamCacheOpInfoSwitch(curStm, cacheOpInfoSwitch);
 }
 
+rtError_t ApiErrorDecorator::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+
+    COND_RETURN_ERROR_MSG_INNER((stm->IsCapturing()),
+        RT_ERROR_STREAM_CAPTURED, "the stream is capturing.");
+    
+    COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() != 0, RT_ERROR_STREAM_MODEL ,
+        "only support single operator stream.");
+
+    return impl_->StreamBeginTaskUpdate(stm, handle);
+}
+
+rtError_t ApiErrorDecorator::StreamEndTaskUpdate(Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+
+    COND_RETURN_ERROR_MSG_INNER((stm->IsCapturing()),
+        RT_ERROR_STREAM_CAPTURED, "the stream is capturing.");
+    
+    COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() != 0, RT_ERROR_STREAM_MODEL ,
+        "only support single operator stream.");
+
+    return impl_->StreamEndTaskUpdate(stm);
+}
+
+rtError_t ApiErrorDecorator::ModelGetNodes(const Model * const mdl, uint32_t * const num)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(num, RT_ERROR_INVALID_VALUE);
+
+    return impl_->ModelGetNodes(mdl, num);
+}
+
+rtError_t ApiErrorDecorator::ModelDebugDotPrint(const Model * const mdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+
+    return impl_->ModelDebugDotPrint(mdl);
+}
+
+rtError_t ApiErrorDecorator::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(path, RT_ERROR_INVALID_VALUE);
+
+    return impl_->ModelDebugJsonPrint(mdl, path, flags);
+}
+
+rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const captureMdl)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(captureMdl, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(captureMdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+        "model does not support stream to model, modelType=%d .", captureMdl->GetModelType());
+    
+    COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID,
+        "stream flag does not support capture to model, flag=%u.", stm->Flags());
+
+    return impl_->StreamAddToModel(stm, captureMdl);
+}
+
 rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER(
-        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "non aclGraph mode" );
     return impl_->ModelUpdate(mdl);
 }
 
@@ -6173,8 +6239,9 @@ rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFun
             static_cast<int32_t>(chipType));
         const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
         const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-        COND_RETURN_AND_MSG_OUTER(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
-            ErrorCode::EE1006, __func__, "kernelRegType=" + std::to_string(kernelRegType));
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+            "The funcHandle is invalid, funcHandle obtained after registering the aicpu operator is not supported.");
     }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
