@@ -111,6 +111,31 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
     delete result;
  }
 
+TEST_F(ArgManageXpuTest, xpu_alloc_copy_ptr_no_copy)
+{
+    MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfo_online));
+    MOCKER_CPP(&XpuDevice::ParseXpuConfigInfo).stubs().will(invoke(ParseXpuConfigInfo_mock));
+
+    rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    Runtime *rt = (Runtime *)Runtime::Instance();
+    XpuContext *context = static_cast<XpuContext*>(rt->GetXpuCtxt());
+
+    const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
+    const uint32_t flag = 0;
+    Stream **result = new Stream*(nullptr);
+    error = context->StreamCreate(prio, flag, result);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    XpuStream *stream = static_cast<XpuStream *>(context->StreamList_().front());
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    // needCopy=false covers arg_manage_xpu.cc line 76 (no-copy fallback)
+    error = stream->ArgManagePtr()->AllocCopyPtr(100, false, AllocPolicy::AP_DEFAULT, false, &result1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtResetXpuDevice(RT_DEV_TYPE_DPU, 0);
+    delete result;
+}
+
 TEST_F(ArgManageXpuTest, xpu_arg_manager_test_03)
 {
     MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfo_online));
