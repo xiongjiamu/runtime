@@ -17,8 +17,8 @@
 #include <sstream>
 #include <map>
 #include "tsd/status.h"
-#include "inc/log.h"
-#include "inc/internal_api.h"
+#include "log.h"
+#include "tsd_util_func.h"
 #include "inc/tsd_feature_ctrl.h"
 
 

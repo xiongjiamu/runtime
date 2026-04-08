@@ -26,7 +26,7 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/base_package_worker.cpp
     ${TSD_SRC_PATH}/common/src/hdc_client.cpp
     ${TSD_SRC_PATH}/common/src/hdc_common.cpp
-    ${TSD_SRC_PATH}/common/src/internal_api.cpp
+    ${TSD_SRC_PATH}/pub_facility/util_func/tsd_util_func.cpp
     ${TSD_SRC_PATH}/common/src/message_parse_client.cpp
     ${TSD_SRC_PATH}/common/src/message_parse_interface.cpp
     ${TSD_SRC_PATH}/common/src/package_process_config.cpp
@@ -34,7 +34,6 @@ set(TSD_COMMON_SRC_FILE
     ${TSD_SRC_PATH}/common/src/package_worker.cpp
     ${TSD_SRC_PATH}/common/src/package_worker_factory.cpp
     ${TSD_SRC_PATH}/common/src/package_worker_utils.cpp
-    ${TSD_SRC_PATH}/common/src/process_util_common.cpp
     ${TSD_SRC_PATH}/common/src/tsd_path_mgr.cpp
     ${TSD_SRC_PATH}/common/src/version_verify.cpp
 )
@@ -93,6 +92,8 @@ target_include_directories(tsd_client_utest PRIVATE
     ${TSD_SRC_PATH}/tsdclient/inc/
     ${RUNTIME_DIR}/include/
     ${RUNTIME_DIR}/src/tsd/
+    ${RUNTIME_DIR}/src/tsd/pub_facility/log/
+    ${RUNTIME_DIR}/src/tsd/pub_facility/util_func/
     ${RUNTIME_DIR}/src/tsd/client/common/inc/
     ${RUNTIME_DIR}/src/tsd/client/common/inc/stub/
     ${RUNTIME_DIR}/src/inc/
