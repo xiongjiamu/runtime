@@ -503,7 +503,7 @@ TEST_F(CliMilanStest, CliDataAicpuReportDataNew)
 {
     // milan: Collect aicpu report data
     const char* argv[] = {MILAN_OUTPUT_DIR, "--aicpu=on",};
-    // std::vector<std::string> dataList = {"aicpu.data"}; aicpu need to be fixed
+    std::vector<std::string> dataList = {"aicpu.data"};
     MsprofMgr().SetDeviceCheckList(dataList);
     MsprofMgr().SetSleepTime(100);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
@@ -516,7 +516,7 @@ TEST_F(CliMilanStest, CliDataAicpuReportDataMC2HCCL)
 {
     // milan: Collect aicpu report data
     const char* argv[] = {MILAN_OUTPUT_DIR, "--task-time=l0",};
-    // std::vector<std::string> dataList = {"aicpu.data"}; aicpu need to be fixed
+    std::vector<std::string> dataList = {"aicpu.data"};
     MsprofMgr().SetDeviceCheckList(dataList);
     MsprofMgr().SetSleepTime(100);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
