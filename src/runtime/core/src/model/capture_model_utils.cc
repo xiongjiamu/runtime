@@ -168,7 +168,7 @@ rtError_t CheckCaptureModelForUpdate(Stream* stm) {
 
     Model* const mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(
+    COND_RETURN_OUT_ERROR_MSG_CALL(
         mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
