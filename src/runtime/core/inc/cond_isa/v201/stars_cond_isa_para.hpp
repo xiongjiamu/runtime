@@ -36,6 +36,7 @@ struct RtStarsDqsFcPara {
     uint64_t streamExecTimesAddr;
     uint64_t enqueOpAddr;
     uint64_t prodqOwAddr;
+    uint64_t realEnqueMbufCntAddr;
     uint32_t sqId;
     RtDqsMbufFreeFcPara mbufFreePara;
 };
@@ -67,6 +68,7 @@ struct RtStarsDqsPrepareFcPara {
     uint64_t csPtrOutputMbufHandleAddr;
     uint64_t csPtrOutputHeadPoolBaseAddr; // 含offset
     uint64_t csPtrOutputHeadPoolBlockSize;
+    uint64_t realOutputAllocMbufCnt; // alloc成功计数
 };
 
 struct RtStarsDqsZeroCopyPara {

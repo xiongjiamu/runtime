@@ -218,6 +218,11 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
     constexpr rtStarsCondIsaRegister_t r10 = RT_STARS_COND_ISA_REGISTER_R10;
 
+    // real_enqueue_output_mbuf_cnt_addr = 0
+    ConstructLLWI(r1, static_cast<uint64_t>(funcCallPara.realEnqueMbufCntAddr), fc.llwiCntAddr0);
+    ConstructLHWI(r1, static_cast<uint64_t>(funcCallPara.realEnqueMbufCntAddr), fc.lhwiCntAddr0);
+    ConstructStore(r1, r0, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCnt);
+
     // r10 作为output queue num 的下标，从0开始
     ConstructOpImmAndi(r0, r10, 0, RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi1);
 
@@ -304,6 +309,13 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     // Qmanager enqueue
     ConstructStore(r7, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.enquei);
 
+    // increment realEnqueMbufCntAddr
+    ConstructLLWI(r5, static_cast<uint64_t>(funcCallPara.realEnqueMbufCntAddr), fc.llwiCntAddr1);
+    ConstructLHWI(r5, static_cast<uint64_t>(funcCallPara.realEnqueMbufCntAddr), fc.lhwiCntAddr1);
+    ConstructLoad(r7, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrCntAddr1);
+    ConstructOpImmAndi(r7, r7, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiCntAddr1);
+    ConstructStore(r5, r7, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.incCnt1);
+
     // r1 prodqOwAddr + 8， 下一个prodqOwAddr
     ConstructOpImmAndi(r1, r1, 8, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
 
@@ -369,6 +381,12 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
     RtStarsCondGqmOpFc gqmPopi;
  
+    // realInputMbufCntAddr = 0
+    ConstructLLWI(r4, static_cast<uint64_t>(funcCallPara.realInputMbufCntAddr), fc.llwiCntAddr0);
+    ConstructLHWI(r4, static_cast<uint64_t>(funcCallPara.realInputMbufCntAddr), fc.lhwiCntAddr0);
+    ConstructStore(r4, r0, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCnt0);
+
+    
     // load GQM inst into R1
     ConstructGqmPopInstr(gqmPopi.inst);
     ConstructLLWI(r1, static_cast<uint64_t>(gqmPopi.value), fc.llwi1);
@@ -408,6 +426,15 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
 
     // write mbuffer into mbuf handle addr
     ConstructStore(r8, r7, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store);
+
+
+    // r4 is cnt addr
+    ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+    // increment count: R5 = R5 + 1
+    ConstructOpImmAndi(r5, r5, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
+    // store updated count back
+    ConstructStore(r4, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCnt1);
+
 
     offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t *>(&fc.end) - RtPtrToPtr<const uint32_t *>(&fc));
     /* go to nop */
@@ -689,6 +716,12 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
     constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
     constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
+    constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
+
+    // realOutputAllocMbufCnt = 0
+    ConstructLLWI(r9, static_cast<uint64_t>(fcPara.realOutputAllocMbufCnt), fc.llwiCntAddr1);
+    ConstructLHWI(r9, static_cast<uint64_t>(fcPara.realOutputAllocMbufCnt), fc.lhwiCntAddr1);
+    ConstructStore(r9, r0, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCnt1);
 
     /* 计算input_private_info_addr，存入r1 */ 
     ConstructLLWI(r1, fcPara.csPtrInputMbufHandleAddr, fc.llwi1);
@@ -762,6 +795,12 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     ConstructOpAdd(r5, r6, r5, fc.add3);
     // 存入mbuf_handle
     ConstructStore(r5, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store3);
+
+    // 如果mbuf存入output_mbuf_list完成realOutputAllocMbufCnt递增
+    ConstructLoad(r9, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrCntAddr1);
+    ConstructOpImmAndi(r1, r1, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiCnt);
+    ConstructStore(r9, r1, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.incCnt1);
+
 
     /* 计算output_private_info_addr[i]，存入r4 */
     ConstructLLWI(r5, fcPara.csPtrOutputHeadPoolBlockSize, fc.llwi15);
