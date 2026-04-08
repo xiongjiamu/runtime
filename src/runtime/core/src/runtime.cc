@@ -6096,7 +6096,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
             void* soNameDevAddr = iter.second;
             if (soNameDevAddr != nullptr) {
                 std::unique_ptr<ModuleMemInfo> progMemInfo(
-                    std::make_unique<ModuleMemInfo>(i, soName.size() + 1, soNameDevAddr, nullptr));
+                    std::make_unique<ModuleMemInfo>(i, soName.size() + 1, soNameDevAddr, nullptr, readonly));
                 NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
                 moduleBackupList_.push_back(std::move(progMemInfo));
                 RT_LOG(
@@ -6110,7 +6110,7 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
             void* funcNameDevAddr = iter.second;
             if (funcNameDevAddr != nullptr) {
                 std::unique_ptr<ModuleMemInfo> progMemInfo(
-                    std::make_unique<ModuleMemInfo>(i, funcName.size() + 1, funcNameDevAddr, nullptr));
+                    std::make_unique<ModuleMemInfo>(i, funcName.size() + 1, funcNameDevAddr, nullptr, readonly));
                 NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
                 moduleBackupList_.push_back(std::move(progMemInfo));
                 RT_LOG(
