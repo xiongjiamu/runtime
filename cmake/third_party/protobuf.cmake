@@ -11,7 +11,7 @@
 if (NOT ENABLE_OPEN_SRC)
     return()
 endif()
-
+message("11111 test")
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
