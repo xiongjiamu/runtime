@@ -127,7 +127,6 @@ rtError_t AicpuErrMsg::SendTaskToAicpu(const rtKernelLaunchNames_t &launchNames,
     TaskInfo* kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICPU, errorReason);
     NULL_PTR_RETURN(kernTask, errorReason);
 
-    ArgLoader * const devArgLdr = device_->ArgLoader_();
     StarsArgLoaderResult result{};
     tsAicpuKernelType aicpuKernelType;
 
