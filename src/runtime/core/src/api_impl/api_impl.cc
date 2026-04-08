@@ -5808,6 +5808,8 @@ rtError_t ApiImpl::NpuClearFloatStatus(const uint32_t checkMode, Stream * const 
 rtError_t ApiImpl::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode,
     Stream * const stm)
 {
+    RT_LOG(RT_LOG_INFO, "NpuGetFloatStatus start, outputAddrPtr=%p, outputSize=%llu, checkMode=%u.",
+        outputAddrPtr, outputSize, checkMode);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -5818,6 +5820,8 @@ rtError_t ApiImpl::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t 
     }
     COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
 
+    RT_LOG(RT_LOG_INFO, "NpuGetFloatStatus call Context::NpuGetFloatStatus, outputAddrPtr=%p, outputSize=%llu, checkMode=%u, stream_id=%d.",
+        outputAddrPtr, outputSize, checkMode, curStm->Id_());
     return curCtx->NpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, curStm, false);
 }
 
@@ -6921,7 +6925,7 @@ rtError_t ApiImpl::CtxGetOverflowAddr(void ** const overflowAddr)
 
 rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t outputSize, Stream * const stm)
 {
-    RT_LOG(RT_LOG_DEBUG, "Start to get sat status.");
+    RT_LOG(RT_LOG_DEBUG, "Start to get sat status, outputAddrPtr=%p, outputSize=%llu.", outputAddrPtr, outputSize);
     uint64_t realSize = 0U;
     rtError_t error = RT_ERROR_NONE;
     Context * const curCtx = CurrentContext();
@@ -6937,15 +6941,19 @@ rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t
         "stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     if (curCtx->Device_()->GetDevProperties().deviceSatStatus == DeviceSatStatus::DEVICE_SAT_STATUS_V2) {
+        RT_LOG(RT_LOG_INFO, "GetDeviceSatStatus use V2 path, outputAddrPtr=%p, outputSize=%llu, stream_id=%d.",
+            outputAddrPtr, outputSize, curStm->Id_());
         error = curCtx->GetSatStatusForStars(outputSize, curStm);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
 
+    RT_LOG(RT_LOG_INFO, "GetDeviceSatStatus use legacy memcpy path, outputAddrPtr=%p, outputSize=%llu, overflowAddr=%p, stream_id=%d.",
+        outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(), curStm->Id_());
     error = MemcopyAsync(
         outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(), outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm,
         &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);
+        RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu, outputAddrPtr=%p.", outputSize, outputAddrPtr);
     }
 
     return error;

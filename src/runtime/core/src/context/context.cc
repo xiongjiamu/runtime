@@ -3771,7 +3771,8 @@ rtError_t Context::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t 
     const uint32_t checkMode, Stream * const stm, bool isDebug)
 {
     const int32_t streamId = stm->Id_();
-    RT_LOG(RT_LOG_INFO, "Begin to create NpuGetFloatStatus task.");
+    RT_LOG(RT_LOG_INFO, "Begin to create NpuGetFloatStatus task, outputAddrPtr=%p, outputSize=%llu, checkMode=%u, isDebug=%d, stream_id=%d.",
+        outputAddrPtr, outputSize, checkMode, isDebug, streamId);
 
     TaskInfo submitTask = {};
     rtError_t error = RT_ERROR_NONE;
@@ -3784,9 +3785,11 @@ rtError_t Context::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t 
     (void)NpuGetFloatStaTaskInit(rtNpuGetFloatStatusTask, outputAddrPtr, outputSize, checkMode, isDebug);
 
     error = device_->SubmitTask(rtNpuGetFloatStatusTask, taskGenCallback_);
-    ERROR_GOTO(error, ERROR_RECYCLE, "NpuGetFloatStatus task submit failed, retCode=%#x", error);
+    ERROR_GOTO(error, ERROR_RECYCLE, "NpuGetFloatStatus task submit failed, retCode=%#x, outputAddrPtr=%p", error, outputAddrPtr);
 
     GET_THREAD_TASKID_AND_STREAMID(rtNpuGetFloatStatusTask, streamId);
+    RT_LOG(RT_LOG_INFO, "NpuGetFloatStatus task submitted successfully, outputAddrPtr=%p, task_id=%hu, stream_id=%d.",
+        outputAddrPtr, rtNpuGetFloatStatusTask->id, streamId);
     return error;
 ERROR_RECYCLE:
     (void)device_->GetTaskFactory()->Recycle(rtNpuGetFloatStatusTask);
@@ -3936,6 +3939,7 @@ rtError_t Context::CtxGetSysParamOpt(const rtSysParamOpt configOpt, int64_t * co
 
 rtError_t Context::GetSatStatusForStars(const uint64_t outputSize, Stream * const curStm)
 {
+    RT_LOG(RT_LOG_INFO, "GetSatStatusForStars start, outputSize=%llu, stream_id=%d.", outputSize, curStm->Id_());
     rtError_t error = RT_ERROR_NONE;
     uint64_t realSize = 0U;
     void *hostPtr = nullptr;
@@ -3948,23 +3952,33 @@ rtError_t Context::GetSatStatusForStars(const uint64_t outputSize, Stream * cons
     COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, hostPtr = nullptr;,
         "memset_s failed, retCode=%d", ret);
     *(RtPtrToPtr<uint64_t *, void *>(hostPtr)) = RtPtrToValue(CtxGetOverflowAddr());
+    
+    RT_LOG(RT_LOG_INFO, "GetSatStatusForStars CtxGetOverflowAddr=%p, stream_id=%d.", CtxGetOverflowAddr(), curStm->Id_());
+    
     if (curStm->GetMemContainOverflowAddr() == nullptr) {
         void *memAddr = nullptr;
         Device* dev = Device_();
         error = dev->Driver_()->DevMemAlloc(&memAddr, sizeof(uint64_t), RT_MEMORY_DEFAULT, dev->Id_());
         ERROR_RETURN(error, "memAddr DevMemAlloc failed, retCode=%#x.", static_cast<uint32_t>(error));
         curStm->SetMemContainOverflowAddr(memAddr);
+        RT_LOG(RT_LOG_INFO, "GetSatStatusForStars allocated memContainOverflowAddr=%p, stream for=%d.", 
+            memAddr, curStm->Id_());
     }
 
+    RT_LOG(RT_LOG_INFO, "GetSatStatusForStars start MemcopyAsync, dest=%p, src=%p, stream_id=%d.",
+        curStm->GetMemContainOverflowAddr(), hostPtr, curStm->Id_());
     error = MemcopyAsync(
         curStm->GetMemContainOverflowAddr(), sizeof(uint64_t), hostPtr, sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE_EX,
         curStm, &realSize, hostPtrGuard);
     ERROR_RETURN(error, "MemcpyAsync failed, retCode=%#x.", static_cast<uint32_t>(error));
 
+    RT_LOG(RT_LOG_INFO, "GetSatStatusForStars call NpuGetFloatStatus, outputAddr=%p, outputSize=%llu, stream_id=%d.",
+        curStm->GetMemContainOverflowAddr(), outputSize, curStm->Id_());
     error = NpuGetFloatStatus(curStm->GetMemContainOverflowAddr(), outputSize, 0U, curStm);
 
     ERROR_RETURN(error, "NpuGetFloatStatus failed, retCode=%#x.", static_cast<uint32_t>(error));
 
+    RT_LOG(RT_LOG_INFO, "GetSatStatusForStars completed successfully, stream_id=%d.", curStm->Id_());
     return error;
 }
 
