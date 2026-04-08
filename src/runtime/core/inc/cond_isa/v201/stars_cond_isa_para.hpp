@@ -36,6 +36,7 @@ struct RtStarsDqsFcPara {
     uint64_t streamExecTimesAddr;
     uint64_t enqueOpAddr;
     uint64_t prodqOwAddr;
+    uint64_t realEnqueMbufCntAddr;
     uint32_t sqId;
     RtDqsMbufFreeFcPara mbufFreePara;
 };
