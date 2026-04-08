@@ -328,16 +328,6 @@ void Runtime::UpdateDevProperties(const rtChipType_t chipTypeValue, const std::s
         if (npuDrv != nullptr) {
             npuDrv->RefreshDevProperties(finalProps);
         }
-
-        // Refresh cached DevProperties in existing RawDevice objects (only matching chipType)
-        for (uint32_t i = 0U; i <= RT_MAX_DEV_NUM; i++) {
-            for (uint32_t j = 0U; j < tsNum_; j++) {
-                Device* const dev = devices_[i][j].GetVal();
-                if ((dev != nullptr) && (dev->GetChipType() == chipTypeValue)) {
-                    dev->RefreshDevProperties(finalProps);
-                }
-            }
-        }
     }
 }
 
