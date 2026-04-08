@@ -318,11 +318,19 @@ bool Engine::ProcessTask(TaskInfo *workTask, const uint32_t deviceId)
         recycleStm = stm;
     }
 
-    if (recycleStm->isHasPcieBar_) {
+    if (recycleStm->GetIsHasArgPool()) {
         uint32_t davinciTaskNum = GetRecycleDavinciTaskNum(lastRecycleEndTaskId, recycleEndTaskId,
                                                            recyclePublicTaskCount);
 
         recycleStm->BatchDelDavinciRecordedTask(recycleEndTaskId, davinciTaskNum);
+
+        // argPool stmArgPos 批量回收（在 RecycleTaskInfoOn 之前，task 仍有效）
+        if (davinciTaskNum != 0U && recycleStm->taskResMang_ != nullptr) {
+            TaskInfo *endTask = recycleStm->taskResMang_->GetTaskInfo(recycleEndTaskId);
+            if (endTask != nullptr) {
+                recycleStm->ArgReleaseStmPool(endTask);
+            }
+        }
 
         // O(n)-->O(1)
         if (davinciTaskNum != 0U) {
@@ -411,9 +419,9 @@ bool Engine::ProcessPublicTask(TaskInfo *workTask, const uint32_t deviceId, uint
         workTask = GetRecycleWorkTask(recycleStm, delTaskId);
         if (workTask == nullptr) {
             // maybe random order occurred
-            RT_LOG(RT_LOG_EVENT, "workTask has been recycled,stream_id=%d,isHasPcieBar_=%d "
-                "task_id=%u endTaskId=%hu", streamId, recycleStm->isHasPcieBar_,
-                static_cast<uint32_t>(delTaskId), endTaskId);
+            RT_LOG(
+                RT_LOG_EVENT, "workTask has been recycled,stream_id=%d,isHasArgPool_=%d task_id=%u endTaskId=%hu",
+                streamId, recycleStm->GetIsHasArgPool(), static_cast<uint32_t>(delTaskId), endTaskId);
             error = DelPublicRecycleTask(workTask, recycleStm, bindFlag, endTaskId);
             COND_LOG(error != RT_ERROR_NONE, "Delete task failed,stream_id=%d,tail_task_id=%hu,del_task_id=%hu,"
                 "retCode=%#x.", streamId, endTaskId, delTaskId, static_cast<uint32_t>(error));
@@ -443,7 +451,13 @@ bool Engine::ProcessPublicTask(TaskInfo *workTask, const uint32_t deviceId, uint
         streamFreeFlag = IsNeedFreeStreamRes(workTask);
         recycleStm->UpdateTaskPosHead(workTask->pos, GetSendSqeNum(workTask));
 
-        if (isNeedAsyncRecycle && recycleStm->isHasPcieBar_ && recycleStm->IsDavinciTask(workTask)) {
+        // argPool stmArgPos 回收（必须在 TaskRecycleProcess 之前，task 仍有效）
+        if (recycleStm->GetIsHasArgPool()) {
+            recycleStm->ArgReleaseStmPool(workTask);
+        }
+
+        // 摘走 argHandle 到异步队列
+        if (isNeedAsyncRecycle && recycleStm->GetIsHasArgPool() && recycleStm->IsDavinciTask(workTask)) {
             recycleStm->AddArgToRecycleList(workTask);
         }
 
@@ -505,9 +519,10 @@ bool Engine::ProcessTaskDavinciList(Stream * const stm,  const uint16_t endTaskI
 
         recycleTsk = GetRecycleWorkTask(stm, delTaskId);
         if (recycleTsk == nullptr) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Can't find davinci from factory, device_id=%u, stream_id=%d, "
-                "isHasPcieBar_=%d, hasTaskResMang_=%u, task_id=%u, endTaskId=%hu, pendingNum=%u, lastTaskId=%u",
-                deviceId, streamId, stm->isHasPcieBar_, (stm->taskResMang_ == nullptr) ? 0 : 1,
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR, "Can't find davinci from factory, device_id=%u, stream_id=%d, "
+                "isHasArgPool_=%d, hasTaskResMang_=%u, task_id=%u, endTaskId=%hu, pendingNum=%u, lastTaskId=%u",
+                deviceId, streamId, stm->GetIsHasArgPool(), (stm->taskResMang_ == nullptr) ? 0 : 1,
                 static_cast<uint32_t>(delTaskId), endTaskId, stm->pendingNum_.Value(), stm->GetLastTaskId());
             break;
         }
@@ -1181,7 +1196,7 @@ void Engine::RecycleThreadDo()
         if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
             recycleStream->ProcArgRecycleList();
         } else {
-            if (recycleStream->isHasPcieBar_) {
+            if (recycleStream->GetIsHasArgPool()) {
                 recycleStream->ProcArgRecycleList();
             } else {
                 TIMESTAMP_BEGIN(RecycleProcessDavinciList);

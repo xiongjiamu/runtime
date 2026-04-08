@@ -40,8 +40,19 @@ TIMESTAMP_EXTERN(CommandSendV1);
 
 TIMESTAMP_EXTERN(SqTaskSendNormalV1);
 TIMESTAMP_EXTERN(SqTaskSendV1);
-TIMESTAMP_EXTERN(AicpuLoad);
-TIMESTAMP_EXTERN(AicoreLoad);
+
+static void FinalizeTaskInfo(TaskInfo *taskInfo, TaskInfo *submitTask, Stream *stm,
+    uint32_t * const flipTaskId)
+{
+    TIMESTAMP_BEGIN(SaveTaskInfo);
+    SaveTaskInfo(taskInfo, submitTask);
+    TIMESTAMP_END(SaveTaskInfo);
+    // 统一打 argPool 水位（收口点），确保 O(1) 批量回收对任何 endTask 类型都能推进 pool head
+    if (stm->GetIsHasArgPool() && taskInfo->stmArgPos == UINT32_MAX) {
+        taskInfo->stmArgPos = static_cast<uint32_t>(stm->GetArgPos());
+    }
+    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+}
 
 rtError_t AllocTaskAndSend(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId, int32_t timeout)
 {
@@ -57,76 +68,6 @@ rtError_t AllocTaskAndSend(TaskInfo *submitTask, Stream *stm, uint32_t * const f
     } else {
         return SubmitTaskDc(submitTask, stm, flipTaskId, timeout);
     }
-}
-
-rtError_t LoadArgsInfoForAicoreKernelTask(TaskInfo *submitTask, Stream *stm, uint16_t taskResId)
-{
-    ArgLoaderResult result = {};
-    rtArgsEx_t *argsInfo = submitTask->u.aicTaskInfo.argsInfo;
-    rtError_t error = RT_ERROR_NONE;
-    if (argsInfo != nullptr) {
-        error = stm->taskResMang_->Load(argsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, stream_id=%d,"
-            " retCode=%#x.", stm->Id_(), error);
-        SetAicoreArgs(submitTask, result.kerArgs, argsInfo->argsSize, result.handle);
-    }
-    return error;
-}
-
-static rtError_t LoadArgsInfoForAicpuKernelTask(TaskInfo * const submitTask, Stream * const stm,
-    uint16_t taskResId)
-{
-    rtAicpuArgsEx_t *aicpuArgsInfo = submitTask->u.aicpuTaskInfo.aicpuArgsInfo;
-    rtArgsEx_t *argsInfo = submitTask->u.aicpuTaskInfo.argsInfo;
-    ArgLoaderResult result = {};
-    rtError_t error = RT_ERROR_NONE;
-    if (argsInfo != nullptr) {
-        error = stm->taskResMang_->Load(argsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, stream_id=%d,"
-            " retCode=%#x.", stm->Id_(), error);
-        SetAicpuArgs(submitTask, result.kerArgs, argsInfo->argsSize, result.handle);
-    }
-    if (aicpuArgsInfo != nullptr) {
-        error = stm->taskResMang_->Load(aicpuArgsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, stream_id=%d,"
-            " retCode=%#x.", stm->Id_(), error);
-        SetAicpuArgs(submitTask, result.kerArgs, aicpuArgsInfo->argsSize, result.handle);
-
-        /* 如果aicpuArgsInfo->args中存在soName和kernnelName，则使用args中的devAddr；
-         * 否则，使用kernel注册时的devAddr（见StoreKernelLiteralNameToDevice调用的地方）
-         * 注：部分场景的cpuLaunch没有kernel注册过程 */
-        if ((aicpuArgsInfo->soNameAddrOffset != 0) || (aicpuArgsInfo->kernelNameAddrOffset != 0)) {
-             SetNameArgs(submitTask, (RtPtrToPtr<char_t *, void *>(result.kerArgs) + aicpuArgsInfo->soNameAddrOffset),
-                         (RtPtrToPtr<char_t *, void *>(result.kerArgs) + aicpuArgsInfo->kernelNameAddrOffset));
-        }
-    }
-    return error;
-}
-
-rtError_t LoadArgsInfo(TaskInfo *submitTask, Stream *stm, uint16_t taskResId)
-{
-    if (!stm->isHasPcieBar_) {
-        return RT_ERROR_NONE;
-    }
-
-    if (!(stm->IsDavinciTask(submitTask))) {
-        return RT_ERROR_NONE;
-    }
-
-    const tsTaskType_t tskType = submitTask->type;
-    rtError_t error = RT_ERROR_NONE;
-    if ((tskType == TS_TASK_TYPE_KERNEL_AICORE) || (tskType == TS_TASK_TYPE_KERNEL_AIVEC)) {
-        TIMESTAMP_BEGIN(AicoreLoad);
-        error = LoadArgsInfoForAicoreKernelTask(submitTask, stm, taskResId);
-        TIMESTAMP_END(AicoreLoad);
-    } else if (tskType == TS_TASK_TYPE_KERNEL_AICPU) {
-        TIMESTAMP_BEGIN(AicpuLoad);
-        error = LoadArgsInfoForAicpuKernelTask(submitTask, stm, taskResId);
-        TIMESTAMP_END(AicpuLoad);
-    } else {
-        // do nothing
-    }
-    return error;
 }
 
 rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId)
@@ -237,18 +178,13 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
         TIMESTAMP_END(TaskRes_AllocTask);
     }
 
-    error =  LoadArgsInfo(submitTask, stm, taskResId);
-    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
-        error, (void)taskFactory->Recycle(taskInfo);, "LoadArgsInfo failed.");
+    // copyDev 已下线，launch 阶段已通过 argPool 完成参数加载
 
     submitTask->id = taskId;
     submitTask->profEn = Runtime::Instance()->GetProfileEnableFlag();
     UpdateFlipNum(submitTask, true);
 
-    TIMESTAMP_BEGIN(SaveTaskInfo);
-    SaveTaskInfo(taskInfo, submitTask);
-    TIMESTAMP_END(SaveTaskInfo);
-    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+    FinalizeTaskInfo(taskInfo, submitTask, stm, flipTaskId);
     RT_LOG(RT_LOG_INFO, "ReportProfData, taskInfo->id=%hu, taskInfo->flipNum=%hu, flipTaskId=%u",
            taskInfo->id, taskInfo->flipNum, flipTaskId);
     engine->ReportProfData(taskInfo);
@@ -474,19 +410,13 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
         TIMESTAMP_END(TaskRes_AllocTask);
     }
 
-    error =  LoadArgsInfo(submitTask, stm, taskResId);
-    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
-        error, stm->StreamUnLock(); (void)taskFactory->Recycle(taskInfo);,
-        "LoadArgsInfo failed.");
+    // copyDev 已下线，launch 阶段已通过 argPool 完成参数加载
 
     submitTask->id = taskId;
     submitTask->profEn = Runtime::Instance()->GetProfileEnableFlag();
     UpdateFlipNum(submitTask, true);
 
-    TIMESTAMP_BEGIN(SaveTaskInfo);
-    SaveTaskInfo(taskInfo, submitTask);
-    TIMESTAMP_END(SaveTaskInfo);
-    COND_PROC(flipTaskId != nullptr, *flipTaskId = GetFlipTaskId(taskInfo->id, taskInfo->flipNum););
+    FinalizeTaskInfo(taskInfo, submitTask, stm, flipTaskId);
     engine->ReportProfData(taskInfo);
 
     // set stream for task after task alloc

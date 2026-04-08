@@ -19,7 +19,7 @@ namespace runtime {
     rtError_t StreamLaunchKernelPrepare(const Stream * const stm, Kernel *&registeredKernel, Program *&prog,
         uint32_t &kernelType, Module *&mdl, const void * const stubFunc, uint64_t &addr1, uint64_t &addr2,
         void * const progHandle, const uint64_t tilingKey);
-    void StreamLaunchKernelRecycle(DavidArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm);
+    void StreamLaunchKernelRecycle(StarsArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm);
 
     rtError_t CmoAddrTaskLaunchForDavid(rtDavidCmoAddrInfo * const cmoAddrInfo, const rtCmoOpCode_t cmoOpCode,
                                      Stream * const stm);
@@ -49,14 +49,13 @@ namespace runtime {
     rtError_t StreamWriteValuePtr(const rtWriteValueInfo_t * const writeValueInfo, Stream * const stm,
                                   void * const pointedAddr);
     rtError_t UpdateTimeoutConfigTaskSubmitDavid(Stream * const stm, const RtTimeoutConfig &timeoutConfig);
-    void StreamLaunchKernelRecycleAicpu(DavidArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm);
+    void StreamLaunchKernelRecycleAicpu(StarsArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm);
     rtError_t SendTopicMsgVersionToAicpuDavid(Stream * const stm);
 
-    template<typename T>
-    bool UseArgsPool(DavidStream *const davidStm, const T *argsInfo, bool taskGroupFlag)
+    template <typename T>
+    bool UseArgsPool(Stream* const stm, const T* argsInfo, bool taskGroupFlag, uint32_t maxCopySize = STM_ARG_POOL_COPY_SIZE)
     {
-        if ((!davidStm->GetIsHasArgPool()) || (argsInfo->argsSize > STM_ARG_POOL_COPY_SIZE) || (davidStm->IsCapturing()) ||
-            taskGroupFlag) {
+        if ((!stm->GetIsHasArgPool()) || (argsInfo->argsSize > maxCopySize) || (stm->IsCapturing()) || taskGroupFlag) {
             return false;
         }
         return true;

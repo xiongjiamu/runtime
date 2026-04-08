@@ -32,6 +32,54 @@
 using namespace testing;
 using namespace cce::runtime;
 
+static void CommonArgManageSetUp(Device *&device, Engine *&engine)
+{
+    GlobalMockObject::reset();
+    int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
+        .will(returnValue(RT_ERROR_NONE));
+    char *socVer = "Ascend950PR_9599";
+    MOCKER(halGetSocVersion)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
+    rtSetDevice(0);
+    (void)rtSetSocVersion("Ascend950PR_9599");
+    device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    device->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+    engine = ((RawDevice *)device)->engine_;
+}
+
+static void CommonTearDownTestCase(rtChipType_t originType)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtInstance->SetChipType(originType);
+    GlobalContainer::SetRtChipType(originType);
+    rtInstance->SetDisableThread(false);
+    rtInstance->SetConnectUbFlag(false);
+}
+
+static void CommonArgManageTearDown(Device *device, Engine *&engine)
+{
+    engine = nullptr;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_OFFLINE));
+    rtDeviceReset(0);
+    GlobalMockObject::reset();
+}
+
 class ArgManageUbTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -50,57 +98,11 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtInstance->SetChipType(originType_);
-        GlobalContainer::SetRtChipType(originType_);
-        rtInstance->SetDisableThread(false);
-        rtInstance->SetConnectUbFlag(false);
+        CommonTearDownTestCase(originType_);
         std::cout << "ArgManageUbTest end" << std::endl;
     }
-
-    virtual void SetUp()
-    {
-        GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion)
-            .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
-            .will(returnValue(DRV_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
-
-        rtSetDevice(0);
-        (void)rtSetSocVersion("Ascend950PR_9599");
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
-        engine_ = ((RawDevice *)device_)->engine_;
-    }
-
-    virtual void TearDown()
-    {
-        engine_ = nullptr;
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_OFFLINE));
-
-        rtDeviceReset(0);
-        GlobalMockObject::reset();
-    }
+    virtual void SetUp() { CommonArgManageSetUp(device_, engine_); }
+    virtual void TearDown() { CommonArgManageTearDown(device_, engine_); }
 
 public:
     Device *device_ = nullptr;
@@ -111,12 +113,11 @@ rtChipType_t ArgManageUbTest::originType_ = CHIP_DAVID;
 
 TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
 {
-    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     rtError_t ret = RT_ERROR_NONE;
 
     // alloc dev arg loader mem
     uint32_t argsSize = 1024;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     UbHandle *argHandle = static_cast<UbHandle *>(result.handle);
@@ -134,7 +135,7 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     EXPECT_NE(argHandle, nullptr);
     EXPECT_EQ(argHandle->argsAlloc, nullptr);
 
-    DavidArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
     result1 = {};
     ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -157,7 +158,11 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     ret = device_->UbArgLoaderPtr()->Release(result1.handle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalMockObject::verify();
+}
+
+TEST_F(ArgManageUbTest, ub_arg_loader_alloc_exception)
+{
+    rtError_t ret = RT_ERROR_NONE;
     char memBase[2000];
     char memBase1[2000];
     void *mem = memBase;
@@ -170,8 +175,8 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
         .then(returnValue(mem))
         .then(returnValue(mem1));
 
-    argsSize = 1024;
-    result = {};
+    uint32_t argsSize = 1024;
+    StarsArgLoaderResult result = {};
     // ub_arg_loader_alloc_exception1: handle alloc fail
     ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result);
     EXPECT_EQ(ret, RT_ERROR_MEMORY_ALLOCATION);
@@ -184,6 +189,7 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     EXPECT_EQ(ret, RT_ERROR_MEMORY_ALLOCATION);
     EXPECT_EQ(result.handle, nullptr);
 
+    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
         .stubs()
         .will(returnValue(RT_ERROR_DRV_OUT_MEMORY))
@@ -244,7 +250,7 @@ TEST_F(ArgManageUbTest, stream_arg_res_create)
     rtError_t ret = RT_ERROR_NONE;
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
 
-    // default stream, alloc DavidArgManage but not alloc argPoolRes
+    // default stream, alloc StarsArgManager but not alloc argPoolRes
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_NE(stm->ArgManagePtr(), nullptr);
@@ -252,9 +258,9 @@ TEST_F(ArgManageUbTest, stream_arg_res_create)
     EXPECT_EQ(device_->argStreamNum_, 1);
     stm->ReleaseStreamArgRes();
 
-    // Gen Mode, not alloc DavidArgManage, 校验在上层
+    // Gen Mode, not alloc StarsArgManager, 校验在上层
 
-    // FAST_LAUNCH stream, alloc DavidArgManage and argPoolRes
+    // FAST_LAUNCH stream, alloc StarsArgManager and argPoolRes
     stm->flags_ = RT_STREAM_FAST_LAUNCH;
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -271,8 +277,8 @@ TEST_F(ArgManageUbTest, stream_arg_res_create_exception)
     rtError_t ret = RT_ERROR_NONE;
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_FAST_LAUNCH, nullptr);
 
-    // exception1: dev->argStreamNum_ >= DAVID_ARG_STREAM_NUM_MAX
-    device_->argStreamNum_ = DAVID_ARG_STREAM_NUM_MAX;
+    // exception1: dev->argStreamNum_ >= STARS_ARG_STREAM_NUM_MAX
+    device_->argStreamNum_ = STARS_ARG_STREAM_NUM_MAX;
     ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(stm->isHasArgPool_, false);
@@ -353,7 +359,7 @@ TEST_F(ArgManageUbTest, persistent_force_copy)
     mdl->context_ = stm->Context_();
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL)).then(returnValue(1)).then(returnValue(NULL));
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     ret = stm->LoadArgsInfo(aicTask->argsInfo, true, &result);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(result.handle, nullptr);
@@ -391,7 +397,7 @@ TEST_F(ArgManageUbTest, stm_arg_pool_alloc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(stm->isHasArgPool_, true);
 
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
     // alloc case1
     bool res = stm->ArgManagePtr()->AllocStmPool(995, &result);  // align 1000
     EXPECT_EQ(res, true);
@@ -460,57 +466,11 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtInstance->SetChipType(originType_);
-        GlobalContainer::SetRtChipType(originType_);
-        rtInstance->SetDisableThread(false);
-        rtInstance->SetConnectUbFlag(false);
+        CommonTearDownTestCase(originType_);
         std::cout << "ArgManagePcieTest end" << std::endl;
     }
-
-    virtual void SetUp()
-    {
-        GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion)
-            .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
-            .will(returnValue(DRV_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
-
-        rtSetDevice(0);
-        (void)rtSetSocVersion("Ascend950PR_9599");
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
-        engine_ = ((RawDevice *)device_)->engine_;
-    }
-
-    virtual void TearDown()
-    {
-        engine_ = nullptr;
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_OFFLINE));
-
-        rtDeviceReset(0);
-        GlobalMockObject::reset();
-    }
+    virtual void SetUp() { CommonArgManageSetUp(device_, engine_); }
+    virtual void TearDown() { CommonArgManageTearDown(device_, engine_); }
 
 public:
     Device *device_ = nullptr;

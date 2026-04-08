@@ -38,6 +38,10 @@ public:
     void GetKernelInfoFromAddr(std::string &name, const KernelInfoType type, void* addr) override;
     bool CheckPcieBar(void) override;
     void RestoreAiCpuKernelInfo(void) override;
+
+    // stars ArgManager 统一流程
+    rtError_t AllocNoCopyHandle(const void* hostArgs, ArgLoaderResult* result) override;
+    rtError_t AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result) override;
     H2DCopyMgr *GetPcieBarAllocator(void)
     {
         return argPcieBarAllocator_;
@@ -99,6 +103,14 @@ private:
     std::unordered_map<std::string, void *> kernelNameMap_;
     uint32_t itemSize_;
     uint32_t maxItemSize_;  // transpose kernel args size
+
+    // AllocCopyPtrWithPolicy 辅助方法
+    H2DCopyMgr* SelectAllocator(uint32_t size, AllocPolicy policy) const;
+    H2DCopyMgr* SelectPcieFirstAllocator(uint32_t size) const;
+    rtError_t CheckPolicyPreCondition(uint32_t size, AllocPolicy policy) const;
+    bool NeedPcieRollback(AllocPolicy policy, H2DCopyMgr* allocator) const;
+    H2DCopyMgr* SelectFallbackAllocator(uint32_t size) const;
+    uint32_t GetEntrySize(H2DCopyMgr* allocator, uint32_t argsSize, bool isRandom) const;
 };
 }  // namespace runtime
 }  // namespace cce

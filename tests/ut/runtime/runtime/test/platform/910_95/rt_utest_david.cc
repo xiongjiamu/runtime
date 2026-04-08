@@ -41,7 +41,7 @@
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "stream_c.hpp"
 #include "driver.hpp"
 #include "kernel.hpp"
@@ -1410,7 +1410,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
+    MOCKER_CPP(&StarsArgManager::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);
@@ -3655,31 +3655,7 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_fusion_kernel_launch_error_type)
     TaskUnInitProc(&kernTask);
 }
 
-TEST_F(DavidTaskTest1, load_args_for_aicore_task)
-{
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo kernTask = {};
-    InitByStream(&kernTask, stream_);
-
-    uint64_t arg = 0x123456789;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.isNoNeedH2DCopy = 1U;
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
-    AicTaskInit(&kernTask, Program::MACH_AI_CORE, 1, 1, nullptr);
-    EXPECT_EQ(kernTask.type, TS_TASK_TYPE_KERNEL_AICORE);
-    kernTask.u.aicTaskInfo.argsInfo = &argsInfo;
-    stream_->isHasPcieBar_ = true;
-    stream_->taskResMang_->taskRes_[0].copyDev = (void *)1000;
-
-    uint32_t args[128];
-    void *kerArgs = static_cast<void *>(args);
-    MOCKER(memcpy_s).stubs().will(returnValue(0));
-    error = LoadArgsInfo(&kernTask, stream_, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    TaskUnInitProc(&kernTask);
-}
+// copyDev LoadArgsInfo 已下线，测试用例 load_args_for_aicore_task 已删除
 
 TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr)
 {
@@ -3764,32 +3740,7 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr_error2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(DavidTaskTest1, load_args_for_aicpu_task)
-{
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo kernTask = {};
-    InitByStream(&kernTask, stream_);
-
-    uint64_t arg = 0x123456789;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.isNoNeedH2DCopy = 1U;
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
-    argsInfo.soNameAddrOffset = 0U;
-    argsInfo.kernelNameAddrOffset = 0U;
-    AicpuTaskInit(&kernTask, 1, 1);
-    kernTask.u.aicpuTaskInfo.aicpuArgsInfo = &argsInfo;
-    stream_->isHasPcieBar_ = true;
-    stream_->taskResMang_->taskRes_[0].copyDev = (void *)1000;
-
-    uint32_t args[128];
-    void *kerArgs = static_cast<void *>(args);
-    MOCKER(memcpy_s).stubs().will(returnValue(0));
-    error = LoadArgsInfo(&kernTask, stream_, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    TaskUnInitProc(&kernTask);
-}
+// copyDev LoadArgsInfo 已下线，测试用例 load_args_for_aicpu_task 已删除
 
 TEST_F(DavidTaskTest1, notify_task_wait_timeout_error_proc)
 {

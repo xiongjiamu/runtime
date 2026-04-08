@@ -21,68 +21,6 @@ TaskResManage::~TaskResManage()
 {
 }
 
-void TaskResManage::UpdateAddrField(const void * const kerArgs,
-                                    void * const argsHostAddr,
-                                    const uint16_t hostInputInfoNum,
-                                    const rtHostInputInfo * const hostInputInfoPtr) const
-{
-    uint32_t addrOffset = 0U;
-    uint32_t dataOffset = 0U;
-    for (uint16_t i = 0U; i < hostInputInfoNum; i++) {
-        // set host mem data offset to host mem addr
-        addrOffset = hostInputInfoPtr[i].addrOffset;
-        dataOffset = hostInputInfoPtr[i].dataOffset;
-        *(RtPtrToPtr<uint64_t *>(RtPtrToPtr<char_t *>(argsHostAddr) + addrOffset)) =
-            static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(kerArgs) + dataOffset);
-    }
-}
-TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
-rtError_t TaskResManage::LoadInputOutputArgs(const Stream * const stm, void *&kerArgs, uint32_t taskResId,
-    const uint32_t size, const void * const args, const rtArgsEx_t * const argsInfo) const
-{
-    if ((stm->NonSupportModelCompile()) || (stm->Model_() == nullptr) || (argsInfo->isNoNeedH2DCopy == 0U)) {
-        kerArgs = taskRes_[taskResId].copyDev;
-
-        if (argsInfo->hasTiling != 0U) { // set tiling data offset to tiling addr
-            *(reinterpret_cast<uint64_t *>(reinterpret_cast<char_t *>(argsInfo->args) + argsInfo->tilingAddrOffset)) =
-                static_cast<uint64_t>(reinterpret_cast<uintptr_t>(kerArgs) + argsInfo->tilingDataOffset);
-        }
-        UpdateAddrField(kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-
-        TIMESTAMP_BEGIN(TaskResManage_LoadInputOutputArgs);
-        const errno_t ret = memcpy_s(kerArgs, size, args, size);
-        TIMESTAMP_END(TaskResManage_LoadInputOutputArgs);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
-            "Pcie bar memcpy failed, kind=%d, ret=%#x.", RT_MEMCPY_HOST_TO_DEVICE, static_cast<uint32_t>(ret));
-    }
-    return RT_ERROR_NONE;
-}
-
-rtError_t TaskResManage::LoadInputOutputArgs(const Stream * const stm, void *&kerArgs, uint32_t taskResId,
-    const uint32_t size, const void * const args, const rtAicpuArgsEx_t * const argsInfo) const
-{
-    if ((stm->NonSupportModelCompile()) || (stm->Model_() == nullptr) || (argsInfo->isNoNeedH2DCopy == 0U)) {
-        kerArgs = taskRes_[taskResId].copyDev;
-
-        UpdateAddrField(kerArgs, argsInfo->args, argsInfo->hostInputInfoNum, argsInfo->hostInputInfoPtr);
-        UpdateAddrField(kerArgs, argsInfo->args, argsInfo->kernelOffsetInfoNum, argsInfo->kernelOffsetInfoPtr);
-
-        TIMESTAMP_BEGIN(TaskResManage_LoadInputOutputArgs);
-        const errno_t ret = memcpy_s(kerArgs, size, args, size);
-        TIMESTAMP_END(TaskResManage_LoadInputOutputArgs);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
-            "Pcie bar memcpy failed, kind=%d, ret=%#x.", RT_MEMCPY_HOST_TO_DEVICE, static_cast<uint32_t>(ret));
-    }
-
-    return RT_ERROR_NONE;
-}
-
-void TaskResManage::SetResult(void * const kerArgs, struct ArgLoaderResult * const result) const
-{
-    result->handle = nullptr;
-    result->kerArgs = kerArgs;
-}
-
 TaskResManage::TaskResManage()
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
@@ -159,51 +97,12 @@ bool TaskResManage::CreateTaskRes(Stream* stm)
     taskRes_ = (TaskRes*)taskResBaseAddr_;
     RT_LOG(RT_LOG_DEBUG, "TaskInfo Buffer alloc success.");
 
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL)) {
-        return true;
-    }
-
-    if ((stm->Flags() & RT_STREAM_FAST_LAUNCH) == 0U) {
-        RT_LOG(RT_LOG_INFO, "stream_id=%d, flags_=0x%x create task res success.", streamId_, stm->Flags());
-        return true;
-    }
-
-    dev->ArgStreamMutexLock();
-    const uint8_t argStreamNum = dev->GetArgStreamNum();
-    if (argStreamNum >= RTS_PCIE_STREAM_NUM_MAX) {
-        dev->ArgStreamMutexUnLock();
-        RT_LOG(RT_LOG_WARNING, "pcieStreamNum=%hhu is over %u.", argStreamNum, RTS_PCIE_STREAM_NUM_MAX);
-        return true;
-    }
-
-    // 4. pcieBar
-    // 310P alloc 1024 with aicoreErr
-    const uint32_t taskNum = (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_NUM_DOT_EXPAND)) ? 
-        taskPoolNum_ : (taskPoolNum_ + 1);
-    const uint32_t pciePoolSize = taskNum * RTS_LITE_PCIE_BAR_COPY_SIZE;
-    pcieBaseAddr_ = RtPtrToPtr<uint8_t*, void *>(MallocPcieBarBuffer(pciePoolSize, dev, false));
-    if (pcieBaseAddr_ == nullptr) {
-        dev->ArgStreamMutexUnLock();
-        RT_LOG(RT_LOG_WARNING, "no pciebar for taskRes.");
-        return true;
-    }
-    dev->SetArgStreamNum(argStreamNum + 1U);
-    dev->ArgStreamMutexUnLock();
-
-    for (uint32_t i = 0U; i < taskPoolNum_; i++) {
-        taskRes_[i].copyDev = static_cast<void *>(pcieBaseAddr_ + (i * RTS_LITE_PCIE_BAR_COPY_SIZE));
-    }
-    stm->SetIsHasPcieBarFlag(true);
-    RT_LOG(RT_LOG_DEBUG, "pciebar Buffer alloc success.");
-
     return true;
 }
 
 void TaskResManage::ReleaseTaskResource(Stream* stm)
 {
-    stm->SetIsHasPcieBarFlag(false);
-    Device* dev = stm->Device_();
-    FreePcieBarBuffer(pcieBaseAddr_, dev);
+    UNUSED(stm);
     if (taskRes_ != nullptr) {
         delete[] taskResBaseAddr_;
         taskResBaseAddr_ = nullptr;

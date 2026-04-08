@@ -1688,8 +1688,9 @@ TEST_F(EngineTest, ProcessTask_pciebar)
         .will(invoke(ProcessPublicTaskStub));
     stream->SetIsSupportASyncRecycle(true);
     stream->SetRecycleEndTaskId(0);
-    stream->SetIsHasPcieBarFlag(true);
+    stream->isHasArgPool_ = true;
     stream->taskResMang_ = new (std::nothrow) TaskResManage;
+    stream->taskResMang_->taskPoolNum_ = 1024U;
     MOCKER_CPP(&TaskResManage::RecycleTaskInfoOn)
         .stubs()
         .with(mockcpp::any())
