@@ -546,7 +546,7 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
         RT_LOG(RT_LOG_INFO, "disable sq");
         const rtError_t error = deviceDrv->DisableSq(deviceId, tsId, sqId);
         ERROR_RETURN_MSG_INNER(error, "Disable sq failed, streamId=%d, sqId=%u,device_id=%u,retCode=%#x",
-            streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>error);
+            streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
     }
     TaskInfo *maintainceTask = nullptr;
