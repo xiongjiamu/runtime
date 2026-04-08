@@ -174,6 +174,9 @@ struct RtStarsDqsFrameAlignFc {
 };
 
 struct RtStarsDqsMbufFreeFc {
+    RtStarsCondOpLLWI              llwiCntAddr1;
+    RtStarsCondOpLHWI              lhwiCntAddr1;
+    RtStarsCondOpStore             initCnt1;
     RtStarsCondOpLLWI              llwi;
     RtStarsCondOpLHWI              lhwi;
     RtStarsCondOpImm               andi;
@@ -214,12 +217,16 @@ struct RtStarsDqsMbufFreeFc {
     RtStarsCondOpSystemCsr         csrrc; // use PA
     RtStarsCondOpStore             sw3;
     RtStarsCondOpSystemCsr         csrrs; // restore to VA
+
+    RtStarsCondOpLoad              ldrCntAddr1;
+    RtStarsCondOpImm               addiCnt1;
+    RtStarsCondOpStore             incCnt1;
     RtStarsCondOpImm               addi2;
     RtStarsCondOpImm               addi3;
     RtStarsCondOpImm               addi4;
     RtStarsSetCsrJumpPc            jumpPc4;
     RtStarsCondOpBranch            blt1;
-    RtStarsCondOpNop               end;  // end of func, must be the last instruction
+    RtStarsCondOpNop               end;  // end of func, must be last instruction
 };
 
 #pragma pack(pop)
