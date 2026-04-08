@@ -258,9 +258,13 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelType, launchMdl, stubFunc,
                                       addr1, addr2, nullptr, 0);
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", registeredKernel->GetMixType());
     COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error, "kernel launch kernel prepare failed.");
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);, "launch kernel prepare failed.");
     mixType = registeredKernel->GetMixType();
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", mixType());
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
         "Mix kernel check failed, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType, static_cast<uint32_t>(error));
@@ -282,7 +286,11 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         static_cast<uint32_t>(error));
 
     if (kernelTask->isUpdateSinkSqe == 1U) { // 此处失败，仅本次任务不更新，但继续保留老任务
+        RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", registeredKernel->GetMixType());
         error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, kernelType, stm);
+        RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", registeredKernel->GetMixType());
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
@@ -295,7 +303,11 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     }
     AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
     // for simt
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", registeredKernel->GetMixType());
     error = CheckDynSizeValid(kernelTask, registeredKernel);
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s, mixType=%d",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)", registeredKernel->GetMixType());
     ERROR_RETURN_MSG_INNER(error, "Failed to check SimtSmSize, stream_id=%d, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
@@ -394,6 +406,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 
     if (kernelTask->isUpdateSinkSqe == 1U) {
         error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, kernelType, stm);
+        RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s",
+            (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)");
         ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
                                static_cast<uint32_t>(error));
     } else {
@@ -406,6 +420,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     }
     AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
     error = CheckDynSizeValid(kernelTask, registeredKernel);
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s",
+        (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)");
     ERROR_RETURN_MSG_INNER(error, "Failed to check SimtSmSize, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
@@ -413,6 +429,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
     aicTask->kernel = const_cast<Kernel *>(registeredKernel);
+    RT_LOG(RT_LOG_DEBUG, "launch kernel, registeredKenrnel=%s",
+        (registeredKernel != nullptr) ? registeredKernel->Name_().c_str() : "(none)");
     aicTask->progHandle = (prog != nullptr) ? prog : RtPtrToPtr<Program *>(progHandle);
     aicTask->tilingKey = tilingKey;
     SetArgsAix(argsInfo, kernelTask, &result);

@@ -2120,6 +2120,9 @@ rtError_t NpuDriver::LogicCqReportV2(const LogicCqWaitInfo &waitInfo, uint8_t *r
         return RT_GET_DRV_ERRCODE(drvReportGetRet);
     }
     realCnt = repRecvInfo.report_cqe_num;
+    if (realCnt != 0) {
+        RT_LOG(RT_LOG_ERROR, "logic_cq real cnt=%u", realCnt);
+    }
 
     RT_LOG(RT_LOG_DEBUG, "logic_cq real cnt=%u", realCnt);
     for (uint32_t i = 0U; i < realCnt; i++) {

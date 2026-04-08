@@ -450,6 +450,10 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
     rtError_t error = mdl->LoadCompleteByStreamPrep(stream);
     ERROR_RETURN_MSG_INNER(error, "LoadCompleteByStreamPrep failed, retCode=%#x!", static_cast<uint32_t>(error));
 
+    if (stream->Device_()->GetChipType() == CHIP_MC62CM12A) {
+        return RT_ERROR_NONE;
+    }
+
     /* Mini should notify TS model load success for benchmarks,
     and decoupling model load with NPU power for lite */
     TaskInfo *aicpuTask = nullptr;
@@ -528,6 +532,23 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
 rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const uint32_t flag)
 {
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    RT_LOG(RT_LOG_INFO, "chipType=%u", chipType);
+    if (chipType == CHIP_MC62CM12A) {
+        streamIn->SetBindFlag(true);
+        streamIn->SetMode(mdl);
+        Device * const dev = streamIn->Device_();
+        Driver * const deviceDrv = dev->Driver_();
+        const uint32_t sqId = streamIn->GetSqId();
+        const uint32_t tsId = dev->DevGetTsId();
+        const uint32_t deviceId = dev->Id_();
+
+        RT_LOG(RT_LOG_INFO, "disable sq");
+        const rtError_t error = deviceDrv->DisableSq(deviceId, tsId, sqId);
+        ERROR_RETURN_MSG_INNER(eror, "Disable sq failed, streamId=%d, sqId=%u,device_id=%u,retCode=%#x",
+            streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>error);
+        return RT_ERROR_NONE;
+    }
     TaskInfo *maintainceTask = nullptr;
     Stream *stm = mdl->Context_()->GetCtrlSQStream();
     const rtModelStreamType_t streamType =
@@ -579,6 +600,14 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 
     if (!(streamIn->IsSoftwareSqEnable())) {
         mdl->ModelRemoveStream(streamIn);
+    }
+
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    RT_LOG(RT_LOG_INFO, "chipType=%u", chipType);
+    if (chipType == CHIP_MC62CM12A) {
+        streamIn->SetBindFlag(false);
+        streamIn->DelModel(mdl);
+        return RT_ERROR_NONE;
     }
 
     Context * const context = mdl->Context_();

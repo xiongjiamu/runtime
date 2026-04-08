@@ -1300,6 +1300,7 @@ rtError_t StarsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * const fl
     }
 
     AddPendingNum();
+    RT_LOG(RT_LOG_INFO, "wait completion, taskId=%u, taskType=%u, pendingNum=%u", workTask->id, workTask->type, pendingNum_.Value()); 
 
     // simu stars report
     if (bindFlag) {
