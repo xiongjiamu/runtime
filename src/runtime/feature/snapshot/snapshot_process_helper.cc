@@ -74,6 +74,9 @@ rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan)
         ret = dev->NotifiesReAllocId();
         ERROR_RETURN(ret, "Realloc notify id failed, ret=%#x.", ret);
 
+        ret = dev->CntNotifiesReAllocId();
+ 	    ERROR_RETURN(ret, "Realloc count notify id failed, ret=%#x.", ret);
+
         ret = dev->ResourceRestore();
         ERROR_RETURN(ret, "Device resource restore failed, devId=%d, ret=%#x.", devId, ret);
 
