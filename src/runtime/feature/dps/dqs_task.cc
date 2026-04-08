@@ -164,6 +164,10 @@ static rtError_t InitFuncCallParaForDqsDequeueTask(TaskInfo* taskInfo, RtStarsDq
     offset = offsetof(stars_dqs_ctrl_space_t, input_queue_gqm_base_addrs);
     fcPara.gqmAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
 
+    offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    offset = offset + offsetof(mbuf_list_op_snapshot_info, real_input_mbuf_cnt);
+    fcPara.real_input_mbuf_cnt_addr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
+
     RT_LOG(RT_LOG_INFO,"gqmAddr=%#llx, inputMbufHandleAddr=%#llx", fcPara.gqmAddr, fcPara.inputMbufHandleAddr);
 
     return RT_ERROR_NONE;
