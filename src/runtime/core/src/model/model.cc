@@ -1150,7 +1150,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     RT_LOG(RT_LOG_INFO, "exe stream, stream_id=%u", stm);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
-        COND_RETURN_ERROR_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END, error,
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(endGraphNotify_ == nullptr, ERROR_RELEASE, error, RT_ERROR_MODEL_NOT_END,
             "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
 
         error = EnableHeadStreamSq();
