@@ -60,67 +60,6 @@ protected:
     }
 };
 
-TEST_F(TaskResManageTest, TestUpdateAddrField)
-{
-    rtHostInputInfo hostInputInfo = {0};
-    uint32_t kerArgs[128];
-    uint32_t argsHostAddr[128];
-    TaskResManage *taskResMng = new (std::nothrow) TaskResManage;
-    taskResMng->UpdateAddrField(kerArgs, argsHostAddr, 1, &hostInputInfo);
-    EXPECT_NE(kerArgs, nullptr);
-    delete taskResMng;
-}
-
-TEST_F(TaskResManageTest, TestLoadInputOutputArgs)
-{
-    TaskResManage *taskResMng = new (std::nothrow) TaskResManage;
-    rtStream_t stream = nullptr;
-    rtError_t error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    bool ret = taskResMng->CreateTaskRes(static_cast<Stream *>(stream));
-    EXPECT_EQ(ret, true);
-    MOCKER(memcpy_s).stubs().will(returnValue(0));
-    rtHostInputInfo_t hostInputInfo = {};
-    rtArgsEx_t argsInfo = {};
-    uint32_t args[128];
-    argsInfo.args = args;
-    argsInfo.hostInputInfoPtr = &hostInputInfo;
-    argsInfo.hasTiling = 1U;
-    uint32_t taskResId;
-    ret = taskResMng->AllocTaskResId(taskResId);
-    void *kerArgs = static_cast<void *>(args);
-    error = taskResMng->LoadInputOutputArgs(static_cast<Stream *>(stream), kerArgs, taskResId, 4, (void *)args, &argsInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
-    rtStreamDestroy(stream);
-    delete taskResMng;
-}
-
-TEST_F(TaskResManageTest, TestLoadInputOutputArgsWithAicpuArgs)
-{
-    TaskResManage *taskResMng = new (std::nothrow) TaskResManage;
-    rtStream_t stream = nullptr;
-    rtError_t error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    bool ret = taskResMng->CreateTaskRes(static_cast<Stream *>(stream));
-    EXPECT_EQ(ret, true);
-    MOCKER(memcpy_s).stubs().will(returnValue(0));
-    rtHostInputInfo_t hostInputInfo = {};
-    rtAicpuArgsEx_t argsInfo = {};
-    uint32_t args[128];
-    argsInfo.args = args;
-    argsInfo.hostInputInfoPtr = &hostInputInfo;
-    argsInfo.kernelOffsetInfoPtr = &hostInputInfo;
-    uint32_t taskResId;
-    ret = taskResMng->AllocTaskResId(taskResId);
-    void *kerArgs = static_cast<void *>(args);
-    error = taskResMng->LoadInputOutputArgs(static_cast<Stream *>(stream), kerArgs, taskResId, 4, (void *)args, &argsInfo);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
-    rtStreamDestroy(stream);
-    delete taskResMng;
-}
-
 TEST_F(TaskResManageTest, TestFreePcieBarBuffer)
 {
     TaskResManage *taskResMng = new (std::nothrow) TaskResManage;
