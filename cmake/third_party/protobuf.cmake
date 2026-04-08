@@ -148,7 +148,6 @@ if(NEED_BUILD_PROTOBUF)
 
     # 如果只要头文件而无需全部编译，单独提取包含头文件的安装
     if(ASCEND_PROTOBUF_STATIC_LIB AND NOT EXISTS "${PROTOBUF_INCLUDE_DIRS}")
-        message("11111111111111111111111 test for single header")
         ExternalProject_Add(protobuf_headers_only_build
             DEPENDS protobuf_src
             SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -209,20 +208,20 @@ add_library(ascend_protobuf_static_lib STATIC IMPORTED)
 add_library(ascend_protobuf_static INTERFACE)
 
 if(ASCEND_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
-    message("1111111111 protobuf static1")
+    message("[ThirdPartyLib]: protobuf static use cache.")
     set_target_properties(ascend_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_STATIC_LIB})
     target_include_directories(ascend_protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(ascend_protobuf_static INTERFACE ascend_protobuf_static_lib)
     set(PROTOBUF_STATIC_FINAL_PATH ${ASCEND_PROTOBUF_STATIC_LIB})
 elseif(TARGET protobuf_headers_target AND ASCEND_PROTOBUF_STATIC_LIB)
-message("1111111111 protobuf static2")
+    message("[ThirdPartyLib]: protobuf static depend protobuf_headers_target.")
     set_target_properties(ascend_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_STATIC_LIB})
     target_include_directories(ascend_protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(ascend_protobuf_static INTERFACE ascend_protobuf_static_lib)
     add_dependencies(ascend_protobuf_static protobuf_headers_target)
     set(PROTOBUF_STATIC_FINAL_PATH ${ASCEND_PROTOBUF_STATIC_LIB})
 else()
-message("1111111111 protobuf static3")
+    message("[ThirdPartyLib]: protobuf static build.")
     ExternalProject_Add(protobuf_static_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -264,7 +263,7 @@ add_library(ascend_protobuf_shared_lib UNKNOWN IMPORTED)
 add_library(ascend_protobuf INTERFACE)
 
 if(NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
-message("1111111111 protobuf shared1")
+    message("[ThirdPartyLib]: protobuf shared use cache.")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
     target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
@@ -272,7 +271,7 @@ message("1111111111 protobuf shared1")
     get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
 elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND ASCEND_PROTOBUF_SHARED_LIB)
-message("1111111111 protobuf shared2")
+    message("[ThirdPartyLib]: protobuf shared depend protobuf_headers_target.")
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
     set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
     target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
@@ -281,7 +280,7 @@ message("1111111111 protobuf shared2")
     get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
     add_dependencies(ascend_protobuf protobuf_headers_target)
 else()
-message("1111111111 protobuf shared3")
+    message("[ThirdPartyLib]: protobuf shared build.")
     ExternalProject_Add(protobuf_shared_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -322,17 +321,20 @@ add_library(host_protobuf_static_lib STATIC IMPORTED)
 add_library(protobuf_static INTERFACE)
 
 if(HOST_PROTOBUF_STATIC_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+    message("[ThirdPartyLib]: protobuf host static use cache.")
     set_target_properties(host_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${HOST_PROTOBUF_STATIC_LIB})
     target_include_directories(protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(protobuf_static INTERFACE host_protobuf_static_lib)
     set(PROTOBUF_HOST_STATIC_FINAL_PATH ${HOST_PROTOBUF_STATIC_LIB})
 elseif(TARGET protobuf_headers_target AND HOST_PROTOBUF_STATIC_LIB)
+    message("[ThirdPartyLib]: protobuf host static depend protobuf_headers_target.")
     set_target_properties(host_protobuf_static_lib PROPERTIES IMPORTED_LOCATION ${HOST_PROTOBUF_STATIC_LIB})
     target_include_directories(protobuf_static INTERFACE ${PROTOBUF_INCLUDE_DIRS})
     target_link_libraries(protobuf_static INTERFACE host_protobuf_static_lib) 
     add_dependencies(protobuf_static protobuf_headers_target)
     set(PROTOBUF_HOST_STATIC_FINAL_PATH ${HOST_PROTOBUF_STATIC_LIB})
 else()
+    message("[ThirdPartyLib]: protobuf host static build.")
     ExternalProject_Add(protobuf_host_static_build
         DEPENDS protobuf_src
         SOURCE_DIR ${PROTOBUF_SRC_DIR}
