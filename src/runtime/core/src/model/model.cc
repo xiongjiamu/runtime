@@ -190,7 +190,7 @@ rtError_t Model::EnableSq(const Stream *const streamIn) const
 
     const rtError_t error = deviceDrv->EnableSq(deviceId, tsId, sqId);
     ERROR_RETURN_MSG_INNER(error, "EnableSq sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
-        streamIn->Id(), sqId, deviceId, static_cast<uint32_t>(error));
+        streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 }
@@ -225,7 +225,7 @@ rtError_t Model::ResetSqHead(const Stream * const streamIn) const
 
     const rtError_t error = deviceDrv->SetSqHead(deviceId, tsId, sqId, 0U);
     ERROR_RETURN_MSG_INNER(error, "ResetSqHead sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
-        streamIn->Id(), sqId, deviceId, error);
+        streamIn->Id_(), sqId, deviceId, error);
 
     return RT_ERROR_NONE;
 }
