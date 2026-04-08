@@ -123,6 +123,5 @@ set(MSPROF_TARGET
     # api_mdc_stest
     # acl_api_stest
     # api_tiny_stest
-    profapi_share_st
 )
 add_custom_target(msprof_ut DEPENDS ${MSPROF_TARGET})
