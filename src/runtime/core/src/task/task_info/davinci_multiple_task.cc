@@ -139,7 +139,6 @@ void CommonConstructAICpuSqe(TaskInfo* const taskInfo, rtStarsSqe_t *const comma
 {
     DavinciMultiTaskInfo *davinciMultiTaskInfo = &(taskInfo->u.davinciMultiTaskInfo);
     Stream* const stream = taskInfo->stream;
-    ArgLoader* const devArgLdr = stream->Device_()->ArgLoader_();
     StarsArgLoaderResult result{};
     rtError_t error = RT_ERROR_NONE;
     RtStarsAicpuKernelSqe *const aicpuSqe = &(command[params->idx].aicpuSqe);

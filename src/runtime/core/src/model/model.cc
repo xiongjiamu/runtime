@@ -1839,7 +1839,6 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     std::function<void()> const devTaskRecycle = [&dev, &kernTask]() {
         (void)dev->GetTaskFactory()->Recycle(kernTask);
     };
-    ArgLoader * const devArgLdr = dev->ArgLoader_();
     StarsArgLoaderResult result{};
     ScopeGuard taskGuard(devTaskRecycle);
     // Init task
