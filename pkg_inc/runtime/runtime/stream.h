@@ -301,16 +301,6 @@ RTS_API rtError_t rtGetAvailStreamNum(const uint32_t streamType, uint32_t * cons
 rtError_t rtGetAvailEventNum(uint32_t * const eventCount);
 
 /**
- * @ingroup dvrt_stream
- * @brief Name a stream
- * @param [in] stm  stream to be named
- * @param [in] name   identification name
- * @return RT_ERROR_NONE for complete
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtNameStream(rtStream_t stm, const char_t *name);
-
-/**
  * @brief execute extensible stream switch task
  * @param [in] ptr   pointer of value
  * @param [in] condition   judge condition
