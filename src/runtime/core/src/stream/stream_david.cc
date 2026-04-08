@@ -1388,7 +1388,7 @@ void DavidStream::ExpandStreamRecycleModelBindStreamAllTask()
     return;
 }
 
-void DavidStream::GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) {
+void DavidStream::GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) const {
     if (IsSoftwareSqEnable()) {
         if (!delayRecycleTaskid_.empty()) {
             head = *delayRecycleTaskid_.begin();
