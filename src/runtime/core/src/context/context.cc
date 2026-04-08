@@ -3771,7 +3771,7 @@ rtError_t Context::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t 
     const uint32_t checkMode, Stream * const stm, bool isDebug)
 {
     const int32_t streamId = stm->Id_();
-    RT_LOG(RT_LOG_INFO, "Begin to create NpuGetFloatStatus task.");
+    RT_LOG(RT_LOG_INFO, "Begin to create NpuGetFloatStatus task, outputAddrPtr=%p.", outputAddrPtr);
 
     TaskInfo submitTask = {};
     rtError_t error = RT_ERROR_NONE;
