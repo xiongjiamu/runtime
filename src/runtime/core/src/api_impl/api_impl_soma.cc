@@ -94,8 +94,21 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
 
     if (SomaApi::InMemPoolRegion(ptr)) {
-        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
-        COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+        SegmentManager *mempool = SomaApi::FindMemPoolByPtr(ptr);
+        COND_RETURN_ERROR(mempool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+        if (mempool->GetIPC()) {
+            rtError_t error = mempool->RemoveIpcMem(RtPtrToValue<void*>(ptr));
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release va to the IPC memory pool, ptr=%#" PRIx64, RtPtrToValue(ptr));
+            rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(mempool);
+            uint64_t va = RtPtrToValue(ptr);
+            AicpuOpType opType = AicpuOpType::FREE;
+            SomaAicpuSubCmd subCmd = SomaAicpuSubCmd::FREE;
+            error = SomaAicpuKernelLaunch("SomaMemMng", 0ULL, va, memPool, stm, static_cast<int32_t>(opType), static_cast<int32_t>(subCmd));
+            COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Soma free aicpu kernel launch failed, va=%" PRIu64 ", memPoolId=%#" PRIx64, va, RtPtrToValue<void*>(memPool));
+            return error;
+        }
+        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(mempool);
         uint64_t va = RtPtrToValue(ptr);
         rtError_t error = SomaApi::FreeToMemPool(ptr);
         COND_RETURN_ERROR(
@@ -281,20 +294,26 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
 {
     void *tmpptr = nullptr;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    int32_t streamId = Runtime::Instance()->CurrentContext()->DefaultStream_()->Id_();
+    Stream *stm = Runtime::Instance()->CurrentContext()->DefaultStream_();
+    int32_t streamId = stm->Id_();
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(memPool);
-    importMemPool->SetIPC(false);
-    rtError_t error = SomaApi::AllocFromMemPool(&tmpptr, exportData->offset, memPool, streamId, flag);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
-    error = SomaApi::AllocFromMemPool(ptr, exportData->size, memPool, streamId, flag);
-    if (error != RT_ERROR_NONE) {
-        (void)SomaApi::FreeToMemPool(tmpptr);  // 释放第一次分配的内存
-        return error;
-    }
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
-    importMemPool->SetIPC(true);
-    error = SomaApi::FreeToMemPool(tmpptr);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release offset part to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), streamId);
+    uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
+    rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");
+
+    // importMemPool->SetIPC(false);
+    // rtError_t error = SomaApi::AllocFromMemPool(&tmpptr, exportData->offset, memPool, streamId, flag);
+    // COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
+    // error = SomaApi::AllocFromMemPool(ptr, exportData->size, memPool, streamId, flag);
+    // if (error != RT_ERROR_NONE) {
+    //     (void)SomaApi::FreeToMemPool(tmpptr);  // 释放第一次分配的内存
+    //     return error;
+    // }
+    // COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocFromMemPool failed.");
+    // importMemPool->SetIPC(true);
+    // error = SomaApi::FreeToMemPool(tmpptr);
+    // COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to release offset part to the memory pool, ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), streamId);
+    
     error = NpuDriver::MemPoolImportPointer(importMemPool->DeviceId(), importMemPool->MemPoolId(), exportData);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;

@@ -489,6 +489,43 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
     return RT_ERROR_NONE;
 }
 
+rtError_t SegmentManager::AddIpcMem(uint64_t va, uint64_t size)
+{
+    uint64_t endaddr = va + size;
+    uint64_t poolendaddr = PoolSegAddr() + PoolSize();
+    COND_RETURN_ERROR(endaddr > poolendaddr, RT_ERROR_MEM_POOL_ALLOC, "Memory allocation exceeds mempool region");
+    COND_RETURN_ERROR(IsIpcMemHasIntersection(va, size) == true, RT_ERROR_MEM_POOL_ALLOC, "Memory alloction overlap with another memory section");
+    ipcmems_.insert({va, endaddr});
+    return RT_ERROR_NONE;
+}
+
+rtError_t SegmentManager::RemoveIpcMem(uint64_t va)
+{
+    auto it = ipcmems_.find({va, 0});  
+    COND_RETURN_ERROR(it == ipcmems_.end(), RT_ERROR_MEM_POOL_ALLOC, "Memory has not been allocated.");
+    ipcmems_.erase(it);
+    return RT_ERROR_NONE;
+}
+
+bool SegmentManager::IsIpcMemHasIntersection(uint64_t va, uint64_t size)
+{
+    uint64_t newstart  = va;
+    uint64_t newend = va + size;
+    auto it = ipcmems_.lower_bound({newstart, 0});
+    if (it != ipcmems_.end() && it->first < newend) {
+        return true;
+    }
+
+    if (it != ipcmems_.begin()) {
+        --it;
+        if (it->second > newstart) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 rtError_t PoolRegistry::Init()
 {
     if (poolAllocator_ != nullptr) {

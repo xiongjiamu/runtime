@@ -139,6 +139,10 @@ public:
     Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
     rtError_t TrimTo(const uint64_t minBytesToKeep);
+    rtError_t AddIpcMem(uint64_t va, uint64_t size);
+    rtError_t RemoveIpcMem(uint64_t va);
+    bool IsIpcMemHasIntersection(uint64_t va, uint64_t size);
+    bool GetIPC() {return isIPCPool_;}
     void SetIPC(bool isIPC) { isIPCPool_ = isIPC;}
 
 private:
@@ -152,6 +156,7 @@ private:
     std::unordered_map<uint64_t, Segment *> allocedMap_;
     std::set<Segment *, SegmentComparator> cachedSegs_;
     std::set<Segment *, SegmentComparator> freeSegs_;
+    std::set<std::pair<uint64_t, uint64_t>> ipcmems_;
 
     PoolDependencyFea state_;
     Segment *tail_;
