@@ -42,6 +42,8 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_FEATURE_DIR}/ffts
+    ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
@@ -55,6 +57,7 @@ set(RUNTIME_INC_DIR_COMMON_PLATFORM
     ${RUNTIME_CORE_DIR}/src/memory
     ${RUNTIME_FEATURE_DIR}/soma
     ${RUNTIME_FEATURE_DIR}/cntnotify
+    ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
     ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v100
@@ -154,6 +157,7 @@ macro(runtime_platform_others_obj target_name)
         ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_reg.cc
         ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_reg.cc
         ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_reg.cc
+        ${RUNTIME_DIR}/src/runtime/config/mc32dm11a/dev_info_reg.cc
         ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_reg.cc
         ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_reg.cc
         ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_reg.cc

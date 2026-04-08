@@ -249,7 +249,7 @@ TEST_F(TaskTestDavid, AllocTaskAndSendIPCNotify)
 TEST_F(TaskTestDavid, AllocTaskAndSendNotifyReset)
 {
     Context *curCtx = Runtime::Instance()->CurrentContext();
-    Stream *defaultStm = curCtx->DefaultStream_();
+    Stream *defaultStm = curCtx->GetCtrlSQStream();
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = defaultStm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
@@ -278,7 +278,7 @@ TEST_F(TaskTestDavid, AllocTaskAndSendNotifyReset)
 TEST_F(TaskTestDavid, AllocTaskAndSendNotifyResetAbnormal)
 {
     Context *curCtx = Runtime::Instance()->CurrentContext();
-    Stream *defaultStm = curCtx->DefaultStream_();
+    Stream *defaultStm = curCtx->GetCtrlSQStream();
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = defaultStm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
@@ -307,7 +307,7 @@ TEST_F(TaskTestDavid, AllocTaskAndSendNotifyResetAbnormal)
 TEST_F(TaskTestDavid, AllocTaskAndSendIpcNotifyReset)
 {
     Context *curCtx = Runtime::Instance()->CurrentContext();
-    Stream *defaultStm = curCtx->DefaultStream_();
+    Stream *defaultStm = curCtx->GetCtrlSQStream();
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = defaultStm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
@@ -1304,6 +1304,29 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclUbPoisonDavinciTask)
     SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_REMOTE_MEM_ERROR);
     faultEventFlag = 0;
+
+    ret = rtStreamDestroy(newStream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, SetStarsResultForHcclLinkDavinciTask)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+
+    rtStream_t newStream;
+    auto ret = rtStreamCreate(&newStream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream *stream = static_cast<Stream *>(newStream);
+
+    TaskInfo taskInfo = {};
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
+    taskInfo.stream = stream;
+    rtLogicCqReport_t logicCq = {};
+    taskInfo.stream->Device_()->SetDeviceRas(false);
+    logicCq.errorCode = AICPU_HCCL_OP_UB_LINK_FAILED;
+    faultEventFlag = 0;
+    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    EXPECT_EQ(taskInfo.errorCode, TS_ERROR_LINK_ERROR);
 
     ret = rtStreamDestroy(newStream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
