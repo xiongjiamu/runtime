@@ -45,7 +45,6 @@ void ClearSingleton()
     HashData::instance()->Uninit();
     ProfAclMgr::instance()->UnInit();
     ProfManager::instance()->AclUinit();
-    ProfCannPlugin::instance()->ProfUnInitReportBuf();
 #endif
     return;
 }
