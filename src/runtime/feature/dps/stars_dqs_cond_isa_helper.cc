@@ -369,6 +369,12 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
     RtStarsCondGqmOpFc gqmPopi;
  
+    ConstructLLWI(r4, static_cast<uint64_t>(funcCallPara.realInputMbufCntAddr), fc.llwi0);
+    ConstructLHWI(r4, static_cast<uint64_t>(funcCallPara.realInputMbufCntAddr), fc.lhwi0);
+    // real_input_mbuf_cnt_addr = 0
+    ConstructStore(r4, r0, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCntInfo);
+
+    
     // load GQM inst into R1
     ConstructGqmPopInstr(gqmPopi.inst);
     ConstructLLWI(r1, static_cast<uint64_t>(gqmPopi.value), fc.llwi1);
@@ -408,6 +414,15 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
 
     // write mbuffer into mbuf handle addr
     ConstructStore(r8, r7, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store);
+
+
+    // r4 is cnt addr
+    ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+    // increment count: R5 = R5 + 1
+    ConstructOpImmAndi(r5, r5, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1);
+    // store updated count back
+    ConstructStore(r4, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.sw1);
+
 
     offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t *>(&fc.end) - RtPtrToPtr<const uint32_t *>(&fc));
     /* go to nop */

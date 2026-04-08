@@ -38,6 +38,7 @@ struct RtStarsDqsFcPara {
     uint64_t prodqOwAddr;
     uint32_t sqId;
     RtDqsMbufFreeFcPara mbufFreePara;
+    uint64_t real_input_mbuf_cnt_addr;
 };
 
 struct RtStarsDqsBatchDeqFcPara {

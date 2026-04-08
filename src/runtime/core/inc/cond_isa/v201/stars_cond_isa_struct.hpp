@@ -129,6 +129,9 @@ struct RtStarsDqsEnqueueFc {
 };
 
 struct RtStarsDqsDequeueFc {
+    RtStarsCondOpLLWI              llwi0;
+    RtStarsCondOpLHWI              lhwi0;
+    RtStarsCondOpStore              initCntInfo;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
     RtStarsCondOpLLWI              llwi2;
@@ -150,6 +153,11 @@ struct RtStarsDqsDequeueFc {
     RtStarsCondOpBranch            bne2;
 
     RtStarsCondOpStore             store;
+    RtStarsCondOpLLWI              llwi7;
+    RtStarsCondOpLHWI              lhwi7;
+    RtStarsCondOpLoad              ldr2;
+    RtStarsCondOpImm               addi1;
+    RtStarsCondOpStore             sw1;
     RtStarsSetCsrJumpPc            jumpPc3;
     RtStarsCondOpBranch            beq1;               // BEQ: r0 r0, goto nop
 

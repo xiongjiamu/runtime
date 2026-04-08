@@ -675,6 +675,7 @@ TEST_F(TaskTestV201, Test_dqs_cond_construct_fc_01)
     EXPECT_EQ(fc1.andi1.opCode, RT_STARS_COND_ISA_OP_CODE_OP_IMM);
 
     RtStarsDqsDequeueFc fc2 = {};
+    fcp1.real_input_mbuf_cnt_addr = 0x1000;
     ConstructDqsDequeueFc(fc2, fcp1);
     EXPECT_EQ(fc2.llwi1.opCode, RT_STARS_COND_ISA_OP_CODE_LWI);
 
