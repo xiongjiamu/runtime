@@ -536,7 +536,7 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     RT_LOG(RT_LOG_INFO, "chipType=%u", chipType);
     if (chipType == CHIP_MC32DM11A) {
         streamIn->SetBindFlag(true);
-        streamIn->SetMode(mdl);
+        streamIn->SetModel(mdl);
         Device * const dev = streamIn->Device_();
         Driver * const deviceDrv = dev->Driver_();
         const uint32_t sqId = streamIn->GetSqId();
@@ -545,7 +545,7 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 
         RT_LOG(RT_LOG_INFO, "disable sq");
         const rtError_t error = deviceDrv->DisableSq(deviceId, tsId, sqId);
-        ERROR_RETURN_MSG_INNER(eror, "Disable sq failed, streamId=%d, sqId=%u,device_id=%u,retCode=%#x",
+        ERROR_RETURN_MSG_INNER(error, "Disable sq failed, streamId=%d, sqId=%u,device_id=%u,retCode=%#x",
             streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>error);
         return RT_ERROR_NONE;
     }
