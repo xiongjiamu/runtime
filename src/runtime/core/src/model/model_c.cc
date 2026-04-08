@@ -450,7 +450,7 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
     rtError_t error = mdl->LoadCompleteByStreamPrep(stream);
     ERROR_RETURN_MSG_INNER(error, "LoadCompleteByStreamPrep failed, retCode=%#x!", static_cast<uint32_t>(error));
 
-    if (stream->Device_()->GetChipType() == CHIP_MC62CM12A) {
+    if (stream->Device_()->GetChipType() == CHIP_MC32DM11A) {
         return RT_ERROR_NONE;
     }
 
@@ -534,7 +534,7 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     RT_LOG(RT_LOG_INFO, "chipType=%u", chipType);
-    if (chipType == CHIP_MC62CM12A) {
+    if (chipType == CHIP_MC32DM11A) {
         streamIn->SetBindFlag(true);
         streamIn->SetMode(mdl);
         Device * const dev = streamIn->Device_();
@@ -604,7 +604,7 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     RT_LOG(RT_LOG_INFO, "chipType=%u", chipType);
-    if (chipType == CHIP_MC62CM12A) {
+    if (chipType == CHIP_MC32DM11A) {
         streamIn->SetBindFlag(false);
         streamIn->DelModel(mdl);
         return RT_ERROR_NONE;

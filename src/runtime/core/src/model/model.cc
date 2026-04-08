@@ -641,7 +641,7 @@ rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
         error, "Stream unbind failed, stream_id=%d, retCode=%#x!", streamId, static_cast<uint32_t>(error));
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC62CM12A)) {
+    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
         return RT_ERROR_NONE;
     }
     streamIn->DelModel(this);
@@ -820,7 +820,7 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
 
     stream->SetLatestModlId(id_);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (chipType == CHIP_MC62CM12A) {
+    if (chipType == CHIP_MC32DM11A) {
         COND_RETURN_ERROR_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
             "endGraphNotify_ is null, rtEndGraph must be called before rtModelLoadComplete!");
         RT_LOG(RT_LOG_INFO, "stub for david net test: load complete, model_id=%d", id_);
@@ -990,7 +990,7 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
     stm->SetSyncMdlId(id_);
     Device * const dev = context_->Device_();
     const rtChipType_t chiptype = Runtime::Instance()->GetChipType();
-    if ((chiptype == CHIP_DAVID) || (chiptype == CHIP_CLOUD_V5) || (chiptype == CHIP_MC62CM12A)) {
+    if ((chiptype == CHIP_DAVID) || (chiptype == CHIP_CLOUD_V5) || (chiptype == CHIP_MC32DM11A)) {
         COND_RETURN_AND_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
             "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
 
@@ -1164,7 +1164,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     SetExeStream(stm);
     RT_LOG(RT_LOG_INFO, "exe stream, stream_id=%u", stm);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC62CM12A)) {
+    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
         COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
             "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
 
