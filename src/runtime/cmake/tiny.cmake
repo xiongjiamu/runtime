@@ -152,6 +152,7 @@ set(libruntime_src_files_include_for_tiny
 set(libruntime_api_src_files_exclude_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_c_standard_soc.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_soma.cc
+    # ${RUNTIME_DIR}/src/runtime/api/api_c_event.cc
     ${RUNTIME_DIR}/src/runtime/api/api_preload_task.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_dqs.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_snapshot.cc
