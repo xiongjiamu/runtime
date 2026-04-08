@@ -342,6 +342,7 @@ target_include_directories(cli_stest PRIVATE
 target_compile_options(cli_stest PRIVATE
     -g
     -Wall
+    -std=c++11
     -fno-access-control
 )
 
