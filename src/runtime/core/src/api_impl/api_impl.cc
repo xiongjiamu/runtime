@@ -5318,15 +5318,12 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
 
     if (featureType == FEATURE_TYPE_AICPU_OVERFLOW_DUMP) {
         return GetOverflowDetectionCapability(chipType, val);
-<<<<<<< HEAD
     }
 
     if (featureType == FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH) {
         Context * const curCtx = CurrentContext();
         (void)HandlePersistentStreamFeature(chipType, val, curCtx);
         return RT_ERROR_NONE;
-=======
->>>>>>> b89cf013... runtime support new dump process
     }
 
     DevProperties props;
@@ -6670,6 +6667,28 @@ rtError_t ApiImpl::GetStreamOverflowSwitch(Stream * const stm, uint32_t * const 
 
     *flags = Runtime::Instance()->ChipIsHaveStars() ? static_cast<uint32_t>(targetStm->GetOverflowSwtich()) : 1U;
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    NULL_STREAM_PTR_RETURN_MSG(targetStm);
+
+    return targetStm->Device_()->Driver_()->SetStreamPriorityValue(targetStm, streamPriority);
+}
+
+rtError_t ApiImpl::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    NULL_STREAM_PTR_RETURN_MSG(targetStm);
+
+    return targetStm->Device_()->Driver_()->GetStreamPriorityValue(targetStm, streamPriority);
 }
 
 rtError_t ApiImpl::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
@@ -8878,8 +8897,8 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    ERROR_RETURN(error, "check capture model failed");
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
