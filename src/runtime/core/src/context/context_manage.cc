@@ -432,7 +432,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
         ERROR_RETURN(ret, "args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = deviceSnapShot->UbArgsPoolRestore();
- 	    ERROR_RETURN(ret, "args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
+ 	    ERROR_RETURN(ret, "ub args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = ModelRestore(static_cast<int32_t>(devId));
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
