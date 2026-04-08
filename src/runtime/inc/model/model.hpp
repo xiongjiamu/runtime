@@ -179,7 +179,7 @@ public:
         streams_.push_front(stream);
     }
 
-    void ModelPushFrontStream(Stream * const stream)
+    void ModelPushFrontHeadStream(Stream * const stream)
     {
         headStreams_.push_front(stream);
     }
