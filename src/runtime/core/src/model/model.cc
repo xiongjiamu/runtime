@@ -180,28 +180,13 @@ rtError_t Model::Setup(Context * const contextIn)
     return error;
 }
 
-rtError_t Model::DisableSq(const Stream *const streamIn) const
-{
-    Device * const dev = context_->Device_();
-    Driver * const deviceDrv = dev->Driver_();
-    const uint32_t sqId = streamIn->GetSqId();
-    const uint32_t tsId = dev->DevGetTsId();
-    const uint32_t deviceId = dev->id_();
-
-    const rtError_t error = deviceDrv->DisableSq(deviceId, tsId, sqId);
-    ERROR_RETURN_MSG_INNER(error, "Disable sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
-        streamIn->id(), sqId, deviceId, static_cast<uint32_t>(error));
-
-    return RT_ERROR_NONE;
-}
-
 rtError_t Model::EnableSq(const Stream *const streamIn) const
 {
     Device * const dev = context_->Device_();
     Driver * const deviceDrv = dev->Driver_();
     const uint32_t sqId = streamIn->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
-    const uint32_t deviceId = dev->id_();
+    const uint32_t deviceId = dev->Id_();
 
     const rtError_t error = deviceDrv->EnableSq(deviceId, tsId, sqId);
     ERROR_RETURN_MSG_INNER(error, "EnableSq sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
@@ -236,7 +221,7 @@ rtError_t Model::ResetSqHead(const Stream * const streamIn) const
     Driver * const deviceDrv = dev->Driver_();
     const uint32_t sqId = streamIn->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
-    const uint32_t deviceId = dev->id_();
+    const uint32_t deviceId = dev->Id_();
 
     const rtError_t error = deviceDrv->SetSqHead(deviceId, tsId, sqId, 0U);
     ERROR_RETURN_MSG_INNER(error, "ResetSqHead sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
@@ -1165,7 +1150,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     RT_LOG(RT_LOG_INFO, "exe stream, stream_id=%u", stm);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
+        COND_RETURN_ERROR_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END, error,
             "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
 
         error = EnableHeadStreamSq();
