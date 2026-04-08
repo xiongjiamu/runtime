@@ -1389,6 +1389,16 @@ public:
     }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
+
+    void SetCtrlSqStream()
+    {
+        isCtrlSqStream_ = true;
+    }
+
+    bool IsCtrlSQStream(void) const
+    {
+        return isCtrlSqStream_;
+    }
 private:
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
@@ -1543,6 +1553,7 @@ private:
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
     StreamStatus streamStatus_{StreamStatus::NORMAL};
+    bool isCtrlSqStream_{false};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};
