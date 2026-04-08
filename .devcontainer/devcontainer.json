@@ -1,0 +1,49 @@
+{
+    "name": "Runtime Dev Container",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".."
+    },
+
+    // ── 工作区挂载 ─────────────────────────────────────────────────────────────
+    "workspaceFolder": "/workspace",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+
+    // ── 环境变量 ───────────────────────────────────────────────────────────────
+    "containerEnv": {
+        "CMAKE_TLS_VERIFY": "0"
+    },
+
+    // ── 容器启动后自动执行的初始化命令 ─────────────────────────────────────────
+    // 在联网环境中自动下载第三方依赖；若无网络请手动执行 download_3rd_party.py。
+    "postCreateCommand": "bash -c 'python3 /workspace/download_3rd_party.py 2>/dev/null && echo \"Third-party packages downloaded to ./third_party\" || echo \"Third-party download skipped (offline or failed). Run: python3 download_3rd_party.py manually.\"'",
+
+    // ── VS Code 扩展 ───────────────────────────────────────────────────────────
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cpptools",
+                "ms-vscode.cmake-tools",
+                "ms-python.python",
+                "ms-vscode.cpptools-extension-pack",
+                "twxs.cmake",
+                "eamodio.gitlens"
+            ],
+            "settings": {
+                "cmake.buildDirectory": "${workspaceFolder}/build",
+                "cmake.generator": "Unix Makefiles",
+                "C_Cpp.default.compilerPath": "/usr/bin/gcc",
+                "C_Cpp.default.cStandard": "c11",
+                "C_Cpp.default.cppStandard": "c++17",
+                "editor.formatOnSave": false,
+                "terminal.integrated.defaultProfile.linux": "bash"
+            }
+        }
+    },
+
+    // ── 端口转发（按需取消注释） ────────────────────────────────────────────────
+    // "forwardPorts": [],
+
+    // ── 以 root 运行（与 CANN toolkit 安装路径 /usr/local/Ascend 匹配）────────
+    "remoteUser": "root"
+}

@@ -39,6 +39,10 @@ if (ENABLE_OPEN_SRC)
         set(STATIC_NEW_NAME libc_sec.a)
         set(CSEC_DOWNLOAD_DIR ${CMAKE_BINARY_DIR}/libc_sec)
         set(CSEC_SOURCE_DIR ${CMAKE_BINARY_DIR}/libc_sec/source)
+        # Create the include dir at configure time so targets that reference
+        # ${LIBC_SEC_HEADER} via raw path don't fail with -Werror=missing-include-dirs
+        # before csec_src finishes downloading in a parallel build.
+        file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/libc_sec/source/include")
         set(CSEC_EXTRA_CFLAGS "-fstack-protector-strong")
         set(CSEC_EXTRA_LDFLAGS "-Wl,-z,now -s")
 
