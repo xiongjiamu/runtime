@@ -782,30 +782,32 @@ rtError_t UmaArgLoader::AllocNoCopyHandle(const void* hostArgs, ArgLoaderResult*
     return RT_ERROR_NONE;
 }
 
+H2DCopyMgr* UmaArgLoader::SelectPcieFirstAllocator(uint32_t size) const
+{
+    if ((argPcieBarAllocator_ != nullptr) && (size <= PCIE_BAR_COPY_SIZE)) {
+        return argPcieBarAllocator_;
+    }
+    if (size > itemSize_) {
+        return (maxArgAllocator_ != nullptr) ? maxArgAllocator_ : randomAllocator_;
+    }
+    return argAllocator_;
+}
+
 H2DCopyMgr* UmaArgLoader::SelectAllocator(uint32_t size, AllocPolicy policy) const
 {
     switch (policy) {
         case AllocPolicy::AP_NO_MIX_KRN: {
-            if ((argPcieBarAllocator_ != nullptr) && (size <= PCIE_BAR_COPY_SIZE)) {
-                return argPcieBarAllocator_;
-            }
             if (size > (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE)) {
                 return randomAllocator_;
             }
-            if (size > itemSize_) {
-                return (maxArgAllocator_ != nullptr) ? maxArgAllocator_ : randomAllocator_;
-            }
-            return argAllocator_;
+            return SelectPcieFirstAllocator(size);
         }
-
         case AllocPolicy::AP_MIX_KRN: {
             return argPcieBarAllocator_;
         }
-
         case AllocPolicy::AP_CPU_KRN: {
             return (size > MULTI_GRAPH_ARG_ENTRY_SIZE) ? superArgAllocator_ : argAllocator_;
         }
-
         case AllocPolicy::AP_CPU_KRN_EX: {
             if (size > (ARG_ENTRY_INCRETMENT_SIZE + itemSize_)) {
                 return randomAllocator_;
@@ -818,17 +820,9 @@ H2DCopyMgr* UmaArgLoader::SelectAllocator(uint32_t size, AllocPolicy policy) con
             }
             return argPcieBarAllocator_;
         }
-
         case AllocPolicy::AP_FFTS: {
-            if ((argPcieBarAllocator_ != nullptr) && (size <= PCIE_BAR_COPY_SIZE)) {
-                return argPcieBarAllocator_;
-            }
-            if (size > itemSize_) {
-                return (maxArgAllocator_ != nullptr) ? maxArgAllocator_ : randomAllocator_;
-            }
-            return argAllocator_;
+            return SelectPcieFirstAllocator(size);
         }
-
         default: {
             return nullptr;
         }
@@ -870,9 +864,8 @@ uint32_t UmaArgLoader::GetEntrySize(H2DCopyMgr* allocator, uint32_t argsSize, bo
     return argsSize;
 }
 
-rtError_t UmaArgLoader::AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result)
+rtError_t UmaArgLoader::CheckPolicyPreCondition(uint32_t size, AllocPolicy policy) const
 {
-    // 前置检查：保持原始错误码
     if (policy == AllocPolicy::AP_MIX_KRN) {
         if (argPcieBarAllocator_ == nullptr || size > PCIE_BAR_COPY_SIZE) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "invalid para, byteSize=%u.", size);
@@ -891,6 +884,15 @@ rtError_t UmaArgLoader::AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy
     }
     if (policy == AllocPolicy::AP_CPU_KRN && size > MULTI_GRAPH_ARG_ENTRY_SIZE && superArgAllocator_ == nullptr) {
         return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t UmaArgLoader::AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result)
+{
+    rtError_t preCheck = CheckPolicyPreCondition(size, policy);
+    if (preCheck != RT_ERROR_NONE) {
+        return preCheck;
     }
 
     // 分配 Handle
