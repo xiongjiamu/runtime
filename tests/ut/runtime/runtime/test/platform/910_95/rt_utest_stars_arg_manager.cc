@@ -510,6 +510,148 @@ TEST_F(ArgManagePcieTest, stream_arg_res_create)
     EXPECT_EQ(stm->isHasArgPool_, true);
     EXPECT_EQ(device_->argStreamNum_, 1);
     stm->ReleaseStreamArgRes();
+    EXPECT_EQ(device_->argStreamNum_, 0);
 
     delete stm;
+}
+
+// Tier1-1: ShouldSkipCopy 各策略分支覆盖
+TEST_F(ArgManageUbTest, should_skip_copy_policy)
+{
+    DavidStream *stm = new (std::nothrow)
+        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    rtError_t ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    StarsArgManager *mgr = stm->ArgManagePtr();
+    ASSERT_NE(mgr, nullptr);
+
+    // CP_DEFAULT: skip when isNoNeedH2DCopy != 0
+    EXPECT_EQ(mgr->ShouldSkipCopy(0U, CopyPolicy::CP_DEFAULT), false);
+    EXPECT_EQ(mgr->ShouldSkipCopy(1U, CopyPolicy::CP_DEFAULT), true);
+
+    // CP_CPU_KRN: skip only when !NonSupportModelCompile && isNoNeedH2DCopy != 0
+    // NonSupportModelCompile = (flags & (FORCE_COPY|PERSISTENT)) == (FORCE_COPY|PERSISTENT)
+    uint32_t origFlags = stm->flags_;
+    stm->flags_ &= ~(RT_STREAM_FORCE_COPY | RT_STREAM_PERSISTENT);
+    EXPECT_EQ(mgr->ShouldSkipCopy(0U, CopyPolicy::CP_CPU_KRN), false);
+    EXPECT_EQ(mgr->ShouldSkipCopy(1U, CopyPolicy::CP_CPU_KRN), true);
+    stm->flags_ |= (RT_STREAM_FORCE_COPY | RT_STREAM_PERSISTENT);
+    EXPECT_EQ(mgr->ShouldSkipCopy(1U, CopyPolicy::CP_CPU_KRN), false);
+    stm->flags_ = origFlags;
+
+    // CP_FORCE_COPY: never skip
+    EXPECT_EQ(mgr->ShouldSkipCopy(0U, CopyPolicy::CP_FORCE_COPY), false);
+    EXPECT_EQ(mgr->ShouldSkipCopy(1U, CopyPolicy::CP_FORCE_COPY), false);
+
+    stm->ReleaseStreamArgRes();
+    delete stm;
+}
+
+// Tier1-2: RecycleStmArgPos early-exit 守卫
+TEST_F(ArgManageUbTest, recycle_stm_arg_pos_guard)
+{
+    DavidStream *stm = new (std::nothrow)
+        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    rtError_t ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    StarsArgManager *mgr = stm->ArgManagePtr();
+    ASSERT_NE(mgr, nullptr);
+
+    // stmArgPos == UINT32_MAX → skip, return true
+    bool res = mgr->RecycleStmArgPos(0, UINT32_MAX);
+    EXPECT_EQ(res, true);
+    EXPECT_EQ(mgr->stmArgHead_.Value(), 0);
+
+    stm->ReleaseStreamArgRes();
+    delete stm;
+
+    // devArgResBaseAddr_ == nullptr (no CreateArgRes) → skip, return true
+    DavidStream *stm2 = new (std::nothrow)
+        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, 0, nullptr);
+    ret = stm2->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(stm2->isHasArgPool_, false);
+    res = stm2->ArgManagePtr()->RecycleStmArgPos(0, 100);
+    EXPECT_EQ(res, true);
+
+    stm2->ReleaseStreamArgRes();
+    delete stm2;
+}
+
+// Tier1-3: ReleaseArgRes argStreamNum 下溢守卫
+TEST_F(ArgManageUbTest, release_arg_res_underflow_guard)
+{
+    DavidStream *stm = new (std::nothrow)
+        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    rtError_t ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint8_t numAfterCreate = device_->argStreamNum_;
+
+    // 正常释放
+    stm->ReleaseStreamArgRes();
+    uint8_t numAfterRelease = device_->argStreamNum_;
+    EXPECT_LE(numAfterRelease, numAfterCreate);
+
+    // 再次创建后模拟 argStreamNum 已被其他路径清零
+    ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    device_->argStreamNum_ = 0;
+    stm->ReleaseStreamArgRes();
+    // 下溢守卫：不应变成 255（uint8 wraparound）
+    EXPECT_EQ(device_->argStreamNum_, 0);
+
+    delete stm;
+}
+
+// Tier1-4: PCIe AllocStmPool + FreeArgMem 覆盖
+TEST_F(ArgManagePcieTest, pcie_stm_arg_pool_alloc)
+{
+    uint32_t oldDepth = ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth;
+    ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth = 2049;
+
+    char memPool[4096];
+    void *memAddr = memPool;
+    uint32_t val = RT_CAPABILITY_SUPPORT;
+    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
+        .stubs()
+        .with(mockcpp::any(), outBound(val), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
+        .stubs()
+        .with(outBoundP(&memAddr, sizeof(memAddr)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostRegister).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostUnRegister).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemFree).stubs().will(returnValue(RT_ERROR_NONE));
+
+    DavidStream *stm = new (std::nothrow)
+        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    Runtime::Instance()->SetConnectUbFlag(false);
+    rtError_t ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(stm->isHasArgPool_, true);
+
+    StarsArgManager *mgr = stm->ArgManagePtr();
+    ASSERT_NE(mgr, nullptr);
+
+    // alloc success
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    bool res = mgr->AllocStmPool(512, &result);
+    EXPECT_EQ(res, true);
+    EXPECT_NE(result.kerArgs, nullptr);
+    EXPECT_NE(result.stmArgPos, UINT32_MAX);
+
+    // recycle
+    res = mgr->RecycleStmArgPos(0, result.stmArgPos);
+    EXPECT_EQ(res, true);
+
+    // release（覆盖 FreeArgMem：PcieHostUnRegister + DevMemFree）
+    stm->ReleaseStreamArgRes();
+    delete stm;
+
+    ((Runtime *)Runtime::Instance())->macroValue_.rtsqDepth = oldDepth;
 }
