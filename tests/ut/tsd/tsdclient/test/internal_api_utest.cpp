@@ -19,7 +19,7 @@
 
 #define private public
 #define protected public
-#include "inc/internal_api.h"
+#include "tsd_util_func.h"
 #undef private
 #undef protected
 

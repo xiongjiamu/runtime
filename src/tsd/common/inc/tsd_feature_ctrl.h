@@ -11,8 +11,8 @@
 #define COMMON_TSD_FEATURE_CTRL_H
 
 #include <cstdint>
-#include "inc/log.h"
-#include "inc/internal_api.h"
+#include "log.h"
+#include "tsd_util_func.h"
 namespace tsd {
 // min number of vDeviceId
 constexpr const uint32_t VDEVICE_MIN_CPU_NUM = 32U;
