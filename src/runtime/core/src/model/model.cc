@@ -640,7 +640,7 @@ rtError_t Model::DelStream(Stream * const streamIn)
 
 rtError_t Model::BindSqPerStream(Stream * const streamIn, const uint32_t flag)
 {
-    Stream *execStream = context_->DefaultStream_();
+    Stream *execStream = context_->GetCtrlSQStream();
     rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
     ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, model_id=%d, stream_id=%d, sq_id=%u.",
         id_, streamIn->Id_(), streamIn->GetSqId());
@@ -1446,6 +1446,10 @@ rtError_t Model::PacketQueueInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn)
 
 rtError_t Model::PacketAicpuModelInfo()
 {
+    // 已经完成过load complete的model，不需要再次重复申请aicpu model info内存
+    if (isModelComplete_) {
+        return RT_ERROR_NONE;
+    }
     rtAicpuModelInfo_t infoAicpuModel;
     rtError_t error;
 
