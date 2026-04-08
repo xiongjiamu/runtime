@@ -14,8 +14,13 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "profiler_c.hpp"
+#include "task_time_track.hpp"
+
 namespace cce {
 namespace runtime {
+
+std::unordered_map<TaskTimeKey, std::chrono::steady_clock::time_point, TaskTimeKeyHash> g_taskStartTimeMap;
+std::mutex g_taskTimeMutex;
 // for dvpp task, submit write value task
 // don't update last taskId
 rtError_t StarsLaunchDvppRRProcess(Stream * const stm)
@@ -76,6 +81,11 @@ rtError_t StarsLaunch(const void * const sqe, const uint32_t sqeLen, Stream * co
         streamId, rtStarsCommonTask->id, sqeType, error);
 
     SET_THREAD_TASKID_AND_STREAMID(streamId, taskId);
+
+    {
+        std::lock_guard<std::mutex> lock(g_taskTimeMutex);
+        g_taskStartTimeMap[{streamId, taskId}] = std::chrono::steady_clock::now();
+    }
 
     // reserved: this field is used only in the DVPP scenario.
     //           1: need to send three write-value tasks, 0: no need to send three write-value tasks.
