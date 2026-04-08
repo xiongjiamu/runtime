@@ -69,6 +69,10 @@ struct RtStarsGqmInitFc {
 };
 
 struct RtStarsDqsEnqueueFc {
+    RtStarsCondOpLLWI              llwiCntAddr0;
+    RtStarsCondOpLHWI              lhwiCntAddr0;
+    RtStarsCondOpStore             initCnt0;
+
     RtStarsCondOpImm               andi1;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
@@ -108,6 +112,13 @@ struct RtStarsDqsEnqueueFc {
     RtStarsCondOpImmSLLI           srli2;
     RtStarsCondOpLoad              ldr5;
     RtStarsCondOpStore             enquei;
+
+    RtStarsCondOpLLWI              llwiCntAddr1;
+    RtStarsCondOpLHWI              lhwiCntAddr1;
+    RtStarsCondOpLoad              ldrCntAddr1;
+    RtStarsCondOpImm               addiCntAddr1;
+    RtStarsCondOpStore             initCnt1;
+
     RtStarsCondOpImm               addi1;
     RtStarsCondOpImm               addi2;
     RtStarsCondOpImm               addi3;
@@ -129,6 +140,9 @@ struct RtStarsDqsEnqueueFc {
 };
 
 struct RtStarsDqsDequeueFc {
+    RtStarsCondOpLLWI              llwi0;
+    RtStarsCondOpLHWI              lhwi0;
+    RtStarsCondOpStore             initCnt;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
     RtStarsCondOpLLWI              llwi2;
@@ -150,6 +164,11 @@ struct RtStarsDqsDequeueFc {
     RtStarsCondOpBranch            bne2;
 
     RtStarsCondOpStore             store;
+    RtStarsCondOpLLWI              llwi7;
+    RtStarsCondOpLHWI              lhwi7;
+    RtStarsCondOpLoad              ldr2;
+    RtStarsCondOpImm               addi1;
+    RtStarsCondOpStore             initCnt1;
     RtStarsSetCsrJumpPc            jumpPc3;
     RtStarsCondOpBranch            beq1;               // BEQ: r0 r0, goto nop
 
