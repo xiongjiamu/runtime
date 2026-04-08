@@ -731,7 +731,7 @@ set_target_properties(api_tiny_stest
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
 
-####################### libprofapi.so ###########################
+####################### libprofapi_st.so ###########################
 set(prof_api_src_file
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/src/prof_inner_api.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/src/prof_acl_inner_api.cpp
@@ -766,7 +766,7 @@ target_compile_definitions(profapi_share_st PRIVATE
 
 set_target_properties(profapi_share_st
     PROPERTIES
-    OUTPUT_NAME profapi
+    OUTPUT_NAME profapi_st
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/
 )
 
