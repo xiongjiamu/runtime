@@ -100,7 +100,7 @@ void Engine::WaitCompletion()
     RT_LOG(RT_LOG_INFO, "wait completion, PendingNum=%u.", pendingNum_.Value());
 
     if (device_->GetChipType() == CHIP_MC32DM11A) {
-        pendingNum_.set(0U);
+        pendingNum_.Set(0U);
         return;
     }
 
