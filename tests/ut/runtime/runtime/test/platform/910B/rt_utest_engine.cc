@@ -1690,6 +1690,7 @@ TEST_F(EngineTest, ProcessTask_pciebar)
     stream->SetRecycleEndTaskId(0);
     stream->isHasArgPool_ = true;
     stream->taskResMang_ = new (std::nothrow) TaskResManage;
+    stream->taskResMang_->taskPoolNum_ = 1024U;
     MOCKER_CPP(&TaskResManage::RecycleTaskInfoOn)
         .stubs()
         .with(mockcpp::any())
