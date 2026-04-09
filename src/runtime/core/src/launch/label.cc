@@ -16,9 +16,11 @@
 #include "error_message_manage.hpp"
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
+#include "context_guard.hpp"
 #include "task_submit.hpp"
 namespace cce {
 namespace runtime {
+
 LabelAllocator::LabelAllocator(const uint16_t labelMax)
     : NoCopy(),
       labelMaxNum_(labelMax),
@@ -158,7 +160,12 @@ rtError_t Label::Set(Stream * const stm)
     COND_RETURN_ERROR_MSG_INNER(setFlag_, RT_ERROR_LABEL_SET,
         "Set label failed, label already set!");
 
-    Device * const dev = context_->Device_();
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(ctx == nullptr, ctxGuard.error(), "Set label failed, context invalid, retCode=%#x!",
+        static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     COND_RETURN_ERROR_MSG_INNER(((devDstAddr_ == nullptr) &&
         (dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_MORE_LABEL))),
         RT_ERROR_LABEL_PHY_ADDR_NULL,
@@ -169,11 +176,11 @@ rtError_t Label::Set(Stream * const stm)
     TaskInfo *labelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_LABEL_SET, errorReason);
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
-    rtError_t error = LabelSetTaskInit(labelTask, labelId_, devDstAddr_);
+    error = LabelSetTaskInit(labelTask, labelId_, devDstAddr_);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label set task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
+    error = dev->SubmitTask(labelTask, ctx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label set task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
@@ -201,18 +208,23 @@ rtError_t Label::Switch(const void * const ptr, const rtCondition_t condition, c
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     NULL_PTR_RETURN_MSG(stm->Model_(), RT_ERROR_LABEL_MODEL);
 
-    Device * const dev = context_->Device_();
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(ctx == nullptr, ctxGuard.error(), "Switch label failed, context invalid, retCode=%#x!",
+        static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
 
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *labelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_LABEL_SWITCH, errorReason);
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
-    rtError_t error = LabelSwitchTaskInit(labelTask, ptr, condition, val, labelId_);
+    error = LabelSwitchTaskInit(labelTask, ptr, condition, val, labelId_);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label switch task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
+    error = dev->SubmitTask(labelTask, ctx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label switch task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
@@ -230,18 +242,23 @@ rtError_t Label::Goto(Stream * const stm)
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     NULL_PTR_RETURN_MSG(stm->Model_(), RT_ERROR_LABEL_MODEL);
 
-    Device * const dev = context_->Device_();
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(ctx == nullptr, ctxGuard.error(), "Goto label failed, context invalid, retCode=%#x!",
+        static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
 
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *labelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_LABEL_GOTO, errorReason);
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
-    rtError_t error = LabelGotoTaskInit(labelTask, labelId_);
+    error = LabelGotoTaskInit(labelTask, labelId_);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label goto task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
+    error = dev->SubmitTask(labelTask, ctx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label goto task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
@@ -259,8 +276,12 @@ rtError_t Label::StreamGoto(Stream * const stm)
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     NULL_PTR_RETURN_MSG(stm->Model_(), RT_ERROR_LABEL_MODEL);
 
-    Device * const dev = context_->Device_();
     rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(ctx == nullptr, ctxGuard.error(),
+        "Stream goto label failed, context invalid, retCode=%#x!", static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     TaskInfo submitTask = {};
     rtError_t errorReason;
 
@@ -268,7 +289,7 @@ rtError_t Label::StreamGoto(Stream * const stm)
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
     (void)StreamLabelGotoTaskInit(labelTask, labelId_);
-    error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
+    error = dev->SubmitTask(labelTask, ctx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit stream label goto task failed, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
