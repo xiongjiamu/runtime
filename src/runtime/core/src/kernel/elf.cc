@@ -1041,7 +1041,7 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         }
     }
 
-    elfData->containsAscendMeta = (mapSize != kernelNum) ? false : true;
+    elfData->containsAscendMeta = true;
     return RT_ERROR_NONE;
 }
 
