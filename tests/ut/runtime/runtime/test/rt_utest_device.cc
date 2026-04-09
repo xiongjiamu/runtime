@@ -59,6 +59,9 @@ protected:
 
     virtual void TearDown()
     {
+        if (Runtime::Instance()->CurrentContext() == nullptr) {
+            (void)rtSetDevice(0);
+        }
         rtDeviceReset(0);
         GlobalMockObject::verify();
     }
@@ -1424,11 +1427,15 @@ TEST_F(DeviceTest, CtrlStreamFailSetupTest)
 
 TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
 {
-    rtSetDevice(0);
+    rtError_t error = rtSetDevice(0);
+    ASSERT_EQ(error, RT_ERROR_NONE);
     rtStream_t stream = nullptr;
-    rtError_t error = rtStreamCreate(&stream, 0);
+    error = rtStreamCreate(&stream, 0);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+    Stream *streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
+    ASSERT_NE(streamPtr, nullptr);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
+    InitByStream(&fftsPlusTask, streamPtr);
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -1450,7 +1457,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = streamPtr->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -1460,7 +1467,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = streamPtr->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
