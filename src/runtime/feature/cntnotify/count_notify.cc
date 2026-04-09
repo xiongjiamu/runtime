@@ -31,6 +31,14 @@ CountNotify::CountNotify(const uint32_t devId, const uint32_t taskSchId)
 
 CountNotify::~CountNotify() noexcept
 {
+    Runtime* runtime = Runtime::Instance();
+    if (runtime != nullptr) {
+        Context * const curCtx = runtime->CurrentContext();
+        if (curCtx != nullptr) {
+            Device * const dev = curCtx->Device_();
+            COND_PROC(dev != nullptr, dev->RemoveCntNotify(this));
+        }
+    }
     if (driver_ == nullptr) {
         return;
     }
@@ -63,6 +71,7 @@ rtError_t CountNotify::Setup()
         deviceId_, static_cast<uint32_t>(error));
 
     notifyid_ = curNotifyId;
+    dev->PushCntNotify(this);
     return RT_ERROR_NONE;
 }
 
@@ -150,6 +159,16 @@ rtError_t CountNotify::Wait(Stream * const streamIn, const rtCntNtyWaitInfo_t * 
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         streamIn->Id_(), static_cast<uint32_t>(error));
+    return RT_ERROR_NONE;
+}
+
+rtError_t CountNotify::ReAllocId() const
+{
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    const rtError_t ret = driver_->ReAllocResourceId(deviceId_, dev->DevGetTsId(), 0U, notifyid_, DRV_CNT_NOTIFY_ID);
+    ERROR_RETURN(ret, "CountNotifyId ReAlloc failed, notifyid=%u, device_id=%u, retCode=%d!", notifyid_, deviceId_, ret);
     return RT_ERROR_NONE;
 }
 
