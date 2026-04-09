@@ -130,6 +130,16 @@ protected:
         GlobalMockObject::verify();
     }
 
+    static void DestroyLocalStream(rtStream_t stream)
+    {
+        Stream * const streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+        if (streamObj != nullptr) {
+            streamObj->pendingNum_.Set(0U);
+        }
+        rtError_t error = rtStreamDestroy(stream);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+
 public:
     static rtStream_t stream_;
     static rtEvent_t  event_;
@@ -168,9 +178,7 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_to_command_test)
 
     ToCommand(&task, &command);
     Complete(&task, 0);
-    rtStreamDestroy(stream);
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    DestroyLocalStream(stream);
 }
 
 TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_fail_to_command_test)
@@ -195,7 +203,5 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_fail_to_command_test)
     errorcode[0] = 1;
     SetResult(&task, (void*)&errorcode,1);
     Complete(&task, 0);
-    rtStreamDestroy(stream);
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    DestroyLocalStream(stream);
 }

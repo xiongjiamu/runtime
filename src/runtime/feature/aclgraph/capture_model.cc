@@ -34,6 +34,8 @@ CaptureModel::CaptureModel(ModelType type) : Model(type)
 }
 CaptureModel::~CaptureModel() noexcept
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::INTERNAL);
+    Context * const ctx = ctxGuard.get();
     // 清空capturestream和单算子流关系
     singleOperStmIdAndCaptureStmIdMap_.clear();
 
@@ -54,14 +56,18 @@ CaptureModel::~CaptureModel() noexcept
     for (Stream * const streamObj : streamsCpy) {
         (void)UnBindSqPerStream(streamObj);
         (void)DelStream(streamObj);
-        Context_()->InsertStreamList(streamObj);
+        if (ctx != nullptr) {
+            ctx->InsertStreamList(streamObj);
+        }
     }
 
     // model bind with no stream, then destroy stream.
-    for (Stream * const streamObj : streamsCpy) {
-        (void)Context_()->StreamDestroy(streamObj, true);
+    if (ctx != nullptr) {
+        for (Stream * const streamObj : streamsCpy) {
+            (void)ctx->StreamDestroy(streamObj, true);
+        }
+        (void)ctx->Device_()->ClearEndGraphNotifyInfoByModel(this);
     }
-    (void)Context_()->Device_()->ClearEndGraphNotifyInfoByModel(this);
 
     for (Notify *notify : addStreamNotifyList_) {
          DELETE_O(notify);
@@ -73,9 +79,11 @@ CaptureModel::~CaptureModel() noexcept
     }
     executeNotifyList_.clear();
 
-    ArgLoader * const argLoaderObj = Context_()->Device_()->ArgLoader_();
-    for (auto argHandle : argLoaderBackup_) {
-        (void)argLoaderObj->Release(argHandle);
+    if (ctx != nullptr) {
+        ArgLoader * const argLoaderObj = ctx->Device_()->ArgLoader_();
+        for (auto argHandle : argLoaderBackup_) {
+            (void)argLoaderObj->Release(argHandle);
+        }
     }
     argLoaderBackup_.clear();
 }
@@ -240,25 +248,30 @@ rtError_t CaptureModel::ResetCaptureEvents(Stream * const stm) const
 
 rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Add stream to capture model failed because context is invalid, model_id=%u, stream_id=%d, retCode=%#x.",
+        Id_(), stm->Id_(), static_cast<uint32_t>(ctxGuard.error()));
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 
-        rtError_t error = Context_()->StreamAddToCaptureModelProc(stm, this);
+        rtError_t error = ctx->StreamAddToCaptureModelProc(stm, this);
         if ((error != RT_ERROR_NONE) || (stm->GetCaptureStream() == nullptr)) {
             RT_LOG(RT_LOG_ERROR,
                 "add stream to capture model failed, model_id=%u, device_id=%u, add stream_id=%d, retCode=%#x.",
-                Id_(), Context_()->Device_()->Id_(), streamId, error);
+                Id_(), ctx->Device_()->Id_(), streamId, error);
             TerminateCapture();
             return error;
         }
         SetAddStreamMap(stm, stm->GetCaptureStream());
         RT_LOG(RT_LOG_INFO,
  	        "add stream to capture model, device_id=%u, model_id=%u, "
- 	        "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.", Context_()->Device_()->Id_(),
+ 	        "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.", ctx->Device_()->Id_(),
  	        Id_(), streamId, stm->GetCaptureStatus(), stm->GetCaptureStream()->Id_(), error);
     } else {
         RT_LOG(RT_LOG_WARNING,
-            "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, Context_()->Device_()->Id_(), Id_());
+            "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, ctx->Device_()->Id_(), Id_());
     }
     return RT_ERROR_NONE;
 }
@@ -271,9 +284,17 @@ void CaptureModel::EnterCaptureNotify(const int32_t singleOperStmId, const int32
 
 void CaptureModel::ExitCaptureNotify()
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    if (!ctxGuard) {
+        RT_LOG(RT_LOG_WARNING,
+            "Exit capture notify skipped because context is invalid, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        return;
+    }
     SetCaptureModelStatus(RtCaptureModelStatus::READY);
 
-    Device * const dev = Context_()->Device_();
+    Device * const dev = ctx->Device_();
     for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
         Stream *oriStm = nullptr;
         (void)dev->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(iter.first), &oriStm);
@@ -345,6 +366,14 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
 }
 void CaptureModel::ReportedStreamInfoForProfiling() const
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    if (!ctxGuard) {
+        RT_LOG(RT_LOG_WARNING,
+            "Skip reporting capture stream info because context is invalid, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        return;
+    }
     MsprofCompactInfo compactInfo;
     compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL;
     compactInfo.type = RT_PROFILE_TYPE_CAPTURE_STREAM_INFO;
@@ -359,7 +388,7 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
             compactInfo.data.captureStreamInfo.modelStreamId = static_cast<uint16_t>(captureStmId);
             compactInfo.data.captureStreamInfo.originalStreamId = static_cast<uint16_t>(singleOperStmId);
             compactInfo.data.captureStreamInfo.modelId = static_cast<uint16_t>(Id_());
-            compactInfo.data.captureStreamInfo.deviceId = static_cast<uint16_t>(Context_()->Device_()->Id_());
+            compactInfo.data.captureStreamInfo.deviceId = static_cast<uint16_t>(ctx->Device_()->Id_());
             const auto error =
                 MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
             if (error != MSPROF_ERROR_NONE) {
@@ -381,6 +410,14 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
 }
 void CaptureModel::EraseStreamInfoForProfiling() const
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::INTERNAL);
+    Context * const ctx = ctxGuard.get();
+    if (!ctxGuard) {
+        RT_LOG(RT_LOG_WARNING,
+            "Skip erasing capture stream info because context is invalid, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        return;
+    }
     MsprofCompactInfo compactInfo;
     compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL;
     compactInfo.type = RT_PROFILE_TYPE_CAPTURE_STREAM_INFO;
@@ -391,7 +428,7 @@ void CaptureModel::EraseStreamInfoForProfiling() const
     compactInfo.data.captureStreamInfo.modelStreamId = 0xFFFFU;
     compactInfo.data.captureStreamInfo.originalStreamId = 0xFFFFU;
     compactInfo.data.captureStreamInfo.modelId = static_cast<uint16_t>(Id_());
-    compactInfo.data.captureStreamInfo.deviceId = static_cast<uint16_t>(Context_()->Device_()->Id_());
+    compactInfo.data.captureStreamInfo.deviceId = static_cast<uint16_t>(ctx->Device_()->Id_());
     const auto error = MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
     if (error != MSPROF_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Reported capture stream info for profiling failed, ret=%d.", error);
@@ -430,16 +467,21 @@ rtError_t CaptureModel::ReleaseNotifyId(void)
 }
 rtError_t CaptureModel::AllocSqCqProc(const uint32_t streamNum) const
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Alloc SQ CQ failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     uint32_t totalResNum = 0U;
     rtError_t errorTmp = RT_ERROR_NONE;
 
     do {
-        error = Context_()->CheckStatus();
+        error = ctx->CheckStatus();
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-        error = Context_()->Device_()->GetDeviceSqCqManage()->AllocSqCq(streamNum, sqCqArray_);
-        totalResNum = Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum();
-        COND_PROC(error != RT_ERROR_NONE, errorTmp = Context_()->TryRecycleCaptureModelResource(streamNum, 0U, this));
+        error = ctx->Device_()->GetDeviceSqCqManage()->AllocSqCq(streamNum, sqCqArray_);
+        totalResNum = ctx->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum();
+        COND_PROC(error != RT_ERROR_NONE, errorTmp = ctx->TryRecycleCaptureModelResource(streamNum, 0U, this));
         COND_RETURN_ERROR((errorTmp != RT_ERROR_NONE), errorTmp,
             "release resource failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(errorTmp));
         COND_PROC(error != RT_ERROR_NONE, (void)mmSleep(1U)); // sleep 1ms
@@ -461,15 +503,30 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
     rtError_t error = RT_ERROR_NONE;
     do {
         error = ntf->AllocId();
-        COND_PROC(error != RT_ERROR_NONE, error = Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
+        const ContextAcquire modelCtxGuard = AcquireContext(ContextAccessMode::USER);
+        Context * const modelCtx = modelCtxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!modelCtxGuard, modelCtxGuard.error(),
+            "Update capture model notify failed because model context is invalid, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(modelCtxGuard.error()));
+        COND_PROC(error != RT_ERROR_NONE, error = modelCtx->TryRecycleCaptureModelResource(0U, 1U, this));
         COND_PROC(error != RT_ERROR_NONE, mmSleep(1U));
     } while (error != RT_ERROR_NONE);
 
-    Context *context = origCaptureStream->Context_();
-    return context->UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
+    const ContextAcquire ctxGuard((origCaptureStream == nullptr) ? nullptr : origCaptureStream->Context_(),
+        ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Update capture model notify failed because capture stream context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    return ctx->UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
 }
 rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Build SQ CQ failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     COND_PROC(!IsSoftwareSqEnable(), return RT_ERROR_NONE);
     uint32_t loopCnt = 0U;
 
@@ -492,31 +549,31 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
         Api * const apiObj = Runtime::Instance()->ApiImpl_();
         rtError_t error = RT_ERROR_NONE;
         do {
-            error = Context_()->CheckStatus();
+            error = ctx->CheckStatus();
             ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
             loopCnt++;
             error = apiObj->ModelEndGraph(this, origCaptureStream, 0U);
             COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt == 1U, RT_LOG(RT_LOG_EVENT,
                 "Begain for trying free Notify for model %u", Id_()));
             COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)mmSleep(1U));
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
+            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)ctx->TryRecycleCaptureModelResource(0U, 1U, this));
         } while (error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt < 3000U); // loop 3000 times and wait
         COND_PROC(loopCnt > 1U, RT_LOG(RT_LOG_EVENT, "End for trying free Notify"));
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "capture model end graph failed, device_id=%u, "
             "capture model_id=%u, original capture stream_id=%d, retCode=%#x.",
-            Context_()->Device_()->Id_(), Id_(), origCaptureStream->Id_(), static_cast<uint32_t>(error));
+            ctx->Device_()->Id_(), Id_(), origCaptureStream->Id_(), static_cast<uint32_t>(error));
     }
 
     sqCqArray_ = new (std::nothrow) rtDeviceSqCqInfo_t[streamNum];
-    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, 
+    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
         std::to_string(sizeof(rtDeviceSqCqInfo_t) * streamNum));
 
     rtError_t error = AllocSqCqProc(streamNum);
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_);,
         "alloc sq resource failed, model_id=%u, required number=%u, current available number=%u, "
         "maximum number=%u, retCode=%#x.",
-        Id_(), streamNum, Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
-        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
+        Id_(), streamNum, ctx->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
+        ctx->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
         static_cast<uint32_t>(error));
 
     /* assign streamNum to sqCqNum_ after sq cq is allocated successfully */
@@ -575,6 +632,11 @@ void CaptureModel::DeconstructSqCq(void)
 }
 rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::INTERNAL);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Release SQ CQ failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     releaseNum = 0U;
     if ((sqCqNum_ == 0U) || (refCount_ != 0U)) {
         RT_LOG(RT_LOG_DEBUG, "model can not be released, model_id=%u, sqCqNum=%u, refCount=%u.",
@@ -586,7 +648,7 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                 "unbind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    error = Context_()->Device_()->GetDeviceSqCqManage()->FreeSqCqLazy(sqCqArray_, sqCqNum_);
+    error = ctx->Device_()->GetDeviceSqCqManage()->FreeSqCqLazy(sqCqArray_, sqCqNum_);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                 "free sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
@@ -618,10 +680,15 @@ rtError_t CaptureModel::BindStreamToModel(void)
 
 rtError_t CaptureModel::BindSqCq(void)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Bind SQ CQ failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     uint32_t index = 0U;
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
-    Device * const dev = Context_()->Device_();
+    Device * const dev = ctx->Device_();
 
     COND_RETURN_ERROR_MSG_INNER((sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
         "SQ/CQ numbers must be equal to stream numbers, sq num=%u, stream num=%u.", sqCqNum_, streamNum);
@@ -667,8 +734,13 @@ rtError_t CaptureModel::BindSqCq(void)
 }
 rtError_t CaptureModel::UnBindSqCq(void)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::INTERNAL);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Unbind SQ CQ failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
-    Device * const dev = Context_()->Device_();
+    Device * const dev = ctx->Device_();
 
     COND_RETURN_ERROR((switchInfo_ == nullptr), RT_ERROR_INVALID_VALUE, "switch info is null");
 
@@ -711,13 +783,18 @@ rtError_t CaptureModel::MarkStreamActiveTask(TaskInfo *streamActiveTask)
 }
 rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Update capture model stream active task failed because context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     const std::unique_lock<std::mutex> lk(streamActiveTaskListMutex_);
 
     for (auto task : streamActiveTaskList_) {
         if (task == nullptr) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Task cannot be a NULL pointer, device_id=%u, model_id=%u.",
-                Context_()->Device_()->Id_(), Id_());
+                ctx->Device_()->Id_(), Id_());
             return RT_ERROR_TASK_NULL;
         }
 
@@ -730,7 +807,7 @@ rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
             if (error != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR, "reconstruct stream active task failed, device_id=%u, "
                     "model_id=%u, retCode=%#x,.",
-                    Context_()->Device_()->Id_(), Id_(), static_cast<uint32_t>(error));
+                    ctx->Device_()->Id_(), Id_(), static_cast<uint32_t>(error));
                 break;
             }
         }
@@ -753,11 +830,16 @@ void CaptureModel::CaptureModelExecuteFinish(void)
 }
 rtError_t CaptureModel::AllocSqAddr(void) const
 {
-    const uint32_t deviceId = Context_()->Device_()->Id_();
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Alloc SQ addr failed because capture model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    const uint32_t deviceId = ctx->Device_()->Id_();
 
     for (auto stm : StreamList_()) {
         rtError_t ret =
-            stm->AllocSoftwareSqAddr(Context_()->Device_()->GetDevProperties().expandStreamAdditionalSqeNum);
+            stm->AllocSoftwareSqAddr(ctx->Device_()->GetDevProperties().expandStreamAdditionalSqeNum);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
             "model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
     }
@@ -775,6 +857,11 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
 }
 rtError_t CaptureModel::Update(void)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Update capture model failed because context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
     uint32_t releaseNum = 0U;
     rtError_t error = ReleaseSqCq(releaseNum);
     ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
@@ -785,9 +872,9 @@ rtError_t CaptureModel::Update(void)
         error = stm->UpdateAllPersistentTask();
         ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
         if (stm->GetDelayRecycleTaskSqeNum() == 0U) {
-            error = Context_()->ModelDelStream(this, stm);
+            error = ctx->ModelDelStream(this, stm);
             ERROR_RETURN(error, "remove stream from model failed, stream_id=%d, model_id=%d.", streamId, Id_());
-            error = Context_()->StreamDestroy(stm, true);
+            error = ctx->StreamDestroy(stm, true);
             ERROR_RETURN(error, "destroy stream failed, stream_id=%d, model_id=%d.", streamId, Id_());
         }
     }
@@ -797,12 +884,20 @@ rtError_t CaptureModel::Update(void)
     return RT_ERROR_NONE;
 }
 void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    if (!ctxGuard) {
+        RT_LOG(RT_LOG_WARNING,
+            "Skip setting capture model cache op info switch because context is invalid, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        return;
+    }
     RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
 
     if (cacheOpInfoSwitch_ != status) {
         cacheOpInfoSwitch_ = status;
-        StreamSqCqManage * const streamSqCqManagePtr = Context_()->Device_()->GetStreamSqCqManage();
+        StreamSqCqManage * const streamSqCqManagePtr = ctx->Device_()->GetStreamSqCqManage();
         for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
             Stream *stm = nullptr;
             (void)streamSqCqManagePtr->GetStreamById(static_cast<uint32_t>(iter.first), &stm);
@@ -825,6 +920,11 @@ void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
 rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
     const size_t infoSize)
 {
+    const ContextAcquire ctxGuard = AcquireContext(ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Set capture model shape info failed because context is invalid, model_id=%u, stream_id=%d, task_id=%u, retCode=%#x.",
+        Id_(), stm->Id_(), taskId, static_cast<uint32_t>(ctxGuard.error()));
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
     auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
     if (unlikely(rawMemPtr == nullptr)) {
@@ -835,7 +935,7 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
 
     MsprofShapeHeader header;
     header.modelId = stm->Model_()->Id_();
-    header.deviceId = Context_()->Device_()->Id_();
+    header.deviceId = ctx->Device_()->Id_();
     header.streamId = stm->Id_();
     header.taskId = taskId;
 
