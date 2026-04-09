@@ -3218,7 +3218,7 @@ TEST_F(ContextTest, NONFAIL_SYNCHRONIZE_TEST)
 TEST_F(ContextTest, ContextProtect_delete)
 {
     Context *ctx = nullptr;
-    ContextProtect *ctxProtect = new ContextProtect(ctx);
+    ContextProtect *ctxProtect = new ContextProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
     EXPECT_NE(ctxProtect, nullptr);
     delete ctxProtect;
 }
