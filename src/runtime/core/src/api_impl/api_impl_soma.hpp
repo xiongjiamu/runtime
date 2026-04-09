@@ -17,7 +17,8 @@ namespace runtime {
 
 struct MemPoolFreeAsyncCallbackData {
     void *ptr;
-    Stream *stm;
+    int32_t streamId;
+    uint32_t deviceId;
 };
  
 // Runtime ApiSoma implement
