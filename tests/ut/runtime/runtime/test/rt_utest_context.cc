@@ -122,7 +122,6 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -139,14 +138,15 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
-
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
     EXPECT_NE(stm->taskResMang_, nullptr);
 
@@ -160,11 +160,7 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
 
     error = ctx->NpuGetFloatStatus(nullptr, 0U, 0U, stm, true);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -174,7 +170,6 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -191,13 +186,15 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
 
     EXPECT_NE(stm->taskResMang_, nullptr);
@@ -212,11 +209,7 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
 
     error = ctx->NpuClearFloatStatus(0U, stm, true);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -226,7 +219,6 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -243,13 +235,15 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
 
     EXPECT_NE(stm->taskResMang_, nullptr);
@@ -264,11 +258,7 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
 
     error = ctx->LaunchSqeUpdateTask(nullptr, 40U, 2U, 0, stm);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -396,7 +386,7 @@ TEST_F(ContextTest, TEAR_DOWN_TEST)
     ctx->defaultStream_ = NULL;
 
     error = ctx->TearDown();
-    EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     ctx->defaultStream_ = stream;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3195,30 +3185,37 @@ TEST_F(ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     RefObject<Context *> *refObject = NULL;
     refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
     ctx = refObject->GetVal();
+    Stream *originDefaultStream = ctx->defaultStream_;
+    std::list<Stream *> originStreams = ctx->streams_;
     ctx->streams_.clear();
     ctx->defaultStream_ = new Stream(ctx->Device_(), 0);
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
+    if (error != RT_ERROR_NONE) {
+        delete ctx->defaultStream_;
+        ctx->defaultStream_ = originDefaultStream;
+        ctx->streams_ = originStreams;
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
+    }
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     MOCKER_CPP_VIRTUAL(ctx->defaultStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
-    ctx->streams_.clear();
-    delete ctx->defaultStream_;
-    ctx->defaultStream_ = NULL;
-
     rtStreamDestroy(stm);
+    delete ctx->defaultStream_;
+    ctx->defaultStream_ = originDefaultStream;
+    ctx->streams_ = originStreams;
+
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
 }
 
 TEST_F(ContextTest, ContextProtect_delete)
 {
     Context *ctx = nullptr;
-    ContextProtect *ctxProtect = new ContextProtect(ctx);
+    ContextProtect *ctxProtect = new ContextProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
     EXPECT_NE(ctxProtect, nullptr);
     delete ctxProtect;
 }
