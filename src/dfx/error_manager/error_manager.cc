@@ -20,6 +20,7 @@
 #include "base/err_msg.h"
 #include "base/err_mgr.h"
 #include "error_manager.h"
+#include "inc/weak_ascend_hal.h"
 
 #define GE_MODULE_NAME static_cast<int32_t>(GE)
 
@@ -350,6 +351,19 @@ int32_t ErrorManager::Init(const std::string path) {
     return -1;
   }
   is_init_ = true;
+
+  if (drv_log_report_err_msg_handle_register != nullptr) {
+    struct err_msg_report_handle handle = {
+      RegisterFormatErrorMessageForC,
+      ReportPredefinedErrMsgForC,
+      ReportInnerErrMsgForC
+    };
+    const int32_t drv_ret = drv_log_report_err_msg_handle_register(&handle, sizeof(handle));
+    if (drv_ret != 0) {
+      GELOGW("[Init][DrvRegister] register err msg handle to driver failed, ret=%d", drv_ret);
+    }
+  }
+
   return 0;
 }
 
@@ -1210,3 +1224,11 @@ int32_t ReportInnerErrMsgForC(const char *file_name, const char *func, uint32_t 
   return ret;
 }
 }  // extern "C"
+
+namespace {
+__attribute__((destructor)) void UnregisterErrMsgHandleFromDrv() {
+  if (drv_log_report_err_msg_handle_unregister != nullptr) {
+    (void)drv_log_report_err_msg_handle_unregister();
+  }
+}
+}  // namespace
