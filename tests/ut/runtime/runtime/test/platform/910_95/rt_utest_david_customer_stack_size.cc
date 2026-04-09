@@ -34,6 +34,7 @@
 #include "rdma_task.h"
 #include "thread_local_container.hpp"
 #include "stars_david.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #include "rt_unwrap.h"
 #undef private
 #undef protected
@@ -133,8 +134,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask1)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask2)
@@ -174,8 +174,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask2)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask3)
@@ -215,8 +214,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask3)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask4)
@@ -256,8 +254,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask4)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask5)
@@ -314,8 +311,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask5)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask1)
@@ -355,8 +351,7 @@ TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask1)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask2)
@@ -396,8 +391,7 @@ TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask2)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask1)
@@ -437,8 +431,7 @@ TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask1)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask2)
@@ -478,8 +471,7 @@ TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask2)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CustomerStackSize, AllocCustomerStackPhyBaseFailed)

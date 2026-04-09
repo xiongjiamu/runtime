@@ -28,6 +28,7 @@
 #include "stream_sqcq_manage.hpp"
 #include "thread_local_container.hpp"
 #include "rt_unwrap.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -57,7 +58,7 @@ protected:
     {
         RawDevice *rd = (RawDevice *)device_;
         while (rd->IsNeedFreeEventId()) {rd->PopNextPoolFreeEventId();}
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
         (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
