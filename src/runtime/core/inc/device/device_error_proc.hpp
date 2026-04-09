@@ -213,6 +213,11 @@ private:
     std::mutex mutex_;
     Device *device_;
     void *deviceRingBufferAddr_;
+    // True after a RINGBUFFER_CONTROL "stop" task has been successfully submitted to the device.
+    // Cleared on CreateDeviceRingBufferAndSendTask (when ringbuffer is rebuilt). Used to make
+    // SendTaskToStopUseRingBuffer idempotent so the cleanup task can be issued early in
+    // PrimaryContextRelease (FINALIZING window) and the later RawDevice::Stop call is a no-op.
+    bool stopTaskSent_{false};
     std::mutex fastRingbufferMutex_;
     void *fastRingBufferAddr_{nullptr};
     size_t fastRingBufferSize_{DEVICE_FAST_RINGBUFFER_SIZE};
