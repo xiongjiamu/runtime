@@ -313,6 +313,14 @@ const TsErrCode g_tsErrCodeMap[] = {
      "fftsplus task trap exception"},
     {TS_ERROR_TS_CLOSED, RT_ERROR_TSFW_TS_CLOSED, ERR_MODULE_RTS,
      "TS is closed"},
+     
+    {TS_ERROR_CCU_TIMEOUT, RT_ERROR_TSFW_TASK_TIMEOUT, ERR_MODULE_RTS, "ccu timeout"},
+
+    {TS_ERROR_CCU_EXCEPTION, RT_ERROR_TSFW_TASK_EXCEPTION, ERR_MODULE_RTS, "ccu exception"},
+
+    {TS_ERROR_FUSION_TIMEOUT, RT_ERROR_TSFW_TASK_TIMEOUT, ERR_MODULE_RTS, "fusion timeout"},
+
+    {TS_ERROR_FUSION_EXCEPTION, RT_ERROR_TSFW_TASK_EXCEPTION, ERR_MODULE_RTS, "fusion exception"},
 };
 
 uint32_t GetTsErrModuleType(const uint32_t type)
