@@ -293,6 +293,7 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
     uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
     rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");
+    *ptr = va;
     error = NpuDriver::MemPoolImportPointer(importMemPool->DeviceId(), importMemPool->MemPoolId(), exportData);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
