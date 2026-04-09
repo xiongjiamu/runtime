@@ -1298,7 +1298,7 @@ void Engine::PrintfRun()
     Device * const dev = GetDevice();
     NULL_PTR_RETURN_DIRECTLY(dev);
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(dev->Id_(), 0U);
-    InnerThreadLocalContainer::SetCurCtx(ctx);
+    InnerThreadLocalContainer::SetCurCtx(ctx, true);
     while (printThreadRunFlag_ && !Runtime::Instance()->IsExiting()) {
         (void)dev->ParsePrintInfo();
     }
