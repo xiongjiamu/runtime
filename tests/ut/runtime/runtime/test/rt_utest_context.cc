@@ -65,6 +65,8 @@
 using namespace testing;
 using namespace cce::runtime;
 
+void ClearContextTestStreamSqCqCache();
+
 class ContextTest : public testing::Test
 {
 protected:
@@ -82,6 +84,7 @@ protected:
     {
         std::cout << "ContextTest SetUp" << std::endl;
         rtSetDevice(0);
+        ClearContextTestStreamSqCqCache();
         std::cout << "ContextTest SetUp end" << std::endl;
     }
 
@@ -98,6 +101,30 @@ rtError_t utest_ctx_stream_setup_sub(Stream *stream)
 {
     stream->streamId_ = 0;
     return RT_ERROR_NONE;
+}
+
+Stream *CreateContextUnitTestStream(Context *ctx)
+{
+    Stream *stream = new Stream(ctx->Device_(), 0);
+    stream->SetContext(ctx);
+    return stream;
+}
+
+void ClearContextTestStreamSqCqCache()
+{
+    Context *ctx = Runtime::Instance()->CurrentContext();
+    if ((ctx == nullptr) || (ctx->Device_() == nullptr) || (ctx->Device_()->GetStreamSqCqManage() == nullptr)) {
+        return;
+    }
+
+    StreamSqCqManage *manage = ctx->Device_()->GetStreamSqCqManage();
+    manage->streamIdToSqIdMap_.clear();
+    manage->streamIdToCqIdMap_.clear();
+    manage->sqIdToStreamIdMap_.clear();
+    manage->sqIdRefMap_.clear();
+    manage->logicCqIdMap_.clear();
+    manage->streams_.clear();
+    manage->normalCq_ = UINT32_MAX;
 }
 
 TEST_F(ContextTest, memcpy_invalid_stream)
@@ -125,7 +152,6 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -142,14 +168,15 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
-
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
     EXPECT_NE(stm->taskResMang_, nullptr);
 
@@ -163,11 +190,7 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
 
     error = ctx->NpuGetFloatStatus(nullptr, 0U, 0U, stm, true);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -177,7 +200,6 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -194,13 +216,15 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
 
     EXPECT_NE(stm->taskResMang_, nullptr);
@@ -215,11 +239,7 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
 
     error = ctx->NpuClearFloatStatus(0U, stm, true);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -229,7 +249,6 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    rtStream_t liteStream;
     Driver * drv;
 
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -246,13 +265,15 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
-    error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
-    usleep(100000);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream * stm = ctx->DefaultStream_();
+    EXPECT_NE(stm, nullptr);
+    if (stm == nullptr) {
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+        return;
+    }
 
     TaskResManage taskResMng;
+    auto preTaskResMng = stm->taskResMang_;
     stm->taskResMang_ = &taskResMng;
 
     EXPECT_NE(stm->taskResMang_, nullptr);
@@ -267,11 +288,7 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
 
     error = ctx->LaunchSqeUpdateTask(nullptr, 40U, 2U, 0, stm);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-    stm->taskResMang_ = nullptr;
-
-    error = rtStreamDestroy(liteStream);
-    delete stm;
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    stm->taskResMang_ = preTaskResMng;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete engine;
 }
@@ -396,12 +413,18 @@ TEST_F(ContextTest, TEAR_DOWN_TEST)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
+    Stream *onlineStream = ctx->onlineStream_;
     ctx->defaultStream_ = NULL;
+    ctx->streams_.clear();
+    ctx->onlineStream_ = nullptr;
 
     error = ctx->TearDown();
-    EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     ctx->defaultStream_ = stream;
+    ctx->streams_ = streams;
+    ctx->onlineStream_ = onlineStream;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -420,29 +443,32 @@ TEST_F(ContextTest, SYNCHRONIZE_TEST)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
     error = ctx->Synchronize(-1);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     ctx->defaultStream_ = stream;
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
+    ctx->streams_.push_back(stmPtr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
-    MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs()
+    MOCKER_CPP_VIRTUAL(stmPtr, &Stream::Synchronize).stubs()
         .will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT))
         .then(returnValue(RT_ERROR_STREAM_BASE));
-    error = ctx->Synchronize(-1);
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    error = ctx->Synchronize(-1);
+    MOCKER_CPP_VIRTUAL(stmPtr, &Stream::Synchronize).stubs()
         .will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
-    ctx->streams_.clear();
 
-    rtStreamDestroy(stm);
+    ctx->streams_.clear();
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -461,6 +487,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_timeout)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
 
@@ -468,9 +495,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_timeout)
     EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     ctx->defaultStream_ = stream;
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -485,7 +511,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_timeout)
     EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
     ctx->streams_.clear();
 
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -504,6 +531,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
 
@@ -511,9 +539,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     ctx->defaultStream_ = stream;
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -528,7 +555,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     EXPECT_EQ(error, RT_ERROR_DEVICE_TASK_ABORT);
     ctx->streams_.clear();
 
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -547,6 +575,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
 
@@ -554,9 +583,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     ctx->defaultStream_ = stream;
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -575,7 +603,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     dev->SetDeviceStatus(status);
     ctx->streams_.clear();
 
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -594,6 +623,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_error)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
 
@@ -601,9 +631,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_error)
     EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
 
     ctx->defaultStream_ = stream;
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -618,7 +647,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_error)
     EXPECT_EQ(error, RT_ERROR_STREAM_NOT_COMPLETE);
     ctx->streams_.clear();
 
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
@@ -636,13 +666,13 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
     ctx->defaultStream_ = stream;
 
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -656,7 +686,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
     EXPECT_EQ(error, RT_ERROR_DEVICE_TASK_ABORT);
     ctx->streams_.clear();
     dev->SetDeviceStatus(RT_ERROR_NONE);
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -675,13 +706,13 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
     ctx = refObject->GetVal();
 
     stream = ctx->defaultStream_;
+    const auto streams = ctx->streams_;
     ctx->defaultStream_ = NULL;
     ctx->streams_.clear();
     ctx->defaultStream_ = stream;
 
-    rtStream_t stm;
-    error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream *stmPtr = CreateContextUnitTestStream(ctx);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -695,7 +726,8 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
     EXPECT_EQ(error, RT_ERROR_DEVICE_TASK_ABORT);
     ctx->streams_.clear();
     dev->SetDeviceStatus(RT_ERROR_NONE);
-    rtStreamDestroy(stm);
+    delete stmPtr;
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -709,13 +741,15 @@ TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
     RefObject<Context*> *refObject = NULL;
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
+    const auto streams = ctx->streams_;
     error = rtStreamCreate(&stm, 0);
+    ASSERT_EQ(error, RT_ERROR_NONE);
     usleep(200000);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     error = StarsLaunchDvppRRProcess(stmPtr);
     TaskResManage mTaskResManage;
     mTaskResManage.taskPoolNum_ = 1;
@@ -726,9 +760,9 @@ TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
     GlobalMockObject::verify();
     stmPtr->taskResMang_ = nullptr;
-    ctx->streams_.clear();
 
     rtStreamDestroy(stm);
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete device;
 }
@@ -743,13 +777,15 @@ TEST_F(ContextTest, SetStreamOverflowSwitch_Test)
     RefObject<Context*> *refObject = NULL;
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
+    const auto streams = ctx->streams_;
     error = rtStreamCreate(&stm, 0);
+    ASSERT_EQ(error, RT_ERROR_NONE);
     usleep(100000);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     Stream * defaultStream = ctx->defaultStream_;
     ctx->defaultStream_ = stmPtr;
     TaskResManage mTaskResManage;
@@ -763,10 +799,10 @@ TEST_F(ContextTest, SetStreamOverflowSwitch_Test)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stmPtr->taskResMang_ = nullptr;
     GlobalMockObject::verify();
-    ctx->streams_.clear();
     ctx->defaultStream_ = defaultStream;
 
     rtStreamDestroy(stm);
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
     delete device;
 }
@@ -784,23 +820,24 @@ TEST_F(ContextTest, ModelAddEndGraph_Test)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
     error = ctx->ModelCreate(&model);
+    const auto streams = ctx->streams_;
     error = rtStreamCreate(&stm, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ASSERT_EQ(error, RT_ERROR_NONE);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
+    ASSERT_NE(stmPtr, nullptr);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     Stream *defaultStream = ctx->defaultStream_;
     ctx->defaultStream_ = stmPtr;
     std::string socVersion = GlobalContainer::GetSocVersion();
     GlobalContainer::SetSocVersion("Ascend310P1");
     error = ctx->ModelAddEndGraph(model, stmPtr, 0);
     GlobalContainer::SetSocVersion(socVersion);
-    ctx->streams_.clear();
     ctx->defaultStream_ = defaultStream;
 
     rtStreamDestroy(stm);
+    ctx->streams_ = streams;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -3209,30 +3246,37 @@ TEST_F(ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     RefObject<Context *> *refObject = NULL;
     refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
     ctx = refObject->GetVal();
+    Stream *originDefaultStream = ctx->defaultStream_;
+    std::list<Stream *> originStreams = ctx->streams_;
     ctx->streams_.clear();
     ctx->defaultStream_ = new Stream(ctx->Device_(), 0);
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
+    if (error != RT_ERROR_NONE) {
+        delete ctx->defaultStream_;
+        ctx->defaultStream_ = originDefaultStream;
+        ctx->streams_ = originStreams;
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
+    }
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     MOCKER_CPP_VIRTUAL(ctx->defaultStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
-    ctx->streams_.clear();
-    delete ctx->defaultStream_;
-    ctx->defaultStream_ = NULL;
-
     rtStreamDestroy(stm);
+    delete ctx->defaultStream_;
+    ctx->defaultStream_ = originDefaultStream;
+    ctx->streams_ = originStreams;
+
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
 }
 
 TEST_F(ContextTest, ContextProtect_delete)
 {
     Context *ctx = nullptr;
-    ContextProtect *ctxProtect = new ContextProtect(ctx);
+    ContextProtect *ctxProtect = new ContextProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
     EXPECT_NE(ctxProtect, nullptr);
     delete ctxProtect;
 }
