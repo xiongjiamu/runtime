@@ -37,6 +37,7 @@ Driver *DriverFactory::GetDriver(const driverType_t type)
             drivers_[type] = g_getInsFuncs[type]();
         }
     }
+    RT_LOG(RT_LOG_ERROR, "[YSDEBUG]Get Driver End");
     return drivers_[type];
 }
 Driver *DriverFactory::GetDriverIfCreated(const driverType_t type) const
