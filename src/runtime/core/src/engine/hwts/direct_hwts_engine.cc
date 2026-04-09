@@ -764,6 +764,7 @@ rtError_t DirectHwtsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * con
 
     if (!stm->IsCtrlStream()) {
         pendingNum_.Add(1U);
+        RT_LOG(RT_LOG_INFO, "wait completion, taskId=%u, taskType=%u, pendingNum=%u", workTask->id, workTask->type, pendingNum_.Value()); 
     }
 
     if (isNeedStreamSync) {
@@ -819,6 +820,7 @@ rtError_t DirectHwtsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * con
 
     if (!stm->IsCtrlStream()) {
         pendingNum_.Add(1U);
+        RT_LOG(RT_LOG_INFO, "wait completion, taskId=%u, taskType=%u, pendingNum=%u", halfRecordtask->id, halfRecordtask->type, pendingNum_.Value()); 
     }
     stm->SetStreamMark(halfRecordtask);
     error = SendFlipTask(taskId, stm);

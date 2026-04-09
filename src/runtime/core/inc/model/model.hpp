@@ -179,6 +179,11 @@ public:
         streams_.push_front(stream);
     }
 
+    void ModelPushFrontHeadStream(Stream * const stream)
+    {
+        headStreams_.push_front(stream);
+    }
+
     rtError_t ModelBindTaskSubmit(Stream * const execStream, Stream * const streamIn, const uint32_t flag);
     rtError_t EnterBindStream(Stream * const streamIn, const uint32_t flag);
     rtError_t BindStream(Stream * const streamIn, const uint32_t flag);
@@ -486,6 +491,9 @@ private:
     rtError_t DisableSq(const Stream * const streamIn) const;
     rtError_t SubmitExecuteTask(Stream * const streamIn);
     rtError_t AicpuModelDestroy();
+    rtError_t EnableSq(const Stream *const streamIn) const;
+    rtError_t EnableHeadStreamSq();
+    rtError_t ResetSqHead(const Stream * const streamIn) const;
     rtError_t SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
                               const void * const args, const uint32_t argsSize, const uint32_t flag);
     rtError_t ReSetup(void);

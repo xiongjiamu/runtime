@@ -97,6 +97,13 @@ void Engine::WaitCompletion()
     const uint64_t beginCnt = static_cast<uint64_t>(beginTimeSpec.tv_sec) * RT_MS_PER_S +
                               static_cast<uint64_t>(beginTimeSpec.tv_nsec) / RT_MS_TO_NS;
 
+    RT_LOG(RT_LOG_INFO, "wait completion, PendingNum=%u.", pendingNum_.Value());
+
+    if (device_->GetChipType() == CHIP_MC32DM11A) {
+        pendingNum_.Set(0U);
+        return;
+    }
+
     while ((pendingNum_.Value() > 0U) && (device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_NORMAL))) {
         const rtError_t devStatus = device_->GetDevStatus();
         COND_PROC((devStatus != RT_ERROR_NONE), break);
@@ -975,6 +982,7 @@ rtError_t Engine::SendFlipTask(uint16_t preTaskId, Stream *stm)
     RT_LOG(RT_LOG_INFO, "SendFlipTask dev_id=%u, stream_id=%d, task_id=%hu, flipNum=%hu.",
         device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport);
     pendingNum_.Add(1U);
+    RT_LOG(RT_LOG_INFO, "wait competion, taskId=%u, taskType=%u, PendingNum=%u", fliptask->id, fliptask->type, pendingNum_.Value());
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:

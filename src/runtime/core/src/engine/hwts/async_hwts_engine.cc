@@ -403,6 +403,8 @@ rtError_t AsyncHwtsEngine::SubmitPush(TaskInfo * const workTask, uint32_t * cons
     }
     COND_PROC(flipTaskId != nullptr, (*flipTaskId = static_cast<uint32_t>(workTask->id)));
     pendingNum_.Add(1U);
+    RT_LOG(RT_LOG_INFO, "SubmitTask fail for stream full in failure abort,stream_id=%d,pendingNum=%u",
+            stm->Id_(), stm->GetPendingNum());
     if (unlikely((stm->AbortedStreamToFull() == TRUE) && (workTask->type != TS_TASK_TYPE_MAINTENANCE))) {
         error = RT_ERROR_STREAM_FULL;
         RT_LOG(RT_LOG_WARNING, "SubmitTask fail for stream full in failure abort,stream_id=%d,pendingNum=%u",

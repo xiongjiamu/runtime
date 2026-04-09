@@ -180,6 +180,56 @@ rtError_t Model::Setup(Context * const contextIn)
     return error;
 }
 
+rtError_t Model::EnableSq(const Stream *const streamIn) const
+{
+    Device * const dev = context_->Device_();
+    Driver * const deviceDrv = dev->Driver_();
+    const uint32_t sqId = streamIn->GetSqId();
+    const uint32_t tsId = dev->DevGetTsId();
+    const uint32_t deviceId = dev->Id_();
+
+    const rtError_t error = deviceDrv->EnableSq(deviceId, tsId, sqId);
+    ERROR_RETURN_MSG_INNER(error, "EnableSq sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
+        streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>(error));
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::EnableHeadStreamSq()
+{
+    RT_LOG(RT_LOG_INFO, "Enable head stream sq");
+    for (Stream * const perStream : streams_) {
+        /* 1 disable sq */
+        rtError_t error = DisableSq(perStream);
+        ERROR_RETURN(error, "disable sq head failed, stream_id=%d, retCode=%#x", perStream->Id_(), error);
+
+        error = ResetSqHead(perStream);
+        ERROR_RETURN_MSG_INNER(error, "Reset sq head failed, stream_id=%d, retCode=%#x", perStream->Id_(), error);
+
+        if (IsModelHeadStream(perStream)) {
+            error = EnableSq(perStream);
+            ERROR_RETURN_MSG_INNER(error, "Enable sq failed, stream_id=%d, retCode=%#x", perStream->Id_(), error);
+            RT_LOG(RT_LOG_WARNING, "Enable head stream sq, stream_id=%d", perStream->Id_());
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t Model::ResetSqHead(const Stream * const streamIn) const
+{
+    Device * const dev = context_->Device_();
+    Driver * const deviceDrv = dev->Driver_();
+    const uint32_t sqId = streamIn->GetSqId();
+    const uint32_t tsId = dev->DevGetTsId();
+    const uint32_t deviceId = dev->Id_();
+
+    const rtError_t error = deviceDrv->SetSqHead(deviceId, tsId, sqId, 0U);
+    ERROR_RETURN_MSG_INNER(error, "ResetSqHead sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x",
+        streamIn->Id_(), sqId, deviceId, error);
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t Model::AicpuModelDestroy()
 {
     Stream * const defaultStream = context_->DefaultStream_();
@@ -575,6 +625,10 @@ rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
     ERROR_RETURN_MSG_INNER(
         error, "Stream unbind failed, stream_id=%d, retCode=%#x!", streamId, static_cast<uint32_t>(error));
 
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
+        return RT_ERROR_NONE;
+    }
     streamIn->DelModel(this);
     streamIn->SetBindFlag(false);
     streamIn->EraseCacheStream();
@@ -750,6 +804,13 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
     }
 
     stream->SetLatestModlId(id_);
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    if (chipType == CHIP_MC32DM11A) {
+        COND_RETURN_ERROR_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
+            "endGraphNotify_ is null, rtEndGraph must be called before rtModelLoadComplete!");
+        RT_LOG(RT_LOG_INFO, "stub for david net test: load complete, model_id=%d", id_);
+        return RT_ERROR_NONE;
+    }
     if (dev->IsStarsPlatform()) {
         error = dev->Driver_()->MemCopySync(labelCountPtr_, sizeof(uint64_t), &labelCount_,
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
@@ -913,6 +974,21 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
 
     stm->SetSyncMdlId(id_);
     Device * const dev = context_->Device_();
+    const rtChipType_t chiptype = Runtime::Instance()->GetChipType();
+    if ((chiptype == CHIP_DAVID) || (chiptype == CHIP_CLOUD_V5) || (chiptype == CHIP_MC32DM11A)) {
+        COND_RETURN_AND_MSG_INNER(endGraphNotify_ == nullptr, RT_ERROR_MODEL_NOT_END,
+            "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
+
+        error = EnableHeadStreamSq();
+        ERROR_RETURN_MSG_INNER(error, "failed to proc head stream, retCode=%#x", error);
+        error = NtyWait(endGraphNotify_, stm, MAX_UINT32_NUM);
+        ERROR_RETURN_MSG_INNER(error, "failed to wait notify, retCode=%#x", error);
+
+        error = stm->Synchronize();
+        ERROR_RETURN_MSG_INNER(error, "failed to Synchronize, retCode=%#x", error);
+        RT_LOG(RT_LOG_INFO, "model synchronize execute success.");
+        return RT_ERROR_NONE;
+    }
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, (endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
                                (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END,
                                "endGraphNotify_ is null, rtEndGraph must be called before rtModelExecute!");
@@ -1071,6 +1147,27 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
         }
     }
     SetExeStream(stm);
+    RT_LOG(RT_LOG_INFO, "exe stream, stream_id=%u", stm);
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    if ((chipType == CHIP_DAVID) || (chipType == CHIP_CLOUD_V5) || (chipType == CHIP_MC32DM11A)) {
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(endGraphNotify_ == nullptr, ERROR_RELEASE, error, RT_ERROR_MODEL_NOT_END,
+            "endEvent_ is null, rtEndGraph must be called before rtModelExecute!");
+
+        error = EnableHeadStreamSq();
+        ERROR_RETURN_MSG_INNER(error, "failed to proc head stream, retCode=%#x", error);
+        error = NtyWait(endGraphNotify_, stm, MAX_UINT32_NUM);
+        ERROR_RETURN_MSG_INNER(error, "failed to wait notify, retCode=%#x", error);
+
+        if (isDelTmpStream) {
+            error = context_->StreamDestroy(stm);
+            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, SetExeStream(nullptr);,
+                "failed to destroy sream, retCode=%#x", error);
+            RT_LOG(RT_LOG_DEBUG, "destroy a aicpu stream for model execute, model_id=%u, stream_id=%u",
+                modelId, tmpStreamId);
+        }
+        SetExeStream(nullptr);
+        return RT_ERROR_NONE;
+    }
     /* stars wait notify, does not need to send task to tscpu */
     if ((dev->IsStarsPlatform()) && (GetModelExecutorType() != EXECUTOR_AICPU)) {
         COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_GE, endGraphNotify_ == nullptr, ERROR_RELEASE, error,
