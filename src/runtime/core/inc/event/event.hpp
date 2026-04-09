@@ -227,6 +227,10 @@ public:
     {
         return context_;
     }
+    virtual uint64_t CtxEpoch_() const
+    {
+        return ctxEpoch_;
+    }
     void SetCaptureEvent(Event *captureEvt)
     {
         captureEvent_ = captureEvt;
@@ -282,6 +286,7 @@ protected:
     std::mutex       taskMapMutex_;
     std::mutex       initMutex_;
     Context          *context_;
+    uint64_t         ctxEpoch_;
 
 private:
     rtInnerObject handle_ {};
