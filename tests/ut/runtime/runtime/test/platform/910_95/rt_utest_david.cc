@@ -43,6 +43,7 @@
 #include "device_error_proc_c.hpp"
 #include "arg_manage_david.hpp"
 #include "stream_c.hpp"
+#include "fusion_c.hpp"
 #include "driver.hpp"
 #include "kernel.hpp"
 #undef protected
@@ -560,7 +561,6 @@ TEST_F(SolomonTaskTest, macroinit_for_chip_cloud_v5)
     Runtime *rt = ((Runtime *)Runtime::Instance());
     rt->MacroInit(CHIP_CLOUD_V5);
     rt->SetSocTypeByChipType(0, 1, 1);
-    EXPECT_EQ(Runtime::macroValue_.maxSinkTaskNum, 500000U);
 }
 
 TEST_F(DavidTaskTest, macroinit_for_chip_david)

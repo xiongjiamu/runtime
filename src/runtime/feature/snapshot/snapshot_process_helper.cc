@@ -56,8 +56,10 @@ rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan)
         // 重新申请所有ctx上的stream id/event id/notify id
         for (Context *const ctx : ctxMan.GetSetObj()) {
             ret = ctx->StreamsTaskClean();
+            RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== StreamsTaskClean return ret=%#x.", ret);
             ERROR_RETURN(ret, "clean stream, ret=%#x.", ret);
             ret = ctx->StreamsRestore();
+            RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== StreamsRestore return ret=%#x.", ret);
             ERROR_RETURN(ret, "Realloc stream id failed, ret=%#x.", ret);
         }
     }
@@ -69,18 +71,23 @@ rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan)
             continue;
         }
         ret = dev->EventsReAllocId();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== EventsReAllocId return ret=%#x, devId=%d.", ret, devId);
         ERROR_RETURN(ret, "Realloc event id failed, ret=%#x.", ret);
 
         ret = dev->NotifiesReAllocId();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== NotifiesReAllocId return ret=%#x, devId=%d.", ret, devId);
         ERROR_RETURN(ret, "Realloc notify id failed, ret=%#x.", ret);
 
         ret = dev->CntNotifiesReAllocId();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== CntNotifiesReAllocId return ret=%#x, devId=%d.", ret, devId);
         ERROR_RETURN(ret, "Realloc count notify id failed, ret=%#x.", ret);
 
         ret = dev->ResourceRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== ResourceRestore return ret=%#x, devId=%d.", ret, devId);
         ERROR_RETURN(ret, "Device resource restore failed, devId=%d, ret=%#x.", devId, ret);
 
         ret = dev->EventExpandingPoolRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== EventExpandingPoolRestore return ret=%#x, devId=%d.", ret, devId);
         ERROR_RETURN(ret, "EventexpandingPool restore failed, devId=%d, ret=%#x.", devId, ret);
     }
     return ret;
@@ -91,7 +98,7 @@ rtError_t SnapShotAclGraphRestore(Device * const dev)
     RT_LOG(RT_LOG_INFO, "Start to restore aclgraph.");
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     const int32_t deviceId = dev->Id_();
-    auto mdlList = std::make_unique<rtModelList_t>();
+    auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     ContextManage::DeviceGetModelList(deviceId, mdlList.get());
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),

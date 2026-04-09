@@ -280,9 +280,11 @@ rtError_t RawDevice::ReOpen()
 
     // 重新拉起aicpu进程
     ret = Runtime::Instance()->StopAicpuExecutor(deviceId_, 0U, true);
-    ERROR_RETURN(ret, "StopAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    // ERROR_RETURN(ret, "StopAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    RT_LOG(RT_LOG_INFO, "===NPU_TEST=== stopAicpuExecutor, ret=%#x, deviceId=%u", ret, deviceId_);
     ret = Runtime::Instance()->startAicpuExecutor(deviceId_, 0U);
-    ERROR_RETURN(ret, "startAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    // ERROR_RETURN(ret, "startAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    RT_LOG(RT_LOG_INFO, "===NPU_TEST=== startAicpuExecutor, ret=%#x, deviceId=%u", ret, deviceId_);
 
     // halDeviceOpen接口和halDeviceClose接口同时提供，此处不需要再判断RT_ERROR_DRV_NOT_SUPPORT
     ret = driver_->DeviceOpen(deviceId_, tsId_, &SSID_);

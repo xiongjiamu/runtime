@@ -445,8 +445,8 @@ public:
                                  ArgLoaderResult &result, const Program * const programPtr);
     rtError_t SyncStreamsWithTimeout(const std::list<Stream *> &streams, int32_t timeout, const mmTimespec start) const;
     void LaunchKernelRecycle(ArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog) const;
-    void GetStreamlist(rtStreamlistType_t type, rtStreamlist_t *stmList);
-    void GetModelList(rtModelList_t *mdlList);
+    void GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList);
+    void GetModelList(ModelList_t *mdlList);
 	rtError_t CheckMemAlign(const void * const addr, const rtDataType_t type) const;
     bool IsStreamInContext(Stream * const stm);
     rtError_t ResourceReset(void);
@@ -561,8 +561,6 @@ private:
     rtError_t Init();
     rtError_t OnlineStreamInit(const rtChipType_t chipType);
 
-    rtError_t ConfigPCTraceTask(const Kernel * const registeredKernel, std::shared_ptr<PCTrace> &rtPCTrace,
-        const uint32_t coreDim, Stream * const stm, const uint16_t taskId, Module * const mdl);
     virtual rtError_t TearDownStream(Stream *stm, bool flag = true) const;
     bool IsStreamNotSync(const uint32_t flags) const;
 
