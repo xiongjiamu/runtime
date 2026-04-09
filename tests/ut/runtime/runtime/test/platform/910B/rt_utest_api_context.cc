@@ -20,6 +20,7 @@
 #include "api_profile_decorator.hpp"
 #include "profiler.hpp"
 #include "binary_loader.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #undef private
 
 
@@ -42,13 +43,12 @@ protected:
 
     virtual void SetUp()
     {
-        (void)rtSetDevice(0);
+        ut::SetUpApiContextTest();
     }
 
     virtual void TearDown()
     {
-        GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::TearDownApiContextTest();
     }
 };
 
@@ -182,4 +182,162 @@ TEST_F(CloudV2ApiContextTest, TestRtsCtxGetCurrentDefaultStream)
     EXPECT_NE(stream, nullptr);
     error = rtsCtxGetCurrentDefaultStream(nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(CloudV2ApiContextTest, TestContextThreadRefCountTracksBinding)
+{
+    rtContext_t ctxA = nullptr;
+    rtContext_t ctxB = nullptr;
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+
+    ASSERT_EQ(rtsCtxCreate(&ctxA, 0, devId), RT_ERROR_NONE);
+    Context *const ctxAPtr = static_cast<Context *>(ctxA);
+    ASSERT_NE(ctxAPtr, nullptr);
+    EXPECT_EQ(ctxAPtr->GetThreadRefCount(), 1U);
+
+    ASSERT_EQ(rtsCtxCreate(&ctxB, 0, devId), RT_ERROR_NONE);
+    Context *const ctxBPtr = static_cast<Context *>(ctxB);
+    ASSERT_NE(ctxBPtr, nullptr);
+    EXPECT_EQ(ctxAPtr->GetThreadRefCount(), 0U);
+    EXPECT_EQ(ctxBPtr->GetThreadRefCount(), 1U);
+
+    EXPECT_EQ(rtsCtxSetCurrent(ctxA), RT_ERROR_NONE);
+    EXPECT_EQ(ctxAPtr->GetThreadRefCount(), 1U);
+    EXPECT_EQ(ctxBPtr->GetThreadRefCount(), 0U);
+
+    EXPECT_EQ(rtSetDevice(devId), RT_ERROR_NONE);
+    EXPECT_EQ(ctxAPtr->GetThreadRefCount(), 0U);
+    EXPECT_EQ(ctxBPtr->GetThreadRefCount(), 0U);
+
+    EXPECT_EQ(rtCtxDestroy(ctxA), RT_ERROR_NONE);
+    EXPECT_EQ(rtCtxDestroy(ctxB), RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiContextTest, TestDestroyedContextHandleRejected)
+{
+    rtContext_t ctx = nullptr;
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+    ASSERT_EQ(rtsCtxCreate(&ctx, 0, devId), RT_ERROR_NONE);
+    ASSERT_EQ(rtCtxDestroy(ctx), RT_ERROR_NONE);
+
+    EXPECT_NE(rtCtxSetCurrent(ctx), RT_ERROR_NONE);
+    EXPECT_NE(rtCtxDestroy(ctx), RT_ERROR_NONE);
+
+    rtContext_t current = nullptr;
+    EXPECT_EQ(rtCtxGetCurrent(&current), ACL_ERROR_RT_CONTEXT_NULL);
+}
+
+TEST_F(CloudV2ApiContextTest, TestInvalidMagicContextRejected)
+{
+    rtContext_t ctx = nullptr;
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+    ASSERT_EQ(rtsCtxCreate(&ctx, 0, devId), RT_ERROR_NONE);
+
+    Context *const ctxPtr = static_cast<Context *>(ctx);
+    ASSERT_NE(ctxPtr, nullptr);
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::ACTIVE);
+    EXPECT_TRUE(ctxPtr->HasValidMagic());
+
+    rtError_t errorCode = RT_ERROR_NONE;
+    EXPECT_TRUE(ContextManage::CheckContextIsValid(ctxPtr, false, ContextAccessMode::USER, &errorCode));
+    EXPECT_EQ(errorCode, RT_ERROR_NONE);
+
+    ctxPtr->magic_.store(Context::CONTEXT_MAGIC_INVALID);
+    EXPECT_FALSE(ctxPtr->HasValidMagic());
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::ACTIVE);
+
+    errorCode = RT_ERROR_NONE;
+    EXPECT_FALSE(ContextManage::CheckContextIsValid(ctxPtr, false, ContextAccessMode::USER, &errorCode));
+    EXPECT_EQ(errorCode, RT_ERROR_CONTEXT_NULL);
+
+    rtContext_t current = nullptr;
+    EXPECT_EQ(rtCtxGetCurrent(&current), ACL_ERROR_RT_CONTEXT_NULL);
+    EXPECT_EQ(current, nullptr);
+
+    ctxPtr->magic_.store(Context::CONTEXT_MAGIC);
+    EXPECT_TRUE(ctxPtr->HasValidMagic());
+    EXPECT_EQ(rtCtxSetCurrent(ctx), RT_ERROR_NONE);
+    EXPECT_EQ(rtCtxDestroy(ctx), RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiContextTest, TestFinalizingContextBlockedForUserButAllowedForInternal)
+{
+    rtContext_t ctx = nullptr;
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+    ASSERT_EQ(rtsCtxCreate(&ctx, 0, devId), RT_ERROR_NONE);
+
+    Context *const ctxPtr = static_cast<Context *>(ctx);
+    ASSERT_NE(ctxPtr, nullptr);
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::ACTIVE);
+    ASSERT_TRUE(ctxPtr->TearDownIsCanExecute());
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::FINALIZING);
+
+    rtError_t errorCode = RT_ERROR_NONE;
+    EXPECT_FALSE(ContextManage::CheckContextIsValid(ctxPtr, false, ContextAccessMode::USER, &errorCode));
+    EXPECT_EQ(errorCode, RT_ERROR_CONTEXT_DEL);
+
+    errorCode = RT_ERROR_NONE;
+    EXPECT_TRUE(ContextManage::CheckContextIsValid(ctxPtr, true, ContextAccessMode::INTERNAL, &errorCode));
+    EXPECT_EQ(errorCode, RT_ERROR_NONE);
+    EXPECT_EQ(ctxPtr->GetInUseCount(), 1U);
+    EXPECT_EQ(ctxPtr->ContextOutUse(), 0U);
+
+    ctxPtr->SetTearDownExecuteResult(TEARDOWN_ERROR);
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::ACTIVE);
+    EXPECT_EQ(rtCtxDestroy(ctx), RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiContextTest, TestPrimaryContextResetKeepsObjectAndCanReinit)
+{
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+
+    Runtime * const rt = Runtime::Instance();
+    Context * const primaryBefore = rt->CurrentContext();
+    ASSERT_NE(primaryBefore, nullptr);
+    ASSERT_TRUE(primaryBefore->IsPrimary());
+    EXPECT_EQ(primaryBefore->GetState(), ContextState::ACTIVE);
+
+    ASSERT_EQ(rtDeviceReset(devId), RT_ERROR_NONE);
+    EXPECT_EQ(primaryBefore->GetState(), ContextState::NOT_INITIALIZED);
+    EXPECT_TRUE(ContextManage::IsContextTracked(primaryBefore));
+
+    rtContext_t current = nullptr;
+    EXPECT_EQ(rtCtxGetCurrent(&current), ACL_ERROR_RT_CONTEXT_NULL);
+    EXPECT_EQ(current, nullptr);
+
+    ASSERT_EQ(rtSetDevice(devId), RT_ERROR_NONE);
+    Context * const primaryAfter = rt->CurrentContext();
+    ASSERT_NE(primaryAfter, nullptr);
+    EXPECT_EQ(primaryAfter, primaryBefore);
+    EXPECT_EQ(primaryAfter->GetState(), ContextState::ACTIVE);
+}
+
+TEST_F(CloudV2ApiContextTest, TestExplicitContextResetRequiresDestroy)
+{
+    rtContext_t ctx = nullptr;
+    int32_t devId = 0;
+    ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
+    ASSERT_EQ(rtsCtxCreate(&ctx, 0, devId), RT_ERROR_NONE);
+
+    Context * const ctxPtr = static_cast<Context *>(ctx);
+    ASSERT_NE(ctxPtr, nullptr);
+    ASSERT_FALSE(ctxPtr->IsPrimary());
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::ACTIVE);
+
+    ASSERT_EQ(rtDeviceReset(devId), RT_ERROR_NONE);
+    EXPECT_EQ(ctxPtr->GetState(), ContextState::NOT_INITIALIZED);
+    EXPECT_TRUE(ContextManage::IsContextTracked(ctxPtr));
+
+    rtContext_t current = nullptr;
+    EXPECT_EQ(rtCtxGetCurrent(&current), ACL_ERROR_RT_CONTEXT_NULL);
+    EXPECT_EQ(current, nullptr);
+    EXPECT_NE(rtCtxSetCurrent(ctx), RT_ERROR_NONE);
+
+    EXPECT_EQ(rtCtxDestroy(ctx), RT_ERROR_NONE);
+    EXPECT_FALSE(ContextManage::IsContextTracked(ctxPtr));
 }
