@@ -48,6 +48,7 @@
 #include "platform/platform_info.h"
 #include "soc_info.h"
 #include "../../rt_utest_config_define.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #include "thread_local_container.hpp"
 #include "rts.h"
 #include "maintenance_task.h"
@@ -85,7 +86,7 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
     }
 private:
     bool isErrorNone_ = true;
@@ -360,16 +361,19 @@ TEST_F(CloudV2ApiImplTest, ModelExecuteAsync_decorator_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Model *model_ = rt_ut::UnwrapOrNull<Model>(model);
-    error = apiDecorator_->ModelExecuteAsync(model_, nullptr);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    ASSERT_NE(model_, nullptr);
+    ASSERT_NE(streamObj, nullptr);
+    error = apiDecorator_->ModelExecuteAsync(model_, streamObj);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Profiler profiler(nullptr);
     ApiProfileDecorator profileApi(&impl, &profiler);
-    error = profileApi.ModelExecuteAsync(model_, nullptr);
+    error = profileApi.ModelExecuteAsync(model_, streamObj);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ApiProfileLogDecorator profileLogDecorator(&impl, &profiler);
-    error = profileLogDecorator.ModelExecuteAsync(model_, nullptr);
+    error = profileLogDecorator.ModelExecuteAsync(model_, streamObj);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsModelUnbindStream(model, stream);
@@ -816,12 +820,20 @@ TEST_F(CloudV2ApiImplTest, NAME_EVENT_TEST_3)
 {
     rtError_t error;
     int32_t device = 0;
-    error = rtDeviceReset(0);
+    error = rtDeviceResetForce(0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
+    // ApiErrorDecorator::ContextSetCurrent now rejects a null context handle
+    // up-front via NULL_PTR_RETURN_MSG_OUTER, so passing nullptr is no longer
+    // a valid way to clear the current context. rtDeviceResetForce(0) above
+    // already detached the current context binding, which is what this case
+    // really exercises.
+    error = rtCtxSetCurrent(nullptr);
+    EXPECT_NE(error, ACL_RT_SUCCESS);
     Runtime::Instance()->SetDefaultDeviceId(0xFFFFFFFF);
     error = rtGetDevice(&device);
     EXPECT_EQ(error, ACL_ERROR_RT_CONTEXT_NULL);
     error = rtSetDevice(0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
 TEST_F(CloudV2ApiImplTest, CPU_KERNEL_LAUNCH_DUMP)
