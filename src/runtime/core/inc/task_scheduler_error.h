@@ -226,6 +226,10 @@ typedef enum tag_ts_error {
     TS_LOG_DEAMON_NOT_SUPPORT_AIV_CORE_MASK = 0x912, /* 1980 not support aiv core mask */
     TS_LOG_DEAMON_NOT_IN_POOL = 0x913,               /* 51 core maybe not in pool */
     TS_LOG_DEAMON_CORE_POOLING_STATUS_FAIL = 0x914,  /* 51 disable/enable core need pooling status */
+    TS_ERROR_CCU_EXCEPTION = 0x915,                  /*CCU Task Exception*/
+    TS_ERROR_CCU_TIMEOUT = 0x916,                    /*CCU Task Timeout*/
+    TS_ERROR_FUSION_EXCEPTION = 0x917,               /*Fusion Task Exception*/
+    TS_ERROR_FUSION_TIMEOUT = 0x918,                 /*Fusion Task Timeout*/
     TS_ERROR_RESERVED,                               /**< unknow error */
 } ts_error_t;
 
