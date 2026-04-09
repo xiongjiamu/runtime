@@ -31,6 +31,7 @@
 #include "stream_state_callback_manager.hpp"
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
+#include "context_guard.hpp"
 #include "stream_task.h"
 #include "error_code.h"
 #include "capture_model.hpp"
@@ -52,6 +53,21 @@
 namespace cce {
 namespace runtime {
 namespace {
+rtError_t SubmitTaskWithOwnedStreamContext(Stream * const stm, Device * const dev, TaskInfo * const task)
+{
+    Context * const rawCtx = (stm == nullptr) ? nullptr : stm->Context_();
+    if (rawCtx == nullptr) {
+        return dev->SubmitTask(task, nullptr);
+    }
+
+    const ContextAcquire ctxGuard(rawCtx);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Submit task with stream context failed, stream_id=%d, retCode=%#x.",
+        (stm != nullptr) ? stm->Id_() : -1, static_cast<uint32_t>(ctxGuard.error()));
+    return dev->SubmitTask(task, ctx->TaskGenCallback_());
+}
+
 void CheckAndPrintPlaceHolder(const LaunchParam &launchParam, const uint32_t offset, std::stringstream &ss)
 {
     for (uint16_t i = 0; i < launchParam.placeHoderNum; i++) {
@@ -161,6 +177,7 @@ Stream::Stream(Device* const dev, const uint32_t prio, const uint32_t stmFlags, 
       syncTimeout_(-1),
       abortStatus_(RT_ERROR_NONE)
 {
+    InitEmbeddedInnerHandle<Stream>(this);
 }
 
 Stream::Stream(const Context * const stmCtx, const uint32_t prio) : Stream(stmCtx->Device_(), prio)
@@ -703,8 +720,9 @@ rtError_t Stream::Setup()
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, 0U, tmpSqId, tmpCqId);
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
-        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
-            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        const ContextAcquire ctxGuard = AcquireContext();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && ctxGuard) {
+            ctxGuard->TryRecycleCaptureModelResource(1U, 0U, nullptr);
         }
 
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
@@ -957,8 +975,9 @@ rtError_t Stream::AllocSqCqForAutoSplitWithRetry()
         RT_LOG(RT_LOG_DEBUG, "Auto-split SQ/CQ alloc no resources, retry recycling, master_stream_id=%d, cur_stream_id=%d",
             GetExposedStreamId(), Id_());
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
-        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
-            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        const ContextAcquire ctxGuard = AcquireContext();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && ctxGuard) {
+            ctxGuard->TryRecycleCaptureModelResource(1U, 0U, nullptr);
         }
 
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
@@ -1116,7 +1135,10 @@ rtError_t Stream::StreamStop()
     }
 
     rtError_t ret = RT_ERROR_NONE;
-    std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "StreamStop failed, stream context is invalid, stream_id=%d.", streamId_);
+    std::unique_lock<std::mutex> taskLock(ctxGuard->streamLock_);
 
     // send message to TS to abort sq
     ret = TaskAbortAndQueryStatus(OP_STOP_STREAM);
@@ -1145,7 +1167,10 @@ rtError_t Stream::StreamAbort()
     (void)mmSleep(10U);
     // WARNING: streamLock_ must be locked after abort status is set,
     //          otherwise there could be mutual lock with Context::Synchronize
-    std::unique_lock<std::mutex> taskLock(Context_()->streamLock_);
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "StreamAbort failed, stream context is invalid, stream_id=%d.", streamId_);
+    std::unique_lock<std::mutex> taskLock(ctxGuard->streamLock_);
 
     // 2.clean up buffer for the 2nd stage of the sq pipeline
     ret = CleanSq();
@@ -1403,6 +1428,7 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
     uint16_t sqTail = 0;
     bool sqEnable = true;
     rtError_t errorReason;
+    bool shouldUseCtrlStream = false;
 
     if (fusioning_) {
         RT_LOG(RT_LOG_WARNING, "fusion is not match, stream_id=%d", stmId);
@@ -1544,8 +1570,12 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
         return error;
     }
     exeStream = this;
-    if ((GetFailureMode() == ABORT_ON_FAILURE) || ((exeStream->Context_() != nullptr) &&
-        (exeStream->Context_()->GetFailureError() != RT_ERROR_NONE) && (dev->PrimaryStream_()->Id_() != stmId))) {
+    shouldUseCtrlStream = (GetFailureMode() == ABORT_ON_FAILURE);
+    if (!shouldUseCtrlStream && (dev->PrimaryStream_()->Id_() != stmId)) {
+        const ContextAcquire execCtxGuard = exeStream->AcquireContext();
+        shouldUseCtrlStream = execCtxGuard && (execCtxGuard->GetFailureError() != RT_ERROR_NONE);
+    }
+    if (shouldUseCtrlStream) {
         // stream is abort, only ctrl sq can destroy stream.
         exeStream = dev->GetCtrlStream(this);
     }
@@ -1648,14 +1678,17 @@ rtError_t Stream::GetSynchronizeError(rtError_t error)
     if (GetBindFlag() || context_ == nullptr) {
         return RT_ERROR_NONE;
     }
-    if (this == context_->GetCtrlSQStream()) {
+    const ContextAcquire ctxGuard = AcquireContext();
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_WITH_NOLOG(!ctxGuard, ctxGuard.error());
+    if (this == ctx->GetCtrlSQStream()) {
         return RT_ERROR_NONE;
     }
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
         return RT_ERROR_DEVICE_TASK_ABORT;
     }
     // if the context enter failure mode,return the failure error
-    return (context_->GetCtxMode() == CONTINUE_ON_FAILURE) ? RT_ERROR_NONE : context_->GetFailureError();
+    return (ctx->GetCtxMode() == CONTINUE_ON_FAILURE) ? RT_ERROR_NONE : ctx->GetFailureError();
 }
 
 rtError_t Stream::GetError(void)
@@ -1722,8 +1755,12 @@ rtError_t Stream::CheckContextStatus(const bool isBlockDefaultStream) const
         }
         return RT_ERROR_NONE;
     } else {
-        return context_->CheckStatus(this, isBlockDefaultStream);
-    }
+    const ContextAcquire ctxGuard = AcquireContext();
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Check context status failed, stream_id=%d, retCode=%#x.", Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    return ctx->CheckStatus(this, isBlockDefaultStream);
+}
 }
 
 rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const 
@@ -1741,7 +1778,11 @@ rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const
         }
         return RT_ERROR_NONE;
     } else {
-        return context_->CheckTaskSend(workTask);
+        const ContextAcquire ctxGuard = AcquireContext();
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Check task send failed, stream_id=%d, retCode=%#x.", Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        return ctx->CheckTaskSend(workTask);
     }
 }
 
@@ -1910,7 +1951,11 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
             }
         }
         if (context_ != nullptr) {
-            context_->PopContextErrMsg();
+            const ContextAcquire ctxGuard = AcquireContext();
+            Context * const ctx = ctxGuard.get();
+            if (ctxGuard) {
+                ctx->PopContextErrMsg();
+            }
         }
         return GetSynchronizeError(error);
     }
@@ -2014,7 +2059,7 @@ rtError_t Stream::KernelFusionStart()
 
     rtError_t error = KernelFusionTaskInit(tsk, FUSION_START);
     ERROR_GOTO_MSG_INNER(error, RECYCLE, "Init kernel fusion task failed, retCode=%#x.", static_cast<uint32_t>(error));
-    error = device_->SubmitTask(tsk, (context_ != nullptr) ? context_->TaskGenCallback_() : nullptr);
+    error = SubmitTaskWithOwnedStreamContext(this, device_, tsk);
     ERROR_GOTO_MSG_INNER(error, RECYCLE, "Submit kernel fusion task failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
@@ -2040,7 +2085,7 @@ rtError_t Stream::KernelFusionEnd()
 
     rtError_t error = KernelFusionTaskInit(tsk, FUSION_END);
     ERROR_GOTO_MSG_INNER(error, RECYCLE, "Init kernel fusion task failed, retCode=%#x.", static_cast<uint32_t>(error));
-    error = device_->SubmitTask(tsk, (context_ != nullptr) ? context_->TaskGenCallback_() : nullptr);
+    error = SubmitTaskWithOwnedStreamContext(this, device_, tsk);
     ERROR_GOTO_MSG_INNER(error, RECYCLE, "Submit kernel fusion task failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     fusioning_ = false;
@@ -3472,7 +3517,10 @@ rtError_t Stream::UpdateAllPersistentTask()
     }
 
     if (totalSendSqeNum == 0U && parentCaptureStream_ != nullptr) {
-        error = Context_()->NopTask(this);
+        const ContextAcquire ctxGuard = AcquireContext();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "construct nop failed, stream context is invalid, stream_id=%d.", streamId_);
+        error = ctxGuard->NopTask(this);
         ERROR_RETURN(error, "construct nop failed, stream_id=%d.", streamId_);
 
         RT_LOG(RT_LOG_INFO, "construct nop success, stream_id=%d.", streamId_);
@@ -4068,10 +4116,21 @@ void* Stream::GetDvppRRTaskAddr(void)
 
 rtError_t Stream::SetFailMode(const uint64_t mode)
 {
+    Context *ctx = nullptr;
+    if (context_ != nullptr) {
+        const ContextAcquire ctxGuard = AcquireContext();
+        ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Set fail mode failed because context is invalid, stream_id=%d, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    }
+
     if (device_->IsStarsPlatform()) {
         SetFailureMode(mode);
         SetMode(GetMode() | (mode & STREAM_FAILURE_MODE_MASK));
-        context_->SetCtxMode(STOP_ON_FAILURE);
+        if (ctx != nullptr) {
+            ctx->SetCtxMode(STOP_ON_FAILURE);
+        }
         RT_LOG(RT_LOG_INFO, "stream_id=%d is updated from CONTINUE to STOP.", Id_());
         // stars no need to send task
         return RT_ERROR_NONE;
@@ -4089,7 +4148,9 @@ rtError_t Stream::SetFailMode(const uint64_t mode)
         static_cast<uint32_t>(errorCode));
     SetFailureMode(mode);
     SetMode(GetMode() | (mode & STREAM_FAILURE_MODE_MASK));
-    context_->SetCtxMode(STOP_ON_FAILURE);
+    if (ctx != nullptr) {
+        ctx->SetCtxMode(STOP_ON_FAILURE);
+    }
     RT_LOG(RT_LOG_INFO, "stream_id=%d is updated from CONTINUE to STOP.", Id_());
     return errorCode;
 RECYCLE:
@@ -4104,14 +4165,20 @@ void Stream::EnterFailureAbort()
             return;
         }
     } else {
-        if (IsSeparateSendAndRecycle()) {
-            context_->PushContextErrMsg();
-        }
-        if (context_->GetCtxMode() != STOP_ON_FAILURE) {
+        const ContextAcquire ctxGuard = AcquireContext();
+        Context * const ctx = ctxGuard.get();
+        if (ctxGuard) {
+            if (IsSeparateSendAndRecycle()) {
+                ctx->PushContextErrMsg();
+            }
+            if (ctx->GetCtxMode() != STOP_ON_FAILURE) {
+                return;
+            }
+            if (ctx->GetFailureError() == RT_ERROR_NONE) {
+                ctx->SetFailureError(GetError());
+            }
+        } else if (GetFailureMode() != STOP_ON_FAILURE) {
             return;
-        }
-        if (context_->GetFailureError() == RT_ERROR_NONE) {
-            context_->SetFailureError(GetError());
         }
     }
     SetFailureMode(ABORT_ON_FAILURE);
@@ -4180,7 +4247,11 @@ bool Stream::AbortedStreamToFull() const
 void Stream::SetContextFailureCode()
 {
     if (context_ != nullptr) {
-        context_->SetFailureError(GetError());
+        const ContextAcquire ctxGuard = AcquireContext();
+        Context * const ctx = ctxGuard.get();
+        if (ctxGuard) {
+            ctx->SetFailureError(GetError());
+        }
     }
 }
 
@@ -4262,10 +4333,18 @@ const std::string Stream::GetTaskTag(const uint16_t taskId)
 
 bool Stream::GetForceRecycleFlag(bool flag) const
 {
-    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE)) || 
+    bool forceRecycleFlag = (flag || (GetFailureMode() == ABORT_ON_FAILURE)) ||
         ((GetStreamStatus() != StreamStatus::NORMAL));
-    if ((context_ != nullptr) && (context_->GetFailureError() != RT_ERROR_NONE)) {
-        forceRecycleFlag = true;
+    if (context_ != nullptr) {
+        const ContextAcquire ctxGuard = AcquireContext();
+        Context * const ctx = ctxGuard.get();
+        if (ctxGuard) {
+            if (ctx->GetFailureError() != RT_ERROR_NONE) {
+                forceRecycleFlag = true;
+            }
+        } else {
+            forceRecycleFlag = true;
+        }
     }
     return forceRecycleFlag;
 }
@@ -4622,8 +4701,13 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 {
     rtError_t ret = RT_ERROR_NONE;
     if (GetSqBaseAddr() == 0ULL) {
-        const uint32_t deviceId = Context_()->Device_()->Id_();
-        SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
+        const ContextAcquire ctxGuard = AcquireContext();
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Alloc software SQ addr failed because context is invalid, stream_id=%d, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(ctxGuard.error()));
+        const uint32_t deviceId = ctx->Device_()->Id_();
+        SqAddrMemoryOrder *sqAddrMemoryManage = ctx->Device_()->GetSqAddrMemoryManage();
         COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
             "sqAddrMemoryManage is null, device_id=%u.", deviceId);
 
@@ -4633,7 +4717,7 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
         const uint32_t memOrderSize = sqAddrMemoryManage->GetMemOrderSizeByMemOrderType(memOrderType);
         uint32_t sqDepthAfterUpdate = memOrderSize / sizeof(rtStarsSqe_t);
 
-        ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
+        ret = ctx->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
             "retCode=%#x.", deviceId, Id_(), ret);
 
@@ -4651,8 +4735,13 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 rtError_t Stream::AllocAutoSplitSqAddr()
 {
     rtError_t ret = RT_ERROR_NONE;
-    const uint32_t deviceId = Context_()->Device_()->Id_();
-    SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
+    const ContextAcquire ctxGuard = AcquireContext();
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Alloc auto split SQ addr failed because context is invalid, stream_id=%d, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    const uint32_t deviceId = ctx->Device_()->Id_();
+    SqAddrMemoryOrder *sqAddrMemoryManage = ctx->Device_()->GetSqAddrMemoryManage();
     COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
         "sqAddrMemoryManage is null, device_id=%u.", deviceId);
     uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Device_()->GetDevProperties().expandStreamAdditionalSqeNum;
@@ -4664,7 +4753,7 @@ rtError_t Stream::AllocAutoSplitSqAddr()
         const uint32_t allocMemSize = sqDepth * sizeof(rtStarsSqe_t);
         const uint32_t memOrderType = sqAddrMemoryManage->GetMemOrderTypeByMemSize(allocMemSize);
         uint64_t *sqBaseAddr = nullptr;
-        ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
+        ret = ctx->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
             "retCode=%#x.", deviceId, Id_(), ret);
         
@@ -4850,7 +4939,7 @@ void Stream::ConstructTraceEventFromTask(TaskInfo *const task, const uint32_t fl
         const Kernel *kernel = aicpuTaskInfo->kernel;
         std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
         taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
-    } else if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) { 
+    } else if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) {
         StreamActiveTaskInfo *streamActiveTaskInfo = &(task->u.streamactiveTask);
         record.args.activeStreamId = static_cast<int>(streamActiveTaskInfo->activeStreamId);
         taskName = task->typeName;
@@ -5097,6 +5186,7 @@ rtError_t Stream::ReBuildStreamId()
 
 rtError_t Stream::UpdateSnapShotSqe()
 {    
+    rtError_t error = RT_ERROR_NONE;
     const size_t size = delayRecycleTaskid_.size();
     for (size_t i = 0U; i < size; i++) {
         const uint16_t taskId = delayRecycleTaskid_[i];
@@ -5108,9 +5198,15 @@ rtError_t Stream::UpdateSnapShotSqe()
         }
     }
 
-    Stream * const stm = context_->GetCtrlSQStream();
+    const ContextAcquire ctxGuard = AcquireContext();
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Update snapshot SQE failed because context is invalid, stream_id=%d, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    Stream * const stm = ctx->GetCtrlSQStream();
+    NULL_STREAM_PTR_RETURN_MSG(stm);
     constexpr uint32_t waitTimeout = 1000u * 60u * 10u; // 超时等待十分钟
-    const rtError_t error = stm->Synchronize(false, waitTimeout);
+    error = stm->Synchronize(false, waitTimeout);
     ERROR_RETURN(error, "Synchronize failed, streamId=%u, retCode=%#x.", Id_(), error);
     return RT_ERROR_NONE;
 }
@@ -5134,10 +5230,18 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
             "Failed to allocate device memory, retCode=%#x.", error);
     updateTask->stream->RecordDevMemAddr(sqeDeviceAddr);
 
-    error = UpdateTaskH2DSubmit(updateTask, context_->GetCtrlSQStream(), sqeDeviceAddr);
+    const ContextAcquire ctxGuard = AcquireContext();
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Submit memcpy async task failed because context is invalid, stream_id=%d, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    Stream * const ctrlSqStm = ctx->GetCtrlSQStream();
+    NULL_STREAM_PTR_RETURN_MSG(ctrlSqStm);
+
+    error = UpdateTaskH2DSubmit(updateTask, ctrlSqStm, sqeDeviceAddr);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "h2d task submit failed, ret=%d", error);
  
-    error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, context_->GetCtrlSQStream());
+    error = UpdateTaskD2HSubmit(updateTask, sqeDeviceAddr, ctrlSqStm);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_NONE, "d2h task submit failed, ret=%d", error);
     return RT_ERROR_NONE;
 }
