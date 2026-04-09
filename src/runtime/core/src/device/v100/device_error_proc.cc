@@ -10,6 +10,8 @@
 #include "device_error_proc.hpp"
 #include "stream.hpp"
 #include "context.hpp"
+#include "context_manage.hpp"
+#include "context_protect.hpp"
  
 namespace cce {
 namespace runtime {
@@ -47,11 +49,16 @@ void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, c
     UNUSED(dev);
     UNUSED(errorCode);
     UNUSED(hasSpecialErrorCode);
-    if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Context_() != nullptr) &&
-        (errTaskPtr->stream->Device_() != nullptr)) {
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->SetAbortStatus(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
+    if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Device_() != nullptr)) {
+        Stream * const stream = (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream;
+        stream->SetAbortStatus(errorCode);
+        rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+        Context * const ctx = stream->Context_();
+        if (ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect protect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            ctx->SetFailureError(errorCode);
+        }
+        stream->Device_()->SetDeviceStatus(errorCode);
     }
 }
 
