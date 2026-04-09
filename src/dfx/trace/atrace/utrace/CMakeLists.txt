@@ -235,6 +235,7 @@ target_link_libraries(utrace_share
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:mmpa_headers>
         # $<BUILD_INTERFACE:adcore_headers>
+        $<$<STREQUAL:${PRODUCT_SIDE},device>:ascend_hal>
         adcore
         mmpa
         unified_dlog
