@@ -14,6 +14,7 @@
 #include "inner_thread_local.hpp"
 #include "rt_log.h"
 #include "cmo_task.h"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -27,27 +28,42 @@ rtError_t CmoTaskLaunch(const rtCmoTaskInfo_t* const taskInfo, Stream* const stm
 
     Device* const dev = stm->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-    Context* const curCtx = stm->Context_();
+    rtError_t error = RT_ERROR_NONE;
+    Context* const rawCtx = stm->Context_();
+    const bool hasContext = (rawCtx != nullptr);
+    const ContextAcquire ctxGuard(rawCtx, ContextAccessMode::USER);
+    Context* const curCtx = ctxGuard.get();
+    if (hasContext && (curCtx == nullptr)) {
+        return ctxGuard.error();
+    }
+    Device* const submitDev = (curCtx == nullptr) ? dev : curCtx->Device_();
+    NULL_PTR_RETURN_MSG(submitDev, RT_ERROR_DEVICE_NULL);
 
     const int32_t streamId = stm->Id_();
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
     TaskInfo* rtCmoTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_CMO, errorReason);
     NULL_PTR_RETURN(rtCmoTask, errorReason);
+    const auto submitCmoTask = [&]() -> rtError_t {
+        error = CmoTaskInit(rtCmoTask, taskInfo, stm, flag);
+        ERROR_GOTO(
+            error, ERROR_RECYCLE,
+            "CMO task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, rtCmoTask->id, error);
 
-    rtError_t error = CmoTaskInit(rtCmoTask, taskInfo, stm, flag);
-    ERROR_GOTO(
-        error, ERROR_RECYCLE, "CMO task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, rtCmoTask->id,
-        error);
+        error = submitDev->SubmitTask(rtCmoTask, (curCtx != nullptr) ? curCtx->TaskGenCallback_() : nullptr);
+        ERROR_GOTO(error, ERROR_RECYCLE, "CMO task submit failed, retCode=%#x", error);
 
-    error = dev->SubmitTask(rtCmoTask, (curCtx != nullptr) ? curCtx->TaskGenCallback_() : nullptr);
-    ERROR_GOTO(error, ERROR_RECYCLE, "CMO task submit failed, retCode=%#x", error);
-
-    GET_THREAD_TASKID_AND_STREAMID(rtCmoTask, streamId);
-    return error;
+        GET_THREAD_TASKID_AND_STREAMID(rtCmoTask, streamId);
+        return error;
 ERROR_RECYCLE:
-    (void)dev->GetTaskFactory()->Recycle(rtCmoTask);
-    return error;
+        (void)submitDev->GetTaskFactory()->Recycle(rtCmoTask);
+        return error;
+    };
+
+    if (curCtx != nullptr) {
+        return submitCmoTask();
+    }
+    return submitCmoTask();
 }
 
 } // namespace runtime
