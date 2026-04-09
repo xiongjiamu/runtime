@@ -95,7 +95,7 @@ void ApiProfileDecorator::CallApiEnd(const rtError_t retCode, const uint32_t dev
         Context *curCtx = nullptr;
         const rtError_t error = impl_->ContextGetCurrent(&curCtx);
         if ((error == RT_ERROR_NONE) && (ContextManage::CheckContextIsValid(curCtx, true))) {
-            const ContextProtect cp(curCtx);
+            const ContextProtect cp(curCtx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
             deviceId = curCtx->Device_()->Id_();
         }
     }

@@ -16,6 +16,7 @@
 #include "inner_thread_local.hpp"
 #include "stream_david.hpp"
 #include "profiler_c.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -270,9 +271,12 @@ rtError_t MemcpyReduceAsync(void * const dst, const void * const src, const uint
         }
     }
 
-    error = stm->Context_()->CheckMemAlign(src, type);
+    const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_(), ContextAccessMode::USER);
+    Context* const ctx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(ctx, ctxGuard.error());
+    error = ctx->CheckMemAlign(src, type);
     ERROR_RETURN_MSG_INNER(error,"invoke src CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
-    error = stm->Context_()->CheckMemAlign(dst, type);
+    error = ctx->CheckMemAlign(dst, type);
     ERROR_RETURN_MSG_INNER(error, "invoke dst CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
     TIMESTAMP_BEGIN(rtReduceAsync_part2);
     uint32_t pos = 0xFFFFU;

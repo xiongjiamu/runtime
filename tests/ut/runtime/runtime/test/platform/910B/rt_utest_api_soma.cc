@@ -35,7 +35,7 @@ protected:
 
     virtual void TearDown()
     {
-        (void)rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::verify();
     }
 
