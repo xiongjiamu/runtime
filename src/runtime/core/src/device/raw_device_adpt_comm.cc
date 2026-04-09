@@ -33,5 +33,10 @@ rtError_t RawDevice::SendTopicMsgVersionToAicpu(void)
 {
     return RT_ERROR_NONE;
 }
+
+rtError_t RawDevice::AllocStackPhyBaseAddrForDcache()
+{
+    return RT_ERROR_NONE;
+}
 }
 }
