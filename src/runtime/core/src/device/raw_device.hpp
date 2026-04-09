@@ -132,6 +132,11 @@ public:
 
     UbArgLoader *UbArgLoaderPtr() const override
     {
+        bool isNull = false;
+        if (ubArgLoader_ == nullptr){
+            isNull = true;
+        }
+        RT_LOG(RT_LOG_ERROR, "[YSDEBUG]UBArgLoader is null [%d].", isNull);
         return ubArgLoader_;
     }
     Stream *PrimaryStream_() const override
