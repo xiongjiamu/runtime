@@ -51,7 +51,7 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
         rtInstance->SetDisableThread(false);
@@ -114,18 +114,27 @@ rtChipType_t ArgManageUbTest::originType_ = CHIP_DAVID;
 
 TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
 {
+    std::cout << "[YSDEBUG]ub_arg_loader_alloc start" << std::endl;
     Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    std::cout << "[YSDEBUG]ub_arg_loader_alloc GetDriver" << std::endl;
+
     rtError_t ret = RT_ERROR_NONE;
 
     // alloc dev arg loader mem
     uint32_t argsSize = 1024;
     DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
-    ret = device_->UbArgLoaderPtr()->AllocCopyPtr(argsSize, &result);
+    UbArgLoader* ubArgLoader = device_->UbArgLoaderPtr();
+    std::cout << "[YSDEBUG]ub_arg_loader_alloc ubArgLoader is NULL "<< (ubArgLoader == nullptr) << std::endl;
+    ret = ubArgLoader->AllocCopyPtr(argsSize, &result);
+    std::cout << "[YSDEBUG]ub_arg_loader_alloc AllocCopyPtr" << std::endl;
+
     EXPECT_EQ(ret, RT_ERROR_NONE);
     UbHandle *argHandle = static_cast<UbHandle *>(result.handle);
     EXPECT_NE(argHandle, nullptr);
     EXPECT_NE(argHandle->argsAlloc, nullptr);
     ret = device_->UbArgLoaderPtr()->Release(result.handle);
+    std::cout << "[YSDEBUG]ub_arg_loader_alloc Release" << std::endl;
+   
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     // alloc dynamic loader mem
@@ -458,7 +467,7 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
         rtInstance->SetDisableThread(false);
