@@ -150,6 +150,23 @@ public:
         count_.Set(0ULL);
     }
 
+    void SetValAndResetRef(T val)
+    {
+        value_ = val;
+        count_.Set(0ULL);
+    }
+
+    bool RestoreRefAfterFailedReset(T val)
+    {
+        bool success = count_.CompareExchange(REF_UPDATING, REF_UPDATING + 1ULL);
+        if (!success) {
+            return false;
+        }
+        value_ = val;
+        count_.Sub(REF_UPDATING);
+        return true;
+    }
+
     // safe call after IncRef
     const T GetVal(bool polling = true) const
     {

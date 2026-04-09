@@ -9,6 +9,7 @@
  */
 
 #include "inner_thread_local.hpp"
+#include "context.hpp"
 
 namespace cce {
 namespace runtime {
@@ -23,8 +24,47 @@ __THREAD_LOCAL__ rtStreamCaptureMode InnerThreadLocalContainer::exchangeCaptureM
 __THREAD_LOCAL__ rtError_t InnerThreadLocalContainer::globalError_ = ACL_RT_SUCCESS;
 __THREAD_LOCAL__ uint8_t InnerThreadLocalContainer::groupId_ = UNINIT_GROUP_ID;
 __THREAD_LOCAL__ const Stream* InnerThreadLocalContainer::curResLimitStream_ = nullptr;
+__THREAD_LOCAL__ bool InnerThreadLocalContainer::curCtxInternalAccess_ = false;
+__THREAD_LOCAL__ bool InnerThreadLocalContainer::curRefInternalAccess_ = false;
 __THREAD_LOCAL__
 std::array<uint32_t, RT_STREAM_CAPTURE_MODE_MAX> InnerThreadLocalContainer::threadCaptureModeRefNum_ = {0U};
+
+namespace {
+Context *GetBoundContext(Context *curCtx, RefObject<Context *> *curRef)
+{
+    if (curCtx != nullptr) {
+        return curCtx;
+    }
+    if (curRef != nullptr) {
+        return curRef->GetVal(false);
+    }
+    return nullptr;
+}
+
+bool ResolveInternalContextAccess(Context *curCtx, bool curCtxInternalAccess,
+    RefObject<Context *> *curRef, bool curRefInternalAccess)
+{
+    if (curCtx != nullptr) {
+        return curCtxInternalAccess;
+    }
+    if (curRef != nullptr) {
+        return curRefInternalAccess;
+    }
+    return false;
+}
+
+void UpdateThreadBinding(Context *oldCtx, bool oldNeedThreadRef, Context *newCtx, bool newNeedThreadRef)
+{
+    if (oldNeedThreadRef && ((oldCtx != newCtx) || !newNeedThreadRef) && (oldCtx != nullptr)) {
+        (void)oldCtx->ContextThreadUnbind();
+        (void)oldCtx->TryDeleteIfNeeded();
+    }
+
+    if (newNeedThreadRef && ((oldCtx != newCtx) || !oldNeedThreadRef) && (newCtx != nullptr)) {
+        newCtx->ContextThreadBind();
+    }
+}
+}
 
 uint32_t InnerThreadLocalContainer::GetLastTaskId(void)
 {
@@ -58,26 +98,45 @@ Context* InnerThreadLocalContainer::GetCurCtx(void)
 {
     return curCtx_;
 }
-void InnerThreadLocalContainer::SetCurCtx(Context * const inCurCtx)
+void InnerThreadLocalContainer::SetCurCtx(Context * const inCurCtx, bool internalAccess)
 {
+    Context * const oldCtx = GetBoundContext(curCtx_, curRef_);
+    const bool oldInternalAccess = ResolveInternalContextAccess(curCtx_, curCtxInternalAccess_,
+        curRef_, curRefInternalAccess_);
+    Context * const newCtx = GetBoundContext(inCurCtx, curRef_);
+    const bool newInternalAccess = ResolveInternalContextAccess(inCurCtx,
+        (inCurCtx != nullptr) ? internalAccess : false, curRef_, curRefInternalAccess_);
+    const bool oldNeedThreadRef = (oldCtx != nullptr) && (!oldInternalAccess);
+    const bool newNeedThreadRef = (newCtx != nullptr) && (!newInternalAccess);
+    UpdateThreadBinding(oldCtx, oldNeedThreadRef, newCtx, newNeedThreadRef);
     curCtx_ = inCurCtx;
-    if (inCurCtx != nullptr)
-    {
-        device_ = inCurCtx->Device_();
-    }
+    curCtxInternalAccess_ = ((inCurCtx != nullptr) ? internalAccess : false);
+    device_ = (newCtx != nullptr) ? newCtx->Device_() : nullptr;
 }
 
 RefObject<Context *>* InnerThreadLocalContainer::GetCurRef(void)
 {
     return curRef_;
 }
-void InnerThreadLocalContainer::SetCurRef(RefObject<Context *> * const inCurRef)
+void InnerThreadLocalContainer::SetCurRef(RefObject<Context *> * const inCurRef, bool internalAccess)
 {
+    Context * const oldCtx = GetBoundContext(curCtx_, curRef_);
+    const bool oldInternalAccess = ResolveInternalContextAccess(curCtx_, curCtxInternalAccess_,
+        curRef_, curRefInternalAccess_);
+    Context * const newCtx = GetBoundContext(curCtx_, inCurRef);
+    const bool newInternalAccess = ResolveInternalContextAccess(curCtx_, curCtxInternalAccess_,
+        inCurRef, (inCurRef != nullptr) ? internalAccess : false);
+    const bool oldNeedThreadRef = (oldCtx != nullptr) && (!oldInternalAccess);
+    const bool newNeedThreadRef = (newCtx != nullptr) && (!newInternalAccess);
+    UpdateThreadBinding(oldCtx, oldNeedThreadRef, newCtx, newNeedThreadRef);
     curRef_ = inCurRef;
-    if ((inCurRef != nullptr) && (inCurRef->GetVal() != nullptr))
-    {
-        device_ = inCurRef->GetVal()->Device_();
-    }    
+    curRefInternalAccess_ = ((inCurRef != nullptr) ? internalAccess : false);
+    device_ = (newCtx != nullptr) ? newCtx->Device_() : nullptr;
+}
+
+bool InnerThreadLocalContainer::IsInternalContextAccess(void)
+{
+    return ResolveInternalContextAccess(curCtx_, curCtxInternalAccess_, curRef_, curRefInternalAccess_);
 }
 
 Device* InnerThreadLocalContainer::GetDevice(void)
