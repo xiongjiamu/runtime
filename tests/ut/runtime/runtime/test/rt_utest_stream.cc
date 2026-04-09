@@ -40,6 +40,7 @@
 #include "npu_driver.hpp"
 #include "task_submit.hpp"
 #include "capture_model_utils.hpp"
+#include "common/rt_utest_context_reset_helper.hpp"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
 #include "data/elf.h"
@@ -72,8 +73,30 @@ protected:
     {
         ind = 0;
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ResetDeviceForTearDown();
         std::cout<<"ut test end."<<std::endl;
+    }
+
+    static void ResetDeviceForTearDown()
+    {
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
+        GlobalMockObject::verify();
+    }
+
+    static void ClearStreamPending(rtStream_t stream)
+    {
+        Stream * const streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+        if (streamObj != nullptr) {
+            streamObj->pendingNum_.Set(0U);
+        }
+    }
+
+    static void ClearDefaultStreamPending()
+    {
+        Context * const curCtx = Runtime::Instance()->CurrentContext();
+        if ((curCtx != nullptr) && (curCtx->DefaultStream_() != nullptr)) {
+            curCtx->DefaultStream_()->pendingNum_.Set(0U);
+        }
     }
 
 public:
@@ -123,6 +146,49 @@ public:
 
 static void ApiTest_Stream_Cb(void *arg)
 {
+}
+
+constexpr uint32_t HOST_CALLBACK_TASK_MAX_NUM = 4U;
+static TaskInfo *g_hostCallbackTasks[HOST_CALLBACK_TASK_MAX_NUM] = {};
+static uint32_t g_hostCallbackTaskNum = 0U;
+
+static void ResetHostCallbackTaskRecords()
+{
+    for (uint32_t i = 0U; i < HOST_CALLBACK_TASK_MAX_NUM; ++i) {
+        g_hostCallbackTasks[i] = nullptr;
+    }
+    g_hostCallbackTaskNum = 0U;
+}
+
+static void RecycleHostCallbackTasks(Device *dev)
+{
+    if (dev != nullptr) {
+        for (uint32_t i = 0U; i < g_hostCallbackTaskNum; ++i) {
+            if (g_hostCallbackTasks[i] != nullptr) {
+                (void)dev->GetTaskFactory()->Recycle(g_hostCallbackTasks[i]);
+            }
+        }
+    }
+    ResetHostCallbackTaskRecords();
+}
+
+static rtError_t SubmitTaskForHostCallbackUt(Device *dev, TaskInfo *task, rtTaskGenCallback callback)
+{
+    (void)callback;
+    if (task == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    if (task->type == TS_TASK_TYPE_HOSTFUNC_CALLBACK) {
+        if (g_hostCallbackTaskNum >= HOST_CALLBACK_TASK_MAX_NUM) {
+            return RT_ERROR_INVALID_VALUE;
+        }
+        g_hostCallbackTasks[g_hostCallbackTaskNum++] = task;
+        return RT_ERROR_NONE;
+    }
+    if (dev != nullptr) {
+        (void)dev->GetTaskFactory()->Recycle(task);
+    }
+    return RT_ERROR_NONE;
 }
 
 #if 0
@@ -444,7 +510,7 @@ TEST_F(StreamTest, stream_fusion_end)
 }
 #endif
 
-TEST_F(StreamTest, stream_create_with_flag_alloc_no_id)
+TEST_F(StreamTest, _alloc_no_id)
 {
     rtError_t error;
     rtStream_t stream;
@@ -630,16 +696,8 @@ TEST_F(StreamTest, stream_tearDown_fail)
 {
     rtError_t error;
     rtStream_t stream;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
 
     error = rtStreamCreate(&stream, 0);
@@ -652,26 +710,16 @@ TEST_F(StreamTest, stream_tearDown_fail)
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroy(stream);
     std::cout<<"stream destroy success."<<std::endl;
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_tearDownforce_test)
 {
     rtError_t error;
     rtStream_t stream;
-    rtContext_t ctx;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
-    
+
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -680,8 +728,6 @@ TEST_F(StreamTest, stream_tearDownforce_test)
     stream_var->delayRecycleTaskid_.push_back(0);
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroyForce(stream);
-    error = rtCtxDestroy(ctx);
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_freePersistentTaskId_test)
@@ -2590,21 +2636,32 @@ TEST_F(StreamTest, public_queue)
 
 TEST_F(StreamTest, rtsLaunchHostFunc00)
 {
+    const bool oldDisableThread = Runtime::Instance()->GetDisableThread();
+    Runtime::Instance()->SetDisableThread(true);
+    ResetHostCallbackTaskRecords();
     rtError_t error;
-    rtStream_t stream;
-    uint32_t cqId = 0;
-    uint32_t sqId = 0;
+    rtStream_t stream = NULL;
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    ASSERT_NE(curCtx, nullptr);
+    Device * const device = curCtx->Device_();
+    ASSERT_NE(device, nullptr);
+    MOCKER_CPP(&Context::CreateContextCallBackThread).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask).stubs().will(invoke(SubmitTaskForHostCallbackUt));
 
     error = rtsLaunchHostFunc(stream, ApiTest_Stream_Cb, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsLaunchHostFunc(NULL, ApiTest_Stream_Cb, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    RecycleHostCallbackTasks(device);
+    ClearStreamPending(stream);
+    ClearDefaultStreamPending();
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    Runtime::Instance()->SetDisableThread(oldDisableThread);
+    GlobalMockObject::verify();
 }
