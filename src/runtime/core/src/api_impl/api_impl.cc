@@ -73,6 +73,7 @@
 #include "utils.h"
 #include "platform_manager_v2.h"
 #include "xpu_aicpu_c.hpp"
+#include "quota_context_manager.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -9066,12 +9067,13 @@ rtError_t ApiImpl::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, cons
     COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
         "quotaCtx stream create failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
 
-    QuotaCtx *curQuotaCtx = curCtx->CurQuotaCtx_();
-    curCtx->SetCurQuotaCtx(ctx);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    QuotaCtx *curQuotaCtx = quotaMgr.CurQuotaCtx_();
+    quotaMgr.SetCurQuotaCtx(ctx);
 
     rtError_t error = StreamCreate(stm, priority, flags, grp);
 
-    curCtx->SetCurQuotaCtx(curQuotaCtx);
+    quotaMgr.SetCurQuotaCtx(curQuotaCtx);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Create stream by quotaCtx failed");
     ERROR_RETURN(error, "Create stream by quotaCtx failed.");
@@ -9087,7 +9089,8 @@ rtError_t ApiImpl::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resourc
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    rtError_t error = curCtx->QuotaCtxCreate(ctx, resource, nrRes);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxCreate(ctx, resource, nrRes);
 
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Create quotaCtx failed");
@@ -9105,7 +9108,8 @@ rtError_t ApiImpl::QuotaCtxSetCurrent(QuotaCtx *ctx)
     COND_RETURN_ERROR_MSG_INNER(ctx != nullptr && ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
         "set current quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
 
-    rtError_t error = curCtx->SetCurQuotaCtx(ctx);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.SetCurQuotaCtx(ctx);
 
     RT_LOG(RT_LOG_INFO, "Success to set current quotaCtx, curContext=%d", curCtx);
     return error;
@@ -9119,7 +9123,8 @@ rtError_t ApiImpl::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource
     COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
         "change quotaCtx resource failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
  
-    rtError_t error = curCtx->QuotaCtxChange(ctx, resource, nrRes);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxChange(ctx, resource, nrRes);
  
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "change quota context failed");
@@ -9137,7 +9142,8 @@ rtError_t ApiImpl::QuotaCtxDestroy(QuotaCtx *ctx)
     COND_RETURN_ERROR_MSG_INNER(ctx->context != curCtx, RT_ERROR_STREAM_CONTEXT,
         "destroy quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
  
-    rtError_t error = curCtx->QuotaCtxDestroy(ctx);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.QuotaCtxDestroy(ctx);
  
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "destroy quota context failed");
@@ -9230,7 +9236,8 @@ rtError_t ApiImpl::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream get quota contxt, stream is not in current ctx, stream_id=%d.", stm->Id_());
 
-    rtError_t error = curCtx->StreamGetQuotaCtx(stm, ctx);
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    rtError_t error = quotaMgr.StreamGetQuotaCtx(stm, ctx);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Get quotaCtx from stream failed");
     ERROR_RETURN(error, "Get quotaCtx failed.");
