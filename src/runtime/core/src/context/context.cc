@@ -184,17 +184,22 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
       isPrimary_(primaryCtx),
       taskGenCallback_(nullptr),
       count_(0U),
+      threadRefCount_(0U),
       isNeedDelete_(false),
       tearDownStatus_(TEARDOWN_NOT_EXECUTE),
+      lifecycleState_(ContextState::NOT_INITIALIZED),
+      magic_(CONTEXT_MAGIC),
+      deleteScheduled_(false),
       infMode_(true),
       failureError_(RT_ERROR_NONE),
       lastErr_(ACL_RT_SUCCESS),
       callBackThreadExist_(false)
 {
 }
-
 Context::~Context()
 {
+    magic_.store(CONTEXT_MAGIC_INVALID, std::memory_order_release);
+    lifecycleState_.store(ContextState::DEINITIALIZING, std::memory_order_release);
     uint32_t i = 0U;
     while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr)) {
         if (!moduleAllocator_->CheckIdValid(i)) {
@@ -428,6 +433,7 @@ rtError_t Context::Setup()
 {
     rtError_t error;
     const rtChipType_t chipType = device_->GetChipType();
+    SetState(ContextState::INITIALIZING);
 
     error = Init();
     ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
@@ -480,7 +486,11 @@ rtError_t Context::Setup()
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set up failed, failed to synchronize primaryStream.");
     }
 
-    return OnlineStreamInit(chipType);
+    error = OnlineStreamInit(chipType);
+    if (error == RT_ERROR_NONE) {
+        SetState(ContextState::ACTIVE);
+    }
+    return error;
 }
 
 rtError_t Context::TearDown()
@@ -2456,14 +2466,42 @@ rtError_t Context::ReleaseModule(const uint32_t id)
 
 bool Context::TearDownIsCanExecute()
 {
-    // for multi-thread
-    // only one thread can execute context teardown.
-    TearDownStatus expected = TEARDOWN_NOT_EXECUTE;
-    TearDownStatus desired = TEARDOWN_WORKING;
-    if (!tearDownStatus_.compare_exchange_strong(expected, desired)) {
-        expected = TEARDOWN_ERROR;
-        return tearDownStatus_.compare_exchange_strong(expected, desired);
+    const bool ret = TrySwitchState(ContextState::ACTIVE, ContextState::FINALIZING);
+    if (ret) {
+        tearDownStatus_.store(TEARDOWN_WORKING, std::memory_order_release);
     }
+    return ret;
+}
+
+void Context::WaitUntilInUseCount(const uint64_t expectCount) const
+{
+    constexpr uint64_t WAIT_YIELD_COUNT = 1024U;
+    uint64_t waitCount = 0U;
+    while (GetInUseCount() > expectCount) {
+        waitCount++;
+        if ((waitCount % WAIT_YIELD_COUNT) == 0U) {
+            (void)sched_yield();
+        }
+    }
+}
+
+bool Context::TryDeleteIfNeeded()
+{
+    if (!GetContextIsNeedDelStatus()) {
+        return false;
+    }
+
+    if (GetCount() != 0U) {
+        return false;
+    }
+
+    bool expected = false;
+    if (!deleteScheduled_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return false;
+    }
+
+    SetState(ContextState::DEINITIALIZING);
+    delete this;
     return true;
 }
 
