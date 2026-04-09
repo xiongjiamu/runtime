@@ -461,31 +461,6 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_Ex03)
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
 
-class ArgLoaderTest1 : public testing::Test
-{
-protected:
-    static void SetUpTestCase()
-    {
-
-    }
-
-    static void TearDownTestCase()
-    {
-
-    }
-
-    virtual void SetUp()
-    {
-        rtSetDevice(0);
-    }
-
-    virtual void TearDown()
-    {
-        rtDeviceReset(0);
-        GlobalMockObject::verify();
-    }
-};
-
 TEST_F(ArgLoaderTest, uma_arg_loader_with_kernel_info_super)
 {
     int32_t devId = -1;
@@ -876,19 +851,19 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_switchN)
 
     StreamSwitchNLoadResult result;
     int64_t value[2] = {1 , 2};
-    rtStream_t streamA;
-    rtStream_t streamB;
     void *memBase = (void*)100;
 
-    error = rtStreamCreate(&streamA, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtGetDevice(&devId);
+    ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamCreate(&streamB, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    device = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
+    ASSERT_NE(device, nullptr);
+    Stream *primaryStream = (Stream *)device->PrimaryStream_();
+    ASSERT_NE(primaryStream, nullptr);
 
-    rtStream_t trueStream[2];
-    trueStream[0] = streamA;
-    trueStream[1] = streamB;
+    Stream *trueStream[2];
+    trueStream[0] = primaryStream;
+    trueStream[1] = primaryStream;
 
     NpuDriver * rawDrv = new NpuDriver();
 
@@ -903,23 +878,12 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_switchN)
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
 
-    error = rtGetDevice(&devId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
     UmaArgLoader *loader = new UmaArgLoader(device);
     loader->Init();
 
-    loader->LoadStreamSwitchNArgs((Stream *)device->PrimaryStream_(), &value, 2,
-        (Stream **)&trueStream, 2, RT_SWITCH_INT32, &result);
-    loader->LoadStreamSwitchNArgs((Stream *)device->PrimaryStream_(), &value, 2,
-        (Stream **)&trueStream, 2, RT_SWITCH_INT64, &result);
+    loader->LoadStreamSwitchNArgs(primaryStream, &value, 2, trueStream, 2, RT_SWITCH_INT32, &result);
+    loader->LoadStreamSwitchNArgs(primaryStream, &value, 2, trueStream, 2, RT_SWITCH_INT64, &result);
 
-    error = rtStreamDestroy(streamA);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(streamB);
-    EXPECT_EQ(error, RT_ERROR_NONE);
     delete loader;
     delete rawDrv;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);

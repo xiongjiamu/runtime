@@ -120,13 +120,17 @@ TEST_F(ModelTest, model_abort)
     MOCKER_CPP_VIRTUAL((RawDevice *)dev, &RawDevice::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx, &Context::StreamDestroy).stubs().will(returnValue(RT_ERROR_NONE));
+    ContextManage::InsertContext(ctx);
+    ctx->SetState(ContextState::ACTIVE);
+    stream->SetContext(ctx);
 
     error = model->ModelAbort();
     EXPECT_EQ(error, RT_ERROR_NONE);
+    delete model;
+    (void)ContextManage::RemoveContextFromSet(ctx);
+    delete ctx;
     delete stream;
     delete kernTask;
-    delete model;
-    delete ctx;
     delete dev;
     delete drv;
 }
