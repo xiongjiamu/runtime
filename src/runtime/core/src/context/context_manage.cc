@@ -412,9 +412,11 @@ rtError_t ContextManage::SnapShotProcessRestore()
         RT_LOG(RT_LOG_INFO, "DeviceRestore drv not support, ret=%#x.", ret);
         return ret;
     }
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== SnapShotDeviceRestore return ret=%#x.", ret);
     ERROR_RETURN(ret, "DeviceRestore failed, ret=%#x.", ret);
 
     ret = SnapShotResourceRestore(g_ctxMan);
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== SnapShotResourceRestore return ret=%#x.", ret);
     ERROR_RETURN(ret, "Resource Restore failed, ret=%#x.", ret);
     for (uint32_t devId = 0; devId < static_cast<uint32_t>(RT_MAX_DEV_NUM); devId++) {
         Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
@@ -426,18 +428,23 @@ rtError_t ContextManage::SnapShotProcessRestore()
         NULL_PTR_RETURN_MSG(deviceSnapShot, RT_ERROR_MEMORY_ALLOCATION);
 
         ret = deviceSnapShot->OpMemoryRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== OpMemoryRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "memory restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = deviceSnapShot->ArgsPoolRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== ArgsPoolRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = deviceSnapShot->UbArgsPoolRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== UbArgsPoolRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "ub args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = ModelRestore(static_cast<int32_t>(devId));
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== ModelRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         ret = AclGraphRestore(dev);
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== AclGraphRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "AclGraph restore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
@@ -445,6 +452,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
 
     // kernel info restore
     ret = Runtime::Instance()->RestoreModule();
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== RestoreModule return ret=%#x.", static_cast<uint32_t>(ret));
     ERROR_RETURN(ret, "Module Restore failed, ret=%#x.", static_cast<uint32_t>(ret));
     RT_LOG(RT_LOG_INFO, "the resource is restored successfully");
     return RT_ERROR_NONE;
