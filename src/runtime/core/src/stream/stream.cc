@@ -126,9 +126,6 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       satMode_(RT_OVERFLOW_MODE_SATURATION),
       sqDepth_(Runtime::macroValue_.rtsqDepth),
       pendingNum_(0U),
-      argRecycleList_(nullptr),
-      argRecycleListHead_(0U),
-      argRecycleListTail_(0U),
       isCtrlStream_(false),
       sqTailPos_(0U),
       sqHeadPos_(0U),
@@ -241,7 +238,7 @@ Stream::~Stream()
         UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     }
 
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    DestroyArgRecycleList(STREAM_PUBLIC_TASK_BUFF_SIZE);
     taskIdToTaskTagMap_.clear();
 
     DELETE_O(lastHalfRecord_);
@@ -364,38 +361,12 @@ bool Stream::CheckASyncRecycle()
 
 rtError_t Stream::CreateArgRecycleList(uint32_t size)
 {
-    argRecycleList_ = new (std::nothrow) RecycleArgs *[size]{};
-    if (argRecycleList_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "new arg handle list failed");
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-    argRecycleListSize_ = size;
-    for (uint32_t i = 0U; i < size; i++) {
-        argRecycleList_[i] = new (std::nothrow) RecycleArgs();
-        if (argRecycleList_[i] == nullptr) {
-            argRecycleListSize_ = i;
-            RT_LOG(RT_LOG_ERROR, "new recycle args failed");
-            return RT_ERROR_MEMORY_ALLOCATION;
-        }
-        argRecycleList_[i]->argHandle = nullptr;
-        argRecycleList_[i]->mixDescBuf = nullptr;
-    }
-
-    return RT_ERROR_NONE;
+    return argRecycleQueue_.Create(size);
 }
 
 void Stream::DestroyArgRecycleList(uint32_t size)
 {
-    if (argRecycleList_ == nullptr) {
-        return;
-    }
-
-    for (uint32_t i = 0U; i < size; i++) {
-        DELETE_O(argRecycleList_[i]);
-    }
-
-    DELETE_A(argRecycleList_);
-    return;
+    argRecycleQueue_.Destroy(size);
 }
 
 bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
@@ -406,50 +377,26 @@ bool Stream::AddArgToRecycleList(TaskInfo * const tsk)
         RT_LOG(RT_LOG_DEBUG, "mix Optimized");
         return false;
     }
-    if (argRecycleList_ == nullptr) {
-        return false;
-    }
-
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (((argRecycleListTail_ + 1U) % argRecycleListSize_) == argRecycleListHead_) {
-        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu", argRecycleListHead_, argRecycleListTail_);
-        return false;
-    }
-
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListTail_);
-
-    if (isAicTask) {
-        recycleArgs->argHandle = tsk->u.aicTaskInfo.comm.argHandle;
-        recycleArgs->mixDescBuf = tsk->u.aicTaskInfo.descBuf;
-        tsk->u.aicTaskInfo.comm.argHandle = nullptr;
-        tsk->u.aicTaskInfo.descBuf = nullptr;
-    } else if (tsk->type == TS_TASK_TYPE_KERNEL_AICPU) {
-        recycleArgs->argHandle = tsk->u.aicpuTaskInfo.comm.argHandle;
-        tsk->u.aicpuTaskInfo.comm.argHandle = nullptr;
-    } else {
-        // no operation
-    }
-    argRecycleListTail_ = (argRecycleListTail_ + 1U) % argRecycleListSize_;
-
-    return true;
+    return argRecycleQueue_.Push([&](RecycleArgs &recycleArgs) {
+        if (isAicTask) {
+            recycleArgs.argHandle = tsk->u.aicTaskInfo.comm.argHandle;
+            recycleArgs.mixDescBuf = tsk->u.aicTaskInfo.descBuf;
+            tsk->u.aicTaskInfo.comm.argHandle = nullptr;
+            tsk->u.aicTaskInfo.descBuf = nullptr;
+        } else if (tsk->type == TS_TASK_TYPE_KERNEL_AICPU) {
+            recycleArgs.argHandle = tsk->u.aicpuTaskInfo.comm.argHandle;
+            recycleArgs.mixDescBuf = nullptr;
+            tsk->u.aicpuTaskInfo.comm.argHandle = nullptr;
+        } else {
+            recycleArgs.argHandle = nullptr;
+            recycleArgs.mixDescBuf = nullptr;
+        }
+    });
 }
 
 RecycleArgs* Stream::GetNextRecycleArg(void)
 {
-    if (argRecycleList_ == nullptr) {
-        return nullptr;
-    }
-
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (argRecycleListHead_ == argRecycleListTail_) {
-        return nullptr;
-    }
-
-    /* update the queue head */
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListHead_);
-    argRecycleListHead_ = (argRecycleListHead_ + 1U) % argRecycleListSize_;
-
-    return recycleArgs;
+    return argRecycleQueue_.Pop();
 }
 
 void Stream::ProcArgRecycleList(void)
