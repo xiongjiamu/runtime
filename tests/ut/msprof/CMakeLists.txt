@@ -94,22 +94,22 @@ add_subdirectory(st/api)
 ###################################################################################################
 
 set(MSPROF_TARGET
-    # acp_utest
-    # application_utest
-    # osal_linux_utest
-    # osal_liteos_utest
-    # device_utest
-    # driver_utest
-    # job_wrapper
-    # message_utest
-    # msprofiler_utest
-    # msprof_bin_utest
-    # prof_api_utest
-    # prof_hal_utest
-    # client_utest
-    # streamio_common_utest
-    # stub_file_utest
-    # transport
+    acp_utest
+    application_utest
+    osal_linux_utest
+    osal_liteos_utest
+    device_utest
+    driver_utest
+    job_wrapper
+    message_utest
+    msprofiler_utest
+    msprof_bin_utest
+    prof_api_utest
+    prof_hal_utest
+    client_utest
+    streamio_common_utest
+    stub_file_utest
+    transport
     cli_stest
     # geoption_stest
     # acljson_stest
