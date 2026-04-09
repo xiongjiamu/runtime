@@ -13,16 +13,6 @@ but only partially connected to the target agent's native:
 
 This guide is the required second phase.
 
-Use it **after** `harness-init.md` completes.
-
-## Audience
-
-This file is written for the **human operator** of the harness, not for the setup
-agent to consume all at once.
-
-The human should run the unfolding by giving the agent the prompts in this file
-**step by step**.
-
 ## Why Not One Prompt
 
 Do **not** paste this whole file to the target agent as a single instruction.
@@ -37,9 +27,6 @@ it at once. Common failure modes:
 - procedures exist, but the target platform cannot discover them reliably
 
 This guide exists specifically to prevent those failures.
-
-The human should not continue to the next step until the current step's
-**Expected outcome** is actually visible in the repo and verified.
 
 ## Why This Exists
 
@@ -76,17 +63,20 @@ This is the intended model:
 
 ## How To Use
 
-Run these prompts **one step at a time**.
+This file is for the **human operator**. Use it **after** `harness-init.md`.
 
-Do not paste the whole file as one giant prompt. The point is to force the
-agent to finish each native adoption step concretely before moving on.
-
-The human should:
+Run it one step at a time:
 1. read the next step
 2. copy only that step's `User prompt`
 3. send it to the agent
 4. inspect the result
 5. only then continue to the next step
+
+Before moving past Step 1, verify that init produced an explicit workflow-mode choice:
+- `lite`
+- `full`
+
+If that choice was never made explicitly, stop and correct that gap before continuing.
 
 Each step contains:
 - Goal
@@ -121,10 +111,17 @@ Then compare those against the current harness layout and produce a table:
 - native platform equivalent
 - current status
 - required fix
+
+Also state whether init explicitly asked the human to choose the workflow cycle:
+- `lite`
+- `full`
+
+If not, call that out as an init completeness gap.
 ```
 
 Expected outcome:
 You get a concrete gap table, not a vague “mostly adapted”.
+It also states whether workflow mode was explicitly chosen during init.
 
 ## Step 2: Install A Native Entry Point
 
@@ -141,6 +138,7 @@ Requirements:
 2. It must point to the portable harness files in the correct read order.
 3. It must explain which file is native and which files are retained for portability.
 
+If the platform has no true repo auto-load file, implement the closest reliable native startup/router mechanism and document that limitation explicitly.
 Prefer a native router over deleting the portable structure.
 Also update the project context and memory index so the native entrypoint is documented.
 ```
@@ -195,7 +193,7 @@ Requirements:
 5. Update all docs so they point to the native enforcement path.
 
 After implementation, run a smoke test that proves the native enforcement blocks
-when prerequisites are missing.
+when prerequisites are missing and passes when they are satisfied.
 ```
 
 Expected outcome:
@@ -221,6 +219,46 @@ than a single boolean.
 
 Expected outcome:
 The state file and commit gate reflect the real review policy.
+
+## Step 5b: Audit Bypass Resistance
+
+Goal:
+Reduce the chance that the same agent can mechanically satisfy review/test gates
+without doing the real work those gates are meant to represent.
+
+User prompt:
+```text
+Audit the unfolded harness for commit/test/review bypass risk.
+
+Focus on this question:
+Can the same agent or actor mechanically satisfy the required verification and
+review gates without a truly independent check?
+
+Check at least:
+1. whether the same actor can directly mark both self review (+1) and external review (+2) complete
+2. whether external review requires reviewer identity or provenance metadata
+3. whether test success can be marked complete without a real test execution record
+4. whether the commit gate trusts state flags blindly without checking enough provenance
+5. whether docs overclaim enforcement beyond what the repo can actually prove
+
+Then implement the strongest practical mitigation for this platform.
+
+Priorities:
+1. self review and external review should not collapse into the same mechanical action
+2. external review should require separate reviewer provenance or explicit human-authenticated metadata
+3. test completion should require stronger evidence than a bare boolean when the platform can support it
+4. commit gating should reject missing or malformed provenance for required checks
+5. docs should state the trust boundary honestly
+
+Finally report:
+- what bypasses existed
+- what was changed
+- what still cannot be guaranteed on this platform
+```
+
+Expected outcome:
+The harness has an explicit anti-bypass pass, practical mitigations are applied,
+and the remaining trust boundary is documented honestly.
 
 ## Step 6: Make Procedures Discoverable Natively
 
@@ -260,6 +298,7 @@ Check:
 5. portable artifacts are clearly marked as portable, not primary
 6. a future cold-start session on this platform would reliably find the harness
 
+For each item, report pass/fail and the evidence used.
 Report gaps bluntly.
 ```
 
@@ -271,9 +310,7 @@ A short pass/fail report with concrete remaining gaps, if any.
 Goal:
 Do a final quality audit of the unfolded harness itself, not just its existence.
 
-This step must also be run **one component at a time**.
-
-Do not ask for a single omnibus review of the whole harness.
+Run this step one component at a time, not as a single omnibus review.
 
 ### Step 8a: Memory System
 
@@ -375,7 +412,9 @@ Do not consider the harness “fully installed” until all of these are true:
 - the target platform has a native repo entrypoint
 - enforcement is native to the repo/platform
 - workflow state updates are native to the repo
+- the workflow cycle was explicitly chosen during init (`lite` or `full`)
 - review state matches the intended review policy
+- the anti-bypass audit has been completed and its remaining trust boundary is documented
 - procedures are discoverable by the target platform
 - verification proves cold-start continuity
 - final effectiveness review says the harness will work in practice, not just in theory

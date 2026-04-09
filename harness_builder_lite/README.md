@@ -11,7 +11,7 @@ Works with any AI coding assistant.
 Sets up your project with:
 - **Session continuity** — 5-tier memory system survives context compaction
 - **Mandatory review** — self-review + external review before every commit
-- **Workflow enforcement** — hooks that block commits without tests/review
+- **Workflow enforcement** — a native enforcement path blocks commits without required tests/review
 - **STOP gates** — mandatory checks before risky actions
 - **Skills** — reusable workflow procedures (test, review, debug, optimize, etc.)
 - **Self-optimization** — the harness evolves with your project
@@ -37,21 +37,24 @@ Sets up your project with:
    2. If portable files are retained for compatibility, they must be secondary. The primary repo entrypoint, enforcement, workflow-state update path, and procedure discovery must be native to this platform.
    3. Do not stop at "files created". Finish through verification and state explicitly what is still non-native or incomplete, if anything.
    4. If any part cannot be made native during init, say so clearly instead of silently preserving the portable default.
+   5. You must explicitly ask the user to choose the workflow cycle: `lite` or `full`, and adapt `WORKFLOW.md` accordingly.
    ```
 
-3. **Answer the interview questions during init.** The agent walks you through 9 setup steps,
+3. **Answer the interview questions during init.** The agent should walk you through 10 setup steps,
    asking about your project, build system, test setup, and workflow preferences.
-   It generates all files — you just confirm or override.
+   It must explicitly ask you to choose the workflow cycle: `lite` or `full`.
+   You mostly confirm, override, or skip defaults.
 
-4. **After init, the human operator should unfold it natively for the target platform:**
+   If the agent does not ask that explicitly, treat init as incomplete and ask:
+   `Choose the workflow cycle for this project explicitly: lite or full. Then adapt WORKFLOW.md accordingly.`
+
+4. **After init, unfold it natively for the target platform:**
    ```
    Read harness_builder_lite/POST_INIT.md and perform the post-init native unfolding for this platform.
    ```
 
-   Important:
-   `POST_INIT.md` is a human-run checklist. Execute it step by step.
-   Do not hand the whole file to the agent as one prompt.
-   Do not move to the next step until the current step's expected outcome is verified.
+   `POST_INIT.md` is a human-run checklist:
+   copy one step at a time, do not paste the whole file at once, verify the expected outcome, then continue.
 
 The agent does the work. You make decisions. The post-init unfolding is run by
 the human operator step by step. The harness is only fully installed
@@ -68,6 +71,7 @@ The agent interviews you across these topics:
 | Project basics | Language? Build command? Source directory? |
 | Memory system | Where to store knowledge files? Need a spec? |
 | Testing | Test runner? Multiple test categories? Local or remote? |
+| Workflow mode | Should this project use the lite cycle or the full cycle? |
 | Deployment | Where does code run? Cross-compile? How to verify? |
 | Performance | Key metric? Regression threshold? Baseline? |
 | Review | Code review standard? External reviewer tool? |
@@ -93,11 +97,12 @@ The agent reads `harness-init.md` and walks you through interactively:
 | 4 | Generate PROJECT.md | Review project facts file |
 | 5 | Generate CLAUDE.md | Review dev directives + gates |
 | 6 | Create harness files | Confirm skills, hooks, agents (interview per category) |
-| 7 | Init remaining content | Confirm starter files for logs/plans |
-| 8 | Adapt WORKFLOW.md | Remove what doesn't apply |
-| 9 | Verify setup | Agent runs 20 checks — paths, cross-refs, hooks, build |
+| 7 | Choose workflow cycle | Explicitly choose `lite` or `full` |
+| 8 | Init remaining content | Confirm starter files for logs/plans |
+| 9 | Adapt WORKFLOW.md | Remove the unchosen workflow path |
+| 10 | Verify setup | Agent runs verification checks — paths, cross-refs, hooks, build, workflow choice |
 
-**Mode A** (new project): Full walkthrough, Steps 1-9.
+**Mode A** (new project): Full walkthrough, Steps 1-10.
 **Mode B** (existing project): Agent scans what you have, proposes only what's missing.
 
 ## Native Unfolding
@@ -121,15 +126,15 @@ Once the harness is fully installed, you work normally. The harness stays out of
 until it matters:
 
 - **Start a session**: The agent runs `/resume` to recover context
-- **Write code**: Hooks track edits and nudge you to test
-- **Test**: `/test unit` (fast gate), `/test smoke` (unit + integration)
+- **Write code**: The native workflow path tracks edits or stale verification state and nudges you to test
+- **Test**: `/test-unit` and any platform-specific broader test procedures your harness installs
 - **Review**: `/review recent` before committing — mandatory
-- **Commit**: Commit gate blocks if tests/review/audit are missing
+- **Commit**: The native commit gate blocks if tests/review/audit are missing
 - **Debug**: `/debugger` or `/research` for structured investigation
 - **Milestone close**: `/sync-docs`, `/optimize-harness full`, `/extract-harness`
 
 **Key principle**: If a skill exists for your task, use it. Skills encode methodology
-that's easy to skip when working ad-hoc.
+that's easy to skip when working ad hoc.
 
 ## Updating the Harness
 
@@ -219,7 +224,7 @@ harness_builder_lite/
         └── sync-docs.md              Code → docs consistency
 ```
 
-50 files, ~320KB total.
+Portable builder package with templates, interview guides, and post-init unfolding docs.
 
 ## What You Get After Setup
 
@@ -238,12 +243,12 @@ your-project/
 ```
 
 7 skills at init (resume, test, review, 4 harness maintenance), growing to 10-15
-as the project matures. Each skill is interview-driven — you only get what you need.
+as the project matures. Each skill is interview-driven, so you only get what you need.
 
 ## Platform Support
 
 Works with any AI coding assistant. The patterns are universal — only the file
-locations change:
+locations and enforcement/discovery mechanisms change:
 
 | Concept | Claude Code | Cursor/Windsurf | Aider | Others |
 |---------|------------|-----------------|-------|--------|
