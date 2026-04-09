@@ -73,7 +73,7 @@ public:
     static constexpr uint32_t MACH_AI_CVMIX    = 3U;
     static constexpr uint32_t MACH_INVALID_CPU = 4U;
 
-    static constexpr uint32_t MACH_AI_MIX_KERNEL = 255U;  /* all kernel mix in one program */
+    static constexpr uint32_t MACH_AI_MIX_KERNEL = 255U;  /* all kernel mix in one program, delete */
 
     static constexpr uint32_t PLAIN_PROGRAM    = 0U;
     static constexpr uint32_t ELF_PROGRAM      = 1U;
