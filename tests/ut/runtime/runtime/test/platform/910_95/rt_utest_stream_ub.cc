@@ -60,6 +60,7 @@
 #include "rt_unwrap.h"
 #include "../../data/elf.h"
 #include "stream_task.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -204,7 +205,7 @@ protected:
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::reset();
     }
 
@@ -4918,7 +4919,7 @@ protected:
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::reset();
     }
 
@@ -5450,7 +5451,7 @@ protected:
                         .stubs()
                         .will(returnValue((uint32_t)RT_RUN_MODE_OFFLINE));
 
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::reset();
     }
 
@@ -10179,7 +10180,7 @@ protected:
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::reset();
     }
 
