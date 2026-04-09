@@ -2132,7 +2132,7 @@ int32_t ProfAclMgr::MsprofResetDeviceHandle(uint32_t devId)
     }
     devTask->second.params->isCancel = true;
     SHARED_PTR_ALIA<Uploader> uploader = nullptr;
-    UploaderMgr::instance()->GetUploader(devId, uploader);
+    UploaderMgr::instance()->GetUploader(std::to_string(devId), uploader);
     uploader->SetTransportStopped();
     MSPROF_LOGI("Device %u set uploader stopped", devId);
     if (ProfManager::instance()->IdeCloudProfileProcess(devTask->second.params) != PROFILING_SUCCESS) {
