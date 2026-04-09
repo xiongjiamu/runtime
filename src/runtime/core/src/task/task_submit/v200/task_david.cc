@@ -22,6 +22,7 @@
 #include "profiler_c.hpp"
 #include "cond_c.hpp"
 #include "stream.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -157,14 +158,19 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     }
 
     Stream *prevStream = curStream;
-    Context *ctx = masterStm->Context_();
+    const ContextAcquire ctxGuard((masterStm == nullptr) ? nullptr : masterStm->Context_());
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Acquire auto split context failed, master_stream_id=%d, retCode=%#x.",
+        masterStm->GetExposedStreamId(), static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
 
     // 必须先释放 StreamLock 再调用 CreateAutoSplitSlaveStream，否则会在
     // 持有 StreamLock 的同时尝试获取 context 内部锁，导致 AB-BA 死锁。
     // 不可删除此处的 UnLock/Lock 对。
     masterStm->StreamUnLock();
     Stream *newSlaveStream = nullptr;
-    rtError_t error = ctx->CreateAutoSplitSlaveStream(masterStm, &newSlaveStream);
+    error = ctx->CreateAutoSplitSlaveStream(masterStm, &newSlaveStream);
     masterStm->StreamLock();  // 立即重新获取锁
 
     if (error != RT_ERROR_NONE) {
@@ -292,11 +298,13 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
         Stream *newCaptureStream = nullptr;
         rtError_t error = stm->AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        Context * const ctx = stm->Context_();
-        if (ctx == nullptr) {
+        const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_());
+        Context * const ctx = ctxGuard.get();
+        if (!ctxGuard) {
             stm->SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.", stm->Device_()->Id_(), stm->Id_());
-            return RT_ERROR_CONTEXT_NULL;
+            RT_LOG(RT_LOG_ERROR, "context is invalid, device_id=%u, original stream_id=%d, retCode=%#x.",
+                stm->Device_()->Id_(), stm->Id_(), static_cast<uint32_t>(ctxGuard.error()));
+            return ctxGuard.error();
         }
         error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
