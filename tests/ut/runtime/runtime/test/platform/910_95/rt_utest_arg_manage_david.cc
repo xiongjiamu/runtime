@@ -44,7 +44,11 @@ protected:
         originType_ = rtInstance->GetChipType();
         rtInstance->SetChipType(CHIP_DAVID);
         GlobalContainer::SetRtChipType(CHIP_DAVID);
+        
+        rtDeviceReset(0);
         rtInstance->SetConnectUbFlag(true);
+        rtSetDevice(0);
+        
         RegDavidTaskFunc();
         std::cout << "ArgManageUbTest start" << std::endl;
     }
