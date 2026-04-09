@@ -44,6 +44,7 @@
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
 #include "arg_manage_david.hpp"
+#include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
 #include "driver.hpp"
@@ -4736,3 +4737,145 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
 }
+
+TEST_F(DavidTaskTest, device_error_fast_ringbuffer)
+{
+    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow)  char[100]);
+    memset_s(hostAddr.get(), 100, 0, 100);
+
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
+        .stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::AllocFastRingBufferAndDispatch)
+        .stubs().will(setArg<0>hostAddr.get(), returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Runtime::IsSupportOpTimeoutMs).stubs().will(returnValue(true));
+    rtError_t error = errorProc->CreateFastRingbuffer();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    errorProc->fastRingBufferAddr_ = hostAddr.get();
+
+    errorProc->ProcessReportFastRingBuffer(); 
+
+    RawDevice *rewDevice = (RawDevice *)device;
+    rewDevice->deviceErrorProc_ = errorProc;
+    errorProc->fastRingBufferAddr_ = nullptr;
+    device->ProcClearFastRingBuffer();
+    errorProc->fastRingBufferAddr_ = hostAddr.get();
+    device->ProcClearFastRingBuffer();
+    Runtime::Instance()->timeoutConfig_.isInit = false;
+    Runtime::Instance()->timeoutConfig_.interval = RT_STARS_TASK_KERNEL_CREDIT_SCALE_US;
+
+    rewDevice->deviceErrorProc_ = nullptr;
+    rewDevice->ProcessReportFastRingBuffer();
+    GlobalMockObject::verify();
+    errorProc->fastRingBufferAddr_ = nullptr;
+    delete errorProc;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_zero)
+{
+    uint16_t credit = GetCCUCredit(0);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_exceed_threshold)
+{
+    uint16_t credit = GetCCUCredit(UINT16_MAX);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_normal_timeout)
+{
+    uint16_t credit = GetCCUCredit(10);
+    EXPECT_NE(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+    EXPECT_NE(credit, 0);
+}
+
+TEST_F(DavidTaskTest, GetDavidTaskKernelName_null_task)
+{
+    std::string kernelName = GetDavidTaskKernelName(nullptr);
+    EXPECT_EQ(kernelName, "none");
+}
+
+TEST_F(DavidTaskTest, GetDavidTaskKernelName_aicore_task)
+{
+    TaskInfo taskInfo;
+    memset_s(&taskInfo, sizeof(TaskInfo), 0, sizeof(TaskInfo));
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+    
+    std::string kernelName = GetDavidTaskKernelName(&taskInfo);
+    EXPECT_EQ(kernelName, "none");
+}
+
+TEST_F(DavidTaskTest, GetDavidTaskKernelName_aicpu_task)
+{
+    TaskInfo taskInfo;
+    memset_s(&taskInfo, sizeof(TaskInfo), 0, sizeof(TaskInfo));
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
+    
+    std::string kernelName = GetDavidTaskKernelName(&taskInfo);
+    EXPECT_EQ(kernelName, "none");
+}
+
+TEST_F(DavidTaskTest, GetDavidTaskKernelName_fusion_kernel_task)
+{
+    TaskInfo taskInfo;
+    memset_s(&taskInfo, sizeof(TaskInfo), 0, sizeof(TaskInfo));
+    taskInfo.type = TS_TASK_TYPE_FUSION_KERNEL;
+    
+    std::string kernelName = GetDavidTaskKernelName(&taskInfo);
+    EXPECT_EQ(kernelName, "none");
+}
+
+TEST_F(DavidTaskTest, GetDavidTaskKernelName_unknown_task_type)
+{
+    TaskInfo taskInfo;
+    memset_s(&taskInfo, sizeof(TaskInfo), 0, sizeof(TaskInfo));
+    taskInfo.type = TS_TASK_TYPE_NOTIFY_WAIT;
+    
+    std::string kernelName = GetDavidTaskKernelName(&taskInfo);
+    EXPECT_EQ(kernelName, "none");
+}
+
+TEST_F(DavidTaskTest, GetFastRingBufferErrorMap_check_mapping)
+{
+    std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> errorMap;
+    GetFastRingBufferErrorMap(errorMap);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AIC) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AIC].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AIC].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AIC][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICORE_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AIV) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AIV].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AIV].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AIV][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICORE_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AICPU_H) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AICPU_H].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AICPU_H].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AICPU_H][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICPU_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AICPU_D) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AICPU_D].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AICPU_D].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AICPU_D][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICPU_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_SDMA) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_SDMA].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_SDMA].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_SDMA][TS_ERROR_TASK_EXCEPTION], TS_ERROR_SDMA_ERROR);
+}
+
+TEST_F(DavidTaskTest, InitFastRingBuffer_basic)
+{
+    std::unique_ptr<char[]> buffer(new (std::nothrow) char[100]);
+    memset_s(buffer.get(), 100, 0, 100);
+    
+    InitFastRingBuffer(buffer.get());
+    
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(buffer.get());
+    EXPECT_EQ(ctrlInfo->magic, 0U);
+    EXPECT_EQ(ctrlInfo->head, 0U);
+    EXPECT_EQ(ctrlInfo->tail, 0U);
+    EXPECT_EQ(ctrlInfo->ringBufferLen, 2U);
+}
+
