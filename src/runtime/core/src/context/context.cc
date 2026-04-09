@@ -120,6 +120,34 @@ rtError_t CheckMemAddrAlign2B(const uint64_t memAddr)
     return ((memAddr % REDUCE16_ALIGN_SIZE) != 0ULL) ? RT_ERROR_MEMORY_ADDRESS_UNALIGNED : RT_ERROR_NONE;
 }
 
+const char *ContextStateToString(const ContextState state)
+{
+    switch (state) {
+        case ContextState::NOT_INITIALIZED:
+            return "NOT_INITIALIZED";
+        case ContextState::INITIALIZING:
+            return "INITIALIZING";
+        case ContextState::ACTIVE:
+            return "ACTIVE";
+        case ContextState::FINALIZING:
+            return "FINALIZING";
+        case ContextState::FINALIZED:
+            return "FINALIZED";
+        case ContextState::DEINITIALIZING:
+            return "DEINITIALIZING";
+        default:
+            return "UNKNOWN";
+    }
+}
+
+void LogContextStateTransition(const Context * const ctx, const char * const trigger, const uint64_t magic,
+    const ContextState oldState, const ContextState newState)
+{
+    RT_LOG(RT_LOG_WARNING, "[GARENTEST]context state transition, ctx=%p, magic=%#" PRIx64
+        ", trigger=%s, from=%s, to=%s.",
+        ctx, magic, trigger, ContextStateToString(oldState), ContextStateToString(newState));
+}
+
 void SetLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
 {
     // 非capture模式下，不需要设置
@@ -233,8 +261,12 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
       isPrimary_(primaryCtx),
       taskGenCallback_(nullptr),
       count_(0U),
+      threadRefCount_(0U),
       isNeedDelete_(false),
       tearDownStatus_(TEARDOWN_NOT_EXECUTE),
+      lifecycleState_(ContextState::NOT_INITIALIZED),
+      magic_(CONTEXT_MAGIC),
+      deleteScheduled_(false),
       infMode_(true),
       failureError_(RT_ERROR_NONE),
       lastErr_(ACL_RT_SUCCESS),
@@ -244,6 +276,14 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
 
 Context::~Context()
 {
+    magic_.store(CONTEXT_MAGIC_INVALID, std::memory_order_release);
+    ReleaseResourcesAfterTearDown();
+    lifecycleState_.store(ContextState::DEINITIALIZING, std::memory_order_release);
+}
+
+void Context::ReleaseResourcesAfterTearDown()
+{
+    SetState(ContextState::DEINITIALIZING);
     uint32_t i = 0U;
     while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr)) {
         if (!moduleAllocator_->CheckIdValid(i)) {
@@ -254,21 +294,56 @@ Context::~Context()
         i++;
     }
 
-    if (overflowAddr_ != nullptr) {
+    if ((overflowAddr_ != nullptr) && (device_ != nullptr)) {
         const rtError_t error = device_->Driver_()->DevMemFree(overflowAddr_, device_->Id_());
         COND_LOG(error != RT_ERROR_NONE, "overflowAddr DevMemFree failed, retCode=%#x.", error);
-        overflowAddr_ = nullptr;
-        overflowAddrOffset_ = 0ULL;
     }
+    overflowAddr_ = nullptr;
+    overflowAddrOffset_ = INVALID_CONTEXT_OVERFLOW_OFFSET;
     sysParamOpt_.clear();
     DestroyContextCallBackThread();
+    callBackThreadExist_.Set(false);
+    threadCallBack_.callBackThreadRunFlag_ = false;
+    callBackThreadId_ = 0U;
+    if (defaultStream_ != nullptr) {
+        defaultStream_->SetContext(nullptr);
+    }
     Runtime::Instance()->DeviceRelease(device_, isForceReset_);
 
     DELETE_O(moduleAllocator_);
 
     defaultStream_ = nullptr;
     onlineStream_ = nullptr;
+    models_.clear();
+    streams_.clear();
     device_ = nullptr;
+    containAicpuExecuteModel_ = false;
+    failureError_.Set(RT_ERROR_NONE);
+    lastErr_.Set(ACL_RT_SUCCESS);
+    captureMode_ = RT_STREAM_CAPTURE_MODE_MAX;
+    (void)memset_s(captureModeRefNum_, sizeof(captureModeRefNum_), 0, sizeof(captureModeRefNum_));
+    isForceReset_ = false;
+    ctxMode_ = CONTINUE_ON_FAILURE;
+    tearDownStatus_.store(TEARDOWN_NOT_EXECUTE, std::memory_order_release);
+    deleteScheduled_.store(false, std::memory_order_release);
+    SetState(ContextState::NOT_INITIALIZED);
+}
+
+bool Context::TrySwitchState(const ContextState expectedState, const ContextState targetState)
+{
+    ContextState expected = expectedState;
+    const bool switched = lifecycleState_.compare_exchange_strong(expected, targetState, std::memory_order_acq_rel);
+    if (switched) {
+        LogContextStateTransition(this, "TrySwitchState", magic_.load(std::memory_order_acquire),
+            expectedState, targetState);
+    }
+    return switched;
+}
+
+void Context::SetState(const ContextState state)
+{
+    const ContextState oldState = lifecycleState_.exchange(state, std::memory_order_acq_rel);
+    LogContextStateTransition(this, "SetState", magic_.load(std::memory_order_acquire), oldState, state);
 }
 
 bool Context::ModelIsExistInContext(const Model *mdl)
@@ -419,6 +494,7 @@ void Context::ProcessReportFastRingBuffer() const
 
 rtError_t Context::Init()
 {
+    tearDownStatus_.store(TEARDOWN_NOT_EXECUTE, std::memory_order_release);
     moduleAllocator_ = new (std::nothrow) ObjAllocator<Module *>(DEFAULT_PROGRAM_NUMBER,
                                                                  Runtime::maxProgramNum_,
                                                                  true);
@@ -505,6 +581,7 @@ rtError_t Context::Setup()
 {
     rtError_t error;
     const rtChipType_t chipType = device_->GetChipType();
+    SetState(ContextState::INITIALIZING);
 
     error = Init();
     ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
@@ -542,7 +619,11 @@ rtError_t Context::Setup()
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set up failed, failed to synchronize primaryStream.");
     }
 
-    return OnlineStreamInit(chipType);
+    error = OnlineStreamInit(chipType);
+    if (error == RT_ERROR_NONE) {
+        SetState(ContextState::ACTIVE);
+    }
+    return error;
 }
 
 rtError_t Context::TearDown()
@@ -553,6 +634,7 @@ rtError_t Context::TearDown()
         delete tdModel;
         tdModel = nullptr;
     }
+    models_.clear();
 
     modelLock_.Unlock();
     std::unique_lock<std::mutex> taskLock(streamLock_);
@@ -560,6 +642,7 @@ rtError_t Context::TearDown()
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
         (void) TearDownStream(tdStream);
     }
+    streams_.clear();
     taskLock.unlock();
     rtError_t error = RT_ERROR_NONE;
     if (onlineStream_ != nullptr) {
@@ -1171,7 +1254,6 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
 rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
     ArgLoaderResult &result, const Program * const programPtr)
 {
-    SetLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {
         return LaunchUpdateKernelSubmit(submitTask, stm, argsInfo, result);
     }
