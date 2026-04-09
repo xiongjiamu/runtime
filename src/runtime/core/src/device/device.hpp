@@ -168,6 +168,17 @@ public:
     // Stop this device
     virtual rtError_t Stop() = 0;
 
+    // Submit any device-side cleanup tasks that must be sent while a Context is still
+    // accessible (i.e. before Context::ReleaseResourcesAfterTearDown advances the state
+    // to DEINITIALIZING). Implementations must be idempotent: PrepareStop may be called
+    // explicitly during PrimaryContextRelease (FINALIZING window) and the same logical
+    // work will be re-attempted from Stop()/the destructor; the second call must be a
+    // no-op. Default implementation does nothing so non-RawDevice subclasses are unaffected.
+    virtual rtError_t PrepareStop()
+    {
+        return RT_ERROR_NONE;
+    }
+
     virtual rtError_t ReOpen() = 0;
     virtual rtError_t ResourceRestore() = 0;
 
