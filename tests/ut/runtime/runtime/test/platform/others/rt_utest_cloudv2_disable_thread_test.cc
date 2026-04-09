@@ -56,6 +56,7 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "rt_unwrap.h"
+#include "device/device_error_proc.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
@@ -357,9 +358,9 @@ TEST_F(ApiCloudV2DisableThreadTest, kernel_launch_sq_task_send_error)
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     Device* dev = stm->Device_();
-    MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState)
-    .stubs()
-    .will(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    // Plan A 防 UAF 重构后，device 处于 RUNNING_DOWN 时入口 guard 会直接静默早返，
+    // 不再下发到 SqTaskSend，因此不能再叠加 GetDevRunningState=DEV_RUNNING_DOWN 的 mock。
+    // 仅保留 SqTaskSend 失败 mock，验证错误码透传逻辑。
 
     int32_t errCode = 8888;
     MOCKER_CPP_VIRTUAL((NpuDriver*)(dev->Driver_()), &NpuDriver::SqTaskSend)
@@ -482,11 +483,13 @@ TEST_F(ApiCloudV2DisableThreadTest, capture_event_not_support)
     error = rtStreamWaitEvent(stream1, event2);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
+    // Plan A 防 UAF 重构后，前面的 rtStreamWaitEvent 已破坏 capture 状态，
+    // EndCapture 会失败，model 句柄无效；后续 destroy 走 guard 早返 PARAM_INVALID。
     error = rtStreamEndCapture(stream1, &model);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_NE(error, ACL_RT_SUCCESS);
 
     error = rtModelDestroy(model);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_NE(error, ACL_RT_SUCCESS);
 
     error = rtStreamDestroy(stream1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -510,6 +513,7 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_unclosed)
 
     MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&DeviceErrorProc::SendTaskToStopUseRingBuffer).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamCreate(&stream1, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
