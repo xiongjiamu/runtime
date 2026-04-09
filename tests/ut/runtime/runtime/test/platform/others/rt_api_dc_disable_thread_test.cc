@@ -60,6 +60,7 @@ protected:
         rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         rtDeviceReset(0);
+        GlobalMockObject::verify();
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
@@ -151,12 +152,26 @@ TEST_F(ApiDCDisableThreadTest, creat_event_with_mc2)
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_MC2_RTS_SUPPORT_HCCL_DC);
 
+    // EventCreate now relies on CheckSupportMC2Feature(dev), which checks
+    // dev->GetDevProperties().mc2FeatureFlag. Setting only TschVersion does
+    // not affect mc2FeatureFlag (default 0 in mock environment), so we need
+    // to refresh the device properties with a non-zero mc2 feature flag and
+    // mock CheckFeatureSupport to satisfy CheckSupportMC2Feature's two-step
+    // check. The original properties are restored at the end of the case.
+    DevProperties origProps = device->GetDevProperties();
+    DevProperties mockedProps = origProps;
+    mockedProps.mc2FeatureFlag = 0x1U;
+    device->RefreshDevProperties(mockedProps);
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
+
     error = rtEventCreateWithFlag(&event, RT_EVENT_MC2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    GlobalMockObject::reset();
+    device->RefreshDevProperties(origProps);
     device->SetTschVersion(version);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
