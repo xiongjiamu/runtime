@@ -70,7 +70,6 @@ int32_t FILETransport::SendBuffer(
     }
     MSPROF_LOGD("FileChunk filename:%s, module:%d",
         fileChunkReq->fileName.c_str(), fileChunkReq->chunkModule);
-    MSPROF_LOGD("stopped_", stopped_);
     if (fileChunkReq->chunkModule == FileChunkDataModule::PROFILING_IS_FROM_DEVICE ||
         fileChunkReq->chunkModule == FileChunkDataModule::PROFILING_IS_FROM_MSPROF ||
         fileChunkReq->chunkModule == FileChunkDataModule::PROFILING_IS_FROM_MSPROF_DEVICE ||
@@ -82,7 +81,7 @@ int32_t FILETransport::SendBuffer(
         if (fileChunkReq->fileName.find("adprof.data") != std::string::npos) {
             return ParseTlvChunk(fileChunkReq);
         }
-        if (fileChunkReq->fileName.find("aicpu.data") != std::string::npos) {
+        if (stopped_ && fileChunkReq->fileName.find("aicpu.data") != std::string::npos) {
             if (ParseStr2IdChunk(fileChunkReq) == PROFILING_SUCCESS) {
                 return PROFILING_SUCCESS;
             }
@@ -227,7 +226,6 @@ void FILETransport::AddHashData(const std::string& input) const{
  * @return true: header mark matched, false: not matched
  */
 bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
-    MSPROF_LOGD("enter removeStr2IdHeaderMark");
     // keep mark the same as ReportStr2IdInfoToHost in devprof_drv_aicpu
     const std::string mark = "###drv_hashdata###";
     const size_t pos = str.find(mark);
