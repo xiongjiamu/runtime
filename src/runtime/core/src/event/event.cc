@@ -25,12 +25,51 @@
 #include "stub_task.hpp"
 #include "memory_task.h"
 #include "event_state_callback_manager.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
+namespace {
+enum class StreamContextRequirement : uint8_t {
+    OPTIONAL,
+    REQUIRED,
+};
+
+rtError_t SubmitTaskWithStreamContext(Stream * const stm, Device * const dev, TaskInfo * const task,
+    const StreamContextRequirement requirement)
+{
+    Context * const rawCtx = (stm == nullptr) ? nullptr : stm->Context_();
+    if (rawCtx == nullptr) {
+        return (requirement == StreamContextRequirement::REQUIRED) ? RT_ERROR_CONTEXT_NULL :
+            dev->SubmitTask(task, nullptr);
+    }
+    const ContextAcquire ctxGuard(rawCtx, ContextAccessMode::USER);
+    if (!ctxGuard) {
+        return ctxGuard.error();
+    }
+    return dev->SubmitTask(task, ctxGuard->TaskGenCallback_());
+}
+
+rtError_t GetStreamCtxMode(Stream * const stm, TsStreamFailureMode &ctxMode)
+{
+    Context * const rawCtx = (stm == nullptr) ? nullptr : stm->Context_();
+    if (rawCtx == nullptr) {
+        ctxMode = CONTINUE_ON_FAILURE;
+        return RT_ERROR_NONE;
+    }
+    const ContextAcquire ctxGuard(rawCtx, ContextAccessMode::USER);
+    if (!ctxGuard) {
+        return ctxGuard.error();
+    }
+    ctxMode = ctxGuard->GetCtxMode();
+    return RT_ERROR_NONE;
+}
+}
+
 Event::Event()
     : NoCopy(), device_(nullptr), isNeedDestroy_(false), eventId_(INVALID_EVENT_ID), recordPos_(UINT16_MAX),
-      timestamp_(UINT64_MAX), isNewMode_(false),  context_(nullptr), freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX),
+      timestamp_(UINT64_MAX), isNewMode_(false),  context_(nullptr), ctxEpoch_(Context::INVALID_EPOCH),
+      freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX),
       isNotify_(false), isEventSyncTimeout_(false), isIdAllocFromDrv_(false), isSync_(false),
       hasRecord_(false), hasReset_(false), isDestroySync_(false)
 {
@@ -43,6 +82,7 @@ Event::Event()
 Event::Event(Device * device, uint64_t eventFlag, Context *ctx, bool isSync, bool isNewMode)
     : NoCopy(), device_(device), isNeedDestroy_(false), eventId_(INVALID_EVENT_ID), recordPos_(UINT16_MAX),
       eventFlag_(eventFlag), timestamp_(UINT64_MAX), isNewMode_(isNewMode), context_(ctx),
+      ctxEpoch_((ctx != nullptr) ? ctx->Epoch() : Context::INVALID_EPOCH),
       freeEventId_(INVALID_EVENT_ID), timeline_(UINT64_MAX), isNotify_(false), isEventSyncTimeout_(false),
       isIdAllocFromDrv_(false), isSync_(isSync), hasRecord_(false), hasReset_(false), isDestroySync_(false)
 {
@@ -417,7 +457,6 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     const bool oldHasReset = HasReset(); // for task send fail rollback.
     const bool oldHasRecord = HasRecord();
     int32_t newEventId = INVALID_EVENT_ID;
-    rtTaskGenCallback callback = nullptr;
     tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when event record, stream_id=%d.", stm->Id_());
@@ -444,8 +483,7 @@ rtError_t Event::Record(Stream * const stm, const bool isApiCall)
     error = UpdateEventTimeLine(tsk, this); // can not in task init because maybe deadlock
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Get timeline buffer failed, retCode=%#x.",
         static_cast<uint32_t>(error));
-    callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
-    error = dev->SubmitTask(tsk, callback);
+    error = SubmitTaskWithStreamContext(stm, dev, tsk, StreamContextRequirement::OPTIONAL);
     TryFreeLastEventId();
     if (error == RT_ERROR_NONE) {
         stm->InsertEventTask(tsk);
@@ -548,8 +586,7 @@ rtError_t Event::Wait(Stream * const stm, const uint32_t timeout)
 
     isRemoteEventWait ? (void)RemoteEventWaitTaskInit(tsk, this, static_cast<int32_t>(recDevId), eventId) :
     (void)EventWaitTaskInit(tsk, this, eventId, timeout);
-    rtTaskGenCallback const callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
-    error = dev->SubmitTask(tsk, callback);
+    error = SubmitTaskWithStreamContext(stm, dev, tsk, StreamContextRequirement::OPTIONAL);
 
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit wait task, retCode=%#x.",
                          static_cast<uint32_t>(error));
@@ -587,7 +624,7 @@ rtError_t Event::Reset(Stream * const stm)
     
     SetHasReset(true);
     (void)EventResetTaskInit(tsk, this, isNotify_, eventId);
-    error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(stm, dev, tsk, StreamContextRequirement::REQUIRED);
 
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit reset task, retCode=%#x.",
                          static_cast<uint32_t>(error));
@@ -739,7 +776,10 @@ rtError_t Event::WaitTask(const int32_t timeout)
         error = stm->SynchronizeImpl(taskId, static_cast<uint16_t>(concernedTaskId), timeout);
     } else {
         // if set stream fail mode, need to reclaim task to update error info
-        bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);
+        TsStreamFailureMode ctxMode = CONTINUE_ON_FAILURE;
+        error = GetStreamCtxMode(stm.get(), ctxMode);
+        ERROR_RETURN(error, "Get stream context mode failed, status=%#x.", static_cast<uint32_t>(error));
+        bool isReclaim = (ctxMode == STOP_ON_FAILURE);
         error = stm->WaitTask(isReclaim, taskId, timeout);
     }
     stm.reset();
@@ -847,7 +887,7 @@ rtError_t Event::RecordForNotify(Stream * const stm)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to init record task, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(tsk, (stm->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(stm, dev, tsk, StreamContextRequirement::REQUIRED);
 
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit record task, retCode=%#x.",
                          static_cast<uint32_t>(error));
