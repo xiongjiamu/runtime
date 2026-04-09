@@ -2216,6 +2216,7 @@ aclError aclrtMemPoolExportPointerImpl(aclrtMemPoolPtrExportData *exportData, vo
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolExportPointer);
     ACL_LOG_DEBUG("start to export pointer");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(exportData);
 
     const rtError_t rtErr = rtMemPoolExportPointer(reinterpret_cast<rtMemPoolSharePtr*>(exportData), ptr);
     if (rtErr != RT_ERROR_NONE) {
