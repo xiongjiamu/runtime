@@ -328,7 +328,7 @@ RuntimeKeeper::~RuntimeKeeper()
 #ifndef CFG_DEV_PLATFORM_PC
         (void)UnregisterDrvErrMsgHandle();
 #endif
->>>>>>> 13b483ea (QuotaCtxManager 实现quotacontext资源回收)
+        DestroyPoolRegistryImpl(soHandle_);
         DestroyRuntimeImpl(runtime_, soHandle_);
         DestroyQuotaCtxManagerImpl(soHandle_);
     } catch (...) {}
