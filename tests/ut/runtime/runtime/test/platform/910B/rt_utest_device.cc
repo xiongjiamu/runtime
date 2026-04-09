@@ -36,6 +36,7 @@
 #undef protected
 #include "rdma_task.h"
 #include "platform/platform_info.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -73,7 +74,7 @@ protected:
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         std::cout << "a test TearDown" << std::endl;
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);

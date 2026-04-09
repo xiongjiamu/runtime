@@ -21,6 +21,7 @@
 #include "runtime_handle_guard.h"
 #include "driver.hpp"
 #include "device.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -172,6 +173,16 @@ public:
     Context *Context_() const
     {
         return context_;
+    }
+
+    ContextAcquire AcquireContext(ContextAccessMode mode) const
+    {
+        return ContextAcquire(context_, mode);
+    }
+
+    ContextAcquire AcquireContext() const
+    {
+        return ContextAcquire(context_);
     }
 
     const std::list<Stream *> StreamList_() const
