@@ -100,6 +100,18 @@ protected:
 
     static Stream *stream_;
     static Event *event_;
+
+    static void ResetDeviceAndRecreateSharedResources()
+    {
+        rtError_t error = rtDeviceReset(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        error = rtStreamCreate((rtStream_t *)&stream_, 0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        error = rtEventCreate((rtEvent_t *)&event_);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
 };
 
 Stream *TaskTest::stream_ = NULL;
@@ -838,8 +850,7 @@ TEST_F(TaskTest, commamdBodyForLabel)
     Complete(&task, 0);
 
     rtStreamDestroy(stream);
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 TEST_F(TaskTest, base_aicpu_info_load_task)
 {
@@ -2945,8 +2956,7 @@ TEST_F(TaskTest, davinci_kernel_task_abort)
 
     rtStreamDestroy(stream);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(TaskTest, stars_ipc_notify_record_sqe)

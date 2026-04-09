@@ -30,31 +30,11 @@
 #undef protected
 #include "raw_device.hpp"
 #include "xpu_stub.h"
+#include "../../../common/rt_utest_xpu_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
-class XpuTaskTest : public testing::Test
-{
-protected:
-    static void SetUpTestCase()
-    {
-    }
-
-    static void TearDownTestCase()
-    {
-
-    }
-
-    virtual void SetUp()
-    {
-
-    }
-
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
-};
+class XpuTaskTest : public ut::XpuRuntimeMockTest {};
 
 drvError_t drvGetPlatformInfo_online7(uint32_t *info)
 {

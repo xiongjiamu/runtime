@@ -28,11 +28,12 @@
 #include "xpu_kernel_task.h"
 #include "xpu_aicpu_c.hpp"
 #include "api_impl.hpp"
+#include "../../../common/rt_utest_xpu_helper.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
 using namespace cce::runtime;
-class XpuStreamTest : public testing::Test {
+class XpuStreamTest : public ut::XpuRuntimeMockTest {
 protected:
     static void SetUpTestCase()
     {
@@ -44,14 +45,6 @@ protected:
     static void TearDownTestCase()
     {
         std::cout << "XpuStreamTest end" << std::endl;
-    }
-
-    virtual void SetUp()
-    {}
-
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
     }
 };
 
