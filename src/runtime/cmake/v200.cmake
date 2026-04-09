@@ -166,6 +166,7 @@ set(libruntime_v200_context_src_files
     ${RUNTIME_FEATURE_DIR}/aclgraph/context_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
+    ${RUNTIME_CORE_DIR}/src/context/quota_context_manager.cc
 )
 
 set(libruntime_v200_stream_common_src_files
