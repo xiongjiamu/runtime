@@ -21,17 +21,111 @@ namespace runtime {
 static std::mutex g_ctxManLock;
 static ContextDataManage &g_ctxMan = ContextDataManage::Instance();
 
-bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag)
+namespace {
+bool IsCurrentThreadBinding(Context *const ctx)
 {
-    const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
-    if (!g_ctxMan.ExistsSetValueWithoutLock(curCtx)) {
+    if (ctx == nullptr) {
         return false;
     }
-    if (likely(inUseFlag)) {
-        curCtx->ContextInUse();
+    if (InnerThreadLocalContainer::GetCurCtx() == ctx) {
+        return true;
+    }
+    RefObject<Context *> *const curRef = InnerThreadLocalContainer::GetCurRef();
+    return (curRef != nullptr) && (curRef->GetVal(false) == ctx);
+}
+
+void DetachInvalidContextFromThread(Context *const ctx)
+{
+    if (!IsCurrentThreadBinding(ctx)) {
+        return;
+    }
+    if (InnerThreadLocalContainer::GetCurCtx() == ctx) {
+        InnerThreadLocalContainer::SetCurCtx(nullptr);
+        return;
+    }
+    RefObject<Context *> *const curRef = InnerThreadLocalContainer::GetCurRef();
+    if ((curRef != nullptr) && (curRef->GetVal(false) == ctx)) {
+        InnerThreadLocalContainer::SetCurRef(nullptr);
+    }
+}
+
+ContextAccessMode ResolveAccessMode(Context *const ctx, const ContextAccessMode accessMode)
+{
+    if (accessMode == ContextAccessMode::INTERNAL) {
+        return accessMode;
+    }
+    if (InnerThreadLocalContainer::IsInternalContextAccess() && IsCurrentThreadBinding(ctx)) {
+        return ContextAccessMode::INTERNAL;
+    }
+    return ContextAccessMode::USER;
+}
+
+bool HasAttachedDevice(Context *const ctx)
+{
+    return (ctx != nullptr) && (ctx->Device_() != nullptr);
+}
+
+bool IsContextOnDevice(Context *const ctx, const int32_t devId)
+{
+    return HasAttachedDevice(ctx) && (ctx->Device_()->Id_() == static_cast<uint32_t>(devId));
+}
+
+bool IsActiveContextOnDevice(Context *const ctx, const int32_t devId)
+{
+    return IsContextOnDevice(ctx, devId) && (ctx->GetState() == ContextState::ACTIVE);
+}
+}
+
+bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag,
+    ContextAccessMode accessMode, rtError_t *errorCode)
+{
+    bool needDetach = false;
+    if (errorCode != nullptr) {
+        *errorCode = RT_ERROR_CONTEXT_NULL;
+    }
+    if (curCtx == nullptr) {
+        return false;
+    }
+    {
+        const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
+        if (!g_ctxMan.ExistsSetValueWithoutLock(curCtx)) {
+            const ContextAccessMode resolvedAccessMode = ResolveAccessMode(curCtx, accessMode);
+            if ((resolvedAccessMode == ContextAccessMode::INTERNAL) && IsCurrentThreadBinding(curCtx) &&
+                curCtx->HasValidMagic() && curCtx->IsStateAccessible(resolvedAccessMode)) {
+                if (inUseFlag) {
+                    curCtx->ContextInUse();
+                }
+                if (errorCode != nullptr) {
+                    *errorCode = RT_ERROR_NONE;
+                }
+                return true;
+            }
+            needDetach = true;
+        } else if (!curCtx->HasValidMagic()) {
+            needDetach = true;
+        } else {
+            const ContextAccessMode resolvedAccessMode = ResolveAccessMode(curCtx, accessMode);
+            if (!curCtx->IsStateAccessible(resolvedAccessMode)) {
+                if (errorCode != nullptr) {
+                    *errorCode = RT_ERROR_CONTEXT_DEL;
+                }
+                needDetach = true;
+            } else {
+                if (inUseFlag) {
+                    curCtx->ContextInUse();
+                }
+                if (errorCode != nullptr) {
+                    *errorCode = RT_ERROR_NONE;
+                }
+                return true;
+            }
+        }
     }
 
-    return true;
+    if ((ResolveAccessMode(curCtx, accessMode) == ContextAccessMode::USER) && needDetach) {
+        DetachInvalidContextFromThread(curCtx);
+    }
+    return false;
 }
 
 void ContextManage::InsertContext(Context *const insertCtx)
@@ -45,19 +139,67 @@ void ContextManage::InsertContext(Context *const insertCtx)
 
 rtError_t ContextManage::EraseContextFromSet(Context *const eraseCtx)
 {
+    if (eraseCtx == nullptr) {
+        return RT_ERROR_CONTEXT_NULL;
+    }
+    eraseCtx->SetContextDeleteStatus();
+    return RT_ERROR_NONE;
+}
+
+rtError_t ContextManage::RemoveContextFromSet(Context *const eraseCtx)
+{
     if (!g_ctxMan.EraseSetValueWithLock(eraseCtx)) {
         return RT_ERROR_CONTEXT_NULL;
     }
-    eraseCtx->ContextInUse();
-    eraseCtx->SetContextDeleteStatus();
     return RT_ERROR_NONE;
+}
+
+bool ContextManage::IsContextTracked(Context *const ctx)
+{
+    if (ctx == nullptr) {
+        return false;
+    }
+    const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
+    return g_ctxMan.ExistsSetValueWithoutLock(ctx);
+}
+
+bool ContextManage::AcquireInactiveContextForDestroy(Context *const ctx, rtError_t *errorCode)
+{
+    if (errorCode != nullptr) {
+        *errorCode = RT_ERROR_CONTEXT_NULL;
+    }
+    if (ctx == nullptr) {
+        return false;
+    }
+
+    const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
+    if (!g_ctxMan.ExistsSetValueWithoutLock(ctx)) {
+        return false;
+    }
+    if (ctx->IsPrimary() || !ctx->HasValidMagic()) {
+        return false;
+    }
+
+    const ContextState state = ctx->GetState();
+    if ((state != ContextState::NOT_INITIALIZED) && (state != ContextState::FINALIZED)) {
+        if (errorCode != nullptr) {
+            *errorCode = RT_ERROR_CONTEXT_DEL;
+        }
+        return false;
+    }
+
+    ctx->ContextInUse();
+    if (errorCode != nullptr) {
+        *errorCode = RT_ERROR_NONE;
+    }
+    return true;
 }
 
 bool ContextManage::IsSupportDeviceAbort(const int32_t devId)
 {
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         if (!ctx->Device_()->CheckFeatureSupport(TS_FEATURE_TASK_ABORT)) {
             RT_LOG(RT_LOG_WARNING, "feature not support because tsch version too low");
             return false;
@@ -72,7 +214,7 @@ rtError_t ContextManage::DeviceAbort(const int32_t devId)
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
@@ -89,7 +231,7 @@ rtError_t ContextManage::Devicekill(const int32_t devId)
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         error = ctx->StreamsKill();
         ERROR_RETURN(error, "ctx kill fail, retCode=%#x.", error);
         RT_LOG(RT_LOG_INFO, "Devicekill end");
@@ -114,7 +256,7 @@ rtError_t ContextManage::DeviceQuery(const int32_t devId, const uint32_t step, c
         uint32_t status;
         mmTimeval endTv = {};
         for (Context *const ctx : g_ctxMan.GetSetObj()) {
-            COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+            COND_PROC(!IsContextOnDevice(ctx, devId), continue);
             error = ctx->StreamsQuery(status);
             ERROR_RETURN(error, "ctx query fail, retCode=%#x.", error);
             if (status >= step) {
@@ -139,7 +281,7 @@ void ContextManage::QueryContextInUse(const int32_t devId, bool &isInUse)
     uint32_t cnt = 0U;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsActiveContextOnDevice(ctx, devId), continue);
         cnt++;
         break;  // 只统计一个即可
     }
@@ -155,7 +297,7 @@ rtError_t ContextManage::DeviceClean(const int32_t devId)
     Device *dev = nullptr;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         dev = ctx->Device_();
         error = ctx->StreamsTaskClean();
         ERROR_RETURN(error, "ctx task clean fail, retCode=%#x.", error);
@@ -176,7 +318,7 @@ rtError_t ContextManage::DeviceClean(const int32_t devId)
     }
 
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);
     }
@@ -273,6 +415,7 @@ void ContextManage::TryToRecycleCtxMdlPool()
     RT_LOG(RT_LOG_INFO, "start recycle ctx pool");
     const ReadProtect rp(&g_ctxMan.GetSetRwLock());
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
+        COND_PROC(!HasAttachedDevice(ctx), continue);
         ctx->TryToRecycleModulePool();
     }
     RT_LOG(RT_LOG_INFO, "finish recycle ctx pool");
@@ -287,14 +430,14 @@ void ContextManage::SetGlobalErrToCtx(const rtError_t errCode)
     Context *curCtx = InnerThreadLocalContainer::GetCurCtx();
     if (curCtx != nullptr) {
         if (ContextManage::CheckContextIsValid(curCtx, true)) {
-            const ContextProtect tmpCtxCp(curCtx);
+            const ContextProtect tmpCtxCp(curCtx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
             curCtx->SetContextLastErr(errCode);
         }
     }
     RefObject<Context *> *curRef = InnerThreadLocalContainer::GetCurRef();
     if ((curRef != nullptr) && (curRef->GetVal() != nullptr)) {
         if (ContextManage::CheckContextIsValid(curRef->GetVal(), true)) {
-            const ContextProtect tmpRefCp(curRef->GetVal());
+            const ContextProtect tmpRefCp(curRef->GetVal(), ContextProtect::RefMode::EXISTING_IN_USE_REF);
             curRef->GetVal()->SetContextLastErr(errCode);
         }
     }
@@ -355,7 +498,7 @@ void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, 
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     stmList->stmNum = 0U;
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         ctx->GetStreamlist(type, stmList);
     }
 }
@@ -366,7 +509,7 @@ void ContextManage::DeviceGetModelList(int32_t devId, ModelList_t *mdlList)
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     mdlList->mdlNum = 0U;
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         ctx->GetModelList(mdlList);
     }
 }
@@ -388,7 +531,7 @@ rtError_t ContextManage::DeviceResourceClean(int32_t devId)
     rtError_t error = RT_ERROR_DEVICE_NULL;
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     for (Context * const ctx : g_ctxMan.GetSetObj()) {
-        COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
+        COND_PROC(!IsContextOnDevice(ctx, devId), continue);
         error = ctx->ResourceReset();
         break;
     }
