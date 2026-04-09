@@ -57,6 +57,9 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
+        if (Runtime::Instance()->CurrentContext() == nullptr) {
+            (void)rtSetDevice(0);
+        }
         rtDeviceReset(0);
     }
 

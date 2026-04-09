@@ -18,6 +18,7 @@
 #include "stream_david.hpp"
 #include "stream_c.hpp"
 #include "ctrl_sq.hpp"
+#include "context_guard.hpp"
 #include "dump_task.h"
 #include "model_maintaince_task.h"
 #include "model_execute_task.h"
@@ -28,7 +29,6 @@
 
 namespace cce {
 namespace runtime {
-
 rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
     uint32_t * const streamId, uint32_t * const taskId, Stream * const dftStm)
 {
@@ -147,8 +147,10 @@ rtError_t MdlTaskUpdate(const Stream * const desStm, uint32_t desTaskId, Stream 
     void *devCopyMem = nullptr;
     uint32_t tilingTabLen = 0;
     Device *dev = sinkStm->Device_();
-    Context * const curCtx = desStm->Context_();
-    rtError_t error = curCtx->CopyTilingTabToDev(static_cast<Program *>(para->hdl),
+    rtError_t error = RT_ERROR_NONE;
+    ACQUIRE_STREAM_CTX_OR_RETURN(curCtxGuard, curCtx, desStm, ContextAccessMode::USER,
+        "Model task update stream context is invalid, retCode=%#x.", static_cast<uint32_t>(curCtxGuard.error()));
+    error = curCtx->CopyTilingTabToDev(static_cast<Program *>(para->hdl),
         dev, &devCopyMem, &tilingTabLen);
     ERROR_RETURN_MSG_INNER(error, "BuildTilingTbl fail, error=%#x.", static_cast<uint32_t>(error));
 
@@ -185,9 +187,12 @@ rtError_t MdlTaskUpdate(const Stream * const desStm, uint32_t desTaskId, Stream 
 
 rtError_t MdlAbort(Model * const mdl)
 {
-    rtError_t error;
+    rtError_t error = RT_ERROR_NONE;
     Stream *streamObj = nullptr;
-    Context * const context = mdl->Context_();
+    const uint32_t modelId = (mdl == nullptr) ? 0U : mdl->Id_();
+    ACQUIRE_MODEL_CTX_OR_RETURN(contextGuard, context, mdl, ContextAccessMode::USER,
+        "Model abort context is invalid, model_id=%u, retCode=%#x.", modelId,
+        static_cast<uint32_t>(contextGuard.error()));
 
     // stars model abort to ts
     TaskInfo submitTask = {};
@@ -246,12 +251,17 @@ rtError_t MdlAbort(Model * const mdl)
 
 rtError_t AicpuMdlDestroy(Model * const mdl)
 {
-    Context * const context = mdl->Context_();
+    rtError_t error = RT_ERROR_NONE;
+    const uint32_t modelId = (mdl == nullptr) ? 0U : mdl->Id_();
+    ACQUIRE_MODEL_CTX_OR_RETURN(contextGuard, context, mdl, ContextAccessMode::USER,
+        "Aicpu model destroy context is invalid, model_id=%u, retCode=%#x.", modelId,
+        static_cast<uint32_t>(contextGuard.error()));
     Stream * const defaultStream = context->DefaultStream_();
+    NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_STREAM_NULL);
 
     TaskInfo *toAicpuTask = nullptr;
     const uint32_t executorFlag = mdl->GetModelExecutorType();
-    rtError_t error = CheckTaskCanSend(defaultStream);
+    error = CheckTaskCanSend(defaultStream);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", defaultStream->Id_(),
         static_cast<uint32_t>(error));
     uint32_t pos = 0xFFFFU;
@@ -472,14 +482,19 @@ static void GetAndSaveJettyInfo(Model * const mdl)
 
 rtError_t ModelLoadCompleteByStream(Model * const mdl)
 {
+    rtError_t error = RT_ERROR_NONE;
+    const uint32_t modelId = (mdl == nullptr) ? 0U : mdl->Id_();
+    ACQUIRE_MODEL_CTX_OR_RETURN(modelCtxGuard, modelCtx, mdl, ContextAccessMode::USER,
+        "Model load-complete-by-stream context is invalid, model_id=%u, retCode=%#x.", modelId,
+        static_cast<uint32_t>(modelCtxGuard.error()));
     Stream *stream = nullptr;
-    std::function<void()> const stmDestroy = [&mdl, &stream]() {
+    std::function<void()> const stmDestroy = [&mdl, &modelCtx, &stream]() {
         if (mdl->NeedLoadAicpuModelTask() && (stream != nullptr)) {
-            (void)mdl->Context_()->StreamDestroy(stream);
+            (void)modelCtx->StreamDestroy(stream);
         }
     };
     ScopeGuard streamGuard(stmDestroy);
-    rtError_t error = mdl->LoadCompleteByStreamPrep(stream);
+    error = mdl->LoadCompleteByStreamPrep(stream);
     ERROR_RETURN_MSG_INNER(error, "LoadCompleteByStreamPrep failed, retCode=%#x!", static_cast<uint32_t>(error));
 
     /* Mini should notify TS model load success for benchmarks,
@@ -487,7 +502,7 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
     TaskInfo *aicpuTask = nullptr;
     TaskInfo *maintainceTask = nullptr;
     bool isNeedStreamReuse = false;
-    const bool isContextContainAicpuModel = mdl->Context_()->GetAicpuExecuteModel();
+    const bool isContextContainAicpuModel = modelCtx->GetAicpuExecuteModel();
     const bool isNeedLoadAicpuModel = mdl->NeedLoadAicpuModelTask();
     const uint32_t executorFlag = mdl->GetModelExecutorType();
     uint32_t pos = 0xFFFFU;
@@ -561,10 +576,16 @@ rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const uint32_t flag)
 {
     TaskInfo *maintainceTask = nullptr;
-    Stream *stm = mdl->Context_()->GetCtrlSQStream();
+    rtError_t error = RT_ERROR_NONE;
+    const uint32_t modelId = (mdl == nullptr) ? 0U : mdl->Id_();
+    ACQUIRE_MODEL_CTX_OR_RETURN(contextGuard, context, mdl, ContextAccessMode::USER,
+        "Model bind task submit context is invalid, model_id=%u, retCode=%#x.", modelId,
+        static_cast<uint32_t>(contextGuard.error()));
+    Stream *stm = context->GetCtrlSQStream();
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     const rtModelStreamType_t streamType =
         (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
-    rtError_t error = CheckTaskCanSend(stm);
+    error = CheckTaskCanSend(stm);
     ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelRemoveStream(streamIn);, "stream_id=%d check failed, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     uint32_t pos = 0xFFFFU;
@@ -613,11 +634,17 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
         mdl->ModelRemoveStream(streamIn);
     }
 
-    Context * const context = mdl->Context_();
-    if (context->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(mdl, streamIn, force);
+    const uint32_t modelId = (mdl == nullptr) ? 0U : mdl->Id_();
+    ACQUIRE_MODEL_CTX_OR_RETURN(contextGuard, context, mdl, ContextAccessMode::USER,
+        "Model unbind task submit context is invalid, model_id=%u, retCode=%#x.", modelId,
+        static_cast<uint32_t>(contextGuard.error()));
+    Device * const dev = context->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        return dev->GetCtrlSQ().SendModelUnbindMsg(mdl, streamIn, force);
     }
     Stream * const defaultStream = context->GetCtrlSQStream();
+    NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_STREAM_NULL);
     error = CheckTaskCanSend(defaultStream);
     ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelPushFrontStream(streamIn);,
                                 "stream_id=%d check failed, retCode=%#x, current unbind stream_id=%d.",
