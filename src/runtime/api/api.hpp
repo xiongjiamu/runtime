@@ -409,8 +409,6 @@ public:
     virtual rtError_t SnapShotProcessRestore() = 0;
     virtual rtError_t SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args) = 0;
     virtual rtError_t SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback) = 0;
-    virtual rtError_t DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList) = 0;
-    virtual rtError_t DeviceGetModelList(int32_t devId, rtModelList_t *mdlList) = 0;
     virtual rtError_t DeviceGetStreamPriorityRange(int32_t * const leastPriority, int32_t * const greatestPriority) = 0;
     virtual rtError_t GetDeviceInfo(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) = 0;
@@ -497,7 +495,6 @@ public:
     virtual rtError_t GetFreeStreamNum(uint32_t * const streamCount) = 0;
     virtual rtError_t GetAvailEventNum(uint32_t * const eventCount) = 0;
     virtual rtError_t GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId) = 0;
-    virtual rtError_t GetMaxModelNum(uint32_t * const maxModelCount) = 0;
 
     // model
     virtual rtError_t ModelCreate(Model ** const mdl, uint32_t flag) = 0;

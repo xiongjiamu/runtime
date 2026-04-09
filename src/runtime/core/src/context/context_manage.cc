@@ -332,7 +332,7 @@ void ContextManage::DeviceSetFaultType(const uint32_t devId, DeviceFaultType dev
     return;
 }
 
-void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList)
+void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t *stmList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
@@ -343,7 +343,7 @@ void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, 
     }
 }
 
-void ContextManage::DeviceGetModelList(int32_t devId, rtModelList_t *mdlList)
+void ContextManage::DeviceGetModelList(int32_t devId, ModelList_t *mdlList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
@@ -409,11 +409,14 @@ rtError_t ContextManage::SnapShotProcessRestore()
     RT_LOG(RT_LOG_INFO, "start to restore resource");
     rtError_t ret = SnapShotDeviceRestore();
     if (ret == RT_ERROR_DRV_NOT_SUPPORT) {
+        RT_LOG(RT_LOG_INFO, "DeviceRestore drv not support, ret=%#x.", ret);
         return ret;
     }
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== SnapShotDeviceRestore return ret=%#x.", ret);
     ERROR_RETURN(ret, "DeviceRestore failed, ret=%#x.", ret);
 
     ret = SnapShotResourceRestore(g_ctxMan);
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== SnapShotResourceRestore return ret=%#x.", ret);
     ERROR_RETURN(ret, "Resource Restore failed, ret=%#x.", ret);
     for (uint32_t devId = 0; devId < static_cast<uint32_t>(RT_MAX_DEV_NUM); devId++) {
         Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
@@ -425,15 +428,23 @@ rtError_t ContextManage::SnapShotProcessRestore()
         NULL_PTR_RETURN_MSG(deviceSnapShot, RT_ERROR_MEMORY_ALLOCATION);
 
         ret = deviceSnapShot->OpMemoryRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== OpMemoryRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "memory restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
         ret = deviceSnapShot->ArgsPoolRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== ArgsPoolRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
 
+        ret = deviceSnapShot->UbArgsPoolRestore();
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== UbArgsPoolRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
+        ERROR_RETURN(ret, "ub args pool addr restore failed, ret=%#x, devId=%u", static_cast<uint32_t>(ret), devId);
+
         ret = ModelRestore(static_cast<int32_t>(devId));
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== ModelRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "ModelRestore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         ret = AclGraphRestore(dev);
+        RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== AclGraphRestore return ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
         ERROR_RETURN(ret, "AclGraph restore failed, ret=%#x, devId=%u.", static_cast<uint32_t>(ret), devId);
 
         dev->ArgLoader_()->RestoreAiCpuKernelInfo();
@@ -441,6 +452,7 @@ rtError_t ContextManage::SnapShotProcessRestore()
 
     // kernel info restore
     ret = Runtime::Instance()->RestoreModule();
+    RT_LOG(RT_LOG_DEBUG, "===NPU_TEST=== RestoreModule return ret=%#x.", static_cast<uint32_t>(ret));
     ERROR_RETURN(ret, "Module Restore failed, ret=%#x.", static_cast<uint32_t>(ret));
     RT_LOG(RT_LOG_INFO, "the resource is restored successfully");
     return RT_ERROR_NONE;
@@ -459,7 +471,7 @@ rtError_t ContextManage::SinkTaskMemoryBackup(const int32_t devId)
 
 rtError_t ContextManage::ModelBackup(const int32_t devId)
 {
-    auto mdlList = std::make_unique<rtModelList_t>();
+    auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
@@ -488,7 +500,7 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
 
 rtError_t ContextManage::ModelRestore(const int32_t devId)
 {
-    auto mdlList = std::make_unique<rtModelList_t>();
+    auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
