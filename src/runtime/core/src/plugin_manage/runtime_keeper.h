@@ -53,6 +53,7 @@ extern "C" {
 cce::runtime::Runtime* ConstructRuntimeImpl();
 void DestructorRuntimeImpl(cce::runtime::Runtime *rt);
 void DestroyPoolRegistryImpl();
+void DestroyQuotaCtxManagerImpl();
 
 #if defined(__cplusplus)
 }
