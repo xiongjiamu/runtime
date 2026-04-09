@@ -12,6 +12,8 @@
 #include "tprt.hpp"
 #endif
 #include "stream_mem_pool.hpp"
+#include "quota_context_manager.hpp"
+
 extern "C" {
 VISIBILITY_DEFAULT cce::runtime::Runtime* ConstructRuntimeImpl()
 {
@@ -50,4 +52,20 @@ VISIBILITY_DEFAULT void DestroyPoolRegistryImpl()
 {
     PoolRegistry::DestroyPoolRegistry();
 }
+
+VISIBILITY_DEFAULT void DestroyQuotaCtxManagerImpl()
+{
+    RT_LOG(RT_LOG_INFO, "Start to destroy all QuotaCtx resources.");
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    auto it = quotaMgr.quotaCtxs_.begin();
+    while (it != quotaMgr.quotaCtxs_.end()) {
+        QuotaCtx* ctx = *it;
+        ++it;
+        quotaMgr.QuotaCtxDestroy(ctx);
+    }
+
+    quotaMgr.ReleaseQuotaMemory();
+    RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
+}
+
 }
