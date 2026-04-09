@@ -157,6 +157,7 @@ TEST_F(ChipStreamTest, TestIsTaskLimitedWithTaskTypeUnexpected)
     TaskInfo task = {};
     bool ret = stream.IsTaskLimited(&task);
     ASSERT_EQ(ret, false);
+    GlobalMockObject::verify();
 
     rtInstance->SetChipType(preChipType);
     GlobalContainer::SetRtChipType(preChipType);
