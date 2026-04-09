@@ -3219,27 +3219,41 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
             }
         }
         Context *ctx = refObj.GetVal(false);
-        if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
+        if (unlikely(!ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL))) {
             refObj.ResetVal();
             return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
         }
         ctx->SetContextForceReset(isForceReset);
+        if (!ctx->TearDownIsCanExecute()) {
+            refObj.ResetVal();
+            return RT_ERROR_CONTEXT_DEL;
+        }
         refObj.SetPrimaryCtxCallBackFlag(true);
         PrimaryContextCallBack(ctx, devId);
+        rtError_t tearDownRet = RT_ERROR_NONE;
         {
             const ContextProtect cp(ctx);
-            (void)ctx->TearDown();
-            if (ctx->DefaultStream_() != nullptr) {
-                ctx->DefaultStream_()->SetContext(nullptr);
+            ctx->WaitUntilInUseCount(1U);
+            tearDownRet = ctx->TearDown();
+            ctx->SetTearDownExecuteResult((tearDownRet == RT_ERROR_NONE) ? TEARDOWN_SUCCESS : TEARDOWN_ERROR);
+            if (tearDownRet == RT_ERROR_NONE) {
+                if (ctx->DefaultStream_() != nullptr) {
+                    ctx->DefaultStream_()->SetContext(nullptr);
+                }
+                (void)ContextManage::EraseContextFromSet(ctx);
+                InnerThreadLocalContainer::SetCurRef(nullptr);
+                (void)ctx->TryDeleteIfNeeded();
             }
         }
-        if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
-            if (ctx->ContextOutUse() == 0ULL) {
-                delete ctx;
-                ctx = nullptr;
-            }
+        if (tearDownRet != RT_ERROR_NONE) {
+            refObj.SetPrimaryCtxCallBackFlag(false);
+            const bool restoreSuccess = refObj.RestoreRefAfterFailedReset(ctx);
+            COND_RETURN_ERROR_MSG_INNER(!restoreSuccess, RT_ERROR_CONTEXT_DEL,
+                "Primary context teardown failed and ref restore failed, devId=%u.", devId);
+            RT_LOG(RT_LOG_ERROR, "Primary context teardown failed, devId=%u, retCode=%#x.",
+                devId, static_cast<uint32_t>(tearDownRet));
+            return RT_ERROR_CONTEXT_DEL;
         }
-        InnerThreadLocalContainer::SetCurRef(nullptr);
         PrimaryContextCallBackAfterTeardown(devId);
         refObj.ResetVal();
     }

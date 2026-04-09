@@ -3694,7 +3694,7 @@ rtError_t ApiImpl::NewContext(const uint32_t deviceId, const uint32_t tsId, Cont
     Context *curCtx = new (std::nothrow) Context(dev, false);
     COND_RETURN_OUT_ERROR_MSG_CALL(curCtx == nullptr, RT_ERROR_CONTEXT_NEW,
             "Failed to new context, device_id=%u.", deviceId);
-    RT_LOG(RT_LOG_INFO, "curCtx=%p, device_id=%d, ts_id=%u, Runtime_alloc_size %zu", curCtx, deviceId, tsId, sizeof(Context));
+    RT_LOG(RT_LOG_INFO, "[GARENTEST]curCtx=%p, device_id=%d, ts_id=%u, Runtime_alloc_size %zu", curCtx, deviceId, tsId, sizeof(Context));
     rtError_t error = curCtx->Setup();
     ERROR_PROC_RETURN_MSG_INNER(error, curCtx->TearDown(); DELETE_O(curCtx);, "Failed to setup context, retCode=%#x",
         static_cast<uint32_t>(error));
@@ -3705,7 +3705,7 @@ rtError_t ApiImpl::NewContext(const uint32_t deviceId, const uint32_t tsId, Cont
 
 rtError_t ApiImpl::ContextCreate(Context ** const inCtx, const int32_t devId)
 {
-    RT_LOG(RT_LOG_INFO, "drv devId=%d.", devId);
+    RT_LOG(RT_LOG_INFO, "[GARENTEST]drv devId=%d.", devId);
     Runtime * const rt = Runtime::Instance();
     rtError_t error = RT_ERROR_NONE;
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
@@ -3723,7 +3723,7 @@ rtError_t ApiImpl::ContextCreate(Context ** const inCtx, const int32_t devId)
     tsId = InnerThreadLocalContainer::GetTsId();
 
     error = NewContext(static_cast<uint32_t>(devId), tsId, inCtx);
-    ERROR_RETURN_MSG_INNER(error, "new context failed, drv devId=%d, retCode=%#x", devId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "[GARENTEST]new context failed, drv devId=%d, retCode=%#x", devId, static_cast<uint32_t>(error));
 
     ContextManage::InsertContext(*inCtx);
     error = ContextSetCurrent(*inCtx);
@@ -3733,9 +3733,13 @@ rtError_t ApiImpl::ContextCreate(Context ** const inCtx, const int32_t devId)
 
 rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
 {
-    CHECK_CONTEXT_VALID_WITH_RETURN(inCtx, RT_ERROR_CONTEXT_NULL);
+    rtError_t validError = RT_ERROR_CONTEXT_NULL;
+    COND_RETURN_ERROR_MSG_INNER(!ContextManage::CheckContextIsValid(inCtx, true, ContextAccessMode::USER, &validError),
+        validError, "Context destroy failed, ctx=%p.", inCtx);
+    const ContextProtect cp(inCtx);
     COND_RETURN_ERROR_MSG_INNER(inCtx->IsPrimary(), RT_ERROR_CONTEXT_NULL, "Can not destroy primary ctx.");
     COND_RETURN_ERROR_MSG_INNER(!inCtx->TearDownIsCanExecute(), RT_ERROR_CONTEXT_DEL, "Ctx is destroying.");
+    inCtx->WaitUntilInUseCount(1U);
 
     /* first call back default stream, make sure that the slave stream is destroyed behind the mainstream */
     if (inCtx->Device_()->PrimaryStream_() != inCtx->DefaultStream_()) {
@@ -3748,17 +3752,24 @@ rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
         return error;
     }
     inCtx->SetTearDownExecuteResult(TEARDOWN_SUCCESS);
-    if (ContextManage::EraseContextFromSet(inCtx) == RT_ERROR_CONTEXT_NULL) {
-    }
-    if (inCtx->ContextOutUse() == 0U) {
-        delete inCtx;
-    }
+    (void)ContextManage::EraseContextFromSet(inCtx);
+    (void)inCtx->TryDeleteIfNeeded();
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::ContextSetCurrent(Context * const inCtx)
 {
-    RT_LOG(RT_LOG_INFO, "set context=%p", inCtx);
+    RT_LOG(RT_LOG_INFO, "[GARENTEST]set context=%p", inCtx);
+    if (inCtx == nullptr) {
+        InnerThreadLocalContainer::SetCurCtx(nullptr);
+        InnerThreadLocalContainer::SetCurRef(nullptr);  // must be null for context switch
+        (void)ThreadLocalContainer::GetOrCreateWatchDogHandle();
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t validError = RT_ERROR_CONTEXT_NULL;
+    COND_RETURN_ERROR_MSG_INNER(!ContextManage::CheckContextIsValid(inCtx, false, ContextAccessMode::USER, &validError),
+        validError, "Set current context failed, ctx=%p.", inCtx);
     InnerThreadLocalContainer::SetCurCtx(inCtx);
     InnerThreadLocalContainer::SetCurRef(nullptr);  // must be null for context switch
     (void)ThreadLocalContainer::GetOrCreateWatchDogHandle();
@@ -3767,9 +3778,14 @@ rtError_t ApiImpl::ContextSetCurrent(Context * const inCtx)
 
 rtError_t ApiImpl::ContextGetCurrent(Context ** const inCtx)
 {
-    // there is no need to check context which is valid.
     *inCtx = Runtime::Instance()->CurrentContext();
-    COND_RETURN_WARN(*inCtx == nullptr, RT_ERROR_CONTEXT_NULL, "curCtx is nullptr!");
+    if (*inCtx == nullptr) {
+        return RT_ERROR_CONTEXT_NULL;
+    }
+    if (!ContextManage::CheckContextIsValid(*inCtx, false)) {
+        *inCtx = nullptr;
+        return RT_ERROR_CONTEXT_NULL;
+    }
     return RT_ERROR_NONE;
 }
 

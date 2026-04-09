@@ -21,17 +21,85 @@ namespace runtime {
 static std::mutex g_ctxManLock;
 static ContextDataManage &g_ctxMan = ContextDataManage::Instance();
 
-bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag)
+namespace {
+bool IsCurrentThreadBinding(Context *const ctx)
 {
-    const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
-    if (!g_ctxMan.ExistsSetValueWithoutLock(curCtx)) {
+    if (ctx == nullptr) {
         return false;
     }
-    if (likely(inUseFlag)) {
-        curCtx->ContextInUse();
+    if (InnerThreadLocalContainer::GetCurCtx() == ctx) {
+        return true;
+    }
+    RefObject<Context *> *const curRef = InnerThreadLocalContainer::GetCurRef();
+    return (curRef != nullptr) && (curRef->GetVal(false) == ctx);
+}
+
+void DetachInvalidContextFromThread(Context *const ctx)
+{
+    if (!IsCurrentThreadBinding(ctx)) {
+        return;
+    }
+    if (InnerThreadLocalContainer::GetCurCtx() == ctx) {
+        InnerThreadLocalContainer::SetCurCtx(nullptr);
+        return;
+    }
+    RefObject<Context *> *const curRef = InnerThreadLocalContainer::GetCurRef();
+    if ((curRef != nullptr) && (curRef->GetVal(false) == ctx)) {
+        InnerThreadLocalContainer::SetCurRef(nullptr);
+    }
+}
+
+ContextAccessMode ResolveAccessMode(Context *const ctx, const ContextAccessMode accessMode)
+{
+    if (accessMode == ContextAccessMode::INTERNAL) {
+        return accessMode;
+    }
+    if (InnerThreadLocalContainer::IsInternalContextAccess() && IsCurrentThreadBinding(ctx)) {
+        return ContextAccessMode::INTERNAL;
+    }
+    return ContextAccessMode::USER;
+}
+}
+
+bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag,
+    ContextAccessMode accessMode, rtError_t *errorCode)
+{
+    bool needDetach = false;
+    if (errorCode != nullptr) {
+        *errorCode = RT_ERROR_CONTEXT_NULL;
+    }
+    if (curCtx == nullptr) {
+        return false;
+    }
+    {
+        const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
+        if (!g_ctxMan.ExistsSetValueWithoutLock(curCtx)) {
+            needDetach = true;
+        } else if (!curCtx->HasValidMagic()) {
+            needDetach = true;
+        } else {
+            const ContextAccessMode resolvedAccessMode = ResolveAccessMode(curCtx, accessMode);
+            if (!curCtx->IsStateAccessible(resolvedAccessMode)) {
+                if (errorCode != nullptr) {
+                    *errorCode = RT_ERROR_CONTEXT_DEL;
+                }
+                needDetach = true;
+            } else {
+                if (inUseFlag) {
+                    curCtx->ContextInUse();
+                }
+                if (errorCode != nullptr) {
+                    *errorCode = RT_ERROR_NONE;
+                }
+                return true;
+            }
+        }
     }
 
-    return true;
+    if ((ResolveAccessMode(curCtx, accessMode) == ContextAccessMode::USER) && needDetach) {
+        DetachInvalidContextFromThread(curCtx);
+    }
+    return false;
 }
 
 void ContextManage::InsertContext(Context *const insertCtx)
@@ -48,7 +116,6 @@ rtError_t ContextManage::EraseContextFromSet(Context *const eraseCtx)
     if (!g_ctxMan.EraseSetValueWithLock(eraseCtx)) {
         return RT_ERROR_CONTEXT_NULL;
     }
-    eraseCtx->ContextInUse();
     eraseCtx->SetContextDeleteStatus();
     return RT_ERROR_NONE;
 }
