@@ -125,6 +125,61 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_EnableWithConfig)
     (void)system("rm -rf ./Test_DfxDumper_EnableWithConfig");
 }
 
+TEST_F(KernelDfxDumperUtest, Test_DfxDumper_Fork_EnableWithEnv)
+{
+    (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithEnv");
+    (void)system("mkdir ./Test_DfxDumper_Fork_EnableWithEnv");
+
+    (void)setenv("ASCEND_WORK_PATH", "./Test_DfxDumper_Fork_EnableWithEnv/ascendWorkPath", 1);
+    KernelDfxDumper::Instance().EnableDfxDumper();
+    EXPECT_EQ(KernelDfxDumper::Instance().IsEnabled(), true);
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        // 子进程退出
+        exit(0);
+    } else if (pid > 0) {
+        int status;
+        waitpid(pid, &status, 0);
+        EXPECT_EQ(KernelDfxDumper::Instance().IsEnabled(), true);
+    }
+
+    (void)unsetenv("ASCEND_WORK_PATH");
+    (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithEnv");
+}
+
+
+TEST_F(KernelDfxDumperUtest, Test_DfxDumper_Fork_EnableWithConfig)
+{
+    (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithConfig");
+    (void)system("mkdir ./Test_DfxDumper_Fork_EnableWithConfig");
+
+    (void)setenv("ASCEND_WORK_PATH", "./Test_DfxDumper_Fork_EnableWithConfig/ascendWorkPath", 1);
+    KernelDfxDumper::Instance().EnableDfxDumper();
+    EXPECT_EQ(KernelDfxDumper::Instance().IsEnabled(), true);
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        // 子进程通过配置使能
+        DumpDfxConfig dumpDfxConfig;
+        dumpDfxConfig.dfxTypes.push_back("tensor");
+        dumpDfxConfig.dumpPath = "./Test_DfxDumper_Fork_EnableWithConfig/ascendDumpPath";
+        int32_t ret = KernelDfxDumper::Instance().EnableDfxDumper(dumpDfxConfig);
+        EXPECT_EQ(ret, ADUMP_SUCCESS);
+        EXPECT_EQ(KernelDfxDumper::Instance().IsEnabled(rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_TENSOR), true);
+
+        // 子进程退出
+        exit(0);
+    } else if (pid > 0) {
+        int status;
+        waitpid(pid, &status, 0);
+        EXPECT_EQ(KernelDfxDumper::Instance().IsEnabled(), true);
+    }
+
+    (void)unsetenv("ASCEND_WORK_PATH");
+    (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithConfig");
+}
+
 TEST_F(KernelDfxDumperUtest, Test_DfxDumper_InitUnitTask)
 {
     (void)system("rm -rf ./Test_DfxDumper_InitUnitTask");
@@ -242,7 +297,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_RecordDisk)
         rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 0, buffer, length);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
     // mmGetDiskFreeSpace桩函数：磁盘空间不足，不能落盘
-    while(!KernelDfxDumper::Instance().dumpDfxInfoQueue_.IsEmpty()) {
+    while (!KernelDfxDumper::Instance().dumpDfxInfoQueue_->IsEmpty()) {
         usleep(100000U);
     }
     EXPECT_EQ(filePath.Exist(), false);
@@ -252,7 +307,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_RecordDisk)
     ret = KernelDfxDumper::Instance().DumpKernelDfxInfo(
         rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 0, buffer, length);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
-    while(!KernelDfxDumper::Instance().dumpDfxInfoQueue_.IsEmpty()) {
+    while (!KernelDfxDumper::Instance().dumpDfxInfoQueue_->IsEmpty()) {
         usleep(100000U);
     }
     EXPECT_EQ(filePath.Exist(), true);
@@ -263,7 +318,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_RecordDisk)
     ret = KernelDfxDumper::Instance().DumpKernelDfxInfo(
         rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 1, buffer, length);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
-    while(!KernelDfxDumper::Instance().dumpDfxInfoQueue_.IsEmpty()) {
+    while (!KernelDfxDumper::Instance().dumpDfxInfoQueue_->IsEmpty()) {
         usleep(100000U);
     }
     EXPECT_EQ(filePath2.Exist(), false);
