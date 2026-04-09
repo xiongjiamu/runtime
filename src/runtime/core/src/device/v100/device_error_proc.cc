@@ -10,7 +10,9 @@
 #include "device_error_proc.hpp"
 #include "stream.hpp"
 #include "context.hpp"
- 
+#include "context_manage.hpp"
+#include "context_protect.hpp"
+
 namespace cce {
 namespace runtime {
  
@@ -44,11 +46,16 @@ uint16_t GetMteErrWaitCount()
 
 void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, const int32_t errorCode, bool &isMteError)
 {
-    if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Context_() != nullptr) &&
-        (errTaskPtr->stream->Device_() != nullptr) && (errorCode == RT_ERROR_DEVICE_MEM_ERROR)) {
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->SetAbortStatus(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
+    if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Device_() != nullptr) && (errorCode == RT_ERROR_DEVICE_MEM_ERROR)) {
+        Stream * const stream = (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream;
+        stream->SetAbortStatus(errorCode);
+        rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+        Context * const ctx = stream->Context_();
+        if (ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect protect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            ctx->SetFailureError(errorCode);
+        }
+        stream->Device_()->SetDeviceStatus(errorCode);
     }
     SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
 }
