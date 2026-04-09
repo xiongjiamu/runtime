@@ -45,6 +45,7 @@
 #include "program.hpp"
 #include "stream.hpp"
 #include "../../rt_utest_api.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #include "cond_op_stream_task.h"
 #include "stream_task.h"
 #include "memcpy_c.hpp"
@@ -75,7 +76,7 @@ protected:
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::verify();
     }
 private:
@@ -411,11 +412,6 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_TASK_UPDATE_TEST_1)
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Device* dev2 = curCtx->DefaultStream_()->Device_();
-    MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-    .stubs()
-    .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-    .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
 }
 
 TEST_F(CloudV2ApiImplSpecTest, MODEL_BACKUP)
@@ -444,6 +440,10 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_BACKUP)
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    Stream *sinkStream = rt_ut::UnwrapOrNull<Stream>(sinkStm);
+    ASSERT_NE(sinkStream, nullptr);
+    MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+
     error = rtSnapShotProcessLock();
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -453,18 +453,12 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_BACKUP)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     GlobalMockObject::verify();
 
-    Stream *sinkStream = rt_ut::UnwrapOrNull<Stream>(sinkStm);
-    MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtModelUnbindStream(model, sinkStm);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Device* dev2 = curCtx->DefaultStream_()->Device_();
-    MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-        .stubs()
-        .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-        .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    error = rtStreamDestroy(sinkStm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
@@ -555,11 +549,6 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Device* dev2 = curCtx->DefaultStream_()->Device_();
-    MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-        .stubs()
-        .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-        .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
 }
 
 TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
@@ -655,11 +644,6 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Device* dev2 = curCtx->DefaultStream_()->Device_();
-    MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-        .stubs()
-        .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-        .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
 }
 
 TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_002)
@@ -949,9 +933,4 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamDestroy(sinkStm);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Device* dev2 = curCtx->DefaultStream_()->Device_();
-    MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-    .stubs()
-    .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-    .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
 }
