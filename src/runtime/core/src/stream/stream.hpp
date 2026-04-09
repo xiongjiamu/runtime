@@ -27,6 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
+#include "stream_arg_recycle_queue.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -1548,11 +1549,7 @@ public:
     bool isHasPcieBar_{false};
     Atomic<uint32_t> pendingNum_;
     bool isSubmitTaskFail_{false};
-    RecycleArgs **argRecycleList_;
-    uint16_t argRecycleListSize_{0U};
-    uint16_t argRecycleListHead_;
-    uint16_t argRecycleListTail_;
-    std::mutex argRecycleListMutex_;
+    StreamArgRecycleQueue argRecycleQueue_;
     std::vector<void *> devTilingTblAddr;
     void *memContainOverflowAddr_{nullptr};
     bool isRecycleThreadProc_{false};

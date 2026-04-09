@@ -118,7 +118,7 @@ DavidStream::~DavidStream()
         cntNotifyId_ = MAX_UINT32_NUM;
     }
     ReleaseStreamTaskRes();
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    DestroyArgRecycleList(taskPublicBuffSize_);
     DELETE_O(lastHalfRecord_);
     DELETE_A(taskPublicBuff_);
     latestModelId_ = MAX_INT32_NUM;
@@ -496,7 +496,7 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
             break;
         }
     }
-    if ((!isRecycleThreadProc_) && (argRecycleListHead_ != argRecycleListTail_)) {
+    if ((!isRecycleThreadProc_) && argRecycleQueue_.HasPending()) {
         ProcArgRecycleList();
     }
     return RT_ERROR_NONE;
@@ -1152,31 +1152,21 @@ rtError_t DavidStream::GetAbortStatus() const {
 
 bool DavidStream::AddArgToRecycleList(TaskInfo * const tsk)
 {
-    if (argRecycleList_ == nullptr) {
-        return false;
-    }
-
-    const std::unique_lock<std::mutex> lk(argRecycleListMutex_);
-    if (((argRecycleListTail_ + 1U) % argRecycleListSize_) == argRecycleListHead_) {
-        RT_LOG(RT_LOG_DEBUG, "arg handle list is full, head=%hu, tail=%hu", argRecycleListHead_, argRecycleListTail_);
-        return false;
-    }
-
-    RecycleArgs *recycleArgs = *(argRecycleList_ + argRecycleListTail_);
-    if ((tsk->type == TS_TASK_TYPE_KERNEL_AICORE) || (tsk->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
-        recycleArgs->argHandle = tsk->u.aicTaskInfo.comm.argHandle;
-        tsk->u.aicTaskInfo.comm.argHandle = nullptr;
-    } else if (tsk->type == TS_TASK_TYPE_KERNEL_AICPU) {
-        recycleArgs->argHandle = tsk->u.aicpuTaskInfo.comm.argHandle;
-        tsk->u.aicpuTaskInfo.comm.argHandle = nullptr;
-    } else if (tsk->type == TS_TASK_TYPE_FUSION_KERNEL) {
-        recycleArgs->argHandle = tsk->u.fusionKernelTask.argHandle;
-        tsk->u.fusionKernelTask.argHandle = nullptr;
-    } else {
-        // no operation
-    }
-    argRecycleListTail_ = (argRecycleListTail_ + 1U) % argRecycleListSize_;
-    return true;
+    return argRecycleQueue_.Push([&](RecycleArgs &recycleArgs) {
+        recycleArgs.mixDescBuf = nullptr;
+        if ((tsk->type == TS_TASK_TYPE_KERNEL_AICORE) || (tsk->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
+            recycleArgs.argHandle = tsk->u.aicTaskInfo.comm.argHandle;
+            tsk->u.aicTaskInfo.comm.argHandle = nullptr;
+        } else if (tsk->type == TS_TASK_TYPE_KERNEL_AICPU) {
+            recycleArgs.argHandle = tsk->u.aicpuTaskInfo.comm.argHandle;
+            tsk->u.aicpuTaskInfo.comm.argHandle = nullptr;
+        } else if (tsk->type == TS_TASK_TYPE_FUSION_KERNEL) {
+            recycleArgs.argHandle = tsk->u.fusionKernelTask.argHandle;
+            tsk->u.fusionKernelTask.argHandle = nullptr;
+        } else {
+            recycleArgs.argHandle = nullptr;
+        }
+    });
 }
 
 void DavidStream::ProcArgRecycleList(void)
