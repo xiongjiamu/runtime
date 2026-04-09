@@ -15,6 +15,7 @@
 
 #include "capture_model_utils.hpp"
 #include "context.hpp"
+#include "context_guard.hpp"
 #include "davinci_kernel_task.h"
 #include "inner_thread_local.hpp"
 #include "memory_task.h"
@@ -497,7 +498,9 @@ void InternalLaunchKernelRecycle(const Context * const ctx, StarsArgLoaderResult
 rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
     const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
 {
-    Context * const ctx = stm->Context_();
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     Device * const device = ctx->Device_();
     const rtArgsEx_t *argsInfo = extendAgrs->argsInfo;
     TaskInfo submitTask = {};
@@ -616,13 +619,19 @@ ERROR_FREE:
 
 rtError_t UpdateTaskPrepare(Context *ctx, TaskInfo *updateTask, const Kernel *kernel, const Stream *stm)
 {
-    return InternalUpdateTaskPrepare(ctx, updateTask, kernel, stm);
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, validCtx, ctx, ContextAccessMode::USER,
+        "Update task prepare failed, context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    return InternalUpdateTaskPrepare(validCtx, updateTask, kernel, stm);
 }
 
 rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *stm, const rtArgsEx_t *argsInfo,
     StarsArgLoaderResult &result)
 {
-    return InternalLaunchUpdateKernelSubmit(ctx, updateTask, stm, argsInfo, result);
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, validCtx, ctx, ContextAccessMode::USER,
+        "Launch update kernel submit failed, context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    return InternalLaunchUpdateKernelSubmit(validCtx, updateTask, stm, argsInfo, result);
 }
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
@@ -631,7 +640,9 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 {
     UNUSED(cfgInfo);
 
-    Context * const ctx = stm->Context_();
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
     StarsArgLoaderResult result = {};
@@ -748,7 +759,9 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    Context * const ctx = stm->Context_();
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel with handle failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     Device * const device = ctx->Device_();
     rtError_t error;
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;

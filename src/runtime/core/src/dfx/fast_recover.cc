@@ -58,6 +58,7 @@ rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain)
     const uint64_t startTime = ClockGetTimeUs();
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+        COND_PROC((ctx == nullptr) || (ctx->Device_() == nullptr), continue);
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
@@ -80,6 +81,7 @@ rtError_t DavidDeviceKill(const int32_t devId, const uint32_t op, const uint64_t
     uint64_t count = 0U;
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+        COND_PROC((ctx == nullptr) || (ctx->Device_() == nullptr), continue);
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
 
         uint32_t result = static_cast<uint32_t>(TS_ERROR_APP_QUEUE_FULL);
@@ -121,6 +123,7 @@ rtError_t DavidDeviceQuery(const int32_t devId, const uint32_t op, const uint64_
     const uint64_t startTime = ClockGetTimeUs();
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+        COND_PROC((ctx == nullptr) || (ctx->Device_() == nullptr), continue);
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         uint64_t count = 0U;
         uint32_t status = 0U;
@@ -168,6 +171,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
     const uint64_t startTime = ClockGetTimeUs();
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+        COND_PROC((ctx == nullptr) || (ctx->Device_() == nullptr), continue);
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         dev = ctx->Device_();
         error = CtxStreamTaskClean(ctx);
@@ -190,6 +194,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         (void)Runtime::Instance()->SetWatchDogDevStatus(dev, RT_DEVICE_STATUS_NORMAL);
     }
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+        COND_PROC((ctx == nullptr) || (ctx->Device_() == nullptr), continue);
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);

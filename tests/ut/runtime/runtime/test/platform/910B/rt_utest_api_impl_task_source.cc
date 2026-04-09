@@ -70,18 +70,17 @@ protected:
             delete stream_;
             stream_ = nullptr;
         }
-        
+
+        if (device_ != nullptr) {
+            device_->WaitCompletion();
+        }
+
         if (context_ != nullptr) {
             delete context_;
             context_ = nullptr;
         }
-        
-        if (device_ != nullptr) {
-            device_->WaitCompletion();
-            rtInstance_->DeviceRelease(device_);
-            device_ = nullptr;
-        }
-        
+        device_ = nullptr;
+
         rtDeviceReset(0);
     }
 

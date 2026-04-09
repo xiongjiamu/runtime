@@ -69,17 +69,29 @@ TEST_F(RtOtherDirectHwtsEngineTest, Start_failed)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t originType = rtInstance->GetChipType();
+    rtInstance->SetChipType(CHIP_CLOUD);
+    GlobalContainer::SetRtChipType(CHIP_CLOUD);
+
     RawDevice *device = new RawDevice(0);
-    device->Init();
+    rtError_t error = device->Init();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    if (error != RT_ERROR_NONE) {
+        rtInstance->SetChipType(originType);
+        GlobalContainer::SetRtChipType(originType);
+        delete device;
+        GlobalMockObject::reset();
+        return;
+    }
     DirectHwtsEngine engine(device);
  
     MOCKER_CPP(&DirectHwtsEngine::CreateRecycleThread)
         .stubs()
         .will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
-    rtInstance->SetChipType(CHIP_CLOUD);
-    GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    rtError_t error = engine.Start();
+    error = engine.Start();
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+    if (error == RT_ERROR_NONE) {
+        (void)engine.Stop();
+    }
     rtInstance->SetChipType(originType);
     GlobalContainer::SetRtChipType(originType);
     delete device;

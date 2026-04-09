@@ -11,6 +11,8 @@
 
 #include "base.hpp"
 #include "cond_c.hpp"
+#include "context.hpp"
+#include "context_guard.hpp"
 #include "inner_thread_local.hpp"
 #include "memory_task.h"
 #include "stream_c.hpp"
@@ -52,11 +54,11 @@ rtError_t CheckReduceCapability(Stream * const stm, const rtRecudeKind_t kind, c
     return RT_ERROR_NONE;
 }
 
-rtError_t CheckReduceAlign(Stream * const stm, const void * const src, const void * const dst, const rtDataType_t type)
+rtError_t CheckReduceAlign(Context * const ctx, const void * const src, const void * const dst, const rtDataType_t type)
 {
-    rtError_t error = stm->Context_()->CheckMemAlign(src, type);
+    rtError_t error = ctx->CheckMemAlign(src, type);
     ERROR_RETURN_MSG_INNER(error, "invoke src CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
-    error = stm->Context_()->CheckMemAlign(dst, type);
+    error = ctx->CheckMemAlign(dst, type);
     ERROR_RETURN_MSG_INNER(error, "invoke dst CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -107,6 +109,10 @@ rtError_t SubmitReduceTask(void * const dst, const void * const src, const uint6
 
 rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Mem write value failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    (void)ctx;
     UNUSED(flag);
 
     rtWriteValueInfo_t info;
@@ -119,6 +125,10 @@ rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const 
 
 rtError_t MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Mem wait value failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    (void)ctx;
     return CondMemWaitValue(devAddr, value, flag, stm);
 }
 
@@ -126,11 +136,14 @@ rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t c
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Reduce async failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = CheckReduceCapability(stm, kind, type);
     if (error != RT_ERROR_NONE) {
         return error;
     }
-    error = CheckReduceAlign(stm, src, dst, type);
+    error = CheckReduceAlign(ctx, src, dst, type);
     if (error != RT_ERROR_NONE) {
         return error;
     }
