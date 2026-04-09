@@ -22,6 +22,7 @@
 #include "dev_info_manage.h"
 #include "global_state_manager.hpp"
 #include "stream_mem_pool.hpp"
+#include "quota_context_manager.hpp"
 #ifdef XPU_UT
 #include "tprt.hpp"
 #endif
@@ -127,6 +128,23 @@ static void DestroyPoolRegistryImpl(void *soHandle)
     return;
 }
 
+static void DestroyQuotaCtxManagerImpl(void *soHandle)
+{
+    UNUSED(soHandle);
+    RT_LOG(RT_LOG_INFO, "Start to destroy all QuotaCtx resources.");
+    QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
+    auto it = quotaMgr.quotaCtxs_.begin();
+    while (it != quotaMgr.quotaCtxs_.end()) {
+        QuotaCtx* ctx = *it;
+        ++it;
+        quotaMgr.QuotaCtxDestroy(ctx);
+    }
+
+    quotaMgr.ReleaseQuotaMemory();
+
+    RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
+}
+
 #else
 static const std::string LIBRUNTIME_SO_NAME = "libruntime_v100.so";  // default so name
 using ConstructFunc = Runtime *(*)();
@@ -230,6 +248,23 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
     return;
 }
 
+static void DestroyQuotaCtxManagerImpl(void *soHandle)
+{
+    if (soHandle == nullptr) {
+        RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
+        return;
+    }
+    DesConstructPool const func = RtPtrToPtr<DesConstructPool, void *>(mmDlsym(soHandle, "DestroyQuotaCtxManagerImpl"));
+    if (func == nullptr) {
+        const std::string libSoName = GetLibRuntimeSoName();
+        RT_LOG(RT_LOG_ERROR, "No symbol found in %s.", libSoName.c_str());
+        return;
+    }
+    func();
+    RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
+    return;
+}
+
 #endif
 
 #ifndef CFG_DEV_PLATFORM_PC
@@ -258,6 +293,7 @@ RuntimeKeeper::~RuntimeKeeper()
 {
     g_isRuntimeKeeperExiting = true;
     try {
+        DestroyQuotaCtxManagerImpl(soHandle_);
         DestroyPoolRegistryImpl(soHandle_);
         DestroyRuntimeImpl(runtime_, soHandle_);
     } catch (...) {}
