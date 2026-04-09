@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@ constexpr int32_t MAX_REPORT_TIMEOUT_CNT = 36;
 
 namespace cce {
 namespace runtime {
-static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitDavidLite(rtSocType_t socType, RtMacroValue &value)
 {
     UNUSED(socType);
     uint32_t rtsqDepth = 2049U;
@@ -41,10 +41,10 @@ static void MacroInitDavid(rtSocType_t socType, RtMacroValue &value)
     value.rsvAicpuStreamNum = 0U;
 }
 
-static DevDynInfoProcFunc CHIP_DAVID_PROC_FUNC = {
-    .macroInitFunc = &MacroInitDavid,
+static DevDynInfoProcFunc CHIP_DAVID_LITE_PROC_FUNC = {
+    .macroInitFunc = &MacroInitDavidLite,
 };
 
-REGISTER_DEV_INFO_PROC_FUNC(CHIP_DAVID, CHIP_DAVID_PROC_FUNC);
+REGISTER_DEV_INFO_PROC_FUNC(CHIP_DV100_LITE, CHIP_DAVID_LITE_PROC_FUNC);
 }
 }

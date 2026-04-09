@@ -32,7 +32,7 @@ static constexpr RtDevInfo DEV_INFO_350[] = {
 BATCH_REGISTER_DEV_INFO(DEV_INFO_350, sizeof(DEV_INFO_350) / sizeof(RtDevInfo));
 REGISTER_PLATFORM_LIB_INFO(CHIP_DV100_LITE, "libruntime_v200.so");
 
-const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
+const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_LITE_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DFX_REPORT_RAS,
     RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH,
@@ -133,7 +133,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D
 };
 
-REGISTER_CHIP_FEATURE_SET(CHIP_DV100_LITE, CHIP_DAVID_FEATURE);
+REGISTER_CHIP_FEATURE_SET(CHIP_DV100_LITE, CHIP_DAVID_LITE_FEATURE);
 
 constexpr uint32_t TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP = 23;
 static constexpr uint32_t RT_STARS_MAX_KERNEL_CREDIT_UINT32 = 254U; // STARS MAX KERNEL_CREDIT = 255.
@@ -142,7 +142,7 @@ static constexpr double RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296; // 2
 static constexpr int32_t KERNEL_CUSTOM_STACK_SIZE_MAX = 131072U; // 128KB
 static constexpr size_t MEMCPY_DESC_SIZE_V2 = 64U;
 
-static const DevProperties CHIP_DAVID_PROPERTIES = {
+static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
     .pthreadStackSize = 0U,
@@ -164,8 +164,8 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .mc2FeatureFlag = TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP,
     .stackPhyBase = RT_SCALAR_BUFFER_SIZE_32K_75,
     .maxCustomerStackSize = KERNEL_CUSTOM_STACK_SIZE_MAX,
-    .aicNum = RT_DAVID_AICORE_NUM,
-    .aivNum = RT_DAVID_AIVECTOR_NUM,
+    .aicNum = RT_DAVID_LITE_AICORE_NUM,
+    .aivNum = RT_DAVID_LITE_AIVECTOR_NUM,
     .ringbufSize = DEVICE_RINGBUFFER_SIZE_ON_95_96,
     .hugeManagedFlag = SVM_HOST_AGENT,
     .memAllocPctraceFlag = MEM_SVM_HUGE,
@@ -242,6 +242,6 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
 };
 
-REGISTER_DEV_PROPERTIES(CHIP_DV100_LITE, CHIP_DAVID_PROPERTIES);
+REGISTER_DEV_PROPERTIES(CHIP_DV100_LITE, CHIP_DAVID_LITE_PROPERTIES);
 }  // namespace runtime
 }  // namespace cce
