@@ -31,6 +31,8 @@
 #include "stub_task.hpp"
 #include "global_state_manager.hpp"
 #include "raw_device.hpp"
+#include "context_manage.hpp"
+#include "context_protect.hpp"
 
 namespace {
 constexpr uint16_t TASK_RECLAIM_MAX_NUM = 64U;     // Max reclaim num per query.
@@ -603,7 +605,7 @@ rtError_t StarsEngine::MonitorTaskReclaim(uint16_t errorStreamId)
         return RT_ERROR_NONE;
     }
     if (stm->Context_() != nullptr) {
-        InnerThreadLocalContainer::SetCurCtx(stm->Context_());
+        Runtime::Instance()->SetInternalThreadContext(stm->Context_());
     }
     if (stm->GetPendingNum() == 0U || stm->IsBindDvppGrp()) {
         // dvpp task recycled by rtDvppWaitGroupReport
@@ -1152,8 +1154,14 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
         COND_PROC((error == RT_ERROR_STREAM_ABORT), return RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL);
         COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return RT_ERROR_DEVICE_ABORT_SYNC_TASK_FAIL);
         // ctx error, task already submit, return success.
-        Context * const ctx = stm->Context_();
-        const bool isReturnNoError = (error != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE);
+        bool isReturnNoError = false;
+        Context *ctx = stm->Context_();
+        rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+        if ((error != RT_ERROR_NONE) && (ctx != nullptr) &&
+            ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            isReturnNoError = (ctx->GetFailureError() != RT_ERROR_NONE);
+        }
         return isReturnNoError ? RT_ERROR_NONE : error;
     }
     // isStreamSync check need or not
@@ -1214,9 +1222,15 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
                           "device task abort, device_id=%u, stream_id=%d",
                           stm->Device_()->Id_(),
                           stm->Id_()); 
-        Context * const ctx = stm->Context_();
-        const bool isReturnNoError = (status != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE);
-        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<int32_t>(status));  
+        bool isReturnNoError = false;
+        Context *ctx = stm->Context_();
+        rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+        if ((status != RT_ERROR_NONE) && (ctx != nullptr) &&
+            ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            isReturnNoError = (ctx->GetFailureError() != RT_ERROR_NONE);
+        }
+        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<int32_t>(status));
         ERROR_RETURN(status, "context is abort, status=%#x.", static_cast<int32_t>(status));
 
         // default = RT_REPORT_STARS_TIMEOUT_TIME(ms)
@@ -1603,7 +1617,7 @@ void StarsEngine::ProcLogicCqReport(const rtLogicCqReport_t &logicCq, const bool
         Runtime::Instance()->SetWatchDogDevStatus(device_, RT_DEVICE_STATUS_ABNORMAL);
     }
     if (stm->IsSeparateSendAndRecycle()) {
-        InnerThreadLocalContainer::SetCurCtx(stm->Context_());
+        Runtime::Instance()->SetInternalThreadContext(stm->Context_());
         (void)RecycleSeparatedStmByFinishedId(stm, taskId, true);
         if (isExceptionFlag) {
             stm->EnterFailureAbort();

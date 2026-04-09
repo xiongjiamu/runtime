@@ -72,6 +72,7 @@
 #include "task_scheduler_error.h"
 #undef protected
 #undef private
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -233,7 +234,7 @@ protected:
         rtInstance->SetIsUserSetSocVersion(false);
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalContainer::SetRtChipType(g_chipType);
         GlobalMockObject::verify();
     }
@@ -284,7 +285,7 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         GlobalMockObject::verify();
@@ -335,7 +336,7 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtStreamDestroy(streamHandle_);
         rtInstance->DeviceRelease(dev_);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         rtInstance->SetDisableThread(g_disableThread);
@@ -395,7 +396,7 @@ protected:
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
@@ -448,7 +449,7 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         GlobalMockObject::verify();
@@ -497,7 +498,7 @@ protected:
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->DeviceRelease(dev_);
         rtInstance->SetDisableThread(g_disableThread);
@@ -1791,7 +1792,7 @@ protected:
     static void TearDownTestCase()
     {
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetDisableThread(g_disableThread);
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
@@ -4018,7 +4019,7 @@ protected:
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -4068,7 +4069,7 @@ protected:
 
     static void TearDownTestCase()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
