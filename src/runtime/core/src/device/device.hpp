@@ -265,7 +265,7 @@ public:
  	            (platformType == PLATFORM_DAVID_950DT_9585) || (platformType == PLATFORM_DAVID_950DT_9586) ||
  	            (platformType == PLATFORM_DAVID_950DT_9583) || (platformType == PLATFORM_DAVID_950DT_9571) ||
  	            (platformType == PLATFORM_DAVID_950DT_9573) || (platformType == PLATFORM_DAVID_950DT_950X) ||
- 	  	        (platformType == PLATFORM_DAVID_950DT_950Y));
+ 	  	        (platformType == PLATFORM_DAVID_950DT_950Y) || (platformType == PLATFORM_MC32DM11A));
     }
 
     void SetDevType(bool isAddrFlatDev) const
