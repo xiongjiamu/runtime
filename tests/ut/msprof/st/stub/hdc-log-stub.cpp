@@ -23,7 +23,7 @@ const std::map<int, std::string> LOG_LEVEL_INFO = {
     {DLOG_EVENT, "EVENT"},
 };
 
-int g_log_level = DLOG_ERROR;
+int g_log_level = DLOG_INFO;
 
 void DlogErrorInner(int moduleId, const char *format, ...) {
     va_list args;
