@@ -30,7 +30,10 @@ uint32_t Model::ModelGetNodes(void) const
 
 rtError_t Model::ModelDebugDotPrint(void) const
 {
-    const uint32_t deviceId = context_->Device_()->Id_();
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "model dot print failed, model context is invalid, model_id=%d.", id_);
+    const uint32_t deviceId = ctxGuard->Device_()->Id_();
     RT_LOG(RT_LOG_EVENT, "model dot print begin, device_id=%u, model_id=%d.", deviceId, id_);
 
     for (Stream * const stm : streams_) {
@@ -49,7 +52,10 @@ rtError_t Model::ModelDebugDotPrint(void) const
 
 rtError_t Model::ModelDebugJsonPrint(const char* path, const unsigned int flags) const
 {
-    const uint32_t deviceId = context_->Device_()->Id_();
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "model json print failed, model context is invalid, model_id=%d.", id_);
+    const uint32_t deviceId = ctxGuard->Device_()->Id_();
     RT_LOG(RT_LOG_EVENT, "model json print begin, device_id=%u, model_id=%d.", deviceId, id_);
 
     std::string realFilePath = RealPathForFileNotExists(path);

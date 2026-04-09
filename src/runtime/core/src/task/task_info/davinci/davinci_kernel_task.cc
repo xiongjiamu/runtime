@@ -1190,13 +1190,15 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
         }
 
         Context *const contextPtr = Runtime::Instance()->GetPriCtxByDeviceId(devId, tsId);
-        if (unlikely(contextPtr == nullptr)) {
+        if (unlikely((contextPtr == nullptr) ||
+            !ContextManage::CheckContextIsValid(contextPtr, true, ContextAccessMode::INTERNAL))) {
             STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE,
                 "[DFX_INFO]AI Core kernel execution failed, device_id=%u, stream_id=%d, report_stream_id=%d, task_id=%u,"
-                " flip_num=%hu, fault kernel_name=%s, fault kernel info ext=%s, ctx is NULL!", devId, streamId,
+                " flip_num=%hu, fault kernel_name=%s, fault kernel info ext=%s, ctx is invalid!", devId, streamId,
                 reportStream->Id_(), taskId, taskInfo->flipNum, kernelNameStr.c_str(), kernelInfoExt.c_str());
             return;
         }
+        const ContextProtect contextProtect(contextPtr, ContextProtect::RefMode::EXISTING_IN_USE_REF);
         Module *const modulePtr = contextPtr->GetModule(programPtr);
         if (unlikely(modulePtr == nullptr)) {
             STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE,

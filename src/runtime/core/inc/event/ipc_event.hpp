@@ -83,6 +83,10 @@ public :
     {
         return context_;
     }
+    uint64_t CtxEpoch_() const override
+    {
+        return ctxEpoch_;
+    }
     uint64_t GetEventFlag() const override
     {
         return eventFlag_;
@@ -142,6 +146,7 @@ protected:
     Device           *device_;
     uint64_t         eventFlag_;
     Context          *context_;
+    uint64_t         ctxEpoch_;
 private:
     void* ipcHandlePa_;
     IpcHandleVa* ipcHandleVa_;
