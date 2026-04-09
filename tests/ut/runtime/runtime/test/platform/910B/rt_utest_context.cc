@@ -2504,7 +2504,7 @@ TEST_F(CloudV2ContextTest, NONFAIL_SYNCHRONIZE_TEST)
 TEST_F(CloudV2ContextTest, ContextProtect_delete)
 {
     Context *ctx = nullptr;
-    ContextProtect *ctxProtect = new ContextProtect(ctx);
+    ContextProtect *ctxProtect = new ContextProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
     EXPECT_NE(ctxProtect, nullptr);
     delete ctxProtect;
 }
