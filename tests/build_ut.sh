@@ -324,9 +324,15 @@ run_ut() {
       rm -rf ${BASEPATH}/cov
       mkdir -p ${BASEPATH}/cov
       echo "WARNING: If an error occurs due to the version of the lcov tool, please select the appropriate parameters according to the prompts for adaptation."
-      lcov -c -d ${ut_dir} -o cov/tmp.info
+      local lcov_capture_ignore_errors="gcov,source,negative"
+      local lcov_remove_ignore_errors="unused"
+      if lcov --help 2>&1 | grep -qw "mismatch"; then
+        lcov_capture_ignore_errors="mismatch,${lcov_capture_ignore_errors}"
+        lcov_remove_ignore_errors="mismatch,${lcov_remove_ignore_errors}"
+      fi
+      lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors ${lcov_capture_ignore_errors}
       lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
-        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info
+        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info --ignore-errors ${lcov_remove_ignore_errors}
       cd ${BASEPATH}/cov
       genhtml coverage.info
     fi
