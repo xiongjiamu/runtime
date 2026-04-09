@@ -1280,7 +1280,7 @@ target_compile_definitions(intf_llt_pub INTERFACE
 target_compile_options(intf_llt_pub INTERFACE
     -g
     -w
-    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
+    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -fprofile-update=atomic -ftest-coverage>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fno-omit-frame-pointer -static-libasan -fsanitize=undefined -static-libubsan -fsanitize=leak -static-libtsan>
     -fPIC
     -pipe

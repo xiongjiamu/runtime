@@ -324,9 +324,43 @@ run_ut() {
       rm -rf ${BASEPATH}/cov
       mkdir -p ${BASEPATH}/cov
       echo "WARNING: If an error occurs due to the version of the lcov tool, please select the appropriate parameters according to the prompts for adaptation."
-      lcov -c -d ${ut_dir} -o cov/tmp.info
-      lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
-        "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info
+      local lcov_help_text
+      local lcov_capture_ignore_errors=""
+      local lcov_remove_ignore_errors=""
+      lcov_help_text="$(lcov --help 2>&1)"
+
+      append_ignore_error() {
+        local ignore_errors_var="$1"
+        local ignore_error_type="$2"
+        local current_ignore_errors="${!ignore_errors_var}"
+        if printf '%s\n' "${lcov_help_text}" | grep -qw "${ignore_error_type}"; then
+          if [ -n "${current_ignore_errors}" ]; then
+            printf -v "${ignore_errors_var}" "%s,%s" "${current_ignore_errors}" "${ignore_error_type}"
+          else
+            printf -v "${ignore_errors_var}" "%s" "${ignore_error_type}"
+          fi
+        fi
+      }
+
+      append_ignore_error lcov_capture_ignore_errors "mismatch"
+      append_ignore_error lcov_capture_ignore_errors "gcov"
+      append_ignore_error lcov_capture_ignore_errors "source"
+      append_ignore_error lcov_capture_ignore_errors "negative"
+      append_ignore_error lcov_remove_ignore_errors "mismatch"
+      append_ignore_error lcov_remove_ignore_errors "unused"
+
+      if [ -n "${lcov_capture_ignore_errors}" ]; then
+        lcov -c -d ${ut_dir} -o cov/tmp.info --ignore-errors ${lcov_capture_ignore_errors}
+      else
+        lcov -c -d ${ut_dir} -o cov/tmp.info
+      fi
+      if [ -n "${lcov_remove_ignore_errors}" ]; then
+        lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
+          "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info --ignore-errors ${lcov_remove_ignore_errors}
+      else
+        lcov -r cov/tmp.info '/usr/*' "${OUTPUT_PATH}/*" "${BASEPATH}/tests/*" \
+          "${ASCEND_3RD_LIB_PATH}/*" "${BASEPATH}/build/*" -o cov/coverage.info
+      fi
       cd ${BASEPATH}/cov
       genhtml coverage.info
     fi
