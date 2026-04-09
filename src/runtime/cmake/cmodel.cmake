@@ -159,6 +159,7 @@ set(libruntime_cmodel_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
+    ${RUNTIME_CORE_DIR}/src/context/quota_context_manager.cc
 )
 
 set(libruntime_cmodel_stream_common_src_files
@@ -376,6 +377,7 @@ set(libruntime_cmodel_v200_src_files
 
     ${RUNTIME_CORE_DIR}/src/config.cc
     ${RUNTIME_CORE_DIR}/src/context/context.cc
+    ${RUNTIME_CORE_DIR}/src/context/quota_context_manager.cc
     ${RUNTIME_CORE_DIR}/src/device/device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_res_camodel.cc
