@@ -45,7 +45,13 @@ protected:
         MOCKER_CPP_VIRTUAL(curCtx->Device_(), &Device::GetDevRunningState).stubs().will(returnValue(1U));
         StubClearHalSqSendAndRecvCnt(0);
         rtDeviceReset(0);
-        GlobalMockObject::verify();
+        // MOCKER_CPP_VIRTUAL above stubs the device's virtual GetDevRunningState
+        // for the lifetime of this mock object. If we only call verify() here
+        // the stub stays installed on the (potentially reused) device pointer
+        // and bleeds into the next test suite, where the post-refactor SetUp
+        // path queries device running state during context bring-up and hangs
+        // when it perpetually sees DEV_RUNNING_DOWN. Reset clears the stub.
+        GlobalMockObject::reset();
         (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtInstance->SetDisableThread(disableFlag_);

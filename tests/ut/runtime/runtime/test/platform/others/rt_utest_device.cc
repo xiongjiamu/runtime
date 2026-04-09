@@ -31,6 +31,7 @@
 #undef private
 #undef protected
 #include "rdma_task.h"
+#include <vector>
 
 using namespace testing;
 using namespace cce::runtime;
@@ -67,6 +68,33 @@ public:
     static uint16_t g_sId;
     static uint16_t g_tId;
     static uint32_t g_printType;
+
+    static TaskInfo *AllocFakeTask(Device *device, Stream *stm, tsTaskType_t taskType, rtError_t &error,
+        std::vector<TaskInfo *> &tasks)
+    {
+        TaskInfo *task = device->GetTaskFactory()->Alloc(stm, taskType, error);
+        if (task != nullptr) {
+            tasks.emplace_back(task);
+        }
+        return task;
+    }
+
+    static void DeleteFakeStreamAndTaskRes(Device *device, Stream *&stm, std::vector<TaskInfo *> &tasks)
+    {
+        if ((device != nullptr) && (stm != nullptr) && (device->GetTaskFactory() != nullptr) &&
+            (device->GetTaskFactory()->GetAllocator() != nullptr)) {
+            for (TaskInfo *task : tasks) {
+                if (task != nullptr) {
+                    device->GetTaskFactory()->GetAllocator()->FreeById(stm, static_cast<int32_t>(task->id),
+                        task->bindFlag != 0U);
+                }
+            }
+        }
+        tasks.clear();
+        delete stm;
+        stm = nullptr;
+    }
+
     static rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size, rtMemcpyKind_t kind)
     {
         if (g_case_num == 0) {
@@ -382,8 +410,9 @@ TEST_F(ChipDeviceTest, PrintSnapshotInfo)
 
     Stream *stm = new Stream(device, 1);
     stm->streamId_ = 1;
+    std::vector<TaskInfo *> tasks;
     rtError_t error;
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_EVENT_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_EVENT_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
 
     g_printType = 0;
@@ -393,37 +422,37 @@ TEST_F(ChipDeviceTest, PrintSnapshotInfo)
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 4;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 5;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_WAIT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_WAIT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 6;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICORE, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 7;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICPU, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 8;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_MODEL_END_GRAPH, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_MODEL_END_GRAPH, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 9;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -431,7 +460,7 @@ TEST_F(ChipDeviceTest, PrintSnapshotInfo)
 
     DELETE_A(errorProc->deviceRingBufferAddr_);
     delete errorProc;
-    delete stm;
+    DeleteFakeStreamAndTaskRes(device, stm, tasks);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
     rtInstance->SetChipType(chipOld);
     GlobalContainer::SetRtChipType(chipOld);
@@ -478,37 +507,38 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_test)
 
     Stream *stm = new Stream(device, 1);
     stm->streamId_ = 1;
+    std::vector<TaskInfo *> tasks;
     g_printType = 2;
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICORE, error, tasks);
     device->SetSnapshotFlag(true);
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_EVENT_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_EVENT_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 3;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 4;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 5;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_WAIT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_WAIT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 6;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICPU, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 7;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -521,7 +551,7 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_test)
     errorProc->deviceRingBufferAddr_ = hostAddr.get();
     EXPECT_NE(errorProc->deviceRingBufferAddr_, nullptr);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICPU, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 7;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -529,7 +559,7 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_test)
 
     error = errorProc->ProcCleanRingbuffer();
     delete errorProc;
-    delete stm;
+    DeleteFakeStreamAndTaskRes(device, stm, tasks);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
     rtInstance->SetChipType(chipOld);
     GlobalContainer::SetRtChipType(chipOld);
@@ -558,19 +588,20 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_add)
 
     Stream *stm = new Stream(device, 1);
     stm->streamId_ = 1;
+    std::vector<TaskInfo *> tasks;
     g_printType = 2;
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICORE, error, tasks);
     device->SetSnapshotFlag(true);
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_EVENT_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_EVENT_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 3;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 4;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -579,7 +610,7 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_add)
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 4;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -588,19 +619,19 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_add)
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_RECORD, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_RECORD, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 5;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_WAIT, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_NOTIFY_WAIT, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 6;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
+    AllocFakeTask(device, stm, TS_TASK_TYPE_KERNEL_AICPU, error, tasks);
     device->SetSnapshotFlag(true);
     g_printType = 7;
     error = errorProc->PrintStreamTimeoutSnapshotInfo();
@@ -608,7 +639,7 @@ TEST_F(ChipDeviceTest, PrintStreamTimeoutSnapshotInfo_add)
 
     DELETE_A(errorProc->deviceRingBufferAddr_);
     delete errorProc;
-    delete stm;
+    DeleteFakeStreamAndTaskRes(device, stm, tasks);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
     rtInstance->SetChipType(chipOld);
     GlobalContainer::SetRtChipType(chipOld);

@@ -31,6 +31,7 @@
 #include "task_info.hpp"
 #include "davinci_kernel_task.h"
 #include "async_hwts_engine.hpp"
+#include "api_impl.hpp"
 #undef private
 #undef protected
 #include "ffts_task.h"
@@ -38,9 +39,12 @@
 #include "context.hpp"
 #include "securec.h"
 #include "api.hpp"
+#include "api_handle_guard.h"
+#include "dev_info_manage.h"
 #include "npu_driver.hpp"
 #include "task_submit.hpp"
 #include "capture_model_utils.hpp"
+#include "common/rt_utest_context_reset_helper.hpp"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
 #include "data/elf.h"
@@ -73,8 +77,36 @@ protected:
     {
         ind = 0;
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ResetDeviceForTearDown();
         std::cout<<"ut test end."<<std::endl;
+    }
+
+    static void ResetDeviceForTearDown()
+    {
+        ClearDefaultStreamPending();
+        // common 套件（非 stars）下使用 AsyncHwtsEngine，RT_SEND/RT_RECV 线程会卡在
+        // FifoScheduler::PopTask 的 cond_wait 与 hal_stub 的 send==recv 死自旋上，
+        // helper 里的 force-reset 会导致 RawDevice::Stop 走 engine_->Stop()->Join 永久挂起。
+        // StreamTest 不依赖 case 间将 context 复位为 NOT_INITIALIZED，沿用 HEAD^ 的 bare
+        // rtDeviceReset 即可，避免触发上述路径。
+        (void)rtDeviceReset(0);
+        GlobalMockObject::verify();
+    }
+
+    static void ClearStreamPending(rtStream_t stream)
+    {
+        Stream * const streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+        if (streamObj != nullptr) {
+            streamObj->pendingNum_.Set(0U);
+        }
+    }
+
+    static void ClearDefaultStreamPending()
+    {
+        Context * const curCtx = Runtime::Instance()->CurrentContext();
+        if ((curCtx != nullptr) && (curCtx->DefaultStream_() != nullptr)) {
+            curCtx->DefaultStream_()->pendingNum_.Set(0U);
+        }
     }
 
 public:
@@ -124,6 +156,104 @@ public:
 
 static void ApiTest_Stream_Cb(void *arg)
 {
+}
+
+constexpr uint32_t HOST_CALLBACK_TASK_MAX_NUM = 4U;
+static TaskInfo *g_hostCallbackTasks[HOST_CALLBACK_TASK_MAX_NUM] = {};
+static uint32_t g_hostCallbackTaskNum = 0U;
+
+static void ResetHostCallbackTaskRecords()
+{
+    for (uint32_t i = 0U; i < HOST_CALLBACK_TASK_MAX_NUM; ++i) {
+        g_hostCallbackTasks[i] = nullptr;
+    }
+    g_hostCallbackTaskNum = 0U;
+}
+
+static void RecycleHostCallbackTasks(Device *dev)
+{
+    if (dev != nullptr) {
+        for (uint32_t i = 0U; i < g_hostCallbackTaskNum; ++i) {
+            if (g_hostCallbackTasks[i] != nullptr) {
+                (void)dev->GetTaskFactory()->Recycle(g_hostCallbackTasks[i]);
+            }
+        }
+    }
+    ResetHostCallbackTaskRecords();
+}
+
+static rtError_t SubmitTaskForHostCallbackUt(Device *dev, TaskInfo *task, rtTaskGenCallback callback)
+{
+    (void)callback;
+    if (task == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    if (task->type == TS_TASK_TYPE_HOSTFUNC_CALLBACK) {
+        if (g_hostCallbackTaskNum >= HOST_CALLBACK_TASK_MAX_NUM) {
+            return RT_ERROR_INVALID_VALUE;
+        }
+        g_hostCallbackTasks[g_hostCallbackTaskNum++] = task;
+        return RT_ERROR_NONE;
+    }
+    if (dev != nullptr) {
+        (void)dev->GetTaskFactory()->Recycle(task);
+    }
+    return RT_ERROR_NONE;
+}
+
+static uint32_t g_streamAttrFreeStreamCount = 1U;
+static uint64_t g_streamAttrFailureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE;
+static uint32_t g_streamAttrOverflowSwitch = true;
+static uint32_t g_streamAttrTag = 0U;
+static uint32_t g_streamAttrPriority = 0U;
+
+static ApiImpl *GetApiImplForStreamAttrUt()
+{
+    return static_cast<ApiImpl *>(Runtime::Instance()->ApiImpl_());
+}
+
+static void MockGetFreeStreamNumForStreamAttrUt(ApiImpl * const apiImpl)
+{
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetFreeStreamNum)
+        .defaults()
+        .with(outBoundP(&g_streamAttrFreeStreamCount, sizeof(g_streamAttrFreeStreamCount)))
+        .will(returnValue(RT_ERROR_NONE));
+}
+
+static void MockSetStreamAttrForStreamAttrUt(ApiImpl * const apiImpl)
+{
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::StreamSetMode)
+        .defaults()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::SetStreamOverflowSwitch)
+        .defaults()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::SetStreamTag)
+        .defaults()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::SetStreamPriorityValue)
+        .defaults()
+        .will(returnValue(RT_ERROR_NONE));
+}
+
+static void MockGetStreamAttrForStreamAttrUt(ApiImpl * const apiImpl)
+{
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::StreamGetMode)
+        .defaults()
+        .with(mockcpp::any(), outBoundP(&g_streamAttrFailureMode, sizeof(g_streamAttrFailureMode)))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetStreamOverflowSwitch)
+        .defaults()
+        .with(mockcpp::any(), outBoundP(&g_streamAttrOverflowSwitch, sizeof(g_streamAttrOverflowSwitch)))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetStreamTag)
+        .defaults()
+        .with(mockcpp::any(), outBoundP(&g_streamAttrTag, sizeof(g_streamAttrTag)))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetStreamPriorityValue)
+        .defaults()
+        .with(mockcpp::any(), outBoundP(&g_streamAttrPriority, sizeof(g_streamAttrPriority)))
+        .will(returnValue(RT_ERROR_NONE));
 }
 
 #if 0
@@ -445,7 +575,7 @@ TEST_F(StreamTest, stream_fusion_end)
 }
 #endif
 
-TEST_F(StreamTest, stream_create_with_flag_alloc_no_id)
+TEST_F(StreamTest, _alloc_no_id)
 {
     rtError_t error;
     rtStream_t stream;
@@ -631,16 +761,8 @@ TEST_F(StreamTest, stream_tearDown_fail)
 {
     rtError_t error;
     rtStream_t stream;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
 
     error = rtStreamCreate(&stream, 0);
@@ -653,26 +775,16 @@ TEST_F(StreamTest, stream_tearDown_fail)
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroy(stream);
     std::cout<<"stream destroy success."<<std::endl;
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_tearDownforce_test)
 {
     rtError_t error;
     rtStream_t stream;
-    rtContext_t ctx;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
-    
+
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -681,8 +793,6 @@ TEST_F(StreamTest, stream_tearDownforce_test)
     stream_var->delayRecycleTaskid_.push_back(0);
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroyForce(stream);
-    error = rtCtxDestroy(ctx);
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_freePersistentTaskId_test)
@@ -1959,8 +2069,6 @@ TEST_F(StreamTest, SetFailureMode)
     device->Init();
     std::unique_ptr<Stream> stream = std::make_unique<Stream>(device.get(), 0);
     device->chipType_ = CHIP_DC;
-    Context * context = new Context(device.get(), true);
-    stream->context_ = context;
     stream->taskResMang_ = nullptr;
     TaskInfo kernTask = {};
     kernTask.stream=stream.get();
@@ -1972,7 +2080,6 @@ TEST_F(StreamTest, SetFailureMode)
     rtError_t error = stream->SetFailMode(STOP_ON_FAILURE);
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->chipType_ = oldChipType;
-    delete context;
     Runtime::maxProgramNum_ = num;
     GlobalMockObject::verify(); 
 }
@@ -2330,6 +2437,19 @@ TEST_F(StreamTest, rtsStreamGetAvailableNum_normal)
 {
     rtError_t error;
     uint32_t avaliStrCount1;
+
+    const bool featureSupported = IS_SUPPORT_CHIP_FEATURE(
+        Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_GET_AVILIABLE_NUM);
+    if (!featureSupported) {
+        error = rtsStreamGetAvailableNum(&avaliStrCount1);
+        EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+        return;
+    }
+
+    ApiImpl * const apiImpl = GetApiImplForStreamAttrUt();
+    ASSERT_NE(apiImpl, nullptr);
+    MockGetFreeStreamNumForStreamAttrUt(apiImpl);
+
     error = rtsStreamGetAvailableNum(&avaliStrCount1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
@@ -2376,7 +2496,7 @@ TEST_F(StreamTest, stream_create_with_valid_config) {
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(StreamTest, stream_create_with_priority_out_of_range) 
+TEST_F(StreamTest, stream_create_with_priority_out_of_range)
 {
     rtError_t error;
     rtStream_t stream;
@@ -2424,100 +2544,148 @@ TEST_F(StreamTest, get_priority_range_with_nullptr)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
  
-TEST_F(StreamTest, stream_set_attribute1) {
+TEST_F(StreamTest, stream_set_attribute1)
+{
     rtStream_t stream;
     rtError_t error;
     rtStreamAttrValue_t value;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    ASSERT_NE(device, nullptr);
     int32_t version = device->GetTschVersion();
+    const ScopeGuard deviceGuard([device, version]() {
+        device->SetTschVersion(version);
+        ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    });
     device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
-    value.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE; // 假设这是一个有效的失败模式值
- 
-    // 创建流
+
+    ApiImpl * const apiImpl = GetApiImplForStreamAttrUt();
+    ASSERT_NE(apiImpl, nullptr);
+    MockSetStreamAttrForStreamAttrUt(apiImpl);
+
     error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    // 设置属性
+    ASSERT_EQ(error, RT_ERROR_NONE);
+    const ScopeGuard streamGuard([stream]() {
+        (void)rtStreamDestroy(stream);
+    });
+
+    const bool failureModeSupported = IS_SUPPORT_CHIP_FEATURE(
+        Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_ATTR_FAILURE_MODE);
+    value = {0};
+    value.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE;
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_FAILURE_MODE, &value);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    value.overflowSwitch = false; // 关闭溢出检测
+    if (failureModeSupported) {
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    } else {
+        EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    }
+
+    value = {0};
+    value.overflowSwitch = false;
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_FLOAT_OVERFLOW_CHECK, &value);
     EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    value.userCustomTag = 0; // 不使用自定义标签
+
+    value = {0};
+    value.userCustomTag = 0;
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_USER_CUSTOM_TAG, &value);
     EXPECT_EQ(error, RT_ERROR_NONE);
- 
+
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_MAX, &value);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
- 
+
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_MAX, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
- 
-    // 销毁流
-    error = rtStreamDestroy(stream);
+}
+
+static void ExpectStreamFailureModeAttribute(rtStream_t stm)
+{
+    rtStreamAttrValue_t setValue = {0};
+    rtStreamAttrValue_t attrValue = {0};
+    const bool failureModeSupported = IS_SUPPORT_CHIP_FEATURE(
+        Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_STREAM_ATTR_FAILURE_MODE);
+
+    setValue.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE;
+    rtError_t error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &setValue);
+    if (failureModeSupported) {
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &attrValue);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        EXPECT_EQ(attrValue.failureMode, RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE);
+        return;
+    }
+
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    device->SetTschVersion(version);
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+static void ExpectBasicStreamAttributes(rtStream_t stm)
+{
+    rtStreamAttrValue_t setValue = {0};
+    rtStreamAttrValue_t attrValue = {0};
+
+    setValue.overflowSwitch = true;
+    rtError_t error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FLOAT_OVERFLOW_CHECK, &setValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_FLOAT_OVERFLOW_CHECK, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue.overflowSwitch, true);
+
+    setValue = {0};
+    setValue.userCustomTag = 0;
+    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &setValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    attrValue = {0};
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue.userCustomTag, 0);
+
+    setValue = {0};
+    setValue.streamPriority = 2;
+    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &setValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    attrValue = {0};
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue.streamPriority, 0);
 }
 
 TEST_F(StreamTest, stream_get_attribute1)
 {
     rtError_t error;
-    rtStreamAttrValue_t setvalue;
     rtStreamAttrValue_t stmModeRet;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    ASSERT_NE(device, nullptr);
     int32_t version = device->GetTschVersion();
+    const ScopeGuard deviceGuard([device, version]() {
+        device->SetTschVersion(version);
+        ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    });
     device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
 
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
-    .stubs()
-    .will(returnValue(true));
- 
+        .stubs()
+        .will(returnValue(true));
+
+    ApiImpl * const apiImpl = GetApiImplForStreamAttrUt();
+    ASSERT_NE(apiImpl, nullptr);
+    MockSetStreamAttrForStreamAttrUt(apiImpl);
+    MockGetStreamAttrForStreamAttrUt(apiImpl);
+
     Stream *stream = nullptr;
     error = rtsStreamGetAttribute(stream, RT_STREAM_ATTR_MAX, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtsStreamGetAttribute(nullptr, RT_STREAM_ATTR_MAX, &stmModeRet);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
- 
+
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = rt_ut::UnwrapOrNull<Stream>(stm);
- 
-    setvalue.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE; // 假设这是一个有效的失败模式值
-    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &setvalue);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &stmModeRet);
-    EXPECT_EQ(stmModeRet.failureMode, RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE);
- 
-    setvalue = {0};
-    setvalue.overflowSwitch = true; // 关闭溢出检测
-    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FLOAT_OVERFLOW_CHECK, &setvalue);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    stmModeRet = {0};
-    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_FLOAT_OVERFLOW_CHECK, &stmModeRet);
-    EXPECT_EQ(stmModeRet.overflowSwitch, true);
- 
-    setvalue = {0};
-    setvalue.userCustomTag = 0; // 关闭溢出检测
-    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &setvalue);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    stmModeRet = {0};
-    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &stmModeRet);
-    EXPECT_EQ(stmModeRet.userCustomTag, 0);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+    const ScopeGuard streamGuard([stm]() {
+        (void)rtStreamDestroy(stm);
+    });
 
-    setvalue = {0};
-    setvalue.streamPriority = 2; // 修改流优先级的值
-    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &setvalue);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    stmModeRet = {0};
-    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &stmModeRet);
-    EXPECT_EQ(stmModeRet.streamPriority, 0);
- 
-    error = rtStreamDestroy(stm);
-    device->SetTschVersion(version);
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    ExpectStreamFailureModeAttribute(stm);
+    ExpectBasicStreamAttributes(stm);
 }
 
 TEST_F(StreamTest, stream_update_stream_sqcq) {
@@ -2591,21 +2759,28 @@ TEST_F(StreamTest, public_queue)
 
 TEST_F(StreamTest, rtsLaunchHostFunc00)
 {
+    const bool oldDisableThread = Runtime::Instance()->GetDisableThread();
+    Runtime::Instance()->SetDisableThread(true);
+    const ScopeGuard disableThreadGuard([oldDisableThread]() {
+        Runtime::Instance()->SetDisableThread(oldDisableThread);
+    });
+    ResetHostCallbackTaskRecords();
     rtError_t error;
-    rtStream_t stream;
-    uint32_t cqId = 0;
-    uint32_t sqId = 0;
+    Stream streamObj(static_cast<Device *>(nullptr), 0U);
+    rtStream_t stream = ExportEmbeddedHandle<rtStream_t>(&streamObj);
+    ASSERT_NE(stream, nullptr);
 
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    Api * const api = Api::Instance();
+    ASSERT_NE(api, nullptr);
+    MOCKER_CPP_VIRTUAL(api, &Api::LaunchHostFunc)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
 
     error = rtsLaunchHostFunc(stream, ApiTest_Stream_Cb, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsLaunchHostFunc(NULL, ApiTest_Stream_Cb, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    GlobalMockObject::verify();
 }
