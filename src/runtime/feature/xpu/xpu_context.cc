@@ -55,7 +55,9 @@ rtError_t XpuContext::TearDownStream(Stream *stm, bool flag) const
 
 rtError_t XpuContext::Setup()
 {
+    SetState(ContextState::INITIALIZING);
     SetCtxMode(STOP_ON_FAILURE);
+    SetState(ContextState::ACTIVE);
     return RT_ERROR_NONE;
 }
 
