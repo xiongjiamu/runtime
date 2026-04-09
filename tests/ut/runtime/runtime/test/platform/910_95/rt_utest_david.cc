@@ -44,6 +44,7 @@
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
 #include "arg_manage_david.hpp"
+#include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
 #include "driver.hpp"
@@ -51,6 +52,9 @@
 #include "cmo_task.h"
 #include "stream_task.h"
 #include "rt_unwrap.h"
+#include "task/task_info.hpp"
+#include "device/device_error_inner_data.hpp"
+#include "task_scheduler_error.h"
 #undef protected
 #undef private
 
@@ -4735,4 +4739,19 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_zero)
+{
+    uint16_t credit = GetCCUCredit(0);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_exceed_threshold)
+{
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->timeoutConfig_.isInit = true;
+    rtInstance->timeoutConfig_.interval = 1.0;
+    uint16_t credit = GetCCUCredit(UINT16_MAX);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
 }
