@@ -381,6 +381,10 @@ TEST_F(ChipModelTest, model_stream_offline_ok)
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtCtxDestroy(ctx);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     rtInstance->SetChipType(oldChipType);
     GlobalContainer::SetRtChipType(oldChipType);
@@ -427,6 +431,10 @@ TEST_F(ChipModelTest, model_stream_offline_fail)
     error = rtModelDestroy(model1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelDestroy(model2);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtCtxDestroy(ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     rtInstance->SetChipType(oldChipType);
