@@ -79,7 +79,7 @@ Runtime::~Runtime()
     if (context != nullptr) {
         const rtError_t ret = ContextManage::EraseContextFromSet(context);
         if (ret != RT_ERROR_CONTEXT_NULL) {
-            if (context->ContextOutUse() == 0ULL) {
+            if (context->GetCount() == 0ULL) {
                 try {
                     (void)context->TearDown();
                 } catch (...) {
