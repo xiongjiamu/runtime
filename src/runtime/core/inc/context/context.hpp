@@ -23,6 +23,7 @@
 #include "pctrace.hpp"
 #include "model.hpp"
 #include "capture_model.hpp"
+#include "runtime.hpp"
 #include "label.hpp"
 #include "rw_lock.h"
 #include "error_message_manage.hpp"
@@ -42,15 +43,13 @@
         const bool isValidFlag = ContextManage::CheckContextIsValid((tmpCtx), true); \
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, !isValidFlag, (ERRCODE), "ctx is NULL!"); \
     } \
-    const ContextProtect tmpCtx##Cp(tmpCtx);
-
+    const ContextProtect tmpCtx##Cp(tmpCtx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
 #define CHECK_CONTEXT_VALID_WITH_PROC_RETURN(tmpCtx, ERRCODE, PROC) \
     { \
         const bool flag = ContextManage::CheckContextIsValid((tmpCtx), true); \
         COND_PROC_RETURN_WARN(!flag, (ERRCODE), PROC, "ctx is NULL!"); \
     } \
-    const ContextProtect tmpCtx##Cp(tmpCtx);
-
+    const ContextProtect tmpCtx##Cp(tmpCtx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
 #define RT_STARS_MODEL_RDMADB_TASK_NUM (2U)
 namespace cce {
 namespace runtime {
@@ -76,6 +75,15 @@ enum TearDownStatus {
     TEARDOWN_SUCCESS       = 3       // TDT threads stopped
 };
 
+enum class ContextState : uint8_t {
+    NOT_INITIALIZED = 0U,
+    INITIALIZING = 1U,
+    ACTIVE = 2U,
+    FINALIZING = 3U,
+    FINALIZED = 4U,
+    DEINITIALIZING = 5U,
+};
+
 constexpr uint64_t MEM_BLOCK_SIZE = 64ULL * 1024ULL * 1024ULL; // 64MB:64 * 1024 * 1024
 constexpr uint32_t TS_NUM_ADC = 2U;
 constexpr uint32_t OVERFLOW_ADDR_MAX_SIZE = 512U;
@@ -90,6 +98,9 @@ public:
 class Context : public NoCopy {
 public:
     static constexpr uint64_t MEM_ALIGN_SIZE = 0x40ULL;
+    static constexpr uint64_t CONTEXT_MAGIC = 0xA55A2023ULL;
+    static constexpr uint64_t CONTEXT_MAGIC_INVALID = 0xDEAD2023ULL;
+    static constexpr uint64_t INVALID_EPOCH = 0U;
     Context(Device * const ctxDevice, const bool primaryCtx);
     ~Context() override;
 
@@ -369,28 +380,99 @@ public:
 
     void ContextInUse()
     {
-        count_++;
+        (void)count_.fetch_add(1U, std::memory_order_acq_rel);
     }
 
     uint64_t ContextOutUse()
     {
-        return --count_;
+        uint64_t oldCount = count_.load(std::memory_order_acquire);
+        while (oldCount != 0U) {
+            if (count_.compare_exchange_weak(oldCount, oldCount - 1U, std::memory_order_acq_rel)) {
+                return oldCount - 1U;
+            }
+        }
+        return 0U;
     }
 
     uint64_t GetCount()
     {
-        return count_;
+        return count_.load(std::memory_order_acquire) + threadRefCount_.load(std::memory_order_acquire);
+    }
+
+    uint64_t GetInUseCount() const
+    {
+        return count_.load(std::memory_order_acquire);
+    }
+
+    void ContextThreadBind()
+    {
+        (void)threadRefCount_.fetch_add(1U, std::memory_order_acq_rel);
+    }
+
+    uint64_t ContextThreadUnbind()
+    {
+        uint64_t oldCount = threadRefCount_.load(std::memory_order_acquire);
+        while (oldCount != 0U) {
+            if (threadRefCount_.compare_exchange_weak(oldCount, oldCount - 1U, std::memory_order_acq_rel)) {
+                return oldCount - 1U;
+            }
+        }
+        return 0U;
+    }
+
+    uint64_t GetThreadRefCount() const
+    {
+        return threadRefCount_.load(std::memory_order_acquire);
     }
 
     void SetContextDeleteStatus()
     {
         isNeedDelete_.Set(true);
     }
-
     bool GetContextIsNeedDelStatus() const
     {
         return isNeedDelete_.Value();
     }
+
+    bool HasValidMagic() const
+    {
+        return magic_.load(std::memory_order_acquire) == CONTEXT_MAGIC;
+    }
+
+    ContextState GetState() const
+    {
+        return lifecycleState_.load(std::memory_order_acquire);
+    }
+
+    bool IsStateAccessible(const ContextAccessMode accessMode) const
+    {
+        const ContextState state = GetState();
+        if (state == ContextState::ACTIVE) {
+            return true;
+        }
+        return (accessMode == ContextAccessMode::INTERNAL) && (state == ContextState::FINALIZING);
+    }
+
+    bool TrySwitchState(const ContextState expectedState, const ContextState targetState);
+
+    void SetState(const ContextState state);
+    void AttachDevice(Device * const device)
+    {
+        device_ = device;
+        resourcesReleased_.store(false, std::memory_order_release);
+        epoch_.store(AllocEpoch(), std::memory_order_release);
+    }
+
+    uint64_t Epoch() const
+    {
+        return epoch_.load(std::memory_order_acquire);
+    }
+
+    static uint64_t AllocEpoch();
+    void ReleaseResourcesAfterTearDown();
+
+    rtError_t WaitUntilInUseCount(const uint64_t expectCount) const;
+    bool TryDeleteIfNeeded();
 
     void SetCallBackThreadExistFlag()
     {
@@ -406,6 +488,11 @@ public:
     void SetTearDownExecuteResult(TearDownStatus status)
     {
         tearDownStatus_ = status;
+        if (status == TEARDOWN_ERROR) {
+            SetState(ContextState::ACTIVE);
+        } else if (status == TEARDOWN_SUCCESS) {
+            SetState(ContextState::FINALIZED);
+        }
     }
 
     void SetINFMode(bool mode)
@@ -592,8 +679,14 @@ private:
     bool isPrimary_;
     rtTaskGenCallback taskGenCallback_;
     std::atomic<uint64_t> count_;
+    std::atomic<uint64_t> threadRefCount_;
     Atomic<bool> isNeedDelete_;
     std::atomic<TearDownStatus> tearDownStatus_;
+    std::atomic<ContextState> lifecycleState_;
+    std::atomic<uint64_t> magic_;
+    std::atomic<bool> deleteScheduled_;
+    std::atomic<bool> resourcesReleased_;
+    std::atomic<uint64_t> epoch_;
     bool infMode_;
     void *overflowAddr_ = nullptr;
     uint64_t overflowAddrOffset_ = INVALID_CONTEXT_OVERFLOW_OFFSET;
