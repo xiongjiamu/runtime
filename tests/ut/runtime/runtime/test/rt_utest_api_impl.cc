@@ -53,6 +53,7 @@
 #include "rts.h"
 #include "rts_snapshot.h"
 #include "ipc_event.hpp"
+#include "common/rt_utest_context_reset_helper.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -88,7 +89,7 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
     }
 private:
     bool isErrorNone_ = true;
@@ -361,12 +362,13 @@ TEST_F(ApiImplTest, NAME_EVENT_TEST_3)
 {
     rtError_t error;
     int32_t device = 0;
-    error = rtDeviceReset(0);
+    error = rtDeviceResetForce(0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     Runtime::Instance()->SetDefaultDeviceId(0xFFFFFFFF);
     error = rtGetDevice(&device);
     EXPECT_EQ(error, ACL_ERROR_RT_CONTEXT_NULL);
     error = rtSetDevice(0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
 
