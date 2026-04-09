@@ -28,6 +28,7 @@
 #include "device/device_error_proc.hpp"
 #include "task_manager.h"
 #include "stub_task.hpp"
+#include "launch/task_time_track.hpp"
 #include "global_state_manager.hpp"
 #include "raw_device.hpp"
 
@@ -1740,6 +1741,20 @@ rtError_t StarsEngine::DvppWaitGroup(DvppGrp *grp, rtDvppGrpCallback callBackFun
 
     if (cnt == 0U) {
         return RT_ERROR_STREAM_SYNC_TIMEOUT;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_taskTimeMutex);
+        auto it = g_taskStartTimeMap.find({static_cast<int32_t>(report.streamId), report.taskId});
+        if (it != g_taskStartTimeMap.end()) {
+            auto endTime = std::chrono::steady_clock::now();
+            auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - it->second).count();
+            if (duration > 100) {
+                RT_LOG(RT_LOG_ERROR, "DvppWaitGroup slow: streamId=%hu, taskId=%u, duration=%ldms", 
+                    report.streamId, report.taskId, duration);
+            }
+            g_taskStartTimeMap.erase(it);
+        }
     }
 
     AtraceParams param = { GetDevice()->Id_(), static_cast<uint32_t>(report.streamId), report.taskId,
