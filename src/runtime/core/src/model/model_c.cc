@@ -386,7 +386,7 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
             " retCode=%#x!", static_cast<uint32_t>(RT_ERROR_FEATURE_NOT_SUPPORT));
     }
 
-    error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(stream, this, firstTaskId_);
+    error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(stream, model, 0);
     ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
 
     mdl->SetNeedSubmitTask(true);

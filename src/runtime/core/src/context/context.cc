@@ -1658,10 +1658,6 @@ rtError_t Context::DebugUnRegister(Model * const mdl)
 
     mdl->SetDebugRegister(false);
     return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtDbgUnregTask);
-    return RT_ERROR_DEBUG_UNREGISTER_FAILED;
 }
 
 rtError_t Context::DebugRegisterForStream(Stream * const debugStream, const uint32_t flag, const void * const addr,
@@ -3713,7 +3709,7 @@ rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) cons
 {
     uint32_t flipTaskId = 0;
     RtSetStreamTagParam param = {stm, geOpTag};
-    rtError_t error = device_->GetCtrlSQ().SendSetStreamTagMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, taskGenCallback_, &flipTaskId);
+    rtError_t error = device_->GetCtrlSQ().SendSetStreamTagMsg(DefaultStream_(), param, taskGenCallback_, &flipTaskId);
     ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
     stm->SetStreamTag(geOpTag);
     SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);

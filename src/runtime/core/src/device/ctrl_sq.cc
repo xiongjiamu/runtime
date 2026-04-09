@@ -16,6 +16,7 @@
 #include "model.hpp"
 #include "stream.hpp"
 #include "task_david.hpp"
+#include "inner_thread_local.hpp"
 
 namespace cce {
 namespace runtime {
@@ -51,7 +52,7 @@ rtError_t CtrlSQ::Setup()
 }
 
 rtError_t CtrlSQ::CreateCtrlMsg(
-    RtCtrlMsgType msgType, const RtCtrlMsgParam &param, const Stream * const dftStm, uint32_t *const streamId, uint32_t * const msgId)
+    RtCtrlMsgType msgType, const RtCtrlMsgParam &param, Stream * const dftStm, uint32_t *const streamId, uint32_t * const msgId)
 {
     if (!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         stream_ = dftStm;
@@ -98,7 +99,7 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     uint32_t pos = 0xFFFFU;
     stream_->StreamLock();
     // TODO:确认用AllocTaskInfoForCapture 还是AllocTaskInfo?
-    error = AllocTaskInfoForCapture(&taskInfo, stream_, pos);
+    error = AllocTaskInfo(&taskInfo, stream_, pos);
     ERROR_PROC_RETURN_MSG_INNER(error, stream_->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stream_->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
@@ -151,7 +152,7 @@ void CtrlSQ::RegCtrlMsgInitFunc(void) const
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG)] = &CtrlMsgSetStreamTagInit;
 }
 
-rtError_t CtrlSQ::SendStreamClearMsg(const Stream * const dftStm, const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
+rtError_t CtrlSQ::SendStreamClearMsg(Stream * const dftStm, const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     const uint32_t streamId = static_cast<uint32_t>(stm->Id_());
@@ -183,7 +184,7 @@ rtError_t CtrlSQ::SendStreamRecycleMsg(const RtMaintainceParam &maintenanceParam
 }
 
 // A5 不使用 未归一
-rtError_t CtrlSQ::SendNotifyResetMsg(const Stream * const dftStm, uint32_t notifyId)
+rtError_t CtrlSQ::SendNotifyResetMsg(Stream * const dftStm, uint32_t notifyId)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -199,7 +200,7 @@ rtError_t CtrlSQ::SendNotifyResetMsg(const Stream * const dftStm, uint32_t notif
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelUnbindMsg(const Stream * const dftStm, Model * const mdl, Stream * const streamIn, const bool force)
+rtError_t CtrlSQ::SendModelUnbindMsg(Stream * const dftStm, Model * const mdl, Stream * const streamIn, const bool force)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -219,7 +220,7 @@ rtError_t CtrlSQ::SendModelUnbindMsg(const Stream * const dftStm, Model * const 
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelBindMsg(const Stream * const dftStm, Model * const mdl, Stream * const streamIn, const uint32_t flag)
+rtError_t CtrlSQ::SendModelBindMsg(Stream * const dftStm, Model * const mdl, Stream * const streamIn, const uint32_t flag)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -253,7 +254,7 @@ rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelLoadCompleteMsg(const Stream * const dftStm, const Model * const mdl, uint32_t firstTaskId)
+rtError_t CtrlSQ::SendModelLoadCompleteMsg(Stream * const dftStm, const Model * const mdl, uint32_t firstTaskId)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -266,7 +267,7 @@ rtError_t CtrlSQ::SendModelLoadCompleteMsg(const Stream * const dftStm, const Mo
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendAicpuModelMsg(const Stream * const dftStm, const RtAicpuModelParam &aicpuModelParam)
+rtError_t CtrlSQ::SendAicpuModelMsg(Stream * const dftStm, const RtAicpuModelParam &aicpuModelParam)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -283,7 +284,7 @@ rtError_t CtrlSQ::SendAicpuModelMsg(const Stream * const dftStm, const RtAicpuMo
 }
 
 rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
-    const Stream * const dftStm, const RtDataDumpLoadInfoParam &datadumpLoadInfoParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtDataDumpLoadInfoParam &datadumpLoadInfoParam, rtTaskGenCallback callback)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -291,7 +292,8 @@ rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
     param.datadumpLoadInfoParam = datadumpLoadInfoParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->SetErrCode(0U);, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
+    // TODO: dftStm->SetErrCode(0U); 丢失
+    ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
 
@@ -299,7 +301,7 @@ rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
 }
 
 rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
-    const Stream * const dftStm, const RtAicpuInfoLoadParam &aicpuInfoLoadParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtAicpuInfoLoadParam &aicpuInfoLoadParam, rtTaskGenCallback callback)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -307,7 +309,7 @@ rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
     param.aicpuInfoLoadParam = aicpuInfoLoadParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->SetErrCode(0U);, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -315,7 +317,7 @@ rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendDebugRegisterMsg(const Stream * const dftStm, const RtDebugRegisterParam &debugRegisterParam,
+rtError_t CtrlSQ::SendDebugRegisterMsg(Stream * const dftStm, const RtDebugRegisterParam &debugRegisterParam,
     rtTaskGenCallback callback, uint32_t *const streamId, uint32_t *const flipTaskId)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
@@ -333,7 +335,7 @@ rtError_t CtrlSQ::SendDebugRegisterMsg(const Stream * const dftStm, const RtDebu
 }
 
 rtError_t CtrlSQ::SendDebugUnRegisterMsg(
-    const Stream * const dftStm, const RtDebugUnRegisterParam &debugUnRegisterParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtDebugUnRegisterParam &debugUnRegisterParam, rtTaskGenCallback callback)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
@@ -349,7 +351,7 @@ rtError_t CtrlSQ::SendDebugUnRegisterMsg(
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendOverflowSwitchSetMsg(const Stream * const dftStm, const RtOverflowSwitchSetParam &overflowSwitchSetParam,
+rtError_t CtrlSQ::SendOverflowSwitchSetMsg(Stream * const dftStm, const RtOverflowSwitchSetParam &overflowSwitchSetParam,
     rtTaskGenCallback callback, uint32_t *const flipTaskId)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
@@ -362,7 +364,7 @@ rtError_t CtrlSQ::SendOverflowSwitchSetMsg(const Stream * const dftStm, const Rt
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendSetStreamTagMsg(const Stream * const dftStm, const RtSetStreamTagParam &setStreamTagParam, rtTaskGenCallback callback, uint32_t *const flipTaskId)
+rtError_t CtrlSQ::SendSetStreamTagMsg(Stream * const dftStm, const RtSetStreamTagParam &setStreamTagParam, rtTaskGenCallback callback, uint32_t *const flipTaskId)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
