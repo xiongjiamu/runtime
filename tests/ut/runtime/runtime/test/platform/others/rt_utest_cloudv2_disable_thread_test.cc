@@ -56,9 +56,11 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "rt_unwrap.h"
+#include "device/device_error_proc.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -126,9 +128,8 @@ protected:
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         RawDevice *rawDevice = (RawDevice *)device;
         rawDevice->Engine_()->pendingNum_.Set(0U);
-        rtDeviceReset(0);
         ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-        GlobalMockObject::verify();
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         (void)rtSetSocVersion("");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
@@ -146,6 +147,7 @@ protected:
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
+        MOCKER_CPP(&DeviceErrorProc::SendTaskToStopUseRingBuffer).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
     virtual void TearDown()
@@ -357,9 +359,9 @@ TEST_F(ApiCloudV2DisableThreadTest, kernel_launch_sq_task_send_error)
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     Device* dev = stm->Device_();
-    MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState)
-    .stubs()
-    .will(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    // Plan A 防 UAF 重构后，device 处于 RUNNING_DOWN 时入口 guard 会直接静默早返，
+    // 不再下发到 SqTaskSend，因此不能再叠加 GetDevRunningState=DEV_RUNNING_DOWN 的 mock。
+    // 仅保留 SqTaskSend 失败 mock，验证错误码透传逻辑。
 
     int32_t errCode = 8888;
     MOCKER_CPP_VIRTUAL((NpuDriver*)(dev->Driver_()), &NpuDriver::SqTaskSend)

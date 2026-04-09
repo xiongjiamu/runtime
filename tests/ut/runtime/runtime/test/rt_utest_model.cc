@@ -32,6 +32,7 @@
 #include "model_maintaince_task.h"
 #include "model_execute_task.h"
 #include "data/elf.h"
+#include "common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -57,7 +58,7 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
     }
 
 };
@@ -1034,10 +1035,16 @@ TEST_F(ModelTest, model_stream_excute_task_fail)
     error = rtModelExecute(model, stream, 0);
     //EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
+    GlobalMockObject::reset();
+
     error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtCtxDestroy(ctx);
-    //EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ModelTest, save_aicpu_stream_task)
