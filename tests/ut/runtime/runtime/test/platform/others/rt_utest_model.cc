@@ -35,27 +35,19 @@ using namespace cce::runtime;
 
 class ChipModelTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
+    static void SetUpTestCase() {}
+    static void TearDownTestCase() {}
 
+    void SetUp() override
+    {
+        (void)rtSetDevice(0);
     }
 
-    static void TearDownTestCase()
-    {
-
-    }
-
-    virtual void SetUp()
-    {
-        rtSetDevice(0);
-    }
-
-    virtual void TearDown()
+    void TearDown() override
     {
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        (void)rtDeviceReset(0);
     }
-
 };
 
 TEST_F(ChipModelTest, TestCmoIdFree)
@@ -381,6 +373,10 @@ TEST_F(ChipModelTest, model_stream_offline_ok)
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtCtxDestroy(ctx);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     rtInstance->SetChipType(oldChipType);
     GlobalContainer::SetRtChipType(oldChipType);
@@ -427,6 +423,10 @@ TEST_F(ChipModelTest, model_stream_offline_fail)
     error = rtModelDestroy(model1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelDestroy(model2);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtCtxDestroy(ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     rtInstance->SetChipType(oldChipType);
