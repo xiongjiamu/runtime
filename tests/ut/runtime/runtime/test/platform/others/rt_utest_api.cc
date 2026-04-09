@@ -474,8 +474,7 @@ TEST_F(ApiTest, TEST_RT_DEV_SETLIMIT)
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(device);
 
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE_SINK)
@@ -1200,8 +1199,7 @@ TEST_F(ApiTest, set_device_repeat)
     error = rtSetDevice(-1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 
     rtInstance->SetChipType(chipTypeOri);
 }
@@ -4403,8 +4401,7 @@ TEST_F(ApiTest, ipc_memory_ex)
     error = rtFree(ptr1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 
     rtInstance->SetChipType(originType);
     GlobalContainer::SetRtChipType(originType);
