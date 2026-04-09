@@ -785,9 +785,18 @@ void Engine::ReportSocketCloseProc()
 
 void Engine::ReportOomQueryProc() const
 {
-    const rtError_t error = NpuDriver::GetDeviceAicpuStat(device_->Id_());
-    if (error == RT_ERROR_DEVICE_OOM) {
-        ReportStatusOomProc(error, device_->Id_());
+    static bool currOomFlag = false;
+    static bool latestOomFlag = false;
+    const uint32_t devId = device_->Id_();
+    const rtError_t error = NpuDriver::GetDeviceAicpuStat(devId);
+    currOomFlag = (error == RT_ERROR_DEVICE_OOM) ? true : false;
+    if (currOomFlag != latestOomFlag) {
+        if (currOomFlag) {
+            ReportStatusOomProc(error, devId);
+        } else {
+            RT_LOG(RT_LOG_INFO, "Device oom recovery, device_id=%u.", devId);
+        }
+        latestOomFlag = currOomFlag;
     }
 }
 
@@ -1245,6 +1254,9 @@ void Engine::DestroyPrintfThread(void)
     const std::lock_guard<std::mutex> lk(printMtx_);
     if (printfThread_ != nullptr) {
         printThreadRunFlag_ = false;
+        Device * const dev = GetDevice();
+        NULL_PTR_RETURN_DIRECTLY(dev);
+        dev->WakeUpPrintf();
         printfThread_->Join();
         RT_LOG(RT_LOG_EVENT, "Join printf thread OK.");
         printfThread_.reset(nullptr);
@@ -1286,7 +1298,6 @@ void Engine::PrintfRun()
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(dev->Id_(), 0U);
     InnerThreadLocalContainer::SetCurCtx(ctx);
     while (printThreadRunFlag_ && !Runtime::Instance()->IsExiting()) {
-        (void)mmSleep(200U);
         (void)dev->ParsePrintInfo();
     }
 }

@@ -307,8 +307,6 @@ public:
     rtError_t SnapShotProcessRestore() override;
     rtError_t SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args) override;
     rtError_t SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback) override;
-    rtError_t DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList) override;
-    rtError_t DeviceGetModelList(int32_t devId, rtModelList_t *mdlList) override;
     rtError_t DeviceGetStreamPriorityRange(int32_t * const leastPriority, int32_t * const greatestPriority) override;
     rtError_t GetDeviceInfo(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) override;
@@ -362,6 +360,11 @@ public:
     rtError_t ResetXpuDevice(const rtXpuDevType devType, const uint32_t devId) override;
     rtError_t GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount) override;
     rtError_t GetDeviceUuid(const int32_t devId, rtUuid_t *uuid) override;
+    rtError_t GetHostAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t deviceId) override;
+    rtError_t GetP2PAtomicCapabilities(
+        uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId,
+        int32_t dstDeviceId) override;
 
     // context
     rtError_t ContextCreate(Context ** const inCtx, const int32_t devId) override;
@@ -401,7 +404,6 @@ public:
     rtError_t GetFreeStreamNum(uint32_t * const streamCount) override;
     rtError_t GetAvailEventNum(uint32_t * const eventCount) override;
     rtError_t GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId) override;
-    rtError_t GetMaxModelNum(uint32_t * const maxModelCount) override;
 
     // model
     rtError_t ModelCreate(Model ** const mdl, const uint32_t flag) override;
@@ -792,10 +794,16 @@ private:
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t GetAtomicDevProperties(uint32_t* capabilities, uint32_t count, DevProperties& prop);
+    void FillAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations, uint32_t count,
+                                const uint32_t* sourceCapabilities);
+    rtError_t CheckHostAtomicSupport(int32_t deviceId, bool &supported);
+    rtError_t CheckP2PAtomicSupport(int32_t srcDeviceId, int32_t dstDeviceId, bool &supported);
 
     // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
     rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
+    rtError_t GetOverflowDetectionCapability(rtChipType_t chipType, int64_t *val);
 };
 }
 }

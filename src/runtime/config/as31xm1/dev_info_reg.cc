@@ -108,7 +108,6 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_DDR_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = DEFAULT,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::TIMEOUT_SET_WITH_AICPU,
     .hugePolicyFlag = TS_4G_CONTIGUOUS_PHY,
@@ -176,6 +175,8 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .aicNumForCoreStack = 1U,
     .engineWaitCompletionTImeout = ENGINE_WAIT_COMPLETION_TIMEOUT,
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_AS31XM1, CHIP_AS31XM1_PROPERTIES);
