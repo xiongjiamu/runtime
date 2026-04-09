@@ -21,18 +21,8 @@ public:
     static Driver*    driver_;
     static rtChipType_t originType_;
 protected:
-    static void SetUpTestCase()
+    static void RegisterSharedBinary()
     {
-        (void)rtSetSocVersion("Ascend310");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
-        (void)rtSetDevice(0);
-        (void)rtSetTSDevice(1);
-        rtError_t error1 = rtStreamCreate(&stream_, 0);
-        rtError_t error2 = rtEventCreate(&event_);
-
         for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++)
         {
             binary_[i] = i;
@@ -43,20 +33,78 @@ protected:
         devBin.version = 1;
         devBin.length = sizeof(binary_);
         devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
+        rtError_t error = rtDevBinaryRegister(&devBin, &binHandle_);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        if (error == RT_ERROR_NONE) {
+            error = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+            EXPECT_EQ(error, RT_ERROR_NONE);
+        }
+    }
 
-        rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+    static void CreateSharedResources()
+    {
+        if (stream_ == nullptr) {
+            rtError_t error = rtStreamCreate(&stream_, 0);
+            EXPECT_EQ(error, RT_ERROR_NONE);
+        }
+        if (event_ == nullptr) {
+            rtError_t error = rtEventCreate(&event_);
+            EXPECT_EQ(error, RT_ERROR_NONE);
+        }
+        if (binHandle_ == nullptr) {
+            RegisterSharedBinary();
+        }
+    }
+
+    static void MarkSharedResourcesReleased()
+    {
+        stream_ = nullptr;
+        event_ = nullptr;
+        binHandle_ = nullptr;
+    }
+
+    static void ResetDeviceAndRecreateSharedResources()
+    {
+        rtError_t error = rtDeviceReset(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        MarkSharedResourcesReleased();
+        error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        CreateSharedResources();
+    }
+
+    static void SetUpTestCase()
+    {
+        (void)rtSetSocVersion("Ascend310");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        RawDevice *rawDevice = new RawDevice(0);
+        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        (void)rtSetDevice(0);
+        (void)rtSetTSDevice(1);
+        CreateSharedResources();
         delete rawDevice;
 
-        std::cout<<"api test 910b start:"<<error1<<", "<<error2<<", "<<error3<<", "<<error4<<std::endl;
+        std::cout<<"api test 910b start"<<std::endl;
     }
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtError_t error1 = rtStreamDestroy(stream_);
-        rtError_t error2 = rtEventDestroy(event_);
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        (void)rtSetDevice(0);
+        rtError_t error1 = RT_ERROR_NONE;
+        if (stream_ != nullptr) {
+            error1 = rtStreamDestroy(stream_);
+            stream_ = nullptr;
+        }
+        rtError_t error2 = RT_ERROR_NONE;
+        if (event_ != nullptr) {
+            error2 = rtEventDestroy(event_);
+            event_ = nullptr;
+        }
+        rtError_t error3 = RT_ERROR_NONE;
+        if (binHandle_ != nullptr) {
+            error3 = rtDevBinaryUnRegister(binHandle_);
+            binHandle_ = nullptr;
+        }
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
@@ -70,6 +118,9 @@ protected:
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        CreateSharedResources();
     }
 
     virtual void TearDown()
@@ -520,8 +571,7 @@ TEST_F(CloudV2ApiTest910b, TEST_RT_DEV_SETLIMIT)
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(device);
 
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(CloudV2ApiTest910b, TEST_MODEL_LOAD_COMPLETE_SINK)
@@ -1108,8 +1158,7 @@ TEST_F(CloudV2ApiTest910b, set_device_repeat)
     error = rtSetDevice(-1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(CloudV2ApiTest910b, set_default_device_id_valid)
