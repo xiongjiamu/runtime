@@ -49,16 +49,6 @@ protected:
         std::cout << "ArgManageUbTest start" << std::endl;
     }
 
-    static void TearDownTestCase()
-    {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtInstance->SetChipType(originType_);
-        GlobalContainer::SetRtChipType(originType_);
-        rtInstance->SetDisableThread(false);
-        rtInstance->SetConnectUbFlag(false);
-        std::cout << "ArgManageUbTest end" << std::endl;
-    }
-
     virtual void SetUp()
     {
         GlobalMockObject::reset();
@@ -83,6 +73,13 @@ protected:
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
             .will(returnValue(RT_ERROR_NONE));
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
+
+        MOCKER_CPP_VIRTUAL(driver, &Driver::DevMemAlloc).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::HostMemAlloc).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::GetTsegInfoByVa).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::DevMemFree).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::HostMemFree).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::PutTsegInfo).stubs().will(returnValue(RT_ERROR_NONE));
 
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
