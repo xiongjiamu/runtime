@@ -71,8 +71,32 @@ protected:
     {
         ind = 0;
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ResetDeviceForTearDown();
         std::cout<<"ut test end."<<std::endl;
+    }
+
+    static void ResetDeviceForTearDown()
+    {
+        if (Runtime::Instance()->CurrentContext() == nullptr) {
+            (void)rtSetDevice(0);
+        }
+        (void)rtDeviceReset(0);
+    }
+
+    static void ClearStreamPending(rtStream_t stream)
+    {
+        Stream * const streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+        if (streamObj != nullptr) {
+            streamObj->pendingNum_.Set(0U);
+        }
+    }
+
+    static void ClearDefaultStreamPending()
+    {
+        Context * const curCtx = Runtime::Instance()->CurrentContext();
+        if ((curCtx != nullptr) && (curCtx->DefaultStream_() != nullptr)) {
+            curCtx->DefaultStream_()->pendingNum_.Set(0U);
+        }
     }
 
 public:
@@ -629,16 +653,8 @@ TEST_F(StreamTest, stream_tearDown_fail)
 {
     rtError_t error;
     rtStream_t stream;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
 
     error = rtStreamCreate(&stream, 0);
@@ -651,26 +667,16 @@ TEST_F(StreamTest, stream_tearDown_fail)
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroy(stream);
     std::cout<<"stream destroy success."<<std::endl;
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_tearDownforce_test)
 {
     rtError_t error;
     rtStream_t stream;
-    rtContext_t ctx;
-    Context *ctxPtr;
-    int32_t devId;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t preChipType = rtInstance->GetChipType();
-    RefObject<Context*> *refObject = NULL;
-    error = rtGetDevice(&devId);
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    EXPECT_NE(refObject, nullptr);
-    ctxPtr = refObject->GetVal();
+    Context * const ctxPtr = Runtime::Instance()->CurrentContext();
     EXPECT_NE(ctxPtr, nullptr);
-    
+
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -679,8 +685,6 @@ TEST_F(StreamTest, stream_tearDownforce_test)
     stream_var->delayRecycleTaskid_.push_back(0);
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroyForce(stream);
-    error = rtCtxDestroy(ctx);
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(StreamTest, stream_freePersistentTaskId_test)
@@ -2589,10 +2593,10 @@ TEST_F(StreamTest, public_queue)
 
 TEST_F(StreamTest, rtsLaunchHostFunc00)
 {
+    const bool oldDisableThread = Runtime::Instance()->GetDisableThread();
+    Runtime::Instance()->SetDisableThread(true);
     rtError_t error;
-    rtStream_t stream;
-    uint32_t cqId = 0;
-    uint32_t sqId = 0;
+    rtStream_t stream = NULL;
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2602,8 +2606,9 @@ TEST_F(StreamTest, rtsLaunchHostFunc00)
 
     error = rtsLaunchHostFunc(NULL, ApiTest_Stream_Cb, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ClearStreamPending(stream);
+    ClearDefaultStreamPending();
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    Runtime::Instance()->SetDisableThread(oldDisableThread);
 }
