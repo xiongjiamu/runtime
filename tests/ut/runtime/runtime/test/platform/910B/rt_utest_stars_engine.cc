@@ -45,6 +45,7 @@
 #include "model.hpp"
 #include "stub_task.hpp"
 #include "model_execute_task.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -130,7 +131,7 @@ protected:
         streamDvpp_ = nullptr;
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         GlobalMockObject::verify();
     }
 
