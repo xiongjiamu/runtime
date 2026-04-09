@@ -561,8 +561,6 @@ TEST_F(TinyStubTest, task_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = SetTimeoutConfigTaskSubmitDavid(nullptr, RT_TIMEOUT_TYPE_OP_WAIT, 0);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = AicpuMdlDestroy(nullptr);
-    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = ModelSubmitExecuteTask(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = ModelLoadCompleteByStream(nullptr);

@@ -51,12 +51,6 @@ rtError_t SetTimeoutConfigTaskSubmitDavid(Stream * const stm, const rtTaskTimeou
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t AicpuMdlDestroy(Model * const mdl)
-{
-    UNUSED(mdl);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
 rtError_t ModelSubmitExecuteTask(Model * const mdl, Stream * const streamIn)
 {
     UNUSED(streamIn);

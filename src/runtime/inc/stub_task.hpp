@@ -36,8 +36,6 @@ void ProfStop(Profiler * const profiler, const uint64_t profConfig, const uint32
 
 rtError_t SetTimeoutConfigTaskSubmitDavid(Stream * const stm, const rtTaskTimeoutType_t type, const uint32_t timeout);
 
-rtError_t AicpuMdlDestroy(Model * const mdl);
-
 rtError_t ModelSubmitExecuteTask(Model * const mdl, Stream * const streamIn);
 
 rtError_t ModelLoadCompleteByStream(Model * const mdl);
