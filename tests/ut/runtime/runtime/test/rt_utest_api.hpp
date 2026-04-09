@@ -181,6 +181,125 @@ public:
     static rtChipType_t originType_;
     static bool disableFlag_;
 protected:
+    static void InitSharedBinaryData()
+    {
+        uint32_t value = 0U;
+        for (uint32_t &binaryWord : binary_) {
+            binaryWord = value++;
+        }
+    }
+
+    static rtDevBinary_t MakeSharedBinary()
+    {
+        rtDevBinary_t devBin = {};
+        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
+        devBin.version = 1;
+        devBin.length = sizeof(binary_);
+        devBin.data = binary_;
+        return devBin;
+    }
+
+    static void ExpectRtSuccess(const rtError_t error)
+    {
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+
+    static void RegisterSharedFunction()
+    {
+        const rtError_t error = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+        ExpectRtSuccess(error);
+    }
+
+    static void RegisterSharedBinary()
+    {
+        InitSharedBinaryData();
+        rtDevBinary_t devBin = MakeSharedBinary();
+        const rtError_t error = rtDevBinaryRegister(&devBin, &binHandle_);
+        ExpectRtSuccess(error);
+        if (error != RT_ERROR_NONE) {
+            return;
+        }
+        RegisterSharedFunction();
+    }
+
+    static void UnregisterSharedBinary()
+    {
+        void * const handle = binHandle_;
+        if (handle != nullptr) {
+            binHandle_ = nullptr;
+            ExpectRtSuccess(rtDevBinaryUnRegister(handle));
+        }
+    }
+
+    static void EnsureSharedStream()
+    {
+        if (stream_ != nullptr) {
+            return;
+        }
+
+        rtError_t error = rtStreamCreate(&stream_, 0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+
+    static void EnsureSharedEvent()
+    {
+        if (event_ != nullptr) {
+            return;
+        }
+
+        rtError_t error = rtEventCreate(&event_);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+
+    static void EnsureSharedBinary()
+    {
+        if (binHandle_ != nullptr) {
+            return;
+        }
+
+        RegisterSharedBinary();
+    }
+
+    static void CreateSharedResources()
+    {
+        EnsureSharedStream();
+        EnsureSharedEvent();
+        EnsureSharedBinary();
+    }
+
+    static void MarkSharedResourcesReleased()
+    {
+        stream_ = nullptr;
+        event_ = nullptr;
+        binHandle_ = nullptr;
+    }
+
+    static void ResetDeviceForSharedResourceRebuild()
+    {
+        ExpectRtSuccess(rtDeviceReset(0));
+        MarkSharedResourcesReleased();
+    }
+
+    static void RestoreDeviceForSharedResources()
+    {
+        ExpectRtSuccess(rtSetDevice(0));
+        CreateSharedResources();
+    }
+
+    static void ResetDeviceAndRecreateSharedResources()
+    {
+        UnregisterSharedBinary();
+        ResetDeviceForSharedResourceRebuild();
+        RestoreDeviceForSharedResources();
+    }
+
+    static RawDevice *CreateRawDeviceWithCmodelMock()
+    {
+        RawDevice * const rawDevice = new RawDevice(0);
+        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        return rawDevice;
+    }
+
     static void SetUpTestCase()
     {
         (void)rtSetSocVersion("Ascend910A");
@@ -189,48 +308,49 @@ protected:
         originType_ = Runtime::Instance()->GetChipType();
         disableFlag_ = rtInstance->GetDisableThread();
         rtInstance->SetDisableThread(true);
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        RawDevice * const rawDevice = CreateRawDeviceWithCmodelMock();
         rtInstance->SetChipType(CHIP_CLOUD);
         GlobalContainer::SetRtChipType(CHIP_CLOUD);
         (void)rtSetDevice(0);
         (void)rtSetTSDevice(1);
-        rtError_t error1 = rtStreamCreate(&stream_, 0);
-        rtError_t error2 = rtEventCreate(&event_);
-
-        for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++) {
-            binary_[i] = i;
-        }
-
-        rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
-
-        rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+        CreateSharedResources();
         delete rawDevice;
 
-        std::cout << "api test start:" << error1 << ", " << error2 << ", " << error3 << ", " << error4 << std::endl;
+        std::cout << "api test start" << std::endl;
     }
 
     static void TearDownTestCase()
     {
+        (void)rtSetDevice(0);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
-        Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream_);
-        stream_var->pendingNum_.Set(0);
-        rtError_t error1 = rtStreamDestroy(stream_);
-        rtError_t error2 = rtEventDestroy(event_);
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        rtError_t error1 = RT_ERROR_NONE;
+        if (stream_ != nullptr) {
+            Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream_);
+            if (stream_var != nullptr) {
+                stream_var->pendingNum_.Set(0);
+            }
+            error1 = rtStreamDestroy(stream_);
+            stream_ = nullptr;
+        }
+        rtError_t error2 = RT_ERROR_NONE;
+        if (event_ != nullptr) {
+            error2 = rtEventDestroy(event_);
+            event_ = nullptr;
+        }
+        rtError_t error3 = RT_ERROR_NONE;
+        if (binHandle_ != nullptr) {
+            error3 = rtDevBinaryUnRegister(binHandle_);
+            binHandle_ = nullptr;
+        }
         std::cout << "api test start end : " << error1 << ", " << error2 << ", " << error3 << std::endl;
         GlobalMockObject::verify();
         Context * const curCtx = Runtime::Instance()->CurrentContext();
-        EXPECT_EQ(curCtx != nullptr, true);
-        curCtx->DefaultStream_()->pendingNum_.Set(0U);
-        MOCKER_CPP_VIRTUAL(curCtx->Device_(), &Device::GetDevRunningState).stubs().will(returnValue(1U));
+        if (curCtx != nullptr) {
+            curCtx->DefaultStream_()->pendingNum_.Set(0U);
+            MOCKER_CPP_VIRTUAL(curCtx->Device_(), &Device::GetDevRunningState).stubs().will(returnValue(1U));
+        }
         StubClearHalSqSendAndRecvCnt(0);
         rtDeviceReset(0);
         GlobalMockObject::verify();
@@ -244,11 +364,13 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         // disableFlag_ = rtInstance->GetDisableThread();
         // rtInstance->SetDisableThread(false);
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        RawDevice * const rawDevice = CreateRawDeviceWithCmodelMock();
         rtInstance->SetChipType(CHIP_CLOUD);
         GlobalContainer::SetRtChipType(CHIP_CLOUD);
         delete rawDevice;
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        CreateSharedResources();
     }
 
     virtual void TearDown()

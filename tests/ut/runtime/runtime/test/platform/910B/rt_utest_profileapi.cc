@@ -53,6 +53,7 @@ protected:
         Runtime::runtime_->api_ = Runtime::runtime_->profiler_->apiProfileDecorator_;
         Runtime::runtime_->profiler_->profCfg_.isRtsProfEn = 1;
 
+        (void)rtSetDevice(0);
         rtError_t error1 = rtStreamCreate(&stream_, 0);
         rtError_t error2 = rtEventCreate(&event_);
 
@@ -77,7 +78,10 @@ protected:
     {
         Context *context = NULL;
 
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        if (binHandle_ != nullptr) {
+            (void)rtDevBinaryUnRegister(binHandle_);
+            binHandle_ = nullptr;
+        }
 
         Runtime::runtime_->api_ = oldApi_;
         oldApi_->ContextGetCurrent(&context);
@@ -87,6 +91,8 @@ protected:
 
     virtual void SetUp()
     {
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
     virtual void TearDown()
@@ -383,6 +389,13 @@ TEST_F(ProfileApiTest, set_device_repeat)
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtDeviceReset(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    binHandle_ = nullptr;
+    error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamCreate(&stream_, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtEventCreate(&event_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -1333,6 +1346,9 @@ TEST_F(ProfileApiTest, device_reset_force_test)
     // stream_在此用例中已经销毁 无需在TearDownTestCase()中重复销毁
     error = rtDeviceResetForce(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_ = nullptr;
+    event_ = nullptr;
+    binHandle_ = nullptr;
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
