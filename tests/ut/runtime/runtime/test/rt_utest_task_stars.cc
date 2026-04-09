@@ -44,6 +44,7 @@
 #include "debug_task.h"
 #include "task_info.hpp"
 #include "task_info_v100.h"
+#include "task_manager.h"
 #include "task_res.hpp"
 #include "stars_common_task.h"
 #include "dvpp_c.hpp"
@@ -77,6 +78,7 @@ protected:
         ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_910_B_93);
+        RefreshTaskFuncPointer(CHIP_910_B_93);
         int32_t devId = -1;
         rtSetDevice(0);
         rtGetDevice(&devId);
