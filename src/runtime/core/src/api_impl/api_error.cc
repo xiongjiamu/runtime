@@ -71,7 +71,7 @@ rtError_t ApiErrorDecorator::RegisterAllKernel(const rtDevBinary_t * const bin, 
     const uint32_t magic = bin->magic;
     const bool isElfProgram = ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
         (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF) 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF)
         + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
 
     const rtError_t error = impl_->RegisterAllKernel(bin, prog);
@@ -406,7 +406,7 @@ rtError_t ApiErrorDecorator::CalcLaunchArgsSize(size_t const argsSize, size_t co
     NULL_PTR_RETURN_MSG_OUTER(launchArgsSize, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsSize);
     ZERO_RETURN_AND_MSG_OUTER(hostInfoTotalSize);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE,
         hostInfoNum, "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
 
     return impl_->CalcLaunchArgsSize(argsSize, hostInfoTotalSize, hostInfoNum, launchArgsSize);
@@ -420,7 +420,7 @@ rtError_t ApiErrorDecorator::CreateLaunchArgs(size_t const argsSize, size_t cons
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsSize);
     ZERO_RETURN_AND_MSG_OUTER(hostInfoTotalSize);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE,
         hostInfoNum, "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
     const rtError_t error = impl_->CreateLaunchArgs(argsSize, hostInfoTotalSize, hostInfoNum, argsData, argsHandle);
     ERROR_RETURN(error, "CreateLaunchArgs, argsSize=%zu, hostInfoTotalSize=%zu, hostInfoNum=%zu, argsData=0x%x",
@@ -454,7 +454,7 @@ rtError_t ApiErrorDecorator::BinaryLoad(const rtDevBinary_t * const bin, Program
     const uint32_t magic = bin->magic;
     const bool isElfProgram = ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
         (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF) 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF)
         + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
     const rtError_t error = impl_->BinaryLoad(bin, prog);
     ERROR_RETURN(error, "BinaryLoad failed.");
@@ -1000,7 +1000,7 @@ rtError_t ApiErrorDecorator::StreamDestroy(Stream * const stm, bool flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
 
-    COND_RETURN_AND_MSG_OUTER(stm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(stm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     return impl_->StreamDestroy(stm, flag);
@@ -1032,7 +1032,7 @@ rtError_t ApiErrorDecorator::StreamSynchronize(Stream * const stm, const int32_t
         "StreamSynchronize failed. The stm parameter cannot be the stream whose flag is %u.",
         stm->Flags());
 
-    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     int32_t streamId = 0;
@@ -1058,7 +1058,7 @@ rtError_t ApiErrorDecorator::StreamSynchronize(Stream * const stm, const int32_t
 
 rtError_t ApiErrorDecorator::StreamQuery(Stream * const stm)
 {
-    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->StreamQuery(stm);
 }
@@ -1296,10 +1296,8 @@ rtError_t ApiErrorDecorator::EventSynchronize(Event * const evt, const int32_t t
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support synchronization.");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
-    COND_RETURN_AND_MSG_OUTER(evt->IsEventInModel(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
-        "the event (ID: " + std::to_string(evt->EventId_()) + ") in the stream bound to the model");
     return impl_->EventSynchronize(evt, timeout);
 }
 
@@ -1312,7 +1310,7 @@ rtError_t ApiErrorDecorator::EventQuery(Event * const evt)
         "The external event does not support to query status.");
     COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
         RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventQuery api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQuery(evt);
 }
@@ -1323,7 +1321,7 @@ rtError_t ApiErrorDecorator::EventQueryStatus(Event * const evt, rtEventStatus_t
     NULL_PTR_RETURN_MSG_OUTER(status, RT_ERROR_INVALID_VALUE);
     COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support to query status.");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQueryStatus(evt, status);
 }
@@ -1338,7 +1336,7 @@ rtError_t ApiErrorDecorator::EventQueryWaitStatus(Event * const evt, rtEventWait
         "The external event does not support to query status.");
     COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
         RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventQueryWaitStatus api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQueryWaitStatus(evt, status);
 }
@@ -1348,9 +1346,9 @@ rtError_t ApiErrorDecorator::EventElapsedTime(float32_t * const retTime, Event *
     NULL_PTR_RETURN_MSG_OUTER(retTime, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(startEvt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(endEvt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(startEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(startEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "startEvent " + std::to_string(startEvt->EventId_()) + " during the capture stage");
-    COND_RETURN_AND_MSG_OUTER(endEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(endEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "endEvent " + std::to_string(endEvt->EventId_()) + " during the capture stage");
     COND_RETURN_WARN((startEvt->GetEventFlag() == RT_EVENT_EXTERNAL || endEvt->GetEventFlag() == RT_EVENT_EXTERNAL),
         RT_ERROR_FEATURE_NOT_SUPPORT, "The external event does not support to get elapsed time.");
@@ -1368,7 +1366,7 @@ rtError_t ApiErrorDecorator::EventGetTimeStamp(uint64_t * const retTime, Event *
         "The external event does not support to get timestamp.");
     COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
         RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventGetTimeStamp api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED,
         ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventGetTimeStamp(retTime, evt);
 }
@@ -1748,11 +1746,11 @@ rtError_t ApiErrorDecorator::MemcpyAsyncPtr(void * const memcpyAddrInfo, const u
 {
     NULL_PTR_RETURN_MSG_OUTER(memcpyAddrInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
-    COND_RETURN_AND_MSG_OUTER(count > destMax, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, 
+    COND_RETURN_AND_MSG_OUTER(count > destMax, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
         count, "count", "The count cannot exceed the maximum value destMax " + std::to_string(destMax));
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
         count, "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
-    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(memcpyAddrInfo) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, 
+    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(memcpyAddrInfo) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
         __func__, memcpyAddrInfo, "memcpyAddrInfo", "memcpyAddrInfo is not 64-byte aligned");
 
     if (isMemcpyDesc == false) {
@@ -1869,7 +1867,7 @@ rtError_t ApiErrorDecorator::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * con
     ZERO_RETURN_AND_MSG_OUTER(count);
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
         count, "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
-    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(desc) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, 
+    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(desc) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
         __func__, desc, "desc", "desc is not 64-byte aligned");
     rtPtrAttributes_t srcAttributes;
     rtPtrAttributes_t destAttributes;
@@ -2384,7 +2382,7 @@ rtError_t ApiErrorDecorator::MemCopy2DAsync(void * const dst, const uint64_t dst
         COND_RETURN_AND_MSG_OUTER(error == RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC, error, ErrorCode::EE1016, __func__,
             "the operation has been converted to a synchronous operation. "
             "operation not permitted when a stream is capturing and the specified capture mode is not relaxed");
-        
+
     } else {
         error = impl_->MemCopy2DAsync(dst, dstPitch, src, srcPitch, width, height, curStm, copyKind, newKind);
     }
@@ -2454,8 +2452,8 @@ rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, siz
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G), 
-        RT_ERROR_INVALID_MEMORY_TYPE, memInfoType, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G),
+        RT_ERROR_INVALID_MEMORY_TYPE, memInfoType,
         "[" + std::to_string(RT_MEMORYINFO_DDR) + ", " + std::to_string(RT_MEMORYINFO_P2P_HUGE1G) + "]");
     const rtError_t error = impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
     ERROR_RETURN(error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.",
@@ -2477,7 +2475,7 @@ rtError_t ApiErrorDecorator::PointerGetAttributes(rtPointerAttributes_t * const 
     if (attributes->locationType == RT_MEMORY_LOC_DEVICE) {
         const uint32_t drvDeviceId = attributes->deviceID;
         error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &attributes->deviceID);
-        ERROR_RETURN_MSG_INNER(error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", 
+        ERROR_RETURN_MSG_INNER(error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x",
             drvDeviceId, static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
@@ -2550,7 +2548,7 @@ rtError_t ApiErrorDecorator::SetDevice(const int32_t devId)
 
     rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
         RtPtrToPtr<uint32_t *>(&realDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
         "Failed to convert the user device ID %d to driver device ID. The input visible device is %s.",
         devId, rt->inputDeviceStr);
 
@@ -2601,7 +2599,7 @@ rtError_t ApiErrorDecorator::GetDeviceIndexByPhyId(const uint32_t phyId, uint32_
 
     error = Runtime::Instance()->GetUserDevIdByDeviceId(realDeviceId, devIndex);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Failed to convert the driver device ID %u to user device ID, phyId=%u, retCode=%#x", 
+        "Failed to convert the driver device ID %u to user device ID, phyId=%u, retCode=%#x",
         realDeviceId, phyId, static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_DEBUG, "realDeviceId:%u, phyId=%u, devIndex=%u.", realDeviceId, phyId, (*devIndex));
     return RT_ERROR_NONE;
@@ -3097,23 +3095,23 @@ rtError_t ApiErrorDecorator::ModelBindStream(Model * const mdl, Stream * const s
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
-    
-    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, 
-        __func__, "ACL_STREAM_DEVICE_USE_ONLY", "stream flag", 
+
+    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011,
+        __func__, "ACL_STREAM_DEVICE_USE_ONLY", "stream flag",
         "Stream " + std::to_string(curStm->Id_()) + " with the flag ACL_STREAM_DEVICE_USE_ONLY cannot be bound to a model");
-    COND_RETURN_ERROR_MSG_INNER(curStm->IsBindDvppGrp(), RT_ERROR_STREAM_BIND_GRP, 
+    COND_RETURN_ERROR_MSG_INNER(curStm->IsBindDvppGrp(), RT_ERROR_STREAM_BIND_GRP,
         "Stream %d of the specified DVPP group cannot be bound to a model", curStm->Id_());
-    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == STOP_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, 
+    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == STOP_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT,
         ErrorCode::EE1006, __func__, "stop mode for stream " + std::to_string(curStm->Id_()));
-    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == ABORT_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, 
+    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == ABORT_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT,
         ErrorCode::EE1006, __func__, "abort mode for stream " + std::to_string(curStm->Id_()));
 
-    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_FAST_LAUNCH) != 0, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1011, 
-        __func__, "ACL_STREAM_FAST_LAUNCH", "stream flag", 
+    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_FAST_LAUNCH) != 0, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1011,
+        __func__, "ACL_STREAM_FAST_LAUNCH", "stream flag",
         "Stream " + std::to_string(curStm->Id_()) + " with the flag ACL_STREAM_FAST_LAUNCH cannot be bound to a model");
 
     COND_RETURN_OUT_ERROR_MSG_CALL((curStm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC)) &&
@@ -3135,9 +3133,9 @@ rtError_t ApiErrorDecorator::ModelUnbindStream(Model * const mdl, Stream * const
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     
     const uint32_t modelId = mdl->Id_();
@@ -3151,7 +3149,7 @@ rtError_t ApiErrorDecorator::ModelUnbindStream(Model * const mdl, Stream * const
 
 rtError_t ApiErrorDecorator::ModelLoadComplete(Model * const mdl)
 {
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
 
     const rtError_t error = impl_->ModelLoadComplete(mdl);
@@ -3168,9 +3166,9 @@ rtError_t ApiErrorDecorator::ModelExecute(Model * const mdl, Stream * const stm,
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetModelNum() != 0),
         RT_ERROR_INVALID_VALUE,
         "The current stream cannot be the same as the model stream.");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
-    
+
     if ((stm != nullptr) && (stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC))) {
         COND_RETURN_OUT_ERROR_MSG_CALL(
         ((stm->Flags() & (RT_STREAM_AICPU | RT_STREAM_PERSISTENT | RT_STREAM_CP_PROCESS_USE)) != 0),
@@ -3189,7 +3187,7 @@ rtError_t ApiErrorDecorator::ModelExecuteSync(Model * const mdl, int32_t timeout
         ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
 
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
 
     const rtError_t error = impl_->ModelExecuteSync(mdl, timeout);
@@ -3203,7 +3201,7 @@ rtError_t ApiErrorDecorator::ModelExecuteAsync(Model * const mdl, Stream * const
     COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetModelNum() != 0),
         RT_ERROR_INVALID_VALUE,
         "The current stream cannot be the same as the model stream.");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     const rtError_t error = impl_->ModelExecuteAsync(mdl, stm);
@@ -3347,9 +3345,9 @@ rtError_t ApiErrorDecorator::ModelEndGraph(Model * const mdl, Stream * const stm
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     
     const rtError_t error = impl_->ModelEndGraph(mdl, curStm, flags);
@@ -3360,7 +3358,7 @@ rtError_t ApiErrorDecorator::ModelEndGraph(Model * const mdl, Stream * const stm
 rtError_t ApiErrorDecorator::ModelExecutorSet(Model * const mdl, const uint8_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(!((flags == EXECUTOR_TS) || (flags == EXECUTOR_AICPU)), RT_ERROR_INVALID_VALUE, 
         flags, std::to_string(EXECUTOR_TS) + " or " + std::to_string(EXECUTOR_AICPU));
@@ -3392,7 +3390,7 @@ rtError_t ApiErrorDecorator::ModelExit(Model * const mdl, Stream * const stm)
 rtError_t ApiErrorDecorator::ModelBindQueue(Model * const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag != RT_MODEL_INPUT_QUEUE) && (flag != RT_MODEL_OUTPUT_QUEUE), 
         RT_ERROR_INVALID_VALUE, flag, std::to_string(RT_MODEL_INPUT_QUEUE) + " or " + std::to_string(RT_MODEL_OUTPUT_QUEUE));    
@@ -3609,7 +3607,7 @@ rtError_t ApiErrorDecorator::StreamActive(Stream * const activeStream, Stream * 
 rtError_t ApiErrorDecorator::LabelCreate(Label ** const lbl, Model * const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
     const rtError_t error = impl_->LabelCreate(lbl, mdl);
     ERROR_RETURN(error, "Label create failed.");
@@ -3781,9 +3779,9 @@ rtError_t ApiErrorDecorator::LabelCreateEx(Label ** const lbl, Model * const mdl
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
 
     return impl_->LabelCreateEx(lbl, mdl, curStm);
@@ -4091,7 +4089,7 @@ rtError_t ApiErrorDecorator::NpuGetFloatStatus(void * const outputAddrPtr, const
     NULL_PTR_RETURN_MSG_OUTER(outputAddrPtr, RT_ERROR_INVALID_VALUE);
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
         outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     return impl_->NpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, stm);
@@ -4101,7 +4099,7 @@ rtError_t ApiErrorDecorator::NpuClearFloatStatus(const uint32_t checkMode, Strea
 {
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     return impl_->NpuClearFloatStatus(checkMode, curStm);
 }
@@ -4115,7 +4113,7 @@ rtError_t ApiErrorDecorator::NpuGetFloatDebugStatus(void * const outputAddrPtr, 
 
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
         outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
 
     return impl_->NpuGetFloatDebugStatus(outputAddrPtr, outputSize, checkMode, curStm);
@@ -4125,7 +4123,7 @@ rtError_t ApiErrorDecorator::NpuClearFloatDebugStatus(const uint32_t checkMode, 
 {
     Stream *curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     return impl_->NpuClearFloatDebugStatus(checkMode, curStm);
 }
@@ -4809,7 +4807,7 @@ rtError_t ApiErrorDecorator::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInf
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     const rtCmoOpCode_t opCode = static_cast<rtCmoOpCode_t>(taskInfo->opCode);
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_CMO)) {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((opCode < RT_CMO_PREFETCH) || (opCode >= RT_CMO_RESERVED), 
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((opCode < RT_CMO_PREFETCH) || (opCode >= RT_CMO_RESERVED),
             RT_ERROR_INVALID_VALUE, taskInfo->opCode, "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
     }
     const rtError_t error = impl_->CmoTaskLaunch(taskInfo, stm, flag);
@@ -4822,7 +4820,7 @@ rtError_t ApiErrorDecorator::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t
     const rtCmoOpCode_t cmoOpCode, Stream * const stm, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(cmoAddrInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((cmoOpCode < RT_CMO_PREFETCH) || (cmoOpCode >= RT_CMO_RESERVED)), 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((cmoOpCode < RT_CMO_PREFETCH) || (cmoOpCode >= RT_CMO_RESERVED)),
         RT_ERROR_INVALID_VALUE, cmoOpCode, "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
     rtChipType_t chipType = Runtime::Instance()->GetChipType();
     DevProperties devProperty {};
@@ -4831,7 +4829,7 @@ rtError_t ApiErrorDecorator::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t
         "Failed to get dev properties, chipType = %u", chipType);
     const uint64_t sizeMax = (devProperty.cmoAddrInfoType == CmoAddrInfoType::CMO_ADDR_INFO_TYPE_DAVID) ?
         sizeof(rtDavidCmoAddrInfo) : sizeof(rtCmoAddrInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((destMax == 0) || (destMax > sizeMax)), 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((destMax == 0) || (destMax > sizeMax)),
         RT_ERROR_INVALID_VALUE, destMax, "(0, " + std::to_string(sizeMax) + "]");
 
     error = impl_->CmoAddrTaskLaunch(cmoAddrInfo, destMax, cmoOpCode, stm, flag);
@@ -4844,7 +4842,7 @@ rtError_t ApiErrorDecorator::BarrierTaskLaunch(const rtBarrierTaskInfo_t * const
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(taskInfo->logicIdNum);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM,
         RT_ERROR_INVALID_VALUE, taskInfo->logicIdNum, "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
 
     const rtError_t error = impl_->BarrierTaskLaunch(taskInfo, stm, flag);
@@ -4900,7 +4898,7 @@ rtError_t ApiErrorDecorator::SetStreamOverflowSwitch(Stream * const stm, const u
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(flags >= static_cast<uint32_t>(RT_OVERFLOW_MODE_UNDEF), 
         RT_ERROR_INVALID_VALUE, flags, 
         "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->SetStreamOverflowSwitch(stm, flags);
 }
@@ -4963,7 +4961,7 @@ rtError_t ApiErrorDecorator::DvppWaitGroupReport(DvppGrp * const grp, const  rtD
 
 rtError_t ApiErrorDecorator::SetStreamTag(Stream * const stm, const uint32_t geOpTag)
 {
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     const rtError_t error = impl_->SetStreamTag(stm, geOpTag);
     ERROR_RETURN(error, "set stream geOpTag failed.");
@@ -5029,14 +5027,14 @@ rtError_t ApiErrorDecorator::GetDeviceSatStatus(void * const outputAddrPtr, cons
     COND_RETURN_ERROR(outputSize != OVERFLOW_OUTPUT_SIZE,
         RT_ERROR_INVALID_VALUE, "output size %lu is invalid, only support %lu bytes",
         outputSize, OVERFLOW_OUTPUT_SIZE);
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->GetDeviceSatStatus(outputAddrPtr, outputSize, stm);
 }
 
 rtError_t ApiErrorDecorator::CleanDeviceSatStatus(Stream * const stm)
 {
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
+    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED,
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->CleanDeviceSatStatus(stm);
 }
@@ -5534,7 +5532,7 @@ rtError_t ApiErrorDecorator::SetDeviceResLimit(const uint32_t devId, const rtDev
         type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
@@ -5549,7 +5547,7 @@ rtError_t ApiErrorDecorator::ResetDeviceResLimit(const uint32_t devId)
 {
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
@@ -5567,7 +5565,7 @@ rtError_t ApiErrorDecorator::GetDeviceResLimit(const uint32_t devId, const rtDev
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
@@ -5624,7 +5622,7 @@ rtError_t ApiErrorDecorator::HdcServerCreate(const int32_t devId, const rtHdcSer
     int32_t realDeviceId;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
         RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
@@ -5648,7 +5646,7 @@ rtError_t ApiErrorDecorator::HdcSessionConnect(const int32_t peerNode, const int
     int32_t realDeviceId;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
         RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     error = CheckDeviceIdIsValid(realDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
@@ -6062,7 +6060,7 @@ rtError_t ApiErrorDecorator::FuncGetName(const Kernel * const kernel, const uint
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(maxLen < (kernel->Name_().length() + 1U), 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(maxLen < (kernel->Name_().length() + 1U),
         RT_ERROR_INVALID_VALUE, maxLen, "greater than or equal to " + std::to_string(kernel->Name_().length() + 1U));
     const rtError_t error = impl_->FuncGetName(kernel, maxLen, name);
     ERROR_RETURN(error, "get func name failed");
@@ -6136,7 +6134,7 @@ rtError_t ApiErrorDecorator::GetMemUsageInfo(const uint32_t deviceId, rtMemUsage
     rtError_t error;
     uint32_t realDeviceId = 0U;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to convert the user device ID %u to driver device ID.", deviceId);
     error = CheckDeviceIdIsValid(realDeviceId);
     COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x",

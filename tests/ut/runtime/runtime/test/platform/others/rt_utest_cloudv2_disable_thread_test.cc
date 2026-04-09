@@ -56,9 +56,11 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "rt_unwrap.h"
+#include "device/device_error_proc.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -126,9 +128,13 @@ protected:
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         RawDevice *rawDevice = (RawDevice *)device;
         rawDevice->Engine_()->pendingNum_.Set(0U);
-        rtDeviceReset(0);
+        ut::ClearCurrentDefaultStreamPending();
+        MOCKER_CPP(&DeviceErrorProc::SendTaskToStopUseRingBuffer).stubs().will(returnValue(RT_ERROR_NONE));
+        rtError_t error4 = rtDeviceResetForce(0);
+        EXPECT_EQ(error4, RT_ERROR_NONE);
         ((Runtime *)Runtime::Instance())->DeviceRelease(device);
         GlobalMockObject::verify();
+        GlobalMockObject::reset();
         (void)rtSetSocVersion("");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
@@ -146,6 +152,7 @@ protected:
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
+        MOCKER_CPP(&DeviceErrorProc::SendTaskToStopUseRingBuffer).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
     virtual void TearDown()
@@ -357,9 +364,9 @@ TEST_F(ApiCloudV2DisableThreadTest, kernel_launch_sq_task_send_error)
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     Device* dev = stm->Device_();
-    MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState)
-    .stubs()
-    .will(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    // SqTaskSend is retried while the stream/device check reports normal status.
+    // Force the retry check to fail so this test verifies SqTaskSend error propagation deterministically.
+    MOCKER_CPP_VIRTUAL(stm, &Stream::PrintStmDfxAndCheckDevice).stubs().will(returnValue(RT_ERROR_DRV_ERR));
 
     int32_t errCode = 8888;
     MOCKER_CPP_VIRTUAL((NpuDriver*)(dev->Driver_()), &NpuDriver::SqTaskSend)

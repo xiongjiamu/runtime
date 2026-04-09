@@ -13,6 +13,7 @@
 #include <algorithm>
 #endif
 #include <functional>
+#include <memory>
 #include "aicpu_sched/common/aicpu_task_struct.h"
 #include "davinci_kernel_task.h"
 #include "context.hpp"
@@ -33,6 +34,7 @@
 #include "model_to_aicpu_task.h"
 #include "memory_task.h"
 #include "ctrl_sq.hpp"
+#include "context_guard.hpp"
 #include "inner_thread_local.hpp"
 
 namespace cce {
@@ -41,6 +43,23 @@ namespace {
 constexpr int16_t MODEL_SCH_GROUP_ID_DEFAULT = 0;
 constexpr int32_t MAX_WAIT_TIME = 5000;
 constexpr const char_t *AICPU_EXT_INFO_CONFIG_OP_NAME = "AicpuCfgExtInfo";
+
+static void FillSqSwitchInfoForAutoSplit(const std::list<Stream *> &streams, struct sq_switch_stream_info *switchInfo,
+    const Device * const dev, const uint32_t modelId)
+{
+    uint32_t index = 0U;
+    for (auto stm : streams) {
+        COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
+        switchInfo[index].stream_id = static_cast<uint32_t>(stm->Id_());
+        switchInfo[index].sq_id = stm->GetSqId();
+        switchInfo[index].sq_depth = stm->GetSqDepth();
+        switchInfo[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
+        index++;
+        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, auto_split_sq=%d, stream_id=%d, sq_id=%u, "
+            "sq_tail=%u, sq_depth=%u.", dev->Id_(), modelId, stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(),
+            stm->GetCurSqPos(), stm->GetSqDepth());
+    }
+}
 }
 Model::Model(ModelType type)
     : NoCopy(),
@@ -85,52 +104,71 @@ Model::~Model() noexcept
         return;
     }
 
-    DELETE_O(notifier_);
-    DELETE_O(labelAllocator_);
-    DELETE_O(endGraphNotify_);
+    const auto releaseModelResources = [&](Context * const ctxToUse) {
+        DELETE_O(notifier_);
+        DELETE_O(labelAllocator_);
+        DELETE_O(endGraphNotify_);
 
-    const std::list<Stream *> streamsCpy(streams_);
-    for (Stream * const streamObj : streamsCpy) {
-        (void)UnbindStream(streamObj, false);
-        if (streamObj->GetModelNum() == 0 && !(streamObj->IsAutoSplitSq() && streamObj->IsSlaveStream())) {
-            context_->InsertStreamList(streamObj);
+        const std::list<Stream *> streamsCpy(streams_);
+        for (Stream * const streamObj : streamsCpy) {
+            (void)UnbindStream(streamObj, false);
+            if ((ctxToUse != nullptr) && (streamObj->GetModelNum() == 0) &&
+                !(streamObj->IsAutoSplitSq() && streamObj->IsSlaveStream())) {
+                ctxToUse->InsertStreamList(streamObj);
+            }
         }
-    }
 
-    DELETE_A(modelSwitchInfo_);
-    SetIsSendSqe(false);
+        DELETE_A(modelSwitchInfo_);
+        SetIsSendSqe(false);
 
-    {
-        const std::unique_lock<std::mutex> lk(labelMapMutex_);
-        isModelDelete_ = true;
-        for (auto &it : labelMap_) {
-            it.second->UnbindModel();
+        {
+            const std::unique_lock<std::mutex> lk(labelMapMutex_);
+            isModelDelete_ = true;
+            for (auto &it : labelMap_) {
+                it.second->UnbindModel();
+            }
+            labelMap_.clear();
         }
-        labelMap_.clear();
+
+        CmoIdFree();
+
+        (void) ClearMemory();
+        if ((ctxToUse != nullptr) && (id_ != MODEL_ID_INVALID)) {
+            Device * const dev = ctxToUse->Device_();
+            Driver * const deviceDrv = dev->Driver_();
+            (void) deviceDrv->ModelIdFree(id_, dev->Id_(), dev->DevGetTsId());
+            id_ = MODEL_ID_INVALID;
+        }
+        h2dJettyInfoList_.clear();
+        d2dJettyInfoList_.clear();
+    };
+
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    if (ctxGuard) {
+        releaseModelResources(ctxGuard.get());
+        return;
     }
 
-    CmoIdFree();
-
-    (void) ClearMemory();
-    if (id_ != MODEL_ID_INVALID) {
-        Device * const dev = context_->Device_();
-        Driver * const deviceDrv = dev->Driver_();
-        (void) deviceDrv->ModelIdFree(id_, dev->Id_(), dev->DevGetTsId());
-        id_ = MODEL_ID_INVALID;
-    }
-    h2dJettyInfoList_.clear();
-    d2dJettyInfoList_.clear();
+    RT_LOG(RT_LOG_WARNING, "Skip context-dependent model cleanup because context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    releaseModelResources(nullptr);
 }
 
 rtError_t Model::Setup(Context * const contextIn)
 {
-    context_ = contextIn;
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(contextIn, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Setup failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    context_ = ctx;
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     const uint32_t devId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
+    rtError_t error = RT_ERROR_NONE;
 
-    rtError_t error = deviceDrv->ModelIdAlloc(&id_, devId, tsId);
+    error = deviceDrv->ModelIdAlloc(&id_, devId, tsId);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Malloc model id failed, tsId=%u, retCode=%#x!", tsId, static_cast<uint32_t>(error));
         return error;
@@ -190,10 +228,16 @@ rtError_t Model::Setup(Context * const contextIn)
 
 rtError_t Model::AicpuModelDestroy()
 {
-    Stream * const defaultStream = context_->DefaultStream_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Aicpu model destroy failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Stream * const defaultStream = ctx->DefaultStream_();
+    NULL_STREAM_PTR_RETURN_MSG(defaultStream);
     Device * const dev = defaultStream->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtAicpuModelParam param = 
+        RtAicpuModelParam param =
             { Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY), executorFlag_, RtPtrToValue(aicpuModelInfo_) };
         return dev->GetCtrlSQ().SendAicpuModelMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY, param);
     }
@@ -202,6 +246,7 @@ rtError_t Model::AicpuModelDestroy()
     }
     TaskFactory * const devTaskFactory = dev->GetTaskFactory();
     TaskInfo taskSubmit = {};
+    rtError_t error = RT_ERROR_NONE;
     rtError_t errorReason;
     TaskInfo *toAicpuTask = defaultStream->AllocTask(&taskSubmit, TS_TASK_TYPE_MODEL_TO_AICPU, errorReason);
     NULL_PTR_RETURN_MSG(toAicpuTask, errorReason);
@@ -212,7 +257,7 @@ rtError_t Model::AicpuModelDestroy()
 
     (void)ModelToAicpuTaskInit(toAicpuTask, Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY),
         executorFlag_, RtPtrToValue(aicpuModelInfo_));
-    rtError_t error = dev->SubmitTask(toAicpuTask);
+    error = dev->SubmitTask(toAicpuTask);
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit ModelToAicpuTask, model_id=%d, retCode=%#x!", id_,
                          static_cast<uint32_t>(error));
@@ -266,11 +311,15 @@ void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, voi
 
 rtError_t Model::ClearMemory()
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Clear memory failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     ArgLoader * const argLoaderObj = dev->ArgLoader_();
-
-    rtError_t error;
+    rtError_t error = RT_ERROR_NONE;
     for (const auto &argHandle : argLoaderRecord_) {
         (void)argLoaderObj->Release(argHandle.second);
     }
@@ -379,13 +428,18 @@ rtError_t Model::CheckBindStream(const Stream * const streamIn) const
     }
 
     bool isSupportStreamReuse = false;
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Check bind stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     const bool isVersionFits = dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_MODEL_STREAM_REUSE);
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_REUSE) && (isVersionFits) &&
         (dev->Driver_()->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE))) {
         isSupportStreamReuse = true;
     }
-    
+
     if (!isSupportStreamReuse && (streamIn->GetModelNum() != 0)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1007, streamId, "The model has been bound to another stream");
         return RT_ERROR_STREAM_MODEL;
@@ -396,7 +450,12 @@ rtError_t Model::CheckBindStream(const Stream * const streamIn) const
 rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const streamIn,
     const uint32_t flag)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Model bind task submit failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return MdlBindTaskSubmit(this, streamIn, flag);
     }
@@ -404,15 +463,16 @@ rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const s
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *maintainceTask = nullptr;
-    
+
     TaskFactory * const devTaskFactory = streamIn->Device_()->GetTaskFactory();
     /* HWTS does not support sink task pool */
     const rtModelStreamType_t streamType =
         (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
+    rtError_t error = RT_ERROR_NONE;
     maintainceTask = execStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
     COND_PROC_RETURN_ERROR_MSG_INNER(maintainceTask == nullptr, errorReason, streams_.remove(streamIn);,
         "Failed to allocate maintenance task, stream_id=%d.", streamIn->Id_());
-    rtError_t error = ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, this, streamIn, streamType, 0U);
+    error = ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, this, streamIn, streamType, 0U);
     if (error != RT_ERROR_NONE) {
         (void)devTaskFactory->Recycle(maintainceTask);
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to init model maintenance task, stream_id=%d, model_id=%d, retCode=%#x.",
@@ -432,16 +492,22 @@ rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const s
 
 rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Enter bind stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
+    rtError_t error = RT_ERROR_NONE;
     if (dev->IsStarsPlatform()) {
         streamIn->SetBindFlag(false); // set bind flag false for model stream reuse;
         streamIn->SetModel(this);
         streamIn->SetBindFlag(true); // set bind flag for alloc task resource;
-        rtError_t error = RT_ERROR_NONE;
         if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
             error = dev->GetCtrlSQ().SendModelBindMsg(this, streamIn, flag);
         } else {
-            Stream * const execStream = context_->DefaultStream_();
+            Stream * const execStream = ctx->DefaultStream_();
+            NULL_STREAM_PTR_RETURN_MSG(execStream);
             error = ModelBindTaskSubmit(execStream, streamIn, flag);
             ERROR_RETURN_MSG_INNER(error, "Failed to submit model bind task, model_id=%u, stream_id=%d, retCode=%#x.",
                 Id_(), streamIn->Id_(), error);
@@ -485,7 +551,12 @@ rtError_t Model::BindStream(Stream * const streamIn, const uint32_t flag)
     /* AICPU streamIn no need sent to TS */
     if ((streamIn->Flags() & RT_STREAM_AICPU) != 0U) {
         streamIn->SetModel(this);
-        this->Context_()->SetAicpuExecuteModel();
+        const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Bind stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+            id_, static_cast<uint32_t>(ctxGuard.error()));
+        ctx->SetAicpuExecuteModel();
         return RT_ERROR_NONE;
     }
 
@@ -505,46 +576,53 @@ rtError_t Model::BindStream(Stream * const streamIn, const uint32_t flag)
 
 rtError_t Model::DisableSq(const Stream * const streamIn) const
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Disable SQ failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     const uint32_t sqId = streamIn->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t deviceId = dev->Id_();
 
-    const rtError_t error = deviceDrv->DisableSq(deviceId, tsId, sqId);
-    ERROR_RETURN_MSG_INNER(error, "Disable sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x.",
-        streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>(error));
+    const rtError_t errorCode = deviceDrv->DisableSq(deviceId, tsId, sqId);
+    ERROR_RETURN_MSG_INNER(errorCode, "Disable sq failed, stream_id=%d, sq_id=%u, device_id=%u, retCode=%#x.",
+        streamIn->Id_(), sqId, deviceId, static_cast<uint32_t>(errorCode));
     return RT_ERROR_NONE;
 }
 
 rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force)
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Stream unbind submit failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     if (streamIn->IsAutoSplitSq() && !streamIn->IsTsBind()) {
         RT_LOG(RT_LOG_INFO, "no need to send unbind task, model_id=%u, stream_id=%d.", Id_(), streamIn->Id_());
         ModelRemoveStream(streamIn);
         return RT_ERROR_NONE;
     }
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return MdlUnBindTaskSubmit(this, streamIn, force);
     }
 
     /* HWTS does not support sink task pool */
-    rtError_t syncRet = RT_ERROR_NONE;
-    if (Runtime::Instance()->IsSupportOpTimeoutMs()) {
-        syncRet = streamIn->ModelWaitForTask(streamIn->GetLastTaskId(), false);
-    } else {
-        syncRet = streamIn->Synchronize();
-    }
-    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, 
+    const rtError_t syncRet = Runtime::Instance()->IsSupportOpTimeoutMs() ?
+        streamIn->ModelWaitForTask(streamIn->GetLastTaskId(), false) : streamIn->Synchronize();
+    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet,
         "Failed to wait for all tasks in the stream to complete, stream_id=%d.", streamIn->Id_());
     streams_.remove(streamIn);
 
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return dev->GetCtrlSQ().SendModelUnbindMsg(this, streamIn, force);
     }
-    TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
-    Stream * const defaultStream = context_->DefaultStream_();
+    TaskFactory * const devTaskFactory = ctx->Device_()->GetTaskFactory();
+    Stream * const defaultStream = ctx->DefaultStream_();
+    NULL_STREAM_PTR_RETURN_MSG(defaultStream);
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *maintainceTask = defaultStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
@@ -552,7 +630,7 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
 
     (void)ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, this, streamIn, RT_MODEL_HEAD_STREAM, 0U);
 
-    rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
+    rtError_t error = ctx->Device_()->SubmitTask(maintainceTask);
     if ((!force) && (error != RT_ERROR_NONE)) {
         (void)devTaskFactory->Recycle(maintainceTask);
         streams_.push_front(streamIn);
@@ -560,7 +638,7 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
             streamIn->Id_(), id_, error);
         return error;
     }
-    error = (context_->DefaultStream_())->Synchronize();
+    error = defaultStream->Synchronize();
     if (error != RT_ERROR_NONE) {
         streams_.push_front(streamIn);
         return error;
@@ -615,7 +693,12 @@ rtError_t Model::AddStream(Stream * const streamIn, const uint32_t flag)
     /* AICPU streamIn no need sent to TS */
     if ((streamIn->Flags() & RT_STREAM_AICPU) != 0U) {
         streamIn->SetModel(this);
-        this->Context_()->SetAicpuExecuteModel();
+        const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Add stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+            id_, static_cast<uint32_t>(ctxGuard.error()));
+        ctx->SetAicpuExecuteModel();
         return RT_ERROR_NONE;
     }
 
@@ -658,10 +741,17 @@ rtError_t Model::DelStream(Stream * const streamIn)
 
 rtError_t Model::BindSqPerStream(Stream * const streamIn, const uint32_t flag)
 {
-    Stream *execStream = context_->GetCtrlSQStream();
-    rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Bind SQ per stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
+    Stream *execStream = ctx->GetCtrlSQStream();
+    NULL_STREAM_PTR_RETURN_MSG(execStream);
+    error = ModelBindTaskSubmit(execStream, streamIn, flag);
     ERROR_RETURN_MSG_INNER(error, "Failed to submit model bind task, model_id=%d, stream_id=%d, sq_id=%u.",
-        id_, streamIn->Id_(), streamIn->GetSqId());
+            id_, streamIn->Id_(), streamIn->GetSqId());
 
     error = execStream->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
@@ -677,17 +767,24 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
         return RT_ERROR_NONE;
     }
 
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Unbind SQ per stream failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
+    Device * const dev = ctx->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return MdlUnBindTaskSubmit(this, streamIn, true);
     }
 
     const rtError_t syncRet = streamIn->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet,
-        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
-        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(syncRet));
-    Stream *execStream = context_->GetCtrlSQStream();
-    TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
+         "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
+         id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(syncRet));
+    Stream *execStream = ctx->GetCtrlSQStream();
+    NULL_STREAM_PTR_RETURN_MSG(execStream);
+    TaskFactory * const devTaskFactory = ctx->Device_()->GetTaskFactory();
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *maintainceTask = execStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
@@ -695,10 +792,10 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     (void)ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, this, streamIn, RT_MODEL_HEAD_STREAM, 0U);
 
-    rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
+    error = ctx->Device_()->SubmitTask(maintainceTask);
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)devTaskFactory->Recycle(maintainceTask),
-        "Failed to submit task, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
-        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
+       "Failed to submit task, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
+       id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
 
     error = execStream->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
@@ -722,13 +819,19 @@ uint32_t Model::GetStreamIdBySqId(const uint16_t sqId) const
 rtError_t Model::SendSqe(void)
 {
     COND_PROC((IsSendSqe() == true), return RT_ERROR_NONE);
-    const uint32_t deviceId = Context_()->Device_()->Id_();
+    const ContextAcquire ctxGuard(Context_(), ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Send SQE failed because model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
+    const uint32_t deviceId = dev->Id_();
 
     for (auto stm : StreamList_()) {
         COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
         const uint32_t totalSqeNum = stm->GetDelayRecycleTaskSqeNum();
         if (totalSqeNum != 0U) {
-            const rtError_t ret = Context_()->Device_()->Driver_()->StreamTaskFill(deviceId,
+            const rtError_t ret = dev->Driver_()->StreamTaskFill(deviceId,
                 static_cast<uint32_t>(stm->Id_()),
                 RtValueToPtr<void *>(stm->GetSqBaseAddr()), RtPtrToPtr<void *, uint8_t *>(stm->GetSqeBuffer()),
                 totalSqeNum);
@@ -746,8 +849,13 @@ rtError_t Model::SendSqe(void)
 
 rtError_t Model::ConfigSqTail(void) const
 {
+    const ContextAcquire ctxGuard(Context_(), ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Config SQ tail failed because model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     rtError_t error = RT_ERROR_NONE;
-    Device * const dev = Context_()->Device_();
     /* config sq tail */
     for (auto stm : StreamList_()) {
         COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
@@ -761,8 +869,14 @@ rtError_t Model::ConfigSqTail(void) const
 
 rtError_t Model::BuildSqCqForAutoSplit()
 {
-    Device * const dev = Context_()->Device_();
+    const ContextAcquire ctxGuard(Context_(), ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Build SQ CQ for auto split failed because model context is invalid, model_id=%u, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     uint32_t streamNum = 0U;
+    rtError_t error = RT_ERROR_NONE;
     for (auto stm : StreamList_()) {
         COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
         streamNum++;
@@ -774,23 +888,12 @@ rtError_t Model::BuildSqCqForAutoSplit()
     if (modelSwitchInfo_ == nullptr) {
         modelSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[streamNum]();
         COND_RETURN_ERROR(modelSwitchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
-            "new sq switch info failed, model_id=%u, auto_split_sq=%d, sq_num=%u.", Id_(), IsAutoSplitSq(), streamNum);    
+            "new sq switch info failed, model_id=%u, auto_split_sq=%d, sq_num=%u.", Id_(), IsAutoSplitSq(), streamNum);
     }
-    uint32_t index = 0U;
-    for (auto stm : StreamList_()) {
-        COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
-        /* prepare sq switch Info */
-        modelSwitchInfo_[index].stream_id = static_cast<uint32_t>(stm->Id_());
-        modelSwitchInfo_[index].sq_id = stm->GetSqId();
-        modelSwitchInfo_[index].sq_depth = stm->GetSqDepth();
-        modelSwitchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
-        index++;
-        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, auto_split_sq=%d, stream_id=%d, sq_id=%u, sq_tail=%u, sq_depth=%u.",
-            dev->Id_(), Id_(), stm->IsAutoSplitSq(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
-    }
+    FillSqSwitchInfoForAutoSplit(StreamList_(), modelSwitchInfo_, dev, Id_());
 
     /* switch stream to sq */
-    rtError_t error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), modelSwitchInfo_, streamNum);
+    error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), modelSwitchInfo_, streamNum);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
         "stream bind sq failed, device_id=%u, model_id=%u, auto_split_sq=%d, sq_num=%u, retCode=%#x.",
         dev->Id_(), Id_(), IsAutoSplitSq(), streamNum, static_cast<uint32_t>(error));
@@ -803,13 +906,13 @@ rtError_t Model::BuildSqCqForAutoSplit()
         COND_PROC(IsModelHeadStream(stm), streamFlag = RT_HEAD_STREAM);
         error = EnterBindStream(stm, streamFlag);
         COND_PROC(error != RT_ERROR_NONE, break);
-        stm->SetIsTsBind(true);    
+        stm->SetIsTsBind(true);
     }
     ERROR_RETURN_MSG_INNER(error, "bind stream to model failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
 
     error = ConfigSqTail();
     ERROR_RETURN_MSG_INNER(error, "config sq tail failed, model_id=%u, auto_split_sq=%d, retCode=%#x.", Id_(), IsAutoSplitSq(), static_cast<uint32_t>(error));
-    
+
     return RT_ERROR_NONE;
 }
 
@@ -818,9 +921,14 @@ rtError_t Model::LoadComplete()
     if (IsAutoSplitSq()) {
         rtError_t error = BuildSqCqForAutoSplit();
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "build sq cq failed, model_id=%u, auto_split_sq=%d.", Id_(), IsAutoSplitSq());  
+        "build sq cq failed, model_id=%u, auto_split_sq=%d.", Id_(), IsAutoSplitSq());
     }
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Model load complete failed because context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return ModelLoadCompleteByStream(this);
     }
@@ -849,23 +957,29 @@ rtError_t Model::SendAicpuModelLoadMsg(Stream *stream) const
 
 rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
 {
-    rtError_t error = PacketAicpuModelInfo();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "LoadCompleteByStreamPrep failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
+    error = PacketAicpuModelInfo();
     ERROR_RETURN_MSG_INNER(error, "Fail to packet aicpu model task.");
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
     if (isNeedLoadAicpuModel) {
         COND_RETURN_ERROR_MSG_INNER(endGraphNum_ != 1U, RT_ERROR_MODEL_ENDGRAPH,
             "Value %u for endGraphNum is invalid. Expect value: 1.", endGraphNum_);
-        error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stream);
+        error = ctx->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stream);
         ERROR_RETURN_MSG_INNER(error, "Failed to create model load stream, retCode=%#x.", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
     } else if(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "The model does not contain any stream.");
-        stream = context_->GetCtrlSQStream();
+        stream = ctx->GetCtrlSQStream();
         RT_LOG(RT_LOG_DEBUG, "use ctrl sq for model load");
     } else {
         COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "The model does not contain any stream.");
-        stream = context_->DefaultStream_();
+        stream = ctx->DefaultStream_();
         RT_LOG(RT_LOG_DEBUG, "use default stream for model load");
     }
 
@@ -879,7 +993,7 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
         }
     }
     COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
-        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrorCode::EE1018, "aclmdlRIBuildEnd", 
+        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrorCode::EE1018, "aclmdlRIBuildEnd",
         "Before calling aclmdlRIBuildEnd, you must call aclmdlRIEndTask to mark the end of task delivery in the stream");
     return RT_ERROR_NONE;
 }
@@ -898,9 +1012,15 @@ static bool CheckSqQuery(const Stream * const stm)
 
 rtError_t Model::LoadCompleteByStreamPostp(Stream *const stream)
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "LoadCompleteByStreamPostp failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
+    rtError_t error = RT_ERROR_NONE;
     stream->isModelComplete = true;
-    rtError_t error = stream->Synchronize();
+    error = stream->Synchronize();
     ERROR_RETURN_MSG_INNER(error, "Failed to synchronize default stream, retCode=%#x.", static_cast<uint32_t>(error));
     isModelComplete_ = true;
     SetFirstExecute(true);
@@ -918,7 +1038,7 @@ rtError_t Model::LoadCompleteByStreamPostp(Stream *const stream)
         const uint32_t totalTask = sinkStream->GetCurSqPos();
         if ((flags & RT_STREAM_AICPU) != 0U) { continue; }
         mmTimespec timeBegin = mmGetTickCount();
-        uint64_t diff = 0ULL;        
+        uint64_t diff = 0ULL;
         do {
             COND_PROC(driver->GetSqTail(devId, tsId, sqId, devTail) != RT_ERROR_NONE, break);
             diff = GetTimeInterval(timeBegin);
@@ -929,7 +1049,7 @@ rtError_t Model::LoadCompleteByStreamPostp(Stream *const stream)
     }
 
     if (isNeedLoadAicpuModel) {
-        error = context_->StreamDestroy(stream);
+        error = ctx->StreamDestroy(stream);
         ERROR_RETURN_MSG_INNER(error, "Failed to destroy model load stream, retCode=%#x.",
                                static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "destroy a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
@@ -1025,14 +1145,19 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
     const mmTimespec timeBegin = mmGetTickCount();
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != context_, RT_ERROR_STREAM_CONTEXT,
-        "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
+         "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Synchronize execute failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     const uint32_t executeType = ModelExecuteType();
     RT_LOG(RT_LOG_DEBUG, "sync execute stream, model execute type=%u, model_id=%u, stream_id=%d.",
            executeType, Id_(), stm->Id_());
 
     stm->SetSyncMdlId(id_);
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
     COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
         (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrorCode::EE1018, "Model execution",
         "Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model");
@@ -1082,9 +1207,15 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
 
 rtError_t Model::GetStreamToSyncExecute(int32_t timeout)
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Get stream to sync execute failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     Stream *executeStream = nullptr;
-    Stream *onlineStream = context_->OnlineStream_();
-    Stream *defaultStream = context_->DefaultStream_();
+    rtError_t error = RT_ERROR_NONE;
+    Stream *onlineStream = ctx->OnlineStream_();
+    Stream *defaultStream = ctx->DefaultStream_();
     if (onlineStream != nullptr) {
         executeStream = onlineStream;
         RT_LOG(RT_LOG_DEBUG, "use online stream for model execute, model_id=%d.", id_);
@@ -1093,13 +1224,13 @@ rtError_t Model::GetStreamToSyncExecute(int32_t timeout)
         RT_LOG(RT_LOG_DEBUG, "use default stream for model execute, model_id=%d.", id_);
     }
     SetExeStream(executeStream);
-    const rtError_t error = SynchronizeExecute(executeStream, timeout);
+    error = SynchronizeExecute(executeStream, timeout);
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Model synchronize execute failed, model_id=%d, timeout=%dms!", id_, timeout);
         RT_LOG(RT_LOG_ERROR, "model[%s] execute failed!", GetName().c_str());
     }
 
-    Device* const dev = context_->Device_();
+    Device* const dev = ctx->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DOT_SYNC_TIMEOUT_ABORT)) {
         if (error == RT_ERROR_STREAM_SYNC_TIMEOUT) {
             const rtError_t error1 = ModelAbort();
@@ -1114,11 +1245,17 @@ rtError_t Model::GetStreamToSyncExecute(int32_t timeout)
 
 rtError_t Model::SubmitExecuteTask(Stream * const streamIn)
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Submit execute task failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
     if (streamIn->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         return ModelSubmitExecuteTask(this, streamIn);
     }
     // private func, the caller guarantees that the pointer is not nullptr
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
     uint32_t executeType = ModelExecuteType();
     TaskInfo submitTask = {};
     TaskInfo *exeTask = &submitTask;
@@ -1132,7 +1269,6 @@ rtError_t Model::SubmitExecuteTask(Stream * const streamIn)
         }
     }
 
-    rtError_t error = RT_ERROR_NONE;
     rtError_t errorReason;
     TaskFactory * const devTaskFactory = dev->GetTaskFactory();
     if (executeType == EXECUTOR_TS) {
@@ -1171,7 +1307,12 @@ rtError_t Model::SubmitExecuteTask(Stream * const streamIn)
 
 rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Get stream to async execute failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     rtError_t error = RT_ERROR_NONE;
     bool isDelTmpStream = false;
     int32_t tmpStreamId = 0;
@@ -1179,7 +1320,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
 
     if (stm == nullptr) {
         if (NeedLoadAicpuModelTask()) {
-            error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
+            error = ctx->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
             ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
             RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model execute, model_id=%u, "
@@ -1187,7 +1328,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
             isDelTmpStream = true;
             tmpStreamId = stm->Id_();
         } else {
-            stm = context_->DefaultStream_();
+            stm = ctx->DefaultStream_();
         }
     }
     SetExeStream(stm);
@@ -1222,7 +1363,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     }
 
     if (isDelTmpStream) {
-        error = context_->StreamDestroy(stm);
+        error = ctx->StreamDestroy(stm);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, SetExeStream(nullptr);,
                                "fail to destroy model exe stream, retCode=%#x", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "destroy a aicpu stream for model execute, model_id=%u, stream_id=%u.",
@@ -1233,7 +1374,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
 
 ERROR_RELEASE:
     if (isDelTmpStream) {
-        const rtError_t error2 = context_->StreamDestroy(stm);
+        const rtError_t error2 = ctx->StreamDestroy(stm);
         COND_LOG_ERROR(error2!= RT_ERROR_NONE, "fail to destroy model exe stream, retCode=%#x",
                        static_cast<uint32_t>(error2));
     }
@@ -1245,8 +1386,13 @@ ERROR_RELEASE:
 
 rtError_t Model::Execute(Stream * const stm, int32_t timeout)
 {
-    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Execute model failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     Stream *curStm = stm;
+    rtError_t error = RT_ERROR_NONE;
 
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
         RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", curStm->Id_());
@@ -1262,7 +1408,7 @@ rtError_t Model::Execute(Stream * const stm, int32_t timeout)
         const uint32_t modelId = Id_();
         const mmTimespec timeBegin = mmGetTickCount();
         error = GetStreamToSyncExecute(timeout);
-        Device* const dev = context_->Device_();
+        Device* const dev = ctx->Device_();
         const uint64_t time1 = GetTimeInterval(timeBegin);
         COND_PROC(((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR)) &&
             (time1 > ADC_MODEL_EXE_TIMEOUT)),
@@ -1277,6 +1423,11 @@ rtError_t Model::Execute(Stream * const stm, int32_t timeout)
 
 rtError_t Model::AiCpuModelSyncExecute()
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "AiCpu model sync execute failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     bool isDelTmpStream = false;
     int32_t tmpStreamId = 0;
@@ -1284,7 +1435,7 @@ rtError_t Model::AiCpuModelSyncExecute()
     Stream *stm = nullptr;
 
     if (NeedLoadAicpuModelTask()) {
-        error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
+        error = ctx->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
         ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x.",
                                 static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model execute, model_id=%u, "
@@ -1292,7 +1443,7 @@ rtError_t Model::AiCpuModelSyncExecute()
         isDelTmpStream = true;
         tmpStreamId = stm->Id_();
     } else {
-        stm = context_->DefaultStream_();
+        stm = ctx->DefaultStream_();
     }
 
     SetExeStream(stm);
@@ -1300,7 +1451,7 @@ rtError_t Model::AiCpuModelSyncExecute()
     ERROR_GOTO_MSG_INNER(error, ERROR_RELEASE, "Failed to submit execution task, stream_id=%d.", stm->Id_());
 
     if (isDelTmpStream) {
-        error = context_->StreamDestroy(stm);
+        error = ctx->StreamDestroy(stm);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, SetExeStream(nullptr);,
                                "fail to destroy model exe stream, retCode=%#x", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "destroy a aicpu stream for model execute, model_id=%u, stream_id=%d.",
@@ -1311,7 +1462,7 @@ rtError_t Model::AiCpuModelSyncExecute()
 
 ERROR_RELEASE:
     if (isDelTmpStream) {
-        const rtError_t error2 = context_->StreamDestroy(stm);
+        const rtError_t error2 = ctx->StreamDestroy(stm);
         COND_LOG_ERROR(error2!= RT_ERROR_NONE, "fail to destroy model exe stream, retCode=%#x",
                        static_cast<uint32_t>(error2));
     }
@@ -1323,8 +1474,13 @@ ERROR_RELEASE:
 
 rtError_t Model::ExecuteSync(int32_t timeout)
 {
-    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "ExecuteSync failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const uint32_t modelId = Id_();
+    rtError_t error = RT_ERROR_NONE;
     COND_RETURN_ERROR((GetModelExecutorType() == EXECUTOR_AICPU) && (queueInfo_.size() > 0UL),
                       RT_ERROR_MODEL_EXE_FAILED, "Repeated AICPU model execution!");
 
@@ -1336,13 +1492,13 @@ rtError_t Model::ExecuteSync(int32_t timeout)
 
     RT_LOG(RT_LOG_INFO, "synchronize execute model, timeout=%dms.", timeout);
     const mmTimespec timeBegin = mmGetTickCount();
-    Stream *executeStream = context_->DefaultStream_();
+    Stream *executeStream = ctx->DefaultStream_();
     SetExeStream(executeStream);
     error = SynchronizeExecute(executeStream, timeout);
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to execute model synchronously, model_id=%d, timeout=%dms.", id_, timeout);
     }
-    Device* const dev = context_->Device_();
+    Device* const dev = ctx->Device_();
     const uint64_t time1 = GetTimeInterval(timeBegin);
     COND_PROC(((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR)) &&
         (time1 > ADC_MODEL_EXE_TIMEOUT)),
@@ -1357,7 +1513,7 @@ rtError_t Model::ExecuteAsync(Stream * const stm)
     Stream *curStm = stm;
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
         RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", curStm->Id_());
-    COND_RETURN_WARN(GetModelExecutorType() == EXECUTOR_AICPU, 
+    COND_RETURN_WARN(GetModelExecutorType() == EXECUTOR_AICPU,
         RT_ERROR_FEATURE_NOT_SUPPORT, "feature does not support!");
 
     error = GetStreamToAsyncExecute(curStm);
@@ -1417,9 +1573,15 @@ rtError_t Model::PacketAllStreamInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn
         curStreamInfo++;
     }
 
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Packet all stream info failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
-    rtError_t error = deviceDrv->DevMemAlloc(&streamInfoPtr_, streamInfoSize, RT_MEMORY_DEFAULT, dev->Id_());
+    rtError_t error = RT_ERROR_NONE;
+    error = deviceDrv->DevMemAlloc(&streamInfoPtr_, streamInfoSize, RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Malloc stream info failed, modelId=%d, deviceId=%u!", id_, dev->Id_());
         DELETE_A(streamInfo);
@@ -1461,8 +1623,13 @@ FAIL_ALLOC:
 
 rtError_t Model::PacketAicpuTaskInfo(rtAicpuModelInfo_t * const infoAicpuModel)
 {
-    rtError_t error;
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Packet aicpu task info failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
+    rtError_t error = RT_ERROR_NONE;
     const uint64_t aicpuTaskSize = infoAicpuModel->aicpuTaskNum * sizeof(rtAicpuTaskInfo_t);
 
     rtAicpuTaskInfo_t *taskInfo = new (std::nothrow)rtAicpuTaskInfo_t[infoAicpuModel->aicpuTaskNum];
@@ -1524,9 +1691,14 @@ FAIL_ALLOC:
 
 rtError_t Model::PacketQueueInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn)
 {
-    rtError_t error;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Packet queue info failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const uint64_t queueInfoSize = queueInfo_.size() * sizeof(rtModelQueueInfo_t);
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
+    rtError_t error = RT_ERROR_NONE;
 
     error = dev->Driver_()->DevMemAlloc(&queueInfoPtr_, queueInfoSize, RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
@@ -1562,14 +1734,18 @@ rtError_t Model::PacketQueueInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn)
 
 rtError_t Model::PacketAicpuModelInfo()
 {
-    // 已经完成过load complete的model，不需要再次重复申请aicpu model info内存
+    // A model that has already completed load does not need to reallocate AICPU model info.
     if (isModelComplete_) {
         return RT_ERROR_NONE;
     }
     rtAicpuModelInfo_t infoAicpuModel;
-    rtError_t error;
-
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Packet aicpu model info failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
+    rtError_t error = RT_ERROR_NONE;
 
     infoAicpuModel.moduleID = Id_();
     infoAicpuModel.tsId = dev->DevGetTsId();
@@ -1678,9 +1854,14 @@ void Model::SyncExeStream(void) const
 
 rtError_t Model::ModelAbort()
 {
-    rtError_t error;
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Model abort failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     Stream *streamObj = nullptr;
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
+    rtError_t error = RT_ERROR_NONE;
     // stars model abort to ts
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -1688,7 +1869,7 @@ rtError_t Model::ModelAbort()
     if (dev->IsStarsPlatform() && (ModelExecuteType() != EXECUTOR_AICPU)) {
         RT_LOG(RT_LOG_DEBUG, "Submit abort task to ts");
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
-            error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
+            error = ctx->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
             ERROR_RETURN_MSG_INNER(error, "Failed to create model abort stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
         } else if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
@@ -1696,7 +1877,7 @@ rtError_t Model::ModelAbort()
             SyncExeStream();
             return RT_ERROR_NONE;
         } else {
-            streamObj = context_->DefaultStream_();
+            streamObj = ctx->DefaultStream_();
         }
 
         executeTask = streamObj->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
@@ -1713,7 +1894,7 @@ rtError_t Model::ModelAbort()
         ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x.",
                             static_cast<uint32_t>(error));
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
-            error = context_->StreamDestroy(streamObj);
+            error = ctx->StreamDestroy(streamObj);
             ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
         }
@@ -1722,7 +1903,7 @@ rtError_t Model::ModelAbort()
         return RT_ERROR_NONE;
     }
 
-    error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
+    error = ctx->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
     ERROR_RETURN_MSG_INNER(error, "Failed to create stream, retCode=%#x.", static_cast<uint32_t>(error));
 
     executeTask = streamObj->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_TO_AICPU, errorReason);
@@ -1741,7 +1922,7 @@ rtError_t Model::ModelAbort()
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
-    error = context_->StreamDestroy(streamObj);
+    error = ctx->StreamDestroy(streamObj);
     ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
@@ -1749,8 +1930,8 @@ rtError_t Model::ModelAbort()
 ERROR_RECYCLE:
     (void)dev->GetTaskFactory()->Recycle(executeTask);
 ERROR_DESTROY:
-    if (streamObj != context_->DefaultStream_()) {
-        (void)context_->StreamDestroy(streamObj);
+    if (streamObj != ctx->DefaultStream_()) {
+        (void)ctx->StreamDestroy(streamObj);
     }
     return error;
 }
@@ -1773,10 +1954,16 @@ rtError_t Model::MallocDevString(const char_t * const str, void **ptr) const
     COND_RETURN_ERROR_MSG_INNER(devStrLen == 0UL, RT_ERROR_INVALID_VALUE,
         "The length of str must be greater than 0.");
 
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Malloc device string failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const size_t devStrBufLen = devStrLen + 1UL;
-    Device * const dev = context_->Device_();
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
-    rtError_t error = deviceDrv->DevMemAlloc(ptr, devStrBufLen, RT_MEMORY_DEFAULT, dev->Id_());
+    rtError_t error = RT_ERROR_NONE;
+    error = deviceDrv->DevMemAlloc(ptr, devStrBufLen, RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Malloc device string failed, string=%s, kind=%d(RT_MEMORY_DEFAULT), "
                                        "retCode=%d!", str, RT_MEMORY_DEFAULT, static_cast<uint32_t>(error));
@@ -1810,10 +1997,16 @@ rtError_t Model::MallocDevValue(const void * const data, const uint32_t size, vo
     COND_RETURN_ERROR_MSG_INNER(size == 0U, RT_ERROR_INVALID_VALUE,
         "Value 0 for parameter size is invalid. Expected value: greater than 0.");
 
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Malloc device value failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
+    rtError_t error = RT_ERROR_NONE;
 
-    rtError_t error = deviceDrv->DevMemAlloc(ptr, static_cast<uint64_t>(size), RT_MEMORY_DEFAULT, dev->Id_());
+    error = deviceDrv->DevMemAlloc(ptr, static_cast<uint64_t>(size), RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to allocate device memory, size=%u, kind=%u(RT_MEMORY_DEFAULT), "
                                        "retCode=%#x.", size, RT_MEMORY_DEFAULT, static_cast<uint32_t>(error));
@@ -1865,7 +2058,12 @@ rtError_t Model::LabelFree(const uint16_t labelId)
 
 rtError_t Model::CmoIdAlloc(const uint32_t logicId, uint16_t &cmoId)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Alloc cmo id failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_CMO_BARRIER)) {
         return RT_ERROR_NONE;
@@ -1875,8 +2073,8 @@ rtError_t Model::CmoIdAlloc(const uint32_t logicId, uint16_t &cmoId)
     const std::unique_lock<std::mutex> lk(cmoIdMapMutex_);
     const auto it = logicIdToCMOIdMap_.find(logicId);
     if (it == logicIdToCMOIdMap_.end()) {
-        const rtError_t error = deviceDrv->CmoIdAlloc(&tempId, dev->Id_(), dev->DevGetTsId());
-        ERROR_RETURN(error, "Failed to alloc cmo id, retCode=%#x.", static_cast<uint32_t>(error));
+        const rtError_t allocError = deviceDrv->CmoIdAlloc(&tempId, dev->Id_(), dev->DevGetTsId());
+        ERROR_RETURN(allocError, "Failed to alloc cmo id, retCode=%#x.", static_cast<uint32_t>(allocError));
         cmoId = static_cast<uint16_t>(tempId);
         logicIdToCMOIdMap_[logicId] = cmoId;
     } else {
@@ -1888,7 +2086,12 @@ rtError_t Model::CmoIdAlloc(const uint32_t logicId, uint16_t &cmoId)
 
 rtError_t Model::GetCmoId(const uint32_t logicId, uint16_t &cmoId)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Get cmo id failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_CMO_BARRIER)) {
         return RT_ERROR_NONE;
     }
@@ -1905,7 +2108,12 @@ rtError_t Model::GetCmoId(const uint32_t logicId, uint16_t &cmoId)
 
 void Model::CmoIdFree(void)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    if (!ctxGuard) {
+        return;
+    }
+    Context * const ctx = ctxGuard.get();
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_CMO_BARRIER)) {
         return;
@@ -1943,9 +2151,15 @@ rtError_t Model::AicpuModelSetExtId(const uint32_t modelId, const uint32_t extId
 rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
                                  const void * const args, const uint32_t argsSize, const uint32_t flag)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Send task to aicpu failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     Stream * const stm = dev->PrimaryStream_();
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    rtError_t retErr = RT_ERROR_NONE;
 
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -1969,7 +2183,7 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     rtArgsEx_t argsInfo = {};
     argsInfo.args = const_cast<void *>(args);
     argsInfo.argsSize = argsSize;
-    rtError_t retErr = devArgLdr->LoadCpuKernelArgs(&argsInfo, stm, &result);
+    retErr = devArgLdr->LoadCpuKernelArgs(&argsInfo, stm, &result);
     ERROR_RETURN(retErr, "Failed to load cpu Kernel args , retCode=%d.", retErr);
 
     SetArgs(kernTask, result.kerArgs, argsSize, result.handle);
@@ -2030,8 +2244,13 @@ rtError_t Model::MemWaitDevAlloc(void **devMem, const Device * const dev)
 
 rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
 {
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "ModelGetStreams failed because model context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     RT_LOG(RT_LOG_INFO, "start to get all streams in the model, modelId=%u, deviceId=%u, input numStreams=%u.",
-        id_, context_->Device_()->Id_(), *numStreams);
+        id_, ctx->Device_()->Id_(), *numStreams);
     if (!isModelComplete_) {
         RT_LOG(RT_LOG_WARNING, "model is not load complete, modelId=%u.", id_);
     }
@@ -2039,7 +2258,7 @@ rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
     if (streams == nullptr) {
         *numStreams = mdlStreamNum;
         RT_LOG(RT_LOG_INFO, "streams is nullptr, the number of all streams in the model is %u, deviceId=%u, modelId=%u.",
-            *numStreams, context_->Device_()->Id_(), id_);
+            *numStreams, ctx->Device_()->Id_(), id_);
         return RT_ERROR_NONE;
     }
     const uint32_t retStreamNum = std::min(*numStreams, mdlStreamNum);
@@ -2060,7 +2279,7 @@ rtError_t Model::ModelGetStreams(Stream **streams, uint32_t *numStreams) const
         "The array space is insufficient. The array size is less than the total number of model streams " +
         std::to_string(mdlStreamNum));
     RT_LOG(RT_LOG_INFO, "end to get all streams in the model, modelId=%u, deviceId=%u, output numStreams=%u, mdlNumStreams=%u.",
-        id_, context_->Device_()->Id_(), *numStreams, mdlStreamNum);
+        id_, ctx->Device_()->Id_(), *numStreams, mdlStreamNum);
     return RT_ERROR_NONE;
 }
 
