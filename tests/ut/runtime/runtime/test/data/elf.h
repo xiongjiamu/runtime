@@ -1,3 +1,6 @@
+#ifndef TESTS_UT_RUNTIME_RUNTIME_TEST_DATA_ELF_H_
+#define TESTS_UT_RUNTIME_RUNTIME_TEST_DATA_ELF_H_
+
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -489,3 +492,5 @@ static unsigned char elf_o[] = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 static unsigned int elf_o_len = 5744;
+
+#endif // TESTS_UT_RUNTIME_RUNTIME_TEST_DATA_ELF_H_
