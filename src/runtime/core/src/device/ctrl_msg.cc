@@ -59,6 +59,14 @@ rtError_t CtrlMsgModelTaskInit(TaskInfo * const taskInfo, const RtCtrlMsgParam &
     return RT_ERROR_NONE;
 }
 
+rtError_t CtrlMsgDavidModelTaskInit(TaskInfo * const taskInfo, const RtCtrlMsgParam &param)
+{
+    RtModelMaintainceParam taskParam = param.modelMaintenanceParam;
+    (void)DavidModelMaintainceTaskInit(taskInfo, taskParam.mType, taskParam.modelPtr, taskParam.opStreamPtr,
+        taskParam.modelStreamType, taskParam.firstTaskIndex);
+    return RT_ERROR_NONE;
+}
+
 rtError_t CtrlMsgAicpuModelInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
 {
     RtAicpuModelParam taskParam = param.aicpuModelParam;

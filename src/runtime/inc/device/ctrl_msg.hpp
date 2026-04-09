@@ -128,6 +128,8 @@ rtError_t CtrlMsgNotifyResetInit(TaskInfo *const taskInfo, const RtCtrlMsgParam 
 
 rtError_t CtrlMsgModelTaskInit(TaskInfo * const taskInfo, const RtCtrlMsgParam &param);
 
+rtError_t CtrlMsgDavidModelTaskInit(TaskInfo * const taskInfo, const RtCtrlMsgParam &param);
+
 rtError_t CtrlMsgAicpuModelInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param);
 
 rtError_t CtrlMsgDumpLoadInfoInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param);

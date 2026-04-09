@@ -38,6 +38,9 @@ rtError_t CtrlSQ::Setup()
         RT_LOG(RT_LOG_INFO, "CtrlSQ not support");
         return RT_ERROR_NONE;
     }
+    if (device_->IsDavidPlatform()) {
+        RegCtrlMsgInitFuncDavid();
+    }
     // alloc resource: sq cq stream id
     stream_ = StreamFactory::CreateStream(device_, 0U, RT_STREAM_PRIMARY_DEFAULT);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stream_ == nullptr, RT_ERROR_STREAM_NEW,
@@ -152,6 +155,13 @@ void CtrlSQ::RegCtrlMsgInitFunc(void) const
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG)] = &CtrlMsgSetStreamTagInit;
 }
 
+void CtrlSQ::RegCtrlMsgInitFuncDavid(void) const
+{
+    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_BIND_STREAM)] = &CtrlMsgDavidModelTaskInit;
+    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM)] = &CtrlMsgDavidModelTaskInit;
+    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_LOAD_COMPLETE)] = &CtrlMsgDavidModelTaskInit;
+}
+
 rtError_t CtrlSQ::SendStreamClearMsg(Stream * const dftStm, const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
@@ -160,7 +170,7 @@ rtError_t CtrlSQ::SendStreamClearMsg(Stream * const dftStm, const Stream * const
     param.taskType = TS_TASK_TYPE_COMMON_CMD;
     param.commonCmdParam = { CMD_STREAM_CLEAR, streamId, step, 0U};
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_CLEAR, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_CLEAR, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -206,7 +216,7 @@ rtError_t CtrlSQ::SendModelUnbindMsg(Stream * const dftStm, Model * const mdl, S
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U };
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param, dftStm);
     if ((!force) && (error != RT_ERROR_NONE)) {
         mdl->ModelPushFrontStream(streamIn);
         ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));

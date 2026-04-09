@@ -385,8 +385,8 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
         ERROR_RETURN_MSG_INNER(RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu execute model not support stream reuse,"
             " retCode=%#x!", static_cast<uint32_t>(RT_ERROR_FEATURE_NOT_SUPPORT));
     }
-
-    error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(stream, model, 0);
+    Context * const context = mdl->Context_();
+    error = context->Device_()->GetCtrlSQ().SendModelLoadCompleteMsg(stream, mdl, 0);
     ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
 
     mdl->SetNeedSubmitTask(true);
@@ -420,38 +420,8 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
 rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const uint32_t flag)
 {
-
-    // TaskInfo *maintainceTask = nullptr;
-    // Stream *stm = mdl->Context_()->GetCtrlSQStream();
-    // const rtModelStreamType_t streamType =
-    //     (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
-    // rtError_t error = CheckTaskCanSend(stm);
-    // ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelRemoveStream(streamIn);, "stream_id=%d check failed, retCode=%#x.",
-    //     stm->Id_(), static_cast<uint32_t>(error));
-    // uint32_t pos = 0xFFFFU;
-    // stm->StreamLock();
-    // error = AllocTaskInfo(&maintainceTask, stm, pos);
-    // ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();mdl->ModelRemoveStream(streamIn);,
-    //     "Failed to alloc task, stream_id=%d, retCode=%#x.",
-    //     stm->Id_(), static_cast<uint32_t>(error));
-    // std::function<void()> const errRecycle = [&maintainceTask, &stm, &pos, &mdl, &streamIn]() {
-    //     TaskUnInitProc(maintainceTask);
-    //     TaskRollBack(stm, pos);
-    //     stm->StreamUnLock();
-    //     mdl->ModelRemoveStream(streamIn);
-    // };
-
-    // ScopeGuard tskErrRecycle(errRecycle);
-    // SaveTaskCommonInfo(maintainceTask, stm, pos);
-    // error = DavidModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, mdl, streamIn, streamType, 0U);
-    // ERROR_RETURN_MSG_INNER(error, "DavidModelMaintainceTaskInit failed, stream_id=%d, model_id=%u!",
-    //                        stm->Id_(), mdl->Id_());
-    // error = DavidSendTask(maintainceTask, stm);
-    // ERROR_RETURN_MSG_INNER(error, "DavidModelMaintainceTaskInit failed, stream_id=%d, model_id=%u!",
-    //                        stm->Id_(), mdl->Id_());
-    // stm->StreamUnLock();
-    // tskErrRecycle.ReleaseGuard();
-    return RT_ERROR_NONE;
+    Context * const context = mdl->Context_();
+    return context->Device_()->GetCtrlSQ().SendModelBindMsg(context->DefaultStream_(), mdl, streamIn, flag);
 }
 
 rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
@@ -475,7 +445,7 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     }
 
     Context * const context = mdl->Context_();
-    return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(mdl->Context_()->DefaultStream_(), mdl, streamIn, force);
+    return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(context->DefaultStream_(), mdl, streamIn, force);
 }
 
 static rtError_t MdlEndGraphForAicpuStream(Model * const mdl, Stream * const stm,

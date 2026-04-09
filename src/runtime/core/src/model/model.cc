@@ -364,6 +364,9 @@ rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const s
 rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
 {
     Device * const dev = context_->Device_();
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        return MdlBindTaskSubmit(this, streamIn, flag);
+    }
     Stream * const execStream = dev->IsStarsPlatform() ? context_->GetCtrlSQStream() : streamIn;
     streamIn->SetBindFlag(false); // set bind flag false for model stream reuse;
     rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
