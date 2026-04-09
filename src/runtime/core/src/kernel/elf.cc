@@ -1172,13 +1172,14 @@ RtKernel *GetKernels(rtElfData * const elfData)
                 delete[] kernels;
                 return nullptr;
             }
+
+            (void)memset_s(kernels[kernelNum].name, len + 1U, 0, len + 1U);
+            rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
+            COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             if (strstr(kernels[kernelNum].name, "_middle") != nullptr) {
                 DELETE_A(kernels[kernelNum].name);
                 continue;
             }
-            (void)memset_s(kernels[kernelNum].name, len + 1U, 0, len + 1U);
-            rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
-            COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
             kernels[kernelNum].length = static_cast<int32_t>(psym->st_size);
             kernels[kernelNum].userArgsNum = USER_ARGS_MAX_NUM;
