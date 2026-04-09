@@ -9,17 +9,30 @@
  */
 #ifndef CCE_RUNTIME_CONTEXT_PROTECT_HPP
 #define CCE_RUNTIME_CONTEXT_PROTECT_HPP
+
+#include <cstdint>
+
 namespace cce {
 namespace runtime {
 class Context;
 class ContextProtect {
 public:
-    explicit ContextProtect(Context *const protectCtx) : ctx_(protectCtx)
-    {}
+    enum class RefMode : uint8_t {
+        // Acquire a new in-use reference in the constructor.
+        NEW_IN_USE_REF,
+        // Reuse an in-use reference that the caller has already acquired.
+        EXISTING_IN_USE_REF,
+    };
+
+    ContextProtect(Context *const protectCtx, const RefMode refMode);
     virtual ~ContextProtect();
+    ContextProtect(const ContextProtect &) = delete;
+    ContextProtect &operator=(const ContextProtect &) = delete;
+    ContextProtect(ContextProtect &&) = delete;
+    ContextProtect &operator=(ContextProtect &&) = delete;
 
 private:
-  Context *ctx_;
+    Context *ctx_;
 };
 }
 }

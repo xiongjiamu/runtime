@@ -101,6 +101,98 @@ static const char_t* GetSnapShotStageString(rtSnapShotStage stage)
     }
     return "UNKNOWN";
 }
+
+struct PrimaryContextInitInfo {
+    Context *ctx = nullptr;
+    Device *dev = nullptr;
+    bool reusedCtx = false;
+    bool attachedDevice = false;
+    rtError_t err = RT_ERROR_NONE;
+};
+
+PrimaryContextInitInfo PreparePrimaryContext(Runtime * const runtime, RefObject<Context *> &refObj,
+    const uint32_t devId, const uint32_t tsId)
+{
+    PrimaryContextInitInfo initInfo;
+    initInfo.ctx = refObj.GetVal(false);
+    initInfo.reusedCtx = (initInfo.ctx != nullptr);
+    initInfo.dev = runtime->DeviceRetain(devId, tsId);
+    if (initInfo.dev == nullptr) {
+        initInfo.err = RT_ERROR_DEVICE_RETAIN;
+        return initInfo;
+    }
+
+    if (!initInfo.reusedCtx) {
+        initInfo.ctx = new(std::nothrow) Context(initInfo.dev, true);
+        if (initInfo.ctx == nullptr) {
+            initInfo.err = RT_ERROR_CONTEXT_NEW;
+            return initInfo;
+        }
+        RT_LOG(RT_LOG_INFO, "new Context ok, Runtime_alloc_size %zu", sizeof(Context));
+    }
+    return initInfo;
+}
+
+rtError_t InitializePrimaryContext(PrimaryContextInitInfo &initInfo)
+{
+    initInfo.ctx->AttachDevice(initInfo.dev);
+    initInfo.attachedDevice = true;
+    initInfo.ctx->SetContextForceReset(false);
+    Context * const previousCtx = InnerThreadLocalContainer::GetCurCtx();
+    const bool previousInternalAccess = InnerThreadLocalContainer::IsInternalContextAccess();
+    InnerThreadLocalContainer::SetCurCtx(initInfo.ctx, true);
+    const ScopeGuard internalCtxGuard([previousCtx, previousInternalAccess]() {
+        InnerThreadLocalContainer::SetCurCtx(previousCtx, previousInternalAccess);
+    });
+
+    rtError_t err = initInfo.ctx->Setup();
+    if (err != RT_ERROR_NONE) {
+        return err;
+    }
+
+    err = initInfo.dev->UpdateTimeoutConfig();
+    if (err != RT_ERROR_NONE) {
+        return err;
+    }
+
+    return initInfo.dev->RegisterAndLaunchDcacheLockOp(initInfo.ctx);
+}
+
+void RollbackPrimaryContextInit(Runtime * const runtime, RefObject<Context *> &refObj, PrimaryContextInitInfo &initInfo)
+{
+    if ((initInfo.ctx != nullptr) && initInfo.attachedDevice) {
+        Context * const previousCtx = InnerThreadLocalContainer::GetCurCtx();
+        const bool previousInternalAccess = InnerThreadLocalContainer::IsInternalContextAccess();
+        InnerThreadLocalContainer::SetCurCtx(initInfo.ctx, true);
+        const ScopeGuard internalCtxGuard([previousCtx, previousInternalAccess]() {
+            InnerThreadLocalContainer::SetCurCtx(previousCtx, previousInternalAccess);
+        });
+        (void)initInfo.ctx->TearDown();
+        initInfo.ctx->ReleaseResourcesAfterTearDown();
+    } else if (initInfo.dev != nullptr) {
+        runtime->DeviceRelease(initInfo.dev, false);
+    }
+
+    if (!initInfo.reusedCtx) {
+        DELETE_O(initInfo.ctx);
+        initInfo.ctx = nullptr;
+    }
+
+    refObj.SetValAndResetRef(initInfo.reusedCtx ? initInfo.ctx : nullptr);
+    refObj.SetPrimaryCtxCallBackFlag(false);
+}
+
+void RestorePrimaryContextRef(RefObject<Context *> &refObj)
+{
+    Context * const ctx = refObj.GetVal(false);
+    if ((ctx != nullptr) && (refObj.GetRef() != 0U)) {
+        (void)ctx->TearDown();
+        ctx->ReleaseResourcesAfterTearDown();
+    }
+    refObj.SetPrimaryCtxCallBackFlag(false);
+    refObj.SetValAndResetRef(ctx);
+}
+
 }
 
 TIMESTAMP_EXTERN(rtBinaryLoad_DevMemAlloc);
@@ -2312,8 +2404,6 @@ rtError_t Runtime::LookupAddrAndPrefCnt(const Kernel * const kernel, Context * c
 
 RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
 {
-    rtError_t err = RT_ERROR_NONE;
-
     COND_RETURN_ERROR_MSG_INNER(devId >= RT_MAX_DEV_NUM, nullptr,
         "Primary context retain failed, devId=%u, valid range is [0,%u)", devId, RT_MAX_DEV_NUM);
 
@@ -2326,65 +2416,48 @@ RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
     }
 
     for (uint32_t i = 0U; i < tsNum_; i++) {
-        if((sentinelMode) && (i == RT_TSC_ID)) {
- 	            continue;
- 	    }
+        if ((sentinelMode) && (i == RT_TSC_ID)) {
+            continue;
+        }
         Context *ctx = nullptr;
         RefObject<Context *> &refObj = priCtxs_[devId][i];
 
         if (!refObj.IncRef()) {
-            do {
-                Device * const dev = DeviceRetain(devId, i);
-                NULL_PTR_GOTO_MSG_INNER(dev, CTX_FREE, err, RT_ERROR_DEVICE_RETAIN);
-
-                ctx = new(std::nothrow) Context(dev, true);
-                NULL_PTR_GOTO_MSG_INNER(ctx, CTX_FREE, err, RT_ERROR_CONTEXT_NEW);
-                RT_LOG(RT_LOG_INFO, "new Context ok, Runtime_alloc_size %zu", sizeof(Context));
-
-                err = ctx->Setup();
-                ERROR_GOTO_MSG_INNER(err, CTX_FREE, "Failed to setup context.");
-
-                err = dev->UpdateTimeoutConfig();
-                ERROR_GOTO_MSG_INNER(err, CTX_FREE, "Update time config of runtime failed, retCode=%#x.", static_cast<uint32_t>(err));
-
-                ContextManage::InsertContext(ctx);
-                refObj.SetVal(ctx);
-
-                err = dev->RegisterAndLaunchDcacheLockOp(ctx);
-                ERROR_GOTO_MSG_INNER(err, CTX_FREE, "device launch dcache lock op failed, retCode=%#x.", static_cast<uint32_t>(err));
-
-                break;
-            CTX_FREE:
-                if (ctx != nullptr) {
-                    (void)ctx->TearDown();
+            PrimaryContextInitInfo initInfo = PreparePrimaryContext(this, refObj, devId, i);
+            if (initInfo.err == RT_ERROR_NONE) {
+                initInfo.err = InitializePrimaryContext(initInfo);
+            }
+            if (initInfo.err != RT_ERROR_NONE) {
+                RollbackPrimaryContextInit(this, refObj, initInfo);
+                if (i == RT_TSV_ID) {
+                    RestorePrimaryContextRef(priCtxs_[devId][RT_TSC_ID]);
                 }
-                DELETE_O(ctx);
-                refObj.SetVal(nullptr);
-            } while (false);
+                RT_LOG(RT_LOG_ERROR, "Primary context retain failed, devId=%u, ts_id=%u, retCode=%#x",
+                    devId, i, static_cast<uint32_t>(initInfo.err));
+                return nullptr;
+            }
+
+            if (!initInfo.reusedCtx) {
+                ContextManage::InsertContext(initInfo.ctx);
+            }
+            refObj.SetVal(initInfo.ctx);
+            refObj.SetPrimaryCtxCallBackFlag(false);
         }
 
         const uint64_t refObjValue = refObj.GetRef();
         RT_LOG(RT_LOG_INFO, "Context inc ref, devId=%u, ts_id=%u, count=%#llx", devId, i, refObjValue);
         ctx = refObj.GetVal();
-        NULL_PTR_GOTO_MSG_INNER(ctx, CTX_DEC, err, RT_ERROR_CONTEXT_NULL);
-        continue;
-
-        CTX_DEC:
-            if (!refObj.DecRef()) {
-                refObj.ResetVal();
-            }
-            if (i == RT_TSV_ID) {
-                RefObject<Context *> &tscRefObj = priCtxs_[devId][RT_TSC_ID];
-                Context *tscCtx = tscRefObj.GetVal();
-                if (tscCtx != nullptr) {
-                    (void)tscCtx->TearDown();
-                }
-                DELETE_O(tscCtx);
-                if (!tscRefObj.DecRef()) {
-                    tscRefObj.ResetVal();
-                }
-            }
-            return nullptr;
+        if (ctx != nullptr) {
+            continue;
+        }
+        if (refObj.GetRef() != 0U && !refObj.DecRef()) {
+            refObj.SetValAndResetRef(nullptr);
+        }
+        if (i == RT_TSV_ID) {
+            RestorePrimaryContextRef(priCtxs_[devId][RT_TSC_ID]);
+        }
+        RT_LOG(RT_LOG_ERROR, "Primary context retain failed, ctx is null, devId=%u, ts_id=%u.", devId, i);
+        return nullptr;
     }
 
     MsProfNotifyWhenSetDevice(devId);
@@ -2468,32 +2541,68 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
             }
         }
         Context *ctx = refObj.GetVal(false);
-        if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
-            refObj.ResetVal();
+        if (unlikely(!ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL))) {
+            refObj.SetPrimaryCtxCallBackFlag(false);
+            refObj.SetValAndResetRef(ctx);
             return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
         }
-        ctx->SetContextForceReset(isForceReset);
-        refObj.SetPrimaryCtxCallBackFlag(true);
-        PrimaryContextCallBack(ctx, devId);
+        rtError_t tearDownRet = RT_ERROR_NONE;
         {
-            const ContextProtect cp(ctx);
-            (void)ctx->TearDown();
-            if (ctx->DefaultStream_() != nullptr) {
-                ctx->DefaultStream_()->SetContext(nullptr);
+            const ContextProtect cp(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            ctx->SetContextForceReset(isForceReset);
+            if (!ctx->TearDownIsCanExecute()) {
+                refObj.SetPrimaryCtxCallBackFlag(false);
+                refObj.SetValAndResetRef(ctx);
+                return RT_ERROR_CONTEXT_DEL;
             }
-            if (ctx->GetCtrlSQStream() != nullptr) {
-                ctx->GetCtrlSQStream()->SetContext(nullptr);
+            refObj.SetPrimaryCtxCallBackFlag(true);
+            Context * const previousCtx = InnerThreadLocalContainer::GetCurCtx();
+            const bool previousInternalAccess = InnerThreadLocalContainer::IsInternalContextAccess();
+            Runtime::SetInternalThreadContext(ctx);
+            const ScopeGuard internalCtxGuard([previousCtx, previousInternalAccess, ctx]() {
+                InnerThreadLocalContainer::SetCurCtx((previousCtx == ctx) ? nullptr : previousCtx,
+                    previousInternalAccess);
+            });
+            PrimaryContextCallBack(ctx, devId);
+            tearDownRet = ctx->WaitUntilInUseCount(1U);
+            if (tearDownRet == RT_ERROR_NONE) {
+                tearDownRet = ctx->TearDown();
+            }
+            if (tearDownRet == RT_ERROR_NONE) {
+                // Submit device cleanup while the context still allows INTERNAL task sends.
+                // Stop() will retry idempotently during resource release.
+                Device * const ownerDev = ctx->Device_();
+                if (ownerDev != nullptr) {
+                    const rtError_t prepareRet = ownerDev->PrepareStop();
+                    if (prepareRet != RT_ERROR_NONE) {
+                        RT_LOG(RT_LOG_WARNING,
+                            "PrimaryContextRelease PrepareStop failed, devId=%u, ts_id=%u, retCode=%#x. "
+                            "Continue tearing down.", devId, ts_id, static_cast<uint32_t>(prepareRet));
+                    }
+                }
+            }
+            Stream * const ctrlSqStream = ctx->GetCtrlSQStream();
+            if (ctrlSqStream != nullptr) {
+                ctrlSqStream->SetContext(nullptr);
+            }
+            ctx->SetTearDownExecuteResult((tearDownRet == RT_ERROR_NONE) ? TEARDOWN_SUCCESS : TEARDOWN_ERROR);
+            if (tearDownRet == RT_ERROR_NONE) {
+                ctx->ReleaseResourcesAfterTearDown();
+                InnerThreadLocalContainer::SetCurRef(nullptr);
             }
         }
-        if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
-            if (ctx->ContextOutUse() == 0ULL) {
-                delete ctx;
-                ctx = nullptr;
-            }
+        if (tearDownRet != RT_ERROR_NONE) {
+            refObj.SetPrimaryCtxCallBackFlag(false);
+            const bool restoreSuccess = refObj.RestoreRefAfterFailedReset(ctx);
+            COND_RETURN_ERROR_MSG_INNER(!restoreSuccess, RT_ERROR_CONTEXT_DEL,
+                "Primary context teardown failed and ref restore failed, devId=%u.", devId);
+            RT_LOG(RT_LOG_ERROR, "Primary context teardown failed, devId=%u, retCode=%#x.",
+                devId, static_cast<uint32_t>(tearDownRet));
+            return RT_ERROR_CONTEXT_DEL;
         }
-        InnerThreadLocalContainer::SetCurRef(nullptr);
         PrimaryContextCallBackAfterTeardown(devId);
-        refObj.ResetVal();
+        refObj.SetPrimaryCtxCallBackFlag(false);
+        refObj.SetValAndResetRef(ctx);
     }
     return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
 }
@@ -4043,6 +4152,20 @@ Context *Runtime::GetPriCtxByDeviceId(const uint32_t deviceId, uint32_t tsId)
     return refObj.GetPrimaryCtxCallBackFlag() ? refObj.GetVal(false) : refObj.GetVal();
 }
 
+void Runtime::SetInternalThreadContext(Context * const ctx)
+{
+    Context *validCtx = nullptr;
+    if (ContextManage::CheckContextIsValid(ctx, false, ContextAccessMode::INTERNAL)) {
+        validCtx = ctx;
+    }
+    InnerThreadLocalContainer::SetCurCtx(validCtx, true);
+}
+
+void Runtime::SetInternalThreadPrimaryContext(const uint32_t deviceId, const uint32_t tsId)
+{
+    SetInternalThreadContext(GetPriCtxByDeviceId(deviceId, tsId));
+}
+
 RefObject<Context *> *Runtime::GetRefPriCtx(const uint32_t deviceId, const uint32_t tsId)
 {
     if (deviceId >= RT_MAX_DEV_NUM) {
@@ -4860,14 +4983,17 @@ void Runtime::ReadStreamSyncModeFromConfigIni(void)
 
 Context *Runtime::CurrentContext() const
 {
+    const ContextAccessMode accessMode = InnerThreadLocalContainer::IsInternalContextAccess() ?
+        ContextAccessMode::INTERNAL : ContextAccessMode::USER;
     Context * const curCtx = InnerThreadLocalContainer::GetCurCtx();
     if (curCtx != nullptr) {
-        return curCtx;
+        return ContextManage::CheckContextIsValid(curCtx, false, accessMode) ? curCtx : nullptr;
     }
 
     RefObject<Context *> * const curRef = InnerThreadLocalContainer::GetCurRef();
     if (curRef != nullptr) {
-        return curRef->GetPrimaryCtxCallBackFlag() ? curRef->GetVal(false) : curRef->GetVal();
+        Context * const refCtx = curRef->GetPrimaryCtxCallBackFlag() ? curRef->GetVal(false) : curRef->GetVal();
+        return ContextManage::CheckContextIsValid(refCtx, false, accessMode) ? refCtx : nullptr;
     }
     return nullptr;
 }
