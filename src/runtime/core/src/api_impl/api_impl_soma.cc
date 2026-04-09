@@ -120,7 +120,8 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     NULL_PTR_RETURN_MSG(memBuffer, RT_ERROR_MEMORY_ALLOCATION);
     MemPoolFreeAsyncCallbackData *params = RtPtrToPtr<MemPoolFreeAsyncCallbackData *>(memBuffer);
     params->ptr = ptr;
-    params->stm = stm;
+    params->streamId = stm->Id_();
+    params->deviceId = stm->Device_()->Id_();
     RT_LOG(RT_LOG_DEBUG, "Register MemPoolFreeAsync callback with data ptr=%#" PRIx64 ", stream_id=%d.",
         RtPtrToValue(ptr), stm->Id_());
     rtError_t error = Runtime::Instance()->ApiImpl_()->LaunchHostFunc(stm, ApiImplSoma::MemPoolFreeAsyncCallback, RtPtrToPtr<void *>(memBuffer));
@@ -138,14 +139,16 @@ void ApiImplSoma::MemPoolFreeAsyncCallback(void *fnData)
     MemPoolFreeAsyncCallbackData *params = RtPtrToPtr<MemPoolFreeAsyncCallbackData *>(fnData);
 
     void *ptr = params->ptr;
-    Stream *stm = params->stm;
+    const int32_t streamId = params->streamId;
+    const uint32_t deviceId = params->deviceId;
     uint8_t *memBuffer = RtPtrToPtr<uint8_t *>(params);
     DELETE_A(memBuffer);
     RT_LOG(RT_LOG_INFO, "MemPoolFreeAsync callback with data ptr=%#" PRIx64 ", stream_id=%d.",
-        RtPtrToValue(ptr), stm->Id_());
+        RtPtrToValue(ptr), streamId);
 
-    Context *const ctx = stm->Context_();
-    rtError_t error = ApiImpl::DevFreeStatic(ptr, ctx);
+    Driver * const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    COND_RETURN_VOID(curDrv == nullptr, "Failed to get NPU driver in MemPoolFreeAsync callback.");
+    rtError_t error = curDrv->DevMemFree(ptr, deviceId);
     COND_LOG_ERROR(error != RT_ERROR_NONE, "Failed to free physical memory, retCode=%#x ptr=%#" PRIx64 ".",
         static_cast<uint32_t>(error), RtPtrToValue(ptr));
 }
@@ -168,7 +171,9 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
     RT_LOG(RT_LOG_DEBUG,
            "Launch CPU kernel params: coreDim=%u, argsSize=%u, hostInputLen=%hu,"
            " flag=%u.", blockDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flags);
-    ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(Runtime::Instance()->CurrentContext()->Device_()),
+    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(curCtx->Device_()),
            "CPU kernel launch ex with args failed, check and start tsd open AICPU sd error.");
     COND_RETURN_WARN(&halMemPoolMalloc == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
     "[drv api] halMemPoolMalloc does not exist");

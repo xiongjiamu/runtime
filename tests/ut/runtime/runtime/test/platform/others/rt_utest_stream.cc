@@ -151,10 +151,9 @@ TEST_F(ChipStreamTest, TestIsTaskLimitedWithTaskTypeUnexpected)
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
     stream.waitTaskList_.push_back(512);
-    TaskInfo aicoreTask = {};
-    aicoreTask.type = TS_TASK_TYPE_KERNEL_AICORE;
-    MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&aicoreTask));
     TaskInfo task = {};
+    task.type = TS_TASK_TYPE_KERNEL_AICORE;
+    task.stream = &stream;
     bool ret = stream.IsTaskLimited(&task);
     ASSERT_EQ(ret, false);
 

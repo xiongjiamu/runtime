@@ -31,6 +31,7 @@
 #include "raw_device.hpp"
 #include "ctrl_res_pool.hpp"
 #include "thread_local_container.hpp"
+#include "common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -76,7 +77,8 @@ protected:
     virtual void TearDown()
     {
         ind = 0;
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
+        GlobalMockObject::verify();
         GlobalMockObject::reset();
     }
 };
