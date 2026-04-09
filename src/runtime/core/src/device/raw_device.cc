@@ -10,6 +10,7 @@
 #include "raw_device.hpp"
 
 #include <chrono>
+#include <memory>
 #include "device.hpp"
 #include "uma_arg_loader.hpp"
 #include "runtime.hpp"
@@ -26,6 +27,8 @@
 #include "thread_local_container.hpp"
 #include "aicpu_err_msg.hpp"
 #include "dvpp_grp.hpp"
+#include "context_manage.hpp"
+#include "context_protect.hpp"
 #include "task_info.hpp"
 #include "task_submit.hpp"
 #include "event.hpp"
@@ -163,17 +166,29 @@ rtError_t RawDevice::SetCurGroupInfo(void)
         ERROR_RETURN(error, "Send stop ringbuffer task failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
+    rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+    bool hasValidContext = false;
     if (primaryStream_ != nullptr) {
         ctx = primaryStream_->Context_();
-        error = primaryStream_->TearDown();
-        ERROR_RETURN(error, "Stream teardown failed, retCode=%#x.", static_cast<uint32_t>(error));
-        DeleteStream(primaryStream_);
+        hasValidContext = ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError);
+        if (!hasValidContext) {
+            RT_LOG(RT_LOG_WARNING, "Skip raw device default stream context rebinding because context is invalid, ctx=%p, retCode=%#x.",
+                ctx, static_cast<uint32_t>(contextError));
+            ctx = nullptr;
+        }
     }
 
-    if (deviceErrorProc_ != nullptr) {
-        error = deviceErrorProc_->DestroyDeviceRingBuffer();
-        ERROR_RETURN(error, "Destroy ringbuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
-    }
+    const auto resetPrimaryStream = [&]() -> rtError_t {
+        if (primaryStream_ != nullptr) {
+            error = primaryStream_->TearDown();
+            ERROR_RETURN(error, "Stream teardown failed, retCode=%#x.", static_cast<uint32_t>(error));
+            DeleteStream(primaryStream_);
+        }
+
+        if (deviceErrorProc_ != nullptr) {
+            error = deviceErrorProc_->DestroyDeviceRingBuffer();
+            ERROR_RETURN(error, "Destroy ringbuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
     // 创建当前vf下的default stream，并设为当前设备的default stream
     uint32_t stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
@@ -194,13 +209,20 @@ rtError_t RawDevice::SetCurGroupInfo(void)
     RT_LOG(RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
         sizeof(Stream), primaryStream_->Id_());
 
-    if (deviceErrorProc_ != nullptr) {
-        error = deviceErrorProc_->CreateDeviceRingBufferAndSendTask();
-        COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), error,
-            DeleteStream(primaryStream_);,
-            "Failed to create ring buffer, errorcode = 0x%x.", static_cast<uint32_t>(error));
+        if (deviceErrorProc_ != nullptr) {
+            error = deviceErrorProc_->CreateDeviceRingBufferAndSendTask();
+            COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), error,
+                DeleteStream(primaryStream_);,
+                "Failed to create ring buffer, errorcode = 0x%x.", static_cast<uint32_t>(error));
+        }
+        return RT_ERROR_NONE;
+    };
+
+    if (ctx != nullptr) {
+        const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+        return resetPrimaryStream();
     }
-    return RT_ERROR_NONE;
+    return resetPrimaryStream();
 }
 
 rtError_t RawDevice::InitRawDriver()
@@ -1217,11 +1239,28 @@ void RawDevice::ProfSwitchEnable()
     return;
 }
 
+//在 Context处于 FINALIZING窗口时发送 ringbuffer stop task
+rtError_t RawDevice::PrepareStop()
+{
+    if (deviceErrorProc_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    if (GetDevRunningState() != static_cast<uint32_t>(DEV_RUNNING_NORMAL)) {
+        return RT_ERROR_NONE;
+    }
+    const rtError_t error = deviceErrorProc_->SendTaskToStopUseRingBuffer();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING,
+            "PrepareStop send ringbuffer stop task failed, devId=%u, retCode=%#x. "
+            "RawDevice::Stop will retry.", deviceId_, static_cast<uint32_t>(error));
+    }
+    return error;
+}
+
 rtError_t RawDevice::Stop()
 {
     bool isThreadAlive = false;
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
-
     Runtime * const rt = Runtime::Instance();
     if (rt->IsStreamSyncEsched()) {
         const rtError_t ret = NpuDriver::EschedDettachDevice(deviceId_);

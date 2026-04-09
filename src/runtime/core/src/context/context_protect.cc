@@ -9,22 +9,60 @@
  */
 #include "context_protect.hpp"
 #include "context.hpp"
+#include "context_guard.hpp"
+#include "common/inner_thread_local.hpp"
 
 namespace cce {
 namespace runtime {
+
+ContextAcquire::ContextAcquire(Context *raw)
+    : ContextAcquire(raw, InnerThreadLocalContainer::IsInternalContextAccess() ?
+        ContextAccessMode::INTERNAL : ContextAccessMode::USER)
+{
+}
+
+ContextAcquire::ContextAcquire(Context *raw, uint64_t expectedEpoch, ContextAccessMode mode)
+    : err_(RT_ERROR_CONTEXT_NULL)
+{
+    if (raw == nullptr) {
+        return;
+    }
+    if (expectedEpoch == Context::INVALID_EPOCH) {
+        err_ = RT_ERROR_CONTEXT_DEL;
+        return;
+    }
+
+    if (!ContextManage::CheckContextIsValid(raw, true, mode, &err_)) {
+        return;
+    }
+
+    if (raw->Epoch() != expectedEpoch) {
+        (void)raw->ContextOutUse();
+        (void)raw->TryDeleteIfNeeded();
+        err_ = RT_ERROR_CONTEXT_DEL;
+        return;
+    }
+
+    ctx_ = raw;
+    guard_.emplace(ctx_, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+    err_ = RT_ERROR_NONE;
+}
+
+ContextProtect::ContextProtect(Context *const protectCtx, const RefMode refMode) : ctx_(protectCtx)
+{
+    if ((ctx_ != nullptr) && (refMode == RefMode::NEW_IN_USE_REF)) {
+        ctx_->ContextInUse();
+    }
+}
 
 ContextProtect::~ContextProtect()
 {
     if (unlikely(ctx_ == nullptr)) {
         return;
     }
-    const uint64_t newValue = ctx_->ContextOutUse();
-    if (unlikely(ctx_->GetContextIsNeedDelStatus())) {
-        if (newValue == 0ULL) {
-            delete ctx_;
-            ctx_ = nullptr;
-        }
-    }
+    (void)ctx_->ContextOutUse();
+    (void)ctx_->TryDeleteIfNeeded();
+    ctx_ = nullptr;
 }
 }  // namespace runtime
 }  // namespace cce
