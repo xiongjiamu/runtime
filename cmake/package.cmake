@@ -28,16 +28,16 @@ set(SCRIPTS_FILES
     ${RUNTIME_DIR}/scripts/package/common/sh/common_interface.csh
     ${RUNTIME_DIR}/scripts/package/common/sh/common_interface.fish
     ${RUNTIME_DIR}/scripts/package/common/sh/version_compatiable.inc
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/cleanup.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/help.info
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/install.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/run_runtime_install.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/run_runtime_uninstall.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/run_runtime_upgrade.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/runtime_custom_install.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/runtime_func.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/uninstall.sh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/ver_check.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/cleanup.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/help.info
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/install.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/run_runtime_install.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/run_runtime_uninstall.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/run_runtime_upgrade.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/runtime_custom_install.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/runtime_func.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/uninstall.sh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/ver_check.sh
 )
 
 install(FILES ${SCRIPTS_FILES}
@@ -95,9 +95,9 @@ install(FILES ${RUNTIME_DIR}/src/dfx/error_manager/error_code.json
     COMPONENT npu-runtime
 )
 set(BIN_FILES
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.bash
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.csh
-    ${RUNTIME_DIR}/scripts/package/runtime/scripts/prereq_check.fish
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/prereq_check.bash
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/prereq_check.csh
+    ${RUNTIME_DIR}/scripts/package/npu-runtime/scripts/prereq_check.fish
     ${INSTALL_OPTIONAL}
 )
 install(FILES ${BIN_FILES}
@@ -106,7 +106,7 @@ install(FILES ${BIN_FILES}
     COMPONENT npu-runtime
 )
 
-install(FILES ${RUNTIME_DIR}/scripts/package/runtime/set_env.sh
+install(FILES ${RUNTIME_DIR}/scripts/package/npu-runtime/set_env.sh
     DESTINATION .
     PERMISSIONS OWNER_READ GROUP_READ
     ${INSTALL_OPTIONAL}
