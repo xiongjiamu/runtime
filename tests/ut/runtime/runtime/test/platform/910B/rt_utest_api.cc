@@ -3186,10 +3186,25 @@ TEST_F(CloudV2ApiTest, apiImpl_datadump_loadinfo)
     error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    std::vector<uint64_t> arg(3, 0x1234567890);
     rtArgsEx_t argsInfo = {};
-    argsInfo.args = args;
-    argsInfo.argsSize = sizeof(args);
+    argsInfo.args = arg.data();
+    argsInfo.argsSize = 3 * sizeof(arg[0]);
+    argsInfo.tilingAddrOffset = 1U;
+    argsInfo.tilingDataOffset = 2U;
+    argsInfo.hasTiling = true;
+
+    error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtKernelLaunchWithFlag(&function_, 1, &argsInfo, NULL, stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtModel_t m;
+    error = rtStreamEndCapture(stream, &m);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(m);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);

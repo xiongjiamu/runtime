@@ -4061,6 +4061,7 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
