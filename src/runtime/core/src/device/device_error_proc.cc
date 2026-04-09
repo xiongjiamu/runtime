@@ -667,6 +667,12 @@ rtError_t DeviceErrorProc::SendTaskToStopUseRingBuffer()
         if (deviceRingBufferAddr_ == nullptr) {
             return RT_ERROR_NONE;
         }
+        // Idempotent: if the cleanup task has already been submitted (e.g. issued early
+        // by Device::PrepareStop in PrimaryContextRelease), skip re-submission so the
+        // later RawDevice::Stop call becomes a no-op for the ringbuffer task path.
+        if (stopTaskSent_) {
+            return RT_ERROR_NONE;
+        }
         devMem = deviceRingBufferAddr_;
     }
     rtError_t error = RT_ERROR_NONE;
@@ -677,6 +683,10 @@ rtError_t DeviceErrorProc::SendTaskToStopUseRingBuffer()
     }
     ERROR_RETURN(error, "Failed to pass the buffer addr to device.");
 
+    {
+        const std::lock_guard<std::mutex> mutexLock(mutex_);
+        stopTaskSent_ = true;
+    }
     RT_LOG(RT_LOG_DEBUG, "End to send destroy task for deleting device ringbuffer.");
     return RT_ERROR_NONE;
 }
@@ -749,6 +759,8 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
     {
         const std::lock_guard<std::mutex> mutexLock(mutex_);
         deviceRingBufferAddr_ = devMem;
+        // Ringbuffer is being (re)built, allow a future stop task to be sent again.
+        stopTaskSent_ = false;
     }
     RT_LOG(RT_LOG_DEBUG, "End to Create device ringbuffer and send task, ringbuffer size=%u(bytes).", ringBufferSize_);
     return RT_ERROR_NONE;
