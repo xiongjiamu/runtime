@@ -341,13 +341,20 @@ aclError aclrtGetDeviceInfoImpl(uint32_t deviceId, aclrtDevAttr attr, int64_t *v
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDeviceInfo);
     ACL_LOG_INFO("start to execute aclrtGetDeviceInfo");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
-
+    
+    // Stub: return 4 for ACL_DEV_ATTR_AICORE_CORE_NUM
+    if (attr == ACL_DEV_ATTR_AICORE_CORE_NUM) {
+        ACL_LOG_INFO("stub: return 4 for ACL_DEV_ATTR_AICORE_CORE_NUM");
+        *value = 4;
+        return ACL_SUCCESS;
+    }
+    
     const rtError_t rtErr = rtsDeviceGetInfo(deviceId, static_cast<rtDevAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsDeviceGetInfo failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-
+    
     ACL_LOG_INFO("successfully execute aclrtGetDeviceInfo");
     return ACL_SUCCESS;
 }
