@@ -59,7 +59,8 @@ protected:
         rtError_t error2 = rtEventDestroy(event_);
         rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
+        GlobalMockObject::verify();
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
