@@ -257,6 +257,7 @@ public:
     RefObject<Context *> *PrimaryContextRetain(const uint32_t devId);
     rtError_t GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active);
     rtError_t PrimaryContextRelease(const uint32_t devId, const bool isForceReset = false);
+    rtError_t PrimaryContextReset(const uint32_t devId, Context * const targetCtx, const bool isForceReset);
 
     Device *DeviceRetain(const uint32_t devId, const uint32_t tsId);
     void DeviceRelease(Device *dev, const bool isForceReset = false);
@@ -299,6 +300,8 @@ public:
     rtError_t GetThreadIdByStreamId(const uint32_t devId, const int32_t streamId, uint64_t * const threadId);
     bool IsHostFuncCbReg(const Stream * const stm) const;
     Context *GetPriCtxByDeviceId(const uint32_t deviceId, uint32_t tsId) override;
+    void SetInternalThreadContext(Context * const ctx);
+    void SetInternalThreadPrimaryContext(const uint32_t deviceId, const uint32_t tsId);
     RefObject<Context *> *GetRefPriCtx(const uint32_t deviceId, const uint32_t tsId);
     rtError_t SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64_t timeout, const RtTaskTimeUnitType timeUnitType);
     rtError_t GetElfOffset(void * const elfData, const uint32_t elfLen, uint32_t* offset) const override;
@@ -880,6 +883,10 @@ private:
         const std::string& kernelName);
     void PrimaryContextCallBack(const Context * const ctx, const uint32_t devId);
     void PrimaryContextCallBackAfterTeardown(const uint32_t devId) const;
+    rtError_t TearDownPrimaryContextForReset(RefObject<Context *> &refObj, Context * const ctx,
+        const uint32_t devId, const uint32_t tsId, const bool isForceReset);
+    rtError_t ResetPrimaryContextRef(RefObject<Context *> &refObj, Context * const ctx,
+        const uint32_t devId, const uint32_t tsId, const bool isForceReset);
     void ProcContexRelease(Context *const ctx, const uint32_t devId, const bool isForceReset);
     Device *DeviceAddObserver(Device *dev);
     rtError_t RuntimeTrackProfilerStart(const uint64_t profConfig, int32_t numsDev,

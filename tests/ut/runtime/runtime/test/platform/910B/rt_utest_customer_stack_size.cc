@@ -33,6 +33,7 @@
 #include "rdma_task.h"
 #include "thread_local_container.hpp"
 #include "inner_kernel.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #include "rt_unwrap.h"
 #undef private
 #undef protected
@@ -162,8 +163,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask2)
@@ -204,8 +204,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask2)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask3)
@@ -251,8 +250,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask3)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask4)
@@ -334,8 +332,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask2)
@@ -374,8 +371,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask2)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask3)
@@ -414,8 +410,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask3)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    ut::ResetPrimaryDevice();
 }
 
 TEST_F(CloudV2CustomerStackSize, ConstructAICoreSqeForDavinciTask4)
