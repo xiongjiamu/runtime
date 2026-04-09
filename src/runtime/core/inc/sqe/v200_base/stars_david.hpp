@@ -53,8 +53,8 @@ static constexpr uint32_t FUSION_SUBTASK_MOVE[RT_FUSION_CCU] = {
 };
 
 enum rtDavidStarsSqeType {
-    RT_DAVID_SQE_TYPE_AIC             = 0, // AIC
     RT_DAVID_SQE_TYPE_AIV             = 1, // AIV
+    RT_DAVID_SQE_TYPE_AIC             = 0, // AIC
     RT_DAVID_SQE_TYPE_FUSION          = 2, // FUSION
     RT_DAVID_SQE_TYPE_PLACE_HOLDER    = 3, // PLACE_HOLDER
     RT_DAVID_SQE_TYPE_AICPU_H         = 4, // AICPU_H
