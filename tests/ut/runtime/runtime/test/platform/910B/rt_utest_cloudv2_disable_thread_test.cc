@@ -59,6 +59,7 @@
 #include "../../data/elf.h"
 #undef protected
 #undef private
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -115,9 +116,8 @@ protected:
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         RawDevice *rawDevice = (RawDevice *)device;
         rawDevice->Engine_()->pendingNum_.Set(0U);
-        rtDeviceReset(0);
         ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-        GlobalMockObject::verify();
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         (void)rtSetSocVersion("");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetDisableThread(false);      // Recover.
