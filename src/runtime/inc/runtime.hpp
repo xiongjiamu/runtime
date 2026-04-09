@@ -683,7 +683,7 @@ public:
             devId(deviceId), memSize(memLen),devAddr(devAddrBase), drv(driverEntry),
             hostAddr((memSize != 0U) ? new (std::nothrow) uint8_t[memSize] : nullptr), readonly(isReadonly) {
         }
-        ModuleMemInfo():devId(UINT32_MAX), memSize(0), devAddr(nullptr), drv(nullptr), hostAddr(nullptr), readonly(isReadonly) {
+        ModuleMemInfo():devId(UINT32_MAX), memSize(0), devAddr(nullptr), drv(nullptr), hostAddr(nullptr), readonly(false) {
         }
         ~ModuleMemInfo() {
             DELETE_A(hostAddr);
