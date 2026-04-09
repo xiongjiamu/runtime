@@ -1751,9 +1751,12 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     m_prog = (Program *)m_handle;
     Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, m_prog, 10);
-    uint64_t arg = 0x1234567890;
+    std::vector<uint64_t> arg(3, 0x1234567890);
     rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
+    argsInfo.args = arg.data();
+    argsInfo.tilingAddrOffset = 1U;
+    argsInfo.tilingDataOffset = 2U;
+    argsInfo.hasTiling = true;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
