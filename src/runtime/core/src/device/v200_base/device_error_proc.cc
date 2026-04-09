@@ -10,6 +10,8 @@
 #include "device_error_proc.hpp"
 #include "device_error_proc_c.hpp"
 #include "runtime.hpp"
+#include "context.hpp"
+
  
 namespace cce {
 namespace runtime {
@@ -72,5 +74,83 @@ void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType e
         (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
     }
 }
+
+
+void ConvertErrorCodeForFastReport(StarsOpExceptionInfo *report)
+{
+    const uint32_t sqeType = report->sqeType;
+    const uint32_t errorCode = report->errorCode;
+    // 定义映射表 [任务类型][原错误码] -> 新错误码
+    static const std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> errorMap = {
+        {RT_DAVID_SQE_TYPE_AIC, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICORE_EXCEPTION},
+                                   {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICORE_TIMEOUT}}},        
+        {RT_DAVID_SQE_TYPE_AIV, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICORE_EXCEPTION},
+                                   {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICORE_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_AICPU_H, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICPU_EXCEPTION},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICPU_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_AICPU_D, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_AICPU_EXCEPTION},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_AICPU_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_SDMA, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_SDMA_ERROR},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_SDMA_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_CCU, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_CCU_EXCEPTION},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_CCU_TIMEOUT}}},
+        {RT_DAVID_SQE_TYPE_FUSION, {{TS_ERROR_TASK_EXCEPTION, TS_ERROR_FUSION_EXCEPTION},
+                                  {TS_ERROR_TASK_TIMEOUT, TS_ERROR_FUSION_TIMEOUT}}}
+    }; 
+    auto taskIt = errorMap.find(sqeType);
+    if (taskIt != errorMap.end()) {
+        auto errorIt = taskIt->second.find(errorCode);
+        if (errorIt != taskIt->second.end()) {
+            report->errorCode = errorIt->second;
+        }
+    }
+}
+
+// fast ringbuffer(4k): DevRingBufferCtlInfo + RingBufferElementInfo + StarsOpExceptionInfo
+void DeviceErrorProc::ProcessReportFastRingBuffer()
+{
+    COND_RETURN_VOID(device_ == nullptr, "device_ can not be nullptr.");
+    if (fastRingBufferAddr_ == nullptr) {
+        return; // not support fast ringbuffer
+    }
+
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(fastRingBufferAddr_);
+    COND_PROC((ctrlInfo->magic != RINGBUFFER_MAGIC), return ); // no error return
+    COND_PROC((ctrlInfo->head == ctrlInfo->tail), return );    // Empty Fast RingBuffer.no error return
+
+    StarsOpExceptionInfo report;
+    {
+        const std::lock_guard<std::mutex> lk(fastRingbufferMutex_);
+        COND_PROC((ctrlInfo->magic != RINGBUFFER_MAGIC), return ); // no error return
+        uint32_t head = ctrlInfo->head;
+        const uint32_t tail = ctrlInfo->tail;
+        const uint32_t depth = 1; // FastRingBuffer depth is 1
+        StarsOpExceptionInfo* starsReport;
+        while (head != tail) {
+            starsReport = RtValueToPtr<StarsOpExceptionInfo*>(
+                RtPtrToValue(fastRingBufferAddr_) + sizeof(DevRingBufferCtlInfo) + sizeof(RingBufferElementInfo) +
+                head * sizeof(StarsOpExceptionInfo));
+            head = (head + 1U) % depth;
+        }
+        report = *starsReport; // only use the latest one
+        __sync_synchronize(); // 最后置标记位, 防止指令重排
+    }
+    ConvertErrorCodeForFastReport(&report);
+    TaskInfo* tsk = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(report.streamId), report.sqHead);
+    RT_LOG(
+        RT_LOG_ERROR,
+        "fast ring buffer report error, "
+        "device_id=%u, stream_id=%u, task_id=%u, sq_head=%u, sqe_type=%u, error_code=%#x, kernel_name=%s.",
+        device_->Id_(), report.streamId, report.taskId, report.sqHead, report.sqeType, report.errorCode,
+        GetTaskKernelName(tsk).c_str());
+    COND_RETURN_VOID(
+        tsk == nullptr, "stream_id=%u, task_id=%u, task has been recycled.", report.streamId, report.taskId);
+    tsk->stream->SetErrCode(report.errorCode);
+    tsk->stream->EnterFailureAbort();
+    TaskFailCallBack(report.streamId, report.taskId, tsk->tid, report.errorCode, device_);
+    return;
+}
+
+
 }  // namespace runtime
 }  // namespace cce
