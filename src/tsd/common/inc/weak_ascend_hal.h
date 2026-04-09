@@ -42,5 +42,8 @@ DLLEXPORT __attribute__((weak)) drvError_t drvHdcGetTrustedBasePathV2(int peer_n
     unsigned int path_len);
 int __attribute__((weak)) halTsPkgLoad(unsigned int dev_id, TSFW_LOAD_TYPE load_type, unsigned int ex_type);
 drvError_t __attribute__((weak)) halGetSocVersion(uint32_t devId, char *socVersion, uint32_t len);
+DLLEXPORT int32_t __attribute__((weak)) drv_log_report_err_msg_handle_register(
+    struct err_msg_report_handle *handle, size_t input_size);
+DLLEXPORT int32_t __attribute__((weak)) drv_log_report_err_msg_handle_unregister(void);
 }
 #endif  // TSD_WEAK_ASCEND_HAL_H
