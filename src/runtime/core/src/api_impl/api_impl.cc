@@ -3409,6 +3409,9 @@ TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
 TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start13)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start131)
+TIMESTAMP_EXTERN(AllocTaskAndSendStars_start1312)
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3518,6 +3521,9 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(ModuleMemAlloc);
     TIMESTAMP_DUMP(ModuleMemCpy);
     TIMESTAMP_DUMP(PushTask);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_start13);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_start131);
+    TIMESTAMP_DUMP(AllocTaskAndSendStars_start1312);
 }
 
 void ApiImpl::DumpTimeStampPart2() const

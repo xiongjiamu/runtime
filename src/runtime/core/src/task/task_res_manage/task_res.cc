@@ -371,7 +371,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     uint32_t tail = taskResTail_;
     if ((taskResTail_ + 1U) % taskPoolNum_ == head) {
         taskTailMutex_.unlock();
-        RT_LOG(RT_LOG_DEBUG, "taskRes Queue full, taskResId=%u, head=%u, taskResTail_=%u.",
+        RT_LOG(RT_LOG_ERROR, "taskRes Queue full, taskResId=%u, head=%u, taskResTail_=%u.",
                taskResId, head, taskResTail_);
         return nullptr;
     }
@@ -413,7 +413,7 @@ TaskInfo* TaskResManage::AllocTaskInfoByTaskResId(Stream *stm, uint32_t taskResI
     taskResTail_ = (taskResId + 1U) % taskPoolNum_;
     __sync_synchronize();
     taskTailMutex_.unlock();
-    RT_LOG(RT_LOG_DEBUG, "alloc taskinfo success, device_id=%u, stream_id=%u, taskResId=%u, taskResHead_=%u, "
+    RT_LOG(RT_LOG_ERROR, "alloc taskinfo success, device_id=%u, stream_id=%u, taskResId=%u, taskResHead_=%u, "
         "taskResTail_=%u, taskPoolNum_=%u.",
         deviceId_, streamId_, taskResId, taskResHead_, taskResTail_, taskPoolNum_);
 
