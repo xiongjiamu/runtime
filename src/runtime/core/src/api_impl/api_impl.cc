@@ -3865,9 +3865,13 @@ rtError_t ApiImpl::ContextCreate(Context ** const inCtx, const int32_t devId)
 
 rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
 {
-    CHECK_CONTEXT_VALID_WITH_RETURN(inCtx, RT_ERROR_CONTEXT_NULL);
+    rtError_t validError = RT_ERROR_CONTEXT_NULL;
+    COND_RETURN_ERROR_MSG_INNER(!ContextManage::CheckContextIsValid(inCtx, true, ContextAccessMode::USER, &validError),
+        validError, "Context destroy failed, ctx=%p.", inCtx);
+    const ContextProtect cp(inCtx);
     COND_RETURN_ERROR_MSG_INNER(inCtx->IsPrimary(), RT_ERROR_CONTEXT_NULL, "Can not destroy primary ctx.");
     COND_RETURN_ERROR_MSG_INNER(!inCtx->TearDownIsCanExecute(), RT_ERROR_CONTEXT_DEL, "Ctx is destroying.");
+    inCtx->WaitUntilInUseCount(1U);
 
     /* first call back default stream, make sure that the slave stream is destroyed behind the mainstream */
     if (inCtx->Device_()->PrimaryStream_() != inCtx->DefaultStream_()) {
@@ -3880,17 +3884,24 @@ rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
         return error;
     }
     inCtx->SetTearDownExecuteResult(TEARDOWN_SUCCESS);
-    if (ContextManage::EraseContextFromSet(inCtx) == RT_ERROR_CONTEXT_NULL) {
-    }
-    if (inCtx->ContextOutUse() == 0U) {
-        delete inCtx;
-    }
+    (void)ContextManage::EraseContextFromSet(inCtx);
+    (void)inCtx->TryDeleteIfNeeded();
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::ContextSetCurrent(Context * const inCtx)
 {
     RT_LOG(RT_LOG_INFO, "set context=%p", inCtx);
+    if (inCtx == nullptr) {
+        InnerThreadLocalContainer::SetCurCtx(nullptr);
+        InnerThreadLocalContainer::SetCurRef(nullptr);  // must be null for context switch
+        (void)ThreadLocalContainer::GetOrCreateWatchDogHandle();
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t validError = RT_ERROR_CONTEXT_NULL;
+    COND_RETURN_ERROR_MSG_INNER(!ContextManage::CheckContextIsValid(inCtx, false, ContextAccessMode::USER, &validError),
+        validError, "Set current context failed, ctx=%p.", inCtx);
     InnerThreadLocalContainer::SetCurCtx(inCtx);
     InnerThreadLocalContainer::SetCurRef(nullptr);  // must be null for context switch
     (void)ThreadLocalContainer::GetOrCreateWatchDogHandle();
@@ -3899,9 +3910,14 @@ rtError_t ApiImpl::ContextSetCurrent(Context * const inCtx)
 
 rtError_t ApiImpl::ContextGetCurrent(Context ** const inCtx)
 {
-    // there is no need to check context which is valid.
     *inCtx = Runtime::Instance()->CurrentContext();
-    COND_RETURN_WARN(*inCtx == nullptr, RT_ERROR_CONTEXT_NULL, "curCtx is nullptr!");
+    if (*inCtx == nullptr) {
+        return RT_ERROR_CONTEXT_NULL;
+    }
+    if (!ContextManage::CheckContextIsValid(*inCtx, false)) {
+        *inCtx = nullptr;
+        return RT_ERROR_CONTEXT_NULL;
+    }
     return RT_ERROR_NONE;
 }
 
