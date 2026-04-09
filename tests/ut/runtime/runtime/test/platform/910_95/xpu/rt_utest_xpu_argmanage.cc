@@ -21,6 +21,7 @@
 #include "stream_xpu.hpp"
 #undef protected
 #undef private
+#include "../../../common/rt_utest_xpu_helper.hpp"
 #include "xpu_stub.h"
 #include "stream.hpp"
 #include "runtime.hpp"
@@ -31,26 +32,7 @@
 using namespace testing;
 using namespace cce::runtime;
 
-class ArgManageXpuTest : public testing::Test {
-protected:
-    static void SetUpTestCase()
-    {
-    }
-
-    static void TearDownTestCase()
-    {
-
-    }
-
-    virtual void SetUp()
-    {
-
-    }
-
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+class ArgManageXpuTest : public ut::XpuRuntimeMockTest {
 };
 
 TEST_F(ArgManageXpuTest, xpu_arg_manager_test_01)
