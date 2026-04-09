@@ -171,6 +171,64 @@ endif()
 # ==========================================================================================================
 
 # ---------------------------------------------------------
+# Target: ascend_protobuf (Shared)
+# ---------------------------------------------------------
+add_library(ascend_protobuf_shared_lib UNKNOWN IMPORTED)
+add_library(ascend_protobuf INTERFACE)
+
+if(NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
+    message("[ThirdPartyLib]: protobuf shared use cache.")
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
+    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
+    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
+    get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
+    get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
+elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND ASCEND_PROTOBUF_SHARED_LIB)
+    message("[ThirdPartyLib]: protobuf shared depend protobuf_headers_target.")
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
+    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
+    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
+    get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
+    get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
+    add_dependencies(ascend_protobuf protobuf_headers_target)
+else()
+    message("[ThirdPartyLib]: protobuf shared build.")
+    ExternalProject_Add(protobuf_shared_build
+        DEPENDS protobuf_src
+        SOURCE_DIR ${PROTOBUF_SRC_DIR}
+        DOWNLOAD_COMMAND ""
+        UPDATE_COMMAND ""
+        CONFIGURE_COMMAND ${CMAKE_COMMAND}
+            -G ${CMAKE_GENERATOR}
+            ${PROTOBUF_TOOLCHAIN_ARGS}
+            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
+            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
+            -DCMAKE_INSTALL_LIBDIR=lib
+            -DBUILD_SHARED_LIBS=ON
+            -DCMAKE_CXX_STANDARD=14
+            -Dprotobuf_WITH_ZLIB=OFF
+            -DLIB_PREFIX=ascend_
+            -DCMAKE_SKIP_RPATH=TRUE
+            -Dprotobuf_BUILD_TESTS=OFF
+            -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS}
+            -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR}
+            -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
+            -DABSL_ROOT_DIR=${CMAKE_BINARY_DIR}/abseil_build-prefix/src/abseil_build
+            <SOURCE_DIR>
+        BUILD_COMMAND $(MAKE)
+        INSTALL_COMMAND $(MAKE) install
+        EXCLUDE_FROM_ALL TRUE
+    )
+    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
+    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_SHARED_PKG_DIR}/include)
+    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
+    add_dependencies(ascend_protobuf protobuf_shared_build)
+    set(PROTOBUF_SHARED_LIB_DIR "${PROTOBUF_SHARED_PKG_DIR}/lib")
+endif()
+
+# ---------------------------------------------------------
 # Target: host_protoc
 # ---------------------------------------------------------
 add_executable(host_protoc IMPORTED)
@@ -254,64 +312,6 @@ else()
     target_link_libraries(ascend_protobuf_static INTERFACE ascend_protobuf_static_lib)
     add_dependencies(ascend_protobuf_static protobuf_static_build)
     set(PROTOBUF_STATIC_FINAL_PATH ${PROTOBUF_STATIC_PKG_DIR}/lib/libascend_protobuf.a)
-endif()
-
-# ---------------------------------------------------------
-# Target: ascend_protobuf (Shared)
-# ---------------------------------------------------------
-add_library(ascend_protobuf_shared_lib UNKNOWN IMPORTED)
-add_library(ascend_protobuf INTERFACE)
-
-if(NOT PRODUCT_SIDE STREQUAL "device" AND ASCEND_PROTOBUF_SHARED_LIB AND EXISTS "${PROTOBUF_INCLUDE_DIRS}")
-    message("[ThirdPartyLib]: protobuf shared use cache.")
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
-    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
-    get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
-    get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
-elseif(NOT PRODUCT_SIDE STREQUAL "device" AND TARGET protobuf_headers_target AND ASCEND_PROTOBUF_SHARED_LIB)
-    message("[ThirdPartyLib]: protobuf shared depend protobuf_headers_target.")
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${ASCEND_PROTOBUF_SHARED_LIB})
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_NO_SONAME TRUE)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_INCLUDE_DIRS})
-    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
-    get_filename_component(PROTOBUF_SHARED_LIB_DIR "${ASCEND_PROTOBUF_SHARED_LIB}" DIRECTORY)
-    get_filename_component(PROTOBUF_SHARED_PKG_DIR "${PROTOBUF_SHARED_LIB_DIR}" DIRECTORY)
-    add_dependencies(ascend_protobuf protobuf_headers_target)
-else()
-    message("[ThirdPartyLib]: protobuf shared build.")
-    ExternalProject_Add(protobuf_shared_build
-        DEPENDS protobuf_src
-        SOURCE_DIR ${PROTOBUF_SRC_DIR}
-        DOWNLOAD_COMMAND ""
-        UPDATE_COMMAND ""
-        CONFIGURE_COMMAND ${CMAKE_COMMAND}
-            -G ${CMAKE_GENERATOR}
-            ${PROTOBUF_TOOLCHAIN_ARGS}
-            -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
-            -DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}
-            -DCMAKE_INSTALL_LIBDIR=lib
-            -DBUILD_SHARED_LIBS=ON
-            -DCMAKE_CXX_STANDARD=14
-            -Dprotobuf_WITH_ZLIB=OFF
-            -DLIB_PREFIX=ascend_
-            -DCMAKE_SKIP_RPATH=TRUE
-            -Dprotobuf_BUILD_TESTS=OFF
-            -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS}
-            -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR}
-            -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
-            -DABSL_ROOT_DIR=${CMAKE_BINARY_DIR}/abseil_build-prefix/src/abseil_build
-            <SOURCE_DIR>
-        BUILD_COMMAND $(MAKE)
-        INSTALL_COMMAND $(MAKE) install
-        EXCLUDE_FROM_ALL TRUE
-    )
-    set_target_properties(ascend_protobuf_shared_lib PROPERTIES IMPORTED_LOCATION ${PROTOBUF_SHARED_PKG_DIR}/lib/libascend_protobuf.so)
-    target_include_directories(ascend_protobuf INTERFACE ${PROTOBUF_SHARED_PKG_DIR}/include)
-    target_link_libraries(ascend_protobuf INTERFACE ascend_protobuf_shared_lib)
-    add_dependencies(ascend_protobuf protobuf_shared_build)
-    set(PROTOBUF_SHARED_LIB_DIR "${PROTOBUF_SHARED_PKG_DIR}/lib")
 endif()
 
 # ---------------------------------------------------------
