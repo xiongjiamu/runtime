@@ -57,6 +57,9 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
+        if (Runtime::Instance()->CurrentContext() == nullptr) {
+            (void)rtSetDevice(0);
+        }
         rtDeviceReset(0);
     }
 
@@ -1034,10 +1037,16 @@ TEST_F(ModelTest, model_stream_excute_task_fail)
     error = rtModelExecute(model, stream, 0);
     //EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
+    GlobalMockObject::reset();
+
     error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtCtxDestroy(ctx);
-    //EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ModelTest, save_aicpu_stream_task)
