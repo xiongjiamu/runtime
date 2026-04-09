@@ -77,9 +77,9 @@ Runtime::~Runtime()
     }
     Context *context = GetXpuCtxt();
     if (context != nullptr) {
-        const rtError_t ret = ContextManage::EraseContextFromSet(context);
+        const rtError_t ret = ContextManage::RemoveContextFromSet(context);
         if (ret != RT_ERROR_CONTEXT_NULL) {
-            if (context->ContextOutUse() == 0ULL) {
+            if (context->GetCount() == 0ULL) {
                 try {
                     (void)context->TearDown();
                 } catch (...) {
