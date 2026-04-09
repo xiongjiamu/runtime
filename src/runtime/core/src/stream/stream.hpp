@@ -27,6 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
+#include "context_guard.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -338,6 +339,16 @@ public:
     Context *Context_() const
     {
         return context_;
+    }
+
+    ContextAcquire AcquireContext(ContextAccessMode mode) const
+    {
+        return ContextAcquire(context_, mode);
+    }
+
+    ContextAcquire AcquireContext() const
+    {
+        return ContextAcquire(context_);
     }
 
     void SetName(const char_t *name)
