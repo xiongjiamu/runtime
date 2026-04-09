@@ -33,6 +33,7 @@
 #include "utils.h"
 #include "npu_driver.hpp"
 #include "para_convertor.hpp"
+#include "tprt_api.h"
 #include "xpu_kernel_task.h"
 #include "arg_manage_xpu.hpp"
 #include "api_impl_david.hpp"
@@ -54,7 +55,8 @@ protected:
 
     virtual void SetUp()
     {
-
+        MOCKER(TprtDeviceOpen).stubs().will(returnValue((uint32_t)RT_ERROR_NONE));
+        MOCKER(TprtDeviceClose).stubs().will(returnValue((uint32_t)RT_ERROR_NONE));
     }
 
     virtual void TearDown()

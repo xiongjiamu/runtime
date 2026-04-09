@@ -19,6 +19,7 @@
 #include "program.hpp"
 #include "arg_loader_xpu.hpp"
 #include "stream_xpu.hpp"
+#include "tprt_api.h"
 #undef protected
 #undef private
 #include "xpu_stub.h"
@@ -44,7 +45,8 @@ protected:
 
     virtual void SetUp()
     {
-
+        MOCKER(TprtDeviceOpen).stubs().will(returnValue((uint32_t)RT_ERROR_NONE));
+        MOCKER(TprtDeviceClose).stubs().will(returnValue((uint32_t)RT_ERROR_NONE));
     }
 
     virtual void TearDown()
