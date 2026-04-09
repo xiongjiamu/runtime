@@ -14,13 +14,18 @@
 #endif
 #include <functional>
 #include "context.hpp"
+#include "context_guard.hpp"
 #include "model_c.hpp"
 
 namespace cce {
 namespace runtime {
+
 void Model::ResetForRestore(void)
 {
-    Device * const dev = context_->Device_();
+    const ContextAcquire ctxGuard(context_, ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    COND_PROC(!ctxGuard, return);
+    Device * const dev = ctx->Device_();
     Driver * const deviceDrv = dev->Driver_();
     const uint32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
@@ -71,7 +76,10 @@ rtError_t Model::ReAllocStreamId(void)
 
 rtError_t Model::CheckRestoredSqStatus(void)
 {
-    Device * const dev = context_->Device_();
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, ctx, context_, ContextAccessMode::USER,
+        "Check restored SQ status failed, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t deviceId = dev->Id_();
 
@@ -94,7 +102,10 @@ rtError_t Model::CheckRestoredSqStatus(void)
 
 rtError_t Model::ReSetup(void)
 {
-    Device * const dev = context_->Device_();
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, ctx, context_, ContextAccessMode::USER,
+        "ReSetup model failed because context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
+    Device * const dev = ctx->Device_();
     const uint32_t deviceId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
 
@@ -137,6 +148,9 @@ rtError_t Model::ReBindStreams(void)
 
 rtError_t Model::SinkSqTasksBackup(void)
 {
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, ctx, context_, ContextAccessMode::USER,
+        "Backup sink SQ tasks failed because context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const size_t stmCnt = streams_.size();
     auto sqIdGrp = std::make_unique<uint32_t[]>(stmCnt);
     NULL_PTR_RETURN(sqIdGrp, RT_ERROR_MEMORY_ALLOCATION);
@@ -145,11 +159,14 @@ rtError_t Model::SinkSqTasksBackup(void)
             return static_cast<uint32_t>(stream->GetSqId());
         }
     );
-    return NpuDriver::SqBackup(context_->Device_()->Id_(), sqIdGrp.get(), stmCnt);
+    return NpuDriver::SqBackup(ctx->Device_()->Id_(), sqIdGrp.get(), stmCnt);
 }
 
 rtError_t Model::SinkSqTasksRestore(void)
 {
+    ACQUIRE_CTX_OR_RETURN(ctxGuard, ctx, context_, ContextAccessMode::USER,
+        "Restore sink SQ tasks failed because context is invalid, model_id=%u, retCode=%#x.",
+        id_, static_cast<uint32_t>(ctxGuard.error()));
     const size_t stmCnt = streams_.size();
     auto sqIdGrp = std::make_unique<uint32_t[]>(stmCnt);
     NULL_PTR_RETURN(sqIdGrp, RT_ERROR_MEMORY_ALLOCATION);
@@ -158,7 +175,7 @@ rtError_t Model::SinkSqTasksRestore(void)
             return static_cast<uint32_t>(stream->GetSqId());
         }
     );
-    return NpuDriver::SqRestore(context_->Device_()->Id_(), sqIdGrp.get(), stmCnt);
+    return NpuDriver::SqRestore(ctx->Device_()->Id_(), sqIdGrp.get(), stmCnt);
 }
 
 rtError_t Model::ReBuild(void)
