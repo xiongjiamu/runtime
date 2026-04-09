@@ -194,7 +194,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
+    RtOptionalFeatureType::RT_FEATURE_DFX_PROCESS_SNAPSHOT
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -275,7 +276,6 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_HBM_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = NUM_RESET_WITH_DRIVER,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::TIMEOUT_WITHOUT_UPDATE,
     .hugePolicyFlag = DEFAULT,
