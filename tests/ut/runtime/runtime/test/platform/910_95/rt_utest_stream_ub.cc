@@ -4061,10 +4061,14 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    uint64_t arg = 0x1234567890;
+
+    std::vector<uint64_t> arg(3, 0x1234567890);
     rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
+    argsInfo.args = arg.data();
+    argsInfo.argsSize = 3 * sizeof(arg[0]);
+    argsInfo.tilingAddrOffset = 1U;
+    argsInfo.tilingDataOffset = 2U;
+    argsInfo.hasTiling = true;
 
     rtTaskCfgInfo_t taskCfgInfo = {};
     taskCfgInfo.qos = 1;
