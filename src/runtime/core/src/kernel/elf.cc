@@ -1041,7 +1041,7 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         }
     }
 
-    elfData->containsAscendMeta = true;
+    elfData->containsAscendMeta = (mapSize != kernelNum) ? false : true;
     return RT_ERROR_NONE;
 }
 
@@ -1171,6 +1171,10 @@ RtKernel *GetKernels(rtElfData * const elfData)
                 KernelNameFree(kernels, kernelNum);
                 delete[] kernels;
                 return nullptr;
+            }
+            if (strstr(kernels[kernelNum].name, "_middle") != nullptr) {
+                DELETE_A(kernels[kernelNum].name);
+                continue;
             }
             (void)memset_s(kernels[kernelNum].name, len + 1U, 0, len + 1U);
             rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
