@@ -33,6 +33,7 @@
 #include "device/device_error_proc.hpp"
 #include "raw_device.hpp"
 #include "rt_unwrap.h"
+#include "common/rt_utest_context_reset_helper.hpp"
 #undef private
 #undef protected
 
@@ -48,7 +49,11 @@ protected:
 
     static void TearDownTestCase()
     {
-        rtDeviceReset(0);
+        // 同 StreamTest::ResetDeviceForTearDown：common 套件使用 AsyncHwtsEngine，
+        // helper 走 rtDeviceResetForce 会触发 RawDevice::Stop -> engine_->Stop() -> Join 永久挂起
+        // (RT_SEND 卡 FifoScheduler::PopTask cond_wait, RT_RECV 卡 halCqReportGet)。
+        // LabelTest 不依赖 case 间将 context 复位为 NOT_INITIALIZED，沿用 graceful rtDeviceReset 即可。
+        (void)rtDeviceReset(0);
     }
 
     virtual void SetUp()
