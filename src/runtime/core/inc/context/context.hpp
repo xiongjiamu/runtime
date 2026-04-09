@@ -558,14 +558,12 @@ public:
         const CaptureModel * const excludeMdl);
     void PushContextErrMsg();
     void PopContextErrMsg();
+    virtual rtError_t TearDownStream(Stream *stm, bool flag = true) const;
 
 private:
     rtError_t Init();
     rtError_t OnlineStreamInit(const rtChipType_t chipType);
 
-    virtual rtError_t TearDownStream(Stream *stm, bool flag = true) const;
-    rtError_t ConfigPCTraceTask(const Kernel * const registeredKernel, std::shared_ptr<PCTrace> &rtPCTrace,
-        const uint32_t coreDim, Stream * const stm, const uint16_t taskId, Module * const mdl);
     bool IsStreamNotSync(const uint32_t flags) const;
 
     void TryAllocFastCq();
