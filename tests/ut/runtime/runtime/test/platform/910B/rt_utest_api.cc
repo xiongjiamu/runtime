@@ -70,7 +70,11 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtError_t error1 = rtStreamDestroy(stream_);
         rtError_t error2 = rtEventDestroy(event_);
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        rtError_t error3 = RT_ERROR_NONE;
+        if (binHandle_ != nullptr) {
+            error3 = rtDevBinaryUnRegister(binHandle_);
+            binHandle_ = nullptr;
+        }
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
@@ -987,6 +991,8 @@ protected:
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
     virtual void TearDown()
@@ -1178,6 +1184,8 @@ TEST_F(CloudV2ApiTest2, reset_device_force)
     rtError_t error;
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     int32_t devId;
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1268,7 +1276,11 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtError_t error1 = rtStreamDestroy(stream_);
         rtError_t error2 = rtEventDestroy(event_);
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        rtError_t error3 = RT_ERROR_NONE;
+        if (binHandle_ != nullptr) {
+            error3 = rtDevBinaryUnRegister(binHandle_);
+            binHandle_ = nullptr;
+        }
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
@@ -1282,6 +1294,8 @@ protected:
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
     virtual void TearDown()
@@ -1391,6 +1405,13 @@ TEST_F(CloudV2ApiTest3, set_device_repeat)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtDeviceReset(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    binHandle_ = nullptr;
+    error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtStreamCreate(&stream_, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtEventCreate(&event_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
