@@ -77,6 +77,26 @@ constexpr uint64_t STREAM_ABORT_TIMEOUT = (60UL * RT_MS_PER_S); // 60s
 constexpr uint64_t REDUCE_ALIGN_SIZE = 0x4ULL;
 constexpr uint64_t REDUCE16_ALIGN_SIZE = 0x2ULL;
 
+const char_t *ContextStateToString(const ContextState state)
+{
+    switch (state) {
+        case ContextState::NOT_INITIALIZED:
+            return "NOT_INITIALIZED";
+        case ContextState::INITIALIZING:
+            return "INITIALIZING";
+        case ContextState::ACTIVE:
+            return "ACTIVE";
+        case ContextState::FINALIZING:
+            return "FINALIZING";
+        case ContextState::FINALIZED:
+            return "FINALIZED";
+        case ContextState::DEINITIALIZING:
+            return "DEINITIALIZING";
+        default:
+            return "UNKNOWN";
+    }
+}
+
 rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
 {
     static const std::map<rtDebugMemoryType_t, uint64_t> BUFFER_SIZE = {
@@ -195,8 +215,14 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
       isPrimary_(primaryCtx),
       taskGenCallback_(nullptr),
       count_(0U),
+      threadRefCount_(0U),
       isNeedDelete_(false),
       tearDownStatus_(TEARDOWN_NOT_EXECUTE),
+      lifecycleState_(ContextState::NOT_INITIALIZED),
+      magic_(CONTEXT_MAGIC),
+      deleteScheduled_(false),
+      resourcesReleased_(false),
+      epoch_(AllocEpoch()),
       infMode_(true),
       failureError_(RT_ERROR_NONE),
       lastErr_(ACL_RT_SUCCESS),
@@ -211,6 +237,28 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
 
 Context::~Context()
 {
+    magic_.store(CONTEXT_MAGIC_INVALID, std::memory_order_release);
+    ReleaseResourcesAfterTearDown();
+    SetState(ContextState::DEINITIALIZING, "ContextDestructor");
+}
+
+void Context::ReleaseResourcesAfterTearDown()
+{
+    bool expected = false;
+    if (!resourcesReleased_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return;
+    }
+    SetState(ContextState::DEINITIALIZING, "ReleaseResourcesAfterTearDownBegin");
+    ReleaseModulesAfterTearDown();
+    ReleaseOverflowAddrAfterTearDown();
+    ResetCallbackAfterTearDown();
+    ReleaseDeviceAfterTearDown();
+    ResetResourceFieldsAfterTearDown();
+    SetState(ContextState::NOT_INITIALIZED, "ReleaseResourcesAfterTearDownDone");
+}
+
+void Context::ReleaseModulesAfterTearDown()
+{
     uint32_t i = 0U;
     while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr)) {
         if (!moduleAllocator_->CheckIdValid(i)) {
@@ -220,22 +268,100 @@ Context::~Context()
         ReleaseModule(i);
         i++;
     }
+}
 
-    if (overflowAddr_ != nullptr) {
+void Context::ReleaseOverflowAddrAfterTearDown()
+{
+    if ((overflowAddr_ != nullptr) && (device_ != nullptr)) {
         const rtError_t error = device_->Driver_()->DevMemFree(overflowAddr_, device_->Id_());
         COND_LOG(error != RT_ERROR_NONE, "overflowAddr DevMemFree failed, retCode=%#x.", error);
-        overflowAddr_ = nullptr;
-        overflowAddrOffset_ = 0ULL;
     }
+    overflowAddr_ = nullptr;
+    overflowAddrOffset_ = INVALID_CONTEXT_OVERFLOW_OFFSET;
     sysParamOpt_.clear();
-    DestroyContextCallBackThread();
-    Runtime::Instance()->DeviceRelease(device_, isForceReset_);
+}
 
+void Context::ResetCallbackAfterTearDown()
+{
+    DestroyContextCallBackThread();
+    callBackThreadExist_.Set(false);
+    threadCallBack_.callBackThreadRunFlag_ = false;
+    callBackThreadId_ = 0U;
+}
+
+void Context::ReleaseDeviceAfterTearDown()
+{
+    if (defaultStream_ != nullptr) {
+        defaultStream_->SetContext(nullptr);
+    }
+    Runtime * const runtime = Runtime::Instance();
+    if ((device_ != nullptr) &&
+        (IS_SUPPORT_CHIP_FEATURE(device_->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU))) {
+        runtime->XpuDeviceRelease(device_);
+    } else {
+        runtime->DeviceRelease(device_, isForceReset_);
+    }
+}
+
+void Context::ResetResourceFieldsAfterTearDown()
+{
     DELETE_O(moduleAllocator_);
 
     defaultStream_ = nullptr;
     onlineStream_ = nullptr;
+    models_.clear();
+    streams_.clear();
     device_ = nullptr;
+    containAicpuExecuteModel_ = false;
+    failureError_.Set(RT_ERROR_NONE);
+    lastErr_.Set(ACL_RT_SUCCESS);
+    captureMode_ = RT_STREAM_CAPTURE_MODE_MAX;
+    (void)memset_s(captureModeRefNum_, sizeof(captureModeRefNum_), 0, sizeof(captureModeRefNum_));
+    isForceReset_ = false;
+    ctxMode_ = CONTINUE_ON_FAILURE;
+    tearDownStatus_.store(TEARDOWN_NOT_EXECUTE, std::memory_order_release);
+    deleteScheduled_.store(false, std::memory_order_release);
+}
+
+uint64_t Context::AllocEpoch()
+{
+    static std::atomic<uint64_t> s_globalEpochCounter{INVALID_EPOCH};
+    return s_globalEpochCounter.fetch_add(1U, std::memory_order_relaxed) + 1U;
+}
+
+void Context::LogStateTransition(const ContextState fromState, const ContextState toState,
+    const char_t * const trigger) const
+{
+    if (fromState == toState) {
+        return;
+    }
+
+    const char_t * const triggerName = (trigger == nullptr) ? "unknown" : trigger;
+    const uint32_t deviceId = (device_ == nullptr) ? MAX_UINT32_NUM : device_->Id_();
+    const uint32_t tsId = (device_ == nullptr) ? MAX_UINT32_NUM : device_->DevGetTsId();
+    RT_LOG(RT_LOG_DEBUG,
+        "Context state transition, ctx=%p, primary=%d, device_id=%u, ts_id=%u, epoch=%" PRIu64
+        ", trigger=%s, from=%s(%u), to=%s(%u).",
+        this, static_cast<int32_t>(isPrimary_), deviceId, tsId, epoch_.load(std::memory_order_acquire),
+        triggerName, ContextStateToString(fromState), static_cast<uint32_t>(fromState),
+        ContextStateToString(toState), static_cast<uint32_t>(toState));
+}
+
+bool Context::TrySwitchState(const ContextState expectedState, const ContextState targetState,
+    const char_t * const trigger)
+{
+    ContextState expected = expectedState;
+    const bool switched = lifecycleState_.compare_exchange_strong(expected, targetState, std::memory_order_acq_rel);
+    if (switched) {
+        LogStateTransition(expectedState, targetState, trigger);
+    }
+    return switched;
+}
+
+void Context::SetState(const ContextState state, const char_t * const trigger)
+{
+    const ContextState oldState = lifecycleState_.exchange(state, std::memory_order_acq_rel);
+    LogStateTransition(oldState, state, trigger);
 }
 
 bool Context::ModelIsExistInContext(const Model *mdl)
@@ -386,6 +512,7 @@ void Context::ProcessReportFastRingBuffer() const
 
 rtError_t Context::Init()
 {
+    tearDownStatus_.store(TEARDOWN_NOT_EXECUTE, std::memory_order_release);
     moduleAllocator_ = new (std::nothrow) ObjAllocator<Module *>(DEFAULT_PROGRAM_NUMBER,
                                                                  Runtime::maxProgramNum_,
                                                                  true);
@@ -472,6 +599,7 @@ rtError_t Context::Setup()
 {
     rtError_t error;
     const rtChipType_t chipType = device_->GetChipType();
+    SetState(ContextState::INITIALIZING, "ContextSetupBegin");
 
     error = Init();
     ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
@@ -509,7 +637,11 @@ rtError_t Context::Setup()
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set up failed, failed to synchronize primaryStream.");
     }
 
-    return OnlineStreamInit(chipType);
+    error = OnlineStreamInit(chipType);
+    if (error == RT_ERROR_NONE) {
+        SetState(ContextState::ACTIVE, "ContextSetupSuccess");
+    }
+    return error;
 }
 
 rtError_t Context::TearDown()
@@ -517,9 +649,11 @@ rtError_t Context::TearDown()
     modelLock_.Lock();
     for (Model *tdModel : models_) {
         RT_LOG(RT_LOG_INFO, "Tear down model abandon, model_id=%u.", tdModel->Id_());
+        ResetEmbeddedInnerHandle<Model>(tdModel);
         delete tdModel;
         tdModel = nullptr;
     }
+    models_.clear();
 
     modelLock_.Unlock();
     std::unique_lock<std::mutex> taskLock(streamLock_);
@@ -527,6 +661,7 @@ rtError_t Context::TearDown()
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
         (void) TearDownStream(tdStream);
     }
+    streams_.clear();
     taskLock.unlock();
     rtError_t error = RT_ERROR_NONE;
     if (onlineStream_ != nullptr) {
@@ -537,9 +672,8 @@ rtError_t Context::TearDown()
         // no operation
     }
 
-    const Stream *defaultStream = defaultStream_;
-    NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
     if (!isPrimary_) {
+        NULL_PTR_RETURN_MSG(defaultStream_, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
         error = TearDownStream(defaultStream_);
         defaultStream_ = nullptr;
     }
@@ -1516,6 +1650,22 @@ Module *Context::GetModule(Program * const prog)
     return mdl;
 }
 
+Module *Context::GetModuleWithoutCreate(const Program * const prog)
+{
+    const uint32_t progId = prog->Id_();
+    if (progId >= Runtime::maxProgramNum_) {
+        return nullptr;
+    }
+
+    const std::unique_lock<std::mutex> taskLock(moduleLock_);
+    Module ** const module = moduleAllocator_->GetDataToItemApplied(progId);
+    if (module == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Get module pool NULL by id:%u", progId);
+        return nullptr;
+    }
+    return *module;
+}
+
 void Context::PutModule(Module * const delModule)
 {
     if (likely(delModule != nullptr)) {
@@ -1544,14 +1694,62 @@ rtError_t Context::ReleaseModule(const uint32_t id)
 
 bool Context::TearDownIsCanExecute()
 {
-    // for multi-thread
-    // only one thread can execute context teardown.
-    TearDownStatus expected = TEARDOWN_NOT_EXECUTE;
-    TearDownStatus desired = TEARDOWN_WORKING;
-    if (!tearDownStatus_.compare_exchange_strong(expected, desired)) {
-        expected = TEARDOWN_ERROR;
-        return tearDownStatus_.compare_exchange_strong(expected, desired);
+    // For multi-thread: block user access before waiting for in-use refs to drain.
+    TearDownStatus previousStatus = TEARDOWN_NOT_EXECUTE;
+    if (!tearDownStatus_.compare_exchange_strong(previousStatus, TEARDOWN_WORKING)) {
+        previousStatus = TEARDOWN_ERROR;
+        if (!tearDownStatus_.compare_exchange_strong(previousStatus, TEARDOWN_WORKING)) {
+            return false;
+        }
     }
+
+    if (!TrySwitchState(ContextState::ACTIVE, ContextState::FINALIZING, "TearDownIsCanExecute")) {
+        tearDownStatus_.store(previousStatus, std::memory_order_release);
+        return false;
+    }
+    return true;
+}
+
+rtError_t Context::WaitUntilInUseCount(const uint64_t expectCount, const uint64_t timeoutNs) const
+{
+    constexpr uint64_t WAIT_YIELD_COUNT = 1024U;
+    uint64_t waitCount = 0U;
+    const uint64_t beginTime = GetTickCount();
+    while (GetInUseCount() > expectCount) {
+        waitCount++;
+        if ((waitCount % WAIT_YIELD_COUNT) == 0U) {
+            const uint64_t waitTimeNs = GetTickCount() - beginTime;
+            if (waitTimeNs >= timeoutNs) {
+                RT_LOG(RT_LOG_ERROR,
+                    "Wait context in-use count timeout, ctx=%p, expect_count=%" PRIu64 ", current_count=%" PRIu64
+                    ", wait_time_ns=%" PRIu64 ", primary=%d.",
+                    this, expectCount, GetInUseCount(), waitTimeNs, static_cast<int32_t>(isPrimary_));
+                return RT_ERROR_WAIT_TIMEOUT;
+            }
+            (void)sched_yield();
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
+bool Context::TryDeleteIfNeeded()
+{
+    if (isPrimary_ || !GetContextIsNeedDelStatus()) {
+        return false;
+    }
+
+    if (GetCount() != 0U) {
+        return false;
+    }
+
+    bool expected = false;
+    if (!deleteScheduled_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return false;
+    }
+
+    SetState(ContextState::DEINITIALIZING, "TryDeleteIfNeeded");
+    (void)ContextManage::RemoveContextFromSet(this);
+    delete this;
     return true;
 }
 
@@ -3046,8 +3244,8 @@ bool Context::IsStreamInContext(Stream * const stm)
         }
     }
 
-    // streams_ not include default stream
-    return (DefaultStream_() == stm);
+    // streams_ does not include default/online streams.
+    return (DefaultStream_() == stm) || (OnlineStream_() == stm);
 }
 
 rtError_t Context::ResourceReset(void)

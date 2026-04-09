@@ -615,8 +615,9 @@ TEST_F(CloudV2TaskTest, CmoTask_for_prefetch_test)
     rtModel_t model;
     rtError_t ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    stream_->SetModel(rt_ut::UnwrapOrNull<Model>(model));
-    stream_->SetLatestModlId(rt_ut::UnwrapOrNull<Model>(model)->Id_());
+    Model *modelObj = rt_ut::UnwrapOrNull<Model>(model);
+    stream_->SetModel(modelObj);
+    stream_->SetLatestModlId(modelObj->Id_());
     TaskInfo task = {};
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
@@ -634,7 +635,7 @@ TEST_F(CloudV2TaskTest, CmoTask_for_prefetch_test)
     rtStarsSqe_t sqe = {};
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
-    stream_->SetModel(nullptr);
+    stream_->DelModel(modelObj);
     ret = rtModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
@@ -644,6 +645,13 @@ TEST_F(CloudV2TaskTest, CmoAddrTask_for_prefetch_test)
     rtError_t error;
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     EXPECT_NE(rtInstance, nullptr);
+    rtModel_t model;
+    rtError_t ret = rtModelCreate(&model, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Model *modelObj = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(modelObj, nullptr);
+    stream_->SetModel(modelObj);
+    stream_->SetLatestModlId(modelObj->Id_());
     TaskInfo task = {};
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
@@ -672,6 +680,9 @@ TEST_F(CloudV2TaskTest, CmoAddrTask_for_prefetch_test)
     MOCKER(halMemAlloc).stubs().will(returnValue(DRV_ERROR_NONE));
     PrintErrorInfo(&task, 0);
     TaskUnInitProc(&task);
+    stream_->DelModel(modelObj);
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
