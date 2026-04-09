@@ -301,6 +301,8 @@ public:
     rtError_t GetThreadIdByStreamId(const uint32_t devId, const int32_t streamId, uint64_t * const threadId);
     bool IsHostFuncCbReg(const Stream * const stm) const;
     Context *GetPriCtxByDeviceId(const uint32_t deviceId, uint32_t tsId) override;
+    void SetInternalThreadContext(Context * const ctx);
+    void SetInternalThreadPrimaryContext(const uint32_t deviceId, const uint32_t tsId);
     RefObject<Context *> *GetRefPriCtx(const uint32_t deviceId, const uint32_t tsId);
     rtError_t SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64_t timeout, const RtTaskTimeUnitType timeUnitType);
     rtError_t GetElfOffset(void * const elfData, const uint32_t elfLen, uint32_t* offset) const override;

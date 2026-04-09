@@ -22,42 +22,84 @@ public:
     static Driver*    driver_;
     static rtChipType_t originType_;
 protected:
-    static void SetUpTestCase()
+    static void RegisterSharedBinary()
     {
-        (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
-        (void)rtSetDevice(0);
-        (void)rtSetTSDevice(1);
-        rtError_t error1 = rtStreamCreate(&stream_, 0);
-        rtError_t error2 = rtEventCreate(&event_);
-
-        for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++)
-        {
-            binary_[i] = i;
-        }
+        for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++) { binary_[i] = i; }
 
         rtDevBinary_t devBin;
         devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
         devBin.version = 2;
         devBin.data = (void*)elf_o;
         devBin.length = elf_o_len;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
+        rtError_t error = rtDevBinaryRegister(&devBin, &binHandle_);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        if (error == RT_ERROR_NONE) {
+            error = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+            EXPECT_EQ(error, RT_ERROR_NONE);
+        }
+    }
 
-        rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
+    static void UnregisterSharedBinary()
+    {
+        if (binHandle_ == nullptr) { return; }
+
+        EXPECT_EQ(rtDevBinaryUnRegister(binHandle_), RT_ERROR_NONE);
+        binHandle_ = nullptr;
+    }
+
+    static void CreateSharedResources()
+    {
+        if (stream_ == nullptr) {
+            EXPECT_EQ(rtStreamCreate(&stream_, 0), RT_ERROR_NONE);
+        }
+        if (event_ == nullptr) {
+            EXPECT_EQ(rtEventCreate(&event_), RT_ERROR_NONE);
+        }
+        if (binHandle_ == nullptr) {
+            RegisterSharedBinary();
+        }
+    }
+
+    static void ResetDeviceAndRecreateSharedResources()
+    {
+        UnregisterSharedBinary();
+        EXPECT_EQ(rtDeviceReset(0), RT_ERROR_NONE);
+        stream_ = nullptr;
+        event_ = nullptr;
+        binHandle_ = nullptr;
+        EXPECT_EQ(rtSetDevice(0), RT_ERROR_NONE);
+        CreateSharedResources();
+    }
+
+    static RawDevice *CreateRawDeviceWithCmodelMock()
+    {
+        RawDevice * const rawDevice = new RawDevice(0);
+        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        return rawDevice;
+    }
+
+    static void SetUpTestCase()
+    {
+        (void)rtSetSocVersion("Ascend910B1");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        RawDevice * const rawDevice = CreateRawDeviceWithCmodelMock();
+        (void)rtSetDevice(0);
+        (void)rtSetTSDevice(1);
+        CreateSharedResources();
         delete rawDevice;
 
-        std::cout<<"api test 910b start:"<<error1<<", "<<error2<<", "<<error3<<", "<<error4<<std::endl;
+        std::cout<<"api test 910b start"<<std::endl;
     }
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtError_t error1 = rtStreamDestroy(stream_);
-        rtError_t error2 = rtEventDestroy(event_);
-        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
+        (void)rtSetDevice(0);
+        rtError_t error1 = (stream_ == nullptr) ? RT_ERROR_NONE : rtStreamDestroy(stream_);
+        stream_ = nullptr;
+        rtError_t error2 = (event_ == nullptr) ? RT_ERROR_NONE : rtEventDestroy(event_);
+        event_ = nullptr;
+        rtError_t error3 = (binHandle_ == nullptr) ? RT_ERROR_NONE : rtDevBinaryUnRegister(binHandle_);
+        binHandle_ = nullptr;
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
@@ -68,9 +110,10 @@ protected:
 
     virtual void SetUp()
     {
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        RawDevice * const rawDevice = CreateRawDeviceWithCmodelMock();
         delete rawDevice;
+        EXPECT_EQ(rtSetDevice(0), RT_ERROR_NONE);
+        CreateSharedResources();
     }
 
     virtual void TearDown()
@@ -86,25 +129,7 @@ char  CloudV2ApiTest910b::function_ = 'a';
 uint32_t CloudV2ApiTest910b::binary_[32] = {};
 Driver* CloudV2ApiTest910b::driver_ = NULL;
 
-TEST_F(CloudV2ApiTest910b, util_test)
-{
-    rtError_t error;
-    uint8_t utilValue = 0;
-    MOCKER(halGetDeviceInfo)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-    error = rtGetAllUtilizations(0, RT_UTIL_TYPE_AICORE, &utilValue);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = rtGetAllUtilizations(0, RT_UTIL_TYPE_AIVECTOR, &utilValue);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = rtGetAllUtilizations(0, RT_UTIL_TYPE_AICPU, &utilValue);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    error = rtGetAllUtilizations(0, RT_UTIL_TYPE_MAX, &utilValue);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-}
+#include "rt_utest_api_910b_extra_cases.hpp"
 
 TEST_F(CloudV2ApiTest910b, ut_GetAddrAndPrefCntWithHandle_null)
 {
@@ -521,8 +546,7 @@ TEST_F(CloudV2ApiTest910b, TEST_RT_DEV_SETLIMIT)
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(device);
 
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(CloudV2ApiTest910b, TEST_MODEL_LOAD_COMPLETE_SINK)
@@ -950,10 +974,10 @@ TEST_F(CloudV2ApiTest910b, stream_state_callback_reg)
     char *regName = "lltruntime";
     error = rtRegStreamStateCallback(regName, RegStreamStateCallbackFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ApiImpl impl;
-    ApiDecorator api(&impl);
+    ApiImpl impl; ApiDecorator api(&impl);
     error = rtRegStreamStateCallback("lltruntimeV2", RegStreamStateCallbackFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    (void)rtRegStreamStateCallback(regName, nullptr); (void)rtRegStreamStateCallback("lltruntimeV2", nullptr);
 }
 
 TEST_F(CloudV2ApiTest910b, stream_state_callback_reg_null)
@@ -1109,8 +1133,7 @@ TEST_F(CloudV2ApiTest910b, set_device_repeat)
     error = rtSetDevice(-1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(CloudV2ApiTest910b, set_default_device_id_valid)
@@ -1471,7 +1494,7 @@ TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_001)
 
     char *regName1 ="streamstate-rts";    
     error = rtsRegStreamStateCallback(regName1, &stubRtsStreamStateCallback, nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE); (void)rtsRegStreamStateCallback(regName1, nullptr, nullptr);
 }
 
 TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_002)
