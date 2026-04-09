@@ -26,6 +26,8 @@
 #include "hwts.hpp"
 #include "device.hpp"
 #include "davinci_kernel_task.h"
+#include "context_manage.hpp"
+#include "context_protect.hpp"
 #include "task_recycle.hpp"
 #include "engine.hpp"
 #include "task_res_da.hpp"
@@ -186,8 +188,14 @@ rtError_t SyncTaskForSeparateSendAndRecycle(Stream * const stm, const uint32_t t
     COND_PROC((error == RT_ERROR_STREAM_ABORT), return RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL);
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return RT_ERROR_DEVICE_ABORT_SYNC_TASK_FAIL);
     // ctx error, task already submit, return success.
-    Context * const ctx = stm->Context_();
-    const bool isReturnNoError = (error != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE); 
+    bool isReturnNoError = false;
+    Context *ctx = stm->Context_();
+    rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+    if ((error != RT_ERROR_NONE) && (ctx != nullptr) &&
+        ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+        const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+        isReturnNoError = (ctx->GetFailureError() != RT_ERROR_NONE);
+    }
     return isReturnNoError ? RT_ERROR_NONE : error;
 }
 
