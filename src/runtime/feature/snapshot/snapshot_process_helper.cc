@@ -22,6 +22,10 @@ rtError_t SnapShotPreProcessBackup(ContextDataManage &ctxMan)
     rtError_t ret = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&(ctxMan.GetSetRwLock()));
     for (Context *const ctx : ctxMan.GetSetObj()) {
+        // Primary contexts stay in the global set after reset, but their resources have been released.
+        if (ctx->GetState() != ContextState::ACTIVE) {
+            continue;
+        }
         ret = ctx->Synchronize(-1); // -1表示永不超时
         ERROR_RETURN(ret, "Synchronize failed, ret=%#x.", ret);
     }

@@ -23,6 +23,7 @@
 #include "task_info.hpp"
 #include "model_execute_task.h"
 #include "stub_task.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -31,6 +32,7 @@ const std::set<int32_t> MEM_ERROR_CODE = {TS_ERROR_AICORE_MTE_ERROR,
                                           TS_ERROR_SDMA_LINK_ERROR,
                                           TS_ERROR_SDMA_POISON_ERROR,
                                           TS_ERROR_LINK_ERROR};
+
 } // namespace 
 #if F_DESC("ModelExecuteTask")
 
@@ -72,29 +74,29 @@ rtError_t FreeFuncCallHostMemAndSvmMem(TaskInfo * const taskInfo)
 {
     ModelExecuteTaskInfo *modelExecuteTaskInfo = &(taskInfo->u.modelExecuteTaskInfo);
     Model* model = modelExecuteTaskInfo->model;
-    if ((model == nullptr) || (model->Context_() == nullptr)) {
-        return RT_ERROR_NONE;
-    }
-    Device * const dev = model->Context_()->Device_();
-    Driver * const deviceDrv = dev->Driver_();
-
     if (model->GetFuncCallHostMem() != nullptr) {
         free(model->GetFuncCallHostMem());
         model->SetFuncCallHostMem(nullptr);
         model->SetDfxPtr(nullptr);
     }
 
-    if (model->GetBaseFuncCallSvmMem() != nullptr) {
-        (void)deviceDrv->DevMemFree(model->GetBaseFuncCallSvmMem(), dev->Id_());
-        model->SetBaseFuncCallSvmMem(nullptr);
-        model->SetFunCallMemSize(0ULL);
-    }
+    const ContextAcquire ctxGuard((model == nullptr) ? nullptr : model->Context_(), ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    if (ctxGuard) {
+        Device * const dev = ctx->Device_();
+        Driver * const deviceDrv = (dev == nullptr) ? nullptr : dev->Driver_();
+        if ((model->GetBaseFuncCallSvmMem() != nullptr) && (deviceDrv != nullptr) && (dev != nullptr)) {
+            (void)deviceDrv->DevMemFree(model->GetBaseFuncCallSvmMem(), dev->Id_());
+        }
 
-    if (model->GetFuncCallDfxBaseSvmMem() != nullptr) {
-        (void)deviceDrv->DevMemFree(model->GetFuncCallDfxBaseSvmMem(), dev->Id_());
-        model->SetFuncCallDfxBaseSvmMem(nullptr);
-        model->SetDfxPtr(nullptr);
+        if ((model->GetFuncCallDfxBaseSvmMem() != nullptr) && (deviceDrv != nullptr) && (dev != nullptr)) {
+            (void)deviceDrv->DevMemFree(model->GetFuncCallDfxBaseSvmMem(), dev->Id_());
+        }
     }
+    model->SetBaseFuncCallSvmMem(nullptr);
+    model->SetFunCallMemSize(0ULL);
+    model->SetFuncCallDfxBaseSvmMem(nullptr);
+    model->SetDfxPtr(nullptr);
     return RT_ERROR_NONE;
 }
 
@@ -651,8 +653,10 @@ rtError_t WaitExecFinishForModelExecuteTask(const TaskInfo *const taskInfo)
 static bool ModelIsExistInContext(const Model *mdl, const Stream *stream)
 {
     if (stream != nullptr && stream->Context_() != nullptr) {
-        Context *context = stream->Context_();
-        return context->ModelIsExistInContext(mdl);
+        const ContextAcquire ctxGuard(stream->Context_(), ContextAccessMode::USER);
+        if (ctxGuard) {
+            return ctxGuard->ModelIsExistInContext(mdl);
+        }
     }
     return false;
 }
