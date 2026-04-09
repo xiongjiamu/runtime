@@ -213,6 +213,8 @@ private:
     std::mutex mutex_;
     Device *device_;
     void *deviceRingBufferAddr_;
+    // Guards idempotent submission of the ringbuffer stop task.
+    bool stopTaskSent_{false};
     std::mutex fastRingbufferMutex_;
     void *fastRingBufferAddr_{nullptr};
     size_t fastRingBufferSize_{DEVICE_FAST_RINGBUFFER_SIZE};
