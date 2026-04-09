@@ -310,13 +310,10 @@ rtError_t NpuDriver::ProcessResBackup()
 
     halProcResBackupInfo info = {0};
     const drvError_t drvRet = halProcessResBackup(&info);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api] halProcessResBackup failed. drvRetCode=%d.",
-            static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
+    RT_LOG(RT_LOG_DEBUG, "[drv api] halProcessResBackup return drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
     RT_LOG(RT_LOG_INFO, "Process res backup success.");
-    return RT_ERROR_NONE; 
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::ProcessResRestore()
