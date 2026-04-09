@@ -346,11 +346,11 @@ uint32_t XpuStream::GetTaskPosTail() const
 
 rtError_t XpuStream::CheckContextStatus(const bool isBlockDefaultStream) const
 {
-    if (Context_() != nullptr) {
-        return Context_()->CheckStatus(this, isBlockDefaultStream);
-    } else {
-        return RT_ERROR_CONTEXT_NULL;
-    }
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Check XPU stream context status failed because context is invalid, stream_id=%d, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    return ctxGuard->CheckStatus(this, isBlockDefaultStream);
 }
 
 rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId)
@@ -395,10 +395,11 @@ rtError_t XpuStream::GetSynchronizeError(rtError_t error)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     error = GetError();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-    if (Context_() == nullptr) {
-        return RT_ERROR_CONTEXT_NULL;
-    }
-    return Context_()->GetFailureError();
+    const ContextAcquire ctxGuard = AcquireContext();
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Get XPU stream synchronize error failed because context is invalid, stream_id=%d, retCode=%#x.",
+        Id_(), static_cast<uint32_t>(ctxGuard.error()));
+    return ctxGuard->GetFailureError();
 }
 
 rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec &beginTime, int32_t timeout)
@@ -470,8 +471,11 @@ void XpuStream::EnterFailureAbort()
     }
     SetFailureMode(ABORT_ON_FAILURE);
     const rtError_t err = GetError();
-    if ((Context_() != nullptr) && (err != RT_ERROR_NONE)) {
-        Context_()->SetFailureError(err);
+    if (err != RT_ERROR_NONE) {
+        const ContextAcquire ctxGuard = AcquireContext();
+        if (ctxGuard) {
+            ctxGuard->SetFailureError(err);
+        }
     }
     RT_LOG(RT_LOG_ERROR, "stream_id=%d enter failure abort.", Id_());
 }
