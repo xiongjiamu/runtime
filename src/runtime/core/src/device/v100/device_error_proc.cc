@@ -10,7 +10,9 @@
 #include "device_error_proc.hpp"
 #include "stream.hpp"
 #include "context.hpp"
- 
+#include "context_manage.hpp"
+#include "context_protect.hpp"
+
 namespace cce {
 namespace runtime {
  

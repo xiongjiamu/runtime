@@ -23,6 +23,7 @@
 #include "capture_model_utils.hpp"
 #include "inner_thread_local.hpp"
 #include "para_convertor.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -35,7 +36,11 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     rtError_t error = RT_ERROR_NONE;
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    Context* const curCtx = stm->Context_();
+    const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_(), ContextAccessMode::USER);
+    Context* const curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     TaskInfo* kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
@@ -51,8 +56,8 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     kernelTask->u.aicpuTaskInfo.kernel = newKernel;
 
     /* 默认使用kernel注册时的devAddr */
-    SetNameArgs(kernelTask, kernel->GetSoNameDevAddr(curCtx->Device_()->Id_()),
-        kernel->GetFuncNameDevAddr(curCtx->Device_()->Id_()));
+    SetNameArgs(kernelTask, kernel->GetSoNameDevAddr(dev->Id_()),
+        kernel->GetFuncNameDevAddr(dev->Id_()));
     if (argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE || (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernelTask)) {
         StarsArgLoaderResult result = {};
         TIMESTAMP_BEGIN(rtKernelLaunch_CpuArgLoad);
@@ -68,7 +73,7 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
             SetNameArgs(kernelTask, (RtPtrToPtr<char_t*, void*>(result.kerArgs) + argsInfo->soNameAddrOffset),
                 (RtPtrToPtr<char_t*, void*>(result.kerArgs) + argsInfo->kernelNameAddrOffset));
         }
-        RT_LOG(RT_LOG_INFO, "Force cpy args device_id=%u, stream_id=%d, task_id=%u.", curCtx->Device_()->Id_(), stm->Id_(),
+        RT_LOG(RT_LOG_INFO, "Force cpy args device_id=%u, stream_id=%d, task_id=%u.", dev->Id_(), stm->Id_(),
             kernelTask->id);
     } else {
         kernelTask->u.aicpuTaskInfo.aicpuArgsInfo = const_cast<rtAicpuArgsEx_t*>(argsInfo);
@@ -79,16 +84,16 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, &taskCfg, flag);
     RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u, "
         "isNoNeedH2DCopy=%u, cpuParamHeadOffset=%zu, kernel_type=%u, flag=0x%x, timeout=%" PRIu64
-        "us, blkdim=%u.", curCtx->Device_()->Id_(), stm->Id_(), kernelTask->id, stm->GetModelNum(),
+        "us, blkdim=%u.", dev->Id_(), stm->Id_(), kernelTask->id, stm->GetModelNum(),
         stm->NonSupportModelCompile(), argsInfo->isNoNeedH2DCopy, cpuParamHeadOffset, kernelType, flag,
         kernelTask->u.aicpuTaskInfo.timeout, kernelTask->u.aicpuTaskInfo.comm.dim);
-    error = curCtx->Device_()->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
 
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
     GET_THREAD_TASKID_AND_STREAMID(kernelTask, stm->AllocTaskStreamId());
     return RT_ERROR_NONE;
 ERROR_FREE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(kernelTask);
+    (void)dev->GetTaskFactory()->Recycle(kernelTask);
     return error;
 }
 
@@ -98,7 +103,11 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
     rtError_t error = RT_ERROR_NONE;
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    Context* const curCtx = stm->Context_();
+    const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_(), ContextAccessMode::USER);
+    Context* const curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     TaskInfo* kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
@@ -128,16 +137,16 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
     kernelTask->u.aicpuTaskInfo.timeout = ConvertAicpuTimeout(argsInfo, nullptr, flag);
     RT_LOG(RT_LOG_INFO, "Force flag device_id=%u, stream_id=%d, task_id=%u, model_num=%u, NonSupportModelCompile=%u "
         "isNoNeedH2DCopy=%u, kernl_type=%u, flag=0x%x, timeout=%" PRIu64 "us, kernelFlag=0x%x, blkdim=%u",
-        curCtx->Device_()->Id_(), streamId, kernelTask->id, stm->GetModelNum(), stm->NonSupportModelCompile(),
+        dev->Id_(), streamId, kernelTask->id, stm->GetModelNum(), stm->NonSupportModelCompile(),
         argsInfo->isNoNeedH2DCopy, kernelType, flag, kernelTask->u.aicpuTaskInfo.timeout,
         kernelTask->u.aicpuTaskInfo.comm.kernelFlag, kernelTask->u.aicpuTaskInfo.comm.dim);
 
-    error = curCtx->Device_()->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
     GET_THREAD_TASKID_AND_STREAMID(kernelTask, stm->AllocTaskStreamId());
     return RT_ERROR_NONE;
 ERROR_FREE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(kernelTask);
+    (void)dev->GetTaskFactory()->Recycle(kernelTask);
     return error;
 }
 } // namespace
@@ -147,7 +156,11 @@ rtError_t StreamLaunchKernelEx(const void* const args, const uint32_t argsSize, 
     rtError_t error;
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    Context* const curCtx = stm->Context_();
+    const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_(), ContextAccessMode::USER);
+    Context* const curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     TaskInfo* kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
@@ -159,13 +172,13 @@ rtError_t StreamLaunchKernelEx(const void* const args, const uint32_t argsSize, 
     kernelTask->u.aicpuTaskInfo.aicpuKernelType = static_cast<uint8_t>(TS_AICPU_KERNEL_FMK);
     kernelTask->u.aicpuTaskInfo.aicpuFlags = flags;
 
-    error = curCtx->Device_()->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(kernelTask, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit DavinciKernelTask, retCode=%#x.", error);
     GET_THREAD_TASKID_AND_STREAMID(kernelTask, stm->AllocTaskStreamId());
     return RT_ERROR_NONE;
 
 ERROR_RECYCLE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(kernelTask);
+    (void)dev->GetTaskFactory()->Recycle(kernelTask);
     return error;
 }
 
@@ -174,8 +187,12 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
 {
     UNUSED(timeout);
     rtError_t error = RT_ERROR_NONE;
-    Context* const curCtx = stm->Context_();
-    ArgLoader* const devArgLdr = curCtx->Device_()->ArgLoader_();
+    const ContextAcquire ctxGuard((stm == nullptr) ? nullptr : stm->Context_(), ContextAccessMode::USER);
+    Context* const curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+    ArgLoader* const devArgLdr = dev->ArgLoader_();
     StarsArgLoaderResult result{};
     const char_t* const launchSoName = launchNames->soName;
     const char_t* const kernelName = launchNames->kernelName;
@@ -220,7 +237,7 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
 
     aicpuTaskInfo = &(kernTask->u.aicpuTaskInfo);
     RT_LOG( RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, flag=%u, kernelFlag=0x%x, blkdim=%u, soName=%s, "
-        "kernel_name=%s.", curCtx->Device_()->Id_(), stm->Id_(), kernTask->id, flag, aicpuTaskInfo->comm.kernelFlag,
+        "kernel_name=%s.", dev->Id_(), stm->Id_(), kernTask->id, flag, aicpuTaskInfo->comm.kernelFlag,
         aicpuTaskInfo->comm.dim,  launchSoName != nullptr ? launchSoName : "null",
         kernelName != nullptr ? kernelName : "null");
 
@@ -229,14 +246,14 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
     aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(aicpuKernelType);
 
     // Submit task
-    error = curCtx->Device_()->SubmitTask(kernTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(kernTask, curCtx->TaskGenCallback_());
 
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to submit kernel task, retCode=%#x", error);
     GET_THREAD_TASKID_AND_STREAMID(kernTask, stm->AllocTaskStreamId());
     return RT_ERROR_NONE;
 
 ERROR_FREE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(kernTask);
+    (void)dev->GetTaskFactory()->Recycle(kernTask);
     return error;
 }
 

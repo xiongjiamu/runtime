@@ -41,6 +41,7 @@
 #include "rt_unwrap.h"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -76,7 +77,7 @@ protected:
         std::cout<<"ut test end."<<std::endl;
         ind = 0;
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
     }

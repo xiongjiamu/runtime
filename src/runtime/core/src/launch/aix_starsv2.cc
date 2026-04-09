@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aix_c.hpp"
+#include "context_guard.hpp"
 #include "davinci_kernel_task.h"
 #include "stream_c.hpp"
 #include "task_david.hpp"
@@ -155,13 +156,13 @@ static rtError_t ConvertAsyncDmaForSoftWareSq(MemcpyAsyncTaskInfo * const cpyAsy
 
 rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen)
 {
-    void *srcHostAddr = nullptr;
-    uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER, "stream context is invalid, retCode=%#x.", static_cast<uint32_t>(ctxGuard.error()));
+    void *srcHostAddr = nullptr; uint64_t allocSize = sizeof(rtDavidSqe_t) * sqeLen;
 
     // 将updateTask转成sqe，并拷贝放到host svm内存中
     rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
     ERROR_RETURN(error, "Failed to prepare kernel update, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
-        stm->Device_()->Id_(), stm->Id_(), static_cast<uint64_t>(allocSize), static_cast<uint32_t>(error));
+        ctx->Device_()->Id_(), stm->Id_(), static_cast<uint64_t>(allocSize), static_cast<uint32_t>(error));
 
     TaskInfo *rtMemcpyAsyncTask = nullptr;
     uint32_t pos = 0xFFFFU;
@@ -174,7 +175,7 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     // 申请memcpyAsync task
     const uint32_t sqeNum = GetSqeNumForMemcopyAsync(RT_MEMCPY_HOST_TO_DEVICE);
     error = AllocTaskInfo(&rtMemcpyAsyncTask, stm, pos, sqeNum);
-    ERROR_PROC_RETURN_MSG_INNER(error, (void)stm->Device_()->Driver_()->HostMemFree(srcHostAddr);,
+    ERROR_PROC_RETURN_MSG_INNER(error, (void)ctx->Device_()->Driver_()->HostMemFree(srcHostAddr);,
                                 "Failed to allocate task, stream_id=%d, retCode=%#x.",
                                 stm->Id_(), static_cast<uint32_t>(error));
 
@@ -252,6 +253,10 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 {
     UNUSED(taskCfg);
     UNUSED(isLaunchVec);
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    (void)ctx;
 
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
     StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
@@ -354,6 +359,10 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel with handle failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    (void)ctx;
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
 
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
@@ -495,6 +504,10 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    (void)ctx;
 
     Program * const prog = kernel->Program_();
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);

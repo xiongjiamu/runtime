@@ -17,6 +17,7 @@
 #include "inner_thread_local.hpp"
 #include "stream_david.hpp"
 #include "profiler_c.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {

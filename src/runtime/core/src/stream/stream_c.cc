@@ -16,6 +16,7 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "context_data_manage.h"
+#include "context_guard.hpp"
 #include "profiler_c.hpp"
 #include "api.hpp"
 #include "notify_c.hpp"
@@ -82,7 +83,10 @@ rtError_t StreamLaunchKernelPrepare(const Stream * const stm, Kernel *&registere
         RT_ERROR_FEATURE_NOT_SUPPORT,
         "Launch kernel failed, not support CCE Aicpu kernel task, kernelAttrType=%d.", kernelAttrType);
 
-    mdl = stm->Context_()->GetModule(prog);
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Launch kernel failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    mdl = ctx->GetModule(prog);
     TIMESTAMP_END(rtKernelLaunch_GetModule);
     NULL_PTR_RETURN_MSG(mdl, RT_ERROR_MODULE_NEW);
 
@@ -381,6 +385,9 @@ rtError_t StreamGetSatStatus(const uint64_t outputSize, Stream * const curStm)
 {
     rtError_t error = RT_ERROR_NONE;
     Device *dev = curStm->Device_();
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, curStm, ContextAccessMode::USER,
+        "Get saturation status failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     uint64_t realSize = 0U;
     void *hostPtr = nullptr;
     std::shared_ptr<void> hostPtrGuard;
@@ -394,7 +401,7 @@ rtError_t StreamGetSatStatus(const uint64_t outputSize, Stream * const curStm)
     const errno_t ret = memset_s(hostPtr, sizeof(uint64_t), 0, sizeof(uint64_t));
     COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, hostPtr = nullptr;,
         "memset_s failed, retCode=%d", ret);
-    *(static_cast<uint64_t *>(hostPtr)) = RtPtrToValue(curStm->Context_()->CtxGetOverflowAddr());
+    *(static_cast<uint64_t *>(hostPtr)) = RtPtrToValue(ctx->CtxGetOverflowAddr());
 
     if (curStm->GetMemContainOverflowAddr() == nullptr) {
         void *memAddr = nullptr;
@@ -495,6 +502,9 @@ rtError_t SetTagOnStream(Stream * const stm, const uint32_t geOpTag)
 {
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check stream, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Set stream tag failed, stream context is invalid, stream_id=%d, retCode=%#x.",
+        stm->Id_(), static_cast<uint32_t>(ctxGuard.error()));
     Device *device = stm->Device_();
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         uint32_t taskSn = 0;
@@ -503,12 +513,15 @@ rtError_t SetTagOnStream(Stream * const stm, const uint32_t geOpTag)
         error = device->GetCtrlSQ().SendSetStreamTagMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, nullptr, &taskSn);
         ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
         stm->SetStreamTag(geOpTag);
-        SET_THREAD_TASKID_AND_STREAMID(stm->Context_()->GetCtrlSQStream()->Id_(), taskSn);
+        Stream * const ctrlSqStm = ctx->GetCtrlSQStream();
+        NULL_STREAM_PTR_RETURN_MSG(ctrlSqStm);
+        SET_THREAD_TASKID_AND_STREAMID(ctrlSqStm->Id_(), taskSn);
         return error;
     }
     TaskInfo *tsk = nullptr;
     uint32_t pos = 0xFFFFU;
-    Stream *defaultStm = stm->Context_()->DefaultStream_();
+    Stream *defaultStm = ctx->DefaultStream_();
+    NULL_STREAM_PTR_RETURN_MSG(defaultStm);
     defaultStm->StreamLock();
     error = AllocTaskInfo(&tsk, defaultStm, pos);
     ERROR_PROC_RETURN_MSG_INNER(error, defaultStm->StreamUnLock();, "Failed to allocate task, stream_id=%d, retCode=%#x.",
