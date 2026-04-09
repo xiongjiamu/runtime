@@ -12,6 +12,7 @@
 #include "base.hpp"
 #include "aicpu_err_msg.hpp"
 #include "runtime.hpp"
+#include "runtime/dev.h"
 #include "aicpu_sched/common/aicpu_task_struct.h"
 #include "arg_loader.hpp"
 #include "task_info.hpp"
@@ -312,6 +313,9 @@ bool GetDefaultFlag()
 
 TEST_F(AicpuErrMsgTest, FaultForAiCore1)
 {
+    ASSERT_EQ(rtSetDevice(0), RT_ERROR_NONE);
+    Context * const ctx = Runtime::Instance()->CurrentContext();
+    ASSERT_NE(ctx, nullptr);
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(device, nullptr);
     const void *stubFunc = (void *)0x03;
@@ -338,7 +342,7 @@ TEST_F(AicpuErrMsgTest, FaultForAiCore1)
     kernel->SetStub_(stubFunc);
     kernTask->u.aicTaskInfo.kernel = kernel;
 
-    MOCKER_CPP_VIRTUAL(Runtime::Instance(), &Runtime::GetPriCtxByDeviceId).stubs().will(returnValue((Context *)(0x02)));
+    MOCKER_CPP_VIRTUAL(Runtime::Instance(), &Runtime::GetPriCtxByDeviceId).stubs().will(returnValue(ctx));
     // 1. kernelInfoExt_ is empty
     PrintErrorInfo(kernTask, 0);
     bool exceptFlag = false;
@@ -382,6 +386,7 @@ TEST_F(AicpuErrMsgTest, FaultForAiCore1)
     DELETE_O(stm);
     DELETE_O(kernel);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    (void)rtDeviceReset(0);
 }
 
 TEST_F(AicpuErrMsgTest, GetError)
