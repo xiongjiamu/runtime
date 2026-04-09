@@ -135,8 +135,10 @@ TEST_F(StarsTaskTest, CheckSqeSize)
 
 TEST_F(StarsTaskTest, StreamSwitch)
 {
-    Stream *trueStream = new Stream(dev_, 0);
-    trueStream->Setup();
+    rtStream_t trueStreamHandle = nullptr;
+    ASSERT_EQ(rtStreamCreate(&trueStreamHandle, 0), RT_ERROR_NONE);
+    Stream *trueStream = rt_ut::UnwrapOrNull<Stream>(trueStreamHandle);
+    ASSERT_NE(trueStream, nullptr);
 
     std::vector<rtCondition_t> conds = {RT_EQUAL, RT_NOT_EQUAL, RT_GREATER,
                                         RT_GREATER_OR_EQUAL, RT_LESS, RT_LESS_OR_EQUAL};
@@ -165,13 +167,15 @@ TEST_F(StarsTaskTest, StreamSwitch)
         PrintErrorInfo(&task, dev_->Id_());
         TaskUnInitProc(&task);
     }
-    DeleteStream(trueStream);
+    EXPECT_EQ(rtStreamDestroy(trueStreamHandle), RT_ERROR_NONE);
 }
 
 TEST_F(StarsTaskTest, StreamSwitchEx)
 {
-    Stream *trueStreams = new Stream(dev_, 0);
-    trueStreams->Setup();
+    rtStream_t trueStreamHandle = nullptr;
+    ASSERT_EQ(rtStreamCreate(&trueStreamHandle, 0), RT_ERROR_NONE);
+    Stream *trueStreams = rt_ut::UnwrapOrNull<Stream>(trueStreamHandle);
+    ASSERT_NE(trueStreams, nullptr);
     uint32_t trueStreamSqId = trueStreams->GetSqId();
     uint32_t currentStreamId = (uint32_t) stream_->Id_();
     uint32_t currentStreamSqId = stream_->GetSqId();
@@ -211,7 +215,7 @@ TEST_F(StarsTaskTest, StreamSwitchEx)
             TaskUnInitProc(&task);
         }
     }
-    DeleteStream(trueStreams);
+    EXPECT_EQ(rtStreamDestroy(trueStreamHandle), RT_ERROR_NONE);
 }
 
 TEST_F(StarsTaskTest, RdmaNoSink)
@@ -853,9 +857,10 @@ TEST_F(StarsTaskTest, OverflowSwitchSetTask)
     rtError_t ret;
     rtModel_t model;
 
-    Stream *stm = new Stream(dev_, 0);
-    // std::unique_ptr<Stream> streamGuard(stm);
-    stm->Setup();
+    rtStream_t streamHandle = nullptr;
+    ASSERT_EQ(rtStreamCreate(&streamHandle, 0), RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stm, nullptr);
     TaskInfo tsk = {};
     InitByStream(&tsk, stm);
     ret = OverflowSwitchSetTaskInit(&tsk, stm, 1U);
@@ -864,7 +869,7 @@ TEST_F(StarsTaskTest, OverflowSwitchSetTask)
     rtStarsSqe_t command = {};
     ToConstructSqe(&tsk, &command);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    DeleteStream(stm);
+    EXPECT_EQ(rtStreamDestroy(streamHandle), RT_ERROR_NONE);
 }
 
 TEST_F(StarsTaskTest, DataDumpLoadInfoTask)
