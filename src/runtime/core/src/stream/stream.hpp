@@ -29,6 +29,7 @@
 #include "event.h"
 #include "runtime_handle_guard.h"
 #include "stars_arg_manager.hpp"
+#include "context_guard.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -368,6 +369,14 @@ public:
     Context *Context_() const
     {
         return context_;
+    }
+    ContextAcquire AcquireContext(ContextAccessMode mode) const
+    {
+        return ContextAcquire(context_, mode);
+    }
+    ContextAcquire AcquireContext() const
+    {
+        return ContextAcquire(context_);
     }
 
     void SetName(const char_t *name)
@@ -1496,7 +1505,6 @@ public:
 private:
     void ConstructTraceEventFromTask(TaskInfo *const task, const uint32_t flags, TraceEvent &record) const;
 
-    rtInnerObject handle_ {};
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
     virtual rtError_t GetSynchronizeError(rtError_t error);
@@ -1658,6 +1666,7 @@ private:
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
     StreamStatus streamStatus_{StreamStatus::NORMAL};
+    rtInnerObject handle_ {};
     bool isCtrlSQStream_{false};
 public:
     TaskResManage *taskResMang_{nullptr};

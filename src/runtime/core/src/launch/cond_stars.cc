@@ -18,6 +18,7 @@
 #include "rt_log.h"
 #include "task/task.hpp"
 #include "common/inner_thread_local.hpp"
+#include "context_guard.hpp"
 
 namespace cce {
 namespace runtime {
@@ -30,9 +31,13 @@ rtError_t CondStreamSwitchEx(
     if (curCtx == nullptr) {
         curCtx = stm->Context_();
     }
-    NULL_PTR_RETURN_MSG(curCtx, RT_ERROR_STREAM_CONTEXT);
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(curCtx, ContextAccessMode::USER);
+    curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
-    rtError_t error;
     const int32_t streamId = stm->Id_();
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -44,7 +49,7 @@ rtError_t CondStreamSwitchEx(
         error, ERROR_RECYCLE, "Stream switch task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId,
         rtStreamSwitchTask->id, error);
 
-    error = curCtx->Device_()->SubmitTask(rtStreamSwitchTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(rtStreamSwitchTask, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream switch task submit failed, retCode=%#x", error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtStreamSwitchTask, streamId);
@@ -52,7 +57,7 @@ rtError_t CondStreamSwitchEx(
     return error;
 
 ERROR_RECYCLE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(rtStreamSwitchTask);
+    (void)dev->GetTaskFactory()->Recycle(rtStreamSwitchTask);
     return error;
 }
 
@@ -64,13 +69,17 @@ rtError_t CondStreamSwitchN(
     if (curCtx == nullptr) {
         curCtx = stm->Context_();
     }
-    NULL_PTR_RETURN_MSG(curCtx, RT_ERROR_STREAM_CONTEXT);
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(curCtx, ContextAccessMode::USER);
+    curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
     NULL_PTR_RETURN_MSG_OUTER(trueStreamPtr, RT_ERROR_STREAM_NULL);
 
-    rtError_t error;
     StreamSwitchNLoadResult result;
-    ArgLoader* const devArgLdr = curCtx->Device_()->ArgLoader_();
+    ArgLoader* const devArgLdr = dev->ArgLoader_();
     const int32_t streamId = stm->Id_();
 
     TaskInfo submitTask = {};
@@ -89,7 +98,7 @@ rtError_t CondStreamSwitchN(
         error, ERROR_RECYCLE, "Stream switchN task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId,
         rtStreamSwitchNTask->id, error);
 
-    error = curCtx->Device_()->SubmitTask(rtStreamSwitchNTask, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(rtStreamSwitchNTask, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Stream switchN task submit failed, retCode=%#x", error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtStreamSwitchNTask, streamId);
@@ -97,7 +106,7 @@ rtError_t CondStreamSwitchN(
     return error;
 
 ERROR_RECYCLE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(rtStreamSwitchNTask);
+    (void)dev->GetTaskFactory()->Recycle(rtStreamSwitchNTask);
     return error;
 }
 
@@ -108,9 +117,13 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
     if (curCtx == nullptr) {
         curCtx = stm->Context_();
     }
-    NULL_PTR_RETURN_MSG(curCtx, RT_ERROR_STREAM_CONTEXT);
+    rtError_t error = RT_ERROR_NONE;
+    const ContextAcquire ctxGuard(curCtx, ContextAccessMode::USER);
+    curCtx = ctxGuard.get();
+    NULL_PTR_RETURN_MSG(curCtx, ctxGuard.error());
+    Device* const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
-    rtError_t error;
     TaskInfo* tsk = nullptr;
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
@@ -150,7 +163,7 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
             error);
     }
 
-    error = curCtx->Device_()->SubmitTask(tsk, curCtx->TaskGenCallback_());
+    error = dev->SubmitTask(tsk, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(
         error, ERROR_RECYCLE, "Submit task failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, tsk->id, error);
 
@@ -158,7 +171,7 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
     return error;
 
 ERROR_RECYCLE:
-    (void)curCtx->Device_()->GetTaskFactory()->Recycle(tsk);
+    (void)dev->GetTaskFactory()->Recycle(tsk);
     return error;
 }
 
