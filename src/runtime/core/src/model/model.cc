@@ -184,40 +184,9 @@ rtError_t Model::AicpuModelDestroy()
 {
     Stream * const defaultStream = context_->DefaultStream_();
     Device * const dev = defaultStream->Device_();
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtAicpuModelParam param = 
-            { Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY), executorFlag_, RtPtrToValue(aicpuModelInfo_) };
-        return dev->GetCtrlSQ().SendAicpuModelMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY, param);
-    }
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
-        return AicpuMdlDestroy(this);
-    }
-    TaskFactory * const devTaskFactory = dev->GetTaskFactory();
-    TaskInfo taskSubmit = {};
-    rtError_t errorReason;
-    TaskInfo *toAicpuTask = defaultStream->AllocTask(&taskSubmit, TS_TASK_TYPE_MODEL_TO_AICPU, errorReason);
-    NULL_PTR_RETURN_MSG(toAicpuTask, errorReason);
-
-    std::unique_ptr<TaskInfo, std::function<void(TaskInfo *)>> taskGuard(toAicpuTask, [=](TaskInfo* const recycleTask) {
-        (void)devTaskFactory->Recycle(recycleTask);
-    });
-
-    (void)ModelToAicpuTaskInit(toAicpuTask, Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY),
-        executorFlag_, RtPtrToValue(aicpuModelInfo_));
-    rtError_t error = dev->SubmitTask(toAicpuTask);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit ModelToAicpuTask, model_id=%d, retCode=%#x!", id_,
-                         static_cast<uint32_t>(error));
-        return error;
-    }
-    // release ownership of toAicpuTask
-    (void)taskGuard.release();
-    error = defaultStream->Synchronize();
-    if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Fail to synchronize stream, model_id=%d, stream_id=%d, retCode=%#x!", id_,
-                         defaultStream->Id_(), static_cast<uint32_t>(error));
-    }
-    return error;
+    RtAicpuModelParam param = 
+        { Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_DESTROY), executorFlag_, RtPtrToValue(aicpuModelInfo_) };
+    return dev->GetCtrlSQ().SendAicpuModelMsg(defaultStream, param);
 }
 
 rtError_t Model::TearDown()
@@ -389,54 +358,24 @@ rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const s
     const uint32_t flag)
 {
     Device * const dev = context_->Device_();
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
-        return MdlBindTaskSubmit(this, streamIn, flag);
-    }
-
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *maintainceTask = nullptr;
-    
-    TaskFactory * const devTaskFactory = streamIn->Device_()->GetTaskFactory();
-    /* HWTS does not support sink task pool */
-    const rtModelStreamType_t streamType =
-        (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
-    maintainceTask = execStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
-    COND_PROC_RETURN_ERROR_MSG_INNER(maintainceTask == nullptr, errorReason, streams_.remove(streamIn);,
-        "Check param failed, maintainceTask can not be null.");
-    rtError_t error = ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, this, streamIn, streamType, 0U);
-    if (error != RT_ERROR_NONE) {
-        (void)devTaskFactory->Recycle(maintainceTask);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "ModelMaintainceTaskInit failed, stream_id=%d, model_id=%d!",
-            streamIn->Id_(), id_);
-        return error;
-    }
-
-    error = dev->SubmitTask(maintainceTask);
-    if (error != RT_ERROR_NONE) {
-        (void)devTaskFactory->Recycle(maintainceTask);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream bind failed, stream_id=%d, model_id=%d!", streamIn->Id_(), id_);
-        return error;
-    }
-    return error;
+    return dev->GetCtrlSQ().SendModelBindMsg(execStream, this, streamIn, flag);
 }
 
 rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
 {
     Device * const dev = context_->Device_();
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
+        return MdlBindTaskSubmit(this, streamIn, flag);
+    }
+    Stream * const execStream = dev->IsStarsPlatform() ? context_->GetCtrlSQStream() : streamIn;
+    streamIn->SetBindFlag(false); // set bind flag false for model stream reuse;
+    rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
+    ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, modelId=%u.", Id_());
+
+    streamIn->SetModel(this);
+    streamIn->SetBindFlag(true); // set bind flag for alloc task resource;
     if (dev->IsStarsPlatform()) {
-        streamIn->SetBindFlag(false); // set bind flag false for model stream reuse;
-        streamIn->SetModel(this);
-        streamIn->SetBindFlag(true); // set bind flag for alloc task resource;
-        rtError_t error = RT_ERROR_NONE;
-        if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-            error = dev->GetCtrlSQ().SendModelBindMsg(this, streamIn, flag);
-        } else {
-            Stream * const execStream = context_->DefaultStream_();
-            error = ModelBindTaskSubmit(execStream, streamIn, flag);
-            ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, modelId=%u.", Id_());
-            error = execStream->Synchronize();
-        }
+        error = execStream->Synchronize();
         if (error != RT_ERROR_NONE) {
             streamIn->DelModel(this);
             streamIn->SetBindFlag(false);
@@ -446,15 +385,6 @@ rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
             return error;
         }
         streamIn->SetDebugRegister(streamIn->IsModelsDebugRegister());
-        return RT_ERROR_NONE;
-    } else {
-        Stream * const execStream = streamIn;
-        rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
-        ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, modelId=%u.", Id_());
-
-        streamIn->SetModel(this);
-        streamIn->SetBindFlag(true); // set bind flag for alloc task resource;
-        return RT_ERROR_NONE;
     }
 }
 
@@ -522,32 +452,7 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
     }
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, "ModelWaitForTask failed.");
     streams_.remove(streamIn);
-
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return dev->GetCtrlSQ().SendModelUnbindMsg(this, streamIn, force);
-    }
-    TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
-    Stream * const defaultStream = context_->DefaultStream_();
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *maintainceTask = defaultStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
-    NULL_PTR_RETURN_MSG(maintainceTask, errorReason);
-
-    (void)ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, this, streamIn, RT_MODEL_HEAD_STREAM, 0U);
-
-    rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
-    if ((!force) && (error != RT_ERROR_NONE)) {
-        (void)devTaskFactory->Recycle(maintainceTask);
-        streams_.push_front(streamIn);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream unbind failed, streamId=%d, modelId=%d!", streamIn->Id_(), id_);
-        return error;
-    }
-    error = (context_->DefaultStream_())->Synchronize();
-    if (error != RT_ERROR_NONE) {
-        streams_.push_front(streamIn);
-        return error;
-    }
-    return RT_ERROR_NONE;
+    return dev->GetCtrlSQ().SendModelUnbindMsg(context_->DefaultStream_(), this, streamIn, force);
 }
 
 rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
@@ -863,20 +768,9 @@ rtError_t Model::LoadCompleteByStream(void)
     ERROR_RETURN_MSG_INNER(syncError, "Failed to synchronize sink stream, retCode=%#x!",
         static_cast<uint32_t>(syncError));
 
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(this, firstTaskId_);
-        ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
-    } else {
-        maintainceTask = stream->AllocTask(&submitTaskInfo, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
-        NULL_PTR_RETURN_MSG(maintainceTask, errorReason);
+    error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(stream, this, firstTaskId_);
+    ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
 
-        (void)ModelMaintainceTaskInit(maintainceTask,
-            MMT_MODEL_PRE_PROC, this, stream, RT_MODEL_HEAD_STREAM, firstTaskId_);
-
-        error = dev->SubmitTask(maintainceTask);
-        ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit model pre proc task, retCode=%#x!",
-                            static_cast<uint32_t>(error));
-    }
     SetNeedSubmitTask(true);
     if (isNeedLoadAicpuModel) {
         SendAicpuModelLoadMsg(stream);

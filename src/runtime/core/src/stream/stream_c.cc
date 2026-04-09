@@ -202,37 +202,8 @@ rtError_t StreamDatadumpInfoLoad(const void * const dumpInfo, const uint32_t len
 {
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     Device *device = dftStm->Device_();
-    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDataDumpLoadInfoParam param = {dumpInfo, length, 0U};
-        return device->GetCtrlSQ().SendDataDumpLoadInfoMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, nullptr);
-    }
-
-    rtError_t error = RT_ERROR_NONE;
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-    const int32_t streamId = dftStm->Id_();
-
-    TaskInfo *rtDumpLoadInfoTask = nullptr;
-    error = CheckTaskCanSend(dftStm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    dftStm->StreamLock();
-    error = AllocTaskInfo(&rtDumpLoadInfoTask, dftStm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->StreamUnLock();,
-        "stream_id=%d alloc ccuLaunch task failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtDumpLoadInfoTask, dftStm, pos);
-    (void)DataDumpLoadInfoTaskInit(rtDumpLoadInfoTask, dumpInfo, length, 0U);
-    error = DavidSendTask(rtDumpLoadInfoTask, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, 
-                                TaskUnInitProc(rtDumpLoadInfoTask);
-                                TaskRollBack(dftStm, pos);
-                                dftStm->StreamUnLock();,
-                                "DataDumpLoadInfoTask submit failed, stream_id=%d, retCode=%#x.",
-                                streamId, static_cast<uint32_t>(error));
-    dftStm->StreamUnLock();
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DataDumpLoadInfoTask, retCode=%#x",
-        static_cast<uint32_t>(error));
-    return error;
+    RtDataDumpLoadInfoParam param = {dumpInfo, length, 0U};
+    return device->GetCtrlSQ().SendDataDumpLoadInfoMsg(dftStm, param, nullptr);
 }
 
 rtError_t StreamDebugRegister(Stream * const debugStream, const uint32_t flag, const void * const addr,
@@ -483,38 +454,13 @@ rtError_t SetTagOnStream(Stream * const stm, const uint32_t geOpTag)
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     Device *device = stm->Device_();
-    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        uint32_t taskSn = 0;
-        RtSetStreamTagParam param = {stm, geOpTag};
-        // SubmitTaskPostProc 改成stm Synchronize
-        error = device->GetCtrlSQ().SendSetStreamTagMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, nullptr, &taskSn);
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
-        stm->SetStreamTag(geOpTag);
-        SET_THREAD_TASKID_AND_STREAMID(stm->Context_()->GetCtrlSQStream()->Id_(), taskSn);
-        return error;
-    }
-    TaskInfo *tsk = nullptr;
-    uint32_t pos = 0xFFFFU;
-    Stream *defaultStm = stm->Context_()->DefaultStream_();
-    defaultStm->StreamLock();
-    error = AllocTaskInfo(&tsk, defaultStm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, defaultStm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        defaultStm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(tsk, defaultStm, pos);
-    (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
-    tsk->stmArgPos = static_cast<DavidStream *>(defaultStm)->GetArgPos();
-    error = DavidSendTask(tsk, defaultStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(tsk);
-                                       TaskRollBack(defaultStm, pos);
-                                       defaultStm->StreamUnLock();,
-                                       "StreamTagSetTask submit failed, stream_id=%d, retCode=%#x",
-                                       defaultStm->Id_(), static_cast<uint32_t>(error));
-    defaultStm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(defaultStm->Id_(), tsk->taskSn);
+    uint32_t taskSn = 0U;
+    RtSetStreamTagParam param = {stm, geOpTag};
+    // SubmitTaskPostProc 改成stm Synchronize
+    error = device->GetCtrlSQ().SendSetStreamTagMsg(stm->Context_()->DefaultStream_(), param, nullptr, &taskSn);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
     stm->SetStreamTag(geOpTag);
-    error = SubmitTaskPostProc(defaultStm, pos, tsk->isNeedStreamSync);
-    ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
-        defaultStm->Id_(), static_cast<uint32_t>(error));
+    SET_THREAD_TASKID_AND_STREAMID(stm->Context_()->GetCtrlSQStream()->Id_(), taskSn);
     return error;
 }
 
@@ -617,36 +563,8 @@ rtError_t StreamAicpuInfoLoad(Stream * const dftStm, const void * const aicpuInf
 {
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     Device *device = dftStm->Device_();
-    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtAicpuInfoLoadParam param = {aicpuInfo, length};
-        return device->GetCtrlSQ().SendAicpuInfoLoadMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, nullptr);
-    }
-
-    TaskInfo *rtAicpuLoadInfoTask = nullptr;
-    const int32_t streamId = dftStm->Id_();
-    rtError_t error = CheckTaskCanSend(dftStm);
-    ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
-        streamId, static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    dftStm->StreamLock();
-    error = AllocTaskInfo(&rtAicpuLoadInfoTask, dftStm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        streamId, static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtAicpuLoadInfoTask, dftStm, pos);
-    (void)AicpuInfoLoadTaskInit(rtAicpuLoadInfoTask, aicpuInfo, length);
-    error = DavidSendTask(rtAicpuLoadInfoTask, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error,
-                                TaskUnInitProc(rtAicpuLoadInfoTask);
-                                TaskRollBack(dftStm, pos);
-                                dftStm->StreamUnLock();,
-                                "aicpu load info task submit task submit failed, stream_id=%d, retCode=%#x.",
-                                streamId, static_cast<uint32_t>(error));
-    dftStm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dftStm->Id_(), rtAicpuLoadInfoTask->taskSn);
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize AicpuInfoLoadTask, retCode=%#x",
-        static_cast<uint32_t>(error));
-    return error;
+    RtAicpuInfoLoadParam param = {aicpuInfo, length};
+    return device->GetCtrlSQ().SendAicpuInfoLoadMsg(dftStm, param, nullptr);
 }
 
 rtError_t UpdateTimeoutConfigTaskSubmitDavid(Stream * const stm, const RtTimeoutConfig &timeoutConfig)

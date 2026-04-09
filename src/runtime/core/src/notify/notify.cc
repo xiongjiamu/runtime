@@ -174,30 +174,7 @@ rtError_t Notify::Reset(Stream * const streamIn) const
 {
     NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
     Device * const dev = streamIn->Device_();
-    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return dev->GetCtrlSQ().SendNotifyResetMsg(notifyid_);
-    }
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *notifyTask = streamIn->AllocTask(&submitTask, TS_TASK_TYPE_COMMON_CMD, errorReason);
-    NULL_PTR_RETURN_MSG(notifyTask, errorReason);
-
-    CommonCmdTaskInfo cmdInfo;
-    cmdInfo.notifyId = notifyid_;
-    CommonCmdTaskInit(notifyTask, CMD_NOTIFY_RESET, &cmdInfo);
-
-    auto error = dev->SubmitTask(notifyTask, (streamIn->Context_())->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit notify reset Task, retCode=%#x", error);
-
-    error = streamIn->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize notify reset Task, streamId=%d, retCode=%#x",
-        streamIn->Id_(), static_cast<uint32_t>(error));
-
-    return RT_ERROR_NONE;
-    
-ERROR_RECYCLE:
-    (void)dev->GetTaskFactory()->Recycle(notifyTask);
-    return error;
+    return dev->GetCtrlSQ().SendNotifyResetMsg(streamIn, notifyid_);
 }
 
 rtError_t Notify::GetNotifyAddress(Stream * const streamIn, uint64_t &addr)

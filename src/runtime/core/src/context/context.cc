@@ -1611,159 +1611,53 @@ void Context::LaunchKernelRecycle(ArgLoaderResult &result, TaskInfo *&recycleTas
 
 rtError_t Context::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
 {
-    rtError_t error;
     Stream * const dftStm = DefaultStream_();
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-    const int32_t streamId = dftStm->Id_();
     const tsAicpuKernelType kernelType =
         ((flag & RT_KERNEL_CUSTOM_AICPU) != 0U) ? TS_AICPU_KERNEL_CUSTOM_AICPU : TS_AICPU_KERNEL_AICPU;
-
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDataDumpLoadInfoParam param = {dumpInfo, length, static_cast<uint16_t>(kernelType)};
-        return device_->GetCtrlSQ().SendDataDumpLoadInfoMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, taskGenCallback_);
-    }
-
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtDumpLoadInfoTask = dftStm->AllocTask(&submitTask, TS_TASK_TYPE_DATADUMP_LOADINFO, errorReason);
-    NULL_PTR_RETURN_MSG(rtDumpLoadInfoTask, errorReason);
-
-    error = DataDumpLoadInfoTaskInit(rtDumpLoadInfoTask, dumpInfo, length, static_cast<uint16_t>(kernelType));
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Failed to init DataDumpLoadInfoTask, stream_id=%d, task_id=%" PRIu16 ", retCode=%#x.",
-        streamId, rtDumpLoadInfoTask->id, error);
-
-    error = device_->SubmitTask(rtDumpLoadInfoTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit DataDumpLoadInfoTask, retCode=%#x", error);
-
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DataDumpLoadInfoTask, retCode=%#x", error);
-
-    return error;
-
-ERROR_RECYCLE:
-        dftStm->SetErrCode(0U);
-        (void)device_->GetTaskFactory()->Recycle(rtDumpLoadInfoTask);
-        return error;
+    RtDataDumpLoadInfoParam param = {dumpInfo, length, static_cast<uint16_t>(kernelType)};
+    return device_->GetCtrlSQ().SendDataDumpLoadInfoMsg(dftStm, param, taskGenCallback_);
 }
 
 rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
 {
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtAicpuInfoLoadParam param = {aicpuInfo, length};
-        return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, taskGenCallback_);
-    }
     Stream * const dftStm = DefaultStream_();
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtAicpuLoadInfoTask = dftStm->AllocTask(&submitTask, TS_TASK_TYPE_AICPU_INFO_LOAD, errorReason);
-    NULL_PTR_RETURN_MSG(rtAicpuLoadInfoTask, errorReason);
-
-    const int32_t streamId = dftStm->Id_();
-    rtError_t error = AicpuInfoLoadTaskInit(rtAicpuLoadInfoTask, aicpuInfo, length);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Failed to init AicpuInfoLoadTask, stream_id=%d, task_id=%" PRIu16 ", retCode=%#x.",
-        streamId, rtAicpuLoadInfoTask->id, error);
-
-    error = device_->SubmitTask(rtAicpuLoadInfoTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit aicpu load info task, retCode=%#x", error);
-
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize AicpuInfoLoadTask, retCode=%#x", error);
-
-    return error;
-
-ERROR_RECYCLE:
-        dftStm->SetErrCode(0U);
-        (void)device_->GetTaskFactory()->Recycle(rtAicpuLoadInfoTask);
-        return error;
+    RtAicpuInfoLoadParam param = {aicpuInfo, length};
+    return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(dftStm, param, taskGenCallback_);
 }
 
 rtError_t Context::DebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
                                  uint32_t * const streamId, uint32_t * const taskId)
 {
     rtError_t error;
-    uint32_t flipTaskId = 0;
     Stream * const dftStm = DefaultStream_();
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-    *streamId = static_cast<uint32_t>(dftStm->Id_());
-    TaskInfo *rtDbgRegTask = nullptr;
-
     COND_RETURN_WARN(mdl->IsDebugRegister(),
         RT_ERROR_DEBUG_REGISTER_FAILED, "model repeat debug register!");
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
-        error = device_->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, taskGenCallback_, &flipTaskId);
-        *taskId = flipTaskId;
-        *streamId = device_->GetCtrlSQ().GetStream()->Id_();
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
-    } else {
-        TaskInfo submitTask = {};
-        rtError_t errorReason;
-        rtDbgRegTask = dftStm->AllocTask(&submitTask, TS_TASK_TYPE_DEBUG_REGISTER, errorReason);
-        NULL_PTR_RETURN_MSG(rtDbgRegTask, errorReason);
 
-        error = DebugRegisterTaskInit(rtDbgRegTask, mdl->Id_(), addr, flag);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-            "Failed to init DebugRegisterTask, stream_id=%d, task_id=%" PRIu16 ", retCode=%#x.",
-            *streamId, rtDbgRegTask->id, error);
+    RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
+    error = device_->GetCtrlSQ().SendDebugRegisterMsg(dftStm, param, taskGenCallback_, streamId, taskId);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
 
-        error = device_->SubmitTask(rtDbgRegTask, taskGenCallback_, &flipTaskId);
-        *taskId = flipTaskId;
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit DebugRegisterTask, retCode=%#x", error);
-
-        error = dftStm->Synchronize();
-        ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DebugRegisterTask, retCode=%#x.", error);
-    }
     mdl->SetDebugRegister(true);
     return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtDbgRegTask);
-    return RT_ERROR_DEBUG_REGISTER_FAILED;
 }
 
 rtError_t Context::DebugUnRegister(Model * const mdl)
 {
-    rtError_t error;
     Stream * const dftStm = DefaultStream_();
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-    const int32_t streamId = dftStm->Id_();
-    TaskInfo *rtDbgUnregTask = nullptr;
 
     COND_RETURN_WARN(!mdl->IsDebugRegister(),
         RT_ERROR_DEBUG_UNREGISTER_FAILED, "model is not debug register!");
 
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDebugUnRegisterParam param = {mdl->Id_()};
-        error = device_->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, taskGenCallback_);
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
-    } else {
-        TaskInfo submitTask = {};
-        rtError_t errorReason;
-        rtDbgUnregTask = dftStm->AllocTask(&submitTask, TS_TASK_TYPE_DEBUG_UNREGISTER, errorReason);
-        NULL_PTR_RETURN_MSG(rtDbgUnregTask, errorReason);
-
-        error = DebugUnRegisterTaskInit(rtDbgUnregTask, mdl->Id_());
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-            "Failed to init DebugUnRegisterTask, stream_id=%d, task_id=%" PRIu16 ", retCode=%#x.",
-            streamId, rtDbgUnregTask->id, error);
-
-        error = device_->SubmitTask(rtDbgUnregTask, taskGenCallback_);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit DebugUnRegisterTask, retCode=%#x.", error);
-
-        error = dftStm->Synchronize();
-        ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DebugUnRegisterTask, retCode=%#x.", error);
-    }
+    RtDebugUnRegisterParam param = {mdl->Id_()};
+    rtError_t error = device_->GetCtrlSQ().SendDebugUnRegisterMsg(dftStm, param, taskGenCallback_);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
 
     mdl->SetDebugRegister(false);
     return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtDbgUnregTask);
-    return RT_ERROR_DEBUG_UNREGISTER_FAILED;
 }
 
 rtError_t Context::DebugRegisterForStream(Stream * const debugStream, const uint32_t flag, const void * const addr,
@@ -3292,33 +3186,7 @@ rtError_t Context::StreamClear(const Stream * const stm, rtClearStep_t step) con
         "Not support clear model stream");
     COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_STREAM_INVALID,
         "Not support clear non-mc2 stream");
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return device_->GetCtrlSQ().SendStreamClearMsg(stm, step, taskGenCallback_);
-    }
-    Stream * const dftStm = DefaultStream_();
-    NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
-
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo* rtCommonCmdTask = dftStm->AllocTask(&submitTask, TS_TASK_TYPE_COMMON_CMD, errorReason);
-    NULL_PTR_RETURN_MSG(rtCommonCmdTask, errorReason);
-
-    CommonCmdTaskInfo cmdInfo;
-    cmdInfo.streamId = static_cast<uint16_t>(streamId);
-    cmdInfo.step = step;
-    CommonCmdTaskInit(rtCommonCmdTask, CMD_STREAM_CLEAR, &cmdInfo);
-
-    rtError_t error = device_->SubmitTask(rtCommonCmdTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit StreamClear, retCode=%#x", error);
-
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize StreamClear, streamId=%u, retCode=%#x", streamId, error);
-
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtCommonCmdTask);
-    return error;
+    return device_->GetCtrlSQ().SendStreamClearMsg(DefaultStream_(), stm, step, taskGenCallback_);
 }
 
 bool Context::IsStreamAbortSupported()
@@ -3823,65 +3691,28 @@ ERROR_RECYCLE:
 
 rtError_t Context::SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags)
 {
+    NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
     rtError_t error = RT_ERROR_NONE;
     TaskInfo *tsk = nullptr;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        uint32_t flipTaskId = 0;
-        RtOverflowSwitchSetParam param = {stm, flags};
-        error = device_->GetCtrlSQ().SendOverflowSwitchSetMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_OVERFLOW_SWITCH, param, taskGenCallback_, &flipTaskId);
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendOverflowSwitchSetMsg, retCode=%#x.", error);
-        SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
-    } else {
-        NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
-        TaskInfo submitTask = {};
-        rtError_t errorReason = RT_ERROR_TASK_NEW;
-        tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_OVERFLOW_SWITCH, errorReason);
-        NULL_PTR_RETURN(tsk, errorReason);
-
-        (void)OverflowSwitchSetTaskInit(tsk, stm, flags);
-        error = device_->SubmitTask(tsk, taskGenCallback_);
-        ERROR_GOTO(error, ERROR_RECYCLE, "OverflowSwitchSetTask task submit failed, retCode=%#x", error);
-        GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
-    }
+    uint32_t flipTaskId = 0;
+    RtOverflowSwitchSetParam param = {stm, flags};
+    error = device_->GetCtrlSQ().SendOverflowSwitchSetMsg(DefaultStream_(), param, taskGenCallback_, &flipTaskId);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendOverflowSwitchSetMsg, retCode=%#x.", error);
+    SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
 
     stm->SetOverflowSwitch(flags != 0U);
     RT_LOG(RT_LOG_INFO, "success to submit OverflowSwitchSetTask task.");
-    return error;
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(tsk);
     return error;
 }
 
 rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) const
 {
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo *tsk = nullptr;
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        uint32_t flipTaskId = 0;
-        RtSetStreamTagParam param = {stm, geOpTag};
-        error = device_->GetCtrlSQ().SendSetStreamTagMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, taskGenCallback_, &flipTaskId);
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
-        stm->SetStreamTag(geOpTag);
-        SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
-    } else {
-        TaskInfo submitTask = {};
-        rtError_t errorReason;
-        NULL_PTR_RETURN_MSG(DefaultStream_(), RT_ERROR_STREAM_NULL);
-
-        tsk = DefaultStream_()->AllocTask(&submitTask, TS_TASK_TYPE_SET_STREAM_GE_OP_TAG, errorReason);
-        NULL_PTR_RETURN(tsk, errorReason);
-
-        (void)StreamTagSetTaskInit(tsk, stm, geOpTag);
-        error = device_->SubmitTask(tsk, taskGenCallback_);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "StreamTagSetTask task submit failed, retCode=%#x",
-                            static_cast<uint32_t>(error));
-        stm->SetStreamTag(geOpTag);
-        GET_THREAD_TASKID_AND_STREAMID(tsk, DefaultStream_()->Id_());
-    }
-    return error;
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(tsk);
-    return error;
+    uint32_t flipTaskId = 0;
+    RtSetStreamTagParam param = {stm, geOpTag};
+    rtError_t error = device_->GetCtrlSQ().SendSetStreamTagMsg(DefaultStream_(), param, taskGenCallback_, &flipTaskId);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
+    stm->SetStreamTag(geOpTag);
+    SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
 }
 
 rtError_t Context::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
