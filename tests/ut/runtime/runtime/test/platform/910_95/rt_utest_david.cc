@@ -4719,3 +4719,44 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
 }
+
+TEST_F(DavidTaskTest, device_error_fast_ringbuffer)
+{
+    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow)  char[100]);
+    memset_s(hostAddr.get(), 100, 0, 100);
+
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
+        .stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::AllocFastRingBufferAndDispatch)
+        .stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t error = errorProc->CreateFastRingbuffer();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    errorProc->fastRingBufferAddr_ = hostAddr.get();
+    DevRingBufferCtlInfo *ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *>(errorProc->fastRingBufferAddr_);
+    // no exception
+    ctrlInfo->magic = 0;
+    ctrlInfo->head = 0;
+    ctrlInfo->tail = 0;
+    ctrlInfo->ringBufferLen = 2U;
+    errorProc->ProcessReportFastRingBuffer(); 
+
+    RawDevice *rewDevice = (RawDevice *)device;
+    rewDevice->deviceErrorProc_ = errorProc;
+    errorProc->fastRingBufferAddr_ = nullptr;
+    device->ProcClearFastRingBuffer();
+    errorProc->fastRingBufferAddr_ = hostAddr.get();
+    device->ProcClearFastRingBuffer();
+    Runtime::Instance()->timeoutConfig_.isInit = false;
+    Runtime::Instance()->timeoutConfig_.interval = RT_STARS_TASK_KERNEL_CREDIT_SCALE_US;
+
+    rewDevice->deviceErrorProc_ = nullptr;
+    rewDevice->ProcessReportFastRingBuffer();
+    GlobalMockObject::verify();
+    errorProc->fastRingBufferAddr_ = nullptr;
+    delete errorProc;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
