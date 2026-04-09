@@ -36,6 +36,8 @@
 #undef protected
 #include "rdma_task.h"
 #include "platform/platform_info.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
+#include <vector>
 
 using namespace testing;
 using namespace cce::runtime;
@@ -73,7 +75,7 @@ protected:
 
     virtual void TearDown()
     {
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         std::cout << "a test TearDown" << std::endl;
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
@@ -85,16 +87,52 @@ public:
     static uint16_t g_sId;
     static uint16_t g_tId;
     static uint32_t g_printType;
+    static TaskInfo *AllocFakeTask(Device *device, Stream *stm, tsTaskType_t taskType, rtError_t &error,
+        std::vector<TaskInfo *> &tasks)
+    {
+        TaskInfo *task = device->GetTaskFactory()->Alloc(stm, taskType, error);
+        if (task != nullptr) {
+            tasks.emplace_back(task);
+        }
+        return task;
+    }
+
+    static void PrintSnapshotWithFakeTask(Device *device, DeviceErrorProc *errorProc, Stream *stm,
+        tsTaskType_t taskType, uint32_t printType, rtError_t &error, std::vector<TaskInfo *> &tasks)
+    {
+        AllocFakeTask(device, stm, taskType, error, tasks);
+        device->SetSnapshotFlag(true);
+        g_printType = printType;
+        error = errorProc->PrintStreamTimeoutSnapshotInfo();
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+
+    static void DeleteFakeStreamAndTaskRes(Device *device, Stream *&stm, std::vector<TaskInfo *> &tasks)
+    {
+        auto * const allocator = ((device != nullptr) && (device->GetTaskFactory() != nullptr)) ?
+            device->GetTaskFactory()->GetAllocator() : nullptr;
+        if ((stm != nullptr) && (allocator != nullptr)) {
+            for (TaskInfo *task : tasks) {
+                if (task == nullptr) {
+                    continue;
+                }
+                allocator->FreeById(stm, static_cast<int32_t>(task->id), task->bindFlag != 0U);
+            }
+        }
+        std::vector<TaskInfo *>().swap(tasks);
+        Stream * const streamToDelete = stm;
+        stm = nullptr;
+        delete streamToDelete;
+    }
+
     static rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size, rtMemcpyKind_t kind)
     {
-        if (g_case_num == 0) {
-            return RT_ERROR_DRV_INPUT;
-        }
+        if (g_case_num == 0) { return RT_ERROR_DRV_INPUT; }
         if (g_case_num == 100) {
             DevRingBufferCtlInfo *tmpCtrlInfo = reinterpret_cast<DevRingBufferCtlInfo *>(dst);
-            tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
-            tmpCtrlInfo->tail = 0;
             tmpCtrlInfo->head = 0;
+            tmpCtrlInfo->tail = 0;
+            tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
             tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
             return RT_ERROR_NONE;
         }
@@ -323,41 +361,13 @@ TEST_F(CloudV2DeviceTest, PrintStreamTimeoutSnapshotInfo_test)
 
     Stream *stm = new Stream(device, 1);
     stm->streamId_ = 1;
-    g_printType = 2;
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, error);
-    device->SetSnapshotFlag(true);
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_EVENT_RECORD, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 3;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 4;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_RECORD, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 5;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_NOTIFY_WAIT, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 6;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 7;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    std::vector<TaskInfo *> tasks;
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_KERNEL_AICORE, 2, error, tasks);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_EVENT_RECORD, 3, error, tasks);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_STREAM_WAIT_EVENT, 4, error, tasks);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_NOTIFY_RECORD, 5, error, tasks);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_NOTIFY_WAIT, 6, error, tasks);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_KERNEL_AICPU, 7, error, tasks);
 
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[16]);
     error = errorProc->ProcRingBufferTask(hostAddr.get(), false, 1);
@@ -366,16 +376,12 @@ TEST_F(CloudV2DeviceTest, PrintStreamTimeoutSnapshotInfo_test)
     errorProc->deviceRingBufferAddr_ = hostAddr.get();
     EXPECT_NE(errorProc->deviceRingBufferAddr_, nullptr);
 
-    device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICPU, error);
-    device->SetSnapshotFlag(true);
-    g_printType = 7;
-    error = errorProc->PrintStreamTimeoutSnapshotInfo();
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    PrintSnapshotWithFakeTask(device, errorProc, stm, TS_TASK_TYPE_KERNEL_AICPU, 7, error, tasks);
 
     error = errorProc->ProcCleanRingbuffer();
     errorProc->deviceRingBufferAddr_ = nullptr;
     delete errorProc;
-    delete stm;
+    DeleteFakeStreamAndTaskRes(device, stm, tasks);
     MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
