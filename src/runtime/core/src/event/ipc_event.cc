@@ -8,13 +8,16 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ipc_event.hpp"
+#include "context_guard.hpp"
 #include "inner_thread_local.hpp"
 #include "thread_local_container.hpp"
 #include "common_task.h"
 namespace cce {
 namespace runtime {
+
 IpcEvent::IpcEvent(Device *device, uint64_t eventFlag, Context *ctx)
     : Event(device, eventFlag, ctx, false ,true), device_(device), eventFlag_(eventFlag), context_(ctx),
+      ctxEpoch_((ctx != nullptr) ? ctx->Epoch() : Context::INVALID_EPOCH),
       ipcHandlePa_(nullptr), ipcHandleVa_(nullptr), currentDeviceMem_(nullptr),currentHostMem_(nullptr),
       deviceMemPa_(nullptr), hostMemPa_(nullptr), ipcHandle_(0U), deviceMemSize_(0U),
       totalTaskCnt_(0U), isNeedDestroy_(false), mapFlag_(0U), eventStatus_(INIT)
@@ -119,7 +122,10 @@ rtError_t IpcEvent::IpcHandleAllocAndExport(size_t granularity, rtDrvMemProp_t *
 
 rtError_t IpcEvent::Setup()
 {
-    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(context_->Device_()->Id_(),
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "ipc event setup failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(ctx->Device_()->Id_(),
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support Ipc event in current drv version");
     // 1.get granularity
@@ -162,7 +168,10 @@ rtError_t IpcEvent::Setup()
 
 rtError_t IpcEvent::IpcGetEventHandle(rtIpcEventHandle_t *handle)
 {
-    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(context_->Device_()->Id_(),
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Get ipc event handle failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(ctx->Device_()->Id_(),
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support Ipc event in current drv version, version",
         FEATURE_SVM_VMM_NORMAL_GRANULARITY);
@@ -199,12 +208,16 @@ rtError_t IpcEvent::IpcHandleAllocAndImport(size_t granularity, rtIpcEventHandle
 }
 rtError_t IpcEvent::EnableP2PForIpc(uint64_t deviceMemHandle) const
 {
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Enable p2p for ipc failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
     uint32_t peerPhyDeviceId = 0U;
-    rtError_t error = NpuDriver::GetPhyDevIdByMemShareHandle(deviceMemHandle, &peerPhyDeviceId);
+    error = NpuDriver::GetPhyDevIdByMemShareHandle(deviceMemHandle, &peerPhyDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "ipc GetPhyDevIdByMemShareHandle failed, error=%#x.", static_cast<uint32_t>(error));
     // enable p2p
-    Device* const dev = context_->Device_();
+    Device* const dev = ctx->Device_();
     error = dev->EnableP2PWithOtherDevice(peerPhyDeviceId);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
@@ -251,7 +264,10 @@ rtError_t IpcEvent::IpcMemHandleImport(size_t granularity, bool hostFlag, uint64
 
 rtError_t IpcEvent::IpcOpenEventHandle(rtIpcEventHandle_t *ipcEventHandle)
 {
-    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(context_->Device_()->Id_(),
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Open ipc event handle failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(ctx->Device_()->Id_(),
         FEATURE_SVM_VMM_NORMAL_GRANULARITY))), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Not support Ipc event in current drv version, version",
         FEATURE_SVM_VMM_NORMAL_GRANULARITY);
@@ -306,10 +322,13 @@ rtError_t IpcEvent::IpcOpenEventHandle(rtIpcEventHandle_t *ipcEventHandle)
 
 rtError_t IpcEvent::GetIpcRecordIndex(uint16_t *curIndex)
 {
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Get ipc record index failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     uint16_t i = 0U;
     do {
-        error = context_->CheckStatus();
+        error = ctx->CheckStatus();
         COND_PROC((error != RT_ERROR_NONE), return error);
         IpcVaLock();
         if (ipcHandleVa_->deviceMemRef[i] == 0U) {
@@ -328,6 +347,10 @@ rtError_t IpcEvent::GetIpcRecordIndex(uint16_t *curIndex)
 
 rtError_t IpcEvent::IpcEventRecord(Stream * const stm)
 {
+    const ContextAcquire ctxGuard(context_, ctxEpoch_, ContextAccessMode::USER);
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Ipc event record failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     rtError_t errorReason;
     Device * const dev = stm->Device_();
@@ -369,6 +392,10 @@ rtError_t IpcEvent::IpcEventRecord(Stream * const stm)
 
 rtError_t IpcEvent::IpcEventWait(Stream * const stm)
 {
+    const ContextAcquire ctxGuard(context_, ctxEpoch_, ContextAccessMode::USER);
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Ipc event wait failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error = RT_ERROR_NONE;
     uint16_t curIndex;
     IpcVaLock();
@@ -418,7 +445,11 @@ rtError_t IpcEvent::IpcEventWait(Stream * const stm)
 
 rtError_t IpcEvent::IpcEventQuery(rtEventStatus_t * const status)
 {
-    rtError_t error = context_->CheckStatus();
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Ipc event query failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
+    error = ctx->CheckStatus();
     ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     IpcVaLock();
     uint16_t curIndex = ipcHandleVa_->currentIndex;
@@ -441,7 +472,11 @@ rtError_t IpcEvent::IpcEventQuery(rtEventStatus_t * const status)
 
 rtError_t IpcEvent::IpcEventSync(int32_t timeout)
 {
-    rtError_t error = context_->CheckStatus();
+    ACQUIRE_EPOCH_CTX_OR_RETURN(ctxGuard, ctx, context_, ctxEpoch_, ContextAccessMode::USER,
+        "Ipc event synchronize failed because context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
+    rtError_t error = RT_ERROR_NONE;
+    error = ctx->CheckStatus();
     ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     IpcVaLock();
     uint16_t curIndex = ipcHandleVa_->currentIndex;
@@ -456,7 +491,7 @@ rtError_t IpcEvent::IpcEventSync(int32_t timeout)
     uint16_t queryTimes = 0U;
     const mmTimespec beginTimeSpec = mmGetTickCount();
     while ((*hostaddr == 0U) || IsIpcFinished()) {
-        error = context_->CheckStatus();
+        error = ctx->CheckStatus();
         ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
         queryTimes++;
         if (queryTimes == 1000U) {

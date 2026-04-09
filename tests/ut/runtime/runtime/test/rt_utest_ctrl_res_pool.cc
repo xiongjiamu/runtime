@@ -31,6 +31,7 @@
 #include "npu_driver.hpp"
 #include "thread_local_container.hpp"
 #include "raw_device.hpp"
+#include "common/rt_utest_context_reset_helper.hpp"
 
 
 using namespace testing;
@@ -82,7 +83,8 @@ protected:
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
+        GlobalMockObject::verify();
     }
 public:
     static Api        *oldApi_;
