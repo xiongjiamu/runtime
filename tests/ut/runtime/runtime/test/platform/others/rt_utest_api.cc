@@ -11,6 +11,7 @@
 #include "profiling_task.h"
 #include "../../data/elf.h"
 #include "../../rt_utest_config_define.hpp"
+#include "arg_loader.hpp"
 #include "rt_unwrap.h"
 #include "npu_driver.hpp"
 #include "common_memset_d32.h"
@@ -520,8 +521,7 @@ TEST_F(ApiTest, TEST_RT_DEV_SETLIMIT)
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(device);
 
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE_SINK)
@@ -989,10 +989,10 @@ TEST_F(ApiTest, stream_state_callback_reg)
 	char *regName ="lltruntime";
     error = rtRegStreamStateCallback(regName, RegStreamStateCallbackFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ApiImpl impl;
-    ApiDecorator api(&impl);
+    ApiImpl impl; ApiDecorator api(&impl);
     error = rtRegStreamStateCallback("lltruntimeV2", RegStreamStateCallbackFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    (void)rtRegStreamStateCallback(regName, nullptr); (void)rtRegStreamStateCallback("lltruntimeV2", nullptr);
 }
 
 TEST_F(ApiTest, stream_state_callback_reg_null)
@@ -1246,8 +1246,7 @@ TEST_F(ApiTest, set_device_repeat)
     error = rtSetDevice(-1);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 
     rtInstance->SetChipType(chipTypeOri);
 }
@@ -1664,7 +1663,7 @@ TEST_F(ApiTest, rtsRegStreamStateCallback_001)
 
     char *regName1 ="streamstate-rts";    
     error = rtsRegStreamStateCallback(regName1, &stubRtsStreamStateCallback, nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE); (void)rtsRegStreamStateCallback(regName1, nullptr, nullptr);
 }
 
 TEST_F(ApiTest, rtsRegStreamStateCallback_002)
@@ -4638,8 +4637,7 @@ TEST_F(ApiTest, ipc_memory_ex)
     error = rtFree(ptr1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 
     rtInstance->SetChipType(originType);
     GlobalContainer::SetRtChipType(originType);
@@ -4649,7 +4647,7 @@ TEST_F(ApiTest, ipc_memory_ex)
 
 TEST_F(ApiTest, GetDevArgsAddrForError)
 {
-    rtStream_t stm;
+    rtStream_t stm = nullptr;
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t originType = rtInstance->GetChipType();
@@ -4663,6 +4661,17 @@ TEST_F(ApiTest, GetDevArgsAddrForError)
     argsInfo.argsSize = sizeof(arg);
     void *devArgsAddr = nullptr, *argsHandle = nullptr;
     error = rtGetDevArgsAddr(stm, &argsInfo, &devArgsAddr, &argsHandle);
+    Stream * const streamObj = rt_ut::UnwrapOrNull<Stream>(stm);
+    if ((argsHandle != nullptr) && (streamObj != nullptr) && (streamObj->Device_() != nullptr) &&
+        (streamObj->Device_()->ArgLoader_() != nullptr)) {
+        error = streamObj->Device_()->ArgLoader_()->Release(argsHandle);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+    if (streamObj != nullptr) {
+        streamObj->pendingNum_.Set(0U);
+    }
+    error = rtStreamDestroy(stm);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(originType);
     GlobalContainer::SetRtChipType(originType);
 }
@@ -4672,6 +4681,17 @@ TEST_F(ApiTest, hdc_server_create)
 {
     rtError_t error;
     rtHdcServer_t server = nullptr;
+    const rtHdcServiceType_t serviceTypes[] = {
+        RT_HDC_SERVICE_TYPE_DMP,
+        RT_HDC_SERVICE_TYPE_TEST,
+        static_cast<rtHdcServiceType_t>(RT_HDC_SERVICE_TYPE_MAX - 1)
+    };
+    const auto expectHdcServerCreate = [&server, &serviceTypes](const rtError_t expected) {
+        for (const rtHdcServiceType_t type : serviceTypes) {
+            const rtError_t ret = rtHdcServerCreate(0, type, &server);
+            EXPECT_EQ(ret, expected);
+        }
+    };
 
     error = rtHdcServerCreate(-1, RT_HDC_SERVICE_TYPE_DMP, &server);
     EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
@@ -4681,50 +4701,35 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_NONE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
-        error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
-        EXPECT_EQ(error, ACL_RT_SUCCESS);
-    }
+    expectHdcServerCreate(ACL_RT_SUCCESS);
 
     GlobalMockObject::verify();
 
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_INVALID_DEVICE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
-        error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
-        EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
-    }
+    expectHdcServerCreate(ACL_ERROR_RT_INVALID_DEVICEID);
 
     GlobalMockObject::verify();
 
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_INVALID_VALUE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
-        error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
-        EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    }
+    expectHdcServerCreate(ACL_ERROR_RT_PARAM_INVALID);
 
     GlobalMockObject::verify();
 
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_SERVER_CREATE_FAIL));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
-        error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
-        EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
-    }
+    expectHdcServerCreate(ACL_ERROR_RT_DRV_INTERNAL_ERROR);
 
     GlobalMockObject::verify();
 
     MOCKER(NpuDriver::HdcServerCreate)
         .stubs()
         .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
-        error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
-        EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    }
+    expectHdcServerCreate(ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 

@@ -17,10 +17,15 @@
 namespace cce {
 namespace runtime {
 class Context;
+enum class ContextAccessMode : uint8_t {
+    USER = 0,
+    INTERNAL = 1,
+};
 
 class ContextManage {
 public:
-    static bool CheckContextIsValid(Context * const curCtx, const bool inUseFlag);
+    static bool CheckContextIsValid(Context * const curCtx, const bool inUseFlag,
+        ContextAccessMode accessMode = ContextAccessMode::USER, rtError_t *errorCode = nullptr);
     static void InsertContext(Context * const insertCtx);
     static rtError_t EraseContextFromSet(Context * const eraseCtx);
     static rtError_t DeviceAbort(const int32_t devId);
@@ -45,6 +50,9 @@ public:
     static bool CheckStreamPtrIsValid(Stream * const stm);
     static rtError_t DeviceResourceClean(int32_t devId);
     static void QueryContextInUse(const int32_t devId, bool &isInUse);
+    static bool IsContextTracked(Context * const ctx);
+    static bool AcquireInactiveContextForDestroy(Context * const ctx, rtError_t *errorCode = nullptr);
+    static rtError_t RemoveContextFromSet(Context * const eraseCtx);
 private:
 };
 }
