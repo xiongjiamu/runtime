@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+STATE_FILE="$ROOT_DIR/.claude/workflow_state.json"
+
+cd "$ROOT_DIR"
+
+staged_files="$(git diff --cached --name-only)"
+if [ -z "$staged_files" ]; then
+  exit 0
+fi
+
+needs_validation=0
+needs_review=0
+
+while IFS= read -r file; do
+  case "$file" in
+    src/*|include/*|tests/*)
+      needs_validation=1
+      needs_review=1
+      ;;
+    AGENTS.md|CLAUDE.md|WORKFLOW.md|PROJECT.md|memory/*|dev_notes/*|design/*|investigations/*|agents/*|.claude/*|.githooks/*)
+      needs_review=1
+      ;;
+  esac
+done <<< "$staged_files"
+
+if [ ! -f "$STATE_FILE" ]; then
+  if [ "$needs_validation" -eq 1 ] || [ "$needs_review" -eq 1 ]; then
+    echo "BLOCK: workflow state missing at .claude/workflow_state.json"
+    echo "Run /resume, then /test-unit and /review recent before committing."
+    exit 1
+  fi
+  exit 0
+fi
+
+python3 - "$STATE_FILE" "$needs_validation" "$needs_review" <<'PY'
+import hashlib
+import json
+import subprocess
+import sys
+
+state_path, needs_validation, needs_review = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+state = json.load(open(state_path, "r", encoding="utf-8"))
+blocks = []
+
+last_unit_test = state.get("last_unit_test")
+review_pending = bool(state.get("review_pending"))
+last_review = state.get("last_review")
+unit_test_fingerprint = state.get("unit_test_fingerprint")
+last_self_review = state.get("last_self_review")
+self_review_fingerprint = state.get("self_review_fingerprint")
+last_external_review = state.get("last_external_review")
+external_review_fingerprint = state.get("external_review_fingerprint")
+
+current_diff = subprocess.run(
+    ["git", "diff", "--no-ext-diff", "HEAD"],
+    check=True,
+    capture_output=True,
+    text=True,
+).stdout
+current_fingerprint = hashlib.sha256(current_diff.encode("utf-8")).hexdigest()
+
+if needs_validation:
+    if not last_unit_test:
+        blocks.append("Unit tests have not been recorded. Run /test-unit first.")
+    elif unit_test_fingerprint != current_fingerprint:
+        blocks.append("Current diff does not match the last recorded unit-test run. Re-run /test-unit.")
+
+if needs_review:
+    if review_pending:
+        blocks.append("Review is pending. Run /review recent.")
+    elif not last_self_review:
+        blocks.append("Self review (+1) has not been recorded.")
+    elif self_review_fingerprint != current_fingerprint:
+        blocks.append("Self review is stale for the current diff. Re-run and record +1 review.")
+    elif not last_external_review:
+        blocks.append("External review (+2) has not been recorded.")
+    elif external_review_fingerprint != current_fingerprint:
+        blocks.append("External review is stale for the current diff. Re-run and record +2 review.")
+    elif not last_review:
+        blocks.append("Combined review state is missing. Re-record review state.")
+
+if blocks:
+    print("BLOCK: pre-commit gate — prerequisites unmet:")
+    for item in blocks:
+        print(f"  - {item}")
+    sys.exit(1)
+PY
