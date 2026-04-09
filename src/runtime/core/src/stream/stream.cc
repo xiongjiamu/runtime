@@ -219,6 +219,9 @@ Stream::~Stream()
         if (GetSqIdMemAddr() != 0UL) {
             device_->FreeSqIdMemAddr(GetSqIdMemAddr());
         }
+        if ((!isRecycleThreadProc_) && argRecycleQueue_.HasPending()) {
+            ProcArgRecycleList();
+        }
         recordDevMemAddr_.clear();
         devTilingTblAddr.clear();
         captureStream_ = nullptr;
@@ -1257,13 +1260,16 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
     if (isSupportASyncRecycle_) {
         tryWaitCnt = 0U;
         dev->DelStreamFromMessageQueue(this);
-        while (isRecycleThreadProc_ && starsFlag) {
+        while (isRecycleThreadProc_) {
             (void)mmSleep(1U);
             // Wait RecycleThread done in 10s
             if ((tryWaitCnt++) > 1000U) {
                 RT_LOG(RT_LOG_WARNING, "stream_id=%d, RecycleThread process over 1s.", stmId);
                 break;
             }
+        }
+        if ((!isRecycleThreadProc_) && argRecycleQueue_.HasPending()) {
+            ProcArgRecycleList();
         }
     }
 
