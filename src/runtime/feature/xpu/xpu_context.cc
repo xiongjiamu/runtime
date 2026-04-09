@@ -25,8 +25,7 @@ XpuContext::XpuContext(Device *const ctxDevice, const bool primaryCtx)
 XpuContext::~XpuContext()
 {
     RT_LOG(RT_LOG_EVENT, "~xpu context.");
-    Runtime::Instance()->XpuDeviceRelease(Device_());
-    device_ = nullptr;
+    ReleaseResourcesAfterTearDown();
 }
 
 rtError_t XpuContext::TearDown()
@@ -55,7 +54,9 @@ rtError_t XpuContext::TearDownStream(Stream *stm, bool flag) const
 
 rtError_t XpuContext::Setup()
 {
+    SetState(ContextState::INITIALIZING);
     SetCtxMode(STOP_ON_FAILURE);
+    SetState(ContextState::ACTIVE);
     return RT_ERROR_NONE;
 }
 
