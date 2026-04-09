@@ -3362,10 +3362,13 @@ TEST_F(ApiTest, LAUNCH_ALL_KERNEL_TEST_1)
     error = rtSetExceptionExtInfo(&argsSizeInfo);
 
     EXPECT_EQ(error, RT_ERROR_NONE);
-    uint64_t arg = 0x1234567890;
+    std::vector<uint64_t> arg(3, 0x1234567890);
     rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
+    argsInfo.args = arg.data();
     argsInfo.argsSize = sizeof(arg);
+    argsInfo.tilingAddrOffset = 1U;
+    argsInfo.tilingDataOffset = 2U;
+    argsInfo.hasTiling = true;
     error = rtKernelLaunchWithHandle(m_handle, 355, 1, &argsInfo, NULL, NULL, "info");
 
     error = rtStreamSynchronize(NULL);
