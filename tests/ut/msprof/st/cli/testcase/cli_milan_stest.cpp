@@ -433,7 +433,7 @@ TEST_F(CliMilanStest, CliDataAicpuReportData)
 {
     // milan: Collect DATAPREPROCESS report data
     const char* argv[] = {MILAN_OUTPUT_DIR, "--aicpu=on",};
-    std::vector<std::string> dataList = {"DATA_PREPROCESS.test"};
+    std::vector<std::string> dataList = {"DATA_PREPROCESS.hash_dic"};
     MsprofMgr().SetHostCheckList(dataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
@@ -504,21 +504,21 @@ TEST_F(CliMilanStest, CliTaskTimeL3)
 TEST_F(CliMilanStest, CliFwkScheduleOff)
 {
     // milan: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {MILAN_OUTPUT_DIR, "--fwk-schedule=off", };
+    const char* argv[] = {MILAN_OUTPUT_DIR, "--ge-api=off", };
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
 TEST_F(CliMilanStest, CliFwkScheduleOn)
 {
     // milan: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {MILAN_OUTPUT_DIR, "--fwk-schedule=l0", };
+    const char* argv[] = {MILAN_OUTPUT_DIR, "--ge-api=l0", };
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
 TEST_F(CliMilanStest, CliFwkScheduleERROR)
 {
     // milan: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {MILAN_OUTPUT_DIR, "--fwk-schedule=L1", };
+    const char* argv[] = {MILAN_OUTPUT_DIR, "--ge-api=L1", };
     EXPECT_EQ(PROFILING_FAILED, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 

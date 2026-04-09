@@ -26,11 +26,7 @@ namespace ge {
 using Status = uint32_t;
  	 
 static const uint32_t GE_PROF_SUCCESS = 0U;
-<<<<<<< Updated upstream
 static const uint32_t GE_PROF_FAILED = 405091711U;
-=======
-static const uint32_t GE_PROF_FAILED = 4294967294U;
->>>>>>> Stashed changes
 
 enum ProfDataTypeConfig {
     kProfTaskTime       = 0x0002,
