@@ -30,6 +30,7 @@
 #include "thread_local_container.hpp"
 #include "api_impl.hpp"
 #include "memory_task.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -49,17 +50,24 @@ protected:
     virtual void SetUp()
     {
         (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        ((Runtime *)Runtime::Instance())->SetDisableThread(true);
-        (void)rtSetDevice(0);
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        rtInstance->SetIsUserSetSocVersion(false);
+        rtInstance->SetDisableThread(true);
+        rtError_t error = rtSetDevice(0);
+        ASSERT_EQ(error, ACL_RT_SUCCESS);
+        Context *ctx = rtInstance->CurrentContext();
+        ASSERT_NE(ctx, nullptr);
+        device_ = ctx->Device_();
+        ASSERT_NE(device_, nullptr);
     }
 
     virtual void TearDown()
     {
-        RawDevice *rd = (RawDevice *)device_;
-        while (rd->IsNeedFreeEventId()) {rd->PopNextPoolFreeEventId();}
-        rtDeviceReset(0);
+        if (device_ != nullptr) {
+            RawDevice *rd = (RawDevice *)device_;
+            while (rd->IsNeedFreeEventId()) {rd->PopNextPoolFreeEventId();}
+        }
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);
         (void)rtSetSocVersion("");
         ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);

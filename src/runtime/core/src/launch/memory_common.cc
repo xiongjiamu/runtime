@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "memory_c.hpp"
+#include "context_guard.hpp"
 #include "inner_thread_local.hpp"
 #include "context.hpp"
 #include "device.hpp"
@@ -22,13 +23,13 @@ TIMESTAMP_EXTERN(rtReduceAsyncV2_part2);
 rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cpySize,
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, void * const overflowAddr)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER, "stream context is invalid, retCode=%#x.", static_cast<uint32_t>(ctxGuard.error()));
     rtError_t error;
     TIMESTAMP_BEGIN(rtReduceAsyncV2_part1);
-    Device * const dev = stm->Device_();
-    Driver * const devDrv = dev->Driver_();
+    Device * const dev = ctx->Device_();
     const uint32_t deviceId = dev->Id_();
 
-    if (devDrv != nullptr) {
+    if (dev->Driver_() != nullptr) {
         rtDevCapabilityInfo capabilityInfo = {};
         error = dev->GetDeviceCapabilities(capabilityInfo);
         ERROR_RETURN_MSG_INNER(error, "Get chip capability failed, device_id=%u, retCode=%#x.",
@@ -55,7 +56,6 @@ rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t
     };
     ScopeGuard taskGuarder(reduceAsyncV2TaskRecycle);
     rtReduceAsyncV2Task->u.reduceAsyncV2TaskInfo.overflowAddrOffset = INVALID_CONTEXT_OVERFLOW_OFFSET;
-    Context * const ctx = stm->Context_();
     if ((dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_REDUCV2_OPTIMIZE)) &&
         (RtPtrToValue<void *>(overflowAddr) == RtPtrToValue<void *>(ctx->CtxGetOverflowAddr()))) {
         rtReduceAsyncV2Task->u.reduceAsyncV2TaskInfo.overflowAddrOffset = ctx->CtxGetOverflowAddrOffset();

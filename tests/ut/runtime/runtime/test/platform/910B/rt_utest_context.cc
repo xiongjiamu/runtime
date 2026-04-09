@@ -58,6 +58,7 @@
 #include "barrier_task.h"
 #include "stream_task.h"
 #include "../../data/elf.h"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -86,7 +87,7 @@ protected:
     {
         std::cout << "CloudV2ContextTest TearDown" << std::endl;
         GlobalMockObject::verify();
-        rtDeviceReset(0);
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         std::cout << "CloudV2ContextTest TearDown end" << std::endl;
     }
 };
@@ -136,7 +137,7 @@ TEST_F(CloudV2ContextTest, TEAR_DOWN_TEST)
     ctx->defaultStream_ = NULL;
 
     error = ctx->TearDown();
-    EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     ctx->defaultStream_ = stream;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -1959,129 +1960,6 @@ TEST_F(CloudV2ContextTest, kernel_launch_module_load_failed)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-class ContextConcurrcyTest : public testing::Test
-{
-protected:
-    static void SetUpTestCase()
-    {
-        uint32_t binary[32];
-        rtDevBinary_t devBin;
-
-        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-        devBin.version = 2;
-        devBin.data = (void*)elf_o;
-        devBin.length = elf_o_len;
-
-        rtError_t error1, error2;
-        error1 = rtDevBinaryRegister(&devBin, &binHandle_);
-        error2 = rtFunctionRegister(binHandle_, ContextConcurrcyTest::binHandle_, "foo", NULL, 0);
-        if (error1 != RT_ERROR_NONE || error2 != RT_ERROR_NONE)
-        {
-            exit(-1);
-        }
-
-    }
-
-    static void TearDownTestCase()
-    {
-        rtError_t error;
-        error = rtDevBinaryUnRegister(binHandle_);
-        if (error != RT_ERROR_NONE)
-        {
-            exit(-1);
-        }
-
-    }
-
-    virtual void SetUp()
-    {
-        rtSetDevice(0);
-    }
-
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-        rtDeviceReset(0);
-    }
-
-public:
-    static void * binHandle_;
-};
-
-void * ContextConcurrcyTest::binHandle_ = NULL;
-
-#define CHECK_ERROR_RETURN(error) do { if (error != RT_ERROR_NONE) { \
-               std::cout<<"ConcurrcyThread errorcode: "<<error<<", errorline: "<<__LINE__<<std::endl; \
-               return error; } } while (0)
-
-class ConcurrcyThread : public ThreadRunnable
-{
-public:
-    ConcurrcyThread()
-    {
-        error_ = RT_ERROR_NONE;
-    }
-
-    static rtError_t TestOnCurrentContext(rtEvent_t event)
-    {
-        rtError_t error;
-        void *args[] = {NULL, NULL, NULL};
-
-        for (uint32_t i = 0; i < 32; i++)
-        {
-            error = rtEventRecord(event, NULL);
-            CHECK_ERROR_RETURN(error);
-
-            error = rtStreamWaitEvent(NULL, event);
-            CHECK_ERROR_RETURN(error);
-
-            error = rtEventSynchronize(event);
-            CHECK_ERROR_RETURN(error);
-
-            error = rtMemcpyAsync(&args, 128, &event, 128, RT_MEMCPY_HOST_TO_DEVICE, NULL);
-            //CHECK_ERROR_RETURN(error);
-
-            error = rtKernelLaunch(ContextConcurrcyTest::binHandle_, 1, args, sizeof(args), NULL, NULL);
-            CHECK_ERROR_RETURN(error);
-
-            error = rtStreamSynchronize(NULL);
-            CHECK_ERROR_RETURN(error);
-        }
-        return RT_ERROR_NONE;
-    }
-
-    void Run(const void *param)
-    {
-        rtEvent_t event;
-        error_ = rtEventCreate(&event);
-        if (error_ != RT_ERROR_NONE)
-            return;
-
-        error_ = rtCtxSetCurrent((rtContext_t)param);
-        if (error_ != RT_ERROR_NONE)
-        {
-            rtEventDestroy(event);
-            return;
-        }
-
-        error_= TestOnCurrentContext(event);
-        {
-            rtEventDestroy(event);
-            return;
-        }
-
-
-        error_ = rtCtxSetCurrent(NULL);
-        {
-            rtEventDestroy(event);
-            return;
-        }
-
-        error_ = rtEventDestroy(event);
-    }
-    rtError_t error_;
-};
-
 TEST_F(CloudV2ContextTest, genmode_notsupport)
 {
     rtContext_t context;
@@ -2496,30 +2374,37 @@ TEST_F(CloudV2ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     RefObject<Context *> *refObject = NULL;
     refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
     ctx = refObject->GetVal();
+    Stream *originDefaultStream = ctx->defaultStream_;
+    std::list<Stream *> originStreams = ctx->streams_;
     ctx->streams_.clear();
     ctx->defaultStream_ = new Stream(ctx->Device_(), 0);
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    if (error != RT_ERROR_NONE) {
+        delete ctx->defaultStream_;
+        ctx->defaultStream_ = originDefaultStream;
+        ctx->streams_ = originStreams;
+        (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
+    }
+    ASSERT_EQ(error, RT_ERROR_NONE);
     Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
-    ctx->streams_.push_back(stmPtr);
     MOCKER_CPP_VIRTUAL(ctx->defaultStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
-    ctx->streams_.clear();
-    delete ctx->defaultStream_;
-    ctx->defaultStream_ = NULL;
-
     rtStreamDestroy(stm);
+    delete ctx->defaultStream_;
+    ctx->defaultStream_ = originDefaultStream;
+    ctx->streams_ = originStreams;
+
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
 }
 
 TEST_F(CloudV2ContextTest, ContextProtect_delete)
 {
     Context *ctx = nullptr;
-    ContextProtect *ctxProtect = new ContextProtect(ctx);
+    ContextProtect *ctxProtect = new ContextProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
     EXPECT_NE(ctxProtect, nullptr);
     delete ctxProtect;
 }

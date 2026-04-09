@@ -18,6 +18,7 @@
 #include "error_message_manage.hpp"
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
+#include "context_guard.hpp"
 #include "task_submit.hpp"
 #include "ctrl_sq.hpp"
 #include "notify_task.h"
@@ -26,6 +27,18 @@
 
 namespace cce {
 namespace runtime {
+namespace {
+rtError_t SubmitTaskWithStreamContext(Stream * const streamIn, Device * const dev, TaskInfo * const task)
+{
+    const ContextAcquire ctxGuard((streamIn == nullptr) ? nullptr : streamIn->Context_(), ContextAccessMode::USER);
+    Context * const ctx = ctxGuard.get();
+    if (ctx == nullptr) {
+        return ctxGuard.error();
+    }
+    return dev->SubmitTask(task, ctx->TaskGenCallback_());
+}
+}
+
 Notify::Notify(const uint32_t devId, const uint32_t taskSchId)
     : NoCopy(), notifyid_(MAX_UINT32_NUM), phyId_(0U), isIpcNotify_(false),
       isIpcCreator_(false), driver_(nullptr), tsId_(taskSchId),
@@ -158,7 +171,7 @@ rtError_t Notify::Record(Stream * const streamIn)
         goto ERROR_RECYCLE;
     }
 
-    error = dev->SubmitTask(notifyTask, (streamIn->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(streamIn, dev, notifyTask);
     if (error != RT_ERROR_NONE) {
         goto ERROR_RECYCLE;
     }
@@ -192,7 +205,7 @@ rtError_t Notify::Reset(Stream * const streamIn) const
     cmdInfo.notifyId = notifyid_;
     CommonCmdTaskInit(notifyTask, CMD_NOTIFY_RESET, &cmdInfo);
 
-    auto error = dev->SubmitTask(notifyTask, (streamIn->Context_())->TaskGenCallback_());
+    auto error = SubmitTaskWithStreamContext(streamIn, dev, notifyTask);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit notify reset Task, retCode=%#x", error);
 
     error = streamIn->Synchronize();
@@ -260,7 +273,7 @@ rtError_t Notify::RevisedWait(Stream * const streamIn, const uint32_t timeout)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE_WAIT, "Failed to init event wait task, notifyid=%u, "
                                                     "retCode=%#x!", notifyid_, static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(waitTask, (streamIn->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(streamIn, dev, waitTask);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE_WAIT, "Failed to submit event wait task, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
@@ -271,7 +284,7 @@ rtError_t Notify::RevisedWait(Stream * const streamIn, const uint32_t timeout)
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE_RESET, "Failed to init event reset task, notifyid=%u, "
                                                      "retCode=%#x!", notifyid_, static_cast<uint32_t>(error));
 
-    error = dev->SubmitTask(resetTask, (streamIn->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(streamIn, dev, resetTask);
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE_RESET, "Failed to submit event reset task, retCode=%#x!",
                          static_cast<uint32_t>(error));
 
@@ -304,7 +317,7 @@ rtError_t Notify::Wait(Stream * const streamIn, const uint32_t timeOut, const bo
     waitTask->u.notifywaitTask.isEndGraphNotify = isEndGraphNotify;
     waitTask->u.notifywaitTask.captureModel = captureModel;
 
-    error = dev->SubmitTask(waitTask, (streamIn->Context_())->TaskGenCallback_());
+    error = SubmitTaskWithStreamContext(streamIn, dev, waitTask);
     if (error != RT_ERROR_NONE) {
         goto ERROR_RECYCLE;
     }
