@@ -983,6 +983,8 @@ protected:
 
     virtual void SetUp()
     {
+        rtError_t error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
     virtual void TearDown()

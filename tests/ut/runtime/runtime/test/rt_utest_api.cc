@@ -8068,8 +8068,7 @@ TEST_F(ApiTest, rts_ipc_memory)
     error = rtFree(ptr1);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
  
 namespace cce {

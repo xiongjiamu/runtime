@@ -31,6 +31,8 @@
 #include "task_fail_callback_manager.hpp"
 #include "error_code.h"
 #include "global_state_manager.hpp"
+#include "context_manage.hpp"
+#include "context_protect.hpp"
 
 namespace {
 constexpr uint16_t TASK_RECLAIM_MAX_NUM = 64U;     // Max reclaim num per query.
@@ -379,8 +381,14 @@ rtError_t DirectHwtsEngine::SyncTask(Stream * const stm, const uint32_t taskId,
         int32_t irqWait = waitTimeout_;
 
         ctxStatus = stm->CheckContextStatus(false);
-        Context * const ctx = stm->Context_();
-        const bool isReturnNoError = (ctxStatus != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE);
+        bool isReturnNoError = false;
+        Context *ctx = stm->Context_();
+        rtError_t contextError = RT_ERROR_CONTEXT_NULL;
+        if ((ctxStatus != RT_ERROR_NONE) && (ctx != nullptr) &&
+            ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            isReturnNoError = (ctx->GetFailureError() != RT_ERROR_NONE);
+        }
         COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<uint32_t>(ctxStatus));
         COND_RETURN_ERROR(ctxStatus != RT_ERROR_NONE, ctxStatus, "context is abort, status=%#x.", static_cast<uint32_t>(ctxStatus));
 
@@ -433,7 +441,14 @@ rtError_t DirectHwtsEngine::SyncTask(Stream * const stm, const uint32_t taskId,
                 "Task Wait: sync task timeout! timeout=%dms, remainTime=%dms, cnt=%u.", timeout, remainTime, cnt);
         }
 
-        const bool abortFlag = (device_->GetIsRingbufferGetErr()) && (abortTryCount++ >= 3) && (ctx!=nullptr) && ctx->GetCtxMode() == STOP_ON_FAILURE && (stm != ctx->DefaultStream_());
+        bool abortFlag = false;
+        ctx = stm->Context_();
+        contextError = RT_ERROR_CONTEXT_NULL;
+        if ((device_->GetIsRingbufferGetErr()) && (abortTryCount++ >= 3) && (ctx != nullptr) &&
+            ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL, &contextError)) {
+            const ContextProtect ctxProtect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+            abortFlag = (ctx->GetCtxMode() == STOP_ON_FAILURE) && (stm != ctx->DefaultStream_());
+        }
         COND_RETURN_ERROR(abortFlag, RT_ERROR_NONE, "Task Wait:context is failure ABORT.");
 
         if (unlikely(((error != RT_ERROR_NONE) && (error != RT_ERROR_SOCKET_CLOSE)) ||
