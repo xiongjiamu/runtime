@@ -38,14 +38,14 @@ rtError_t InternalLaunchWithKernelAndArgs(const Kernel* const kernel, const uint
     TaskInfo* kernelTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason);
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
-    ArgLoader* const devArgLdr = curCtx->Device_()->ArgLoader_();
     const rtAicpuArgsEx_t* argsInfo = &cpuKernelArgs->baseArgs;
     const size_t cpuParamHeadOffset = cpuKernelArgs->cpuParamHeadOffset;
     const uint32_t kernelType = kernel->KernelType_();
     AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
     kernelTask->u.aicpuTaskInfo.headParamOffset = static_cast<uint32_t>(cpuParamHeadOffset);
     Kernel* newKernel = new(std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(),
-        kernel->GetCpuOpType()); NULL_PTR_GOTO_MSG_INNER(newKernel, ERROR_FREE, error, RT_ERROR_KERNEL_NEW);
+        kernel->GetCpuOpType());
+    NULL_PTR_GOTO_MSG_INNER(newKernel, ERROR_FREE, error, RT_ERROR_KERNEL_NEW);
     // newKernel申请完毕需要立即绑定到kernelTask上，确保ERROR_FREE能在所有异常分支回收newKernel
     kernelTask->u.aicpuTaskInfo.kernel = newKernel;
 
@@ -102,7 +102,6 @@ rtError_t InternalLaunchWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t* 
     NULL_PTR_RETURN_MSG(kernelTask, errorReason);
 
     const int32_t streamId = stm->Id_();
-    ArgLoader* const devArgLdr = curCtx->Device_()->ArgLoader_();
     // Init task
     AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
     if ((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
