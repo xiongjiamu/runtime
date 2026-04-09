@@ -108,6 +108,22 @@ protected:
     static Event *event_;
     static rtStream_t streamHandle_;
     static rtEvent_t eventHandle_;
+
+    static void ResetDeviceAndRecreateSharedResources()
+    {
+        rtError_t error = rtDeviceReset(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        error = rtSetDevice(0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        streamHandle_ = NULL;
+        eventHandle_ = NULL;
+        error = rtStreamCreate(&streamHandle_, 0);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
+        error = rtEventCreate(&eventHandle_);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        event_ = rt_ut::UnwrapOrNull<Event>(eventHandle_);
+    }
 };
 
 Stream *TaskTest::stream_ = NULL;
@@ -851,8 +867,7 @@ TEST_F(TaskTest, commamdBodyForLabel)
     Complete(&task, 0);
 
     rtStreamDestroy(stream);
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 TEST_F(TaskTest, base_aicpu_info_load_task)
 {
@@ -2980,8 +2995,7 @@ TEST_F(TaskTest, davinci_kernel_task_abort)
 
     rtStreamDestroy(stream);
 
-    error = rtDeviceReset(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ResetDeviceAndRecreateSharedResources();
 }
 
 TEST_F(TaskTest, stars_ipc_notify_record_sqe)
@@ -3194,10 +3208,12 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     TaskInfo task = {};
     rtError_t error;
     Stream *taskStream = NULL;
+    rtStream_t taskStreamHandle = NULL;
     NpuDriver drv;
 
-    error = rtStreamCreate((rtStream_t *)&taskStream, 0);
+    error = rtStreamCreate(&taskStreamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    taskStream = rt_ut::UnwrapOrNull<Stream>(taskStreamHandle);
 
     InitByStream(&task, taskStream);
     AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
@@ -3227,6 +3243,7 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
 
     delete argAllocator;
     delete device;
+    rtStreamDestroy(taskStreamHandle);
     GlobalMockObject::verify();
 }
 
