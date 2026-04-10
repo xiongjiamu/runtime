@@ -141,9 +141,4 @@ TEST_F(GeOptionDavidStest,GeOptionInstrProfiling)
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(1, data));
 }
-TEST_F(GeOptionDavidStest, GeOptionTaskTimeL3Support)
-{
-    // Verify david platform supports PLATFORM_TASK_TRACE_L3
-    Dvvp::Collect::Platform::DavidPlatform platform;
-    EXPECT_EQ(true, platform.CheckIfSupport(Dvvp::Collect::Platform::PLATFORM_TASK_TRACE_L3));
-}
+

@@ -84,6 +84,15 @@ TEST_F(CliDavidStest, CliTaskTime)
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
+TEST_F(CliDavidStest, CliTaskTimeL3)
+{
+    const char* argv[] = {DAVID_OUTPUT_DIR, "--task-time=l3"};
+    std::vector<std::string> dataList = {"ffts_profile.data", "aicpu.data"};
+    MsprofMgr().SetDeviceCheckList(dataList);
+    EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
+    GlobalMockObject::verify();
+}
+
 TEST_F(CliDavidStest, CliTaskTimeTwo)
 {
     // david: TaskTime

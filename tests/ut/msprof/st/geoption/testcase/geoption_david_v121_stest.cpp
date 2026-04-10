@@ -139,9 +139,4 @@ TEST_F(GeOptionDavidV121Stest, GeOptionScaleDuplicate)
     data["scale"] = scaleCmd;
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(1, data));
 }
-TEST_F(GeOptionDavidV121Stest, GeOptionTaskTimeL3Support)
-{
-    // Verify david_v121 platform supports PLATFORM_TASK_TRACE_L3
-    Dvvp::Collect::Platform::DavidV121Platform platform;
-    EXPECT_EQ(true, platform.CheckIfSupport(Dvvp::Collect::Platform::PLATFORM_TASK_TRACE_L3));
-}
+

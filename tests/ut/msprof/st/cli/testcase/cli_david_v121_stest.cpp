@@ -84,6 +84,15 @@ TEST_F(CliDavidV121Stest, CliTaskTime)
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
+TEST_F(CliDavidV121Stest, CliTaskTimeL3)
+{
+    // TaskTime
+    const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--task-time=l3"};
+    std::vector<std::string> dataList = {"ffts_profile.data", "stars_soc.data"};
+    MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
+    EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
+}
+
 TEST_F(CliDavidV121Stest, CliTaskTimeTwo)
 {
     // TaskTime
