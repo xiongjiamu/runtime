@@ -20,19 +20,22 @@ namespace runtime {
 static uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
 {
     std::string strValue;
-    uint32_t val = 0U;
-    (void)platInfos->GetPlatformRes("SoCInfo", fieldName, strValue);
+    if (!platInfos->GetPlatformRes("SoCInfo", fieldName, strValue)) {
+        return 0U;
+    }
     try {
         const unsigned long long ullVal = std::stoull(strValue);
         if (ullVal > UINT32_MAX) {
-            RT_LOG(RT_LOG_ERROR, "ini field[%s] value[%llu] exceeds uint32 max, ignore.", fieldName, ullVal);
+            RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%llu] exceeds uint32 max, keep default value.", fieldName,
+                ullVal);
             return 0U;
         }
-        val = static_cast<uint32_t>(ullVal);
+        return static_cast<uint32_t>(ullVal);
     } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "ini field[%s] value[%s] is invalid.", fieldName, strValue.c_str());
+        RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%s] is invalid, keep default value.", fieldName,
+            strValue.c_str());
     }
-    return val;
+    return 0U;
 }
 
 static void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
