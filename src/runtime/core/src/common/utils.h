@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <string>
 #include <iostream>
+#include "base.h"
 namespace cce {
 namespace runtime {
 bool GetConfigIniValueInt32(const std::string &userFileName, const std::string &key, int32_t &val);
@@ -23,6 +24,7 @@ std::string GetFilePathByExtension(const std::string &binPath, std::string exten
 const std::string RealPathForFileNotExists(const std::string &inputPath);
 bool GetConfigIniValueDouble(const std::string &userFileName, const std::string &key, double &val);
 uint64_t GetQuickHash(const void *data, const size_t size);
+rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout);
 static inline void SetFailIndex(size_t *failIdx, size_t value)
 {
     if (failIdx != nullptr) {
