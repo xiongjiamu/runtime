@@ -45,7 +45,7 @@ rtError_t RawDevice::AllocSimtStackPhyBase(const rtChipType_t chipType)
     const uint64_t simtWarpStkSize = Runtime::Instance()->GetSimtWarpStkSize();
     const uint32_t simtDvgWarpStkSize = Runtime::Instance()->GetSimtDvgWarpStkSize();
 
-    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
         aivCoreNum = RT_DAVID_LITE_AIVECTOR_NUM;
     } else {
         aivCoreNum = RT_DAVID_AIVECTOR_NUM;
@@ -88,7 +88,7 @@ rtError_t RawDevice::AllocStackPhyBaseDavid()
 {
     uint64_t scalerBufSize;
 
-    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
         scalerBufSize = RT_DAVID_LITE_SCALAR_BUFFER_SIZE_32K;
     } else {
         scalerBufSize = RT_DAVID_SCALAR_BUFFER_SIZE_32K;
