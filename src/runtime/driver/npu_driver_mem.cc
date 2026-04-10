@@ -353,8 +353,11 @@ rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMe
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
+        auto drv_mem_handle = RtPtrToPtr<drv_mem_handle_t **>(handle);
         DRV_ERROR_PROCESS(drvRet, "[drv api]halMemCreate failed drvRetCode=%d, size=%zu(bytes), flags=%" PRIu64 ", %s",
-            static_cast<int32_t>(drvRet), size, flags, errorStr.c_str());
+            "\nDEBUG MEM: side=%u, devid=%u, module_id=%u, pg_type=%u, mem_type=%u",
+            static_cast<int32_t>(drvRet), size, flags, errorStr.c_str(),
+            (*drv_mem_handle)->side, (*drv_mem_handle)->devid, (*drv_mem_handle)->module_id, (*drv_mem_handle)->pg_type, (*drv_mem_handle)->mem_type);
         return rtErrorCode;
     }
 
