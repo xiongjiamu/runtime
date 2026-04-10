@@ -792,6 +792,10 @@ private:
         size_t* const failIdx, Stream* const stm);
     rtError_t CheckMemCpyAttr(const void * const dst, const void * const src, const rtMemcpyBatchAttr &memAttr,
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
+    rtError_t ValidateAndCheckMemCpyBatchAsync(void* dst, size_t destMax, void* src, size_t size, const rtMemcpyBatchAttr& memAttr,
+        rtPtrAttributes_t& dstAttr, rtPtrAttributes_t& srcAttr, rtMemcpyKind_t& kind);
+    rtError_t ValidateMemCpyParamsAndAttributes(void* dst, size_t destMax, void* src, size_t size, const rtMemcpyBatchAttr& memAttr,
+        rtPtrAttributes_t& dstAttr, rtPtrAttributes_t& srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
     rtError_t GetAtomicDevProperties(uint32_t* capabilities, uint32_t count, DevProperties& prop);
