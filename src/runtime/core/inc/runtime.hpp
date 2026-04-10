@@ -839,7 +839,6 @@ public:
     }
 
 private:
-    static void CompareAndUpdate(uint32_t& propsValue, uint32_t iniValue, const char* fieldName);
     void UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes& iniAttrs);
     void SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreqLevel);
     void TsdClientInit();

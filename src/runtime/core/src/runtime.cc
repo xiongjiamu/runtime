@@ -44,7 +44,7 @@
 #include "platform/platform_info.h"
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
-#include "ini_parse_utils.h"
+#include "../../inc/device/ini_parse_utils.h"
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
@@ -252,22 +252,6 @@ bool Runtime::ChipIsHaveStars() const
     return ret;
 }
 
-void Runtime::CompareAndUpdate(uint32_t& propsValue, uint32_t iniValue, const char* fieldName)
-{
-    if (iniValue == 0U) {
-        RT_LOG(RT_LOG_INFO, "Field[%s] ini value is 0, keep DevProperties value[%u].", fieldName, propsValue);
-        return;
-    }
-    if (iniValue == propsValue) {
-        RT_LOG(RT_LOG_INFO, "Field[%s] ini value[%u] == DevProperties value, no update needed.", fieldName, iniValue);
-        return;
-    }
-    RT_LOG(
-        RT_LOG_WARNING, "Field[%s] ini value[%u] != DevProperties value[%u], update to ini value.", fieldName, iniValue,
-        propsValue);
-    propsValue = iniValue;
-}
-
 void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes& iniAttrs)
 {
     DevProperties props;
@@ -278,10 +262,18 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
         return;
     }
 
-    CompareAndUpdate(props.maxAllocStreamNum, iniAttrs.normalStreamNum, "maxAllocStreamNum");
-    CompareAndUpdate(props.rtsqDepth, iniAttrs.normalStreamDepth, "rtsqDepth");
-    CompareAndUpdate(props.maxAllocHugeStreamNum, iniAttrs.hugeStreamNum, "maxAllocHugeStreamNum");
-    CompareAndUpdate(props.maxTaskNumPerHugeStream, iniAttrs.hugeStreamDepth, "maxTaskNumPerHugeStream");
+    if (iniAttrs.normalStreamNum != 0U) {
+        props.maxAllocStreamNum = iniAttrs.normalStreamNum;
+    }
+    if (iniAttrs.normalStreamDepth != 0U) {
+        props.rtsqDepth = iniAttrs.normalStreamDepth;
+    }
+    if (iniAttrs.hugeStreamNum != 0U) {
+        props.maxAllocHugeStreamNum = iniAttrs.hugeStreamNum;
+    }
+    if (iniAttrs.hugeStreamDepth != 0U) {
+        props.maxTaskNumPerHugeStream = iniAttrs.hugeStreamDepth;
+    }
 
     if ((iniAttrs.normalStreamDepth != 0U) && (props.rtsqReservedTaskNum > 0U)) {
         if (iniAttrs.normalStreamDepth <= props.rtsqReservedTaskNum) {
@@ -289,11 +281,10 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
                 "normalStreamDepth[%u] <= rtsqReservedTaskNum[%u], skip maxTaskNumPerStream update.",
                 iniAttrs.normalStreamDepth, props.rtsqReservedTaskNum);
         } else {
-            const uint32_t calculated = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
-            CompareAndUpdate(props.maxTaskNumPerStream, calculated, "maxTaskNumPerStream");
+            props.maxTaskNumPerStream = iniAttrs.normalStreamDepth - props.rtsqReservedTaskNum;
         }
     } else if (iniAttrs.normalStreamDepth != 0U) {
-        CompareAndUpdate(props.maxTaskNumPerStream, iniAttrs.normalStreamDepth, "maxTaskNumPerStream");
+        props.maxTaskNumPerStream = iniAttrs.normalStreamDepth;
     }
 
     SET_DEV_PROPERTIES(chipTypeValue, props);

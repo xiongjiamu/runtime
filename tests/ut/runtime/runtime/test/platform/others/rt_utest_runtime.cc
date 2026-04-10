@@ -26,6 +26,12 @@
 
 #undef private
 
+namespace cce {
+namespace runtime {
+void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs);
+}
+}
+
 using namespace testing;
 using namespace cce::runtime;
 #define PROF_AICPU_MODEL_MASK            0x4000000000000000ULL
@@ -215,6 +221,39 @@ TEST_F(ChipRuntimeTest, UpdateDevPropertiesFromIniAttrs_PartialOverride)
 
     // Restore original props
     SET_DEV_PROPERTIES(CHIP_CLOUD, origProps);
+}
+
+TEST_F(ChipRuntimeTest, ParseIniFile_Success)
+{
+    RtIniAttributes iniAttrs = {};
+    ParseIniFile("LLT_ParseIniFile_Success", iniAttrs);
+
+    EXPECT_EQ(iniAttrs.normalStreamNum, 64U);
+    EXPECT_EQ(iniAttrs.normalStreamDepth, 8192U);
+    EXPECT_EQ(iniAttrs.hugeStreamNum, 16U);
+    EXPECT_EQ(iniAttrs.hugeStreamDepth, 4096U);
+}
+
+TEST_F(ChipRuntimeTest, ParseIniFile_MixedInvalidInput_KeepDefaultForBadFields)
+{
+    RtIniAttributes iniAttrs = {};
+    ParseIniFile("LLT_ParseIniFile_Mixed", iniAttrs);
+
+    EXPECT_EQ(iniAttrs.normalStreamNum, 0U);
+    EXPECT_EQ(iniAttrs.normalStreamDepth, 0U);
+    EXPECT_EQ(iniAttrs.hugeStreamNum, 0U);
+    EXPECT_EQ(iniAttrs.hugeStreamDepth, 256U);
+}
+
+TEST_F(ChipRuntimeTest, ParseIniFile_QueryError_SkipRemainingFields)
+{
+    RtIniAttributes iniAttrs = {};
+    ParseIniFile("LLT_ParseIniFile_QueryError", iniAttrs);
+
+    EXPECT_EQ(iniAttrs.normalStreamNum, 0U);
+    EXPECT_EQ(iniAttrs.normalStreamDepth, 0U);
+    EXPECT_EQ(iniAttrs.hugeStreamNum, 0U);
+    EXPECT_EQ(iniAttrs.hugeStreamDepth, 0U);
 }
 
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)

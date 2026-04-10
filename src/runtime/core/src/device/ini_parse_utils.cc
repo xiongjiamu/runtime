@@ -8,55 +8,70 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "ini_parse_utils.h"
+#include "../../../inc/device/ini_parse_utils.h"
 
 #include <cinttypes>
 #include <string>
 
-#include "platform/platform_info.h"
+#include "platform_manager_v2.h"
 
 namespace cce {
 namespace runtime {
 
-static uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldName)
+namespace {
+struct StreamFieldConfig {
+    const char* fieldName;
+    uint32_t RtIniAttributes::*target;
+};
+
+constexpr StreamFieldConfig kStreamFieldConfigs[] = {
+    {"normal_stream_num", &RtIniAttributes::normalStreamNum},
+    {"normal_stream_depth", &RtIniAttributes::normalStreamDepth},
+    {"huge_stream_num", &RtIniAttributes::hugeStreamNum},
+    {"huge_stream_depth", &RtIniAttributes::hugeStreamDepth},
+};
+} // namespace
+
+static int32_t ReadIniUint32(const std::string& socVersion, const char* fieldName, uint32_t& value)
 {
+    value = 0U;
     std::string strValue;
-    if (!platInfos->GetPlatformRes("SoCInfo", fieldName, strValue)) {
-        return 0U;
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socVersion, "SoCInfo", fieldName, strValue);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
     }
     try {
         const uint64_t val64 = std::stoull(strValue);
         if (val64 > UINT32_MAX) {
             RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%" PRIu64 "] exceeds uint32 max, keep default value.",
                 fieldName, val64);
-            return 0U;
+            return RT_ERROR_NONE;
         }
-        return static_cast<uint32_t>(val64);
+        value = static_cast<uint32_t>(val64);
+        return RT_ERROR_NONE;
     } catch (...) {
         RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%s] is invalid, keep default value.", fieldName,
             strValue.c_str());
     }
-    return 0U;
+    return RT_ERROR_NONE;
 }
 
-static void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInfos)
+static void GetStreamSpecFromIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)
 {
-    const uint32_t normalNum = ReadIniUint32(platInfos, "normal_stream_num");
-    const uint32_t normalDepth = ReadIniUint32(platInfos, "normal_stream_depth");
-    const uint32_t hugeNum = ReadIniUint32(platInfos, "huge_stream_num");
-    const uint32_t hugeDepth = ReadIniUint32(platInfos, "huge_stream_depth");
-
-    if (normalNum != 0U) {
-        iniAttrs.normalStreamNum = normalNum;
-    }
-    if (normalDepth != 0U) {
-        iniAttrs.normalStreamDepth = normalDepth;
-    }
-    if (hugeNum != 0U) {
-        iniAttrs.hugeStreamNum = hugeNum;
-    }
-    if (hugeDepth != 0U) {
-        iniAttrs.hugeStreamDepth = hugeDepth;
+    for (const auto& fieldConfig : kStreamFieldConfigs) {
+        uint32_t value = 0U;
+        const int32_t ret = ReadIniUint32(socVersion, fieldConfig.fieldName, value);
+        if (ret == RT_ERROR_NOT_FOUND) {
+            continue;
+        }
+        if (ret != RT_ERROR_NONE) {
+            RT_LOG(
+                RT_LOG_WARNING, "GetSocSpec failed for socVersion[%s], ret=%d, skip ini parse.", socVersion.c_str(), ret);
+            return;
+        }
+        if (value != 0U) {
+            iniAttrs.*(fieldConfig.target) = value;
+        }
     }
 
     RT_LOG(
@@ -71,19 +86,7 @@ void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)
         return;
     }
 
-    if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
-        RT_LOG(RT_LOG_WARNING, "InitializePlatformInfo failed, skip ini parse.");
-        return;
-    }
-
-    fe::OptionalInfos optInfos;
-    fe::PlatFormInfos platInfos;
-    if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) {
-        RT_LOG(RT_LOG_WARNING, "GetPlatformInfos failed for socVersion[%s], skip ini parse.", socVersion.c_str());
-        return;
-    }
-
-    InitStreamInfo(iniAttrs, &platInfos);
+    GetStreamSpecFromIniFile(socVersion, iniAttrs);
 }
 
 } // namespace runtime
