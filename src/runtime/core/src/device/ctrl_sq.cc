@@ -99,8 +99,9 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     const uint32_t idx = static_cast<uint32_t>(msgType);
     uint32_t pos = 0xFFFFU;
     stream_->StreamLock();
-    // TODO:确认用AllocTaskInfoForCapture 还是AllocTaskInfo?
-    error = AllocTaskInfo(&taskInfo, stream_, pos);
+    // TODO:确认用AllocTaskInfoForCapture 还是AllocTaskInfo
+    Stream *dstStm = stm;
+    error = AllocTaskInfoForCapture(&taskInfo, stream_, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stream_->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stream_->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
@@ -118,12 +119,12 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
                                 "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
     stream_->StreamUnLock();
     if (taskInfo != nullptr) {
-        SET_THREAD_TASKID_AND_STREAMID(stream_->Id_(), taskInfo->taskSn);
+        // TODO:这里不要SET_THREAD_TASKID_AND_STREAMID,需要的单独处理
         if (msgId != nullptr) {
             *msgId = taskInfo->taskSn;
         }
     }
-    
+    // TODO:SubmitTaskPostProc 确认要不要
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
@@ -239,15 +240,16 @@ rtError_t CtrlSQ::SendModelBindMsg(Stream * const dftStm, Model * const mdl, Str
 }
 
 /*
-    A5上没使用 不支持归一
+    A5上没使用
 */
-rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
+rtError_t CtrlSQ::SendModelAbortMsg(Stream * const dftStm, Model * const mdl)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_MODEL_ABORT, mdl, GetStream(), RT_MODEL_HEAD_STREAM, 0U };
     
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_ABORT, param, nullptr);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_ABORT, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -259,7 +261,8 @@ rtError_t CtrlSQ::SendModelLoadCompleteMsg(Stream * const dftStm, const Model * 
 {
     const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
-    GetStream()->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
+    // TODO:确认是否可以删除
+    // GetStream()->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_MODEL_PRE_PROC, RtPtrToUnConstPtr<Model *>(mdl), GetStream(), RT_MODEL_HEAD_STREAM, firstTaskId };
     
@@ -293,7 +296,6 @@ rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
     param.datadumpLoadInfoParam = datadumpLoadInfoParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, dftStm);
-    // TODO: dftStm->SetErrCode(0U); 丢失,非david 要做
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -310,7 +312,6 @@ rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
     param.aicpuInfoLoadParam = aicpuInfoLoadParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, dftStm);
-    // TODO: dftStm->SetErrCode(0U); 丢失,非david 要做
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
