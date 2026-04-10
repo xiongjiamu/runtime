@@ -264,7 +264,7 @@ TEST_F(ApiTest, rtEventDestroySync_test2)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -293,7 +293,7 @@ TEST_F(ApiTest, rtEventDestroySync_test4)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
@@ -2409,9 +2409,8 @@ TEST_F(ApiTest, model_switch_stream_ex_impl)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api.StreamSwitchEx(
-        (void*)devMem, RT_EQUAL, (void*)devMem_target, rt_ut::UnwrapOrNull<Stream>(streamB),
-        rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
+    error = api.StreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target,
+        rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2473,9 +2472,8 @@ TEST_F(ApiTest, model_switch_stream_ex_log)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiErrorDeco_->StreamSwitchEx(
-        (void*)devMem, RT_EQUAL, (void*)devMem_target, rt_ut::UnwrapOrNull<Stream>(streamB),
-        rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
+    error = apiErrorDeco_->StreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target,
+        rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -5804,7 +5802,7 @@ TEST_F(ApiTest, api_register_all_kernel)
 TEST_F(ApiTest, api_mem_and_buf_test)
 {
     rtError_t error;
-    Api* api = Api::Instance();
+    Api *api = Api::Instance();
     ApiDecorator apiDec(api);
     Stream *stream = rt_ut::UnwrapOrNull<Stream>(stream_);
     char grpName[] = "group";

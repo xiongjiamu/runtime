@@ -100,7 +100,7 @@ drvError_t drvDeviceGetIndexByPhyId_stub1001(uint32_t phyId, uint32_t *devIndex)
 
 TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
 {
-    Notify* notify = nullptr;
+    Notify *notify = nullptr;
     ApiImpl apiImpl;
     rtError_t error;
     int32_t device_id = 0;
@@ -115,7 +115,7 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    Runtime* runtime = (Runtime*)Runtime::Instance();
+    Runtime *runtime = (Runtime *)Runtime::Instance();
     rtChipType_t originType = runtime->GetChipType();
     runtime->SetChipType(CHIP_910_B_93);
     GlobalContainer::SetRtChipType(CHIP_910_B_93);
@@ -144,7 +144,7 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info)
 
 TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info_with_flag_two)
 {
-    Notify* notify = nullptr;
+    Notify *notify = nullptr;
     ApiImpl apiImpl;
     rtError_t error;
     int32_t device_id = 0;
@@ -159,7 +159,7 @@ TEST_F(CloudV2ApiImplSpecTest, get_notify_phy_info_with_flag_two)
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    Runtime* runtime = (Runtime*)Runtime::Instance();
+    Runtime *runtime = (Runtime *)Runtime::Instance();
     rtChipType_t originType = runtime->GetChipType();
     runtime->SetChipType(CHIP_910_B_93);
     GlobalContainer::SetRtChipType(CHIP_910_B_93);
@@ -238,8 +238,7 @@ TEST_F(CloudV2ApiImplSpecTest, ModelTaskUpdateFail_001)
 
     InitEmbeddedInnerHandle<Stream>(desStm);
     InitEmbeddedInnerHandle<Stream>(sinkStm);
-    error = rtModelTaskUpdate(
-        reinterpret_cast<rtStream_t>(desStm->GetInnerHandle()), desTaskId,
+    error = rtModelTaskUpdate(reinterpret_cast<rtStream_t>(desStm->GetInnerHandle()), desTaskId,
         reinterpret_cast<rtStream_t>(sinkStm->GetInnerHandle()), &para);
     EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
 
@@ -398,8 +397,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_TASK_UPDATE_TEST_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtFree(devMemSrc);
     rtFree(devMem);
-
-    Stream* desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
+ 
+    Stream *desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
     Stream *sinkStream = rt_ut::UnwrapOrNull<Stream>(sinkStm);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -540,8 +539,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE)
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     GlobalMockObject::verify();
-
-    Stream* desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
+ 
+    Stream *desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
     Stream *sinkStream = rt_ut::UnwrapOrNull<Stream>(sinkStm);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -633,8 +632,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_RESTORE2)
         .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(&task1));
     MOCKER_CPP(&DeviceSnapshot::OpMemoryRestore).stubs().will(returnValue(RT_ERROR_NONE));
-
-    Stream* desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
+ 
+    Stream *desStream = rt_ut::UnwrapOrNull<Stream>(desStm);
     Stream *sinkStream = rt_ut::UnwrapOrNull<Stream>(sinkStm);
     MOCKER_CPP_VIRTUAL(desStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(sinkStream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
@@ -950,7 +949,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Device* dev2 = curCtx->DefaultStream_()->Device_();
     MOCKER_CPP_VIRTUAL(dev2, &Device::GetDevRunningState)
-        .stubs()
-        .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
-        .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    .stubs()
+    .will(returnValue((uint32_t)DEV_RUNNING_NORMAL))
+    .then(returnValue((uint32_t)DEV_RUNNING_DOWN));
 }

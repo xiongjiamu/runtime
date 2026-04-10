@@ -50,7 +50,8 @@ rtError_t rtModelExecuteSync(rtModel_t mdl, rtStream_t stm, uint32_t flag, int32
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t error = apiInstance->ModelExecute(RtPtrToPtr<Model*>(mdl), exeStream, flag, timeout);
+    const rtError_t error = apiInstance->ModelExecute(RtPtrToPtr<Model *>(mdl),
+        exeStream, flag, timeout);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -71,8 +72,8 @@ rtError_t rtsModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, bindStream, true);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
-        (bindStream != nullptr) && ((bindStream->Flags() & RT_STREAM_PERSISTENT) == 0), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((bindStream != nullptr) &&
+        ((bindStream->Flags() & RT_STREAM_PERSISTENT) == 0), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1001, "Non-persistent stream cannot be bound to a model.");
     if ((bindStream != nullptr) && (bindStream->GetModelNum() != 0)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1007, bindStream->Id_(),
@@ -138,7 +139,7 @@ rtError_t rtsModelExecuteAsync(rtModel_t mdl, rtStream_t stm)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t error = apiInstance->ModelExecuteAsync(RtPtrToPtr<Model*>(mdl), exeStream);
+    const rtError_t error = apiInstance->ModelExecuteAsync(RtPtrToPtr<Model *>(mdl), exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

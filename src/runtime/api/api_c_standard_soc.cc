@@ -66,7 +66,8 @@ rtError_t rtWriteValuePtr(void * const writeValueInfo, rtStream_t const stm, voi
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t error = apiInstance->WriteValuePtr(writeValueInfo, exeStream, pointedAddr);
+    const rtError_t error = 
+        apiInstance->WriteValuePtr(writeValueInfo, exeStream, pointedAddr);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -178,7 +179,7 @@ rtError_t rtRDMASend(uint32_t sqIndex, uint32_t wqeIndex, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    Api* const apiInstance = Api::Instance();
+    Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -197,7 +198,7 @@ rtError_t rtRDMADBSend(uint32_t dbIndex, uint64_t dbInfo, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    Api* const apiInstance = Api::Instance();
+    Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const Runtime * const rt = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rt);
@@ -384,8 +385,8 @@ rtError_t rtLaunchKernelExByFuncHandle(rtFuncHandle funcHandle, rtLaunchConfig_t
     rtLaunchArgs_t* args = RtPtrToPtr<rtLaunchArgs_t*>(argsHandle);
     rtArgsEx_t *argsInfo = &(args->argsInfo);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t ret =
-        apiInstance->LaunchKernelV3(RtPtrToPtr<Kernel*>(funcHandle), argsInfo, exeStream, launchConfig);
+    const rtError_t ret = apiInstance->LaunchKernelV3(RtPtrToPtr<Kernel *>(funcHandle), argsInfo,
+        exeStream, launchConfig);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -412,17 +413,16 @@ rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t *reduceInfo, const rtStr
         ret = apiInstance->CtxGetOverflowAddr(&overflowAddr);
         ERROR_RETURN_WITH_EXT_ERRCODE(ret);
         RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-        ret = apiInstance->ReduceAsyncV2(
-            reduceInfo->dst, reduceInfo->src, reduceInfo->count, reduceInfo->kind, reduceInfo->type, exeStream,
-            overflowAddr);
+        ret = apiInstance->ReduceAsyncV2(reduceInfo->dst, reduceInfo->src, reduceInfo->count, reduceInfo->kind,
+            reduceInfo->type, exeStream, overflowAddr);
         ERROR_RETURN_WITH_EXT_ERRCODE(ret);
 
         return ACL_RT_SUCCESS;
     }
 
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    ret = apiInstance->ReduceAsync(
-        reduceInfo->dst, reduceInfo->src, reduceInfo->count, reduceInfo->kind, reduceInfo->type, exeStream, nullptr);
+    ret = apiInstance->ReduceAsync(reduceInfo->dst, reduceInfo->src, reduceInfo->count,
+        reduceInfo->kind, reduceInfo->type, exeStream, nullptr);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
 
     return ACL_RT_SUCCESS;
@@ -683,7 +683,7 @@ rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, streamPtr);
-    const rtError_t error = apiInstance->StreamAddToModel(streamPtr, static_cast<Model*>(captureMdl));
+    const rtError_t error = apiInstance->StreamAddToModel(streamPtr, static_cast<Model *>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -735,7 +735,8 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, streamPtr);
-    const rtError_t error = apiInstance->StreamEndCapture(streamPtr, RtPtrToPtr<Model**>(captureMdl));
+    const rtError_t error = apiInstance->StreamEndCapture(streamPtr,
+                                                          RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -757,7 +758,8 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, streamPtr);
-    const rtError_t error = apiInstance->StreamGetCaptureInfo(streamPtr, status, RtPtrToPtr<Model**>(captureMdl));
+    const rtError_t error = apiInstance->StreamGetCaptureInfo(streamPtr, status,
+                                                              RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1234,9 +1236,8 @@ rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtServerPid *
         
     RT_GET_AND_VALIDATE_OBJECT(notify, Notify, notifyPtr);
     for (size_t i = 0; i < num; i++) {
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
-            (serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE, ErrorCode::EE1004, __func__,
-            "serverPids[" + std::to_string(i) + "].pid");
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((serverPids[i].pid == nullptr), RT_ERROR_INVALID_VALUE, ErrorCode::EE1004,
+            __func__, "serverPids[" + std::to_string(i) + "].pid" );
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((serverPids[i].num != 1UL), RT_ERROR_INVALID_VALUE, ErrorCode::EE1003,
             __func__, serverPids[i].num, "serverPids[" + std::to_string(i) + "].num", "1");
         const rtError_t ret = rtSetIpcNotifySuperPodPid(notifyPtr->GetIpcName().c_str(), serverPids[i].sdid, serverPids[i].pid[0U]);
@@ -1323,7 +1324,7 @@ rtError_t rtIpcGetEventHandle(rtEvent_t event, rtIpcEventHandle_t *handle)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(event, Event, eventPtr);
-    const rtError_t error = apiInstance->IpcGetEventHandle(static_cast<IpcEvent*>(eventPtr), handle);
+    const rtError_t error = apiInstance->IpcGetEventHandle(static_cast<IpcEvent *>(eventPtr), handle);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return error;
@@ -1512,12 +1513,12 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(numStreams, RT_ERROR_INVALID_VALUE);
     if (streams == nullptr) {
-        const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model*>(mdl), nullptr, numStreams);
+        const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), nullptr, numStreams);
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
         return ACL_RT_SUCCESS;
     }
-    std::vector<Stream*> streamVec(*numStreams, nullptr);
-    const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model*>(mdl), streamVec.data(), numStreams);
+    std::vector<Stream *> streamVec(*numStreams, nullptr);
+    const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), streamVec.data(), numStreams);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     for (uint32_t i = 0U; i < *numStreams; ++i) {
         streams[i] = (streamVec[i] == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(streamVec[i]->GetInnerHandle());
@@ -1542,7 +1543,8 @@ rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numT
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, streamPtr);
-    const rtError_t error = apiInstance->StreamGetTasks(streamPtr, static_cast<void**>(tasks), numTasks);
+    const rtError_t error = apiInstance->StreamGetTasks(streamPtr, static_cast<void **>(tasks),
+                                                        numTasks);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
