@@ -3776,6 +3776,7 @@ rtError_t ApiErrorDecorator::LabelGotoEx(Label * const lbl, Stream * const stm)
 rtError_t ApiErrorDecorator::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
     const uint32_t dstMax)
 {
+    ZERO_RETURN_AND_MSG_OUTER(labelNumber);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
 
