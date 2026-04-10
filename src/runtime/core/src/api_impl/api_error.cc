@@ -6032,7 +6032,28 @@ rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* c
             "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = %zu.", 
             i, attrsIdxs[i], count);
     }
-    return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
+
+    bool isD2HorH2DInvolvePageableMemory = false;
+    rtError_t error = RT_ERROR_NONE;
+    for (size_t i = 0U; i < count; i++) {
+        isD2HorH2DInvolvePageableMemory = false;
+        rtMemcpyKind_t copyKind = RT_MEMCPY_RESERVED;
+        error = MemcpyAsyncCheckLocation(true, copyKind, srcs[i], dsts[i], false, isD2HorH2DInvolvePageableMemory);
+        COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error,
+        "MemcpyAsyncBatch check src or dst location failed, copyKind=%d", copyKind);
+        if (isD2HorH2DInvolvePageableMemory) {
+            break;
+        }
+    }
+
+    if (isD2HorH2DInvolvePageableMemory) {
+        error = StreamSynchronize(stm, -1);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", streamId);
+        return impl_->MemcpyBatch(dsts, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx);
+    } else {
+        return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
+    }    
 }
 
 rtError_t ApiErrorDecorator::GetCmoDescSize(size_t *size)
