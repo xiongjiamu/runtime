@@ -42,6 +42,8 @@ void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
 
     Device *dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
     COND_RETURN_VOID(dev == nullptr, "dev is nullptr");
+    // 判断下非ms级快恢场景
+    (void)dev->ParseSimdPrintInfoWithLock();
 
     auto& exceptionRegMap = dev->GetExceptionRegMap();
     std::pair<uint32_t, uint32_t> key = {exceptionInfo->streamid, exceptionInfo->taskid};
