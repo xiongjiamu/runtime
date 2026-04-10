@@ -181,7 +181,9 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->dbNum != UB_DOORBELL_NUM_MIN) && (dbInfo->dbNum != UB_DOORBELL_NUM_MAX), 
         RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
-        ZERO_RETURN_AND_MSG_OUTER(dbInfo->info[0].dieId);
+        for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
+            ZERO_RETURN_AND_MSG_OUTER(static_cast<uint32_t>(dbInfo->info[i].dieId));
+        }
     }
     if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
         COND_RETURN_OUT_ERROR_MSG_CALL((dbInfo->info[0].dieId == dbInfo->info[1].dieId) &&
@@ -201,7 +203,7 @@ rtError_t ApiErrorDecorator::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream 
         (wqeInfo->wqeSize == 1 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MAX_LEN), RT_ERROR_INVALID_VALUE,
         "Invalid parameter. wqeSize:%u and wqePtrLen:%u do not match.", wqeInfo->wqeSize, wqeInfo->wqePtrLen);
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
-        ZERO_RETURN_AND_MSG_OUTER(wqeInfo->dieId);
+        ZERO_RETURN_AND_MSG_OUTER(static_cast<uint32_t>(wqeInfo->dieId));
     }
     return impl_->UbDirectSend(wqeInfo, stm);
 }
@@ -275,7 +277,9 @@ rtError_t ApiErrorDecorator::FusionLaunch(void * const fusionInfo, Stream * cons
             static_cast<uint32_t>(subKernelType), idx, RT_FUSION_END);
         if ((subKernelType == RT_FUSION_CCU) &&
             (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D))) {
-            ZERO_RETURN_AND_MSG_OUTER(fusionTask->subTask[idx].task.ccuInfo.dieId);
+            for (uint32_t i = 0; i < fusionTask->subTask[idx].task.ccuInfo.taskNum; i++) {
+                ZERO_RETURN_AND_MSG_OUTER(fusionTask->subTask[idx].task.ccuInfo.ccuTaskInfo[i].dieId);
+            }
         }
 
         fusionList += g_fusionSubTypeStr[subKernelType];
