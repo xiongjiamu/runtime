@@ -243,6 +243,7 @@ rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
 rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
     COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
     
@@ -255,6 +256,7 @@ rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtM
 rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR(handleType != RT_MEM_HANDLE_TYPE_POSIX, RT_ERROR_INVALID_VALUE, "The handleType parameter must be RT_MEM_HANDLE_TYPE_POSIX.");
     COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
     // create a soma ipc mempool
@@ -293,7 +295,7 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
     uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
     rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");
-    *ptr = va;
+    *ptr = RtValueToPtr<void *>(va);
     error = NpuDriver::MemPoolImportPointer(importMemPool->DeviceId(), importMemPool->MemPoolId(), exportData);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;

@@ -579,7 +579,7 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Normal)
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    uint64_t shareableHandle = -1;
+    int shareableHandle = -1;
     // void *shareableHandle = nullptr;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -606,7 +606,7 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Failed)
     size_t totalSize = (16UL * 1024 * 1024 * 1024);
     poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
 
-    uint64_t shareableHandle = -1;
+    int shareableHandle = -1;
     // void *shareableHandle = nullptr;
     rtError_t error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -656,6 +656,8 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_IPCAccess)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = mempool->TrimTo(0);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
     Segment seg = Segment(1, 1);
     Segment *segx = &seg;
     ReuseFlag f = ReuseFlag::REUSE_FLAG_STANDARD;
@@ -681,7 +683,7 @@ TEST_F(SomaTest, sharing_pointer)
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    uint64_t shareableHandle = -1;
+    int shareableHandle = -1;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -703,6 +705,7 @@ TEST_F(SomaTest, sharing_pointer)
     error = rtMemPoolImportPointer(&ptr1, importMemPool, &exportdata);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = rtMemPoolFreeAsync(ptr1, streamId);
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
