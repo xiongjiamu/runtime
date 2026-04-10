@@ -38,9 +38,7 @@ rtError_t CtrlSQ::Setup()
         RT_LOG(RT_LOG_INFO, "CtrlSQ not support");
         return RT_ERROR_NONE;
     }
-    if (device_->IsDavidPlatform()) {
-        RegCtrlMsgInitFuncDavid();
-    }
+
     // alloc resource: sq cq stream id
     stream_ = StreamFactory::CreateStream(device_, 0U, RT_STREAM_PRIMARY_DEFAULT);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stream_ == nullptr, RT_ERROR_STREAM_NEW,
@@ -153,13 +151,6 @@ void CtrlSQ::RegCtrlMsgInitFunc(void) const
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_SET_OVERFLOW_SWITCH)] = &CtrlMsgOverflowSwitchSetInit;
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY)] = &CtrlMsgAicpuModelInit;
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG)] = &CtrlMsgSetStreamTagInit;
-}
-
-void CtrlSQ::RegCtrlMsgInitFuncDavid(void) const
-{
-    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_BIND_STREAM)] = &CtrlMsgDavidModelTaskInit;
-    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM)] = &CtrlMsgDavidModelTaskInit;
-    ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MODEL_LOAD_COMPLETE)] = &CtrlMsgDavidModelTaskInit;
 }
 
 rtError_t CtrlSQ::SendStreamClearMsg(Stream * const dftStm, const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
@@ -302,7 +293,7 @@ rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
     param.datadumpLoadInfoParam = datadumpLoadInfoParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, dftStm);
-    // TODO: dftStm->SetErrCode(0U); 丢失
+    // TODO: dftStm->SetErrCode(0U); 丢失,非david 要做
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -319,6 +310,7 @@ rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
     param.aicpuInfoLoadParam = aicpuInfoLoadParam;
     param.sendParam.callback = callback;
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, dftStm);
+    // TODO: dftStm->SetErrCode(0U); 丢失,非david 要做
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();

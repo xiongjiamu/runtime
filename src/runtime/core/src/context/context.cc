@@ -1638,8 +1638,7 @@ rtError_t Context::DebugRegister(Model * const mdl, const uint32_t flag, const v
 
     RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
     error = device_->GetCtrlSQ().SendDebugRegisterMsg(dftStm, param, taskGenCallback_, streamId, taskId);
-    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
-
+    ERROR_RETURN_MSG_INNER(RT_ERROR_DEBUG_REGISTER_FAILED, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
     mdl->SetDebugRegister(true);
     return error;
 }
@@ -1654,7 +1653,7 @@ rtError_t Context::DebugUnRegister(Model * const mdl)
 
     RtDebugUnRegisterParam param = {mdl->Id_()};
     rtError_t error = device_->GetCtrlSQ().SendDebugUnRegisterMsg(dftStm, param, taskGenCallback_);
-    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
+    ERROR_RETURN_MSG_INNER(RT_ERROR_DEBUG_REGISTER_FAILED, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
 
     mdl->SetDebugRegister(false);
     return error;
