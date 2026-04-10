@@ -100,7 +100,7 @@ rtError_t RawDevice::AllocStackPhyBaseDavid()
         stackPhyBase32kAlign_ = stackPhyBase32k_;
         return RT_ERROR_NONE;
     }
-    constexpr uint64_t stackPhySize = static_cast<uint64_t>(scalerBufSize + STACK_PHY_BASE_ALIGN_LEN);
+    const uint64_t stackPhySize = static_cast<uint64_t>(scalerBufSize + STACK_PHY_BASE_ALIGN_LEN);
     error = driver_->DevMemAlloc(&stackPhyBase32k_,
         stackPhySize, RT_MEMORY_DDR, deviceId_);
     COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr), error,
