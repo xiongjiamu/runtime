@@ -725,11 +725,10 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(captureMdl, RT_ERROR_INVALID_VALUE);
-    Model *realModel = nullptr;
     const rtError_t error = apiInstance->StreamEndCapture(static_cast<Stream *>(stm),
-                                                          &realModel);
+                                                          RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    Model *realModel = static_cast<Model *>(*captureMdl);
     *captureMdl = reinterpret_cast<rtModel_t>(realModel->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
