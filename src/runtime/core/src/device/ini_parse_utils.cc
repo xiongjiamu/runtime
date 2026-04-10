@@ -10,6 +10,7 @@
 
 #include "ini_parse_utils.h"
 
+#include <cinttypes>
 #include <string>
 
 #include "platform/platform_info.h"
@@ -24,13 +25,13 @@ static uint32_t ReadIniUint32(fe::PlatFormInfos* platInfos, const char* fieldNam
         return 0U;
     }
     try {
-        const unsigned long long ullVal = std::stoull(strValue);
-        if (ullVal > UINT32_MAX) {
-            RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%llu] exceeds uint32 max, keep default value.", fieldName,
-                ullVal);
+        const uint64_t val64 = std::stoull(strValue);
+        if (val64 > UINT32_MAX) {
+            RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%" PRIu64 "] exceeds uint32 max, keep default value.",
+                fieldName, val64);
             return 0U;
         }
-        return static_cast<uint32_t>(ullVal);
+        return static_cast<uint32_t>(val64);
     } catch (...) {
         RT_LOG(RT_LOG_WARNING, "ini field[%s] value[%s] is invalid, keep default value.", fieldName,
             strValue.c_str());
