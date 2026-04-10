@@ -98,7 +98,7 @@ static void ConstructDavidAsyncUbDbSqe(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->jettyId1 = memcpyAsyncTaskInfo->ubDma.jettyId;
     sqe->funcId1 = memcpyAsyncTaskInfo->ubDma.functionId;
     sqe->dieId1 = memcpyAsyncTaskInfo->ubDma.dieId;
-    sqe->piValue1 = 1U;
+    sqe->piValue1 = memcpyAsyncTaskInfo->ubDma.pi;
 
     PrintDavidSqe(command, "ModelByUb UbDbSend");
 
@@ -149,7 +149,12 @@ void ConstructDavidSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtDavidSqe_t
             if (stream->GetBindFlag()) {
                 ConstructDavidAsyncUbDbSqe(taskInfo, davidSqe);
             } else {
-                ConstructDavidAsyncDmaSqe(taskInfo, davidSqe, sqBaseAddr);
+                if (memcpyAsyncTaskInfo->copyMethod == RT_ASYNC_CPY_2D ||
+                    memcpyAsyncTaskInfo->copyMethod == RT_ASYNC_CPY_BATCH) {
+                    ConstructDavidAsyncUbDbSqe(taskInfo, davidSqe);
+                } else {
+                    ConstructDavidAsyncDmaSqe(taskInfo, davidSqe, sqBaseAddr);
+                }
             }
         } else if (IsPcieDma(memcpyAsyncTaskInfo->copyType)) {
             ConstructDavidPcieDmaSqe(taskInfo, davidSqe, sqBaseAddr);
@@ -166,6 +171,109 @@ void ConstructDavidSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtDavidSqe_t
         taskInfo->stream->Device_()->Id_(), static_cast<int32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id),
         memcpyAsyncTaskInfo->copyType);
 }
+
+rtError_t ConvertAsyncDma2D(TaskInfo * const taskInfo2D, void *const dst, const uint64_t dstPitch,
+                                const void *const src, const uint64_t srcPitch, const uint64_t width,
+                                const uint64_t height, const uint64_t fixedSize)
+{
+    bool isUbMode = Runtime::Instance()->GetConnectUbFlag() ? true : false;
+    if (!isUbMode) {
+        RT_LOG(RT_LOG_ERROR, "pcie does not support");
+        return RT_ERROR_INVALID_VALUE;
+    }   
+
+    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo2D->u.memcpyAsyncTaskInfo);
+    Stream * const stream = taskInfo2D->stream;
+    Driver * const driver = taskInfo2D->stream->Device_()->Driver_();
+    const uint32_t devId = stream->Device_()->Id_();
+    AsyncDmaWqeInputInfo2D input;
+    (void)memset_s(&input, sizeof(AsyncDmaWqeInputInfo2D), 0, sizeof(AsyncDmaWqeInputInfo2D));
+    memcpyAsyncTaskInfo->ubDma.isUbAsyncMode = true;
+
+    input.tsId = stream->Device_()->DevGetTsId();
+    input.sqId = stream->GetSqId();
+    input.dst = dst;
+    input.dpitch = dstPitch;
+    input.src = const_cast<void *>(src);
+    input.spitch = srcPitch;
+    input.width = width;
+    input.height = height;
+    input.fixedSize = fixedSize;
+    AsyncDmaWqeOutputInfo output;
+    (void)memset_s(&output, sizeof(AsyncDmaWqeOutputInfo), 0, sizeof(AsyncDmaWqeOutputInfo));
+    const rtError_t error = driver->CreateAsyncDmaWqe2D(devId, input, &output);
+    ERROR_RETURN_MSG_INNER(error, "drv create asyncDmaWqe2D failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+    memcpyAsyncTaskInfo->ubDma.jettyId = output.jettyId;
+    memcpyAsyncTaskInfo->ubDma.functionId = output.functionId;
+    memcpyAsyncTaskInfo->ubDma.dieId = output.dieId;
+    memcpyAsyncTaskInfo->ubDma.pi = output.pi;
+    memcpyAsyncTaskInfo->ubDma.fixedSize = output.fixedSize;
+    memcpyAsyncTaskInfo->size = output.fixedSize;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ConvertAsyncDmaBatch(TaskInfo * const taskInfo, void** const dsts, 
+    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedCnt)
+{
+    bool isUbMode = Runtime::Instance()->GetConnectUbFlag() ? true : false;
+    if (!isUbMode) {
+        RT_LOG(RT_LOG_ERROR, "pcie does not support");
+        return RT_ERROR_INVALID_VALUE;
+    }   
+
+    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream * const stream = taskInfo->stream;
+    Driver * const driver = taskInfo->stream->Device_()->Driver_();
+    const uint32_t devId = stream->Device_()->Id_();
+    AsyncDmaWqeInputInfoBatch input;
+    (void)memset_s(&input, sizeof(AsyncDmaWqeInputInfoBatch), 0, sizeof(AsyncDmaWqeInputInfoBatch));
+    memcpyAsyncTaskInfo->ubDma.isUbAsyncMode = true;
+
+    input.tsId = stream->Device_()->DevGetTsId();
+    input.sqId = stream->GetSqId();
+    input.dsts = dsts;
+    input.srcs = srcs;
+    input.lens = const_cast<uint64_t *>(sizes);    
+    input.count = count;
+    input.fixedCnt = fixedCnt;
+    AsyncDmaWqeOutputInfo output;
+    (void)memset_s(&output, sizeof(AsyncDmaWqeOutputInfo), 0, sizeof(AsyncDmaWqeOutputInfo));
+    const rtError_t error = driver->CreateAsyncDmaWqeBatch(devId, input, &output);
+    ERROR_RETURN_MSG_INNER(error, "drv create asyncDmaWqeBatch failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+    memcpyAsyncTaskInfo->ubDma.jettyId = output.jettyId;
+    memcpyAsyncTaskInfo->ubDma.functionId = output.functionId;
+    memcpyAsyncTaskInfo->ubDma.dieId = output.dieId;
+    memcpyAsyncTaskInfo->ubDma.pi = output.pi;
+    memcpyAsyncTaskInfo->ubDma.fixedCnt = output.fixedCnt;
+    memcpyAsyncTaskInfo->size = output.fixedCnt;
+    return RT_ERROR_NONE;
+}
+
+rtError_t MemcpyAsyncBatchTaskInit(TaskInfo * const taskInfo, void** const dsts, 
+    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedSize)
+{
+    rtError_t error = MemcpyAsyncTaskCommonInit(taskInfo);
+    ERROR_RETURN_MSG_INNER(error, "MemcpyAsyncTaskCommonInit V3 failed, retCode=%#x.", error);
+
+    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream * const stream = taskInfo->stream;
+
+    if (stream->Device_()->IsDavidPlatform()) {
+        if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) { 
+            error = ConvertAsyncDmaBatch(taskInfo, dsts, srcs, sizes, count, fixedSize);
+            ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDmaBatch failed, retCode=%#x.", error);
+            memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
+        } else {
+            // 除DavidUbDma之外的其他情况不处理
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
 #endif
 
 }  // namespace runtime
