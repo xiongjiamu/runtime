@@ -83,7 +83,7 @@ static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t 
     args.input_len = sizeof(stars_dqs_ctrl_space_param_t);
     args.output_ptr = &res;
     args.output_len = sizeof(stars_dqs_ctrl_space_result_t);
-    
+
     const auto cmd = isInterChip ? STARS_IOCTL_CMD_DQS_INTER_CHIP_SPACE : STARS_IOCTL_CMD_DQS_CONTROL_SPACE;
     const rtError_t error = IoctlUtil::GetInstance().IoctlByCmd(cmd, &args);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ioctl failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -149,7 +149,7 @@ static void InvokeDestroyDqsCtrlSpace(const bool isInterChip, const int32_t stre
     const stars_ioctl_cmd_t cmd = isInterChip ?
         STARS_IOCTL_CMD_DQS_INTER_CHIP_SPACE : STARS_IOCTL_CMD_DQS_CONTROL_SPACE;
     const rtError_t error = IoctlUtil::GetInstance().IoctlByCmd(cmd, &args);
-    COND_LOG_ERROR((error != RT_ERROR_NONE), error, "ioctl failed, retCode=%#x", static_cast<uint32_t>(error))
+    COND_LOG_ERROR((error != RT_ERROR_NONE), "ioctl failed, retCode=%#x", static_cast<uint32_t>(error))
 }
 
 void StreamWithDqs::DestroyDqsCtrlSpace(void)
