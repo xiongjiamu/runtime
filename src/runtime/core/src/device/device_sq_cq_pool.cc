@@ -214,8 +214,8 @@ rtError_t DeviceSqCqPool::AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqI
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)FreeSqCqToDrv(sqCqInfo->sqId, sqCqInfo->cqId),
         "Failed to alloc sq reg addr, retCode=0x%#x.", static_cast<uint32_t>(error));
 
-    RT_LOG(RT_LOG_DEBUG, "Alloc SqCq: sq_id=%u, cq_id=%u, virtualAddr=%u, error=%u",
-        sqCqInfo->sqId, sqCqInfo->cqId, sqCqInfo->sqRegVirtualAddr, error);
+    RT_LOG(RT_LOG_DEBUG, "Alloc SqCq: sq_id=%u, cq_id=%u, error=%u",
+        sqCqInfo->sqId, sqCqInfo->cqId, error);
 
     return RT_ERROR_NONE;
 }

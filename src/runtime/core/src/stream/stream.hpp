@@ -1632,6 +1632,7 @@ protected:
     bool isSlaveStream_{false};                // 是否为slave stream
     bool isTsBind_{false};
     AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
+    struct sq_switch_stream_info *streamSwitchInfo_{nullptr};
 public:
     uint32_t fftsMemAllocCnt;
     uint32_t fftsMemFreeCnt;
@@ -1641,7 +1642,6 @@ public:
     std::list<Label *> labels_;
     std::vector<void *> recordDevMemAddr_;
     Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
-    struct sq_switch_stream_info *switchInfo_{nullptr};
 };
 
 inline void DeleteStream(Stream * &stm) {

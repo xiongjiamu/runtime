@@ -849,8 +849,8 @@ rtError_t Stream::InitAutoSplitBasicParams()
 {
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
     SetIsSupportASyncRecycle(false);
-    switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
-    COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
+    streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
+    COND_RETURN_ERROR(streamSwitchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
                 "new sq switch info failed, stream_id=%u.", Id_()); 
     return RT_ERROR_NONE;
 }
@@ -975,7 +975,7 @@ rtError_t Stream::SetupForAutoSplit()
     isFlowCtrl = false;
     BufferAllocator::OpenHugeBuff();
 
-    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, master_stream_id=%d, cur_stream_id=%d, sqId=%u, cqId=%u, deviceId=%u, sqeBufferSize=%u",
+    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, master_stream_id=%d, cur_stream_id=%d, sq_id=%u, cq_id=%u, deviceId=%u, sqeBufferSize=%u",
            GetExposedStreamId(), Id_(), sqId_, cqId_, device_->Id_(), sqeBufferSize_);
 
     StreamStateCallbackManager::Instance().Notify(this, true);
@@ -5124,12 +5124,12 @@ rtError_t Stream::ReBuildStreamId()
 {
     rtError_t error = RT_ERROR_NONE;
     if (GetSqBaseAddr() != 0U) {
-        switchInfo_[0].stream_id = UINT32_MAX;
-        switchInfo_[0].sq_id = GetSqId();
-        switchInfo_[0].sq_depth = GetSqDepth();
-        switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+        streamSwitchInfo_[0].stream_id = UINT32_MAX;
+        streamSwitchInfo_[0].sq_id = GetSqId();
+        streamSwitchInfo_[0].sq_depth = GetSqDepth();
+        streamSwitchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
         /* stream unbind sq */
-        error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, 1U);
+        error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), streamSwitchInfo_, 1U);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq failed, stream_id=%u, sq_id=%u, retCode=%#x.", Id_(), GetSqId(), static_cast<uint32_t>(error));
     }
     error = ReBuildDriverStreamResource();
