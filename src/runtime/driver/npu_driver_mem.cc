@@ -326,6 +326,18 @@ rtError_t NpuDriver::ReleaseMemAddress(void* devPtr)
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 
+typedef struct drv_mem_handle_debug {
+    int id;
+    uint32_t side;
+    uint32_t sdid;
+    uint32_t devid;
+    uint32_t module_id;
+    uint64_t pg_num;
+
+    uint32_t pg_type;
+    uint32_t phy_mem_type;
+} drv_mem_handle_debug;
+
 rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMemProp_t* prop, uint64_t flags)
 {
     drvError_t drvRet = DRV_ERROR_NONE;
@@ -353,8 +365,11 @@ rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMe
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
+        auto drv_mem_handle = RtPtrToPtr<drv_mem_handle_debug **>(handle);
         DRV_ERROR_PROCESS(drvRet, "[drv api]halMemCreate failed drvRetCode=%d, size=%zu(bytes), flags=%" PRIu64 ", %s",
-            static_cast<int32_t>(drvRet), size, flags, errorStr.c_str());
+            "\nDEBUG MEM: side=%u, sdid=%u, devid=%u, module_id=%u, pg_type=%u, mem_type=%u",
+            static_cast<int32_t>(drvRet), size, flags, errorStr.c_str(),
+            (*drv_mem_handle)->side, (*drv_mem_handle)->sdid, (*drv_mem_handle)->devid, (*drv_mem_handle)->module_id, (*drv_mem_handle)->pg_type, (*drv_mem_handle)->phy_mem_type);
         return rtErrorCode;
     }
 
