@@ -136,7 +136,8 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;

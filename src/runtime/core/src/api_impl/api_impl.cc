@@ -1967,9 +1967,8 @@ rtError_t ApiImpl::EventCreate(Event ** const evt, const uint64_t flag)
 
     if (flag != RT_EVENT_DEFAULT) {
         const rtError_t error = (*evt)->GenEventId();
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);
-                               , "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x", dev->Id_(),
-                               dev->DevGetTsId(), error);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+            "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x", dev->Id_(), dev->DevGetTsId(), error);
     }
     InitEmbeddedInnerHandle<Event>(*evt);
     return RT_ERROR_NONE;
@@ -8533,11 +8532,9 @@ rtError_t ApiImpl::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t c
         error = CheckMemCpyAttr(dsts[i], srcs[i], memAttr, dstAttr, srcAttr);
         realDstLoc = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
         realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(
-            error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
             "Failed to verify %zuth memory pair attributes. retCode=%#x", i, static_cast<uint32_t>(error));
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(
-            (realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
             "Only H2D and D2H copy directions are supported. dstLoc type=%d(%s), srcLoc type=%d(%s).", realDstLoc,
             MemLocationTypeToStr(realDstLoc), realSrcLoc, MemLocationTypeToStr(realSrcLoc));
     }
@@ -8587,14 +8584,11 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
     rtMemcpyKind_t kind;
 
     for (size_t i = 0U; i < count; i++) {
-        COND_PROC_RETURN_ERROR_MSG_INNER(
-            (sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
-            "Invalid size, current size=%" PRIu64 "(bytes), valid size range is (0, %" PRIu64 "]!", sizes[i],
-            destMaxs[i]);
+        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
+            "Invalid size, current size=%" PRIu64 "(bytes), valid size range is (0, %" PRIu64 "]!", sizes[i], destMaxs[i]);
 
-        COND_PROC_RETURN_ERROR_MSG_INNER(
-            (sizes[i] == 0U), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
-            "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
+        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] == 0U),
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
 
         COND_PROC_RETURN_ERROR_MSG_INNER(
             ((dsts[i] == nullptr) || (srcs[i] == nullptr)),
