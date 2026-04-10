@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -62,7 +63,7 @@ aclError aclInit(const char *configPath)
 
 **模型Dump配置**（用于导出模型中每一层算子输入和输出数据）、**单算子Dump配置**（用于导出单个算子的输入和输出数据），导出的数据用于与指定模型或算子进行比对，定位精度问题，具体比对方法请参见《精度调试工具用户指南》。**默认不启用该Dump配置。**
 
-通过本接口启用Dump配置，需通过dump\_path参数配置Dump数据的落盘路径。
+通过本接口启用Dump配置，需通过dump\_path参数配置保存Dump数据的路径。
 
 模型Dump配置示例如下：
 
@@ -118,13 +119,13 @@ aclError aclInit(const char *configPath)
 | dump_mode | dump数据模式。<br><br>  - input：dump算子的输入数据。<br>  - output：dump算子的输出数据，默认取值output。<br>  - all：dump算子的输入、输出数据。注意，配置为all时，由于部分算子在执行过程中会修改输入数据，例如集合通信类算子HcomAllGather、HcomAllReduce等，因此系统在进行dump时，会在算子执行前dump算子输入，在算子执行后dump算子输出，这样，针对同一个算子，算子输入、输出的dump数据是分开落盘，会出现多个dump文件，在解析dump文件后，用户可通过文件内容判断是输入还是输出。 |
 | dump_level | dump数据级别，取值：<br><br>  - op：按算子级别dump数据。<br>  - kernel：按kernel级别dump数据。<br>  - all：默认值，op和kernel级别的数据都dump。<br><br>默认配置下，dump数据文件会比较多，例如有一些aclnn开头的dump文件，若用户对dump性能有要求或内存资源有限时，则可以将该参数设置为op级别，以便提升dump性能、精简dump数据文件数量。<br>说明：算子是一个运算逻辑的表示（如加减乘除运算），kernel是运算逻辑真正进行计算处理的实现，需要分配具体的计算设备完成计算。 |
 | dump_op_switch | 单算子调用场景（包括单算子模型执行和单算子API执行）下，是否开启dump数据采集。<br><br>  - on：开启。<br>  - off：关闭，默认取值off。 |
-| dump_step | 指定采集哪些迭代的dump数据。推理场景无需配置。<br>不配置该参数，默认所有迭代都会产生dump数据，数据量比较大，建议按需指定迭代。<br>多个迭代用“|”分割，例如：0|5|10；也可以用“-”指定迭代范围，例如：0|3-5|10。<br>配置示例：<br>{<br>	"dump":{<br>		"dump_list":[   <br>			...... <br>		],  <br>		"dump_path":"/home/output",<br>   "dump_mode":"output",<br>		"dump_op_switch":"off",<br>   "dump_step": "0|3-5|10"<br>	}  <br>}<br>训练场景下，若通过acl.json中的dump_step参数指定采集哪些迭代的dump数据，又同时在GEInitialize接口中配置了ge.exec.dumpStep参数（该参数也用于指定采集哪些迭代的dump数据），则以最后配置的参数为准。GEInitialize接口的详细介绍请参见《图模式开发指南》。 |
+| dump_step | 指定采集哪些迭代的dump数据。推理场景无需配置。<br>不配置该参数，默认所有迭代都会产生dump数据，数据量比较大，建议按需指定迭代。<br>多个迭代用“|”分割，例如：0|5|10；也可以用“-”指定迭代范围，例如：0|3-5|10。<br>配置示例：<br>{<br>	"dump":{<br>		"dump_list":[   <br>			...... <br>		],  <br>		"dump_path":"/home/output",<br>   "dump_mode":"output",<br>		"dump_op_switch":"off",<br>   "dump_step": "0|3-5|10"<br>	}  <br>}<br>训练场景下，若通过acl.json中的dump_step参数指定采集哪些迭代的dump数据，又同时在GEInitialize接口中配置了ge.exec.dumpStep参数（该参数也用于指定采集哪些迭代的dump数据），则以最后配置的参数为准。GEInitialize接口的详细介绍请参见《图开发指南》。 |
 | dump_data | 算子dump内容类型，取值：<br><br>  - tensor: dump算子数据，默认为tensor。<br>  - stats: dump算子统计数据，结果文件为csv格式，文件中包含算子名称、输入/输出的数据类型、最大值、最小值等。<br><br>通常dump数据量太大并且耗时长，可以先对算子统计数据进行dump，根据统计数据识别可能异常的算子，然后再dump算子数据。 |
-| dump_stats | 仅Atlas A2 训练系列产品/Atlas A2 推理系列产品支持该参数，当dump_data=stats时，可通过本参数设置收集统计数据中的哪一类数据，本参数取值如下（若不指定取值，默认采集Max、Min、Avg、Nan、Negative Inf、Positive Inf数据）：<br><br>  - Max：dump算子统计数据中的最大值。<br>  - Min：dump算子统计数据中的最小值。<br>  - Avg：dump算子统计数据中的平均值。<br>  - Nan：dump算子统计数据中未定义或不可表示的数值，仅针对浮点类型half、bfloat、float。<br>  - Negative Inf：dump算子统计数据中的负无穷值，仅针对浮点类型half、bfloat、float。<br>  - Positive Inf：dump算子统计数据中的正无穷值，仅针对浮点类型half、bfloat、float。<br>  - L2norm：dump算子统计数据的L2Norm值。<br><br>配置示例：<br>{<br>   "dump":{<br>	"dump_list":[   <br>		...... <br>	],  <br>   "dump_path":"/home/output",<br>   "dump_mode":"output",<br>   "dump_data":"stats",<br>   "dump_stats":["Max", "Min"]<br>   }<br>} |
+| dump_stats | 当dump_data=stats时，可通过本参数设置收集统计数据中的哪一类数据。<br>仅Atlas A2 训练系列产品/Atlas A2 推理系列产品支持该参数。<br>本参数取值如下（若不指定取值，默认采集Max、Min、Avg、Nan、Negative Inf、Positive Inf数据）：<br><br>  - Max：dump算子统计数据中的最大值。<br>  - Min：dump算子统计数据中的最小值。<br>  - Avg：dump算子统计数据中的平均值。<br>  - Nan：dump算子统计数据中未定义或不可表示的数值，仅针对浮点类型half、bfloat、float。<br>  - Negative Inf：dump算子统计数据中的负无穷值，仅针对浮点类型half、bfloat、float。<br>  - Positive Inf：dump算子统计数据中的正无穷值，仅针对浮点类型half、bfloat、float。<br>  - L2norm：dump算子统计数据的L2Norm值。<br><br>配置示例：<br>{<br>   "dump":{<br>	"dump_list":[   <br>		...... <br>	],  <br>   "dump_path":"/home/output",<br>   "dump_mode":"output",<br>   "dump_data":"stats",<br>   "dump_stats":["Max", "Min"]<br>   }<br>} |
 
 ## 异常算子Dump配置
 
-**异常算子Dump配置**（用于导出异常算子的输入输出数据、workspace信息、Tiling信息等），导出的数据用于分析AI Core Error问题，**默认不启用该Dump配置。**
+**异常算子Dump配置**，用于导出异常算子的输入输出数据、workspace信息、Tiling信息等。导出的数据用于分析AI Core Error问题，**默认不启用该Dump配置。**
 
 通过配置dump\_scene参数值开启异常算子Dump功能，配置文件中的示例内容如下，表示开启轻量化的exception dump：
 
@@ -154,7 +155,7 @@ aclError aclInit(const char *configPath)
 
             您可以单击[Link](https://www.hiascend.com/hardware/firmware-drivers/commercial)，在“固件与驱动”页面下载Ascend HDK  25.0.RC1或更高版本的驱动安装包，并参考相应版本的文档进行安装、升级。
 
-        -   导出dump文件过程中，会暂停问题算子所在的AI Core，因此可能会影响Device上其它业务进程的正常执行，导出dump文件后，会自行恢复AI Core。因此，多个Host侧用户业务进程指定同一个Device的场景下，不建议使用aic\_err\_detail\_dump选项。
+        -   导出dump文件过程中，会暂停问题算子所在的AI Core，因此可能会影响Device上其它业务进程的正常执行，导出dump文件后，AI Core会自动恢复。因此，多个Host侧用户业务进程指定同一个Device的场景下，不建议使用aic\_err\_detail\_dump选项。
         -   导出dump文件后，会强制退出Host侧用户业务进程，强制退出过程中的报错可不作为AI Core问题分析的输入。
         -   配置aic\_err\_detail\_dump选项后，如果生成了dump文件，但不是\*.core文件，则表示aic\_err\_detail\_dump对应的功能没有使能成功，系统自动切换为按aic\_err\_brief\_dump选项dump。
 
@@ -162,9 +163,7 @@ aclError aclInit(const char *configPath)
 
 -   dump\_path是可选参数，表示导出dump文件的存储路径。
 
-    dump文件存储路径的优先级如下：NPU\_COLLECT\_PATH环境变量 \> ASCEND\_WORK\_PATH环境变量 \> 配置文件中的dump\_path \> 应用程序的当前执行目录
-
-    环境变量的详细描述请参见《环境变量参考》。
+    dump文件存储路径的优先级如下：NPU\_COLLECT\_PATH环境变量 \> ASCEND\_WORK\_PATH环境变量 \> 配置文件中的dump\_path \> 应用程序的当前执行目录，环境变量的详细描述请参见《环境变量参考》。
 
 -   若需查看导出的dump文件内容，先将dump文件转换为numpy格式文件后，再通过Python查看numpy格式文件，详细转换步骤请参见《精度调试工具用户指南》。
 
@@ -174,7 +173,7 @@ aclError aclInit(const char *configPath)
 
 ## 溢出算子Dump配置
 
-**溢出算子Dump配置**（用于导出模型中溢出算子的输入和输出数据），导出的数据用于分析溢出原因，定位模型精度的问题。**默认不启用该Dump配置。**
+**溢出算子Dump配置**，用于导出模型中溢出算子的输入和输出数据。导出的数据用于分析溢出原因，定位模型精度的问题。**默认不启用该Dump配置。**
 
 将dump\_debug参数设置为on表示开启溢出算子配置，配置文件中的示例内容如下：
 
@@ -204,7 +203,7 @@ aclError aclInit(const char *configPath)
 
 ## 算子Dump Watch模式配置
 
-**算子Dump Watch模式配置**（用于开启指定算子输出数据的观察模式），在定位部分算子精度问题且已排除算子本身的计算问题后，若怀疑被其它算子踩踏内存导致精度问题，可开启Dump Watch模式。**默认不开启Dump Watch模式。**
+**算子Dump Watch模式配置**，用于开启指定算子输出数据的观察模式。在定位部分算子精度问题且已排除算子本身的计算问题后，若怀疑被其它算子踩踏内存导致精度问题，可开启Dump Watch模式。**默认不开启Dump Watch模式。**
 
 将dump\_scene参数设置为watcher，开启算子Dump Watch模式，配置文件中的示例内容如下，配置效果为：（1）当执行完A算子、B算子时，会把C算子和D算子的输出Dump出来；（2）当执行完C算子、D算子时，也会把C算子和D算子的输出Dump出来。将（1）、（2）中的C算子、D算子的Dump文件进行比较，用于排查A算子、B算子是否会踩踏C算子、D算子的输出内存。
 
@@ -245,11 +244,19 @@ aclError aclInit(const char *configPath)
 
 -   通过dump\_mode参数控制导出watcher\_nodes中所配置算子的哪部分数据，当前仅支持配置为output。
 
-## 算子Kernel调测数据Dump配置
+## 算子Kernel调测信息Dump配置
 
-**算子Kernel调测数据Dump配置**，用于导出Ascend C算子Kernel的调测信息，便于算子问题定位。**默认不启用该Dump配置。**
+**算子Kernel调测信息Dump配置**，用于导出Ascend C算子Kernel的调测信息，便于定位算子问题。**默认不启用该Dump配置。**
 
-配置dump\_kernel\_data参数值开启算子Kernel数据Dump功能，配置文件中的示例如下：
+仅如下型号支持该配置：
+
+Ascend 950PR/Ascend 950DT
+
+Atlas A3 训练系列产品/Atlas A3 推理系列产品
+
+Atlas A2 训练系列产品/Atlas A2 推理系列产品
+
+配置dump\_kernel\_data参数开启算子Kernel调测信息Dump功能，配置文件中的示例如下：
 
 ```
 {
@@ -262,16 +269,21 @@ aclError aclInit(const char *configPath)
 
 详细配置说明及约束如下：
 
--   dump_kernel_data：指定导出数据的类型，支持配置多个类型，用英文逗号隔开。如果未配置该字段，但启用了模型Dump配置、单算子Dump配置，则默认按all导出调测信息。
-    -    all：导出以下所有类型调测的输出数据。
-    -    printf：导出通过AscendC::printf调测的输出数据。
-    -    tensor：导出通过AscendC::DumpTensor调测的输出数据。
-    -    assert：导出通过assert/ascendc_assert调测的输出数据。
-    -    timestamp：导出通过AscendC::PrintTimeStamp调测的输出数据。
+-   dump\_kernel\_data：指定导出数据的类型，支持配置多个类型，用英文逗号隔开。如果未配置该字段，但启用了模型Dump配置、单算子Dump配置，则默认按all导出调测信息。
 
--   dump_path：启用算子Kernel数据Dump功能时，dump\_path必须配置，表示导出Dump文件的存储路径，支持配置绝对路径或相对路径。
+    当前支持如下类型：
+
+    -   all：导出以下所有类型调测的输出数据。
+    -   printf：导出通过AscendC::printf调测的输出数据。
+    -   tensor：导出通过AscendC::DumpTensor调测的输出数据。
+    -   assert：导出通过assert/ascendc\_assert调测的输出数据。
+    -   timestamp：导出通过AscendC::PrintTimeStamp调测的输出数据。
+
+-   dump\_path：启用算子Kernel调测信息Dump功能时，dump\_path必须配置，表示导出Dump文件的存储路径，支持配置绝对路径或相对路径。
+
     Dump文件存储路径的优先级如下：ASCEND\_DUMP\_PATH环境变量 \> ASCEND\_WORK\_PATH环境变量 \> 配置文件中的dump\_path，环境变量的详细描述请参见《环境变量参考》。
-    导出的Dump文件无法通过文本工具直接查看其内容，若需查看，需使用show_kernel_debug_data工具将调测信息解析为可读格式，工具使用指导请参见《Ascend C算子开发指南》中的“编程指南 > 附录 > show_kernel_debug_data工具”。
+
+    导出的Dump文件无法通过文本工具直接查看其内容，若需查看，需使用show\_kernel\_debug\_data工具将调测信息解析为可读格式，工具使用指导请参见《Ascend C算子开发指南》中的”。
 
 ## Profiling采集信息配置
 
@@ -305,7 +317,7 @@ aclError aclInit(const char *configPath)
 
 ## 错误信息上报模式配置
 
-**错误信息上报模式配置，**用于控制aclGetRecentErrMsg接口按进程或线程级别获取错误信息，**默认按线程级别**。
+**错误信息上报模式配置，**用于控制[aclGetRecentErrMsg](aclGetRecentErrMsg.md)接口按进程或线程级别获取错误信息，**默认按线程级别**。
 
 err\_msg\_mode参数取值范围：0为默认值，表示按线程级别获取错误信息；1表示按进程级别获取错误信息。
 
@@ -319,9 +331,9 @@ err\_msg\_mode参数取值范围：0为默认值，表示按线程级别获取�
 
 ## 默认Device配置示例
 
-**默认Device配置**（用于配置默认的计算设备）。若同时通过aclrtSetDevice接口指定Device，则aclrtSetDevice接口优先级高。如果用户开启默认Device功能后，若需要显式创建Context，则需要调用aclrtSetDevice，否则可能会导致业务异常。
+**默认Device配置**（用于配置默认的计算设备）。若同时通过[aclrtSetDevice](aclrtSetDevice.md)接口指定Device，则aclrtSetDevice接口优先级高。如果用户开启默认Device功能后，若需要显式创建Context，则需要调用[aclrtSetDevice](aclrtSetDevice.md)，否则可能会导致业务异常。
 
-default\_device参数处设置Device ID，Device ID可设置为0或十进制正整数，用户可调用aclrtGetDeviceCount接口获取可用的Device数量后，这个Device ID的取值范围：\[0, \(可用的Device数量-1\)\]。
+default\_device参数处设置Device ID，Device ID可设置为0或十进制正整数，用户可调用[aclrtGetDeviceCount](aclrtGetDeviceCount.md)接口获取可用的Device数量后，这个Device ID的取值范围：\[0, \(可用的Device数量-1\)\]。
 
 配置文件中的示例内容如下：
 
@@ -335,17 +347,23 @@ default\_device参数处设置Device ID，Device ID可设置为0或十进制正�
 
 ## AI Core栈空间大小配置示例
 
-**AI Core栈空间大小配置**，用于控制进程中Kernel执行时为每个AI Core分配的栈空间大小，**默认为32K字节**。在编译AI Core算子时，只有打开O0开关，此处配置的AI Core栈空间大小才有效。仅如下型号支持该配置：
+**AI Core栈空间大小配置**，用于控制进程中Kernel执行时为每个AI Core分配的栈空间大小，**默认为32K字节**。在编译AI Core算子时，只有打开O0开关，此处配置的AI Core栈空间大小才有效，Ascend 950PR/Ascend 950DT上不存在该限制。
+
+仅如下型号支持该配置：
+
+Ascend 950PR/Ascend 950DT
 
 Atlas A3 训练系列产品/Atlas A3 推理系列产品
 
 Atlas A2 训练系列产品/Atlas A2 推理系列产品
 
-aicore\_stack\_size参数处设置栈空间大小，单位为字节，取值有以下要求：
+aicore\_stack\_size参数处设置栈空间大小，单位Byte，取值有以下要求：
 
 -   aicore\_stack\_size是16K的整数倍，若传入aicore\_stack\_size不是16K的整数倍，则会向上取整，确保其为16K的整数倍。
 -   aicore\_stack\_size最小值为32K，若传入的aicore\_stack\_size小于32K，则按默认配置32K处理。
 -   各产品的aicore\_stack\_size最大值如下：
+
+    在Ascend 950PR/Ascend 950DT上，aicore\_stack\_size最大值为128K。
 
     在Atlas A3 训练系列产品/Atlas A3 推理系列产品上，aicore\_stack\_size最大值为192K。
 
@@ -361,27 +379,70 @@ aicore\_stack\_size参数处设置栈空间大小，单位为字节，取值有�
 }
 ```
 
+## SIMT算子栈空间大小配置示例
+
+**SIMT（Single Instruction Multiple Thread）栈空间大小配置**，用于控制每个线程中SIMT算子的栈空间大小以及SIMT算子的分支（Divergence）栈空间大小，单位Byte。仅Ascend 950PR/Ascend 950DT支持该配置。
+
+simt\_stack\_size参数处设置SIMT算子每个线程的栈空间大小，单位Byte。
+
+simt\_divergence\_stack\_size参数处设置SIMT算子的分支（Divergence）栈空间大小，单位Byte。
+
+simt\_stack\_size和simt\_divergence\_stack\_size的取值都必须是128的整数倍，如果传入的不是128的整数倍，则接口内部会自动向上取整，确保其为128的整数倍。
+
+配置文件中的示例内容如下：
+
+```
+{
+  "StackSize": {      
+    "simt_stack_size": 1024,            
+    "simt_divergence_stack_size": 512   
+  }
+}
+```
+
+## SIMT Printf维测空间大小配置示例
+
+SIMT（Single Instruction Multiple Thread）Printf维测空间大小配置，用于控制SIMT算子可以Printf打印的空间大小，单位Byte。仅Ascend 950PR/Ascend 950DT支持该配置。
+
+simt\_printf\_fifo\_size参数处设置SIMT算子Printf维测空间大小，单位Byte。其取值都必须是8的整数倍，如果传入的不是8的整数倍，则接口内部会自动向上取整，确保其为8的整数倍。
+
+simt\_printf\_fifo\_size配置默认值2MB，最小值是1MB，最大值64MB。
+
+配置文件中的示例内容如下：
+
+```
+{
+  "simt_printf_fifo_size": 1048576
+}
+```
+
 ## SIMD Printf维测空间大小配置示例
-**SIMD (Single Instruction, Multiple Data) Printf维测空间大小配置**， 用于控制每个Core上SIMD算子可以Printf打印的空间大小，单位Byte。仅如下型号支持该配置：
+
+SIMD（Single Instruction Multiple Data）Printf维测空间大小配置，用于控制每个Core上SIMD算子可以Printf打印的空间大小，单位Byte。仅如下型号支持该配置：
+
+Ascend 950PR/Ascend 950DT
 
 Atlas A3 训练系列产品/Atlas A3 推理系列产品
 
 Atlas A2 训练系列产品/Atlas A2 推理系列产品
 
-`simd_printf_fifo_size_per_core`参数处设置SIMD算子Printf维测空间大小，单位Byte。其取值都必须是8的整数倍，如果传入的不是8的整数倍，则接口内部会自动向上取整，确保其为8的整数倍。
+simd\_printf\_fifo\_size\_per\_core参数处设置SIMD算子Printf维测空间大小，单位Byte。其取值都必须是8的整数倍，如果传入的不是8的整数倍，则接口内部会自动向上取整，确保其为8的整数倍。
 
-`simd_printf_fifo_size_per_core`配置默认值32KB。最小值是1KB，最大值64MB。
+simd\_printf\_fifo\_size\_per\_core配置默认值32KB，最小值是1KB，最大值64MB。
 
 配置文件中的示例内容如下：
+
 ```
 {
-    "simd_printf_fifo_size_per_core": 1048576
+  "simd_printf_fifo_size_per_core": 1048576
 }
 ```
 
 ## Event资源调度模式配置示例
 
 Event资源调度模式配置，用于在捕获方式构建模型运行实例场景下控制Event资源的调度方式。仅如下型号支持该配置：
+
+Ascend 950PR/Ascend 950DT
 
 Atlas A3 训练系列产品/Atlas A3 推理系列产品
 

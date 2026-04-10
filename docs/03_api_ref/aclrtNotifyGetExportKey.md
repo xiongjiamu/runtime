@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -30,7 +31,7 @@
 
         本接口内部在获取进程ID时已适配物理机、虚拟机场景，用户只需调用本接口获取进程ID，再配合其它接口使用，达到内存共享的目的。若用户不调用本接口、自行获取进程ID，可能会导致后续使用进程ID异常。
 
-    2.  调用[aclrtNotifyImportByKey](aclrtNotifyImportByKey.md)获取key的信息，并返回本进程可以使用的Notify指针。
+    2.  调用[aclrtNotifyImportByKey](aclrtNotifyImportByKey.md)获取key的信息，并返回本进程可以使用的Notify指针。建议flag使用ACL\_RT\_NOTIFY\_IMPORT\_FLAG\_ENABLE\_PEER\_ACCESS开启两个Device之间的数据交互。
 
         调用[aclrtIpcMemImportByKey](aclrtIpcMemImportByKey.md)接口前，需确保IPC Notify，不能提前释放。
 
@@ -48,7 +49,7 @@ aclError aclrtNotifyGetExportKey(aclrtNotify notify, char *key, size_t len, uint
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| notify | 输入 | 指定Notify。 |
+| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](aclrtNotify.md)。 |
 | key | 输出 | Notify共享名称。 |
 | len | 输入 | Notify共享名称的长度，最小长度为65。 |
 | flags | 输入 | 是否启用进程白名单校验。<br>取值为如下宏：<br><br>  - ACL_RT_NOTIFY_EXPORT_FLAG_DEFAULT：默认值，启用进程白名单校验。配置为该值时，需单独调用[aclrtNotifySetImportPid](aclrtNotifySetImportPid.md)接口将使用Notify共享名称的进程ID设置为白名单。<br>  - ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION：关闭进程白名单校验。配置为该值时，则无需调用[aclrtNotifySetImportPid](aclrtNotifySetImportPid.md)接口。<br><br><br>宏的定义如下：<br>#define ACL_RT_NOTIFY_EXPORT_FLAG_DEFAULT  0x0UL<br>#define ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION 0x02UL |

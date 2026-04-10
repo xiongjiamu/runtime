@@ -62,4 +62,5 @@
 
 -   **[aclrtDeviceGetHostAtomicCapabilities](aclrtDeviceGetHostAtomicCapabilities.md)**  
 
--   **[aclrtDeviceGetP2PAtomicCapabilities](aclrtDeviceGetP2PAtomicCapabilities.md)**
+-   **[aclrtDeviceGetP2PAtomicCapabilities](aclrtDeviceGetP2PAtomicCapabilities.md)**  
+

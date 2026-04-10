@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | ☓ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | ☓ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -36,3 +37,4 @@ aclError aclrtMemAllocManaged(void **ptr, uint64_t size, uint32_t flag)
 ## 约束说明
 
 本接口分配的内存不会进行对内容进行初始化，建议在使用内存前先调用[aclrtMemset](aclrtMemset.md)接口先初始化内存，清除内存中的随机数。
+

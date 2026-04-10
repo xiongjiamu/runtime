@@ -55,3 +55,4 @@ typedef enum aclrtMemManagedAdviseType {
 -   **ACL\_MEM\_ADVISE\_UNSET\_ACCESSED\_BY**
 
     取消设置accessed by属性。
+

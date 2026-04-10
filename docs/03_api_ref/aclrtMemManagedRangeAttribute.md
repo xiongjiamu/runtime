@@ -21,7 +21,7 @@ typedef enum aclrtMemManagedRangeAttribute {
 
     对于通过aclrtMemManagedAdvise接口设置ACL\_MEM\_ADVISE\_SET\_READ\_MOSTLY或ACL\_MEM\_ADVISE\_UNSET\_READ\_MOSTLY策略属性的情况，可以通过ACL\_MEM\_RANGE\_ATTRIBUTE\_READ\_MOSTLY选项查询read mostly属性值。
 
-    当指定内存范围内所有内存页都设置了read mostly属性，则返回1，否则返回0。由于属性值为整数，因此dataSize必须设置为4。
+    当指定内存范围内的所有内存页都设置了read mostly属性，则返回1，否则返回0。由于属性值为整数，因此dataSize必须设置为4。
 
 -   **ACL\_MEM\_RANGE\_ATTRIBUTE\_PREFERRED\_LOCATION**
 
@@ -91,3 +91,4 @@ typedef enum aclrtMemManagedRangeAttribute {
     如果指定内存范围内的所有内存页最后一次预取的位置为相同Device或相同NUMA节点，则分别返回Device ID或NUMA节点ID；否则ID无效。
 
     由于属性值为整数，因此dataSize必须设置为4。
+

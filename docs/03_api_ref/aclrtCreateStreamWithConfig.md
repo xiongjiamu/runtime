@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -13,7 +14,6 @@
 在当前进程或线程中创建Stream。
 
 相比[aclrtCreateStream](aclrtCreateStream.md)接口，使用本接口可以创建一个快速下发任务的Stream，但会增加内存消耗或CPU的性能消耗。
-
 
 ## 函数原型
 
@@ -26,9 +26,9 @@ aclError aclrtCreateStreamWithConfig(aclrtStream *stream, uint32_t priority, uin
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| stream | 输出 | Stream的指针。 |
-| priority | 输入 | 优先级。<br>对以下产品，该参数为预留参数，暂不使用，当前固定设置为0：<br><br>  - Atlas A3 训练系列产品/Atlas A3 推理系列产品<br>  - Atlas A2 训练系列产品/Atlas A2 推理系列产品 |
-| flag | 输入 | Stream指针的flag。<br>flag既支持配置单个宏，也支持配置多个宏位或。对于不支持位或的宏，本接口会返回报错。配置其他值创建出来的Stream等同于通过[aclrtCreateStream](aclrtCreateStream.md)接口创建出来的Stream。<br>flag参数值请参见“flag取值说明”。 |
+| stream | 输出 | Stream的指针。类型定义请参见[aclrtStream](aclrtStream.md)。 |
+| priority | 输入 | 优先级。<br>该参数为预留参数，暂不使用。 |
+| flag | 输入 | Stream指针的flag。<br>flag既支持配置单个宏，也支持配置多个宏位或。对于不支持位或的宏，本接口会返回报错。配置其他值创建出来的Stream等同于通过aclrtCreateStream接口创建出来的Stream。<br>flag参数值请参见“flag取值说明”。 |
 
 ## flag取值说明
 
@@ -73,6 +73,14 @@ aclError aclrtCreateStreamWithConfig(aclrtStream *stream, uint32_t priority, uin
     ```
     #define ACL_STREAM_DEVICE_USE_ONLY  0x00000020U
     ```
+
+    仅如下型号支持ACL\_STREAM\_DEVICE\_USE\_ONLY：
+
+    Ascend 950PR/Ascend 950DT
+
+    Atlas A3 训练系列产品/Atlas A3 推理系列产品
+
+    Atlas A2 训练系列产品/Atlas A2 推理系列产品
 
 ## 返回值说明
 

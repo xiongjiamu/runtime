@@ -7,12 +7,13 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | x |
+| Ascend 950PR/Ascend 950DT | ☓ |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | ☓ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 功能说明
 
-销毁通过 [aclrtMemPoolCreate](aclrtMemPoolCreate.md) 创建的内存池。
+销毁通过[aclrtMemPoolCreate](aclrtMemPoolCreate.md)接口创建的内存池。
 
 ## 函数原型
 
@@ -25,7 +26,7 @@ aclError aclrtMemPoolDestroy(const aclrtMemPool memPool)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| memPool | 输入 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
+| memPool | 输入 | 内存池实例。类型定义请参见[aclrtMemPool](aclrtMemPool.md)。 |
 
 ## 返回值说明
 

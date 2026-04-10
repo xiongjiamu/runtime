@@ -7,6 +7,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | ☓ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -27,8 +28,8 @@ aclError aclmdlRITaskGetType(aclmdlRITask task, aclmdlRITaskType *type)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| task | 输入 | 指定任务，类型定义请参见aclmdlRITask。 |
-| type | 输出 | 任务类型，类型定义请参见aclmdlRITaskType。 |
+| tasks | 输入 | 指定任务。类型定义请参见[aclmdlRITask](aclmdlRITask.md)。 |
+| type | 输出 | 任务类型。类型定义请参见[aclmdlRITaskType](aclmdlRITaskType.md)。 |
 
 ## 返回值说明
 

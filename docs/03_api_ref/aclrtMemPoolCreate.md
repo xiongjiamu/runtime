@@ -7,7 +7,8 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | x |
+| Ascend 950PR/Ascend 950DT | ☓ |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | ☓ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 功能说明
@@ -25,8 +26,8 @@ aclError aclrtMemPoolCreate(aclrtMemPool *memPool, const aclrtMemPoolProps *pool
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| memPool | 输出 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
-| poolProps | 输入 | 内存池配置，类型为 [aclrtMemPoolProps](aclrtMemPoolProps.md)。 |
+| memPool | 输出 | 内存池实例。类型定义请参见[aclrtMemPool](aclrtMemPool.md)。 |
+| poolProps | 输入 | 内存池配置。类型定义请参见[aclrtMemPoolProps](aclrtMemPoolProps.md)。 |
 
 ## 返回值说明
 

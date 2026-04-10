@@ -7,6 +7,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | ☓ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -25,7 +26,7 @@ aclError aclmdlRIUpdate(aclmdlRI modelRI)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| modelRI | 输入 | 指定更新的模型，类型定义请参见[aclmdlRI](aclmdlRI.md)。 |
+| modelRI | 输入 | 指定任务。类型定义请参见[aclmdlRI](aclmdlRI.md)。 |
 
 ## 返回值说明
 
@@ -33,4 +34,5 @@ aclError aclmdlRIUpdate(aclmdlRI modelRI)
 
 ## 约束说明
 
-由于profiling不支持在模型执行过程中动态更新上报的算子参数，因此若需分析profiling数据，必须在模型首次执行前完成所有参数的更新。
+由于Profiling不支持在模型执行过程中动态更新上报的算子参数，因此若需分析Profiling数据，必须在模型首次执行前完成所有参数的更新。
+

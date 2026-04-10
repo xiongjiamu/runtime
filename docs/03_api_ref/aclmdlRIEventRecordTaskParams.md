@@ -7,7 +7,9 @@ typedef struct aclmdlRIEventRecordTaskParams {
 } aclmdlRIEventRecordTaskParams;
 ```
 
+
 | 成员名称 | 描述 |
 | --- | --- |
-| event | Event句柄，类型为 [aclrtEvent](aclrtEvent.md)。|
-| eventFlag | Event指针的flag，详细说明见 [aclrtCreateEventExWithFlag](aclrtCreateEventExWithFlag.md) 和 [aclrtCreateEventWithFlag](aclrtCreateEventWithFlag.md)。 |
+| event | 指定Event。类型定义请参见[aclrtEvent](aclrtEvent.md)。 |
+| eventFlag | Event flag。请参见aclrtCreateEventWithFlag或[aclrtCreateEventExWithFlag](aclrtCreateEventExWithFlag.md)中的flag说明。 |
+

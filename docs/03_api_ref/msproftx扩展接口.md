@@ -20,3 +20,9 @@
 
 -   **[aclprofDestroyStamp](aclprofDestroyStamp.md)**  
 
+-   **[aclprofStr2Id](aclprofStr2Id.md)**  
+
+-   **[aclprofRangePushEx](aclprofRangePushEx.md)**  
+
+-   **[aclprofRangePop](aclprofRangePop.md)**  
+

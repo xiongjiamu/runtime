@@ -7,7 +7,8 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | x |
+| Ascend 950PR/Ascend 950DT | ☓ |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | ☓ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 功能说明
@@ -27,9 +28,9 @@ aclError aclrtMemPoolSetAttr(aclrtMemPool memPool, aclrtMemPoolAttr attr, void *
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| memPool | 输入 | 内存池实例，类型为 [aclrtMemPool](aclrtMemPool.md)。 |
-| attr | 输入 | 指定属性，类型为 [aclrtMemPoolAttr](aclrtMemPoolAttr.md)。 |
-| value | 输入 | 指向写入属性值地址的指针，写入的数据，其类型需要与 attr 处指定属性的类型相同。 |
+| memPool | 输入 | 内存池实例。类型定义请参见[aclrtMemPool](aclrtMemPool.md)。 |
+| attr | 输入 | 指定属性。类型定义请参见[aclrtMemPoolAttr](aclrtMemPoolAttr.md)。 |
+| value | 输入 | 指向写入属性值地址的指针，写入的数据，其类型需要与attr处指定属性的类型相同。 |
 
 ## 返回值说明
 

@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -15,7 +16,7 @@
 ## 函数原型
 
 ```
-aclError aclsysGetVersionStr(char *pkgName, char * versionStr)
+aclError aclsysGetVersionStr(char *pkgName, char *versionStr)
 ```
 
 ## 参数说明
@@ -23,7 +24,7 @@ aclError aclsysGetVersionStr(char *pkgName, char * versionStr)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| pkgName | 输入 | 软件包名称，与${INSTALL_DIR}/share/info下的目录名称保持一致。<br>${INSTALL_DIR}请替换为CANN软件安装后文件存储路径。以root用户安装为例，安装后文件默认存储路径为：/usr/local/Ascend/cann。<br>驱动包名称为driver。<br>固件包名称为firmware。|
+| pkgName | 输入 | 软件包名称。<br>CANN包名称与${INSTALL_DIR}/share/info下的目录名称保持一致。${INSTALL_DIR}请替换为CANN软件安装后文件存储路径。以root用户安装为例，安装后文件默认存储路径为：/usr/local/Ascend/cann。<br>驱动包名称为driver。<br>固件包名称为firmware。 |
 | versionStr | 输出 | 版本号。<br>建议用户声明一个长度为ACL_PKG_VERSION_MAX_SIZE的字符数组，用于存放版本号。例如：char versionStr[ACL_PKG_VERSION_MAX_SIZE] = {0};<br>ACL_PKG_VERSION_MAX_SIZE宏的定义如下：<br>#define ACL_PKG_VERSION_MAX_SIZE  128 |
 
 ## 返回值说明

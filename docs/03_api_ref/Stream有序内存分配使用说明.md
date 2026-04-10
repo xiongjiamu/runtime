@@ -1,12 +1,13 @@
-# Stream有序内存分配
+# Stream有序内存分配使用说明
 
 ## 背景
+
 aclrtMalloc和aclrtFree是用于同步内存分配和管理的接口。以下示例代码展示了一个常见的内存使用场景：使用aclrtMalloc申请内存，通过异步拷贝的方式将内存数据拷贝到Device侧以备算子使用，算子执行完成后，通过Stream同步来确认该内存使用完毕，然后使用aclrtFree释放内存。在异步操作较少的情况下，这样的方式是可接受的。然而，在有大量算子下发和对申请内存的高频异步操作时，这种方式存在以下不足：
-1. 同步瓶颈：在任务下发过程中，如果需要进行内存分配或释放的调整，容易产生同步瓶颈，影响整体效率。
-2. 累积延迟：内存申请与释放本身耗时，频繁操作会累积不必要的延迟，进一步降低性能。
 
+1.  **同步瓶颈**：在任务下发过程中，如果需要进行内存分配或释放的调整，容易产生同步瓶颈，影响整体效率。
+2.  **累积延迟**：内存申请与释放本身耗时，频繁操作会累积不必要的延迟，进一步降低性能。
 
-```cpp
+```
 #include "acl/acl_rt.h"
 #include "acl/acl.h"
 
@@ -35,7 +36,7 @@ int main() {
     aclrtSynchronizeStream(stream1);
 
     // 释放内存，释放前需要流同步
-    aclrtFree(ptr0, stream1);
+    aclrtFree(ptr0);
     ......
 
     // 流同步
@@ -47,7 +48,7 @@ int main() {
 
 相比之下，本章所描述的Stream有序内存分配机制将内存分配与释放操作融入到Stream调度序列中，以管理内存。这种方式将内存管理与Stream中的任务执行紧密结合，无需显式同步Stream中的任务即可进行内存管理，并且可依靠Stream本身的保序机制确保操作的有序执行。此外，Runtime还提供内存复用的能力，能够全面支持复杂的内存管理场景。
 
-```cpp
+```
 #include "acl/acl_rt.h"
 #include "acl/acl.h"
 
@@ -59,7 +60,7 @@ int main() {
     void *ptr0 = nullptr;
     aclrtStream stream1;
 
-    // 异步申请内存, testReusePool为用户创建的内存池
+    // 异步申请内存,testReusePool为用户创建的内存池
     aclrtMemPoolMallocAsync(&ptr0, sizeof(ArgsInfo), testReusePool, stream1);
     ......
 
@@ -81,26 +82,29 @@ int main() {
 
     return 0;
 }
-
 ```
 
 ## 内存复用机制
+
 调用aclrtMemPoolFreeAsync接口时，仅将内存归还至内存池，而不实际释放物理内存，以便后续任务能够复用这些物理内存，从而避免频繁申请和释放物理内存，提升性能。复用内存时，会根据本次任务所需的内存大小选择符合大小最接近的空闲内存。
 
-![](figures/SOMA_Reuse.png)
+![](figures/Device-Context-Stream之间的关系-4.png)
 
-当内存池中空闲的物理内存超过指定阈值（该阈值可通过aclrtMemPoolSetAttr接口配置，默认值为0）时，在下一次Stream同步（例如调用aclrtSynchronizeStream接口）时，系统将尝试真正释放空闲的物理内存。Runtime还提供了aclrtMemPoolTrimTo接口，用户可以直接调用该接口，主动收缩内存池，释放空闲的物理内存。如果用户既通过aclrtMemPoolSetAttr接口配置了内存池中要保留的内存大小阈值（对应ACL_RT_MEM_POOL_ATTR_RELEASE_THRESHOLD配置项），又通过aclrtMemPoolTrimTo接口中的minBytesToKeep参数配置了要保留的物理内存大小，那么后者具有更高的优先级。
+默认当内存池中空闲的物理内存超过指定阈值（该阈值可通过aclrtMemPoolSetAttr接口配置，默认值为0）时，在下一次Stream同步（例如调用aclrtSynchronizeStream接口）时，系统将尝试真正释放空闲的物理内存。
 
 目前支持在一个Stream中复用内存，也支持在两个Stream之间复用内存：
-* 一个Stream内进行内存复用时，基于下面的机制进行：在执行某个Stream的任务时，系统会查找该 Stream 中前序任务已归还到内存池中的内存，并复用这些内存资源，以提高内存利用率和减少内存分配的开销。
-* 两个Stream之间复用内存，支持以下几种类型：
-	* 事件依赖内存复用：在执行某个Stream的任务时，系统会查找与该Stream通过Event关联的其他Stream，并复用这些关联Stream中的任务已归还到内存池中的内存。此机制适用于用户应用程序中通过Event实现Stream间任务同步的场景。
-    * 机会主义内存复用：在执行某个Stream的任务时，系统会检索内存池中可复用的内存，但不保证内存复用一定成功。当内存复用失败时，程序会报错停止。
-    * 隐式依赖内存复用：在执行某个Stream的任务时，系统会检索内存池中可复用的内存。若这些内存曾被其他Stream使用，但相关Stream之间不存在任务依赖关系，则系统将自动实现相关Stream之间的同步等待，以确保前一个Stream中的任务对内存的访问已经结束，从而实现安全的内存复用。
 
-## 应用场景
+-   一个Stream内进行内存复用时，基于下面的机制进行：在执行某个Stream的任务时，系统会查找该 Stream 中前序任务已归还到内存池中的内存，并复用这些内存资源，以提高内存利用率和减少内存分配的开销。
+-   两个Stream之间复用内存，支持以下几种类型：
+    -   事件依赖内存复用：在执行某个Stream的任务时，系统会查找与该Stream通过Event关联的其他Stream，并复用这些关联Stream中的任务已归还到内存池中的内存。此机制适用于用户应用程序中通过Event实现Stream间任务同步的场景。
+    -   机会主义内存复用：在执行某个Stream的任务时，系统会检索内存池中可复用的内存，但不保证内存复用一定成功。当内存复用失败时，程序会报错停止。
+    -   隐式依赖内存复用：在执行某个Stream的任务时，系统会检索内存池中可复用的内存。若这些内存曾被其他Stream使用，但相关Stream之间不存在任务依赖关系，则系统将自动实现相关Stream之间的同步等待，以确保前一个Stream中的任务对内存的访问已经结束，从而实现安全的内存复用。
+
+## 示例代码
+
 以下代码示例展现了应用异步内存申请与释放的场景，结合aclrtLaunchKernelV2接口下发任务。代码仅做参考，不能直接复制编译，需要根据实际环境和需求进行调整。
-```cpp
+
+```
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -197,3 +201,4 @@ int main() {
     return 0;
 }
 ```
+

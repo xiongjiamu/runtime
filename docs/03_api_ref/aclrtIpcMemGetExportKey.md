@@ -5,6 +5,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -50,7 +51,7 @@ aclError aclrtIpcMemGetExportKey(void *devPtr, size_t size, char *key, size_t le
 | --- | --- | --- |
 | devPtr | 输入 | Device内存地址。 |
 | size | 输入 | 内存大小，单位Byte。 |
-| key | 输出 | 共享内存key。 |
+| key | 输出 | 共享内存key，是一个长度为len的字符数组。 |
 | len | 输入 | key的长度，固定配置为65。 |
 | flags | 输入 | 是否启用进程白名单校验。<br>取值为如下宏：<br><br>  - ACL_RT_IPC_MEM_EXPORT_FLAG_DEFAULT：默认值，启用进程白名单校验。配置为该值时，需单独调用[aclrtIpcMemSetImportPid](aclrtIpcMemSetImportPid.md)接口将使用共享内存key的进程ID设置为白名单。<br>  - ACL_RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION：关闭进程白名单校验。配置为该值时，则无需调用[aclrtIpcMemSetImportPid](aclrtIpcMemSetImportPid.md)接口。<br><br><br>宏的定义如下：<br>#define ACL_RT_IPC_MEM_EXPORT_FLAG_DEFAULT  0x0UL<br>#define ACL_RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION 0x1UL |
 

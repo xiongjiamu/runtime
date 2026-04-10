@@ -7,6 +7,7 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | ☓ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
@@ -18,7 +19,7 @@
 
 通过两次调用本接口可以获取指定Stream中的所有任务：
 
-1.  第一次调用aclmdlRIGetTasksByStream接口：tasks参数处传入空指针，numTasks传入任意非负整数，调用aclmdlRIGetTasksByStream接口获取指定Stream中所有任务数量numTasks。
+1.  第一次调用aclmdlRIGetTasksByStream接口：tasks参数处传入空指针，numTasks传入任意非负整数，调用aclmdlRIGetTasksByStream接口获取指定Stream中的所有任务数量numTasks。
 2.  第二次调用aclmdlRIGetTasksByStream接口：为tasks申请数组空间，大小为前一步中获取的numTasks，再将tasks、numTasks作为输入传入aclmdlRIGetTasksByStream接口，获取指定Stream中的所有任务。
 
 ## 函数原型
@@ -32,9 +33,9 @@ aclError aclmdlRIGetTasksByStream(aclrtStream stream, aclmdlRITask *tasks, uint3
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| stream | 输入 | 指定Stream。<br>需传入与模型运行实例有关联的Stream。 |
-| tasks | 输入&输出 | 若tasks传入空指针，表示获取指定Stream中所有的任务数量，该数量通过numTasks参数返回。<br>若tasks是一个数组，其大小为numTasks，则表示用于指定Stream中的所有任务。 |
-| numTasks | 输入&输出 | 作为输入时，表示numTasks数组大小。<br>作为输出时，表示指定Stream中的所有任务数量。 |
+| streams | 输入 | 指定Stream。类型定义请参见[aclrtStream](aclrtStream.md)。<br>需传入与模型运行实例有关联的Stream。 |
+| tasks | 输入&输出 | 若tasks传入空指针，表示获取指定Stream中的所有任务数量，该数量通过numTasks参数返回。<br>若tasks是一个数组，其大小为numTasks，则表示用于存放指定Stream中的所有任务。类型定义请参见[aclmdlRITask](aclmdlRITask.md)。 |
+| numTasks | 输入&输出 | 作为输入时，表示tasks数组大小。<br>作为输出时，表示指定Stream中的所有任务数量。 |
 
 ## 返回值说明
 
