@@ -1111,7 +1111,7 @@ TEST_F(ELFTest, SymbolAddress)
     const uint64_t numSyms = 4;
     rtElfData    *elfData;
     elfData = new rtElfData;
-    elfData->ascendMetaFlag = 0xF;
+    elfData->ascendMetaFlag = 0x1F;
     elfData->elf_header.e_shnum = 1;
     elfData->obj_ptr_origin = nullptr;
 
@@ -1188,9 +1188,59 @@ TEST_F(ELFTest, SymbolAddress)
     error = RefreshSymbolAddress(elfData);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    elfData->ascendMetaFlag = 0x10;
+    error = RefreshSymbolAddress(elfData);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     delete[] elfData->section_headers;
     elfData->section_headers = nullptr;
  
     delete elfData;
     elfData = nullptr;
 }
+
+
+// TEST_F(ELFTest, SymbolAddressAssertOnly)
+// {
+//     const uint64_t numSyms = 1;
+//     rtElfData    *elfData;
+//     elfData = new rtElfData;
+//     elfData->ascendMetaFlag = 0x10;
+//     elfData->elf_header.e_shnum = 1;
+//     elfData->obj_ptr_origin = nullptr;
+
+//     elfData->section_headers = new Elf_Internal_Shdr[1];
+//     elfData->section_headers[0].sh_offset = 0;
+//     elfData->section_headers[0].sh_addr = 0;
+
+//     string var = "g_sysPrintFifoSpace";
+//     const uint64_t strSize = var.size() + 1U;
+//     std::unique_ptr<char_t[]> strTbl(new (std::nothrow) char_t[strSize]);
+//     memcpy_s(strTbl.get(), var.size() + 1U, var.c_str(), var.size() + 1U);
+
+//     std::unique_ptr<Elf_Internal_Sym[]> symTab(new (std::nothrow) Elf_Internal_Sym[numSyms]);
+//     Elf_Internal_Sym *psym = symTab.get();
+
+//     uint64_t g_sysPrintFifoSpace = 0;
+//     // 设置 g_sysPrintFifoSpace 符号信息
+//     ++psym;
+//     psym->st_name = 0;
+//     psym->st_value = reinterpret_cast<uint64_t>(&g_sysPrintFifoSpace);
+//     psym->st_shndx = 0;
+//     psym->st_info = STT_OBJECT;
+
+//     elfData->elf_header.e_shnum = 1;
+//     SetSymbolAddress(strTbl.get(), symTab.get(), numSyms, elfData);
+
+//     error = rtDeviceSetLimit(0, RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE, 4 * 1024 * 1024);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+
+//     error = RefreshSymbolAddress(elfData);
+//     EXPECT_EQ(error, RT_ERROR_NONE);
+
+//     delete[] elfData->section_headers;
+//     elfData->section_headers = nullptr;
+ 
+//     delete elfData;
+//     elfData = nullptr;
+// }
