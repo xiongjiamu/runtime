@@ -87,6 +87,7 @@ rtError_t RawDevice::FreeSimtStackPhyBase()
 rtError_t RawDevice::AllocStackPhyBaseDavid()
 {
     uint64_t scalerBufSize;
+
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
         scalerBufSize = RT_DAVID_LITE_SCALAR_BUFFER_SIZE_32K;
     } else {
