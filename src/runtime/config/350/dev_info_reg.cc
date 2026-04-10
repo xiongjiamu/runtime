@@ -37,6 +37,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_LITE_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH,
     RtOptionalFeatureType::RT_FEATURE_IPC_MEMORY,
+    RtOptionalFeatureType::RT_FEATURE_IPC_NOTIFY,
     RtOptionalFeatureType::RT_FEATURE_TASK_FUSION,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_DCACHE_LOCK,
     RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL,
@@ -82,6 +83,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_LITE_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_TASK_MODEL_MAINTAINCE_WITH_VA,
     RtOptionalFeatureType::RT_FEATURE_DFX_TS_GET_DEVICE_MSG,
     RtOptionalFeatureType::RT_FEATURE_DRIVER_GET_FAULT_EVENT,
+    RtOptionalFeatureType::RT_FEATURE_IPC_EVENT,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_DCACHE_LOCK_DOT_ALLOC_STACK,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_MESSAGE_QUEUE,
     RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT,
@@ -130,6 +132,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_LITE_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D
 };
 
@@ -141,6 +144,45 @@ static constexpr uint32_t RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32 = 254U; // The S
 static constexpr double RT_STARS_TASK_KERNEL_CREDIT_SCALE_US = 4294967.296; // 2^32 / 1000M *1000*1000(us)
 static constexpr int32_t KERNEL_CUSTOM_STACK_SIZE_MAX = 131072U; // 128KB
 static constexpr size_t MEMCPY_DESC_SIZE_V2 = 64U;
+
+const uint32_t RT_ATOMIC_CAPS_TYPE1 = RT_ATOMIC_CAPABILITY_SIGNED | RT_ATOMIC_CAPABILITY_UNSIGNED |
+                                    RT_ATOMIC_CAPABILITY_SCALAR32 | RT_ATOMIC_CAPABILITY_SCALAR64;
+const uint32_t RT_ATOMIC_CAPS_TYPE2 =
+    RT_ATOMIC_CAPABILITY_UNSIGNED | RT_ATOMIC_CAPABILITY_SCALAR32 | RT_ATOMIC_CAPABILITY_SCALAR64;
+const uint32_t RT_ATOMIC_CAPS_TYPE3 = RT_ATOMIC_CAPABILITY_SCALAR16 | RT_ATOMIC_CAPABILITY_SCALAR32;
+const uint32_t RT_ATOMIC_CAPS_TYPE4 = RT_ATOMIC_CAPABILITY_SIGNED | RT_ATOMIC_CAPABILITY_SCALAR8 |
+                                    RT_ATOMIC_CAPABILITY_SCALAR16 | RT_ATOMIC_CAPABILITY_SCALAR32;
+
+static constexpr std::array<uint32_t, RT_ATOMIC_OPERATION_MAX_VAL> GetDavidAtomicCaps()
+{
+    std::array<uint32_t, RT_ATOMIC_OPERATION_MAX_VAL> caps{};
+    caps[RT_ATOMIC_OPERATION_INTEGER_ADD] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_INTEGER_MIN] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_INTEGER_MAX] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_AND] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_OR] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_XOR] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_EXCHANGE] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_CAS] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_SIMD_SCALAR_ADD] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_SIMD_SCALAR_MIN] = RT_ATOMIC_CAPS_TYPE1;
+    caps[RT_ATOMIC_OPERATION_SIMD_SCALAR_MAX] = RT_ATOMIC_CAPS_TYPE1;
+
+    caps[RT_ATOMIC_OPERATION_INTEGER_INCREMENT] = RT_ATOMIC_CAPS_TYPE2;
+    caps[RT_ATOMIC_OPERATION_INTEGER_DECREMENT] = RT_ATOMIC_CAPS_TYPE2;
+    caps[RT_ATOMIC_OPERATION_SIMD_SCALAR_CAS] = RT_ATOMIC_CAPS_TYPE2;
+    caps[RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH] = RT_ATOMIC_CAPS_TYPE2;
+
+    caps[RT_ATOMIC_OPERATION_FLOAT_ADD] = RT_ATOMIC_CAPS_TYPE3;
+    caps[RT_ATOMIC_OPERATION_FLOAT_MIN] = RT_ATOMIC_CAPS_TYPE3;
+    caps[RT_ATOMIC_OPERATION_FLOAT_MAX] = RT_ATOMIC_CAPS_TYPE3;
+
+    caps[RT_ATOMIC_OPERATION_DMA_ADD] = RT_ATOMIC_CAPS_TYPE4;
+    caps[RT_ATOMIC_OPERATION_DMA_MIN] = RT_ATOMIC_CAPS_TYPE4;
+    caps[RT_ATOMIC_OPERATION_DMA_MAX] = RT_ATOMIC_CAPS_TYPE4;
+
+    return caps;
+}
 
 static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .engineType = "STARS",
@@ -172,7 +214,6 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_HBM_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = NUM_RESET_WITH_DRIVER,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::TIMEOUT_WITHOUT_UPDATE,
     .hugePolicyFlag = DEFAULT,
@@ -231,7 +272,7 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .cmoDDRStructInfoSize = sizeof(rtDavidCmoAddrInfo),
     .streamWaitEventTimeout = StreamWaitEventTimeout::CUSTOM,
     .timelineEventId = TIMELINE_EVENT_ID_DEFAULT,
-    .deviceSatStatusImpl = 3U,
+    .deviceSatStatusImpl = DeviceSatStatusImpl::DEVICE_SAT_STATUS_STREAM_LEVEL,
     .allocManagedFlag = AllocManagedFlag::ALLOC_MANAGED_MEM_HOST_AGENT,
     .sdmaCopyMethod = SdmaCopyMethod::SDMA_COPY_BY_MEM_SYNC_ADAPTER,
     .eventPoolSize = 0U,
@@ -240,6 +281,8 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .aicNumForCoreStack = RT_DAVID_LITE_AICORE_NUM,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
+    .hostAtomicCapabilities = GetDavidAtomicCaps(),
+    .p2pAtomicCapabilities = GetDavidAtomicCaps(),
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DV100_LITE, CHIP_DAVID_LITE_PROPERTIES);
