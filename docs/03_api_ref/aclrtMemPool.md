@@ -1,6 +1,0 @@
-# aclrtMemPool
-
-```
-typedef void *aclrtMemPool;
-```
-
