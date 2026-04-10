@@ -162,8 +162,14 @@ public:
     Stream(const Context * const stmCtx, const uint32_t prio);
     Stream(const Context * const stmCtx, const uint32_t prio, const uint32_t stmFlags);
     ~Stream() override;
-    rtInnerObject* GetInnerHandle() { return &handle_; }
-    const rtInnerObject* GetInnerHandle() const { return &handle_; }
+    rtInnerObject *GetInnerHandle()
+    {
+        return &handle_;
+    }
+    const rtInnerObject *GetInnerHandle() const
+    {
+        return &handle_;
+    }
 
     // init stream
     virtual rtError_t Setup();
