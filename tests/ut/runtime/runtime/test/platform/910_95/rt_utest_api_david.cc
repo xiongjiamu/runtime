@@ -9908,3 +9908,43 @@ TEST_F(ApiDavidTest, GetNotifyAddressApi)
     error = rtDeviceReset(devId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(ApiDavidTest, MemcpyBatchAsync_Success)
+{
+    ApiImplDavid apiImpl;
+    rtStream_t stream;
+    Stream *stream_ = nullptr;
+
+    // 创建流
+    rtError_t error = rtStreamCreate(&stream, 0);
+    stream_ = (Stream *)stream;
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void* dsts[2] = {(void*)0x1000, (void*)0x2000};
+    size_t destMaxs[2] = {10, 10};
+    void* srcs[2] = {(void*)0x3000, (void*)0x4000};
+    size_t sizes[2] = {10, 10};
+    rtMemcpyBatchAttr attrs = {};
+    size_t attrsIdxs[1] = {0};
+    size_t failIdx = 0;
+
+    MOCKER(NpuDriver::CheckIsSupportFeature).stubs().will(returnValue(true));
+    error = apiImpl.MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, 1, &attrs, attrsIdxs, 1, &failIdx, stream_);
+    EXPECT_EQ(error, RT_ERROR_DRV_NOT_SUPPORT);
+
+    MOCKER_CPP_VIRTUAL(Runtime::Instance(), &Runtime::GetConnectUbFlag).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(stream_->Device_(), &Device::IsDavidPlatform).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::GetBindFlag).stubs().will(returnValue(false));
+    MOCKER(NpuDriver::CheckIsSupportFeature).stubs().will(returnValue(false));
+    MOCKER(BatchMemcpyAsync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(ValidateMemCpyParamsAndAttributes).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(MemcopyBatchAsync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+
+    error = apiImpl.MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, 2, &attrs, attrsIdxs, 2, &failIdx, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // 释放流
+    rtStreamDestroy(stream);
+}
+
