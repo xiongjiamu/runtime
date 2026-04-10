@@ -177,7 +177,7 @@ TEST_F(IpcEventStarsV2Test, RecordStarsV2_Success) {
     MOCKER_CPP(&IpcEvent::GetIpcRecordIndex).stubs().will(invoke(MockGetIpcRecordIndex));
     MOCKER(MemWriteValueTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
 
-    IpcEvent* ipcEvent = static_cast<IpcEvent*>(rt_ut::UnwrapOrNull<Event>(event));
+    IpcEvent* ipcEvent = static_cast<IpcEvent *>(rt_ut::UnwrapOrNull<Event>(event));
     error = ipcEvent->IpcEventRecordStarsV2(rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -199,7 +199,7 @@ TEST_F(IpcEventStarsV2Test, WaitStarsV2_Success) {
     error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
     ASSERT_EQ(error, ACL_RT_SUCCESS);
 
-    IpcEvent* ipcEvent = static_cast<IpcEvent*>(rt_ut::UnwrapOrNull<Event>(event));
+    IpcEvent* ipcEvent = static_cast<IpcEvent *>(rt_ut::UnwrapOrNull<Event>(event));
     IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
     handleVa->currentIndex = 0;
     handleVa->deviceMemRef[0] = 1;
@@ -233,7 +233,7 @@ TEST_F(IpcEventStarsV2Test, WaitStarsV2_AllocFail) {
     error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
     ASSERT_EQ(error, ACL_RT_SUCCESS);
 
-    IpcEvent* ipcEvent = static_cast<IpcEvent*>(rt_ut::UnwrapOrNull<Event>(event));
+    IpcEvent* ipcEvent = static_cast<IpcEvent *>(rt_ut::UnwrapOrNull<Event>(event));
     IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
     handleVa->currentIndex = 0;
     handleVa->deviceMemRef[0] = 1;
@@ -267,7 +267,7 @@ TEST_F(IpcEventStarsV2Test, WaitStarsV2_RefCountZero_EarlyReturn) {
     error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
     ASSERT_EQ(error, ACL_RT_SUCCESS);
 
-    IpcEvent* ipcEvent = static_cast<IpcEvent*>(rt_ut::UnwrapOrNull<Event>(event));
+    IpcEvent* ipcEvent = static_cast<IpcEvent *>(rt_ut::UnwrapOrNull<Event>(event));
     IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
     handleVa->currentIndex = 0;
     handleVa->deviceMemRef[0] = 0;
@@ -295,7 +295,7 @@ TEST_F(IpcEventStarsV2Test, RecordTaskUnInit_NormalPath) {
     rtEvent_t event;
     rtError_t error = rtEventCreateExWithFlag(&event, RT_EVENT_IPC);
     ASSERT_EQ(error, ACL_RT_SUCCESS);
-    IpcEvent* ipcEvent = static_cast<IpcEvent*>(rt_ut::UnwrapOrNull<Event>(event));
+    IpcEvent* ipcEvent = static_cast<IpcEvent *>(rt_ut::UnwrapOrNull<Event>(event));
 
     IpcHandleVa* handleVa = ipcEvent->ipcHandleVa_;
     uint16_t testIndex = 0;

@@ -116,7 +116,7 @@ TEST_F(CloudV2SetDeviceFailureModeTest, set_mode_create_stream)
     rtStream_t newStream;
     ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
     EXPECT_EQ(stream->GetFailureMode(), failureMode);
     ret = rtStreamDestroy(newStream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -131,7 +131,7 @@ TEST_F(CloudV2SetDeviceFailureModeTest, res_clear)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
     stream->isSupportASyncRecycle_ = true;
     ret = stream->ResClear();
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -148,7 +148,7 @@ TEST_F(CloudV2SetDeviceFailureModeTest, res_clear_timeout)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
     stream->isSupportASyncRecycle_ = true;
     stream->pendingNum_.Set(1);
 
@@ -338,7 +338,7 @@ TEST_F(CloudV2ReportErrorInfoForModelExecuteTaskTest, dfx_case)
         .will(returnValue(RT_ERROR_NONE));
 
     InitByStream(&taskInfo, rt_ut::UnwrapOrNull<Stream>(stream));
-    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = driver_;
+    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = driver_;
     uint8_t* funcCallSvmMem = new uint8_t[modelExecuteTaskInfo->model->GetFunCallMemSize()];
     modelExecuteTaskInfo->model->SetFuncCallSvmMem(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(funcCallSvmMem)));
     PrintErrorModelExecuteTaskFuncCall(&taskInfo);
@@ -421,9 +421,9 @@ TEST_F(CloudV2ReportErrorInfoForModelExecuteTaskTest, model_exe_result_for_softw
 
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     ASSERT_NE(stream, nullptr);
-    RawDevice* dev = static_cast<RawDevice*>(stream->Device_());
+    RawDevice *dev = static_cast<RawDevice *>(stream->Device_());
 
     TaskInfo taskInfo = {};
     taskInfo.bindFlag = true;
