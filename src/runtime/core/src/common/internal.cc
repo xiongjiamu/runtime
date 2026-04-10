@@ -10,6 +10,8 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include <cinttypes>
 
 #include "internal.h"
+#include "launch/label.hpp"
+#include "model/model.hpp"
 
 namespace cce {
 namespace runtime {
@@ -70,6 +72,72 @@ rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&ou
     const auto *inner = static_cast<const rtInnerObject *>(handle);
     outRealObj = inner->object;
     return RT_ERROR_NONE;
+}
+
+rtError_t GetValidatedModel(void *handle, Model *&outRealObj, bool defaultObject)
+{
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, RT_MODEL_MAGIC, realObj, defaultObject);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    outRealObj = static_cast<Model *>(realObj);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetValidatedLabel(void *handle, Label *&outRealObj, bool defaultObject)
+{
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, RT_LABEL_MAGIC, realObj, defaultObject);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    outRealObj = static_cast<Label *>(realObj);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetValidatedLabelArray(void *const *handles, size_t count, std::vector<Label *> &outRealObjs)
+{
+    outRealObjs.clear();
+    if (handles == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Check param failed, handle array can not be null.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    if (count == 0U) {
+        return RT_ERROR_NONE;
+    }
+
+    outRealObjs.reserve(count);
+    for (size_t i = 0U; i < count; ++i) {
+        Label *realLabel = nullptr;
+        const rtError_t ret = GetValidatedLabel(handles[i], realLabel);
+        if (ret != RT_ERROR_NONE) {
+            return ret;
+        }
+        outRealObjs.push_back(realLabel);
+    }
+    return RT_ERROR_NONE;
+}
+
+rtModel_t GetModelHandle(Model *realModel)
+{
+    return reinterpret_cast<rtModel_t>(realModel->GetInnerHandle());
+}
+
+rtLabel_t GetLabelHandle(Label *realLabel)
+{
+    return reinterpret_cast<rtLabel_t>(realLabel->GetInnerHandle());
+}
+
+void StoreOptionalModelHandle(Model *realModel, rtModel_t *captureMdl)
+{
+    if (captureMdl == nullptr) {
+        return;
+    }
+
+    *captureMdl = (realModel == nullptr) ? nullptr : GetModelHandle(realModel);
 }
 
 } // namespace runtime

@@ -60,6 +60,13 @@ struct rtInnerObject {
 };
 
 rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj, bool defaultObject);
+rtError_t GetValidatedModel(void *handle, Model *&outRealObj, bool defaultObject = false);
+rtError_t GetValidatedLabel(void *handle, Label *&outRealObj, bool defaultObject = false);
+rtError_t GetValidatedLabelArray(void *const *handles, size_t count, std::vector<Label *> &outRealObjs);
+
+rtModel_t GetModelHandle(Model *realModel);
+rtLabel_t GetLabelHandle(Label *realLabel);
+void StoreOptionalModelHandle(Model *realModel, rtModel_t *captureMdl);
 
 template <typename T>
 void InitEmbeddedInnerHandle(T *realObj)
