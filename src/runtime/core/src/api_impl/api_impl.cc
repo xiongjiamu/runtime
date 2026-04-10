@@ -5807,7 +5807,7 @@ rtError_t ApiImpl::GetOpExecuteTimeOut(uint32_t * const timeout)
     return 0;
 }
 
-rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
+rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout)
 {
     *timeout = 0U;
     float64_t timeoutUs = 0.0F;
@@ -5851,6 +5851,11 @@ rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     }
     RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
+{
+    return GetOpExecuteTimeoutV2(timeout);
 }
 
 rtError_t ApiImpl::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
